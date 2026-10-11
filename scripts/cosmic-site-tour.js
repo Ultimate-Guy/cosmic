@@ -91,6 +91,12 @@
   function getCurrentStep(){
     const tourSteps=state.mode==='weekly'?weeklySteps:onboardingSteps;
     let i=Math.max(0,Math.min(tourSteps.length-1,Number(state.step)||0));
+    if(state.mode==='weekly'){
+      // Weekly tour steps are page-specific. Hide the parent tour while the Studio
+      // page is active inside Cosmic Spaces; the matching Studio frame resumes it
+      // from the same shared localStorage step.
+      return findStepForPage(tourSteps[i])?i:-1;
+    }
     for(let n=0;n<tourSteps.length;n++){
       if(findStepForPage(tourSteps[i]))return i;
       i=(i+1)%tourSteps.length;
@@ -211,9 +217,10 @@
       if(launcher)launcher.click();
     }
     if(state.mode==='weekly'&&targetPage==='studio'&&isCommandCenter){
-      // Advance state before invoking the real Cosmic Studio button. Its click handler
-      // performs the normal navigation, so the tour resumes at the matching Studio target.
-      state.step=next;state.active=true;lastScrollTarget=null;saveState(state);
+      // Cosmic Spaces opens Studio in a same-origin iframe. Persist the next step,
+      // hide this parent-frame overlay, then click the real Studio launcher. The
+      // tour script loaded inside cosmic-studio.html resumes on that exact step.
+      state.step=next;state.active=true;lastScrollTarget=null;saveState(state);removeTour();
       const studioButton=document.querySelector('#cosmic-platform-panel [data-space="studio"]');
       if(studioButton){studioButton.click();return;}
     }

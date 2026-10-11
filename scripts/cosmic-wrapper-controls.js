@@ -62,6 +62,28 @@
     return 'Current game';
   }
 
+  window.cosmicOpenStudioGameReport = async function () {
+    // Open the tab synchronously from the warning-button click so popup blockers
+    // recognize the user gesture; resolve the display name while it is still blank.
+    const reportTab = window.open('about:blank', '_blank');
+    if (!reportTab) return false;
+    try {
+      const target = new URL(cosmicRoot() + 'cosmic-studio.html', location.origin);
+      target.searchParams.set('source', 'game-report');
+      target.searchParams.set('game', (await resolveCurrentGameName()).slice(0, 100));
+      reportTab.location.href = target.href;
+      return true;
+    } catch (_) {
+      try {
+        reportTab.location.href = new URL(cosmicRoot() + 'cosmic-studio.html?source=game-report', location.origin).href;
+        return true;
+      } catch (_) {
+        reportTab.close();
+        return false;
+      }
+    }
+  };
+
   function install() {
     if (document.getElementById('cosmic-wrapper-controls')) return true;
 
@@ -132,18 +154,8 @@
       } catch (_) {}
     });
 
-    add('⚠', 'Report this game', async () => {
-      const form = 'https://docs.google.com/forms/d/e/1FAIpQLSfLFwfXdL_Fk8FGAAXPire3yIPX0qIoj3Ua1dAGQsw4pTb98Q/viewform';
-      const reportTab = window.open('about:blank', '_blank');
-      if (!reportTab) return;
-      try {
-        const url = new URL(form);
-        url.searchParams.set('usp', 'pp_url');
-        url.searchParams.set('entry.1659521365', await resolveCurrentGameName());
-        reportTab.location.href = url.href;
-      } catch (_) {
-        reportTab.location.href = form;
-      }
+    add('⚠', 'Report this game', () => {
+      window.cosmicOpenStudioGameReport?.();
     }, warningStyle);
 
     document.body.appendChild(wrap);

@@ -78,6 +78,7 @@ jobs:
           node --check scripts/moderator.js
           node --check scripts/validate-game-iframes.mjs
           node --check scripts/cosmic-site-tour.js
+          node --check scripts/cosmic-platform.js
           node --check scripts/cosmic-wrapper-controls.js
           node --check scripts/cosmic-hub-repair.js
           python3 - <<'PY'

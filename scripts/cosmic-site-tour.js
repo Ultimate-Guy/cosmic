@@ -27,7 +27,7 @@
   const weekKey=(()=>{const d=new Date();const day=d.getDay();const diff=(day+6)%7;d.setDate(d.getDate()-diff);return d.toISOString().slice(0,10)})();
   const weeklyAlreadyShown=weeklyState?.version===WEEKLY_VERSION&&weeklyState?.week===weekKey;
   const state=loadState()||{version:2,opens:0,active:false,step:0,awaitingEntry:false};
-  if(isGameReportEntry&&state.mode!=='weekly'){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
+  if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
   if(isNewSession() && !isGameReportEntry && state.opens<MAX_OPENS){
     state.opens+=1;
     state.active=true;
@@ -421,7 +421,7 @@
   }
 
   addWeeklyLauncher();
-  if(!weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
+  if(!isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
     startWeeklyTour();
   }else{
     start();

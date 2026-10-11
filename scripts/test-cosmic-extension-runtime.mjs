@@ -4,6 +4,7 @@ import vm from 'node:vm';
 const studio = await readFile(new URL('../cosmic-studio.html', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
 const shell = await readFile(new URL('../pages/lessons/game-shell.html', import.meta.url), 'utf8');
+const platform = await readFile(new URL('../scripts/cosmic-platform.js', import.meta.url), 'utf8');
 const tour = await readFile(new URL('../scripts/cosmic-site-tour.js', import.meta.url), 'utf8');
 const wrapper = await readFile(new URL('../scripts/cosmic-wrapper-controls.js', import.meta.url), 'utf8');
 const lessonsRepair = await readFile(new URL('../scripts/cosmic-hub-repair.js', import.meta.url), 'utf8');
@@ -64,6 +65,10 @@ const invariants = [
   [tour, 'isCommandCenter && !isCloakShell && !isGameReportEntry', 'auto-start weekly tour only from Command Center'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
   [tour, "launcher.click();", 'open actual Cosmic Platform launcher'],
+  [tour, "getComputedStyle(el)", 'detect visibility of fixed-position tour targets'],
+  [platform, 'id=\'cosmic-platform-launch\'', 'real Cosmic Platform launcher exists'],
+  [platform, 'data-space="studio"', 'Cosmic Studio is a real Platform button'],
+  [platform, "studio:[new URL(siteRoot+'cosmic-studio.html',location.origin).href,'Cosmic Studio']", 'Studio opens at the correct deployment base'],
   [tour, "studioButton.click();return", 'open Studio via real platform button'],
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
   [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],

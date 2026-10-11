@@ -109,7 +109,14 @@
     for(const selector of selectors){
       try{
         const el=document.querySelector(selector.trim());
-        if(el && el.offsetParent!==null)return el;
+        if(!el)continue;
+        // offsetParent is legitimately null for position:fixed controls (including
+        // the Cosmic Platform launcher), so determine visibility from computed style
+        // and the real rendered rectangle instead.
+        const css=getComputedStyle(el),rect=el.getBoundingClientRect();
+        if(css.display!=='none'&&css.visibility!=='hidden'&&Number(css.opacity)!==0&&rect.width>0&&rect.height>0){
+          return el;
+        }
       }catch(_){}
     }
     return null;
@@ -374,6 +381,9 @@
 
   function startWeeklyTour(manual=false){
     if(weeklyAlreadyShown&&!manual)return;
+    // Dismiss any stale onboarding tooltip so the weekly tour always gets a clean
+    // overlay. The Start button remains usable even after a previous completed tour.
+    removeTour();
     const history=weeklyHistory();
     const stored=(()=>{try{return JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null')||{}}catch(_){return {}}})();
     stored.active=true;stored.step=0;stored.version=WEEKLY_VERSION;stored.currentVersion=WEEKLY_VERSION;stored.week=weekKey;stored.startedAt=Date.now();stored.history=history;

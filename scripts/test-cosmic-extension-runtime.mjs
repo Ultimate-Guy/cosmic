@@ -82,7 +82,7 @@ for (const [source, invariant, label] of invariants) {
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const updateCount=(weeklySource.match(/title:'Update \\d+ of 10/g)||[]).length;
+const updateCount=(weeklySource.match(/title:'Update \d+ of 10/g)||[]).length;
 if(updateCount!==10)throw new Error('Weekly tour must include exactly 10 new update stops; found '+updateCount);
 if(!weeklySource.includes('title:\'Open Cosmic Platform\'')||!weeklySource.includes('title:\'Cosmic Studio is here\'')) {
   throw new Error('Weekly tour must first open Cosmic Platform and point at its actual Studio button.');

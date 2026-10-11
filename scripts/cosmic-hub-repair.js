@@ -33,11 +33,6 @@
       .catch(() => []);
   }
 
-  function openIssue(title, body) {
-    const url = 'https://github.com/Ultimate-Guy/cosmic/issues/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
   function addRepairTools() {
     if (!isGames) return;
     const main = document.querySelector('main');
@@ -46,15 +41,6 @@
     const wrap = document.createElement('div');
     wrap.id = 'cosmic-repair-tools';
     wrap.style.cssText = 'max-width:1400px;margin:0 auto;padding:0 40px 8px;display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:20';
-
-    const style = 'border:1px solid var(--accent,#2dccff);border-radius:999px;padding:8px 13px;background:rgba(0,0,0,.22);color:var(--accent,#2dccff);cursor:pointer;font-weight:700';
-    const suggest = document.createElement('button');
-    suggest.type = 'button'; suggest.style.cssText = style; suggest.textContent = '💡 Suggest a Game';
-    suggest.onclick = () => window.open('https://docs.google.com/forms/d/e/1FAIpQLSelUdV2ZsRrufoHV16KYsy1WpG6ecc4r5dugcrrTe1V7n6G9g/viewform?usp=publish-editor', '_blank', 'noopener,noreferrer');
-
-    const report = document.createElement('button');
-    report.type = 'button'; report.style.cssText = style; report.textContent = '⚠️ Report a Game';
-    report.onclick = () => openIssue('Game report for Cosmic', 'Report a game problem or broken game.\n\nGame name: \nWhat is wrong: \nWhat should happen: ');
 
     const daily = document.createElement('button');
     daily.type = 'button'; daily.style.cssText = style; daily.textContent = '✦ Daily Special Game';
@@ -71,7 +57,9 @@
       window.location.href = shell;
     };
 
-    wrap.append(suggest, report, daily);
+    // Suggestions and issue reports live in Cosmic Studio. Keep only the independent
+    // Daily Special Game action on the lessons page.
+    wrap.append(daily);
     main.insertBefore(wrap, main.firstChild);
 
     const missionTitle = document.querySelector('#cosmic-mission h3');

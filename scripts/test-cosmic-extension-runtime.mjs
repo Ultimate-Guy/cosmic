@@ -66,7 +66,7 @@ const invariants = [
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
   [tour, "launcher.click();", 'open actual Cosmic Platform launcher'],
   [tour, "getComputedStyle(el)", 'detect visibility of fixed-position tour targets'],
-  [platform, 'id=\'cosmic-platform-launch\'', 'real Cosmic Platform launcher exists'],
+  [platform, "b.id='cosmic-platform-launch'", 'real Cosmic Platform launcher exists'],
   [platform, 'data-space="studio"', 'Cosmic Studio is a real Platform button'],
   [platform, "studio:[new URL(siteRoot+'cosmic-studio.html',location.origin).href,'Cosmic Studio']", 'Studio opens at the correct deployment base'],
   [tour, "studioButton.click();return", 'open Studio via real platform button'],

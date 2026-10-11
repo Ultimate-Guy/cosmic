@@ -522,8 +522,24 @@ $('delete-account').onclick=async()=>{
  }catch(e){status('account-status',e.message,true)}
  finally{$('delete-account').disabled=false}
 };
+function handleStudioDeepLink(){
+ const params=new URLSearchParams(location.search);
+ const source=params.get('source');
+ if(source==='game-report'){
+  const game=(params.get('game')||'Current game').trim().slice(0,100)||'Current game';
+  $('review-game').value=game;
+  $('review-result').value='broken';
+  $('review-rating').value='1';
+  $('review-text').value='';
+  $('review-text').placeholder='Describe the problem you encountered with '+game+'…';
+  $('reviews').scrollIntoView({behavior:'auto',block:'start'});
+  status('review-status','Game report opened from the in-game warning button. The game name is prefilled; describe the issue, then submit it for moderator review.');
+  document.title='Cosmic Studio · Report '+game;
+ }
+}
 $('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account').click();status('account-status','Status refreshed.')};
-$('refresh').click();initGames();renderDrafts();if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
+$('refresh').click();initGames();renderDrafts();handleStudioDeepLink();if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
 })();
 </script>
+<script src="scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11"></script>
 </body></html>

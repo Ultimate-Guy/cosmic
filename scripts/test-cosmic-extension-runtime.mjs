@@ -4,6 +4,9 @@ import vm from 'node:vm';
 const studio = await readFile(new URL('../cosmic-studio.html', import.meta.url), 'utf8');
 const worker = await readFile(new URL('../worker.js', import.meta.url), 'utf8');
 const shell = await readFile(new URL('../pages/lessons/game-shell.html', import.meta.url), 'utf8');
+const tour = await readFile(new URL('../scripts/cosmic-site-tour.js', import.meta.url), 'utf8');
+const wrapper = await readFile(new URL('../scripts/cosmic-wrapper-controls.js', import.meta.url), 'utf8');
+const lessonsRepair = await readFile(new URL('../scripts/cosmic-hub-repair.js', import.meta.url), 'utf8');
 
 const pinStart = worker.indexOf('function validatePinnedExtensionEntry(');
 const pinEnd = worker.indexOf('\nclass UsernameRegistry', pinStart);
@@ -55,10 +58,36 @@ const invariants = [
   [shell, 'id="touch-controls"', 'on-screen touch interface'],
   [shell, "frame.contentWindow.location.origin===location.origin", 'same-origin-only touch injection'],
   [shell, "pressed.set(action,{button,info})", 'stable key mapping while touch is held'],
-  [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur']
+  [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
+  [tour, "const WEEKLY_VERSION='2026-10-11-cosmic-platform-tour-v2'", 'new weekly tour version'],
+  [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
+  [tour, 'isCommandCenter && !isCloakShell && !isGameReportEntry', 'auto-start weekly tour only from Command Center'],
+  [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
+  [tour, "launcher.click();", 'open actual Cosmic Platform launcher'],
+  [tour, "studioButton.click();return", 'open Studio via real platform button'],
+  [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
+  [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],
+  [studio, "source==='game-report'", 'game-report deep-link prefill'],
+  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11", 'resume tour inside Studio iframe'],
+  [wrapper, "window.cosmicOpenStudioGameReport = async function ()", 'shared game report route helper'],
+  [wrapper, "window.cosmicOpenStudioGameReport?.();", 'warning icon opens Studio report'],
+  [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],
+  [lessonsRepair, "wrap.append(daily)", 'keep independent Daily Special action'],
+  [lessonsRepair, 'Suggest a Game', 'LESSON_SUGGEST_BUTTON_REMOVED'],
+  [lessonsRepair, 'Report a Game', 'LESSON_REPORT_BUTTON_REMOVED']
 ];
 for (const [source, invariant, label] of invariants) {
-  if (!source.includes(invariant)) throw new Error('Missing security/feature invariant: ' + label);
+  if (label.endsWith('_REMOVED')) {
+    if (source.includes(invariant)) throw new Error('Unexpected duplicate lesson-page control: ' + invariant);
+  } else if (!source.includes(invariant)) {
+    throw new Error('Missing security/feature invariant: ' + label);
+  }
+}
+const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
+const updateCount=(weeklySource.match(/title:'Update \d+ of 10/g)||[]).length;
+if(updateCount!==10)throw new Error('Weekly tour must include exactly 10 new update stops; found '+updateCount);
+if(!weeklySource.includes('title:\'Open Cosmic Platform\'')||!weeklySource.includes('title:\'Cosmic Studio is here\'')) {
+  throw new Error('Weekly tour must first open Cosmic Platform and point at its actual Studio button.');
 }
 
 const sandbox = {
@@ -109,4 +138,4 @@ mustReject('same-origin sandbox grant', {
   isolation: { mode: 'iframe', sandbox: 'allow-scripts allow-same-origin', sameOrigin: false }
 });
 mustReject('automatic extension enablement', { enabledByDefault: true });
-console.log('Cosmic tests passed: 9 manifest rejection cases, 6 pinned-entry cases, and runtime/marketplace/touch invariants.');
+console.log('Cosmic tests passed: manifest and pinned-entry validation, opaque-origin extension security, touch controls, 10-update weekly tour, real Platform/Studio clicks, auto-scroll, Studio report prefills, and duplicate lesson-control removal.');

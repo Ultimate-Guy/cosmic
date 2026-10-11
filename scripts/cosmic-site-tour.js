@@ -4,7 +4,7 @@
   const STATE_KEY=VERSION+'State';
   const SESSION_KEY=VERSION+'Session';
   const MAX_OPENS=2;
-  const WEEKLY_VERSION='2026-10-09-cosmic-platform-tour-v1';
+  const WEEKLY_VERSION='2026-10-11-cosmic-platform-tour-v2';
   const WEEKLY_STATE_KEY='cosmicWeeklyTourState';
   const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 
@@ -17,6 +17,8 @@
   const isGames=/\/pages\/lessons\/lessons\.html$/i.test(path);
   const isSettings=/\/settings\/settings\.html$/i.test(path);
   const isGameShell=/\/pages\/lessons\/game-shell\.html$/i.test(path);
+  const isStudio=/\/cosmic-studio\.html$/i.test(path);
+  const isGameReportEntry=isStudio&&new URLSearchParams(location.search).get('source')==='game-report';
   // The tour needs to distinguish the normal Command Center from the cloaked shell.
   // Game pages are never treated as cloaked tour pages.
   const isCloakShell=isCommandCenter && document.documentElement?.dataset?.cosmicCloakShell === '1';
@@ -25,7 +27,8 @@
   const weekKey=(()=>{const d=new Date();const day=d.getDay();const diff=(day+6)%7;d.setDate(d.getDate()-diff);return d.toISOString().slice(0,10)})();
   const weeklyAlreadyShown=weeklyState?.version===WEEKLY_VERSION&&weeklyState?.week===weekKey;
   const state=loadState()||{version:2,opens:0,active:false,step:0,awaitingEntry:false};
-  if(isNewSession() && state.opens<MAX_OPENS){
+  if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
+  if(isNewSession() && !isGameReportEntry && state.opens<MAX_OPENS){
     state.opens+=1;
     state.active=true;
     state.step=0;
@@ -35,15 +38,18 @@
   }
 
   const weeklySteps=[
-    {page:'command',selector:'#cosmic-weekly-highlights',title:'What’s New in the Cosmic Platform',text:'This is the weekly tour launcher inside Cosmic itself. It stays visible on the Command Center, and earlier feature highlights are kept in the archive below.'},
-    {page:'command',selector:'.cc-top',title:'Cosmic Spaces',text:'The Command Center is Cosmic’s shared starting point for Games, Apps, YouTube, Settings, and more. These platform areas are reachable from this top bar.'},
-    {page:'command',selector:'#cc-continue',title:'Cosmic Cloud Profiles',text:'Cosmic remembers recent activity and pinned items here. Cloud Profiles extend account features across supported Cosmic surfaces.'},
-    {page:'command',selector:'.cc-feature',title:'Cosmic Foundry',text:'Foundry is Cosmic’s developer import pipeline: inspect a source and its assets, prepare a wrapped entry, validate it, and preview before adding it.'},
-    {page:'command',selector:'.cc-news',title:'Compatibility Engine',text:'Cosmic’s Updates panel keeps news and feature notes visible. Compatibility work helps older games deal with legacy paths, scripts, resizing, and launch differences.'},
-    {page:'command',selector:'.cc-actions',title:'Deployment Shield',text:'The navigation area takes you to the major Cosmic surfaces. Deployment Shield checks the build and representative game launches before a release is published.'},
-    {page:'command',selector:'.cc-quick',title:'Cosmic Arcade Network',text:'Quick Actions surface recurring activities such as Warp and Missions. The Arcade Network adds scheduled events, progress, leaderboards, featured games, and badges.'},
-    {page:'command',selector:'.cc-layout .cc-panel',title:'Cosmic Game Rooms',text:'Explore the platform panels and tools from here. Game Rooms support shared queues, join codes, room status, announcements, and host controls.'},
-    {page:'command',selector:'.cc-shell',title:'Cosmic Universal Runtime',text:'Cosmic’s runtime brings game launches, controls, permissions, fullscreen, recovery, and activity tracking under a common platform model.'}
+    {page:'command',selector:'#cosmic-platform-launch',title:'Open Cosmic Platform',text:'Cosmic Platform is a real interactive menu, not just a name in the tour. Press Next and the tour will activate the actual ☄ Cosmic Platform button for you.',update:false,autoScroll:false},
+    {page:'command',selector:'#cosmic-platform-panel [data-space="studio"]',title:'Cosmic Studio is here',text:'The platform panel is now open, just as if you clicked its launcher. Cosmic Studio is the place for game reports, game/app suggestions, capture tools, source audits, extension tools, and account data. Press Next to open its real button and walk through the controls.',update:false,autoScroll:false},
+    {page:'studio',selector:'#install-pack',title:'Update 1 of 10 · Offline Game Packs',text:'Install an optional local entry-file cache for a Cosmic game, check its measured size, and remove packs when you no longer need them. Offline support depends on that game’s external assets and services.',autoScroll:true},
+    {page:'studio',selector:'#build-lockfile',title:'Update 2 of 10 · Game Source Lockfiles',text:'Build and download a source audit, then track a pinned snapshot in Cosmic Cloud. The history is useful for reproducibility and review; approving a snapshot does not deploy game code.',autoScroll:true},
+    {page:'studio',selector:'#start-record',title:'Update 3 of 10 · Capture Studio',text:'Start a browser-approved tab recording and stop to save a clip. The browser asks you to choose what to share, and a visible recording indicator stays on screen.',autoScroll:true},
+    {page:'studio',selector:'#save-submission',title:'Update 4 of 10 · Suggestions & Submissions',text:'Use the Submission Inbox to suggest a game or app. Enter its name, source URL, and why it belongs in Cosmic; cloud submissions enter a moderation queue instead of auto-running code.',autoScroll:true},
+    {page:'studio',selector:'#save-review',title:'Update 5 of 10 · Game Reports & Reviews',text:'Submit a play report with the game name, result, rating, and details. In-game warning buttons now open this form with the game name prefilled, so you do not need a separate report form on the games page.',autoScroll:true},
+    {page:'studio',selector:'#run-extension',title:'Update 6 of 10 · Sandboxed Extensions',text:'Create and save a manifest locally, then run an extension only after you confirm. The strict iframe sandbox and narrow message capabilities do not grant direct access to Cosmic’s page or account secrets.',autoScroll:true},
+    {page:'studio',selector:'#load-extension-catalog',title:'Update 7 of 10 · Extension Catalog & Source Scan',text:'Browse moderator-approved metadata or submit a listing with a GitHub commit-pinned entry for bounded static scanning. A heuristic scan is not a safety guarantee; a moderator must acknowledge the exact source commit before approval.',autoScroll:true},
+    {page:'studio',selector:'#save-permissions',title:'Update 8 of 10 · Per-Game Permissions',text:'Set fullscreen, autoplay, clipboard, and gamepad preferences per game. Browser and site security rules still take priority over a saved permission profile.',autoScroll:true},
+    {page:'studio',selector:'#scan-gamepad',title:'Update 9 of 10 · Controller & Touch Controls',text:'Scan and inspect a connected controller here. The new on-screen D-pad and action buttons appear inside the game shell, but touch key injection is limited to same-origin games and some games may ignore synthetic keyboard events.',autoScroll:true},
+    {page:'studio',selector:'#export-account',title:'Update 10 of 10 · Account Security & Data',text:'Inspect your account data, export a copy, and manage other sessions or account deletion. Exports omit account tokens and passwords; deletion is destructive and cannot be undone.',autoScroll:true}
   ];
 
   const steps=[
@@ -77,6 +83,7 @@
     if(step.page==='settings' && isSettings)return true;
     if(step.page==='games' && isGames)return true;
     if(step.page==='game' && isGameShell)return true;
+    if(step.page==='studio' && isStudio)return true;
     return false;
   };
 
@@ -84,6 +91,12 @@
   function getCurrentStep(){
     const tourSteps=state.mode==='weekly'?weeklySteps:onboardingSteps;
     let i=Math.max(0,Math.min(tourSteps.length-1,Number(state.step)||0));
+    if(state.mode==='weekly'){
+      // Weekly tour steps are page-specific. Hide the parent tour while the Studio
+      // page is active inside Cosmic Spaces; the matching Studio frame resumes it
+      // from the same shared localStorage step.
+      return findStepForPage(tourSteps[i])?i:-1;
+    }
     for(let n=0;n<tourSteps.length;n++){
       if(findStepForPage(tourSteps[i]))return i;
       i=(i+1)%tourSteps.length;
@@ -102,14 +115,21 @@
     return null;
   }
 
-  let overlay=null,box=null,arrow=null,resizeTimer=null;
+  let overlay=null,box=null,arrow=null,resizeTimer=null,lastScrollTarget=null,highlightedTarget=null;
+  function clearHighlight(){
+    if(highlightedTarget)highlightedTarget.classList.remove('cst-tour-target');
+    highlightedTarget=null;
+  }
 
   function removeTour(){
+    clearHighlight();lastScrollTarget=null;
     overlay?.remove();overlay=null;box=null;arrow=null;
   }
 
   function build(){
     if(overlay)return;
+    let highlightStyle=document.getElementById('cst-tour-highlight-style');
+    if(!highlightStyle){highlightStyle=document.createElement('style');highlightStyle.id='cst-tour-highlight-style';highlightStyle.textContent='.cst-tour-target{outline:3px solid #2dccff!important;outline-offset:5px!important;box-shadow:0 0 0 7px rgba(45,204,255,.24),0 0 26px rgba(45,204,255,.3)!important;scroll-margin-block:120px!important;position:relative;z-index:35}';document.head.appendChild(highlightStyle);}
     overlay=document.createElement('div');
     overlay.id='cosmic-site-tour-overlay';
     overlay.style.cssText='position:fixed;inset:0;z-index:2147483646;pointer-events:none;';
@@ -138,6 +158,13 @@
       return;
     }
     build();
+    if(target!==highlightedTarget){clearHighlight();highlightedTarget=target;target.classList.add('cst-tour-target');}
+    if(step.autoScroll&&lastScrollTarget!==target){
+      lastScrollTarget=target;
+      try{target.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center',inline:'nearest'});}catch(_){target.scrollIntoView?.();}
+      setTimeout(position,420);
+      return;
+    }
     box.querySelector('#cst-title').textContent=step.title;
     box.querySelector('#cst-text').textContent=step.text;
     const rect=target.getBoundingClientRect();
@@ -163,6 +190,7 @@
     state.step=Math.max(0,Math.min(tourSteps.length-1,next));
     state.active=true;
     state.awaitingEntry=false;
+    lastScrollTarget=null;
     saveState(state);
     removeTour();
     setTimeout(position,80);
@@ -181,15 +209,29 @@
       }
       return;
     }
-    const targetPage=tourSteps[next].page;
-    if((targetPage==='command'&&(!isCommandCenter||isCloakShell))||(targetPage==='cloak'&&!isCloakShell)||(targetPage==='settings'&&!isSettings)||(targetPage==='games'&&!isGames)||(targetPage==='game'&&!isGameShell)){
+    const nextStep=tourSteps[next];
+    const targetPage=nextStep.page;
+    if(state.mode==='weekly'&&nextStep.selector==='#cosmic-platform-panel [data-space="studio"]'&&!document.getElementById('cosmic-platform-panel')){
+      // Use the actual launcher button's click handler to open Cosmic Platform.
+      const launcher=document.getElementById('cosmic-platform-launch');
+      if(launcher)launcher.click();
+    }
+    if(state.mode==='weekly'&&targetPage==='studio'&&isCommandCenter){
+      // Cosmic Spaces opens Studio in a same-origin iframe. Persist the next step,
+      // hide this parent-frame overlay, then click the real Studio launcher. The
+      // tour script loaded inside cosmic-studio.html resumes on that exact step.
+      state.step=next;state.active=true;lastScrollTarget=null;saveState(state);removeTour();
+      const studioButton=document.querySelector('#cosmic-platform-panel [data-space="studio"]');
+      if(studioButton){studioButton.click();return;}
+    }
+    if((targetPage==='command'&&(!isCommandCenter||isCloakShell))||(targetPage==='cloak'&&!isCloakShell)||(targetPage==='settings'&&!isSettings)||(targetPage==='games'&&!isGames)||(targetPage==='game'&&!isGameShell)||(targetPage==='studio'&&!isStudio)){
       state.step=next;state.active=true;saveState(state);
       if(targetPage==='cloak'){
         // Do not navigate directly into a cloak URL from the tour. The highlighted
         // About:Blank button is responsible for creating the real cloaked tab.
         return setTimeout(position,80);
       }
-      const target=targetPage==='command'?base:targetPage==='settings'?base+'settings/settings.html':targetPage==='games'?base+'pages/lessons/lessons.html':base+'pages/lessons/game-shell.html';
+      const target=targetPage==='command'?base:targetPage==='settings'?base+'settings/settings.html':targetPage==='games'?base+'pages/lessons/lessons.html':targetPage==='studio'?base+'cosmic-studio.html':base+'pages/lessons/game-shell.html';
       location.href=target;
       return;
     }
@@ -253,7 +295,17 @@
     });
   }
 
-  const weeklyHighlights=weeklySteps.map(step=>({title:step.title,text:step.text}));
+  const weeklyHighlights=weeklySteps.filter(step=>step.update!==false).map(step=>({title:step.title,text:step.text}));
+  const previousCurrentWeeklyHighlights=[
+    {title:'Cosmic Spaces',text:'The Command Center connects Cosmic Games, Apps, YouTube, Settings, and the other platform surfaces.'},
+    {title:'Cosmic Cloud Profiles',text:'Supported profile data can include favorites, recent games, missions, playlists, statistics, settings, and dashboards.'},
+    {title:'Cosmic Foundry',text:'Inspect, normalize, wrap, validate, and preview game sources before importing them.'},
+    {title:'Compatibility Engine',text:'Runtime adapters help legacy games handle paths, scripts, resize, focus, and launch differences.'},
+    {title:'Deployment Shield',text:'Pre-publish checks inspect core files, registries, mirrors, shell behavior, and representative launches.'},
+    {title:'Cosmic Arcade Network',text:'Scheduled events, progress, leaderboards, featured games, announcements, and badges.'},
+    {title:'Cosmic Game Rooms',text:'Rooms support join codes, shared queues, room status, announcements, and host controls.'},
+    {title:'Cosmic Universal Runtime',text:'A shared launch model for controls, permissions, fullscreen, recovery, and activity tracking.'}
+  ];
   const previousWeeklyHighlights=[
     {title:'Cosmic Spaces',text:'The Command Center connects Cosmic Games, Apps, YouTube, Settings, and the other platform surfaces.'},
     {title:'Cosmic Cloud Profiles',text:'Supported profile data can include favorites, recent games, missions, playlists, statistics, settings, and dashboards.'},
@@ -272,8 +324,11 @@
       if(!history.some(entry=>entry.version==='2026-10-06-8-features')){
         history.unshift({version:'2026-10-06-8-features',week:'2026-10-06',title:'Previous weekly feature tour',highlights:previousWeeklyHighlights});
       }
+      if(!history.some(entry=>entry.version==='2026-10-09-cosmic-platform-tour-v1')){
+        history.unshift({version:'2026-10-09-cosmic-platform-tour-v1',week:'2026-10-09',title:'Previous Cosmic Platform weekly tour',highlights:previousCurrentWeeklyHighlights});
+      }
       if(!history.some(entry=>entry.version===WEEKLY_VERSION)){
-        history.unshift({version:WEEKLY_VERSION,week:weekKey,title:'Cosmic Platform Tour',highlights:weeklyHighlights});
+        history.unshift({version:WEEKLY_VERSION,week:weekKey,title:'Cosmic Platform + 10 New Updates',highlights:weeklyHighlights});
       }
       history=history.slice(0,12);
       const updated={...stored,version:stored.version||WEEKLY_VERSION,week:stored.week||weekKey,history};
@@ -336,7 +391,15 @@
 
 
   function start(){
-    if(state.mode==='weekly')return;
+    if(state.mode==='weekly'){
+      if(!window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__){
+        window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__=true;
+        window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(position,80)});
+        window.addEventListener('scroll',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(position,80)},{passive:true});
+      }
+      setTimeout(position,250);
+      return;
+    }
     if(state.opens>=MAX_OPENS && !state.active)return;
     if(!state.active && !state.awaitingEntry)return;
     bindSpecialClicks();
@@ -358,7 +421,7 @@
   }
 
   addWeeklyLauncher();
-  if(!weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
+  if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
     startWeeklyTour();
   }else{
     start();

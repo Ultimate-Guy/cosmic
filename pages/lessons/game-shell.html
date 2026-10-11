@@ -265,7 +265,17 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       document.body.appendChild(box);
       box.querySelector('#cgr-retry').onclick=()=>{box.style.display='none';if(frame)frame.src=frame.src;};
       box.querySelector('#cgr-blank').onclick=()=>{if(frame){const w=window.open('about:blank','_blank');if(w)w.location.href=frame.src;}};
-      box.querySelector('#cgr-report').onclick=()=>{window.open('https://docs.google.com/forms/d/e/1FAIpQLSfLFwfXdL_Fk8FGAAXPire3yIPX0qIoj3Ua1dAGQsw4pTb98Q/viewform','_blank');};
+      box.querySelector('#cgr-report').onclick=()=>{
+        if(typeof window.cosmicOpenStudioGameReport==='function'){window.cosmicOpenStudioGameReport();return;}
+        const reportTab=window.open('about:blank','_blank');
+        if(!reportTab)return;
+        try{
+          const target=new URL('../../cosmic-studio.html',location.href);
+          target.searchParams.set('source','game-report');
+          target.searchParams.set('game','Current game');
+          reportTab.location.href=target.href;
+        }catch(_){reportTab.close();}
+      };
       box.querySelector('#cgr-another').onclick=()=>{location.href='../lessons.html';};
     }
     box.style.display='grid';

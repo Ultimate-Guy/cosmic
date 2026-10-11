@@ -77,6 +77,9 @@ jobs:
           node --check scripts/cosmic-required-account.js
           node --check scripts/moderator.js
           node --check scripts/validate-game-iframes.mjs
+          node --check scripts/cosmic-site-tour.js
+          node --check scripts/cosmic-wrapper-controls.js
+          node --check scripts/cosmic-hub-repair.js
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path

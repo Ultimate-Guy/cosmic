@@ -421,7 +421,7 @@
   }
 
   addWeeklyLauncher();
-  if(!isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
+  if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
     startWeeklyTour();
   }else{
     start();

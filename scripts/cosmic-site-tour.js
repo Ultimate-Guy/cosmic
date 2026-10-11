@@ -50,9 +50,7 @@
     {page:'command',selector:'#cosmic-platform-panel #cp-user',title:"Cloud Profile · Username",text:"Enter a 3–24 character username for Cosmic Cloud account creation/connection. The current locally remembered username is prefilled when available. A username by itself is not proof of an authenticated cloud session; the Connect action performs the account request.",autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel [data-account]',title:"Cloud Profile · Create / Connect",text:"This asks Cosmic Cloud to reserve or connect the chosen username. The status response underneath tells you whether it connected or why it failed. Use a username you control and follow the account prompts; don't share account credentials.",highlight:false,autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel [data-sync]',title:"Cloud Profile · Sync Profile",text:"Sync submits the currently available local profile to the Cloud API. It requires a connected profile and a valid account token. A failed response is displayed in the status area; don't assume data synced just because the button was clicked.",highlight:false,autoScroll:true},
-    {page:'command',selector:'#cosmic-platform-panel #cp-status',title:"Cloud Profile · Connection and sync status",text:"Messages here report the result of Connect and Sync—for example, the connected username, a missing-account warning, or a sync failure. Check this feedback after an action instead of assuming success.",highlight:false,autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel [data-events]',title:"Arcade Network · Load Event",text:"Load Event asks the Arcade Network for the current event. If an event is active, the panel displays its details; if none is active or the request fails, you may see an empty/no-event state. This button doesn't join an event or award a badge by itself.",autoScroll:true},
-    {page:'command',selector:'#cosmic-platform-panel #cp-event',title:"Arcade Network · Event details",text:"The result area displays the event payload returned by Cosmic Events. Read it to see whether an event is available; this panel is a status/details view, not a substitute for the event's own participation rules.",highlight:false,autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel #cp-room',title:"Game Rooms · Room name",text:"Enter the name for a room you want to create. If you leave it blank, Cosmic uses the default name Cosmic Room. Room membership is backed by Cosmic Rooms, so the create/join result is what confirms the room action.",autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel [data-create-room]',title:"Game Rooms · Create Room",text:"Create Room generates a short join code and asks the Cosmic Rooms service to create the room. After success, the status area shows the room name, join code, member list, and a Leave Room control. If the request fails, read the status message.",highlight:false,autoScroll:true},
     {page:'command',selector:'#cosmic-platform-panel #cp-code',title:"Game Rooms · Join code",text:"Paste or type the room code shared by the host. Codes are normalized to uppercase when you join. Only use a code from a person or room you intend to join.",highlight:false,autoScroll:true},
@@ -236,7 +234,7 @@
     box=document.createElement('div');
     box.id='cosmic-site-tour-box';
     box.style.cssText='position:fixed;width:min(360px,calc(100vw - 28px));padding:16px;border:1px solid #2dccff;border-radius:15px;background:rgba(5,12,18,.98);color:#f2f7fa;box-shadow:0 22px 70px rgba(0,0,0,.65);pointer-events:auto;font:14px system-ui,sans-serif;';
-    box.innerHTML='<div style="font-size:10px;font-weight:900;letter-spacing:.12em;color:#2dccff;text-transform:uppercase">COSMIC TOUR</div><h2 id="cst-title" style="margin:6px 0 8px;font-size:18px;color:#f5fcff"></h2><p id="cst-text" style="margin:0;color:#b9cbd5;font-size:13px;line-height:1.5"></p><div id="cst-actions" style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button id="cst-back" type="button" style="border:1px solid rgba(45,204,255,.35);border-radius:9px;padding:8px 12px;background:transparent;color:#9feaff;cursor:pointer">Back</button><button id="cst-next" type="button" style="border:1px solid #2dccff;border-radius:9px;padding:8px 14px;background:#2dccff;color:#031721;font-weight:800;cursor:pointer">Next</button></div>';
+    box.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:10px;font-weight:900;letter-spacing:.12em;color:#2dccff;text-transform:uppercase"><span>COSMIC TOUR</span><span id="cst-counter" style="color:#9fb8c5;letter-spacing:0"></span></div><h2 id="cst-title" style="margin:6px 0 8px;font-size:18px;color:#f5fcff"></h2><p id="cst-text" style="margin:0;color:#b9cbd5;font-size:13px;line-height:1.5"></p><div id="cst-actions" style="display:flex;justify-content:space-between;gap:8px;margin-top:14px"><button id="cst-back" type="button" style="border:1px solid rgba(45,204,255,.35);border-radius:9px;padding:8px 10px;background:transparent;color:#9feaff;cursor:pointer">Back</button><button id="cst-exit" type="button" style="border:1px solid #49616d;border-radius:9px;padding:8px 10px;background:#142630;color:#d9e5eb;cursor:pointer">Exit tour</button><button id="cst-next" type="button" style="border:1px solid #2dccff;border-radius:9px;padding:8px 12px;background:#2dccff;color:#031721;font-weight:800;cursor:pointer">Next</button></div>';
     arrow=document.createElement('div');
     arrow.id='cst-arrow';
     arrow.style.cssText='position:fixed;width:15px;height:15px;background:#07131a;border-left:1px solid #2dccff;border-top:1px solid #2dccff;transform:rotate(45deg);pointer-events:none;';
@@ -245,6 +243,13 @@
 
     box.querySelector('#cst-back').onclick=()=>move(-1);
     box.querySelector('#cst-next').onclick=()=>move(1);
+    box.querySelector('#cst-exit').onclick=()=>{
+      const wasWeekly=state.mode==='weekly';
+      state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();
+      if(wasWeekly){
+        try{const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'{}');stored.active=false;stored.exitedAt=Date.now();stored.version=WEEKLY_VERSION;stored.week=weekKey;stored.history=weeklyHistory();localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));}catch(_){}
+      }
+    };
   }
 
   function position(){
@@ -267,6 +272,7 @@
     }
     box.querySelector('#cst-title').textContent=step.title;
     box.querySelector('#cst-text').textContent=step.text;
+    box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length;
     const rect=target.getBoundingClientRect();
     const bw=box.offsetWidth,bh=box.offsetHeight;
     const margin=14;
@@ -418,6 +424,18 @@
     {title:'Cosmic Game Rooms',text:'Rooms support join codes, shared queues, room status, announcements, and host controls.'},
     {title:'Cosmic Universal Runtime',text:'A shared launch model for controls, permissions, fullscreen, recovery, and activity tracking.'}
   ];
+  const previousExpandedWeeklyHighlights=[
+    {title:'Offline Game Packs',text:'Cache a supported game entry file locally; games that need remote assets or services may still not work offline.'},
+    {title:'Game Source Lockfiles',text:'Create and download source audits and track pinned source snapshots in Cosmic Cloud for review.'},
+    {title:'Capture Studio',text:'Record a browser-approved tab after selecting a source; stop recording to save the clip locally.'},
+    {title:'Submission Inbox',text:'Send game or app suggestions to the server-backed moderation queue or save a local draft.'},
+    {title:'Reviews & Play Reports',text:'Submit account-backed ratings and structured problem reports for moderator review.'},
+    {title:'Sandboxed Extensions',text:'Create local extension manifests and run an extension only after explicit confirmation in a strict sandbox.'},
+    {title:'Extension Catalog & Source Scan',text:'Browse approved metadata and submit pinned GitHub source revisions for heuristic static scanning and manual review.'},
+    {title:'Per-Game Permissions',text:'Save fullscreen, autoplay, clipboard, and gamepad settings for a specific game.'},
+    {title:'Controller & Touch Hub',text:'Inspect browser gamepad readings and learn the limitations of the same-origin touch overlay.'},
+    {title:'Account Security & Data',text:'Inspect/export local and cloud data, revoke other sessions, or permanently delete cloud account data.'}
+  ];
   const previousWeeklyHighlights=[
     {title:'Cosmic Spaces',text:'The Command Center connects Cosmic Games, Apps, YouTube, Settings, and the other platform surfaces.'},
     {title:'Cosmic Cloud Profiles',text:'Supported profile data can include favorites, recent games, missions, playlists, statistics, settings, and dashboards.'},
@@ -440,7 +458,7 @@
         history.unshift({version:'2026-10-09-cosmic-platform-tour-v1',week:'2026-10-09',title:'Previous Cosmic Platform weekly tour',highlights:previousCurrentWeeklyHighlights});
       }
       if(!history.some(entry=>entry.version==='2026-10-11-cosmic-platform-tour-v2')){
-        history.unshift({version:'2026-10-11-cosmic-platform-tour-v2',week:'2026-10-11',title:'Previous Cosmic Platform + 10 New Updates tour',highlights:previousCurrentWeeklyHighlights});
+        history.unshift({version:'2026-10-11-cosmic-platform-tour-v2',week:'2026-10-11',title:'Previous Cosmic Platform + 10 New Updates tour',highlights:previousExpandedWeeklyHighlights});
       }
       if(!history.some(entry=>entry.version===WEEKLY_VERSION)){
         history.unshift({version:WEEKLY_VERSION,week:weekKey,title:'Cosmic Platform & Studio Deep Dive',highlights:weeklyHighlights});

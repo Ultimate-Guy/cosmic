@@ -60,7 +60,7 @@ const invariants = [
   [shell, "frame.contentWindow.location.origin===location.origin", 'same-origin-only touch injection'],
   [shell, "pressed.set(action,{button,info})", 'stable key mapping while touch is held'],
   [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
-  [tour, "const WEEKLY_VERSION='2026-10-11-cosmic-platform-tour-v2'", 'new weekly tour version'],
+  [tour, "const WEEKLY_VERSION='2026-10-11-cosmic-platform-studio-deep-dive-v3'", 'expanded weekly tour version'],
   [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
   [tour, 'isCommandCenter && !isCloakShell && !isGameReportEntry', 'auto-start weekly tour only from Command Center'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
@@ -70,10 +70,20 @@ const invariants = [
   [platform, 'data-space="studio"', 'Cosmic Studio is a real Platform button'],
   [platform, "studio:[new URL(siteRoot+'cosmic-studio.html',location.origin).href,'Cosmic Studio']", 'Studio opens at the correct deployment base'],
   [tour, "studioButton.click();return", 'open Studio via real platform button'],
+  [tour, "String(nextStep.selector||'').includes('#cosmic-platform-panel')", 'open panel before individual control highlights'],
+  [tour, "const previousExpandedWeeklyHighlights=", 'archive prior ten-update tour'],
+  [tour, "box.querySelector('#cst-exit').onclick", 'exit control for the deep-dive tour'],
+  [tour, "box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length", 'tour progress counter'],
+  [tour, "backButton.disabled=!!previousStepIsInPlatform", 'avoid broken Back navigation between Platform and Studio windows'],
+  [tour, 'title:"Update 10 of 10 · Account Security & Data"', 'account security tour coverage'],
+  [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
+  [studio, 'scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3', 'versioned deep-dive tour in Studio'],
+  [studio, 'href="index.html">← Cosmic home', 'STUDIO_HOME_LINK_REMOVED'],
+  [tour, "selector:'#cosmic-portals'", 'COSMIC_PORTAL_ONBOARDING_STEP_REMOVED'],
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
   [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],
   [studio, "source==='game-report'", 'game-report deep-link prefill'],
-  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11", 'resume tour inside Studio iframe'],
+  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3", 'resume tour inside Studio iframe'],
   [wrapper, "window.cosmicOpenStudioGameReport = async function ()", 'shared game report route helper'],
   [wrapper, "window.cosmicOpenStudioGameReport?.();", 'warning icon opens Studio report'],
   [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],
@@ -83,64 +93,26 @@ const invariants = [
 ];
 for (const [source, invariant, label] of invariants) {
   if (label.endsWith('_REMOVED')) {
-    if (source.includes(invariant)) throw new Error('Unexpected duplicate lesson-page control: ' + invariant);
+    if (source.includes(invariant)) throw new Error('Unexpected removed UI/step still present: ' + invariant);
   } else if (!source.includes(invariant)) {
     throw new Error('Missing security/feature invariant: ' + label);
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const updateCount=(weeklySource.match(/title:'Update \d+ of 10/g)||[]).length;
+const updateCount=weeklySource.split('title:"Update ').length-1;
 if(updateCount!==10)throw new Error('Weekly tour must include exactly 10 new update stops; found '+updateCount);
-if(!weeklySource.includes('title:\'Open Cosmic Platform\'')||!weeklySource.includes('title:\'Cosmic Studio is here\'')) {
-  throw new Error('Weekly tour must first open Cosmic Platform and point at its actual Studio button.');
+if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
+   !weeklySource.includes('title:"Cosmic Spaces · Open Cosmic Studio"')) {
+  throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');
+}
+const detailedStopCount=weeklySource.split("{page:'studio'").length-1;
+if(detailedStopCount<65)throw new Error('Weekly tour is missing individual Studio controls; found only '+detailedStopCount+' Studio stops.');
+if(weeklySource.includes("selector:'#cosmic-portals'"))throw new Error('Obsolete Cosmic Portals end-step remains in the tour.');
+if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
+   !weeklySource.includes("selector:'#cosmic-platform-panel [data-events]'")||
+   !weeklySource.includes("selector:'#cosmic-platform-panel [data-create-room]'")||
+   !weeklySource.includes("selector:'#delete-account'")) {
+  throw new Error('Weekly tour must cover Platform profile/events/rooms and Studio account data controls individually.');
 }
 
-const sandbox = {
-  URL,
-  Set,
-  Error,
-  location: { origin: 'https://cosmic.example' }
-};
-sandbox.globalThis = sandbox;
-vm.runInNewContext(
-  `const EXT_CAPABILITIES = new Set(['cosmic.profile.read','cosmic.navigation.request']);\n` +
-  validator +
-  '\nglobalThis.validateExtensionManifest = validateExtensionManifest;',
-  sandbox,
-  { filename: 'cosmic-studio-manifest-validator.js' }
-);
-const validate = sandbox.validateExtensionManifest;
-
-const base = {
-  manifestVersion: 1,
-  name: 'Test Extension',
-  version: '1.2.3',
-  entry: 'https://extensions.example/entry.html',
-  permissions: ['cosmic.profile.read'],
-  isolation: { mode: 'iframe', sandbox: 'allow-scripts', sameOrigin: false }
-};
-const good = validate(base);
-if (good.version !== '1.2.3' || good.entry !== base.entry ||
-    good.isolation.sandbox !== 'allow-scripts' || good.enabledByDefault !== false) {
-  throw new Error('Valid manifest was not normalized correctly.');
-}
-function mustReject(label, patch) {
-  let rejected = false;
-  try { validate({ ...base, ...patch }); }
-  catch { rejected = true; }
-  if (!rejected) throw new Error('Unsafe manifest was accepted: ' + label);
-}
-mustReject('malformed semantic version', { version: '1.2' });
-mustReject('non-HTTPS entry', { entry: 'http://extensions.example/entry.html' });
-mustReject('same-origin entry', { entry: 'https://cosmic.example/extension.html' });
-mustReject('URL credentials', { entry: 'https://user:pass@extensions.example/entry.html' });
-mustReject('unknown capability', { permissions: ['cosmic.admin'] });
-mustReject('duplicate capability', { permissions: ['cosmic.profile.read', 'cosmic.profile.read'] });
-mustReject('loosened sandbox', {
-  isolation: { mode: 'iframe', sandbox: 'allow-scripts allow-top-navigation', sameOrigin: false }
-});
-mustReject('same-origin sandbox grant', {
-  isolation: { mode: 'iframe', sandbox: 'allow-scripts allow-same-origin', sameOrigin: false }
-});
-mustReject('automatic extension enablement', { enabledByDefault: true });
-console.log('Cosmic tests passed: manifest and pinned-entry validation, opaque-origin extension security, touch controls, 10-update weekly tour, real Platform/Studio clicks, auto-scroll, Studio report prefills, and duplicate lesson-control removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

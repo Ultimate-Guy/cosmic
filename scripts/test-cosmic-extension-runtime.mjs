@@ -74,6 +74,7 @@ const invariants = [
   [tour, "const previousExpandedWeeklyHighlights=", 'archive prior ten-update tour'],
   [tour, "box.querySelector('#cst-exit').onclick", 'exit control for the deep-dive tour'],
   [tour, "box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length", 'tour progress counter'],
+  [tour, "backButton.disabled=!!previousStepIsInPlatform", 'avoid broken Back navigation between Platform and Studio windows'],
   [tour, 'title:"Update 10 of 10 · Account Security & Data"', 'account security tour coverage'],
   [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
   [studio, 'scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3', 'versioned deep-dive tour in Studio'],

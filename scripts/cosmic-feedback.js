@@ -32,27 +32,11 @@
     return modal?.querySelector('.cosmic-stat b')?.textContent.trim().slice(0, 100) || '';
   }
 
-  function addReportButton(modal) {
-    if (!modal || modal.dataset.cosmicFeedbackAdded) return;
-    const name = itemNameFromDetail();
-    if (!name) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'cosmic-feedback-report';
-    button.textContent = 'Report broken';
-    button.title = 'Report a problem with this game or app in Cosmic Studio';
-    button.addEventListener('click', () => openStudio('game-report', name));
-    const panel = modal.querySelector('.cosmic-panel');
-    if (panel) {
-      panel.appendChild(button);
-      modal.dataset.cosmicFeedbackAdded = '1';
-    }
-  }
-
-  // Catch any stale/cached picker buttons too: none should send players to a form.
+  // Remove any old UI-injected links from cached versions of the game picker.
+  // Current feedback entry points live in Cosmic Studio, not beside game cards.
   document.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!button || button.classList.contains('cosmic-feedback-report')) return;
+    if (!button) return;
     const label = button.textContent.trim().replace(/^[^a-z]+/i, '').toLowerCase();
     if (label === 'suggest a game' || label === 'suggest game') {
       event.preventDefault();
@@ -66,12 +50,4 @@
       openStudio('game-report', itemNameFromDetail());
     }
   }, true);
-
-  const style = document.createElement('style');
-  style.textContent = '.cosmic-feedback-report{margin:10px 3px;border:1px solid var(--card-border,#2dccff);border-radius:9px;padding:9px 13px;background:rgba(255,80,80,.10);color:#ff8f8f;cursor:pointer;font-weight:700}.cosmic-feedback-report:hover{background:rgba(255,80,80,.18)}';
-  document.head.appendChild(style);
-
-  function scan() { addReportButton(document.getElementById('cosmic-detail')); }
-  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
-  scan();
 })();

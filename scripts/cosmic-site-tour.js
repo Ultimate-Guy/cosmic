@@ -272,6 +272,11 @@
     box.querySelector('#cst-title').textContent=step.title;
     box.querySelector('#cst-text').textContent=step.text;
     box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length;
+    const backButton=box.querySelector('#cst-back'),priorStep=tourSteps[i-1];
+    const previousStepIsInPlatform=state.mode==='weekly'&&isStudio&&step.page==='studio'&&priorStep?.page==='command';
+    backButton.disabled=!!previousStepIsInPlatform;
+    backButton.title=previousStepIsInPlatform?'The Platform steps are in the parent window. Exit and restart the tour to revisit them.':'Go to the previous tour step.';
+    backButton.style.opacity=previousStepIsInPlatform?'.45':'1';
     const rect=target.getBoundingClientRect();
     const bw=box.offsetWidth,bh=box.offsetHeight;
     const margin=14;

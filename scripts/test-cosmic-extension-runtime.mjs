@@ -98,13 +98,13 @@ for (const [source, invariant, label] of invariants) {
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const updateCount=(weeklySource.match(/title:"Update \\d+ of 10/g)||[]).length;
+const updateCount=weeklySource.split('title:"Update ').length-1;
 if(updateCount!==10)throw new Error('Weekly tour must include exactly 10 new update stops; found '+updateCount);
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
    !weeklySource.includes('title:"Cosmic Spaces · Open Cosmic Studio"')) {
   throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');
 }
-const detailedStopCount=(weeklySource.match(/\\{page:'studio'/g)||[]).length;
+const detailedStopCount=weeklySource.split("{page:'studio'").length-1;
 if(detailedStopCount<65)throw new Error('Weekly tour is missing individual Studio controls; found only '+detailedStopCount+' Studio stops.');
 if(weeklySource.includes("selector:'#cosmic-portals'"))throw new Error('Obsolete Cosmic Portals end-step remains in the tour.');
 if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||

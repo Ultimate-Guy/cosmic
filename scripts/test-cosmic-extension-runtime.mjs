@@ -7,6 +7,8 @@ const shell = await readFile(new URL('../pages/lessons/game-shell.html', import.
 const platform = await readFile(new URL('../scripts/cosmic-platform.js', import.meta.url), 'utf8');
 const tour = await readFile(new URL('../scripts/cosmic-site-tour.js', import.meta.url), 'utf8');
 const wrapper = await readFile(new URL('../scripts/cosmic-wrapper-controls.js', import.meta.url), 'utf8');
+const feedback = await readFile(new URL('../scripts/cosmic-feedback.js', import.meta.url), 'utf8');
+const hub = await readFile(new URL('../scripts/cosmic-hub.js', import.meta.url), 'utf8');
 const lessonsRepair = await readFile(new URL('../scripts/cosmic-hub-repair.js', import.meta.url), 'utf8');
 
 const pinStart = worker.indexOf('function validatePinnedExtensionEntry(');
@@ -89,7 +91,20 @@ const invariants = [
   [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],
   [lessonsRepair, "wrap.append(daily)", 'keep independent Daily Special action'],
   [lessonsRepair, 'Suggest a Game', 'LESSON_SUGGEST_BUTTON_REMOVED'],
-  [lessonsRepair, 'Report a Game', 'LESSON_REPORT_BUTTON_REMOVED']
+  [lessonsRepair, 'Report a Game', 'LESSON_REPORT_BUTTON_REMOVED'],
+  [hub, '💡 Suggest a Game', 'HUB_SUGGEST_BUTTON_REMOVED'],
+  [hub, '⚠️ Report broken', 'HUB_REPORT_BUTTON_REMOVED'],
+  [feedback, 'docs.google.com/forms', 'GOOGLE_FORMS_REMOVED'],
+  [feedback, "openStudio('game-report', itemNameFromDetail())", 'picker reports open Studio'],
+  [feedback, "button.textContent = 'Report broken'", 'FEEDBACK_REPORT_BUTTON_REMOVED'],
+  [feedback, "openStudio('game-suggestion')", 'picker suggestions open Studio'],
+  [wrapper, "params.get('name')", 'use exact launched game name for reports'],
+  [studio, 'id="moderator-console" hidden', 'moderator console hidden before authorization'],
+  [studio, 'id="moderator-status-filter"', 'moderator status filter UI'],
+  [studio, "status='+encodeURIComponent(filter)", 'moderator filter passed to the server'],
+  [studio, 'review_note:x.review_note', 'moderator history includes review notes'],
+  [worker, "searchParams.get('status')", 'server-side moderation history filter'],
+  [worker, 'status_filter:statusFilter', 'server returns selected moderation filter']
 ];
 for (const [source, invariant, label] of invariants) {
   if (label.endsWith('_REMOVED')) {
@@ -115,4 +130,4 @@ if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
   throw new Error('Weekly tour must cover Platform profile/events/rooms and Studio account data controls individually.');
 }
 
-console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

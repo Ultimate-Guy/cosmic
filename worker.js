@@ -741,16 +741,27 @@ class UsernameRegistry {
 
   async adminCommunity(request) {
     if(request.method==='GET') {
-      const submissions=await this.state.storage.sql.exec(
-        "SELECT id, username, kind, name, source_url, notes, status, created_at FROM community_submissions WHERE status='pending' ORDER BY created_at ASC LIMIT 100"
-      ).toArray();
-      const reviews=await this.state.storage.sql.exec(
-        "SELECT game_key, username, game_name, rating, result, text, status, created_at FROM community_reviews WHERE status='pending' ORDER BY created_at ASC LIMIT 100"
-      ).toArray();
-      const lockfiles=await this.state.storage.sql.exec(
-        "SELECT id, username, label, status, parent_id, created_at FROM source_lockfiles WHERE status='pending' ORDER BY created_at ASC LIMIT 50"
-      ).toArray();
-      return this.json({ok:true,submissions,reviews,source_lockfiles:lockfiles});
+      const requestedStatus=new URL(request.url).searchParams.get('status')||'pending';
+      const statusFilter=['pending','approved','rejected','all'].includes(requestedStatus)?requestedStatus:'pending';
+      const queryByStatus=async(sql)=>{
+        const query=statusFilter==='all'
+          ? sql+' ORDER BY created_at DESC'
+          : sql+' WHERE status = ? ORDER BY created_at ASC';
+        const result=statusFilter==='all'
+          ? await this.state.storage.sql.exec(query)
+          : await this.state.storage.sql.exec(query,statusFilter);
+        return result.toArray();
+      };
+      const submissions=await queryByStatus(
+        "SELECT id, username, kind, name, source_url, notes, status, created_at, updated_at, reviewed_at, reviewer, review_note FROM community_submissions"
+      );
+      const reviews=await queryByStatus(
+        "SELECT game_key, username, game_name, rating, result, text, status, created_at, updated_at, reviewed_at, reviewer, review_note FROM community_reviews"
+      );
+      const lockfiles=await queryByStatus(
+        "SELECT id, username, label, status, parent_id, created_at, reviewed_at, reviewer, review_note FROM source_lockfiles"
+      );
+      return this.json({ok:true,status_filter:statusFilter,submissions,reviews,source_lockfiles:lockfiles});
     }
     if(request.method!=='POST')return this.json({ok:false,error:'method-not-allowed'},405);
     const parsed=await this.readLimitedJson(request, 16 * 1024);

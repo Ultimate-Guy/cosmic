@@ -79,11 +79,11 @@ const invariants = [
   [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
   [studio, 'scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3', 'versioned deep-dive tour in Studio'],
   [studio, 'href="index.html">← Cosmic home', 'STUDIO_HOME_LINK_REMOVED'],
-  [tour, "selector:'#cosmic-portals'", 'COSMIC_PORTAL_ONBOARDING_STEP_REMOVED']
+  [tour, "selector:'#cosmic-portals'", 'COSMIC_PORTAL_ONBOARDING_STEP_REMOVED'],
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
   [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],
   [studio, "source==='game-report'", 'game-report deep-link prefill'],
-  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11", 'resume tour inside Studio iframe'],
+  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3", 'resume tour inside Studio iframe'],
   [wrapper, "window.cosmicOpenStudioGameReport = async function ()", 'shared game report route helper'],
   [wrapper, "window.cosmicOpenStudioGameReport?.();", 'warning icon opens Studio report'],
   [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],

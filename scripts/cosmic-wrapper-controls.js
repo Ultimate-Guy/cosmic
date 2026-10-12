@@ -34,9 +34,9 @@
 
     const normalize = value => {
       try {
-        return decodeURIComponent(String(value || '')).replace(/\\/g, '/').replace(/\\/index\\.html$/i, '').replace(/\\/+$/, '').toLowerCase();
+        return decodeURIComponent(String(value || '')).replace(/\\/g, '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
       } catch (_) {
-        return String(value || '').toLowerCase().replace(/\\/index\\.html$/i, '').replace(/\\/+$/, '');
+        return String(value || '').toLowerCase().replace(/\/index\.html$/i, '').replace(/\/+$/, '');
       }
     };
     const current = normalize(targetPath);
@@ -52,9 +52,9 @@
           let gamePath = '';
           try {
             const rawPath = String(game.path);
-            const href = /^https?:\\/\\//i.test(rawPath)
+            const href = /^https?:\/\//i.test(rawPath)
               ? rawPath + String(game.entry || '')
-              : base + rawPath.replace(/^\\/+/, '') + String(game.entry || '');
+              : base + rawPath.replace(/^\/+/, '') + String(game.entry || '');
             gamePath = new URL(href, location.origin).pathname;
           } catch (_) { continue; }
           const normalized = normalize(gamePath);

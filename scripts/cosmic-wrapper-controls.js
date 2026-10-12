@@ -21,44 +21,53 @@
   const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
 
   async function resolveCurrentGameName() {
+    const params = new URLSearchParams(location.search);
+    const explicitName = String(params.get('name') || '').trim().slice(0, 100);
+    if (explicitName) return explicitName;
+
     const base = cosmicRoot();
     let targetPath = location.pathname || '';
-
     try {
-      const raw = new URLSearchParams(location.search).get('game');
+      const raw = params.get('game');
       if (raw) targetPath = new URL(raw, location.href).pathname || targetPath;
     } catch (_) {}
 
     const normalize = value => {
       try {
-        return decodeURIComponent(String(value || '')).replace(/\\/g, '/').replace(/\/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
+        return decodeURIComponent(String(value || '')).replace(/\\/g, '/').replace(/\\/index\\.html$/i, '').replace(/\\/+$/, '').toLowerCase();
       } catch (_) {
-        return String(value || '').toLowerCase().replace(/\/index\.html$/i, '').replace(/\/+$/, '');
+        return String(value || '').toLowerCase().replace(/\\/index\\.html$/i, '').replace(/\\/+$/, '');
       }
     };
-
     const current = normalize(targetPath);
-    try {
-      const response = await fetch(base + 'pages/lessons/games.json?report=' + Date.now(), { cache: 'no-store' });
-      if (response.ok) {
+
+    for (const registryPath of ['pages/lessons/games.json', 'pages/lessons/ugs-games.json']) {
+      try {
+        const response = await fetch(base + registryPath + '?report=' + Date.now(), { cache: 'no-store' });
+        if (!response.ok) continue;
         const games = await response.json();
-        if (Array.isArray(games)) {
-          for (const game of games) {
-            if (!game || !game.path || !game.name) continue;
-            const gamePath = new URL(base + game.path + (game.entry || ''), location.origin).pathname;
-            const normalized = normalize(gamePath);
-            if (current === normalized || current.startsWith(normalized + '/')) return String(game.name);
-          }
+        if (!Array.isArray(games)) continue;
+        for (const game of games) {
+          if (!game || !game.path || !game.name) continue;
+          let gamePath = '';
+          try {
+            const rawPath = String(game.path);
+            const href = /^https?:\\/\\//i.test(rawPath)
+              ? rawPath + String(game.entry || '')
+              : base + rawPath.replace(/^\\/+/, '') + String(game.entry || '');
+            gamePath = new URL(href, location.origin).pathname;
+          } catch (_) { continue; }
+          const normalized = normalize(gamePath);
+          if (current === normalized || current.startsWith(normalized + '/')) return String(game.name).trim().slice(0, 100);
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     try {
       const parts = decodeURIComponent(targetPath).split('/').filter(Boolean);
       const lessons = parts.map(x => x.toLowerCase()).lastIndexOf('lessons');
-      if (lessons >= 0 && parts[lessons + 1]) return parts[lessons + 1].replace(/[-_]+/g, ' ');
+      if (lessons >= 0 && parts[lessons + 1]) return parts[lessons + 1].replace(/[-_]+/g, ' ').slice(0, 100);
     } catch (_) {}
-
     return 'Current game';
   }
 

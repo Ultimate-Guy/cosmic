@@ -236,7 +236,7 @@ async function fetchAdminQueue(filter){
   const data=await apiRequest('/api/admin/community/queue?status='+encodeURIComponent(filter),{auth:'admin',token:token});
   return {data:data,token:token};
  }catch(e){
-  if(!/401|unauthorized/i.test(String(e.message||e)))throw e;
+  if(!/401|unauthorized|session is no longer valid|log in again/i.test(String(e.message||e)))throw e;
   token=await getAdminToken(true);
   const data=await apiRequest('/api/admin/community/queue?status='+encodeURIComponent(filter),{auth:'admin',token:token});
   return {data:data,token:token};

@@ -523,26 +523,36 @@
     content.appendChild(cmd);
   }
   async function showNewDM() {
-    const members=state.boot?.members||[];
     const content=openModal('Start a direct message','Choose an account from this one Cosmic Server. Members can block DMs from other accounts.');
     const search=element('input','modal-input');
-    search.type='search';search.placeholder='Search Cosmic members…';search.autocomplete='off';
+    search.type='search';search.placeholder='Search all Cosmic members…';search.autocomplete='off';
     content.appendChild(search);
     const list=element('div','console-table');
     content.appendChild(list);
-    const draw=()=>{
-      list.replaceChildren();
-      members.filter(member=>member.username!==state.boot.user&&member.username.includes(search.value.trim().toLowerCase())).forEach(member=>{
-        const row=element('div','console-row');
-        const title=element('strong','',member.username+' · '+memberRoleLabel(member.role));
-        row.appendChild(title);
-        row.appendChild(shortBadgeNodes(member.badges,5));
-        row.appendChild(button('Message','modal-button',()=>{closeModal();openDM(member.username).catch(showRequestError);}));
-        list.appendChild(row);
-      });
-      if(!list.childNodes.length)list.appendChild(element('p','placeholder','No matching members.'));
+    let timer=0,searchVersion=0;
+    const draw=async()=>{
+      const version=++searchVersion,query=search.value.trim().toLowerCase();
+      list.replaceChildren(element('p','placeholder','Searching members…'));
+      try{
+        const response=await request('member-search',{query});
+        if(version!==searchVersion||!state.modal)return;
+        list.replaceChildren();
+        (response.members||[]).filter(member=>member.username!==state.boot.user).forEach(member=>{
+          const row=element('div','console-row');
+          row.appendChild(element('strong','',member.username+' · '+memberRoleLabel(member.role)+(member.online?' · online':'')));
+          row.appendChild(shortBadgeNodes(member.badges,5));
+          row.appendChild(button('Message','modal-button',()=>{closeModal();openDM(member.username).catch(showRequestError);}));
+          list.appendChild(row);
+        });
+        if(!list.childNodes.length)list.appendChild(element('p','placeholder','No matching Cosmic accounts.'));
+      }catch(error){
+        list.replaceChildren(element('p','placeholder',messageFor(error)));
+      }
     };
-    search.addEventListener('input',draw);draw();search.focus();
+    search.addEventListener('input',()=>{
+      clearTimeout(timer);timer=setTimeout(()=>draw(),180);
+    });
+    await draw();search.focus();
   }
   async function showStaffConsole() {
     if(!['owner','mod','temp_mod'].includes(state.role))return;
@@ -560,8 +570,9 @@
       const row=element('div','console-row');
       row.appendChild(element('strong','',report.status.toUpperCase()+' · '+report.channel));
       row.appendChild(element('p','',report.reason+' · @'+report.reporter+' reported @'+report.message_author));
+      if(report.message_content)row.appendChild(element('p','', 'Reported content: '+report.message_content));
       row.appendChild(element('p','', 'Report ID: '+report.id+' · '+fmtDate(report.created_at)));
-      if(report.status==='open'){
+      if(report.status==='open'&&['owner','mod'].includes(state.role)){
         row.appendChild(button('Resolve report','modal-button',async()=>{
           try{
             const result=await request('command',{content:'/resolve '+report.id,channel:state.channel,peer:state.peer});
@@ -579,7 +590,7 @@
       const row=element('div','console-row');
       row.appendChild(element('strong','',item.username));
       row.appendChild(element('p','',item.reason+' · by '+item.banned_by));
-      row.appendChild(button('Unban','modal-button',async()=>{
+      if(['owner','mod'].includes(state.role))row.appendChild(button('Unban','modal-button',async()=>{
         try{const result=await request('command',{content:'/unban @'+item.username,channel:state.channel,peer:state.peer});banner(result.system_message);closeModal();await showStaffConsole();}
         catch(error){showRequestError(error);}
       }));

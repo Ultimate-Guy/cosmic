@@ -118,8 +118,8 @@ const invariants = [
   [commandCenter, 'newsFeed.scrollTop=newsScrollTop', 'preserve update history scroll position during dashboard refresh'],
   [commandCenter, 'scroll down for past updates', 'visible update history scroll guidance'],
   [iframeValidator, "normalizedName === 'thiefpuzzle'", 'known iframe false positive is scoped to Thief Puzzle'],
-  [iframeValidator, 'cosmicv2\\\\.v75ultimate\\\\.workers\\\\.dev\\\\/ugs\\\\/thiefpuzzle\\\\.html', 'known iframe exception is scoped to the production Thief Puzzle route'],
-  [iframeValidator, "errors.some(error => /pageerror:\\\\s*X\\\\b/.test(error))", 'known iframe exception requires the documented runtime symptom'],
+  [iframeValidator, String.raw`^https:\/\/cosmicv2\.v75ultimate\.workers\.dev\/ugs\/thiefpuzzle\.html(?:[?#]|$)/i`, 'known iframe exception is scoped to the production Thief Puzzle route'],
+  [iframeValidator, String.raw`errors.some(error => /pageerror:\s*X\b/.test(error))`, 'known iframe exception requires the documented runtime symptom'],
   [iframeValidator, "result.inconclusive = true;", 'known iframe false positive is transparently marked inconclusive'],
   [iframeValidator, 'const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive)', 'inconclusive cases do not hide real browser failures'],
   [iframeValidator, 'BROWSER CHECKS MARKED INCONCLUSIVE', 'validation output reports inconclusive samples']

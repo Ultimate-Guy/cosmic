@@ -40,6 +40,7 @@ assert.ok(chat.channels.some(channel=>channel.id==='general'),'shared server has
 assert.ok(chat.channels.some(channel=>channel.id==='announcements'),'shared server has announcements');
 assert.ok(chat.channels.some(channel=>channel.id==='mod-chat'),'staff-only channel is defined');
 assert.ok(chat.badges.length>=10,'owner has a useful set of assignable cosmetic badges');
+assert.ok(worker.includes('Temp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d'),'server help must document flexible Temp Mod durations');
 
 for(const table of [
   'cosmic_chat_messages','cosmic_chat_roles','cosmic_chat_badges','cosmic_chat_reactions',
@@ -93,7 +94,6 @@ assert.ok(client.includes("localStorage.getItem(TOUR_KEY)==='1'"),'tour completi
 assert.ok(client.includes('Owner only — roles and badges'),'the command catalogue should include owner commands even for regular members');
 assert.ok(client.includes('Temp Mod accepts 1 minute up to 30 days.'),'Temp Mod should support owner-chosen durations up to 30 days');
 assert.ok(client.includes('/role @username temp_mod 1m|1h|1d|7d'),'Temp Mod help should document flexible durations');
-const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
 assert.ok(lessons.includes('.nav-links button,.nav-links a'),'all navigation buttons should be compact');
 assert.ok(lessons.includes('position:static; margin-left:auto'),'Lessons navigation should no longer overlap the Cosmic title');
 assert.ok(lessons.includes('@media(max-width:760px)'),'Lessons navigation should wrap on narrower screens');

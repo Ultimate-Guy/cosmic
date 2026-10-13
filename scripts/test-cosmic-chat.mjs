@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+
+const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const client=await readFile(new URL('./cosmic-chat.js',import.meta.url),'utf8');
+const page=await readFile(new URL('../chat.html',import.meta.url),'utf8');
+const css=await readFile(new URL('../css/cosmic-chat.css',import.meta.url),'utf8');
+const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
+
+const helperStart=worker.indexOf('const COSMIC_CHAT_OWNER =');
+const helperEnd=worker.indexOf('\nclass UsernameRegistry {',helperStart);
+assert.ok(helperStart>=0&&helperEnd>helperStart,'chat helper functions must be present before the Durable Object class');
+const expose = [
+  'globalThis.__chat = {',
+  '  filter: cosmicChatFilter,',
+  '  roleBadge: cosmicChatRoleBadge,',
+  '  duration: cosmicChatDuration,',
+  '  channels: COSMIC_CHAT_CHANNELS,',
+  '  badges: COSMIC_CHAT_BADGES',
+  '};'
+].join('\n');
+const context={};
+vm.runInNewContext(worker.slice(helperStart,helperEnd)+'\n'+expose,context,{filename:'cosmic-chat-helpers.js'});
+const chat=context.__chat;
+
+const filtered=chat.filter('That shit is a bitch; assistant is okay.');
+assert.match(filtered,/\*{4}/,'basic profanity should be masked on the server');
+assert.match(filtered,/\*{5}/,'longer profanity should be fully masked');
+assert.ok(filtered.includes('assistant is okay'),'filter should not replace innocent words containing a substring');
+assert.equal(chat.roleBadge('owner').id,'owner_crown','owner gets the permanent crown identity');
+assert.equal(chat.roleBadge('mod').id,'moderator_shield','Mod gets the regular shield badge');
+assert.equal(chat.roleBadge('temp_mod').id,'temp_mod_shield','Temp Mod gets a visibly different shield badge');
+assert.equal(chat.duration('10m'),600000,'moderation duration parser should parse minutes');
+assert.equal(chat.duration('2d'),172800000,'moderation duration parser should parse days');
+assert.equal(chat.duration('10s'),null,'mute/role duration must enforce the minimum one minute');
+assert.equal(chat.duration('31d'),null,'temporary role duration must be capped at 30 days');
+assert.ok(chat.channels.some(channel=>channel.id==='general'),'shared server has a general channel');
+assert.ok(chat.channels.some(channel=>channel.id==='announcements'),'shared server has announcements');
+assert.ok(chat.channels.some(channel=>channel.id==='mod-chat'),'staff-only channel is defined');
+assert.ok(chat.badges.length>=10,'owner has a useful set of assignable cosmetic badges');
+
+for(const table of [
+  'cosmic_chat_messages','cosmic_chat_roles','cosmic_chat_badges','cosmic_chat_reactions',
+  'cosmic_chat_warnings','cosmic_chat_bans','cosmic_chat_mutes','cosmic_chat_mod_log',
+  'cosmic_chat_presence','cosmic_chat_blocks','cosmic_chat_settings','cosmic_chat_reports'
+]){
+  assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS '+table),'missing persistent schema: '+table);
+}
+for(const marker of [
+  "if (url.pathname === '/api/chat')",
+  "if (url.pathname === '/chat' && request.method === 'POST')",
+  'const auth=await this.authenticatedAccount(request,body)',
+  "this.consumeRateLimit('chat-send:'+user",
+  "this.consumeRateLimit('chat-command:'+user",
+  "this.consumeRateLimit('chat-report:'+user",
+  "if(['role','badge','unbadge','clearwarnings'].includes(command)&&!isOwner)",
+  "if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)&&!canMod)",
+  "if(action==='member-search')",
+  "if(action==='report')",
+  "if(action==='edit')"
+]){
+  assert.ok(worker.includes(marker),'missing server route/security behavior: '+marker);
+}
+assert.ok(page.includes('scripts/cosmic-required-account.js'),'chat page must require a verified Cosmic account');
+assert.ok(page.includes('scripts/cosmic-chat.js'),'chat page must load its interface');
+assert.ok(page.includes('css/cosmic-chat.css'),'chat page must load its responsive styling');
+assert.ok(lessons.includes("window.location.href='../../chat.html'"),'Lessons must expose the Chat navigation button');
+assert.ok(client.includes("request('bootstrap')"),'chat should initialize from server-backed account data');
+assert.ok(client.includes("request('messages'"),'chat messages must come from authenticated server API');
+assert.ok(client.includes("request('command'"),'slash commands must be handled by the server');
+assert.ok(client.includes("request('member-search'"),'DM member discovery must support more than the first roster page');
+assert.ok(client.includes("cosmic-account-authenticated"),'sign-in should open chat without a manual reload');
+assert.ok(!/\.innerHTML\s*=/.test(client),'user-written chat content must never be inserted as HTML');
+assert.ok(client.includes('textContent'), 'chat UI should render names and messages as text');
+assert.ok(css.includes('@media(max-width:680px)'),'chat must have a mobile layout');
+assert.ok(css.includes('overflow-wrap:anywhere'),'long text should wrap rather than break the layout');
+
+console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, profanity filtering, roles, owner badges, duration bounds, authenticated/rate-limited APIs, staff hierarchy, message reports/edits, direct messages, safe text rendering, and responsive layout.');

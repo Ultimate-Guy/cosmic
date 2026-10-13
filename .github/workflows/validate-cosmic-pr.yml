@@ -80,6 +80,8 @@ jobs:
           node --check scripts/cosmic-site-tour.js
           node --check scripts/cosmic-platform.js
           node --check scripts/cosmic-command-center.js
+          node --check scripts/cosmic-chat.js
+          node --check scripts/test-cosmic-chat.mjs
           node --check scripts/cosmic-wrapper-controls.js
           node --check scripts/cosmic-hub-repair.js
           python3 - <<'PY'
@@ -123,6 +125,7 @@ jobs:
           set -euo pipefail
           node --check scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-extension-runtime.mjs
+          node scripts/test-cosmic-chat.mjs
 
       - name: Verify offline cache isolation and API wiring
         run: |
@@ -138,6 +141,12 @@ jobs:
               assert route in studio, f'Studio route missing: {route}'
               assert route in worker, f'Worker route missing: {route}'
           assert 'readLimitedJson' in worker and 'consumeRateLimit' in worker, 'server request caps or rate limits missing'
+          chat = Path('chat.html').read_text()
+          chat_client = Path('scripts/cosmic-chat.js').read_text()
+          assert "url.pathname === '/api/chat'" in worker and "url.pathname === '/chat'" in worker, 'chat API route missing'
+          assert 'async chat(request)' in worker and 'cosmic_chat_messages' in worker, 'persistent server-backed chat is missing'
+          assert 'cosmic-required-account.js' in chat and "request('bootstrap')" in chat_client, 'chat must be account-gated and bootstrap with an authenticated request'
+          assert 'member-search' in worker and 'staff-dashboard' in worker, 'chat member discovery/moderation endpoints missing'
           assert 'auditGithubExtensionSource' in worker and 'source-commit-not-found' in worker, 'pinned extension source audit missing'
           assert 'pinned-jsdelivr-entry-required' in worker and 'extension-entry-not-pinned-to-audited-source' in worker, 'catalog entry is not bound to the scanned commit'
           assert 'body.source_reviewed!==true' in worker and 'source_commit_confirmation' in worker, 'manual source review approval gate missing'

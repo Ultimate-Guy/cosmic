@@ -1,0 +1,681 @@
+(() => {
+  'use strict';
+  if (window.__COSMIC_CHAT_APP__) return;
+  window.__COSMIC_CHAT_APP__ = true;
+
+  const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
+  const ACCOUNT_KEY = 'cosmicCloudAccountV1';
+  const root = document.getElementById('cosmic-chat-app');
+  if (!root) return;
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    account:null, boot:null, role:'member', channel:'general', peer:'',
+    messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
+    loading:false, initialized:false, banned:false, bannerTimer:null, modal:null,
+    lastStaffData:null, pins:[], mobileMembers:false
+  };
+  const ROLE_BADGES = {
+    owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
+    moderator_shield:{name:'Mod',icon:'🛡️',kind:'mod'},
+    temp_mod_shield:{name:'Temp Mod',icon:'⏳🛡️',kind:'temp-mod'}
+  };
+  const QUICK_REACTIONS = ['👍','❤️','😂','🎉','🔥','👀','🤝'];
+  const CHANNEL_COPY = {
+    general:'The main Cosmic community chat.',
+    announcements:'Official news and community updates.',
+    gaming:'Games, discoveries, and what you are playing.',
+    help:'Ask questions and help other members.',
+    memes:'Keep it friendly; links are shown as text.',
+    art:'Show off your projects and creations.',
+    'mod-chat':'Private chat for Cosmic moderators.'
+  };
+  function readAccount() {
+    try {
+      const data=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');
+      if(data&&data.username&&(data.account_token||data.accountToken))return {
+        username:String(data.username),
+        account_token:String(data.account_token||data.accountToken)
+      };
+    } catch (_) {}
+    return null;
+  }
+  function setConnection(label,connected=false) {
+    $('chat-connection-state').textContent=label;
+    const dot=root.querySelector('.status-dot');
+    if(dot)dot.style.background=connected?'var(--chat-green)':'var(--chat-muted)';
+    $('chat-footer-status').textContent=connected?'Account verified · Connected to Cosmic Cloud':'Account required · Messages are stored on Cosmic Cloud';
+  }
+  function banner(message,isError=false,timeout=7000) {
+    const node=$('chat-banner');
+    node.textContent=String(message||'');
+    node.classList.toggle('error',!!isError);
+    node.hidden=!message;
+    if(state.bannerTimer)clearTimeout(state.bannerTimer);
+    if(timeout&&message)state.bannerTimer=setTimeout(()=>{node.hidden=true;},timeout);
+  }
+  function messageFor(error) {
+    const code=error?.message||String(error||'');
+    const map={
+      unauthorized:'Please create or log in to your Cosmic account to use chat.',
+      'account-service-unavailable':'Cosmic Cloud is temporarily unavailable. Try again in a moment.',
+      'chat-banned':'Your account is banned from Cosmic Chat. Contact a moderator if you believe this is a mistake.',
+      'chat-muted':'You are temporarily muted from sending messages.',
+      'dm-blocked':'This direct message is blocked. Either member may have blocked the other.',
+      'dm-user-not-found':'That Cosmic account could not be found.',
+      'staff-channel-required':'That channel or action is for moderators only.',
+      'channel-locked':'This channel is temporarily locked by the moderators.',
+      'slowmode':'Slowmode is enabled. Wait a moment before sending again.',
+      'rate-limited':'You are doing that too quickly. Please wait a moment.',
+      'edit-window-expired':'Messages can only be edited for 15 minutes after sending.',
+      'message-not-found':'That message is no longer available.',
+      'forbidden':'You do not have permission to do that.',
+      'empty-message':'Write a message before sending.',
+      'invalid-reaction':'That reaction is not available.',
+      'message-not-reportable':'That message cannot be reported.',
+      'protected-message':'System messages cannot be removed.'
+    };
+    return map[code]||error?.payload?.message||code.replace(/-/g,' ')||'Something went wrong. Please try again.';
+  }
+  async function request(action,extra={}) {
+    const account=readAccount();
+    if(!account)throw Object.assign(new Error('unauthorized'),{payload:{error:'unauthorized'}});
+    state.account=account;
+    let response,data;
+    try {
+      response=await fetch(API,{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        cache:'no-store',
+        body:JSON.stringify({action,username:account.username,account_token:account.account_token,...extra})
+      });
+      data=await response.json();
+    } catch (_) {
+      throw Object.assign(new Error('account-service-unavailable'),{payload:{error:'account-service-unavailable'}});
+    }
+    if(!response.ok||data?.ok===false){
+      const error=new Error(data?.error||'chat-request-failed');
+      error.payload=data;
+      error.status=response.status;
+      throw error;
+    }
+    return data;
+  }
+  function element(tag,className,text) {
+    const node=document.createElement(tag);
+    if(className)node.className=className;
+    if(text!==undefined&&text!==null)node.textContent=String(text);
+    return node;
+  }
+  function button(text,className,handler,title='') {
+    const node=element('button',className,text);
+    node.type='button';
+    if(title)node.title=title;
+    node.addEventListener('click',handler);
+    return node;
+  }
+  function fmtTime(value) {
+    const date=new Date(Number(value)||Date.now());
+    return date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  }
+  function fmtDate(value) {
+    const date=new Date(Number(value)||Date.now());
+    return date.toLocaleString();
+  }
+  function currentMember() {
+    return state.boot?.members?.find(member=>member.username===state.boot.user)||null;
+  }
+  function badgeDefinition(id) {
+    return ROLE_BADGES[id]||state.boot?.badge_catalog?.find(item=>item.id===id)||null;
+  }
+  function badgeNode(id) {
+    const def=badgeDefinition(id);
+    if(!def)return null;
+    const node=element('span','role-badge '+(def.kind||'award-badge'),(def.icon||'✦')+' '+(def.name||id));
+    node.title=def.description||def.name||id;
+    if(def.kind==='owner')node.classList.add('owner');
+    else if(def.kind==='mod')node.classList.add('mod');
+    else if(def.kind==='temp-mod')node.classList.add('temp-mod');
+    else node.className='award-badge';
+    return node;
+  }
+  function shortBadgeNodes(ids,limit=3) {
+    const wrap=element('span','badges');
+    (ids||[]).slice(0,limit).forEach(id=>{
+      const def=badgeDefinition(id);
+      if(!def)return;
+      const n=element('span','member-badge',def.icon||'✦');
+      n.title=def.name||id;
+      wrap.appendChild(n);
+    });
+    return wrap;
+  }
+  function memberRoleLabel(role) {
+    return role==='owner'?'Owner':role==='mod'?'Mod':role==='temp_mod'?'Temp Mod':'Member';
+  }
+  function renderIdentity() {
+    if(!state.boot)return;
+    $('chat-current-user').textContent=state.boot.user||state.account?.username||'Cosmic member';
+    const badgeWrap=$('chat-current-badges');
+    badgeWrap.replaceChildren();
+    const roleBadge=state.boot.role_badge;
+    if(roleBadge)badgeWrap.appendChild(badgeNode(roleBadge.id)||element('span','role-badge',roleBadge.icon+' '+roleBadge.name));
+    (state.boot.badges||[]).slice(0,2).forEach(item=>{
+      const node=badgeNode(item.badge_id);
+      if(node)badgeWrap.appendChild(node);
+    });
+    $('chat-staff-tools').hidden=!['owner','mod','temp_mod'].includes(state.role);
+  }
+  function renderSidebar() {
+    if(!state.boot)return;
+    const nav=$('chat-channel-nav');
+    nav.replaceChildren();
+    let category='';
+    for(const channel of state.boot.channels||[]){
+      if(category!==channel.category){
+        category=channel.category;
+        nav.appendChild(element('div','channel-category',category));
+      }
+      const row=button('','channel-button'+(state.channel===channel.id&&!state.peer?' active':''),()=>{
+        state.channel=channel.id;state.peer='';state.replyTo=null;renderSidebar();renderChannelHeader();loadMessages(true).catch(showRequestError);
+      });
+      row.setAttribute('aria-pressed',String(state.channel===channel.id&&!state.peer));
+      row.append(element('span','channel-symbol',channel.id==='announcements'?'◈':channel.id==='mod-chat'?'♧':'#'));
+      row.appendChild(element('span','channel-name',channel.name));
+      if(channel.locked)row.appendChild(element('span','channel-meta','🔒'));
+      nav.appendChild(row);
+    }
+    const list=$('chat-dm-list');
+    list.replaceChildren();
+    const conversations=state.boot.conversations||[];
+    if(!conversations.length)list.appendChild(element('p','placeholder','Start a private conversation from Members.'));
+    conversations.forEach(item=>{
+      const node=button('', 'dm-button'+(state.channel==='dm'&&state.peer===item.peer?' active':''),()=>{
+        openDM(item.peer).catch(showRequestError);
+      });
+      node.appendChild(element('span','dm-avatar',(item.peer||'?').slice(0,2).toUpperCase()));
+      node.appendChild(element('span','dm-name',item.peer));
+      list.appendChild(node);
+    });
+    const count=(state.boot.members||[]).length;
+    $('chat-member-count').textContent=count+' Cosmic member'+(count===1?'':'s');
+    $('chat-online-count').textContent=(state.boot.members||[]).filter(member=>member.online).length+' online';
+    renderMembers();
+    renderIdentity();
+  }
+  function renderMembers() {
+    const list=$('chat-member-list');
+    if(!state.boot){list.replaceChildren(element('p','placeholder','Loading members…'));return;}
+    const query=$('chat-member-search').value.trim().toLowerCase();
+    const members=(state.boot.members||[]).filter(member=>member.username.includes(query)).sort((a,b)=>{
+      if(a.role!==b.role){
+        const rank={owner:0,mod:1,temp_mod:2,member:3};
+        return rank[a.role]-rank[b.role];
+      }
+      return Number(b.online)-Number(a.online)||a.username.localeCompare(b.username);
+    });
+    list.replaceChildren();
+    if(!members.length){list.appendChild(element('p','placeholder','No matching members.'));return;}
+    members.forEach(member=>{
+      const row=element('div','member-row');
+      const avatar=element('span','member-pip',member.username.slice(0,2).toUpperCase());
+      const pip=element('span','online-pip'+(member.online?' online':''));
+      avatar.appendChild(pip);
+      const data=element('div','member-data');
+      data.appendChild(element('div','member-name',member.username));
+      data.appendChild(element('div','member-sub',memberRoleLabel(member.role)+(member.warnings?' · '+member.warnings+' warning(s)':'')));
+      data.appendChild(shortBadgeNodes(member.badges,4));
+      row.append(avatar,data);
+      if(member.username!==state.boot.user){
+        row.appendChild(button('✉','member-dm',()=>openDM(member.username).catch(showRequestError),'Message '+member.username));
+      }
+      list.appendChild(row);
+    });
+  }
+  function renderChannelHeader() {
+    const title=$('chat-channel-title');
+    const icon=$('chat-channel-icon');
+    const compose=$('chat-message-input');
+    let activeChannel=(state.boot?.channels||[]).find(channel=>channel.id===state.channel);
+    if(state.peer){
+      title.textContent=state.peer;
+      icon.textContent='✉';
+      $('chat-channel-topic').textContent='Private direct message · only you and '+state.peer+' can read this conversation.';
+      compose.placeholder='Message @'+state.peer;
+    } else {
+      title.textContent=activeChannel?.name||state.channel;
+      icon.textContent=state.channel==='announcements'?'◈':state.channel==='mod-chat'?'♧':'#';
+      $('chat-channel-topic').textContent=activeChannel?.topic||activeChannel?.description||CHANNEL_COPY[state.channel]||'Cosmic community chat.';
+      compose.placeholder='Message #'+(activeChannel?.name||state.channel);
+    }
+    const isStaff=['owner','mod','temp_mod'].includes(state.role);
+    const restricted=!state.peer&&['announcements','mod-chat'].includes(state.channel)&&!isStaff;
+    const active=activeChannel;
+    const locked=!state.peer&&(active?.locked)&&!isStaff;
+    const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
+    const disabled=restricted||locked||muted||state.banned;
+    compose.disabled=disabled;
+    $('chat-send').disabled=disabled;
+    if(state.banned){
+      $('chat-compose-note').textContent='This account is banned from Cosmic Chat.';
+    }else if(muted){
+      $('chat-compose-note').textContent='Muted: '+(state.boot.mute.reason||'moderator action')+' · until '+fmtDate(state.boot.mute.expires_at);
+    }else if(restricted){
+      $('chat-compose-note').textContent='Only Cosmic staff can post in this channel.';
+    }else if(locked){
+      $('chat-compose-note').textContent='This channel is locked by the moderators.';
+    }else if(active?.slowmode&&!isStaff&&!state.peer){
+      $('chat-compose-note').textContent='Slowmode: one message every '+active.slowmode+' seconds.';
+    }else{
+      $('chat-compose-note').textContent='Be kind. Profanity is filtered automatically. Never share private information.';
+    }
+    if(active?.locked&&!isStaff&&!state.peer)title.textContent=(active.name||state.channel)+' 🔒';
+    renderReplyBar();
+  }
+  function renderReplyBar() {
+    const bar=$('chat-reply-bar');
+    bar.replaceChildren();
+    if(!state.replyTo){bar.hidden=true;return;}
+    bar.hidden=false;
+    bar.appendChild(element('strong','', 'Replying to '+state.replyTo.username+':'));
+    bar.appendChild(element('span','',state.replyTo.content));
+    bar.appendChild(button('×','reply-cancel',()=>{state.replyTo=null;renderReplyBar();},'Cancel reply'));
+  }
+  function renderMessages(forceScroll=false) {
+    const list=$('chat-messages');
+    const fingerprint=state.messages.map(message=>message.id+':'+(message.edited_at||'')+':'+message.content+':'+(message.pinned?1:0)+':'+(message.reactions||[]).map(r=>r.emoji+r.count+r.mine).join(',')).join('|');
+    if(!forceScroll&&fingerprint===state.fingerprint)return;
+    const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<130;
+    state.fingerprint=fingerprint;
+    list.replaceChildren();
+    if(!state.messages.length){
+      const intro=element('div','welcome-card');
+      intro.appendChild(element('span','welcome-icon',state.peer?'✉':'🌠'));
+      intro.appendChild(element('h2','',state.peer?'Start a private conversation':'Welcome to #'+(state.boot?.channels?.find(c=>c.id===state.channel)?.name||state.channel)));
+      intro.appendChild(element('p','',state.peer?'Direct messages are visible only to the two participating accounts.':'Keep it friendly, share discoveries, and help other members.'));
+      list.appendChild(intro);
+    } else {
+      const byId=new Map(state.messages.map(message=>[message.id,message]));
+      state.messages.forEach(message=>{
+        const item=element('article','message'+(message.is_system?' is-system':''));
+        if(message.is_system){
+          item.appendChild(element('div','message-avatar','☄'));
+        } else {
+          item.appendChild(element('div','message-avatar',message.username.slice(0,2).toUpperCase()));
+        }
+        const body=element('div','message-body');
+        const meta=element('div','message-meta');
+        const name=element('span','message-name',message.is_system?'Cosmic System':message.username);
+        meta.appendChild(name);
+        for(const id of (message.badges||[]).slice(0,4)){
+          const badge=badgeNode(id);
+          if(badge)meta.appendChild(badge);
+        }
+        if(message.is_system)meta.appendChild(element('span','role-badge','SYSTEM'));
+        meta.appendChild(element('time','message-time',fmtTime(message.created_at)));
+        meta.lastChild.dateTime=new Date(message.created_at).toISOString();
+        if(message.edited_at)meta.appendChild(element('span','edited-tag','(edited)'));
+        if(message.pinned)meta.appendChild(element('span','edited-tag','📌 pinned'));
+        body.appendChild(meta);
+        if(message.reply_to){
+          const original=byId.get(message.reply_to);
+          body.appendChild(element('div','reply-preview',original?'↳ '+original.username+': '+original.content.slice(0,160):'↳ replied to a message'));
+        }
+        body.appendChild(element('div','message-content',message.content));
+        const reactions=element('div','reactions');
+        (message.reactions||[]).forEach(reaction=>{
+          const node=button(reaction.emoji+' '+reaction.count,'reaction'+(reaction.mine?' mine':''),()=>{
+            request('react',{message_id:message.id,emoji:reaction.emoji,peer:state.peer}).then(()=>loadMessages(false)).catch(showRequestError);
+          });
+          reactions.appendChild(node);
+        });
+        QUICK_REACTIONS.slice(0,4).forEach(emoji=>{
+          const exists=(message.reactions||[]).some(reaction=>reaction.emoji===emoji);
+          if(!exists){
+            reactions.appendChild(button(emoji,'reaction-add',()=>{
+              request('react',{message_id:message.id,emoji,peer:state.peer}).then(()=>loadMessages(false)).catch(showRequestError);
+            }));
+          }
+        });
+        if(reactions.childNodes.length)body.appendChild(reactions);
+        if(!message.is_system){
+          const actions=element('div','message-actions');
+          actions.appendChild(button('↩ Reply','message-action',()=>{
+            state.replyTo={id:message.id,username:message.username,content:message.content.slice(0,180)};
+            renderReplyBar();$('chat-message-input').focus();
+          }));
+          if(message.username===state.boot.user&&Date.now()-message.created_at<15*60*1000){
+            actions.appendChild(button('Edit','message-action',async()=>{
+              const updated=prompt('Edit your message',message.content);
+              if(updated===null)return;
+              try{await request('edit',{message_id:message.id,content:updated});await loadMessages(false);banner('Message updated.');}
+              catch(error){showRequestError(error);}
+            }));
+          }
+          if(message.username===state.boot.user||['owner','mod','temp_mod'].includes(state.role)){
+            actions.appendChild(button('Delete','message-action',async()=>{
+              if(!confirm('Delete this message?'))return;
+              try{await request('delete',{message_id:message.id,peer:state.peer});await loadMessages(false);banner('Message deleted.');}
+              catch(error){showRequestError(error);}
+            }));
+          } else {
+            actions.appendChild(button('Report','message-action',async()=>{
+              if(!confirm('Report this message to Cosmic moderators?'))return;
+              try{await request('report',{message_id:message.id,peer:state.peer,reason:'Reported by member'});banner('Message report sent to moderators.');}
+              catch(error){showRequestError(error);}
+            }));
+          }
+          if(['owner','mod'].includes(state.role)){
+            actions.appendChild(button(message.pinned?'Unpin':'Pin','message-action',async()=>{
+              try{const result=await request('command',{content:'/'+(message.pinned?'unpin':'pin')+' '+message.id,channel:state.channel,peer:state.peer});banner(result.system_message);await loadMessages(false);}
+              catch(error){showRequestError(error);}
+            }));
+          }
+          body.appendChild(actions);
+        }
+        item.appendChild(body);
+        list.appendChild(item);
+      });
+    }
+    if(forceScroll||nearBottom)list.scrollTop=list.scrollHeight;
+  }
+  async function loadMessages(forceScroll=false) {
+    if(!state.initialized||state.banned)return;
+    const response=await request('messages',{channel:state.channel,peer:state.peer});
+    if(!response.ok)throw Object.assign(new Error(response.error||'chat-request-failed'),{payload:response});
+    state.messages=response.messages||[];
+    const selected=response.channel||state.channel;
+    state.activeSettings={slowmode:response.slowmode||0,locked:!!response.locked,topic:response.topic||''};
+    if(!state.peer){
+      const channel=state.boot.channels?.find(c=>c.id===selected);
+      if(channel){channel.locked=state.activeSettings.locked;channel.slowmode=state.activeSettings.slowmode;channel.topic=state.activeSettings.topic;}
+    }
+    renderChannelHeader();
+    renderMessages(forceScroll);
+    setConnection('Connected',true);
+  }
+  async function openDM(peer) {
+    const result=await request('dm-start',{peer});
+    state.channel='dm';state.peer=result.peer;state.replyTo=null;
+    if(state.boot){
+      state.boot.conversations=state.boot.conversations||[];
+      if(!state.boot.conversations.some(item=>item.peer===result.peer))state.boot.conversations.unshift({peer:result.peer,last_message:Date.now()});
+    }
+    renderSidebar();renderChannelHeader();
+    await loadMessages(true);
+    $('chat-message-input').focus();
+    $('chat-member-toggle').textContent='☷ Members';
+  }
+  async function sendMessage(event) {
+    event.preventDefault();
+    const input=$('chat-message-input');
+    const content=input.value.trim();
+    if(!content||input.disabled||state.loading)return;
+    state.loading=true;$('chat-send').disabled=true;
+    try{
+      if(content.startsWith('/')){
+        const result=await request('command',{content,channel:state.channel,peer:state.peer});
+        banner(result.system_message||'Command complete.',false,9000);
+        if(result.open_dm){await openDM(result.open_dm);}
+        if(result.warnings)banner(result.system_message);
+        input.value='';adjustInput();
+        await refreshBootstrap(false);
+        await loadMessages(false);
+      } else {
+        const result=await request('send',{content,channel:state.channel,peer:state.peer,reply_to:state.replyTo?.id||''});
+        input.value='';adjustInput();state.replyTo=null;renderReplyBar();
+        if(result.filtered)banner('Some language was filtered automatically.');
+        if(state.peer&&state.boot&&!state.boot.conversations.some(item=>item.peer===state.peer)){
+          state.boot.conversations.unshift({peer:state.peer,last_message:Date.now()});
+          renderSidebar();
+        }
+        await loadMessages(true);
+      }
+    }catch(error){showRequestError(error);}
+    finally{state.loading=false;renderChannelHeader();}
+  }
+  function adjustInput() {
+    const input=$('chat-message-input');
+    input.style.height='auto';
+    input.style.height=Math.min(input.scrollHeight,150)+'px';
+    $('chat-send').disabled=input.disabled||!input.value.trim()||state.loading;
+  }
+  function showRequestError(error) {
+    if(error?.message==='chat-banned'||error?.payload?.error==='chat-banned'){
+      state.banned=true;
+      banner('This account is banned from Cosmic Chat. Reason: '+(error.payload?.reason||'not provided')+'. Contact a moderator if you believe this is a mistake.',true,0);
+      renderChannelHeader();
+    } else {
+      banner(messageFor(error),true,10000);
+    }
+  }
+  async function refreshBootstrap(keepBanner=true) {
+    const response=await request('bootstrap');
+    if(!response.ok)throw Object.assign(new Error(response.error||'chat-request-failed'),{payload:response});
+    state.boot=response;state.role=response.role||'member';state.initialized=true;state.banned=false;
+    renderSidebar();renderChannelHeader();
+    if(keepBanner&&response.mute)banner('You are muted until '+fmtDate(response.mute.expires_at)+'. Reason: '+response.mute.reason,true,0);
+    else if(keepBanner&&response.warning_count>=2)banner('You have '+response.warning_count+' recent recorded warning(s). Use /warnings to review them.',true,8000);
+  }
+  function setActiveChannel(id) {
+    state.channel=id;state.peer='';state.replyTo=null;state.fingerprint='';
+    renderSidebar();renderChannelHeader();
+    loadMessages(true).catch(showRequestError);
+  }
+  function openModal(title,description='') {
+    closeModal();
+    const wrap=element('div','chat-modal-wrap');
+    wrap.addEventListener('click',event=>{if(event.target===wrap)closeModal();});
+    const dialog=element('section','chat-modal');
+    dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');
+    const head=element('header','modal-head');
+    head.appendChild(element('h2','',title));
+    head.appendChild(button('×','modal-close',closeModal,'Close'));
+    dialog.appendChild(head);
+    if(description)dialog.appendChild(element('p','modal-copy',description));
+    const content=element('div','modal-content');
+    dialog.appendChild(content);
+    wrap.appendChild(dialog);document.body.appendChild(wrap);
+    state.modal={wrap,dialog,content};
+    document.addEventListener('keydown',onModalKey);
+    return content;
+  }
+  function onModalKey(event){if(event.key==='Escape')closeModal();}
+  function closeModal() {
+    if(state.modal?.wrap)state.modal.wrap.remove();
+    state.modal=null;document.removeEventListener('keydown',onModalKey);
+  }
+  function showHelp() {
+    const content=openModal('Cosmic Chat commands','There is one shared Cosmic Server. Direct messages are private between their two accounts. Commands run by entering them in the message box.');
+    const member=element('div','console-row');
+    member.appendChild(element('strong','','Member commands'));
+    member.appendChild(element('p','','/help · /whois [@username] · /warnings [@username] · /badges · /block @username · /unblock @username · /dm @username'));
+    content.appendChild(member);
+    const staff=element('div','console-row');
+    staff.appendChild(element('strong','','Moderator commands'));
+    staff.appendChild(element('p','','/warn @username reason · /mute @username 10m reason · /unmute @username · /warnings @username · /purge 10 · /pin message-id · /unpin message-id · /slowmode 10s|off · /lock [channel] · /unlock [channel]'));
+    content.appendChild(staff);
+    const owner=element('div','console-row');
+    owner.appendChild(element('strong','','Owner-only commands'));
+    owner.appendChild(element('p','','/role @username mod|temp_mod|member [2d] · /badge @username badge_id · /unbadge @username badge_id · /badges · /clearwarnings @username · /ban @username reason · /unban @username · /topic text · /announce text · /modlog · /resolve report-id'));
+    content.appendChild(owner);
+    const note=element('p','modal-copy','Roles and awarded badges are checked and stored on Cosmic Cloud. The owner crown is permanent; Mod and Temp Mod have distinct shield badges. Temp Mod expires automatically.');
+    content.appendChild(note);
+  }
+  function showBadges() {
+    const content=openModal('Cosmic badge collection','Owner-awarded badges are special profile decorations. Only TheDevilAngel can award or remove them. Role badges are assigned automatically by the server.');
+    const all=[
+      {id:'owner_crown',name:'Owner',icon:'👑',description:'The Cosmic owner.'},
+      {id:'moderator_shield',name:'Mod',icon:'🛡️',description:'A trusted chat moderator.'},
+      {id:'temp_mod_shield',name:'Temp Mod',icon:'⏳🛡️',description:'A temporary moderator role with an expiry.'},
+      ...(state.boot?.badge_catalog||[])
+    ];
+    const grid=element('div','badge-grid');
+    all.forEach(badge=>{
+      const card=element('div','badge-card');
+      card.appendChild(element('div','badge-icon',badge.icon||'✦'));
+      card.appendChild(element('strong','',badge.name||badge.id));
+      card.appendChild(element('p','',badge.description||''));
+      grid.appendChild(card);
+    });
+    content.appendChild(grid);
+    const cmd=element('p','modal-copy','Award a badge: /badge @username cosmic_star. Remove it: /unbadge @username cosmic_star. Use /badges to see the badge IDs.');
+    content.appendChild(cmd);
+  }
+  async function showNewDM() {
+    const members=state.boot?.members||[];
+    const content=openModal('Start a direct message','Choose an account from this one Cosmic Server. Members can block DMs from other accounts.');
+    const search=element('input','modal-input');
+    search.type='search';search.placeholder='Search Cosmic members…';search.autocomplete='off';
+    content.appendChild(search);
+    const list=element('div','console-table');
+    content.appendChild(list);
+    const draw=()=>{
+      list.replaceChildren();
+      members.filter(member=>member.username!==state.boot.user&&member.username.includes(search.value.trim().toLowerCase())).forEach(member=>{
+        const row=element('div','console-row');
+        const title=element('strong','',member.username+' · '+memberRoleLabel(member.role));
+        row.appendChild(title);
+        row.appendChild(shortBadgeNodes(member.badges,5));
+        row.appendChild(button('Message','modal-button',()=>{closeModal();openDM(member.username).catch(showRequestError);}));
+        list.appendChild(row);
+      });
+      if(!list.childNodes.length)list.appendChild(element('p','placeholder','No matching members.'));
+    };
+    search.addEventListener('input',draw);draw();search.focus();
+  }
+  async function showStaffConsole() {
+    if(!['owner','mod','temp_mod'].includes(state.role))return;
+    let data;
+    try{data=await request('staff-dashboard');state.lastStaffData=data;}
+    catch(error){showRequestError(error);return;}
+    const content=openModal('Cosmic moderation console','Chat moderation affects Cosmic Chat only; a chat ban does not disable a person’s Cosmic account. The action log helps staff review moderation.');
+    const overview=element('div','console-row');
+    overview.appendChild(element('strong','','Open reports: '+(data.reports||[]).filter(r=>r.status==='open').length+' · Active bans: '+(data.bans||[]).length+' · Active mutes: '+(data.mutes||[]).filter(m=>Number(m.expires_at)>Date.now()).length));
+    overview.appendChild(element('p','','Use /warn, /mute, /ban, /unban, /purge, and /modlog from the channel message box. Owner-only: role assignment and badge awards.'));
+    content.appendChild(overview);
+    const reports=element('h3','','Reported messages');reports.style.fontSize='13px';reports.style.margin='16px 0 6px';content.appendChild(reports);
+    const reportList=element('div','console-table');
+    (data.reports||[]).slice(0,60).forEach(report=>{
+      const row=element('div','console-row');
+      row.appendChild(element('strong','',report.status.toUpperCase()+' · '+report.channel));
+      row.appendChild(element('p','',report.reason+' · @'+report.reporter+' reported @'+report.message_author));
+      row.appendChild(element('p','', 'Report ID: '+report.id+' · '+fmtDate(report.created_at)));
+      if(report.status==='open'){
+        row.appendChild(button('Resolve report','modal-button',async()=>{
+          try{
+            const result=await request('command',{content:'/resolve '+report.id,channel:state.channel,peer:state.peer});
+            banner(result.system_message);closeModal();await showStaffConsole();
+          }catch(error){showRequestError(error);}
+        }));
+      }
+      reportList.appendChild(row);
+    });
+    if(!reportList.childNodes.length)reportList.appendChild(element('p','placeholder','No reports submitted.'));
+    content.appendChild(reportList);
+    const bans=element('h3','','Active chat bans');bans.style.fontSize='13px';bans.style.margin='16px 0 6px';content.appendChild(bans);
+    const banList=element('div','console-table');
+    (data.bans||[]).forEach(item=>{
+      const row=element('div','console-row');
+      row.appendChild(element('strong','',item.username));
+      row.appendChild(element('p','',item.reason+' · by '+item.banned_by));
+      row.appendChild(button('Unban','modal-button',async()=>{
+        try{const result=await request('command',{content:'/unban @'+item.username,channel:state.channel,peer:state.peer});banner(result.system_message);closeModal();await showStaffConsole();}
+        catch(error){showRequestError(error);}
+      }));
+      banList.appendChild(row);
+    });
+    if(!banList.childNodes.length)banList.appendChild(element('p','placeholder','No active chat bans.'));
+    content.appendChild(banList);
+    const logHead=element('h3','','Recent moderation actions');logHead.style.fontSize='13px';logHead.style.margin='16px 0 6px';content.appendChild(logHead);
+    const logList=element('div','console-table');
+    (data.logs||[]).slice(0,30).forEach(item=>{
+      const row=element('div','console-row');
+      row.textContent=fmtDate(item.created_at)+' · '+item.actor+' '+item.action+' '+item.target+(item.reason?' — '+item.reason:'');
+      logList.appendChild(row);
+    });
+    if(!logList.childNodes.length)logList.appendChild(element('p','placeholder','No moderation actions recorded.'));
+    content.appendChild(logList);
+  }
+  async function showPins() {
+    try{
+      const result=await request('pins',{channel:state.channel,peer:state.peer});
+      state.pins=result.pins||[];
+      const panel=$('chat-pins');panel.replaceChildren();panel.hidden=!state.pins.length;
+      if(!state.pins.length){banner('No pinned messages in this conversation.');return;}
+      state.pins.forEach(pin=>{
+        const item=element('div','pin-entry');
+        item.appendChild(element('strong','',pin.username+' · '+fmtTime(pin.created_at)));
+        item.appendChild(element('div','',pin.content));
+        panel.appendChild(item);
+      });
+      panel.hidden=false;
+    }catch(error){showRequestError(error);}
+  }
+  async function insertEmoji() {
+    const input=$('chat-message-input'),emoji=QUICK_REACTIONS[Math.floor(Math.random()*QUICK_REACTIONS.length)];
+    const start=input.selectionStart??input.value.length,end=input.selectionEnd??input.value.length;
+    input.value=input.value.slice(0,start)+emoji+input.value.slice(end);
+    input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length);adjustInput();
+  }
+  async function init(force=false) {
+    if(state.loading||state.initialized&&!force)return;
+    const account=readAccount();
+    if(!account){setConnection('Sign in required');return;}
+    state.loading=true;state.account=account;
+    try{
+      setConnection('Verifying account');
+      await refreshBootstrap(false);
+      banner('Welcome to Cosmic Chat, @'+state.boot.user+'. Use /help to see commands.',false,6500);
+      renderSidebar();renderChannelHeader();
+      await loadMessages(true);
+      if(state.polling)clearInterval(state.polling);
+      if(state.rosterPolling)clearInterval(state.rosterPolling);
+      state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||error?.message==='chat-banned')showRequestError(error);}),5000);
+      state.rosterPolling=setInterval(()=>refreshBootstrap(false).catch(showRequestError),30000);
+    }catch(error){
+      if(error?.payload?.error==='chat-banned'||error?.message==='chat-banned'){
+        state.banned=true;state.initialized=true;setConnection('Chat access restricted');
+        banner('You are banned from Cosmic Chat. Reason: '+(error.payload?.reason||'not provided')+'. The ban does not block the rest of your Cosmic account.',true,0);
+      }else{
+        setConnection(error?.message==='unauthorized'?'Sign in required':'Connection error');
+        if(error?.message!=='unauthorized')banner(messageFor(error),true,0);
+      }
+    }finally{state.loading=false;}
+  }
+  function activateAccount() {
+    state.initialized=false;state.banned=false;
+    if(state.polling)clearInterval(state.polling);
+    if(state.rosterPolling)clearInterval(state.rosterPolling);
+    init(true).catch(showRequestError);
+  }
+
+  $('chat-compose').addEventListener('submit',sendMessage);
+  $('chat-message-input').addEventListener('input',adjustInput);
+  $('chat-message-input').addEventListener('keydown',event=>{
+    if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('chat-compose').requestSubmit();}
+  });
+  $('chat-member-search').addEventListener('input',renderMembers);
+  $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
+  $('chat-refresh').addEventListener('click',()=>activateAccount());
+  $('chat-help').addEventListener('click',showHelp);
+  $('chat-view-badges').addEventListener('click',showBadges);
+  $('chat-open-staff').addEventListener('click',()=>showStaffConsole().catch(showRequestError));
+  $('chat-pins-toggle').addEventListener('click',()=>{if(!$('chat-pins').hidden)$('chat-pins').hidden=true;else showPins();});
+  $('chat-member-toggle').addEventListener('click',()=>{
+    if(window.matchMedia('(max-width:1120px)').matches){
+      state.mobileMembers=!state.mobileMembers;
+      $('chat-members-panel').style.display=state.mobileMembers?'flex':'none';
+      $('chat-members-panel').style.position=state.mobileMembers?'fixed':'';
+      if(state.mobileMembers){$('chat-members-panel').style.inset='85px 10px 10px';$('chat-members-panel').style.zIndex='10000';}
+    }else{
+      $('chat-members-panel').scrollIntoView({behavior:'smooth',block:'nearest'});
+    }
+  });
+  $('chat-emoji-button').addEventListener('click',insertEmoji);
+  window.addEventListener('cosmic-account-authenticated',activateAccount);
+  window.addEventListener('cosmic-account-changed',()=>{if(!state.initialized)activateAccount();else state.account=readAccount();});
+  window.addEventListener('storage',event=>{if(event.key===ACCOUNT_KEY||event.key===null)activateAccount();});
+  window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);});
+  init();
+})();

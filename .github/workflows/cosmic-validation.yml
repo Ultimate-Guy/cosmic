@@ -94,6 +94,29 @@ jobs:
           print('Cosmic Cloud API smoke test passed.')
           PY
 
+      - name: Verify Cosmic Chat authentication and database initialization
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/chat" -H "Content-Type: application/json" --data '{"action":"bootstrap","username":"__cosmic_validation__","account_token":"__cosmic_validation__"}')"
+          type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
+          echo "Cosmic Chat API status: $status"
+          echo "Cosmic Chat API content-type: $type"
+          cat "$body"
+          test "$status" = "401"
+          echo "$type" | grep -q "application/json"
+          python3 - "$body" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as fh:
+              data=json.load(fh)
+          assert data.get('ok') is False, data
+          assert data.get('error') == 'unauthorized', data
+          print('Cosmic Chat authentication and database initialization smoke test passed.')
+          PY
+
       - name: Install browser test dependencies
         run: |
           npm init -y >/dev/null 2>&1

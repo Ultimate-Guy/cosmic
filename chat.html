@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#06111a">
   <title>Cosmic Chat</title>
-  <link rel="stylesheet" href="css/cosmic-chat.css?v=chat-v1">
+  <link rel="stylesheet" href="css/cosmic-chat.css?v=fullscreen-tour-v2">
 </head>
 <body>
   <main id="cosmic-chat-app" class="cc-chat-app">
     <header class="chat-topbar">
-      <a class="chat-logo" href="index.html" aria-label="Return to Cosmic">☄</a>
-      <div class="chat-brand"><div class="eyebrow">ONE SERVER · ONE COMMUNITY</div><h1>Cosmic Chat</h1><p>Good conversations. Better community.</p></div>
-      <div class="chat-user" id="chat-user"><span class="avatar">☄</span><span id="chat-current-user">Connecting account…</span><span id="chat-current-badges" class="badges"></span></div>
+      <a class="chat-home-button" href="pages/lessons/lessons.html" aria-label="Home — return to the games page"><span aria-hidden="true">⌂</span><span>Home</span></a>
+      <div class="chat-brand"><h1>Cosmic Chat</h1></div>
+      <div class="chat-top-actions">
+        <button id="chat-tour-start" class="chat-tour-button" type="button">✦ Tour</button>
+        <div class="chat-user" id="chat-user"><span class="avatar">☄</span><span id="chat-current-user">Connecting account…</span><span id="chat-current-badges" class="badges"></span></div>
+      </div>
     </header>
     <section class="chat-layout" aria-label="Cosmic Chat">
       <aside class="chat-sidebar panel">
@@ -48,6 +51,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=1"></script>
-  <script src="scripts/cosmic-chat.js?build=chat-v1"></script>
+  <script src="scripts/cosmic-chat.js?build=fullscreen-tour-v2"></script>
 </body>
 </html>

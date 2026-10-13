@@ -9,6 +9,7 @@ const tour = await readFile(new URL('../scripts/cosmic-site-tour.js', import.met
 const wrapper = await readFile(new URL('../scripts/cosmic-wrapper-controls.js', import.meta.url), 'utf8');
 const feedback = await readFile(new URL('../scripts/cosmic-feedback.js', import.meta.url), 'utf8');
 const hub = await readFile(new URL('../scripts/cosmic-hub.js', import.meta.url), 'utf8');
+const commandCenter = await readFile(new URL('../scripts/cosmic-command-center.js', import.meta.url), 'utf8');
 const lessonsRepair = await readFile(new URL('../scripts/cosmic-hub-repair.js', import.meta.url), 'utf8');
 
 const pinStart = worker.indexOf('function validatePinnedExtensionEntry(');
@@ -104,7 +105,17 @@ const invariants = [
   [studio, "status='+encodeURIComponent(filter)", 'moderator filter passed to the server'],
   [studio, 'review_note:x.review_note', 'moderator history includes review notes'],
   [worker, "searchParams.get('status')", 'server-side moderation history filter'],
-  [worker, 'status_filter:statusFilter', 'server returns selected moderation filter']
+  [worker, 'status_filter:statusFilter', 'server returns selected moderation filter'],
+  [commandCenter, 'function renderCosmicPortals()', 'COMMAND_CENTER_PORTALS_REMOVED'],
+  [commandCenter, 'renderCosmicPortals();', 'COMMAND_CENTER_PORTAL_RENDER_REMOVED'],
+  [commandCenter, 'news.map(n=>', 'render full update history instead of a fixed number of updates'],
+  [commandCenter, 'const visibleCount=Math.min(4,cards.length)', 'initial viewport fits the four newest update cards'],
+  [commandCenter, 'Math.min(Math.max(1,window.innerHeight*.7),640,targetHeight)', 'bound dynamic updates viewport to the screen'],
+  [commandCenter, 'window.addEventListener(\'resize\',()=>fitNewsViewport', 'refit update viewport after resizing'],
+  [commandCenter, 'max-height:min(70vh,640px)', 'responsive scrollable update viewport'],
+  [commandCenter, '.cc-news p{display:block;height:auto;max-height:none', 'update descriptions grow to full content height'],
+  [commandCenter, 'newsFeed.scrollTop=newsScrollTop', 'preserve update history scroll position during dashboard refresh'],
+  [commandCenter, 'scroll down for past updates', 'visible update history scroll guidance']
 ];
 for (const [source, invariant, label] of invariants) {
   if (label.endsWith('_REMOVED')) {
@@ -130,4 +141,4 @@ if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
   throw new Error('Weekly tour must cover Platform profile/events/rooms and Studio account data controls individually.');
 }
 
-console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

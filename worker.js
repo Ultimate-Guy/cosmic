@@ -1806,7 +1806,7 @@ class UsernameRegistry {
     if(command==='warn'){
       if(!args[0])return reply('Usage: /warn @username reason');
       const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
-      const reason=(remainder.replace(/^\S+\s+\S+\s*/,'').trim()||'No reason supplied.').slice(0,500);
+      const reason=(args.slice(1).join(' ').trim()||'No reason supplied.').slice(0,500);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_warnings (id,username,moderator,reason,created_at) VALUES (?,?,?,?,?)',crypto.randomUUID(),target.key,actor,reason,Date.now());
       const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_warnings WHERE username = ?',target.key).toArray()[0]?.count)||0);
       await log('warn',target.key,reason,'warning_count='+count);
@@ -1936,7 +1936,7 @@ class UsernameRegistry {
       return reply('#'+chosen+' is now '+(command==='lock'?'locked for members':'unlocked')+'.');
     }
     if(command==='topic'){
-      const topic=remainder.slice('topic'.length).trim().slice(0,160);
+      const topic=remainder.trim().slice(0,160);
       if(!topic)return reply('Usage: /topic the new channel topic');
       if(channel.startsWith('dm:'))return reply('DMs do not have channel topics.');
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','topic:'+channel,cosmicChatFilter(topic));
@@ -1944,7 +1944,7 @@ class UsernameRegistry {
       return reply('Updated #'+channel+' topic.');
     }
     if(command==='announce'){
-      const text=cosmicChatFilter(remainder.slice('announce'.length).trim());
+      const text=cosmicChatFilter(remainder.trim());
       if(!text)return reply('Usage: /announce announcement text');
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,is_system) VALUES (?,?,?,?,?,?,0)',crypto.randomUUID(),'announcements',actor,'',text,Date.now());
       await log('announce','announcements',text);

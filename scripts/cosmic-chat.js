@@ -353,14 +353,14 @@
             actions.appendChild(button('Edit','message-action',async()=>{
               const updated=prompt('Edit your message',message.content);
               if(updated===null)return;
-              try{await request('edit',{message_id:message.id,content:updated});await loadMessages(false);banner('Message updated.');}
+              try{const result=await request('edit',{message_id:message.id,content:updated});state.messages=state.messages.map(item=>item.id===message.id?{...item,content:result.content,edited_at:result.edited_at}:item);state.fingerprint='';await loadMessages(false);banner(result.filtered?'Message updated; inappropriate language was filtered.':'Message updated.');}
               catch(error){showRequestError(error);}
             }));
           }
           if(message.username===state.boot.user||['owner','mod','temp_mod'].includes(state.role)){
             actions.appendChild(button('Delete','message-action',async()=>{
               if(!confirm('Delete this message?'))return;
-              try{await request('delete',{message_id:message.id,peer:state.peer});await loadMessages(false);banner('Message deleted.');}
+              try{await request('delete',{message_id:message.id,peer:state.peer});state.messages=state.messages.filter(item=>item.id!==message.id);state.fingerprint='';await loadMessages(false);banner('Message deleted.');}
               catch(error){showRequestError(error);}
             }));
           } else {

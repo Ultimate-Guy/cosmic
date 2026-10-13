@@ -10,6 +10,7 @@ const wrapper = await readFile(new URL('../scripts/cosmic-wrapper-controls.js', 
 const feedback = await readFile(new URL('../scripts/cosmic-feedback.js', import.meta.url), 'utf8');
 const hub = await readFile(new URL('../scripts/cosmic-hub.js', import.meta.url), 'utf8');
 const commandCenter = await readFile(new URL('../scripts/cosmic-command-center.js', import.meta.url), 'utf8');
+const iframeValidator = await readFile(new URL('../scripts/validate-game-iframes.mjs', import.meta.url), 'utf8');
 const lessonsRepair = await readFile(new URL('../scripts/cosmic-hub-repair.js', import.meta.url), 'utf8');
 
 const pinStart = worker.indexOf('function validatePinnedExtensionEntry(');
@@ -115,7 +116,13 @@ const invariants = [
   [commandCenter, 'max-height:min(70vh,640px)', 'responsive scrollable update viewport'],
   [commandCenter, '.cc-news p{display:block;height:auto;max-height:none', 'update descriptions grow to full content height'],
   [commandCenter, 'newsFeed.scrollTop=newsScrollTop', 'preserve update history scroll position during dashboard refresh'],
-  [commandCenter, 'scroll down for past updates', 'visible update history scroll guidance']
+  [commandCenter, 'scroll down for past updates', 'visible update history scroll guidance'],
+  [iframeValidator, "normalizedName === 'thiefpuzzle'", 'known iframe false positive is scoped to Thief Puzzle'],
+  [iframeValidator, String.raw`^https:\/\/cosmicv2\.v75ultimate\.workers\.dev\/ugs\/thiefpuzzle\.html(?:[?#]|$)/i`, 'known iframe exception is scoped to the production Thief Puzzle route'],
+  [iframeValidator, String.raw`errors.some(error => /pageerror:\s*X\b/.test(error))`, 'known iframe exception requires the documented runtime symptom'],
+  [iframeValidator, "result.inconclusive = true;", 'known iframe false positive is transparently marked inconclusive'],
+  [iframeValidator, 'const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive)', 'inconclusive cases do not hide real browser failures'],
+  [iframeValidator, 'BROWSER CHECKS MARKED INCONCLUSIVE', 'validation output reports inconclusive samples']
 ];
 for (const [source, invariant, label] of invariants) {
   if (label.endsWith('_REMOVED')) {

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#06111a">
+  <title>Cosmic Chat</title>
+  <link rel="stylesheet" href="css/cosmic-chat.css?v=chat-v1">
+</head>
+<body>
+  <main id="cosmic-chat-app" class="cc-chat-app">
+    <header class="chat-topbar">
+      <a class="chat-logo" href="index.html" aria-label="Return to Cosmic">☄</a>
+      <div class="chat-brand"><div class="eyebrow">ONE SERVER · ONE COMMUNITY</div><h1>Cosmic Chat</h1><p>Good conversations. Better community.</p></div>
+      <div class="chat-user" id="chat-user"><span class="avatar">☄</span><span id="chat-current-user">Connecting account…</span><span id="chat-current-badges" class="badges"></span></div>
+    </header>
+    <section class="chat-layout" aria-label="Cosmic Chat">
+      <aside class="chat-sidebar panel">
+        <div class="server-card"><div class="server-icon">🌌</div><div><strong>Cosmic Server</strong><small id="chat-member-count">Connecting members…</small></div><span class="server-status"></span></div>
+        <div id="chat-channel-nav" class="channel-nav"><p class="placeholder">Loading channels…</p></div>
+        <div class="sidebar-section"><div class="section-title">DIRECT MESSAGES <button id="chat-new-dm" class="tiny-action" type="button" title="Start a direct message">＋</button></div><div id="chat-dm-list" class="dm-list"><p class="placeholder">Your private conversations appear here.</p></div></div>
+        <div class="sidebar-footer"><span class="status-dot"></span><span id="chat-connection-state">Connecting securely</span><button id="chat-refresh" class="tiny-action" type="button" title="Refresh chat">↻</button></div>
+      </aside>
+      <section class="chat-main panel">
+        <header class="channel-header">
+          <div class="channel-heading"><div class="channel-hash" id="chat-channel-icon">#</div><div><h2 id="chat-channel-title">general</h2><p id="chat-channel-topic">The main Cosmic community chat.</p></div></div>
+          <div class="channel-actions"><button id="chat-pins-toggle" type="button" class="quiet-button">📌 <span>Pinned</span></button><button id="chat-member-toggle" type="button" class="quiet-button">☷ <span>Members</span></button><button id="chat-help" type="button" class="quiet-button" title="Commands and help">?</button></div>
+        </header>
+        <div id="chat-banner" class="chat-banner" role="status" aria-live="polite" hidden></div>
+        <div id="chat-pins" class="pins-panel" hidden></div>
+        <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="welcome-card"><span class="welcome-icon">🌠</span><h2>Welcome to Cosmic</h2><p>Loading your community…</p></div></div>
+        <div id="chat-reply-bar" class="reply-bar" hidden></div>
+        <form id="chat-compose" class="chat-compose">
+          <button id="chat-emoji-button" class="compose-extra" type="button" title="Insert emoji">☺</button>
+          <textarea id="chat-message-input" rows="1" maxlength="1500" placeholder="Message #general" aria-label="Message" disabled></textarea>
+          <button id="chat-send" class="send-button" type="submit" disabled><span>➤</span><span class="send-label">Send</span></button>
+          <div id="chat-compose-note" class="compose-note">Be kind. Profanity is filtered automatically. Never share private information.</div>
+        </form>
+      </section>
+      <aside id="chat-members-panel" class="chat-members panel">
+        <div class="members-header"><div><span class="eyebrow">COSMIC SERVER</span><h2>Members</h2></div><span id="chat-online-count" class="online-count">0 online</span></div>
+        <label class="member-search"><span>⌕</span><input id="chat-member-search" type="search" placeholder="Find a member…" autocomplete="off"></label>
+        <div id="chat-member-list" class="member-list"><p class="placeholder">Loading members…</p></div>
+        <div id="chat-staff-tools" class="staff-tools" hidden><button id="chat-open-staff" class="staff-button" type="button">🛡️ Moderation console</button></div>
+        <div class="rules-card"><strong>✨ Cosmic Community</strong><p>Keep it friendly, avoid spam, respect privacy, and follow the channel topic.</p><button id="chat-view-badges" type="button">View badge collection</button></div>
+      </aside>
+    </section>
+    <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
+  </main>
+  <script src="scripts/cosmic-required-account.js?v=1"></script>
+  <script src="scripts/cosmic-chat.js?build=chat-v1"></script>
+</body>
+</html>

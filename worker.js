@@ -167,6 +167,12 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
       );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_reports (id TEXT PRIMARY KEY, reporter TEXT NOT NULL, message_id TEXT NOT NULL, message_author TEXT NOT NULL, channel TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', handled_by TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, handled_at INTEGER)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_chat_reports_status_created ON cosmic_chat_reports(status, created_at)"
+      );
     });
   }
 
@@ -1791,7 +1797,7 @@ class UsernameRegistry {
       }
       return reply('@'+target+' '+(command==='block'?'blocked. Their direct messages will not reach you.':'unblocked.'));
     }
-    if(['warn','mute','unmute','ban','unban','role','badge','unbadge','clearwarnings','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog'].includes(command)){
+    if(['warn','mute','unmute','ban','unban','role','badge','unbadge','clearwarnings','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)){
       if(!isStaff)return reply('That command is reserved for chat moderators.');
       if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog'].includes(command)&&!canMod)return reply('That command requires Mod or Owner.');
       if(['role','badge','unbadge','clearwarnings'].includes(command)&&!isOwner)return reply('Only the owner can use that command.');
@@ -1937,6 +1943,15 @@ class UsernameRegistry {
       await log('announce','announcements',text);
       return reply('Announcement posted in #announcements.');
     }
+    if(command==='resolve'){
+      const id=String(args[0]||'').slice(0,80);
+      if(!id)return reply('Usage: /resolve report-id [note]');
+      const report=await this.state.storage.sql.exec('SELECT id,status FROM cosmic_chat_reports WHERE id=?',id).toArray()[0];
+      if(!report)return reply('Report not found. Copy the report ID from the moderation console.');
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_reports SET status=?,handled_by=?,handled_at=? WHERE id=?','resolved',actor,Date.now(),id);
+      await log('resolve-report',id,args.slice(1).join(' '));
+      return reply('Report '+id+' marked resolved.');
+    }
     if(command==='modlog'){
       const count=Math.max(1,Math.min(30,Number(args[0])||15));
       const rows=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT ?',count).toArray();
@@ -1967,6 +1982,12 @@ class UsernameRegistry {
     if(action==='messages'){
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
       return this.json(await this.chatReadMessages(auth,role,body.channel||'general',body.peer||''));
+    }
+    if(action==='pins'){
+      const current=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
+      if(!current.ok)return this.json(current,403);
+      const rows=await this.state.storage.sql.exec('SELECT id,username,content,created_at FROM cosmic_chat_messages WHERE channel=? AND pinned=1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 50',current.channel).toArray();
+      return this.json({ok:true,pins:rows});
     }
     if(action==='send'){
       if(!(await this.consumeRateLimit('chat-send:'+user,12,60*1000)))return this.json({ok:false,error:'rate-limited',message:'You are sending messages too quickly. Try again in a moment.'},429);
@@ -2001,6 +2022,30 @@ class UsernameRegistry {
       const channelResult=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
       if(!channelResult.ok)return this.json(channelResult,400);
       return this.json(await this.chatRunCommand(auth,role,channelResult.channel,text));
+    }
+    if(action==='edit'){
+      const id=String(body.message_id||'').slice(0,80);
+      const content=cosmicChatFilter(body.content);
+      if(!id||!content.trim())return this.json({ok:false,error:'empty-message'},400);
+      const message=await this.state.storage.sql.exec('SELECT id,username,created_at FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!message)return this.json({ok:false,error:'message-not-found'},404);
+      if(message.username!==user)return this.json({ok:false,error:'forbidden'},403);
+      if(now-Number(message.created_at)>15*60*1000)return this.json({ok:false,error:'edit-window-expired'},403);
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET content=?,edited_at=? WHERE id=?',content,now,id);
+      return this.json({ok:true,content,edited_at:now,filtered:content!==String(body.content||'').trim()});
+    }
+    if(action==='report'){
+      if(!(await this.consumeRateLimit('chat-report:'+user,5,60*60*1000)))return this.json({ok:false,error:'rate-limited',message:'You can file up to five message reports per hour.'},429);
+      const id=String(body.message_id||'').slice(0,80);
+      const message=await this.state.storage.sql.exec('SELECT id,channel,username,is_system FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!message||message.is_system||message.username===user)return this.json({ok:false,error:'message-not-reportable'},400);
+      const visible=await this.chatReadMessages(auth,role,message.channel,body.peer||'');
+      if(!visible.ok)return this.json({ok:false,error:'message-not-reportable'},403);
+      const reportId=crypto.randomUUID();
+      const reason=cosmicChatFilter(String(body.reason||'Inappropriate or concerning message').trim()).slice(0,300);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reports (id,reporter,message_id,message_author,channel,reason,status,created_at) VALUES (?,?,?,?,?,?,?,?)',reportId,user,id,message.username,message.channel,reason||'Message report','open',now);
+      await this.chatModerationLog(user,'message-report',message.username,reason,'report='+reportId+';message='+id);
+      return this.json({ok:true,report_id:reportId});
     }
     if(action==='react'){
       const id=String(body.message_id||'').slice(0,80),emoji=String(body.emoji||'');
@@ -2048,7 +2093,8 @@ class UsernameRegistry {
       const mutes=await this.state.storage.sql.exec('SELECT username,muted_by,reason,created_at,expires_at FROM cosmic_chat_mutes ORDER BY created_at DESC LIMIT 100').toArray();
       const warnings=await this.state.storage.sql.exec('SELECT username,COUNT(*) AS count FROM cosmic_chat_warnings GROUP BY username ORDER BY count DESC LIMIT 100').toArray();
       const logs=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT 100').toArray();
-      return this.json({ok:true,bans,mutes,warnings,logs});
+      const reports=await this.state.storage.sql.exec('SELECT id,reporter,message_id,message_author,channel,reason,status,created_at,handled_by,handled_at FROM cosmic_chat_reports ORDER BY CASE status WHEN \'open\' THEN 0 ELSE 1 END,created_at DESC LIMIT 100').toArray();
+      return this.json({ok:true,bans,mutes,warnings,logs,reports});
     }
     return this.json({ok:false,error:'unknown-action'},400);
   }

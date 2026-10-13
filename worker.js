@@ -1646,13 +1646,22 @@ class UsernameRegistry {
     const warnings=await this.state.storage.sql.exec(
       'SELECT id, moderator, reason, created_at FROM cosmic_chat_warnings WHERE username = ? ORDER BY created_at DESC LIMIT 20',user
     ).toArray();
+    const dmRows=await this.state.storage.sql.exec(
+      "SELECT channel, MAX(created_at) AS last_message FROM cosmic_chat_messages WHERE channel LIKE 'dm:%' AND (username = ? OR recipient = ?) GROUP BY channel ORDER BY last_message DESC LIMIT 40",
+      user,user
+    ).toArray();
+    const conversations=[];
+    for(const row of dmRows){
+      const peer=String(row.channel||'').split(':').slice(1).find(name=>name!==user)||'';
+      if(peer&&await this.chatAccountExists(peer))conversations.push({peer,last_message:Number(row.last_message)||0});
+    }
     const members=await this.chatMemberSummaries(user);
     return {
       ok:true,
       user,role,role_badge:cosmicChatRoleBadge(role),
       badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
       badge_catalog:COSMIC_CHAT_BADGES,
-      channels,members,warnings,
+      channels,members,warnings,conversations,
       mute:mute&&Number(mute.expires_at)>now?mute:null,
       warning_count:warnings.length
     };
@@ -1745,6 +1754,13 @@ class UsernameRegistry {
     const log=async(action,target,reason='',details='')=>this.chatModerationLog(actor,action,target,reason,details);
     if(command==='help'||command==='commands'){
       return reply('**Cosmic Chat commands**\n/help · /whois @username · /warnings [@username] · /block @username · /unblock @username\nStaff: /warn @user reason · /mute @user 10m reason · /unmute @user · /purge 10\nMod/Owner: /ban @user reason · /unban @user · /slowmode 10s|off · /lock [channel] · /unlock [channel] · /pin message-id · /modlog\nOwner only: /role @user mod|temp_mod|member [2d] · /badge @user badge_id · /unbadge @user badge_id · /badges · /clearwarnings @user · /topic text · /announce text');
+    }
+    if(command==='dm'){
+      const target=targetKey(args[0]);
+      if(!await this.chatAccountExists(target)||target===actor)return reply('Usage: /dm @username — start a direct message with another account.');
+      if(await this.chatBlocked(actor,target))return reply('You have blocked this account. Use /unblock @username first.');
+      if(await this.chatBlocked(target,actor))return reply('This account is not accepting direct messages from you.');
+      return reply('Opening a direct message with @'+target+'.',{open_dm:target});
     }
     if(command==='whois'){
       const targetName=args[0]?targetKey(args[0]):actor;
@@ -2717,6 +2733,10 @@ export default {
       return forwardRegistryPath(request,env,'/extension-source-audit');
     }
     if (url.pathname === '/api/community/reviews') return forwardRegistryPath(request, env, '/community/reviews');
+    if (url.pathname === '/api/chat') {
+      if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+      return forwardRegistryPath(request,env,'/chat');
+    }
     if (url.pathname === '/api/source-lockfiles') return forwardRegistryPath(request, env, '/source-lockfiles');
     if (url.pathname === '/api/source-lockfiles/active-revision') {
       if (request.method !== 'GET') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);

@@ -486,20 +486,20 @@
     state.modal=null;document.removeEventListener('keydown',onModalKey);
   }
   function showHelp() {
-    const content=openModal('Cosmic Chat commands','There is one shared Cosmic Server. Direct messages are private between their two accounts. Commands run by entering them in the message box.');
+    const content=openModal('Cosmic Chat commands','There is one shared Cosmic Server. Direct messages are private between their two accounts. Enter commands in the message box. Message IDs are shown in the report and pin controls; the quick Pin buttons are easier.');
     const member=element('div','console-row');
     member.appendChild(element('strong','','Member commands'));
     member.appendChild(element('p','','/help · /whois [@username] · /warnings [@username] · /badges · /block @username · /unblock @username · /dm @username'));
     content.appendChild(member);
     const staff=element('div','console-row');
     staff.appendChild(element('strong','','Moderator commands'));
-    staff.appendChild(element('p','','/warn @username reason · /mute @username 10m reason · /unmute @username · /warnings @username · /purge 10 · /pin message-id · /unpin message-id · /slowmode 10s|off · /lock [channel] · /unlock [channel]'));
+    staff.appendChild(element('p','','/warn @username reason · /mute @username 10m reason · /unmute @username · /warnings @username · /purge 10 · /pin message-id · /unpin message-id · /slowmode 10s|off · /lock [channel] · /unlock [channel] · /ban @username reason · /unban @username · /topic text · /announce text · /modlog · /resolve report-id'));
     content.appendChild(staff);
     const owner=element('div','console-row');
     owner.appendChild(element('strong','','Owner-only commands'));
-    owner.appendChild(element('p','','/role @username mod|temp_mod|member [2d] · /badge @username badge_id · /unbadge @username badge_id · /badges · /clearwarnings @username · /ban @username reason · /unban @username · /topic text · /announce text · /modlog · /resolve report-id'));
+    owner.appendChild(element('p','','/role @username mod|temp_mod|member [2d] · /badge @username badge_id · /unbadge @username badge_id · /badges · /clearwarnings @username'));
     content.appendChild(owner);
-    const note=element('p','modal-copy','Roles and awarded badges are checked and stored on Cosmic Cloud. The owner crown is permanent; Mod and Temp Mod have distinct shield badges. Temp Mod expires automatically.');
+    const note=element('p','modal-copy','Roles and awarded badges are checked and stored on Cosmic Cloud. The owner crown is permanent; Mod and Temp Mod have distinct shield badges. Temp Mod expires automatically. Chat bans do not disable Cosmic accounts.');
     content.appendChild(note);
   }
   function showBadges() {

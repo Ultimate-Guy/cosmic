@@ -59,7 +59,9 @@ for(const marker of [
   "if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)&&!canMod)",
   "if(action==='member-search')",
   "if(action==='report')",
-  "if(action==='edit')"
+  "if(action==='edit')",
+  "if(action==='history')",
+  "created_at < ? OR (created_at = ? AND id < ?)"
 ]){
   assert.ok(worker.includes(marker),'missing server route/security behavior: '+marker);
 }
@@ -69,6 +71,9 @@ assert.ok(page.includes('css/cosmic-chat.css'),'chat page must load its responsi
 assert.ok(lessons.includes("window.location.href='../../chat.html'"),'Lessons must expose the Chat navigation button');
 assert.ok(client.includes("request('bootstrap')"),'chat should initialize from server-backed account data');
 assert.ok(client.includes("request('messages'"),'chat messages must come from authenticated server API');
+assert.ok(client.includes("request('history'"),'older chat history must be cursor-paginated');
+assert.ok(client.includes('Load older messages'),'users should have a history control when a channel has older messages');
+assert.ok(css.includes('.history-load{'),'older-message controls must be styled');
 assert.ok(client.includes("request('command'"),'slash commands must be handled by the server');
 assert.ok(client.includes("request('member-search'"),'DM member discovery must support more than the first roster page');
 assert.ok(client.includes("cosmic-account-authenticated"),'sign-in should open chat without a manual reload');

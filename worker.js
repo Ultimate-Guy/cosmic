@@ -23,6 +23,65 @@ function validatePinnedExtensionEntry(entryUrl, owner, repository, commitSha) {
   return {ok:true,entry,entryPath};
 }
 
+
+const COSMIC_CHAT_OWNER = 'thedevilangel';
+const COSMIC_CHAT_CHANNELS = [
+  {id:'general',name:'general',category:'WELCOME',description:'The main Cosmic community chat.'},
+  {id:'announcements',name:'announcements',category:'WELCOME',description:'Updates from Cosmic staff.'},
+  {id:'gaming',name:'gaming',category:'COMMUNITY',description:'Games, discoveries, and what you are playing.'},
+  {id:'help',name:'help',category:'COMMUNITY',description:'Ask questions and help other members.'},
+  {id:'memes',name:'memes',category:'COMMUNITY',description:'Keep it friendly; links are not previews.'},
+  {id:'art',name:'art-and-creations',category:'COMMUNITY',description:'Show off your projects and creations.'},
+  {id:'mod-chat',name:'mod-chat',category:'STAFF',description:'Private staff discussion.'}
+];
+const COSMIC_CHAT_BADGES = [
+  {id:'cosmic_star',name:'Cosmic Star',icon:'⭐',description:'A standout member of the Cosmic community.'},
+  {id:'early_cosmonaut',name:'Early Cosmonaut',icon:'🚀',description:'Recognized for being here early.'},
+  {id:'helper',name:'Helpful Cosmonaut',icon:'💫',description:'A community helper.'},
+  {id:'bug_hunter',name:'Bug Hunter',icon:'🐛',description:'Helped find and report a bug.'},
+  {id:'artist',name:'Cosmic Artist',icon:'🎨',description:'Shared creative work with the community.'},
+  {id:'game_master',name:'Game Master',icon:'🎮',description:'A gaming standout.'},
+  {id:'cosmic_legend',name:'Cosmic Legend',icon:'🌌',description:'A special owner-awarded honor.'},
+  {id:'community_vip',name:'Community VIP',icon:'💎',description:'An owner-awarded community recognition.'},
+  {id:'streak_keeper',name:'Streak Keeper',icon:'🔥',description:'A consistent positive presence.'},
+  {id:'founder_friend',name:'Founder’s Friend',icon:'🛰️',description:'A special badge awarded by the owner.'},
+  {id:'good_sport',name:'Good Sport',icon:'🏅',description:'Recognized for good sportsmanship.'},
+  {id:'trailblazer',name:'Trailblazer',icon:'✨',description:'Recognized for bringing new ideas.'}
+];
+const COSMIC_CHAT_REACTIONS = new Set(['👍','❤️','😂','🎉','🔥','💀','👀','🤝']);
+const COSMIC_CHAT_PROFANITY = [
+  /f[\\W_]*u[\\W_]*c[\\W_]*k(?:[\\W_]*i[\\W_]*n[\\W_]*g|[\\W_]*e[\\W_]*d|[\\W_]*e[\\W_]*r|[\\W_]*s)?/gi,
+  /s[\\W_]*h[\\W_]*i[\\W_]*t(?:[\\W_]*t[\\W_]*y|[\\W_]*s)?/gi,
+  /b[\\W_]*i[\\W_]*t[\\W_]*c[\\W_]*h(?:[\\W_]*e[\\W_]*s)?/gi,
+  /a[\\W_]*s[\\W_]*s[\\W_]*h[\\W_]*o[\\W_]*l[\\W_]*e[\\W_]*s?/gi,
+  /d[\\W_]*i[\\W_]*c[\\W_]*k[\\W_]*s?/gi,
+  /c[\\W_]*u[\\W_]*n[\\W_]*t[\\W_]*s?/gi,
+  /p[\\W_]*u[\\W_]*s[\\W_]*s[\\W_]*y/gi,
+  /s[\\W_]*l[\\W_]*u[\\W_]*t[\\W_]*s?/gi,
+  /w[\\W_]*h[\\W_]*o[\\W_]*r[\\W_]*e[\\W_]*s?/gi,
+  /r[\\W_]*e[\\W_]*t[\\W_]*a[\\W_]*r[\\W_]*d(?:[\\W_]*e[\\W_]*d|[\\W_]*s)?/gi
+];
+function cosmicChatFilter(value) {
+  let content=String(value||'').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g,'').slice(0,1500);
+  for(const pattern of COSMIC_CHAT_PROFANITY) content=content.replace(pattern,match=>match.replace(/[^\\s]/g,'*'));
+  return content;
+}
+function cosmicChatRoleBadge(role) {
+  if(role==='owner')return {id:'owner_crown',name:'Owner',icon:'👑',kind:'owner'};
+  if(role==='mod')return {id:'moderator_shield',name:'Mod',icon:'🛡️',kind:'mod'};
+  if(role==='temp_mod')return {id:'temp_mod_shield',name:'Temp Mod',icon:'⏳🛡️',kind:'temp-mod'};
+  return null;
+}
+function cosmicChatStaff(role){return role==='owner'||role==='mod'||role==='temp_mod';}
+function cosmicChatDuration(raw, fallbackMs=10*60*1000, maxMs=30*24*60*60*1000) {
+  if(!raw)return fallbackMs;
+  const match=String(raw).trim().match(/^(\\d{1,5})(s|m|h|d)$/i);
+  if(!match)return null;
+  const unit={s:1000,m:60000,h:3600000,d:86400000}[match[2].toLowerCase()];
+  const value=Number(match[1])*unit;
+  return Number.isFinite(value)&&value>=60000&&value<=maxMs?value:null;
+}
+
 class UsernameRegistry {
   constructor(state) {
     this.state = state;
@@ -71,6 +130,51 @@ class UsernameRegistry {
       );
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS api_rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_messages (id TEXT PRIMARY KEY, channel TEXT NOT NULL, username TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, created_at INTEGER NOT NULL, edited_at INTEGER, deleted_at INTEGER, pinned INTEGER NOT NULL DEFAULT 0, reply_to TEXT NOT NULL DEFAULT '', is_system INTEGER NOT NULL DEFAULT 0)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_chat_channel_created ON cosmic_chat_messages(channel, created_at)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_chat_dm_pair ON cosmic_chat_messages(username, recipient, created_at)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_roles (username TEXT PRIMARY KEY, role TEXT NOT NULL, expires_at INTEGER, assigned_by TEXT NOT NULL, updated_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_badges (username TEXT NOT NULL, badge_id TEXT NOT NULL, awarded_by TEXT NOT NULL, awarded_at INTEGER NOT NULL, PRIMARY KEY(username, badge_id))"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_reactions (message_id TEXT NOT NULL, username TEXT NOT NULL, emoji TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(message_id, username, emoji))"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_warnings (id TEXT PRIMARY KEY, username TEXT NOT NULL, moderator TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_chat_warnings_user ON cosmic_chat_warnings(username, created_at)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_bans (username TEXT PRIMARY KEY, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_mutes (username TEXT PRIMARY KEY, muted_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_mod_log (id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, details TEXT NOT NULL DEFAULT '')"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_chat_modlog_created ON cosmic_chat_mod_log(created_at)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_presence (username TEXT PRIMARY KEY, last_seen_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_blocks (username TEXT NOT NULL, blocked_username TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username, blocked_username))"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
       );
     });
   }

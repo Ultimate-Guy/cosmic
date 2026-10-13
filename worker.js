@@ -1587,7 +1587,7 @@ class UsernameRegistry {
   async chatMemberSummaries(currentUser) {
     const now=Date.now();
     const users=await this.state.storage.sql.exec(
-      'SELECT username FROM accounts ORDER BY username ASC LIMIT 250'
+      'SELECT username FROM accounts ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username = accounts.username),0) DESC, username ASC LIMIT 250'
     ).toArray();
     const roles=await this.state.storage.sql.exec(
       'SELECT username, role, expires_at FROM cosmic_chat_roles'
@@ -2087,13 +2087,33 @@ class UsernameRegistry {
       else await this.state.storage.sql.exec('DELETE FROM cosmic_chat_blocks WHERE username=? AND blocked_username=?',user,peer);
       return this.json({ok:true});
     }
+    if(action==='member-search'){
+      const query=String(body.query||'').trim().toLowerCase().slice(0,24);
+      if(query&&!/^[a-z0-9_]+$/.test(query))return this.json({ok:false,error:'invalid-query'},400);
+      const users=await this.state.storage.sql.exec(
+        query
+          ? 'SELECT username FROM accounts WHERE substr(username,1,?) = ? ORDER BY username LIMIT 30'
+          : 'SELECT username FROM accounts ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username = accounts.username),0) DESC, username LIMIT 30',
+        ...(query?[query.length,query]:[])
+      ).toArray();
+      const nowForMembers=Date.now();
+      const members=[];
+      for(const row of users){
+        const username=String(row.username||'').toLowerCase();
+        const role=await this.chatRole(username);
+        const badgeRows=await this.state.storage.sql.exec('SELECT badge_id FROM cosmic_chat_badges WHERE username = ? ORDER BY awarded_at DESC LIMIT 12',username).toArray();
+        const presence=await this.state.storage.sql.exec('SELECT last_seen_at FROM cosmic_chat_presence WHERE username = ?',username).toArray()[0];
+        members.push({username,role,badges:[...(cosmicChatRoleBadge(role)?[cosmicChatRoleBadge(role).id]:[]),...badgeRows.map(item=>item.badge_id)],online:!!presence&&nowForMembers-Number(presence.last_seen_at)<120000});
+      }
+      return this.json({ok:true,members});
+    }
     if(action==='staff-dashboard'){
       if(!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
       const bans=await this.state.storage.sql.exec('SELECT username,banned_by,reason,created_at FROM cosmic_chat_bans ORDER BY created_at DESC LIMIT 100').toArray();
       const mutes=await this.state.storage.sql.exec('SELECT username,muted_by,reason,created_at,expires_at FROM cosmic_chat_mutes ORDER BY created_at DESC LIMIT 100').toArray();
       const warnings=await this.state.storage.sql.exec('SELECT username,COUNT(*) AS count FROM cosmic_chat_warnings GROUP BY username ORDER BY count DESC LIMIT 100').toArray();
       const logs=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT 100').toArray();
-      const reports=await this.state.storage.sql.exec('SELECT id,reporter,message_id,message_author,channel,reason,status,created_at,handled_by,handled_at FROM cosmic_chat_reports ORDER BY CASE status WHEN \'open\' THEN 0 ELSE 1 END,created_at DESC LIMIT 100').toArray();
+      const reports=await this.state.storage.sql.exec('SELECT r.id,r.reporter,r.message_id,r.message_author,r.channel,r.reason,r.status,r.created_at,r.handled_by,r.handled_at,m.content AS message_content FROM cosmic_chat_reports r LEFT JOIN cosmic_chat_messages m ON m.id=r.message_id ORDER BY CASE r.status WHEN \'open\' THEN 0 ELSE 1 END,r.created_at DESC LIMIT 100').toArray();
       return this.json({ok:true,bans,mutes,warnings,logs,reports});
     }
     return this.json({ok:false,error:'unknown-action'},400);

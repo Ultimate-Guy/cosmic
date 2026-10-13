@@ -1652,6 +1652,7 @@ class UsernameRegistry {
     const warnings=await this.state.storage.sql.exec(
       'SELECT id, moderator, reason, created_at FROM cosmic_chat_warnings WHERE username = ? ORDER BY created_at DESC LIMIT 20',user
     ).toArray();
+    const warningCount=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_warnings WHERE username = ?',user).toArray()[0]?.count)||0);
     const dmRows=await this.state.storage.sql.exec(
       "SELECT channel, MAX(created_at) AS last_message FROM cosmic_chat_messages WHERE channel LIKE 'dm:%' AND (username = ? OR recipient = ?) GROUP BY channel ORDER BY last_message DESC LIMIT 40",
       user,user
@@ -1669,7 +1670,7 @@ class UsernameRegistry {
       badge_catalog:COSMIC_CHAT_BADGES,
       channels,members,warnings,conversations,
       mute:mute&&Number(mute.expires_at)>now?mute:null,
-      warning_count:warnings.length
+      warning_count:warningCount
     };
   }
 
@@ -1799,7 +1800,7 @@ class UsernameRegistry {
     }
     if(['warn','mute','unmute','ban','unban','role','badge','unbadge','clearwarnings','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)){
       if(!isStaff)return reply('That command is reserved for chat moderators.');
-      if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog'].includes(command)&&!canMod)return reply('That command requires Mod or Owner.');
+      if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)&&!canMod)return reply('That command requires Mod or Owner.');
       if(['role','badge','unbadge','clearwarnings'].includes(command)&&!isOwner)return reply('Only the owner can use that command.');
     }
     if(command==='warn'){
@@ -1894,10 +1895,16 @@ class UsernameRegistry {
     if(command==='purge'){
       const amount=Math.max(1,Math.min(50,Number(args[0])||10));
       if(channel.startsWith('dm:'))return reply('Bulk delete is not available in DMs.');
-      const rows=await this.state.storage.sql.exec('SELECT id FROM cosmic_chat_messages WHERE channel = ? AND is_system = 0 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?',channel,amount).toArray();
-      for(const row of rows)await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',Date.now(),row.id);
-      await log('purge',channel,'count='+rows.length);
-      return reply('Removed '+rows.length+' recent messages from #'+channel+'.');
+      const rows=await this.state.storage.sql.exec('SELECT id,username FROM cosmic_chat_messages WHERE channel = ? AND is_system = 0 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?',channel,amount).toArray();
+      let removed=0;
+      for(const row of rows){
+        const targetRole=await this.chatRole(row.username);
+        if(row.username!==actor&&!(await this.chatRoleCanTouch(role,targetRole)))continue;
+        await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',Date.now(),row.id);
+        removed++;
+      }
+      await log('purge',channel,'count='+removed);
+      return reply('Removed '+removed+' recent message(s) from #'+channel+'. Higher-ranking staff messages were protected.');
     }
     if(command==='pin'||command==='unpin'){
       const id=String(args[0]||'').slice(0,80);if(!id)return reply('Usage: /'+command+' message-id');

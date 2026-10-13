@@ -1674,7 +1674,7 @@ class UsernameRegistry {
     };
   }
 
-  async chatReadMessages(auth,role,channelInput,peerInput) {
+  async chatReadMessages(auth,role,channelInput,peerInput,beforeInput=null) {
     const user=auth.key;
     let channel=String(channelInput||'general').slice(0,120),peer='';
     if(channel==='dm'||channel.startsWith('dm:')){
@@ -1686,10 +1686,20 @@ class UsernameRegistry {
       return {ok:false,error:'unknown-channel'};
     }
     if(channel==='mod-chat'&&!cosmicChatStaff(role))return {ok:false,error:'staff-channel-required'};
-    const rows=await this.state.storage.sql.exec(
-      'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 80',
-      channel
-    ).toArray();
+    let rows;
+    const beforeCreated=Number(beforeInput?.created_at||0);
+    const beforeId=String(beforeInput?.id||'').slice(0,80);
+    if(beforeCreated>0&&beforeId){
+      rows=await this.state.storage.sql.exec(
+        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC,id DESC LIMIT 80',
+        channel,beforeCreated,beforeCreated,beforeId
+      ).toArray();
+    }else{
+      rows=await this.state.storage.sql.exec(
+        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 80',
+        channel
+      ).toArray();
+    }
     rows.reverse();
     const ids=rows.map(row=>row.id);
     const reactionsByMessage=new Map();
@@ -1989,6 +1999,10 @@ class UsernameRegistry {
     if(action==='messages'){
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
       return this.json(await this.chatReadMessages(auth,role,body.channel||'general',body.peer||''));
+    }
+    if(action==='history'){
+      const result=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'',body.before||null);
+      return this.json({...result,has_more:(result.messages||[]).length===80});
     }
     if(action==='pins'){
       const current=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');

@@ -80,6 +80,23 @@ assert.ok(client.includes("cosmic-account-authenticated"),'sign-in should open c
 assert.ok(!/\.innerHTML\s*=/.test(client),'user-written chat content must never be inserted as HTML');
 assert.ok(client.includes('textContent'), 'chat UI should render names and messages as text');
 assert.ok(css.includes('@media(max-width:680px)'),'chat must have a mobile layout');
+assert.ok(css.includes('width:100%;max-width:none;height:100vh;height:100dvh'),'chat should use the full viewport rather than a narrow centered card');
+assert.ok(css.includes('grid-template-columns:clamp(195px,17vw,280px) minmax(0,1fr) clamp(220px,19vw,310px)'),'chat workspace should give its centered main column the available width');
+assert.ok(css.includes('.chat-tour-card{'),'first-visit tour needs a clear guided-tour panel');
+assert.ok(css.includes('.tour-highlight{'),'tour should highlight each UI area');
+assert.ok(css.includes('grid-template-rows:165px minmax(0,1fr)'),'mobile layout should fit the chat in the screen');
+assert.ok(page.includes('class="chat-home-button" href="pages/lessons/lessons.html"'),'chat needs a Home button linking to games');
+assert.ok(page.includes('id="chat-tour-start"'),'chat needs a manual replay button for the tour');
+assert.ok(client.includes("content.toLowerCase()==='/commands'"),'/commands should open the full command list');
+assert.ok(client.includes('function maybeStartFirstVisitTour()'),'tour should run on first visit');
+assert.ok(client.includes("localStorage.getItem(TOUR_KEY)==='1'"),'tour completion should prevent unwanted repeated auto-tours');
+assert.ok(client.includes('Owner only — roles and badges'),'the command catalogue should include owner commands even for regular members');
+assert.ok(client.includes('Temp Mod accepts 1 minute up to 30 days.'),'Temp Mod should support owner-chosen durations up to 30 days');
+assert.ok(client.includes('/role @username temp_mod 1m|1h|1d|7d'),'Temp Mod help should document flexible durations');
+const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
+assert.ok(lessons.includes('.nav-links button,.nav-links a'),'all navigation buttons should be compact');
+assert.ok(lessons.includes('position:static; margin-left:auto'),'Lessons navigation should no longer overlap the Cosmic title');
+assert.ok(lessons.includes('@media(max-width:760px)'),'Lessons navigation should wrap on narrower screens');
 assert.ok(css.includes('overflow-wrap:anywhere'),'long text should wrap rather than break the layout');
 
 console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, profanity filtering, roles, owner badges, duration bounds, authenticated/rate-limited APIs, staff hierarchy, message reports/edits, direct messages, safe text rendering, and responsive layout.');

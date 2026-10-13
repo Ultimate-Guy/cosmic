@@ -1626,10 +1626,6 @@ class UsernameRegistry {
       'INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',
       user,now
     );
-    const roleRows=await this.state.storage.sql.exec(
-      'SELECT role, expires_at, reason, banned_by, created_at FROM cosmic_chat_bans WHERE username = ?',user
-    ).toArray();
-    if(role!=='owner'&&roleRows.length)return {ok:false,error:'chat-banned',reason:roleRows[0].reason||'',banned_by:roleRows[0].banned_by};
     const mute=await this.state.storage.sql.exec(
       'SELECT reason, expires_at FROM cosmic_chat_mutes WHERE username = ?',user
     ).toArray()[0];
@@ -1697,10 +1693,11 @@ class UsernameRegistry {
       'SELECT username,role,expires_at FROM cosmic_chat_roles'
     ).toArray();
     const roles=new Map(roleRows.map(row=>[row.username,row]));
-    const badgeRows=await this.state.storage.sql.exec(
-      'SELECT username,badge_id FROM cosmic_chat_badges WHERE username IN ('+(rows.length?[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))]:['']).map(()=>'?').join(',')+')',
-      ...[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))]
-    ).toArray().catch(()=>[]);
+    const messageUsers=[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))];
+    const badgeRows=messageUsers.length?await this.state.storage.sql.exec(
+      'SELECT username,badge_id FROM cosmic_chat_badges WHERE username IN ('+messageUsers.map(()=>'?').join(',')+')',
+      ...messageUsers
+    ).toArray():[];
     const badgeMap=new Map();
     for(const item of badgeRows){if(!badgeMap.has(item.username))badgeMap.set(item.username,[]);badgeMap.get(item.username).push(item.badge_id);}
     const messages=rows.map(row=>{
@@ -2055,6 +2052,7 @@ class UsernameRegistry {
     if (url.pathname === '/login' && request.method === 'POST') return this.accountLogin(request);
     if (url.pathname === '/password' && request.method === 'POST') return this.accountPassword(request);
     if (url.pathname === '/sessions' && request.method === 'GET') return this.accountSessions(request);
+    if (url.pathname === '/chat' && request.method === 'POST') return this.chat(request);
     if (url.pathname === '/community/submissions' && ['GET','POST'].includes(request.method)) return this.communitySubmissions(request);
     if (url.pathname === '/extension-source-audit' && request.method === 'GET') return this.extensionSourceAudit(request);
     if (url.pathname === '/community/reviews' && ['GET','POST'].includes(request.method)) return this.communityReviews(request);

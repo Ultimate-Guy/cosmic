@@ -1660,7 +1660,7 @@ class UsernameRegistry {
     const conversations=[];
     for(const row of dmRows){
       const peer=String(row.channel||'').split(':').slice(1).find(name=>name!==user)||'';
-      if(peer&&await this.chatAccountExists(peer))conversations.push({peer,last_message:Number(row.last_message)||0});
+      if(peer&&await this.chatAccountExists(peer)&&!(await this.chatBlocked(user,peer)))conversations.push({peer,last_message:Number(row.last_message)||0});
     }
     const members=await this.chatMemberSummaries(user);
     return {

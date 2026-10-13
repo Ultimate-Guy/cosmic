@@ -12,7 +12,7 @@
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
-    loading:false, initialized:false, banned:false, bannerTimer:null, modal:null,
+    loading:false, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
     lastStaffData:null, pins:[], mobileMembers:false
   };
   const ROLE_BADGES = {
@@ -288,6 +288,11 @@
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<130;
     state.fingerprint=fingerprint;
     list.replaceChildren();
+    if(state.historyAvailable){
+      const historyButton=button(state.historyLoading?'Loading older messages…':'↑ Load older messages','history-load',()=>loadOlderMessages().catch(showRequestError),'Load earlier messages from this channel');
+      historyButton.disabled=state.historyLoading;
+      list.appendChild(historyButton);
+    }
     if(!state.messages.length){
       const intro=element('div','welcome-card');
       intro.appendChild(element('span','welcome-icon',state.peer?'✉':'🌠'));
@@ -381,9 +386,23 @@
   }
   async function loadMessages(forceScroll=false) {
     if(!state.initialized||state.banned)return;
+    const channelKey=state.peer?'dm:'+state.peer:state.channel;
+    const sameChannel=state.loadedChannelKey===channelKey;
+    const previous=state.messages;
     const response=await request('messages',{channel:state.channel,peer:state.peer});
     if(!response.ok)throw Object.assign(new Error(response.error||'chat-request-failed'),{payload:response});
-    state.messages=response.messages||[];
+    const incoming=response.messages||[];
+    if(sameChannel&&state.historyLoaded&&incoming.length){
+      const first=incoming[0];
+      const older=previous.filter(message=>message.created_at<first.created_at||(message.created_at===first.created_at&&message.id<first.id));
+      state.messages=[...older,...incoming];
+      state.historyAvailable=older.length>0||incoming.length===80;
+    }else{
+      state.messages=incoming;
+      state.historyAvailable=incoming.length===80;
+      if(!sameChannel)state.historyLoaded=false;
+    }
+    state.loadedChannelKey=channelKey;
     const selected=response.channel||state.channel;
     state.activeSettings={slowmode:response.slowmode||0,locked:!!response.locked,topic:response.topic||''};
     if(!state.peer){
@@ -394,9 +413,36 @@
     renderMessages(forceScroll);
     setConnection('Connected',true);
   }
+  async function loadOlderMessages() {
+    if(!state.historyAvailable||state.historyLoading||!state.messages.length)return;
+    const list=$('chat-messages');
+    const oldHeight=list.scrollHeight,oldTop=list.scrollTop;
+    const oldest=state.messages[0];
+    state.historyLoading=true;
+    const oldButton=list.querySelector('.history-load');
+    if(oldButton){oldButton.disabled=true;oldButton.textContent='Loading older messages…';}
+    try{
+      const result=await request('history',{channel:state.channel,peer:state.peer,before:{created_at:oldest.created_at,id:oldest.id}});
+      const incoming=result.messages||[];
+      if(incoming.length){
+        const existing=new Set(state.messages.map(message=>message.id));
+        state.messages=[...incoming.filter(message=>!existing.has(message.id)),...state.messages];
+        state.historyLoaded=true;
+      }
+      state.historyAvailable=!!result.has_more;
+      state.fingerprint='';
+      renderMessages(false);
+      list.scrollTop=oldTop+(list.scrollHeight-oldHeight);
+      if(!incoming.length)banner('You have reached the beginning of this conversation.');
+    }finally{
+      state.historyLoading=false;
+      const nextButton=list.querySelector('.history-load');
+      if(nextButton){nextButton.disabled=false;nextButton.textContent='↑ Load older messages';}
+    }
+  }
   async function openDM(peer) {
     const result=await request('dm-start',{peer});
-    state.channel='dm';state.peer=result.peer;state.replyTo=null;
+    state.channel='dm';state.peer=result.peer;state.replyTo=null;state.messages=[];state.fingerprint='';state.historyAvailable=false;state.historyLoaded=false;
     if(state.boot){
       state.boot.conversations=state.boot.conversations||[];
       if(!state.boot.conversations.some(item=>item.peer===result.peer))state.boot.conversations.unshift({peer:result.peer,last_message:Date.now()});
@@ -458,8 +504,8 @@
     else if(keepBanner&&response.warning_count>=2)banner('You have '+response.warning_count+' recent recorded warning(s). Use /warnings to review them.',true,8000);
   }
   function setActiveChannel(id) {
-    state.channel=id;state.peer='';state.replyTo=null;state.fingerprint='';
-    renderSidebar();renderChannelHeader();
+    state.channel=id;state.peer='';state.replyTo=null;state.fingerprint='';state.messages=[];state.historyAvailable=false;state.historyLoaded=false;
+    renderSidebar();renderChannelHeader();renderMessages(true);
     loadMessages(true).catch(showRequestError);
   }
   function openModal(title,description='') {

@@ -1530,6 +1530,516 @@ class UsernameRegistry {
     return this.json({ ok: false, error: 'unknown-action' }, 400);
   }
 
+  async chatRole(username) {
+    const key=String(username||'').trim().toLowerCase();
+    if(key===COSMIC_CHAT_OWNER)return 'owner';
+    const row=await this.state.storage.sql.exec(
+      'SELECT role, expires_at FROM cosmic_chat_roles WHERE username = ?',key
+    ).toArray()[0];
+    if(!row)return 'member';
+    if(row.expires_at&&Number(row.expires_at)<=Date.now()){
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',key);
+      return 'member';
+    }
+    return ['mod','temp_mod'].includes(row.role)?row.role:'member';
+  }
+
+  async chatBlocked(a,b) {
+    const row=await this.state.storage.sql.exec(
+      'SELECT username FROM cosmic_chat_blocks WHERE (username = ? AND blocked_username = ?) OR (username = ? AND blocked_username = ?) LIMIT 1',
+      a,b,b,a
+    ).toArray()[0];
+    return !!row;
+  }
+
+  async chatAppendSystem(channel,content) {
+    const now=Date.now();
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,is_system) VALUES (?,?,?,?,?,?,1)',
+      crypto.randomUUID(),channel,'cosmic-system','',String(content||'').slice(0,1000),now
+    );
+  }
+
+  async chatModerationLog(actor,action,target='',reason='',details='') {
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_chat_mod_log (id,actor,action,target,reason,created_at,details) VALUES (?,?,?,?,?,?,?)',
+      crypto.randomUUID(),actor,action,String(target||'').slice(0,80),String(reason||'').slice(0,500),Date.now(),String(details||'').slice(0,1000)
+    );
+  }
+
+  async chatAccountExists(username) {
+    const key=String(username||'').trim().replace(/^@/,'').toLowerCase();
+    if(!/^[a-z0-9_]{3,24}$/.test(key))return false;
+    return !!(await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username = ?',key).toArray()[0]);
+  }
+
+  async chatRoleCanTouch(actorRole,targetRole) {
+    const rank={member:0,temp_mod:1,mod:2,owner:3};
+    return rank[actorRole]>rank[targetRole];
+  }
+
+  async chatMemberSummaries(currentUser) {
+    const now=Date.now();
+    const users=await this.state.storage.sql.exec(
+      'SELECT username FROM accounts ORDER BY username ASC LIMIT 250'
+    ).toArray();
+    const roles=await this.state.storage.sql.exec(
+      'SELECT username, role, expires_at FROM cosmic_chat_roles'
+    ).toArray();
+    const badges=await this.state.storage.sql.exec(
+      'SELECT username, badge_id FROM cosmic_chat_badges ORDER BY awarded_at DESC'
+    ).toArray();
+    const presence=await this.state.storage.sql.exec(
+      'SELECT username, last_seen_at FROM cosmic_chat_presence'
+    ).toArray();
+    const warnings=await this.state.storage.sql.exec(
+      'SELECT username, COUNT(*) AS count FROM cosmic_chat_warnings GROUP BY username'
+    ).toArray();
+    const roleMap=new Map(roles.map(row=>[row.username,row]));
+    const badgeMap=new Map();
+    for(const row of badges){if(!badgeMap.has(row.username))badgeMap.set(row.username,[]);badgeMap.get(row.username).push(row.badge_id);}
+    const presenceMap=new Map(presence.map(row=>[row.username,Number(row.last_seen_at)]));
+    const warningMap=new Map(warnings.map(row=>[row.username,Number(row.count)]));
+    const members=[];
+    for(const row of users){
+      const username=String(row.username||'').toLowerCase();
+      const roleRow=roleMap.get(username);
+      const role=username===COSMIC_CHAT_OWNER?'owner':roleRow&&(!roleRow.expires_at||Number(roleRow.expires_at)>now)&&['mod','temp_mod'].includes(roleRow.role)?roleRow.role:'member';
+      if(roleRow?.expires_at&&Number(roleRow.expires_at)<=now){
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',username);
+      }
+      const ids=[...(badgeMap.get(username)||[])];
+      const roleBadge=cosmicChatRoleBadge(role);
+      if(roleBadge)ids.unshift(roleBadge.id);
+      members.push({
+        username,role,badges:ids,
+        online:!!presenceMap.get(username)&&now-presenceMap.get(username)<120000,
+        warnings:warningMap.get(username)||0
+      });
+    }
+    return members;
+  }
+
+  async chatBootstrap(auth,role) {
+    const user=auth.key,now=Date.now();
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+      user,now
+    );
+    const roleRows=await this.state.storage.sql.exec(
+      'SELECT role, expires_at, reason, banned_by, created_at FROM cosmic_chat_bans WHERE username = ?',user
+    ).toArray();
+    if(role!=='owner'&&roleRows.length)return {ok:false,error:'chat-banned',reason:roleRows[0].reason||'',banned_by:roleRows[0].banned_by};
+    const mute=await this.state.storage.sql.exec(
+      'SELECT reason, expires_at FROM cosmic_chat_mutes WHERE username = ?',user
+    ).toArray()[0];
+    if(mute&&Number(mute.expires_at)<=now){
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_mutes WHERE username = ?',user);
+    }
+    const myBadges=await this.state.storage.sql.exec(
+      'SELECT badge_id, awarded_by, awarded_at FROM cosmic_chat_badges WHERE username = ? ORDER BY awarded_at DESC',user
+    ).toArray();
+    const settingRows=await this.state.storage.sql.exec('SELECT key,value FROM cosmic_chat_settings').toArray();
+    const settings=Object.fromEntries(settingRows.map(row=>[row.key,row.value]));
+    const channels=COSMIC_CHAT_CHANNELS.filter(channel=>channel.id!=='mod-chat'||cosmicChatStaff(role)).map(channel=>({
+      ...channel,
+      locked:settings['locked:'+channel.id]==='1',
+      slowmode:Number(settings['slowmode:'+channel.id]||0),
+      topic:settings['topic:'+channel.id]||''
+    }));
+    const warnings=await this.state.storage.sql.exec(
+      'SELECT id, moderator, reason, created_at FROM cosmic_chat_warnings WHERE username = ? ORDER BY created_at DESC LIMIT 20',user
+    ).toArray();
+    const members=await this.chatMemberSummaries(user);
+    return {
+      ok:true,
+      user,role,role_badge:cosmicChatRoleBadge(role),
+      badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
+      badge_catalog:COSMIC_CHAT_BADGES,
+      channels,members,warnings,
+      mute:mute&&Number(mute.expires_at)>now?mute:null,
+      warning_count:warnings.length
+    };
+  }
+
+  async chatReadMessages(auth,role,channelInput,peerInput) {
+    const user=auth.key;
+    let channel=String(channelInput||'general').slice(0,120),peer='';
+    if(channel==='dm'||channel.startsWith('dm:')){
+      peer=String(peerInput||'').trim().replace(/^@/,'').toLowerCase();
+      if(!peer||peer===user||!(await this.chatAccountExists(peer)))return {ok:false,error:'dm-user-not-found'};
+      if(await this.chatBlocked(user,peer))return {ok:false,error:'dm-blocked'};
+      channel='dm:'+([user,peer].sort().join(':'));
+    } else if(!COSMIC_CHAT_CHANNELS.some(item=>item.id===channel)){
+      return {ok:false,error:'unknown-channel'};
+    }
+    if(channel==='mod-chat'&&!cosmicChatStaff(role))return {ok:false,error:'staff-channel-required'};
+    const rows=await this.state.storage.sql.exec(
+      'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 80',
+      channel
+    ).toArray();
+    rows.reverse();
+    const ids=rows.map(row=>row.id);
+    const reactionsByMessage=new Map();
+    if(ids.length){
+      const placeholders=ids.map(()=>'?').join(',');
+      const reactions=await this.state.storage.sql.exec(
+        'SELECT message_id,username,emoji FROM cosmic_chat_reactions WHERE message_id IN ('+placeholders+')',...ids
+      ).toArray();
+      for(const reaction of reactions){
+        if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,new Map());
+        const map=reactionsByMessage.get(reaction.message_id);
+        if(!map.has(reaction.emoji))map.set(reaction.emoji,{emoji:reaction.emoji,count:0,mine:false});
+        const item=map.get(reaction.emoji);item.count++;if(reaction.username===user)item.mine=true;
+      }
+    }
+    const roleRows=await this.state.storage.sql.exec(
+      'SELECT username,role,expires_at FROM cosmic_chat_roles'
+    ).toArray();
+    const roles=new Map(roleRows.map(row=>[row.username,row]));
+    const badgeRows=await this.state.storage.sql.exec(
+      'SELECT username,badge_id FROM cosmic_chat_badges WHERE username IN ('+(rows.length?[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))]:['']).map(()=>'?').join(',')+')',
+      ...[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))]
+    ).toArray().catch(()=>[]);
+    const badgeMap=new Map();
+    for(const item of badgeRows){if(!badgeMap.has(item.username))badgeMap.set(item.username,[]);badgeMap.get(item.username).push(item.badge_id);}
+    const messages=rows.map(row=>{
+      const name=String(row.username||'');
+      const roleRow=roles.get(name);
+      const messageRole=name===COSMIC_CHAT_OWNER?'owner':roleRow&&(!roleRow.expires_at||Number(roleRow.expires_at)>Date.now())&&['mod','temp_mod'].includes(roleRow.role)?roleRow.role:'member';
+      const roleBadge=cosmicChatRoleBadge(messageRole);
+      const idsForUser=[...(badgeMap.get(name)||[])];
+      if(roleBadge)idsForUser.unshift(roleBadge.id);
+      return {
+        id:row.id,channel:row.channel,username:name,content:row.content,created_at:Number(row.created_at),
+        edited_at:row.edited_at?Number(row.edited_at):null,pinned:!!row.pinned,reply_to:row.reply_to||'',
+        is_system:!!row.is_system,role:messageRole,badges:idsForUser,
+        reactions:[...(reactionsByMessage.get(row.id)?.values()||[])]
+      };
+    });
+    return {ok:true,channel,peer:peer||null,messages,slowmode:Number((await this.state.storage.sql.exec(
+      'SELECT value FROM cosmic_chat_settings WHERE key = ?', 'slowmode:'+channel
+    ).toArray()[0]?.value)||0),locked:(await this.state.storage.sql.exec(
+      'SELECT value FROM cosmic_chat_settings WHERE key = ?', 'locked:'+channel
+    ).toArray()[0]?.value)==='1',topic:(await this.state.storage.sql.exec(
+      'SELECT value FROM cosmic_chat_settings WHERE key = ?', 'topic:'+channel
+    ).toArray()[0]?.value)||''};
+  }
+
+  async chatRunCommand(auth,role,channel,raw) {
+    const actor=auth.key;
+    const parts=String(raw||'').trim().split(/\s+/);
+    const command=(parts.shift()||'').replace(/^\//,'').toLowerCase();
+    const args=parts;
+    const remainder=String(raw||'').trim().replace(/^\S+\s*/,'');
+    const reply=(message,extra={})=>({ok:true,command:true,system_message:String(message||'').slice(0,1500),...extra});
+    const isOwner=role==='owner';
+    const isStaff=cosmicChatStaff(role);
+    const canMod=role==='owner'||role==='mod';
+    const targetKey=rawName=>String(rawName||'').replace(/^@/,'').toLowerCase();
+    const resolveTarget=async(rawName)=>{
+      const target=targetKey(rawName);
+      if(!await this.chatAccountExists(target))return {error:'I could not find that Cosmic account.'};
+      if(target===COSMIC_CHAT_OWNER&&actor!==COSMIC_CHAT_OWNER)return {error:'The owner account is protected.'};
+      const targetRole=await this.chatRole(target);
+      if(target!==actor&&!(await this.chatRoleCanTouch(role,targetRole)))return {error:'Your role cannot moderate that member.'};
+      return {key:target,role:targetRole};
+    };
+    const log=async(action,target,reason='',details='')=>this.chatModerationLog(actor,action,target,reason,details);
+    if(command==='help'||command==='commands'){
+      return reply('**Cosmic Chat commands**\n/help · /whois @username · /warnings [@username] · /block @username · /unblock @username\nStaff: /warn @user reason · /mute @user 10m reason · /unmute @user · /purge 10\nMod/Owner: /ban @user reason · /unban @user · /slowmode 10s|off · /lock [channel] · /unlock [channel] · /pin message-id · /modlog\nOwner only: /role @user mod|temp_mod|member [2d] · /badge @user badge_id · /unbadge @user badge_id · /badges · /clearwarnings @user · /topic text · /announce text');
+    }
+    if(command==='whois'){
+      const targetName=args[0]?targetKey(args[0]):actor;
+      if(targetName!==actor&&!isStaff)return reply('You can only inspect your own account with /whois.');
+      if(!await this.chatAccountExists(targetName))return reply('I could not find that account.');
+      const targetRole=await this.chatRole(targetName);
+      const badgeRows=await this.state.storage.sql.exec('SELECT badge_id FROM cosmic_chat_badges WHERE username = ? ORDER BY awarded_at DESC',targetName).toArray();
+      const warningRows=await this.state.storage.sql.exec('SELECT id,reason,moderator,created_at FROM cosmic_chat_warnings WHERE username = ? ORDER BY created_at DESC LIMIT 30',targetName).toArray();
+      return reply(targetName+' · role: '+targetRole+' · warnings: '+warningRows.length+' · badges: '+(badgeRows.map(b=>b.badge_id).join(', ')||'none'),{target:targetName,warnings:warningRows});
+    }
+    if(command==='warnings'||command==='warns'){
+      const targetName=args[0]?targetKey(args[0]):actor;
+      if(targetName!==actor&&!isStaff)return reply('You can only view your own warnings.');
+      if(!await this.chatAccountExists(targetName))return reply('I could not find that account.');
+      const rows=await this.state.storage.sql.exec('SELECT id,reason,moderator,created_at FROM cosmic_chat_warnings WHERE username = ? ORDER BY created_at DESC LIMIT 30',targetName).toArray();
+      return reply(targetName+' has '+rows.length+' active recorded warning(s).'+(rows.length?' Recent reasons: '+rows.slice(0,5).map((x,i)=>(i+1)+'. '+x.reason+' — '+x.moderator).join(' | '):' No warnings.'),{target:targetName,warnings:rows});
+    }
+    if(command==='badges'){
+      return reply('Owner-awarded badges: '+COSMIC_CHAT_BADGES.map(item=>item.icon+' '+item.id+' ('+item.name+')').join(' · '));
+    }
+    if(command==='block'||command==='unblock'){
+      const target=targetKey(args[0]);
+      if(!await this.chatAccountExists(target)||target===actor)return reply('Use /'+command+' @username for another existing account.');
+      if(command==='block'){
+        await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_blocks (username,blocked_username,created_at) VALUES (?,?,?)',actor,target,Date.now());
+      }else{
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_blocks WHERE username = ? AND blocked_username = ?',actor,target);
+      }
+      return reply('@'+target+' '+(command==='block'?'blocked. Their direct messages will not reach you.':'unblocked.'));
+    }
+    if(['warn','mute','unmute','ban','unban','role','badge','unbadge','clearwarnings','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog'].includes(command)){
+      if(!isStaff)return reply('That command is reserved for chat moderators.');
+      if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog'].includes(command)&&!canMod)return reply('That command requires Mod or Owner.');
+      if(['role','badge','unbadge','clearwarnings'].includes(command)&&!isOwner)return reply('Only the owner can use that command.');
+    }
+    if(command==='warn'){
+      if(!args[0])return reply('Usage: /warn @username reason');
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      const reason=(remainder.replace(/^\S+\s+\S+\s*/,'').trim()||'No reason supplied.').slice(0,500);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_warnings (id,username,moderator,reason,created_at) VALUES (?,?,?,?,?)',crypto.randomUUID(),target.key,actor,reason,Date.now());
+      const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_warnings WHERE username = ?',target.key).toArray()[0]?.count)||0);
+      await log('warn',target.key,reason,'warning_count='+count);
+      if(count>=3){
+        const expiry=Date.now()+10*60*1000;
+        await this.state.storage.sql.exec('INSERT INTO cosmic_chat_mutes (username,muted_by,reason,created_at,expires_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET muted_by=excluded.muted_by,reason=excluded.reason,created_at=excluded.created_at,expires_at=excluded.expires_at',target.key,actor,'Automatic 10-minute mute after three warnings',Date.now(),expiry);
+        return reply('@'+target.key+' has received warning '+count+'. Automatic 10-minute chat mute applied after three warnings.');
+      }
+      return reply('@'+target.key+' has received warning '+count+'.'+(count===2?' One more warning triggers a temporary chat mute.':''));
+    }
+    if(command==='mute'){
+      if(!args[0])return reply('Usage: /mute @username [10m] reason');
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      let duration=10*60*1000,reason='No reason supplied.',idx=1;
+      if(args[1]&&/^\d+\s*[smhd]$/i.test(args[1])){
+        duration=cosmicChatDuration(args[1].replace(/\s/g,''));if(!duration)return reply('Duration must be 1m–30d.');idx=2;
+      }
+      reason=args.slice(idx).join(' ').trim()||'No reason supplied.';
+      const expiry=Date.now()+duration;
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_mutes (username,muted_by,reason,created_at,expires_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET muted_by=excluded.muted_by,reason=excluded.reason,created_at=excluded.created_at,expires_at=excluded.expires_at',target.key,actor,reason,Date.now(),expiry);
+      await log('mute',target.key,reason,'expires_at='+expiry);
+      return reply('@'+target.key+' is muted for '+Math.round(duration/60000)+' minute(s).');
+    }
+    if(command==='unmute'){
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_mutes WHERE username = ?',target.key);
+      await log('unmute',target.key);
+      return reply('@'+target.key+' has been unmuted.');
+    }
+    if(command==='ban'||command==='unban'){
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      if(target.key===actor)return reply('You cannot '+command+' yourself.');
+      if(command==='ban'){
+        const reason=args.slice(1).join(' ').trim()||'No reason supplied.';
+        await this.state.storage.sql.exec('INSERT INTO cosmic_chat_bans (username,banned_by,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET banned_by=excluded.banned_by,reason=excluded.reason,created_at=excluded.created_at',target.key,actor,reason,Date.now());
+        await log('ban',target.key,reason);
+        return reply('@'+target.key+' was banned from Cosmic Chat. This does not disable their Cosmic account.');
+      }
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bans WHERE username = ?',target.key);
+      await log('unban',target.key);
+      return reply('@'+target.key+' was unbanned from Cosmic Chat.');
+    }
+    if(command==='role'){
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      const newRole=String(args[1]||'').toLowerCase().replace(/-/g,'_');
+      if(!['member','mod','temp_mod'].includes(newRole))return reply('Usage: /role @username mod|temp_mod|member [2d]');
+      if(target.key===COSMIC_CHAT_OWNER)return reply('The owner role is permanent.');
+      if(newRole==='member'){
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',target.key);
+        await log('role-remove',target.key,'member');
+        return reply('@'+target.key+' is now a regular member.');
+      }
+      let expiresAt=null;
+      if(newRole==='temp_mod'){
+        const duration=cosmicChatDuration(args[2]||'1d',24*60*60*1000);
+        if(!duration)return reply('Temp Mod duration must be 1m–30d, e.g. /role @username temp_mod 2d.');
+        expiresAt=Date.now()+duration;
+      }
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET role=excluded.role,expires_at=excluded.expires_at,assigned_by=excluded.assigned_by,updated_at=excluded.updated_at',target.key,newRole,expiresAt,actor,Date.now());
+      await log('role-set',target.key,newRole,expiresAt?'expires_at='+expiresAt:'permanent');
+      return reply('@'+target.key+' is now '+(newRole==='temp_mod'?'Temp Mod until '+new Date(expiresAt).toLocaleString():'Mod')+'.');
+    }
+    if(command==='badge'||command==='unbadge'){
+      const target=await this.chatAccountExists(args[0]&&targetKey(args[0]));
+      if(!target)return reply('I could not find that account.');
+      const username=targetKey(args[0]);
+      if(username===COSMIC_CHAT_OWNER)return reply('Owner role badges cannot be manually changed.');
+      const badgeId=String(args[1]||'').toLowerCase().replace(/-/g,'_');
+      const definition=COSMIC_CHAT_BADGES.find(item=>item.id===badgeId);
+      if(!definition)return reply('Unknown badge. Use /badges to list badge IDs.');
+      if(command==='badge'){
+        await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_badges (username,badge_id,awarded_by,awarded_at) VALUES (?,?,?,?)',username,badgeId,actor,Date.now());
+        await log('badge-award',username,badgeId,definition.name);
+        return reply(definition.icon+' '+definition.name+' awarded to @'+username+'.');
+      }
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_badges WHERE username = ? AND badge_id = ?',username,badgeId);
+      await log('badge-remove',username,badgeId);
+      return reply(definition.name+' removed from @'+username+'.');
+    }
+    if(command==='clearwarnings'){
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_warnings WHERE username = ?',target.key);
+      await log('warnings-clear',target.key);
+      return reply('Warnings cleared for @'+target.key+'.');
+    }
+    if(command==='purge'){
+      const amount=Math.max(1,Math.min(50,Number(args[0])||10));
+      if(channel.startsWith('dm:'))return reply('Bulk delete is not available in DMs.');
+      const rows=await this.state.storage.sql.exec('SELECT id FROM cosmic_chat_messages WHERE channel = ? AND is_system = 0 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?',channel,amount).toArray();
+      for(const row of rows)await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',Date.now(),row.id);
+      await log('purge',channel,'count='+rows.length);
+      return reply('Removed '+rows.length+' recent messages from #'+channel+'.');
+    }
+    if(command==='pin'||command==='unpin'){
+      const id=String(args[0]||'').slice(0,80);if(!id)return reply('Usage: /'+command+' message-id');
+      const row=await this.state.storage.sql.exec('SELECT id,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!row||row.channel!==channel)return reply('That message was not found in this channel.');
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET pinned=? WHERE id=?',command==='pin'?1:0,id);
+      await log(command,id);
+      return reply('Message '+(command==='pin'?'pinned':'unpinned')+'.');
+    }
+    if(command==='slowmode'){
+      const value=String(args[0]||'off').toLowerCase();
+      let seconds=0;
+      if(value!=='off'&&value!=='0'){
+        const match=value.match(/^(\d{1,4})(s|m)$/);
+        if(!match)return reply('Usage: /slowmode 10s, /slowmode 1m, or /slowmode off.');
+        seconds=Number(match[1])*(match[2]==='m'?60:1);
+        if(seconds<5||seconds>3600)return reply('Slowmode range is 5 seconds–1 hour.');
+      }
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','slowmode:'+channel,String(seconds));
+      await log('slowmode',channel,String(seconds));
+      return reply('Slowmode for #'+channel+': '+(seconds?seconds+' seconds':'off')+'.');
+    }
+    if(command==='lock'||command==='unlock'){
+      const chosen=COSMIC_CHAT_CHANNELS.some(item=>item.id===args[0])?args[0]:channel;
+      if(chosen.startsWith('dm:'))return reply('DMs cannot be locked.');
+      if(chosen==='mod-chat'&&role==='temp_mod')return reply('Only Mod or Owner can change staff-chat settings.');
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','locked:'+chosen,command==='lock'?'1':'0');
+      await log(command,chosen);
+      return reply('#'+chosen+' is now '+(command==='lock'?'locked for members':'unlocked')+'.');
+    }
+    if(command==='topic'){
+      const topic=remainder.slice('topic'.length).trim().slice(0,160);
+      if(!topic)return reply('Usage: /topic the new channel topic');
+      if(channel.startsWith('dm:'))return reply('DMs do not have channel topics.');
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','topic:'+channel,cosmicChatFilter(topic));
+      await log('topic',channel,topic);
+      return reply('Updated #'+channel+' topic.');
+    }
+    if(command==='announce'){
+      const text=cosmicChatFilter(remainder.slice('announce'.length).trim());
+      if(!text)return reply('Usage: /announce announcement text');
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,is_system) VALUES (?,?,?,?,?,?,0)',crypto.randomUUID(),'announcements',actor,'',text,Date.now());
+      await log('announce','announcements',text);
+      return reply('Announcement posted in #announcements.');
+    }
+    if(command==='modlog'){
+      const count=Math.max(1,Math.min(30,Number(args[0])||15));
+      const rows=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT ?',count).toArray();
+      return reply(rows.map(row=>new Date(Number(row.created_at)).toLocaleString()+' · '+row.actor+' '+row.action+' '+row.target+' '+row.reason).join('\n')||'No moderation actions yet.');
+    }
+    return reply('Unknown command. Use /help for the command list.');
+  }
+
+  async chat(request) {
+    const parsed=await this.readLimitedJson(request,16*1024);
+    if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
+    const body=parsed.value;
+    const auth=await this.authenticatedAccount(request,body);
+    if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    const user=auth.key;
+    const role=await this.chatRole(user);
+    const action=String(body.action||'bootstrap');
+    if(!(await this.consumeRateLimit('chat-read:'+user,90,60*1000)))return this.json({ok:false,error:'rate-limited',message:'Cosmic Chat is refreshing too quickly. Wait a moment.'},429);
+    const now=Date.now();
+    if(user!==COSMIC_CHAT_OWNER){
+      const ban=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_bans WHERE username = ?',user).toArray()[0];
+      if(ban)return this.json({ok:false,error:'chat-banned',reason:ban.reason,banned_by:ban.banned_by,created_at:ban.created_at},403);
+    }
+    if(action==='bootstrap'){
+      const data=await this.chatBootstrap(auth,role);
+      return this.json(data,data.ok?200:403);
+    }
+    if(action==='messages'){
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
+      return this.json(await this.chatReadMessages(auth,role,body.channel||'general',body.peer||''));
+    }
+    if(action==='send'){
+      if(!(await this.consumeRateLimit('chat-send:'+user,12,60*1000)))return this.json({ok:false,error:'rate-limited',message:'You are sending messages too quickly. Try again in a moment.'},429);
+      const muted=await this.state.storage.sql.exec('SELECT reason,expires_at FROM cosmic_chat_mutes WHERE username = ?',user).toArray()[0];
+      if(muted&&Number(muted.expires_at)>now)return this.json({ok:false,error:'chat-muted',reason:muted.reason,expires_at:Number(muted.expires_at)},403);
+      if(muted)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_mutes WHERE username = ?',user);
+      const channelResult=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
+      if(!channelResult.ok)return this.json(channelResult,400);
+      const channel=channelResult.channel,peer=channelResult.peer||'';
+      if(channel==='announcements'&&!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
+      if(channel==='mod-chat'&&!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
+      const locked=(await this.state.storage.sql.exec('SELECT value FROM cosmic_chat_settings WHERE key=?','locked:'+channel).toArray()[0]?.value)==='1';
+      if(locked&&!cosmicChatStaff(role))return this.json({ok:false,error:'channel-locked'},403);
+      const slowmode=Number((await this.state.storage.sql.exec('SELECT value FROM cosmic_chat_settings WHERE key=?','slowmode:'+channel).toArray()[0]?.value)||0);
+      if(slowmode&&!cosmicChatStaff(role)){
+        const last=await this.state.storage.sql.exec('SELECT created_at FROM cosmic_chat_messages WHERE channel=? AND username=? AND is_system=0 ORDER BY created_at DESC LIMIT 1',channel,user).toArray()[0];
+        if(last&&now-Number(last.created_at)<slowmode*1000)return this.json({ok:false,error:'slowmode',retry_after_ms:slowmode*1000-(now-Number(last.created_at))},429);
+      }
+      if(peer&&await this.chatBlocked(peer,user))return this.json({ok:false,error:'dm-blocked'},403);
+      const content=cosmicChatFilter(body.content);
+      if(!content.trim())return this.json({ok:false,error:'empty-message'},400);
+      const id=crypto.randomUUID();
+      const replyTo=String(body.reply_to||'').slice(0,80);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,reply_to) VALUES (?,?,?,?,?,?,?)',id,channel,user,peer,content,now,replyTo);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
+      return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim()});
+    }
+    if(action==='command'){
+      const text=String(body.content||'').trim();
+      if(!text.startsWith('/'))return this.json({ok:false,error:'not-a-command'},400);
+      if(!(await this.consumeRateLimit('chat-command:'+user,15,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const channelResult=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
+      if(!channelResult.ok)return this.json(channelResult,400);
+      return this.json(await this.chatRunCommand(auth,role,channelResult.channel,text));
+    }
+    if(action==='react'){
+      const id=String(body.message_id||'').slice(0,80),emoji=String(body.emoji||'');
+      if(!id||!COSMIC_CHAT_REACTIONS.has(emoji))return this.json({ok:false,error:'invalid-reaction'},400);
+      const message=await this.state.storage.sql.exec('SELECT id,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!message)return this.json({ok:false,error:'message-not-found'},404);
+      const current=await this.chatReadMessages(auth,role,message.channel,body.peer||'');
+      if(!current.ok)return this.json(current,403);
+      const existing=await this.state.storage.sql.exec('SELECT message_id FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
+      if(existing)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji);
+      else await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reactions (message_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,now);
+      return this.json({ok:true});
+    }
+    if(action==='delete'){
+      const id=String(body.message_id||'').slice(0,80);
+      const message=await this.state.storage.sql.exec('SELECT id,channel,username,is_system FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!message)return this.json({ok:false,error:'message-not-found'},404);
+      if(message.is_system)return this.json({ok:false,error:'protected-message'},403);
+      if(message.username!==user){
+        if(!cosmicChatStaff(role))return this.json({ok:false,error:'forbidden'},403);
+        const targetRole=await this.chatRole(message.username);
+        if(!(await this.chatRoleCanTouch(role,targetRole)))return this.json({ok:false,error:'forbidden'},403);
+      }
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',now,id);
+      await this.chatModerationLog(user,'delete-message',message.username,'','message='+id);
+      return this.json({ok:true,deleted:true});
+    }
+    if(action==='react')return this.json({ok:false,error:'invalid-action'},400);
+    if(action==='dm-start'){
+      const peer=String(body.peer||'').trim().replace(/^@/,'').toLowerCase();
+      if(!peer||peer===user||!(await this.chatAccountExists(peer)))return this.json({ok:false,error:'dm-user-not-found'},404);
+      if(await this.chatBlocked(user,peer))return this.json({ok:false,error:'dm-blocked'},403);
+      return this.json({ok:true,peer,channel:'dm:'+([user,peer].sort().join(':'))});
+    }
+    if(action==='block'||action==='unblock'){
+      const peer=String(body.peer||'').trim().replace(/^@/,'').toLowerCase();
+      if(!peer||peer===user||!(await this.chatAccountExists(peer)))return this.json({ok:false,error:'dm-user-not-found'},404);
+      if(action==='block')await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_blocks (username,blocked_username,created_at) VALUES (?,?,?)',user,peer,now);
+      else await this.state.storage.sql.exec('DELETE FROM cosmic_chat_blocks WHERE username=? AND blocked_username=?',user,peer);
+      return this.json({ok:true});
+    }
+    if(action==='staff-dashboard'){
+      if(!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
+      const bans=await this.state.storage.sql.exec('SELECT username,banned_by,reason,created_at FROM cosmic_chat_bans ORDER BY created_at DESC LIMIT 100').toArray();
+      const mutes=await this.state.storage.sql.exec('SELECT username,muted_by,reason,created_at,expires_at FROM cosmic_chat_mutes ORDER BY created_at DESC LIMIT 100').toArray();
+      const warnings=await this.state.storage.sql.exec('SELECT username,COUNT(*) AS count FROM cosmic_chat_warnings GROUP BY username ORDER BY count DESC LIMIT 100').toArray();
+      const logs=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT 100').toArray();
+      return this.json({ok:true,bans,mutes,warnings,logs});
+    }
+    return this.json({ok:false,error:'unknown-action'},400);
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });

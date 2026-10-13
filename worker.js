@@ -50,20 +50,11 @@ const COSMIC_CHAT_BADGES = [
 ];
 const COSMIC_CHAT_REACTIONS = new Set(['👍','❤️','😂','🎉','🔥','💀','👀','🤝']);
 const COSMIC_CHAT_PROFANITY = [
-  /f[\\W_]*u[\\W_]*c[\\W_]*k(?:[\\W_]*i[\\W_]*n[\\W_]*g|[\\W_]*e[\\W_]*d|[\\W_]*e[\\W_]*r|[\\W_]*s)?/gi,
-  /s[\\W_]*h[\\W_]*i[\\W_]*t(?:[\\W_]*t[\\W_]*y|[\\W_]*s)?/gi,
-  /b[\\W_]*i[\\W_]*t[\\W_]*c[\\W_]*h(?:[\\W_]*e[\\W_]*s)?/gi,
-  /a[\\W_]*s[\\W_]*s[\\W_]*h[\\W_]*o[\\W_]*l[\\W_]*e[\\W_]*s?/gi,
-  /d[\\W_]*i[\\W_]*c[\\W_]*k[\\W_]*s?/gi,
-  /c[\\W_]*u[\\W_]*n[\\W_]*t[\\W_]*s?/gi,
-  /p[\\W_]*u[\\W_]*s[\\W_]*s[\\W_]*y/gi,
-  /s[\\W_]*l[\\W_]*u[\\W_]*t[\\W_]*s?/gi,
-  /w[\\W_]*h[\\W_]*o[\\W_]*r[\\W_]*e[\\W_]*s?/gi,
-  /r[\\W_]*e[\\W_]*t[\\W_]*a[\\W_]*r[\\W_]*d(?:[\\W_]*e[\\W_]*d|[\\W_]*s)?/gi
+  /\b(?:fuck|fucking|fucked|fucker|shit|shitty|bitch|bitches|asshole|assholes|dick|dicks|cunt|cunts|pussy|slut|sluts|whore|whores|retard|retarded|retards)\b/gi
 ];
 function cosmicChatFilter(value) {
-  let content=String(value||'').replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g,'').slice(0,1500);
-  for(const pattern of COSMIC_CHAT_PROFANITY) content=content.replace(pattern,match=>match.replace(/[^\\s]/g,'*'));
+  let content=String(value||'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g,'').slice(0,1500);
+  for(const pattern of COSMIC_CHAT_PROFANITY) content=content.replace(pattern,match=>match.replace(/[^\s]/g,'*'));
   return content;
 }
 function cosmicChatRoleBadge(role) {
@@ -75,7 +66,7 @@ function cosmicChatRoleBadge(role) {
 function cosmicChatStaff(role){return role==='owner'||role==='mod'||role==='temp_mod';}
 function cosmicChatDuration(raw, fallbackMs=10*60*1000, maxMs=30*24*60*60*1000) {
   if(!raw)return fallbackMs;
-  const match=String(raw).trim().match(/^(\\d{1,5})(s|m|h|d)$/i);
+  const match=String(raw).trim().match(/^(\d{1,5})(s|m|h|d)$/i);
   if(!match)return null;
   const unit={s:1000,m:60000,h:3600000,d:86400000}[match[2].toLowerCase()];
   const value=Number(match[1])*unit;

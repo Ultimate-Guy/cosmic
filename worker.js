@@ -1770,7 +1770,7 @@ class UsernameRegistry {
     };
     const log=async(action,target,reason='',details='')=>this.chatModerationLog(actor,action,target,reason,details);
     if(command==='help'||command==='commands'){
-      return reply('**Cosmic Chat commands**\n/help · /whois @username · /warnings [@username] · /block @username · /unblock @username\nStaff: /warn @user reason · /mute @user 10m reason · /unmute @user · /purge 10\nMod/Owner: /ban @user reason · /unban @user · /slowmode 10s|off · /lock [channel] · /unlock [channel] · /pin message-id · /modlog\nOwner only: /role @user mod|temp_mod|member [2d] · /badge @user badge_id · /unbadge @user badge_id · /badges · /clearwarnings @user · /topic text · /announce text');
+      return reply('Cosmic Chat commands\nEveryone: /commands, /whois [@username], /warnings [@username], /badges, /block @username, /unblock @username, /dm @username\nAll staff: /warn @username reason, /mute @username [10m] reason, /unmute @username\nMod/Owner: /ban @username reason, /unban @username, /purge [1-50], /pin message-id, /unpin message-id, /slowmode 10s|1m|off, /lock [channel], /unlock [channel], /topic text, /announce text, /modlog [count], /resolve report-id [note]\nOwner only: /role @username mod|temp_mod duration|member, /badge @username badge_id, /unbadge @username badge_id, /clearwarnings @username\nTemp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d; minimum 1 minute.');
     }
     if(command==='dm'){
       const target=targetKey(args[0]);

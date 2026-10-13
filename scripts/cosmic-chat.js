@@ -5,6 +5,7 @@
 
   const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
+  const TOUR_KEY = 'cosmicChatTourCompletedV1';
   const root = document.getElementById('cosmic-chat-app');
   if (!root) return;
 
@@ -13,7 +14,7 @@
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
     loading:false, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
-    lastStaffData:null, pins:[], mobileMembers:false
+    lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null
   };
   const ROLE_BADGES = {
     owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
@@ -457,6 +458,9 @@
     const input=$('chat-message-input');
     const content=input.value.trim();
     if(!content||input.disabled||state.loading)return;
+    if(content.toLowerCase()==='/commands'||content.toLowerCase()==='/help'){
+      input.value='';adjustInput();showHelp();return;
+    }
     state.loading=true;$('chat-send').disabled=true;
     try{
       if(content.startsWith('/')){
@@ -531,24 +535,108 @@
     if(state.modal?.wrap)state.modal.wrap.remove();
     state.modal=null;document.removeEventListener('keydown',onModalKey);
   }
+  function addCommandGroup(content,title,description){
+    const block=element('section','console-row');
+    block.appendChild(element('strong','',title));
+    const copy=element('p','',description);
+    copy.style.whiteSpace='pre-wrap';
+    copy.style.lineHeight='1.65';
+    block.appendChild(copy);
+    content.appendChild(block);
+  }
   function showHelp() {
-    const content=openModal('Cosmic Chat commands','There is one shared Cosmic Server. Direct messages are private between their two accounts. Enter commands in the message box. Message IDs are shown in the report and pin controls; the quick Pin buttons are easier.');
-    const member=element('div','console-row');
-    member.appendChild(element('strong','','Member commands'));
-    member.appendChild(element('p','','/help · /whois [@username] · /warnings [@username] · /badges · /block @username · /unblock @username · /dm @username'));
-    content.appendChild(member);
-    const staff=element('div','console-row');
-    staff.appendChild(element('strong','','Moderator commands'));
-    staff.appendChild(element('p','','/warn @username reason · /mute @username 10m reason · /unmute @username · /warnings @username · /purge 10 · /pin message-id · /unpin message-id · /slowmode 10s|off · /lock [channel] · /unlock [channel] · /ban @username reason · /unban @username · /topic text · /announce text · /modlog · /resolve report-id'));
-    content.appendChild(staff);
-    const owner=element('div','console-row');
-    owner.appendChild(element('strong','','Owner-only commands'));
-    owner.appendChild(element('p','','/role @username mod|temp_mod|member [2d] · /badge @username badge_id · /unbadge @username badge_id · /badges · /clearwarnings @username'));
-    content.appendChild(owner);
-    const note=element('p','modal-copy','Roles and awarded badges are checked and stored on Cosmic Cloud. The owner crown is permanent; Mod and Temp Mod have distinct shield badges. Temp Mod expires automatically. Chat bans do not disable Cosmic accounts.');
+    const content=openModal('/commands · Cosmic Chat command guide','Command permissions are verified by Cosmic Cloud. Commands are typed into the message box. Replace names, reasons, counts, and IDs with the values you want.');
+    addCommandGroup(content,'Everyone','/commands or /help — show this guide\n/whois [@username] — view your profile; staff can inspect members\n/warnings [@username] — view your warning history, or staff can inspect a member\n/badges — list owner-awarded badge IDs\n/block @username — block direct messages\n/unblock @username — remove a DM block\n/dm @username — open a direct message');
+    addCommandGroup(content,'Staff only — Temp Mod, Mod, and Owner','/warn @username reason — add a warning\n/mute @username [duration] reason — temporary chat mute (1m–30d)\n/unmute @username — remove a mute');
+    addCommandGroup(content,'Mod and Owner only','/ban @username reason — ban from Cosmic Chat only\n/unban @username — remove a chat ban\n/purge [count] — remove up to 50 recent messages you have permission to moderate\n/pin message-id and /unpin message-id — manage pinned messages\n/slowmode 10s, /slowmode 1m, or /slowmode off — set channel slowmode\n/lock [channel] and /unlock [channel] — lock or unlock a channel\n/topic text — set this channel’s topic\n/announce text — post in #announcements\n/modlog [count] — review moderation actions\n/resolve report-id [note] — resolve a message report');
+    addCommandGroup(content,'Owner only — roles and badges','/role @username mod — assign Mod\n/role @username temp_mod 1m|1h|1d|7d — assign Temp Mod for your chosen duration\n/role @username member — remove the staff role\n/badge @username badge_id — award a cosmetic badge\n/unbadge @username badge_id — remove an awarded badge\n/clearwarnings @username — clear recorded warnings\n\nTemp Mod accepts 1 minute up to 30 days. Examples: 30m, 12h, 3d, or 14d. It expires automatically.');
+    const note=element('p','modal-copy','Owner has a permanent crown. Mod and Temp Mod have distinct shield badges. Cosmetic badges are owner-awarded. A chat ban never disables the person’s Cosmic account.');
     content.appendChild(note);
   }
-  function showBadges() {
+
+  const CHAT_TOUR_STEPS = [
+    {target:'.chat-home-button',title:'Your way home',text:'Use Home to return straight to the Cosmic games page. Chat opens as its own full-screen workspace.'},
+    {target:'.chat-sidebar .server-card',title:'One shared server',text:'Everyone belongs to the same Cosmic Server. No giant list of unrelated servers—just one community.'},
+    {target:'#chat-channel-nav',title:'Channels keep things organized',text:'Switch between General, Gaming, Help, Art, Memes, Announcements, and other channels. Staff channels are permission-protected.'},
+    {target:'#chat-new-dm',title:'Start a private conversation',text:'Press + beside Direct Messages to search Cosmic accounts and open a one-to-one conversation.'},
+    {target:'.channel-header',title:'Channel controls',text:'See the channel topic, open pinned messages, view help, and access member controls from here.'},
+    {target:'#chat-messages',title:'The conversation timeline',text:'Messages show role and award badges, reactions, replies, edit controls, and report options. Load older messages when you want more history.'},
+    {target:'#chat-compose',title:'Send a message or a command',text:'Write a message and press Enter to send. Use Shift+Enter for a new line. Try /commands to open the full command guide.'},
+    {target:'#chat-member-list',title:'Members and badges',text:'See members, their online status, roles, and earned badges. Select the badge collection to learn what each badge means.'},
+    {target:'#chat-view-badges',title:'The badge collection',text:'Cosmic includes owner-awarded cosmetic badges. The permanent owner crown and the Mod and Temp Mod shields come from the server role.'},
+    {target:'#chat-open-staff',title:'Staff moderation tools',text:'If you have a staff role, open the moderation console to review message reports, bans, mutes, and the moderation log.'},
+    {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'}
+  ];
+  function tourVisible(node){
+    if(!node||!node.isConnected)return false;
+    const style=getComputedStyle(node);
+    return style.display!=='none'&&style.visibility!=='hidden'&&node.getClientRects().length>0;
+  }
+  function currentChatTourSteps(){
+    return CHAT_TOUR_STEPS.filter(step=>{
+      const node=document.querySelector(step.target);
+      return tourVisible(node)&&(!['#chat-open-staff'].includes(step.target)||['owner','mod','temp_mod'].includes(state.role));
+    });
+  }
+  function closeChatTour(markComplete=true){
+    if(state.tourTarget)state.tourTarget.classList.remove('tour-highlight');
+    state.tourTarget=null;
+    if(state.tourCard)state.tourCard.remove();
+    state.tourCard=null;
+    if(state.tourKeyHandler)document.removeEventListener('keydown',state.tourKeyHandler);
+    state.tourKeyHandler=null;
+    if(markComplete){try{localStorage.setItem(TOUR_KEY,'1');}catch(_){}}
+  }
+  function showChatTourStep(){
+    if(state.tourTarget)state.tourTarget.classList.remove('tour-highlight');
+    if(state.tourCard)state.tourCard.remove();
+    state.tourTarget=null;state.tourCard=null;
+    const step=state.tourSteps[state.tourIndex];
+    if(!step){closeChatTour(true);return;}
+    const target=document.querySelector(step.target);
+    if(!tourVisible(target)){
+      state.tourSteps.splice(state.tourIndex,1);
+      if(!state.tourSteps.length||state.tourIndex>=state.tourSteps.length){closeChatTour(true);return;}
+      showChatTourStep();return;
+    }
+    state.tourTarget=target;
+    target.classList.add('tour-highlight');
+    target.scrollIntoView({block:'nearest',inline:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    const card=element('section','chat-tour-card');
+    card.setAttribute('role','dialog');card.setAttribute('aria-label','Cosmic Chat tour');
+    card.appendChild(element('div','tour-eyebrow','COSMIC CHAT · QUICK TOUR'));
+    card.appendChild(element('h2','',step.title));
+    card.appendChild(element('p','',step.text));
+    const controls=element('div','chat-tour-controls');
+    controls.appendChild(element('span','tour-step-count',(state.tourIndex+1)+' of '+state.tourSteps.length));
+    controls.appendChild(button('Skip','',()=>closeChatTour(true)));
+    const back=button('Back','',()=>{
+      if(state.tourIndex>0){state.tourIndex--;showChatTourStep();}
+    });
+    back.disabled=state.tourIndex===0;
+    controls.appendChild(back);
+    controls.appendChild(button(state.tourIndex===state.tourSteps.length-1?'Finish':'Next','primary',()=>{
+      if(state.tourIndex>=state.tourSteps.length-1)closeChatTour(true);
+      else{state.tourIndex++;showChatTourStep();}
+    }));
+    card.appendChild(controls);document.body.appendChild(card);state.tourCard=card;
+    const rect=target.getBoundingClientRect();
+    if(rect.top>window.innerHeight*.56){card.style.top='54px';card.style.bottom='auto';}
+    else{card.style.top='auto';card.style.bottom='14px';}
+  }
+  function startChatTour(){
+    if(!state.initialized||!state.boot)return;
+    closeChatTour(false);
+    state.tourSteps=currentChatTourSteps();
+    state.tourIndex=0;
+    state.tourKeyHandler=event=>{if(event.key==='Escape')closeChatTour(true);};
+    document.addEventListener('keydown',state.tourKeyHandler);
+    showChatTourStep();
+  }
+  function maybeStartFirstVisitTour(){
+    let complete=false;try{complete=localStorage.getItem(TOUR_KEY)==='1';}catch(_){}
+    if(!complete)window.setTimeout(()=>startChatTour(),650);
+  }function showBadges() {
     const content=openModal('Cosmic badge collection','Owner-awarded badges are special profile decorations. Only TheDevilAngel can award or remove them. Role badges are assigned automatically by the server.');
     const all=[
       {id:'owner_crown',name:'Owner',icon:'👑',description:'The Cosmic owner.'},
@@ -686,6 +774,7 @@
       banner('Welcome to Cosmic Chat, @'+state.boot.user+'. Use /help to see commands.',false,6500);
       renderSidebar();renderChannelHeader();
       await loadMessages(true);
+      maybeStartFirstVisitTour();
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
       state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||error?.message==='chat-banned')showRequestError(error);}),5000);
@@ -716,6 +805,7 @@
   $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-refresh').addEventListener('click',()=>activateAccount());
   $('chat-help').addEventListener('click',showHelp);
+  $('chat-tour-start').addEventListener('click',startChatTour);
   $('chat-view-badges').addEventListener('click',showBadges);
   $('chat-open-staff').addEventListener('click',()=>showStaffConsole().catch(showRequestError));
   $('chat-pins-toggle').addEventListener('click',()=>{if(!$('chat-pins').hidden)$('chat-pins').hidden=true;else showPins();});

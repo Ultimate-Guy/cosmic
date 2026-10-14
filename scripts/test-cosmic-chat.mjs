@@ -75,7 +75,7 @@ for(const marker of [
 }
 
 const roleHandlerStart=worker.indexOf("    if(command==='role'){");
-const roleHandlerEnd=worker.indexOf("\\n    if(command===",roleHandlerStart+10);
+const roleHandlerEnd=worker.indexOf(String.fromCharCode(10)+'    if(command===',roleHandlerStart+10);
 assert.ok(roleHandlerStart>=0&&roleHandlerEnd>roleHandlerStart,'owner role command handler must exist');
 const roleHandler=worker.slice(roleHandlerStart,roleHandlerEnd);
 assert.ok(roleHandler.includes("if(target.key===COSMIC_CHAT_OWNER)return reply('The owner role is permanent.')"),'owner role must never be overwritten');
@@ -84,10 +84,10 @@ assert.ok(roleHandler.includes('expiresAt=Date.now()+duration'),'Temp Mod role m
 assert.ok(roleHandler.includes('DELETE FROM cosmic_chat_roles WHERE username = ?'),'owner must be able to demote staff back to member');
 assert.ok(roleHandler.includes('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at)'),'role and expiry must persist in Worker-backed storage');
 const roleResolverStart=worker.indexOf('  async chatRole(username) {');
-const roleResolverEnd=worker.indexOf('\\n  async chatBlocked',roleResolverStart);
+const roleResolverEnd=worker.indexOf(String.fromCharCode(10)+'  async chatBlocked',roleResolverStart);
 assert.ok(roleResolverStart>=0&&roleResolverEnd>roleResolverStart,'server role resolver must exist');
 const roleResolver=worker.slice(roleResolverStart,roleResolverEnd);
-assert.ok(roleResolver.includes('if(key===COSMIC_CHAT_OWNER)return \'owner\''),'owner crown must be permanent');
+assert.ok(roleResolver.includes("if(key===COSMIC_CHAT_OWNER)return 'owner'"),'owner crown must be permanent');
 assert.ok(roleResolver.includes('Number(row.expires_at)<=Date.now()'),'expired Temp Mod role must stop granting permissions');
 assert.ok(roleResolver.includes('DELETE FROM cosmic_chat_roles WHERE username = ?'),'expired staff role should be removed from persistent storage');
 
@@ -95,13 +95,16 @@ assert.ok(page.includes('scripts/cosmic-required-account.js'),'chat page must re
 assert.ok(page.includes('scripts/cosmic-chat.js'),'chat page must load its interface');
 assert.ok(page.includes('css/cosmic-chat.css'),'chat page must load its responsive styling');
 assert.ok(lessons.includes("window.location.href='../../chat.html'"),'Lessons must expose the Chat navigation button');
-const navMatch=lessons.match(/<div class="nav-links">([\\s\\S]*?)<\\/div>/);
-assert.ok(navMatch,'Lessons navigation must be present');
-const navMarkup=navMatch[1];
+const navStart=lessons.indexOf('<div class="nav-links">');
+assert.ok(navStart>=0,'Lessons navigation must be present');
+const navEnd=lessons.indexOf('</div>',navStart);
+assert.ok(navEnd>navStart,'Lessons navigation must close correctly');
+const navMarkup=lessons.slice(navStart,navEnd);
 for(const label of ['Games','Apps','YouTube','Settings','Chat']){
-  assert.ok(new RegExp('>\\\\s*'+label+'\\\\s*<\\\\/(?:a|button)>').test(navMarkup),'Lessons navigation must include '+label);
+  assert.ok(navMarkup.includes('>'+label+'</'),'Lessons navigation must include '+label);
 }
-assert.equal((navMarkup.match(/<(?:a|button)\\b/g)||[]).length,5,'Lessons must expose exactly five navigation controls');
+const navControlCount=(navMarkup.split('<button ').length-1)+(navMarkup.split('<a ').length-1);
+assert.equal(navControlCount,5,'Lessons must expose exactly five navigation controls');
 assert.ok(navMarkup.includes('href="lessons.html"')&&navMarkup.includes('aria-current="page"'),'Games link should point to the current Lessons page and identify it as current');
 assert.ok(client.includes("request('bootstrap')"),'chat should initialize from server-backed account data');
 assert.ok(client.includes("request('messages'"),'chat messages must come from authenticated server API');

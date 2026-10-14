@@ -34,6 +34,13 @@ assert.equal(chat.roleBadge('mod').id,'moderator_shield','Mod gets the regular s
 assert.equal(chat.roleBadge('temp_mod').id,'temp_mod_shield','Temp Mod gets a visibly different shield badge');
 assert.equal(chat.duration('10m'),600000,'moderation duration parser should parse minutes');
 assert.equal(chat.duration('2d'),172800000,'moderation duration parser should parse days');
+assert.equal(chat.duration('1m'),60000,'minimum Temp Mod duration must be accepted');
+assert.equal(chat.duration('30m'),1800000,'custom minute durations must be accepted');
+assert.equal(chat.duration('12h'),43200000,'custom hour durations must be accepted');
+assert.equal(chat.duration('14d'),1209600000,'custom day durations must be accepted');
+assert.equal(chat.duration('30d'),2592000000,'maximum Temp Mod duration must be accepted');
+assert.equal(chat.duration('0m'),null,'zero duration must be rejected');
+assert.equal(chat.duration('59s'),null,'sub-minute duration must be rejected');
 assert.equal(chat.duration('10s'),null,'mute/role duration must enforce the minimum one minute');
 assert.equal(chat.duration('31d'),null,'temporary role duration must be capped at 30 days');
 assert.ok(chat.channels.some(channel=>channel.id==='general'),'shared server has a general channel');
@@ -66,10 +73,36 @@ for(const marker of [
 ]){
   assert.ok(worker.includes(marker),'missing server route/security behavior: '+marker);
 }
+
+const roleHandlerStart=worker.indexOf("    if(command==='role'){");
+const roleHandlerEnd=worker.indexOf("\\n    if(command===",roleHandlerStart+10);
+assert.ok(roleHandlerStart>=0&&roleHandlerEnd>roleHandlerStart,'owner role command handler must exist');
+const roleHandler=worker.slice(roleHandlerStart,roleHandlerEnd);
+assert.ok(roleHandler.includes("if(target.key===COSMIC_CHAT_OWNER)return reply('The owner role is permanent.')"),'owner role must never be overwritten');
+assert.ok(roleHandler.includes("cosmicChatDuration(args[2]||'1d',24*60*60*1000)"),'Temp Mod must parse the owner-selected duration with a clear default');
+assert.ok(roleHandler.includes('expiresAt=Date.now()+duration'),'Temp Mod role must store a concrete expiration timestamp');
+assert.ok(roleHandler.includes('DELETE FROM cosmic_chat_roles WHERE username = ?'),'owner must be able to demote staff back to member');
+assert.ok(roleHandler.includes('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at)'),'role and expiry must persist in Worker-backed storage');
+const roleResolverStart=worker.indexOf('  async chatRole(username) {');
+const roleResolverEnd=worker.indexOf('\\n  async chatBlocked',roleResolverStart);
+assert.ok(roleResolverStart>=0&&roleResolverEnd>roleResolverStart,'server role resolver must exist');
+const roleResolver=worker.slice(roleResolverStart,roleResolverEnd);
+assert.ok(roleResolver.includes('if(key===COSMIC_CHAT_OWNER)return \'owner\''),'owner crown must be permanent');
+assert.ok(roleResolver.includes('Number(row.expires_at)<=Date.now()'),'expired Temp Mod role must stop granting permissions');
+assert.ok(roleResolver.includes('DELETE FROM cosmic_chat_roles WHERE username = ?'),'expired staff role should be removed from persistent storage');
+
 assert.ok(page.includes('scripts/cosmic-required-account.js'),'chat page must require a verified Cosmic account');
 assert.ok(page.includes('scripts/cosmic-chat.js'),'chat page must load its interface');
 assert.ok(page.includes('css/cosmic-chat.css'),'chat page must load its responsive styling');
 assert.ok(lessons.includes("window.location.href='../../chat.html'"),'Lessons must expose the Chat navigation button');
+const navMatch=lessons.match(/<div class="nav-links">([\\s\\S]*?)<\\/div>/);
+assert.ok(navMatch,'Lessons navigation must be present');
+const navMarkup=navMatch[1];
+for(const label of ['Games','Apps','YouTube','Settings','Chat']){
+  assert.ok(new RegExp('>\\\\s*'+label+'\\\\s*<\\\\/(?:a|button)>').test(navMarkup),'Lessons navigation must include '+label);
+}
+assert.equal((navMarkup.match(/<(?:a|button)\\b/g)||[]).length,5,'Lessons must expose exactly five navigation controls');
+assert.ok(navMarkup.includes('href="lessons.html"')&&navMarkup.includes('aria-current="page"'),'Games link should point to the current Lessons page and identify it as current');
 assert.ok(client.includes("request('bootstrap')"),'chat should initialize from server-backed account data');
 assert.ok(client.includes("request('messages'"),'chat messages must come from authenticated server API');
 assert.ok(client.includes("request('history'"),'older chat history must be cursor-paginated');
@@ -93,7 +126,7 @@ assert.ok(client.includes('function maybeStartFirstVisitTour()'),'tour should ru
 assert.ok(client.includes("localStorage.getItem(TOUR_KEY)==='1'"),'tour completion should prevent unwanted repeated auto-tours');
 assert.ok(client.includes('Owner only — roles and badges'),'the command catalogue should include owner commands even for regular members');
 assert.ok(client.includes('Temp Mod accepts 1 minute up to 30 days.'),'Temp Mod should support owner-chosen durations up to 30 days');
-assert.ok(client.includes('/role @username temp_mod 1m|1h|1d|7d'),'Temp Mod help should document flexible durations');
+assert.ok(client.includes('/role @username temp_mod <duration>'),'Temp Mod help should document flexible durations');
 assert.ok(lessons.includes('.nav-links button,.nav-links a'),'all navigation buttons should be compact');
 assert.ok(lessons.includes('position:static; margin-left:auto'),'Lessons navigation should no longer overlap the Cosmic title');
 assert.ok(lessons.includes('@media(max-width:760px)'),'Lessons navigation should wrap on narrower screens');

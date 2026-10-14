@@ -15,7 +15,12 @@
 
   loadGlobalState();
 
-  const findFrame = () => document.querySelector('#game,#appframe,#unity-canvas,canvas,iframe');
+  // Prefer the actual game iframe over a canvas or incidental iframe.
+  // Fullscreen and pop-out controls must act on the game surface, not the host page.
+  const findFrame = () =>
+    document.querySelector('iframe#game,iframe#appframe,iframe[data-cosmic-game-frame]') ||
+    document.querySelector('iframe') ||
+    document.querySelector('#unity-canvas,canvas');
 
   const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
   const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
@@ -138,8 +143,8 @@
 
     add('⛶', 'Fullscreen', async () => {
       try {
+        // Fullscreen only the selected game surface; never fall back to the whole page.
         if (frame.requestFullscreen) await frame.requestFullscreen();
-        else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
       } catch (_) {}
     });
 
@@ -152,9 +157,15 @@
 
     add('↗', 'Pop out', () => {
       try {
-        const source = frame.tagName === 'IFRAME' && frame.src ? frame.src : location.href;
+        // Only open a dedicated iframe source. Do not fall back to location.href,
+        // which can open the Cosmic host page instead of a single game.
+        const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';
+        if (!source) {
+          window.alert('Pop out is available only when this game is running in its own iframe. Use the main game controls instead.');
+          return;
+        }
         const escaped = source.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-        const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe id="cosmic-popout" src="' + escaped + '" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe><button id="fs" style="position:fixed;right:12px;bottom:12px;padding:9px 12px;border:1px solid #2dccff;border-radius:9px;background:#081923;color:#8fe8ff;font:700 13px system-ui,sans-serif;cursor:pointer">Fullscreen</button><script>const f=document.getElementById("cosmic-popout"),b=document.getElementById("fs");b.onclick=()=>f.requestFullscreen?.().catch(()=>{});<\/script></body></html>';
+        const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Game</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe id="cosmic-popout" src="' + escaped + '" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe><button id="fs" style="position:fixed;right:12px;bottom:12px;padding:9px 12px;border:1px solid #2dccff;border-radius:9px;background:#081923;color:#8fe8ff;font:700 13px system-ui,sans-serif;cursor:pointer">Fullscreen</button><script>const f=document.getElementById("cosmic-popout"),b=document.getElementById("fs");b.onclick=()=>f.requestFullscreen?.().catch(()=>{});<\/script></body></html>';
         const win = window.open('about:blank', '_blank');
         if (!win) return;
         win.document.open();

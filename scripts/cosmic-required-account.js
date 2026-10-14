@@ -19,14 +19,33 @@
   let mounted = false;
 
   async function request(path, body) {
-    const response = await fetch(API + path, {
-      method: body ? 'POST' : 'GET',
-      headers: body ? {'Content-Type':'application/json'} : {},
-      body: body ? JSON.stringify(body) : undefined,
-      cache: 'no-store'
-    });
-    const type = response.headers.get('content-type') || '';
-    const data = type.includes('application/json') ? await response.json() : {};
+    let response;
+    try {
+      response = await fetch(API + path, {
+        method: body ? 'POST' : 'GET',
+        headers: body ? {'Content-Type':'application/json'} : {},
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store'
+      });
+    } catch (_) {
+      const error = new Error('account-service-unavailable');
+      error.status = 0;
+      throw error;
+    }
+    const type = (response.headers.get('content-type') || '').toLowerCase();
+    let data = {};
+    if (type.includes('application/json')) {
+      try { data = await response.json(); }
+      catch (_) {
+        const error = new Error('invalid-api-response');
+        error.status = response.status;
+        throw error;
+      }
+    } else if (response.ok) {
+      const error = new Error('invalid-api-response');
+      error.status = response.status;
+      throw error;
+    }
     if (!response.ok || data.ok === false) {
       const error = new Error(data.error || 'account-service-unavailable');
       error.status = response.status;
@@ -160,8 +179,12 @@
           taken:'That username is already taken.',
           'invalid-credentials':'Username or password is incorrect.',
           'cloud-login-not-enabled':'This older account has no Cloud password yet. Log in on the device where it was created, then set a Cloud password in account settings.',
-          'account-verification-failed':'The account could not be verified. Please try again.',
-          'account-service-unavailable':'Cosmic Cloud is temporarily unavailable. Please try again.'
+          'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
+          'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
+          'invalid-username':'Username must be 3–24 letters, numbers, or underscores.',
+          'weak-password':'Password must be at least 6 characters.',
+          'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
+          'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
       } finally { submit.disabled = false; }

@@ -2865,44 +2865,43 @@ export default {
     if (url.pathname === '/api/ai') return handleAI(request, env);
     if (url.pathname === '/api/admin/auth' || url.pathname === '/api/admin-auth') return handleAdminAuth(request, env);
     if (url.pathname === '/api/accounts/login' && request.method === 'POST') {
-      const id=env.USERNAME_REGISTRY.idFromName('global'); return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/login',request.url),request));
+      return forwardRegistryPath(request, env, '/login');
     }
     if (url.pathname === '/api/accounts/password' && request.method === 'POST') {
-      const id=env.USERNAME_REGISTRY.idFromName('global'); return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/password',request.url),request));
+      return forwardRegistryPath(request, env, '/password');
     }
     if (url.pathname === '/api/cosmic-profile' && request.method === 'GET') {
       const username=(url.searchParams.get('username')||'').trim();
       const token=url.searchParams.get('account_token')||'';
       try {
         const id=env.USERNAME_REGISTRY.idFromName('global');
-        return await env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/profile',request.url),{
+        const internal = await env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/profile',request.url),{
           method:'POST',
           headers:{'Content-Type':'application/json'},
           body:JSON.stringify({username,account_token:token})
         }));
+        return forwardJsonResponse(request, internal);
       } catch (error) {
         return jsonResponse(request,{ok:false,error:'cosmic-profile-worker-error',detail:String(error?.message||error)},500);
       }
     }
     if (url.pathname === '/api/cosmic-events' && request.method === 'GET') {
-      const id=env.USERNAME_REGISTRY.idFromName('global');
-      return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/events',request.url),{method:'GET'}));
+      return forwardRegistryPath(request, env, '/events');
     }
     if (url.pathname === '/api/admin/cosmic-event' && request.method === 'POST') {
       if (!(await verifyAdminSession(request,env))) return jsonResponse(request,{ok:false,error:'unauthorized'},401);
-      const id=env.USERNAME_REGISTRY.idFromName('global'); return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/events',request.url),request));
+      return forwardRegistryPath(request, env, '/events');
     }
     if (url.pathname === '/api/cosmic-profile' && request.method === 'POST') {
-      const id=env.USERNAME_REGISTRY.idFromName('global'); return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/profile',request.url),request));
+      return forwardRegistryPath(request, env, '/profile');
     }
     if (url.pathname.startsWith('/api/rooms/') && (request.method === 'GET' || request.method === 'POST')) {
-      const id=env.USERNAME_REGISTRY.idFromName('global'); const code=url.pathname.split('/').pop();
-      return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/rooms/'+code,request.url),request));
+      const code=url.pathname.split('/').pop();
+      return forwardRegistryPath(request, env, '/rooms/'+code);
     }
     if ((url.pathname === '/api/usernames/reserve' || url.pathname === '/api/accounts/activity') && request.method === 'POST') {
-      const id = env.USERNAME_REGISTRY.idFromName('global');
       const target = url.pathname === '/api/usernames/reserve' ? '/reserve' : '/activity';
-      return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL(target, request.url), request));
+      return forwardRegistryPath(request, env, target);
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {

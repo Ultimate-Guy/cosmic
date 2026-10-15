@@ -73,6 +73,21 @@ function cosmicChatDuration(raw, fallbackMs=10*60*1000, maxMs=30*24*60*60*1000) 
   return Number.isFinite(value)&&value>=60000&&value<=maxMs?value:null;
 }
 
+function normalizeCosmicUsername(value) {
+  return (typeof value === 'string' ? value : '').normalize('NFC').trim();
+}
+function isValidCosmicUsername(value) {
+  const username = normalizeCosmicUsername(value);
+  const length = Array.from(username).length;
+  // Accept spaces, punctuation, symbols, emoji, and non-Latin scripts.
+  // Keep only a generous storage/UI safety bound; there is no 3–24 or
+  // alphanumeric-only username rule.
+  return length >= 1 && length <= 128 && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);
+}
+function cosmicUsernameKey(value) {
+  return normalizeCosmicUsername(value).toLowerCase();
+}
+
 class UsernameRegistry {
   constructor(state) {
     this.state = state;
@@ -206,8 +221,8 @@ class UsernameRegistry {
   }
 
   async accountForToken(username, token, request=null) {
-    const key = String(username || '').trim().toLowerCase();
-    if (!key || !token) return null;
+    const key = cosmicUsernameKey(username);
+    if (!isValidCosmicUsername(key) || !token) return null;
     const account = await this.state.storage.sql.exec(
       'SELECT username, account_token, password_salt, password_hash, created_at FROM accounts WHERE username = ?', key
     ).toArray()[0];
@@ -232,7 +247,7 @@ class UsernameRegistry {
     return {key, account, session};
   }
   async reserve(username, password='') {
-    const key = username.toLowerCase();
+    const key = cosmicUsernameKey(username);
     const existing = await this.state.storage.sql.exec(
       'SELECT username, account_token FROM accounts WHERE username = ?', key
     ).toArray()[0];
@@ -254,9 +269,9 @@ class UsernameRegistry {
 
   async accountLogin(request) {
     let body; try { body=await request.json(); } catch { return this.json({ok:false,error:'invalid-json'},400); }
-    const username=typeof body?.username==='string'?body.username.trim():''; const password=typeof body?.password==='string'?body.password:'';
-    if(!username||!password)return this.json({ok:false,error:'missing-fields'},400);
-    const key=username.toLowerCase(); const account=await this.state.storage.sql.exec('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username = ?',key).toArray()[0];
+    const username=normalizeCosmicUsername(body?.username); const password=typeof body?.password==='string'?body.password:'';
+    if(!isValidCosmicUsername(username)||!password)return this.json({ok:false,error:'missing-fields'},400);
+    const key=cosmicUsernameKey(username); const account=await this.state.storage.sql.exec('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username = ?',key).toArray()[0];
     if(!account)return this.json({ok:false,error:'invalid-credentials'},401);
     if(!account.password_hash||!account.password_salt)return this.json({ok:false,error:'cloud-login-not-enabled'},409);
     if(await this.passwordHash(password,account.password_salt)!==account.password_hash)return this.json({ok:false,error:'invalid-credentials'},401);
@@ -1574,8 +1589,8 @@ class UsernameRegistry {
   }
 
   async chatAccountExists(username) {
-    const key=String(username||'').trim().replace(/^@/,'').toLowerCase();
-    if(!/^[a-z0-9_]{3,24}$/.test(key))return false;
+    const key=cosmicUsernameKey(String(username||'').replace(/^@/,''));
+    if(!isValidCosmicUsername(key))return false;
     return !!(await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username = ?',key).toArray()[0]);
   }
 
@@ -2146,9 +2161,9 @@ class UsernameRegistry {
     if (url.pathname === '/reserve' && request.method === 'POST') {
       let body;
       try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
-      const username = typeof body?.username === 'string' ? body.username.trim() : '';
+      const username = normalizeCosmicUsername(body?.username);
       const password = typeof body?.password === 'string' ? body.password : '';
-      if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
+      if (!isValidCosmicUsername(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
       if (password && password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);
       return this.reserve(username, password);
     }

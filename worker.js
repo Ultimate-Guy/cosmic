@@ -79,10 +79,10 @@ function normalizeCosmicUsername(value) {
 function isValidCosmicUsername(value) {
   const username = normalizeCosmicUsername(value);
   const length = Array.from(username).length;
-  // Names may contain spaces, punctuation, symbols, or non-Latin characters.
-  // Only blank names, control/line-separator characters, and excessively long
-  // names are rejected so they remain safe to store and render throughout Cosmic.
-  return length >= 1 && length <= 80 && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);
+  // Accept spaces, punctuation, symbols, emoji, and non-Latin scripts.
+  // Keep only a generous storage/UI safety bound; there is no 3–24 or
+  // alphanumeric-only username rule.
+  return length >= 1 && length <= 128 && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);
 }
 function cosmicUsernameKey(value) {
   return normalizeCosmicUsername(value).toLowerCase();

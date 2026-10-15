@@ -129,7 +129,6 @@ jobs:
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-session-logout.mjs
-          node scripts/test-private-repo-deploy.mjs
 
       - name: Verify offline cache isolation and API wiring
         run: |

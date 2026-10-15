@@ -76,13 +76,30 @@
   function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
   function buildItemData(){return [...games.map(x=>normalize({...x,kind:'game'})),...apps.map(x=>normalize({...x,kind:'app'}))];}
   let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
+  function gameSourceUrl(item){
+    const raw=String(item?.path||'').trim(),entry=String(item?.entry||'').trim();
+    if(!raw)throw new Error('Missing registered game path');
+    if(/^https?:\/\//i.test(raw)){
+      const url=new URL(raw);
+      if(entry){
+        const suffix=entry.replace(/^\/+/, '');
+        if(url.pathname.endsWith('/'))url.pathname+=suffix;
+        else if(!/\.html?$/i.test(url.pathname))url.pathname=url.pathname.replace(/\/+$/,'')+'/'+suffix;
+        else url.pathname+=suffix;
+      }
+      return url;
+    }
+    let pathPart=raw.replace(/\\/g,'/').replace(/^\/+/, '').replace(/^cosmic\//i,'');
+    if(entry)pathPart=pathPart.replace(/\/+$/,'')+'/'+entry.replace(/^\/+/, '');
+    else if(!/\.html?$/i.test(pathPart.split(/[?#]/,1)[0]))pathPart=pathPart.replace(/\/+$/,'')+'/index.html';
+    return new URL(pathPart,GAME_ORIGIN+'/');
+  }
   function gameTarget(item){
-    let pathPart=String(item.path||'').replace(/^\.?\//,'');
-    const entry=String(item.entry||'');
-    if(!entry && pathPart.endsWith('/')) pathPart += 'index.html';
-    else if(!entry && !pathPart.endsWith('.html')) pathPart += '/index.html';
-    const target=new URL(GAME_ORIGIN+'/'+pathPart+entry);
-    return new URL(base+'pages/lessons/game-shell.html?game='+encodeURIComponent(target.href),location.origin).href;
+    const target=gameSourceUrl(item);
+    const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
+    shell.searchParams.set('game',target.href);
+    shell.searchParams.set('name',item.name||'Cosmic Game');
+    return shell.href;
   }
   function appTarget(item){const u=new URL(base+'apps/app.html',location.origin);u.searchParams.set('url',item.path+(item.entry||''));u.searchParams.set('name',item.name||'Cosmic App');return u.href;}
   function launchTarget(item){return item.kind==='game'?gameTarget(item):appTarget(item);}

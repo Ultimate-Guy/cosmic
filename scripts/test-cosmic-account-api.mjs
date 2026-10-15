@@ -138,18 +138,18 @@ assert.ok(enhancements.includes('function itemSource(x)')&&enhancements.includes
 
 
 const usernameHelperStart = worker.indexOf('function normalizeCosmicUsername(value)');
-const usernameHelperEnd = worker.indexOf('\\nclass UsernameRegistry', usernameHelperStart);
+const usernameHelperEnd = worker.indexOf('\nclass UsernameRegistry', usernameHelperStart);
 assert.ok(usernameHelperStart >= 0 && usernameHelperEnd > usernameHelperStart,
   'shared Worker username helper must exist');
 const usernameContext = {};
 vm.runInNewContext(worker.slice(usernameHelperStart, usernameHelperEnd) +
-  '\\nglobalThis.__cosmicNormalizeUsername = normalizeCosmicUsername; globalThis.__cosmicValidUsername = isValidCosmicUsername;',
+  '\nglobalThis.__cosmicNormalizeUsername = normalizeCosmicUsername; globalThis.__cosmicValidUsername = isValidCosmicUsername;',
   usernameContext, {filename:'cosmic-username-validator.js'});
 for (const username of ['x', 'a b', 'User.Name', 'name@symbol!', "O'Connor", '雪☄', '👋cosmic', '__proto__']) {
   assert.equal(usernameContext.__cosmicValidUsername(username), true,
     'reasonable username should be accepted without a required length/pattern: '+username);
 }
-for (const username of ['', '   ', 'line\\nbreak', 'control\\u0000character', 'x'.repeat(129)]) {
+for (const username of ['', '   ', 'line\nbreak', 'control\u0000character', 'x'.repeat(129)]) {
   assert.equal(usernameContext.__cosmicValidUsername(username), false,
     'empty/control/overlong username should be rejected: '+JSON.stringify(username));
 }

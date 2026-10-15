@@ -1,4 +1,15 @@
 # Cosmic
+
+## Live website and private source
+
+Cosmic's public website is served independently by Cloudflare Workers Static Assets:
+
+- [Open Cosmic](https://cosmicv2.v75ultimate.workers.dev/)
+- [Open Games](https://cosmicv2.v75ultimate.workers.dev/pages/lessons/lessons.html)
+- [Open Cosmic Chat](https://cosmicv2.v75ultimate.workers.dev/chat.html)
+
+The GitHub repository can stay private; pushes still trigger the Cloudflare deployment workflow. GitHub Pages is only an optional mirror when the repository is public. The Cloudflare deployment excludes the Worker source file and build/test tooling from public static asset URLs. Site assets that the browser needs (HTML, CSS, JavaScript, games, and catalog JSON) necessarily remain publicly accessible.
+
 ## Tell me if I am breaking DMCA rules before reporting me if I am breaking any. I will fix it as soon as possible if I really am breaking a DMCA rule.
 
 ## Adding a game

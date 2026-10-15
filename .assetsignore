@@ -2,3 +2,23 @@ node_modules/
 .wrangler/
 .git/
 .github/
+
+# Keep backend implementation and deployment configuration out of static asset URLs.
+/worker.js
+/wrangler.jsonc
+
+# Build/validation tooling is not needed by the public site.
+/scripts/*.py
+/scripts/test-*.mjs
+/scripts/validate-*.mjs
+
+# Documentation and repository-only metadata.
+/README.md
+/CONTRIBUTING.md
+/CODE_OF_CONDUCT.md
+/SECURITY.md
+/AGENTS.md
+/LICENSE*
+/.gitignore
+/.gitattributes
+/.env*

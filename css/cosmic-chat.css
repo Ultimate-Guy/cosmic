@@ -121,3 +121,177 @@ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
  .chat-layout{grid-template-rows:165px minmax(0,1fr)}
 }
 @media(prefers-reduced-motion:reduce){.tour-highlight{scroll-behavior:auto!important}}
+
+
+/* Cosmic Orbit visual language — original aurora console, not a server-clone skin */
+:root{
+ --chat-bg:#080a14;
+ --chat-panel:#101321;
+ --chat-panel2:#171a2d;
+ --chat-line:rgba(157,166,255,.16);
+ --chat-cyan:#9be5f0;
+ --chat-purple:#a99dff;
+ --chat-green:#8de7c5;
+ --chat-muted:#9ba4bd;
+ --chat-dim:#69728e;
+ --chat-text:#f2f3ff;
+}
+html,body{
+ background:
+   radial-gradient(ellipse at 4% 8%,rgba(99,91,190,.17),transparent 32%),
+   radial-gradient(ellipse at 98% 94%,rgba(71,159,187,.10),transparent 36%),
+   #080a14;
+}
+.cc-chat-app{padding:12px clamp(8px,1.5vw,24px) 12px;gap:10px}
+.chat-topbar{
+ position:relative;padding:3px 4px 10px;border-bottom:1px solid rgba(157,166,255,.12);
+}
+.chat-home-button,.chat-tour-button{
+ border:1px solid rgba(169,157,255,.2);background:rgba(20,23,41,.86);color:#d6d4ff;
+ border-radius:11px;box-shadow:0 4px 18px rgba(0,0,0,.12);transition:background .16s,border-color .16s,transform .16s;
+}
+.chat-home-button:hover,.chat-tour-button:hover{background:rgba(91,85,157,.2);border-color:rgba(169,157,255,.5);transform:translateY(-1px)}
+.chat-brand{display:flex;flex-direction:column;align-items:center;gap:0}
+.chat-brand::before{
+ content:"✧";display:grid;place-items:center;width:26px;height:26px;margin-bottom:3px;
+ border:1px solid rgba(169,157,255,.42);border-radius:9px;color:#d8d1ff;
+ background:linear-gradient(145deg,rgba(169,157,255,.2),rgba(155,229,240,.08));
+ box-shadow:0 0 24px rgba(169,157,255,.11);font-size:17px;
+}
+.chat-brand-kicker{font-size:8px;letter-spacing:.22em;font-weight:900;color:#a8a0ea}
+.chat-brand h1{margin:2px 0 0;font-size:clamp(16px,1.5vw,21px);letter-spacing:-.045em;font-weight:850;color:#f6f4ff}
+.chat-brand h1 span{background:linear-gradient(100deg,#b8aaff,#9be5f0);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chat-brand p{margin:2px 0 0;font-size:10px;color:#838ba8;letter-spacing:.01em}
+.chat-user{color:#d8daee;font-weight:700}
+.chat-user .avatar{border-radius:50%;background:linear-gradient(145deg,#282a49,#111627);border-color:rgba(169,157,255,.24);color:#d5ccff}
+.badges{gap:5px}
+.role-badge,.award-badge{border-radius:999px;padding:3px 7px;background:rgba(169,157,255,.07);border-color:rgba(169,157,255,.18)}
+.chat-layout{grid-template-columns:clamp(196px,17vw,260px) minmax(0,1fr) clamp(212px,18vw,286px);gap:10px}
+.panel{
+ border:1px solid rgba(157,166,255,.14);border-radius:16px;
+ background:linear-gradient(154deg,rgba(18,21,38,.98),rgba(12,14,26,.985));
+ box-shadow:0 16px 42px rgba(0,0,0,.2);
+}
+.chat-sidebar{background:linear-gradient(180deg,rgba(20,22,41,.99),rgba(12,14,26,.99))}
+.server-card{
+ margin:12px 11px 10px;padding:12px;border:1px solid rgba(169,157,255,.19);border-radius:14px;
+ background:linear-gradient(120deg,rgba(111,101,188,.14),rgba(43,92,111,.08));
+}
+.server-icon{
+ width:38px;height:38px;border-radius:13px;
+ border:1px solid rgba(169,157,255,.28);
+ background:linear-gradient(145deg,#34325c,#172a3a);
+ color:#d8d1ff;font-size:22px;
+}
+.server-copy{min-width:0}
+.server-card strong{font-size:12px;letter-spacing:.015em}
+.server-card small{font-size:10px;color:#8f98b4}
+.server-status{box-shadow:0 0 10px rgba(141,231,197,.45)}
+.channel-category{margin:13px 7px 6px;color:#8584b9;font-size:8px;letter-spacing:.17em}
+.channel-button,.dm-button{
+ border-radius:10px;padding:8px 10px;color:#9fa7c1;
+ transition:background .14s,color .14s,transform .14s;
+}
+.channel-button:hover,.dm-button:hover{background:rgba(169,157,255,.075);color:#f2f0ff}
+.channel-button.active,.dm-button.active{
+ background:linear-gradient(90deg,rgba(169,157,255,.17),rgba(155,229,240,.055));
+ color:#f4f2ff;box-shadow:inset 2px 0 #b5a9ff;
+}
+.channel-symbol{color:#7f86aa}
+.channel-button.active .channel-symbol{color:#c0b5ff}
+.sidebar-section{border-top:1px solid rgba(157,166,255,.11)}
+.section-title{color:#8584b9;letter-spacing:.16em}
+.tiny-action{border-radius:9px;color:#a8abc4}
+.tiny-action:hover{background:rgba(169,157,255,.1);border-color:rgba(169,157,255,.2);color:#e6e1ff}
+.sidebar-footer{border-top:1px solid rgba(157,166,255,.11);color:#8c95b0}
+.status-dot{background:#8de7c5;box-shadow:0 0 10px rgba(141,231,197,.42)}
+.chat-main{background:linear-gradient(155deg,rgba(16,19,34,.985),rgba(9,12,22,.99))}
+.channel-header{border-bottom:1px solid rgba(157,166,255,.13);padding:14px 17px}
+.channel-hash{
+ display:grid;place-items:center;width:31px;height:31px;border-radius:10px;font-size:17px;
+ background:rgba(169,157,255,.1);border:1px solid rgba(169,157,255,.15);color:#b9b0ff;
+}
+.channel-heading h2{font-size:14px;letter-spacing:-.015em;color:#f5f4ff}
+.channel-heading p{color:#8f97b2;font-size:10px}
+.quiet-button{border-radius:9px;color:#a0a7c1}
+.quiet-button:hover{background:rgba(169,157,255,.09);border-color:rgba(169,157,255,.15);color:#f5f1ff}
+.chat-banner{border-radius:12px;background:rgba(155,229,240,.06);border-color:rgba(155,229,240,.2);color:#c6f1f6}
+.chat-banner.error{background:rgba(255,119,126,.08);border-color:rgba(255,119,126,.24)}
+.pins-panel{background:rgba(244,207,139,.045);border-color:rgba(244,207,139,.17);border-radius:12px}
+.chat-messages{padding:19px clamp(13px,1.4vw,25px) 20px;scrollbar-color:rgba(169,157,255,.26) transparent}
+.welcome-card{
+ margin:16px 4px;padding:23px;border:1px solid rgba(169,157,255,.17);border-radius:17px;
+ background:radial-gradient(ellipse at 0 0,rgba(169,157,255,.12),transparent 65%),rgba(12,15,28,.6);
+}
+.welcome-card h2{font-size:19px;letter-spacing:-.03em;color:#f3f0ff}
+.welcome-card p{color:#9ba4bd;font-size:12px}
+.welcome-icon{display:inline-grid;place-items:center;width:41px;height:41px;border-radius:14px;background:rgba(169,157,255,.1);border:1px solid rgba(169,157,255,.18);color:#d4caff}
+.message{padding:11px 9px;border-radius:12px;border-bottom:1px solid rgba(157,166,255,.055)}
+.message:hover{background:rgba(169,157,255,.035)}
+.message.is-system{border-left:2px solid rgba(155,229,240,.55);background:rgba(155,229,240,.04)}
+.message-avatar{border-radius:12px;background:linear-gradient(145deg,#303052,#15222e);border-color:rgba(169,157,255,.18);color:#d5d0ff}
+.message-name{font-size:12px;color:#f4f2ff}
+.message-time{color:#707b9c}
+.message-content{color:#d9dced;font-size:13px;line-height:1.6}
+.reply-bar{border-color:rgba(169,157,255,.2);background:rgba(169,157,255,.055);border-radius:11px}
+.chat-compose{
+ border:1px solid rgba(157,166,255,.2);border-radius:15px;gap:8px;padding:8px;
+ background:linear-gradient(110deg,rgba(22,25,43,.96),rgba(14,22,34,.96));
+ box-shadow:0 8px 26px rgba(0,0,0,.13);
+}
+.chat-compose:focus-within{border-color:rgba(169,157,255,.56);box-shadow:0 0 0 3px rgba(169,157,255,.07)}
+.compose-extra{border:1px solid rgba(169,157,255,.16);border-radius:10px;background:rgba(169,157,255,.07);color:#c6bdff}
+.compose-extra:hover{background:rgba(169,157,255,.15)}
+.chat-compose textarea{color:#f2f3ff}
+.chat-compose textarea::placeholder{color:#777f9d}
+.send-button{
+ border:0;border-radius:11px;background:linear-gradient(135deg,#aaa0ff,#81d9e7);
+ color:#111529;box-shadow:0 5px 18px rgba(119,119,219,.15);font-weight:900;
+}
+.send-button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+.compose-note{color:#78829f}
+.chat-members{background:linear-gradient(180deg,rgba(17,20,36,.98),rgba(11,14,25,.99))}
+.members-header{border-bottom:1px solid rgba(157,166,255,.11);padding:15px 14px 12px}
+.members-header .eyebrow{color:#9a92d8;letter-spacing:.16em}
+.members-header h2{font-size:15px;letter-spacing:-.02em}
+.online-count{border:1px solid rgba(141,231,197,.17);border-radius:999px;background:rgba(141,231,197,.06);color:#9de8cc;padding:4px 7px}
+.member-search{border-radius:11px;border:1px solid rgba(157,166,255,.13);background:rgba(4,7,15,.25);margin:12px}
+.member-search:focus-within{border-color:rgba(169,157,255,.48)}
+.member-search input{color:#eceeff}
+.member-search input::placeholder{color:#727d99}
+.member-row{border-radius:10px}
+.member-row:hover{background:rgba(169,157,255,.06)}
+.member-avatar{border-radius:12px;background:linear-gradient(145deg,#323154,#192833);border-color:rgba(169,157,255,.18)}
+.rules-card{
+ margin:12px;padding:13px;border:1px solid rgba(169,157,255,.14);border-radius:14px;
+ background:linear-gradient(145deg,rgba(169,157,255,.075),rgba(155,229,240,.035));
+}
+.rules-card strong{font-size:11px;color:#d6d0ff}
+.rules-card p{color:#939cb7;font-size:10px;line-height:1.55}
+.rules-card button{border:1px solid rgba(169,157,255,.23);border-radius:9px;background:rgba(169,157,255,.075);color:#cdc5ff}
+.rules-card button:hover{background:rgba(169,157,255,.14)}
+.chat-tour-card{
+ border-color:rgba(169,157,255,.55);
+ background:radial-gradient(ellipse at 0 0,rgba(169,157,255,.16),transparent 68%),linear-gradient(145deg,#1b1d35,#0b1320);
+ box-shadow:0 22px 80px rgba(0,0,0,.68),0 0 34px rgba(169,157,255,.11);
+}
+.chat-tour-card .tour-eyebrow{color:#b9adff}
+.chat-tour-controls button{border-color:rgba(169,157,255,.22);background:#171b31;color:#e3e0ff}
+.chat-tour-controls button.primary{border-color:#aaa0ff;background:linear-gradient(135deg,#aaa0ff,#81d9e7);color:#101325}
+.tour-highlight{outline-color:#aaa0ff!important;box-shadow:0 0 0 5px rgba(169,157,255,.16),0 0 26px rgba(169,157,255,.22)!important}
+.channel-button:focus-visible,.dm-button:focus-visible,.quiet-button:focus-visible,.send-button:focus-visible{outline-color:#aaa0ff}
+@media(max-width:680px){
+ .chat-topbar{gap:5px;padding-bottom:6px}
+ .chat-brand::before{width:21px;height:21px;border-radius:7px;font-size:14px;margin-bottom:1px}
+ .chat-brand-kicker{font-size:6px;letter-spacing:.13em}
+ .chat-brand p{display:none}
+ .chat-top-actions{gap:3px}
+ .server-card{margin:7px;padding:8px}
+ .server-icon{width:29px;height:29px;border-radius:10px;font-size:17px}
+ .channel-button{border-radius:8px}
+ .chat-compose{border-radius:12px;margin:0 6px 6px;padding:5px}
+ .rules-card{margin:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ .chat-home-button,.chat-tour-button,.channel-button,.dm-button,.send-button{transition:none!important}
+}

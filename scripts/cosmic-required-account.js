@@ -17,6 +17,7 @@
   const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {} };
   const safe = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let mounted = false;
+  let authGeneration = 0;
 
   async function request(path, body) {
     let response;
@@ -82,11 +83,49 @@
     return Array.from(new Uint8Array(bits)).map(n=>n.toString(16).padStart(2,'0')).join('');
   }
 
+  function clearEntrySession() {
+    try {
+      sessionStorage.removeItem('cosmicGamesUnlocked');
+      sessionStorage.removeItem('cosmicReturnFromGame');
+    } catch (_) {}
+  }
+
+  function dismissOverlay(overlay) {
+    const target = overlay || document.getElementById('cosmic-required-account');
+    if (target) target.remove();
+    mounted = !!document.getElementById('cosmic-required-account');
+  }
+
+  function logout() {
+    try {
+      localStorage.removeItem(ACCOUNT_KEY);
+      localStorage.removeItem(CURRENT_USER_KEY);
+    } catch (_) {}
+    clearEntrySession();
+    try { window.dispatchEvent(new Event('cosmic-account-logged-out')); } catch (_) {}
+    try { window.dispatchEvent(new Event('cosmic-account-changed')); } catch (_) {}
+  }
+
+  window.CosmicAccount = Object.freeze({
+    logout,
+    isSignedIn: () => {
+      const account = read(ACCOUNT_KEY, {});
+      return !!(account.username && (account.account_token || account.accountToken));
+    }
+  });
+
   function mount() {
-    if (mounted || !document.body) return;
+    if (!document.body) return;
+    if (document.getElementById('cosmic-required-account')) {
+      mounted = true;
+      return;
+    }
     mounted = true;
-    const style = document.createElement('style');
-    style.textContent = `
+    let style = document.getElementById('cosmic-required-account-style');
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'cosmic-required-account-style';
+      style.textContent = `
       #cosmic-required-account{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,rgba(45,204,255,.18),transparent 48%),rgba(2,7,12,.98);font-family:system-ui,sans-serif;color:#edfaff}
       #cosmic-required-account *{box-sizing:border-box}
       #cosmic-required-account .cra-card{width:min(460px,96vw);max-height:92vh;overflow:auto;padding:clamp(22px,5vw,36px);border:1px solid rgba(45,204,255,.55);border-radius:24px;background:linear-gradient(145deg,#0c1b25,#050b11);box-shadow:0 28px 100px #000b}
@@ -102,8 +141,9 @@
       #cosmic-required-account .cra-switch button{flex:1}
       #cosmic-required-account .cra-switch button[aria-pressed=true]{background:#163847}
       #cosmic-required-account [data-message]{min-height:24px;font-size:13px;color:#ffbf8d;overflow-wrap:anywhere}
-    `;
-    document.head.appendChild(style);
+      `;
+      document.head.appendChild(style);
+    }
     const overlay = document.createElement('section');
     overlay.id = 'cosmic-required-account';
     overlay.setAttribute('role','dialog');
@@ -172,7 +212,7 @@
         }
         if (!account.account_token || !(await verify(account))) throw new Error('account-verification-failed');
         setActive(account);
-        overlay.remove();
+        dismissOverlay(overlay);
         try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
       } catch (error) {
         const errors = {
@@ -193,22 +233,44 @@
   }
 
   async function start() {
+    const generation = ++authGeneration;
     if (isEntryPage && !hasEntry()) return;
     const existing = read(ACCOUNT_KEY, {});
-    if (await verify(existing)) {
+    const verified = await verify(existing);
+    if (generation !== authGeneration) return;
+    const latest = read(ACCOUNT_KEY, {});
+    const existingToken = String(existing?.account_token || existing?.accountToken || '');
+    const latestToken = String(latest?.account_token || latest?.accountToken || '');
+    const sameStoredAccount = !!existing?.username && existing.username === latest?.username &&
+      !!existingToken && existingToken === latestToken;
+    if (verified && sameStoredAccount) {
       setActive(existing);
+      dismissOverlay();
       try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
       return;
     }
+    if (generation === authGeneration) mount();
+  }
+
+  function handleLoggedOut() {
+    authGeneration += 1;
+    clearEntrySession();
+    if (isEntryPage && !hasEntry()) return;
     mount();
   }
 
+  window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
   if (isEntryPage && !hasEntry()) {
-    window.addEventListener('cosmic-entry-ready', () => { start(); }, {once:true});
+    // Keep listening: users can sign out and complete Cosmic Entry again in this tab.
+    window.addEventListener('cosmic-entry-ready', () => { start(); });
   } else {
     start();
   }
   window.addEventListener('storage', event => {
-    if (event.key === ACCOUNT_KEY || event.key === null) start();
+    if ((event.key === ACCOUNT_KEY && !event.newValue) || event.key === null) {
+      handleLoggedOut();
+      return;
+    }
+    if (event.key === ACCOUNT_KEY || event.key === CURRENT_USER_KEY) start();
   });
 })();

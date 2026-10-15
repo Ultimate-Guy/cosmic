@@ -39,7 +39,7 @@ assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('c
   'new account creation and login must release the gate only after account verification succeeds');
 assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); });")&&!gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); }, {once:true});"),
   'the account gate must keep accepting Cosmic Entry after the user signs out');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=global-logout-v3'),
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v4'),
   'chat must request the current account gate script');
 assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v4'),
   'chat should use the current sign-out-aware client build');

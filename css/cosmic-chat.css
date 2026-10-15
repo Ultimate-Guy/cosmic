@@ -295,3 +295,17 @@ html,body{
 @media(prefers-reduced-motion:reduce){
  .chat-home-button,.chat-tour-button,.channel-button,.dm-button,.send-button{transition:none!important}
 }
+
+
+/* Cross-tab account controls */
+.chat-signout-button{
+  flex:none;border:1px solid rgba(255,151,171,.25);border-radius:11px;
+  padding:8px 11px;background:rgba(255,112,145,.055);color:#e8b3c3;
+  font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.chat-signout-button:hover{background:rgba(255,112,145,.13);border-color:rgba(255,151,171,.5);color:#ffe0e8}
+.chat-signout-button:focus-visible{outline:2px solid #aaa0ff;outline-offset:2px}
+@media(max-width:680px){
+  .chat-signout-button{padding:6px 7px;border-radius:9px;font-size:10px}
+}

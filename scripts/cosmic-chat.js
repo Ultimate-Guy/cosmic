@@ -14,7 +14,8 @@
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
     loading:false, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
-    lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null
+    lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null,
+    authGeneration:0
   };
   const ROLE_BADGES = {
     owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
@@ -763,23 +764,48 @@
     input.value=input.value.slice(0,start)+emoji+input.value.slice(end);
     input.focus();input.setSelectionRange(start+emoji.length,start+emoji.length);adjustInput();
   }
+  function clearSignedOutChat() {
+    state.account=null;state.boot=null;state.role='member';state.peer='';
+    state.messages=[];state.fingerprint='';state.replyTo=null;state.pins=[];
+    state.historyAvailable=false;state.historyLoaded=false;state.historyLoading=false;state.loadedChannelKey='';
+    state.loading=false;state.initialized=false;state.banned=false;
+    $('chat-current-user').textContent='Signed out';
+    $('chat-current-badges').replaceChildren();
+    $('chat-staff-tools').hidden=true;
+    $('chat-channel-nav').replaceChildren(element('p','placeholder','Sign in to load Cosmic Chat channels.'));
+    $('chat-dm-list').replaceChildren(element('p','placeholder','Sign in to view private conversations.'));
+    $('chat-member-list').replaceChildren(element('p','placeholder','Sign in to view the community.'));
+    const card=element('div','welcome-card');
+    card.append(element('span','welcome-icon','☄'),element('h2','','Sign in to continue'),element('p','','Your Cosmic account is signed out on this browser.'));
+    $('chat-messages').replaceChildren(card);
+    $('chat-message-input').value='';
+    $('chat-message-input').disabled=true;
+    $('chat-send').disabled=true;
+    $('chat-compose-note').textContent='Sign in or create a Cosmic account to continue.';
+    setConnection('Sign in required');
+    banner('Your account is signed out. Log in or create an account to continue.',false,0);
+  }
   async function init(force=false) {
     if(state.loading||state.initialized&&!force)return;
+    const generation=state.authGeneration;
     const account=readAccount();
-    if(!account){setConnection('Sign in required');return;}
+    if(!account){clearSignedOutChat();return;}
     state.loading=true;state.account=account;
     try{
       setConnection('Verifying account');
       await refreshBootstrap(false);
+      if(generation!==state.authGeneration||!readAccount())return;
       banner('Welcome to Cosmic Chat, @'+state.boot.user+'. Use /help to see commands.',false,6500);
       renderSidebar();renderChannelHeader();
       await loadMessages(true);
+      if(generation!==state.authGeneration||!readAccount())return;
       maybeStartFirstVisitTour();
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
       state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||error?.message==='chat-banned')showRequestError(error);}),5000);
       state.rosterPolling=setInterval(()=>refreshBootstrap(false).catch(showRequestError),30000);
     }catch(error){
+      if(generation!==state.authGeneration)return;
       if(error?.payload?.error==='chat-banned'||error?.message==='chat-banned'){
         state.banned=true;state.initialized=true;setConnection('Chat access restricted');
         banner('You are banned from Cosmic Chat. Reason: '+(error.payload?.reason||'not provided')+'. The ban does not block the rest of your Cosmic account.',true,0);
@@ -787,12 +813,14 @@
         setConnection(error?.message==='unauthorized'?'Sign in required':'Connection error');
         if(error?.message!=='unauthorized')banner(messageFor(error),true,0);
       }
-    }finally{state.loading=false;}
+    }finally{if(generation===state.authGeneration)state.loading=false;}
   }
   function activateAccount() {
-    state.initialized=false;state.banned=false;
-    if(state.polling)clearInterval(state.polling);
-    if(state.rosterPolling)clearInterval(state.rosterPolling);
+    state.authGeneration+=1;
+    state.initialized=false;state.banned=false;state.loading=false;
+    if(state.polling){clearInterval(state.polling);state.polling=null;}
+    if(state.rosterPolling){clearInterval(state.rosterPolling);state.rosterPolling=null;}
+    if(!readAccount()){clearSignedOutChat();return;}
     init(true).catch(showRequestError);
   }
 
@@ -820,9 +848,23 @@
     }
   });
   $('chat-emoji-button').addEventListener('click',insertEmoji);
+  function handleAccountChanged(){
+    const account=readAccount();
+    if(!account||!state.account||account.username!==state.account.username||account.account_token!==state.account.account_token)activateAccount();
+  }
   window.addEventListener('cosmic-account-authenticated',activateAccount);
-  window.addEventListener('cosmic-account-changed',()=>{if(!state.initialized)activateAccount();else state.account=readAccount();});
-  window.addEventListener('storage',event=>{if(event.key===ACCOUNT_KEY||event.key===null)activateAccount();});
+  window.addEventListener('cosmic-account-changed',handleAccountChanged);
+  window.addEventListener('cosmic-account-logged-out',activateAccount);
+  window.addEventListener('storage',event=>{if(event.key===ACCOUNT_KEY||event.key==='cosmicCurrentUserV1'||event.key===null)activateAccount();});
+  $('chat-sign-out').addEventListener('click',()=>{
+    if(window.CosmicAccount?.logout)window.CosmicAccount.logout();
+    else{
+      try{localStorage.removeItem(ACCOUNT_KEY);localStorage.removeItem('cosmicCurrentUserV1');sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
+      window.dispatchEvent(new Event('cosmic-account-logged-out'));
+      window.dispatchEvent(new Event('cosmic-account-changed'));
+    }
+    location.href='pages/lessons/lessons.html';
+  });
   window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);});
   init();
 })();

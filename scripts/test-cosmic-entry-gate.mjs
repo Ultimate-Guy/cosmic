@@ -18,6 +18,8 @@ const begin=lessons.slice(beginAt,revealAt);
 const reveal=lessons.slice(revealAt,finishAt);
 assert.ok(begin.includes("document.getElementById('site-content').style.display='none'"),
   'game catalog must remain hidden while Cosmic account login is pending');
+assert.ok(begin.includes('gamesRevealed=false'),
+  'a fresh account-gate attempt must reset the games-revealed guard');
 assert.ok(begin.includes("new Event('cosmic-entry-ready')"),
   'successful Cosmic Entry should open the account sign-in/sign-up step');
 assert.ok(reveal.includes("new Event")===false,'reveal handler should not re-open the account gate');
@@ -33,12 +35,14 @@ assert.ok(initial.includes('beginAccountGate()')&&!initial.includes('showGames()
   'returning or refreshing must still pass through the account gate before the game catalog');
 assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenticated'))"),
   'a verified existing account must signal the entry page to reveal games');
-assert.ok(gate.includes('overlay.remove();')&&gate.includes("new Event('cosmic-account-authenticated')"),
+assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('cosmic-account-authenticated')"),
   'new account creation and login must release the gate only after account verification succeeds');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=entry-account-v2'),
+assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); });")&&!gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); }, {once:true});"),
+  'the account gate must keep accepting Cosmic Entry after the user signs out');
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=global-logout-v3'),
   'chat must request the current account gate script');
-assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v3'),
-  'chat should use the newly polished interface build');
+assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v4'),
+  'chat should use the current sign-out-aware client build');
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');
 

@@ -1,4 +1,15 @@
 # Cosmic
+
+## Live site
+
+Cosmic is served independently from the source repository by Cloudflare Worker Static Assets:
+
+- [Open Cosmic](https://cosmicv2.v75ultimate.workers.dev/)
+- [Open Games](https://cosmicv2.v75ultimate.workers.dev/pages/lessons/lessons.html)
+- [Open Cosmic Chat](https://cosmicv2.v75ultimate.workers.dev/chat.html)
+
+This Cloudflare URL remains the public site when this GitHub repository is private. GitHub Pages is an optional deployment for public-repository mode only; private-repository deployments skip it and still publish the same staged site to Cloudflare.
+
 ## Tell me if I am breaking DMCA rules before reporting me if I am breaking any. I will fix it as soon as possible if I really am breaking a DMCA rule.
 
 ## Adding a game

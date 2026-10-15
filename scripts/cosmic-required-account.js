@@ -199,7 +199,10 @@
           const accounts = read(LOCAL_ACCOUNTS_KEY, {});
           const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
           const hash = await passwordHash(pass, salt);
-          accounts[username.toLowerCase()] = {username, salt, hash, accountToken:account.account_token, account_token:account.account_token, createdAt:Date.now()};
+          Object.defineProperty(accounts, username.toLowerCase(), {
+            value:{username, salt, hash, accountToken:account.account_token, account_token:account.account_token, createdAt:Date.now()},
+            configurable:true, enumerable:true, writable:true
+          });
           write(LOCAL_ACCOUNTS_KEY, accounts);
         } else {
           try {
@@ -207,7 +210,9 @@
             account = {username:data.username || username, account_token:data.account_token};
           } catch (cloudError) {
             // Keep same-device legacy accounts usable if they already have a cloud token.
-            const legacy = read(LOCAL_ACCOUNTS_KEY, {})[username.toLowerCase()];
+            const accountCache = read(LOCAL_ACCOUNTS_KEY, {});
+            const accountKey = username.toLowerCase();
+            const legacy = Object.prototype.hasOwnProperty.call(accountCache, accountKey) ? accountCache[accountKey] : null;
             if (!legacy?.salt || !legacy?.hash || !legacy?.accountToken) throw cloudError;
             if (await passwordHash(pass, legacy.salt) !== legacy.hash) throw cloudError;
             account = {username:legacy.username || username, account_token:legacy.accountToken};

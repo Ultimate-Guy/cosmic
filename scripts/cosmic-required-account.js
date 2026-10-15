@@ -197,6 +197,7 @@
     const existing = read(ACCOUNT_KEY, {});
     if (await verify(existing)) {
       setActive(existing);
+      try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
       return;
     }
     mount();

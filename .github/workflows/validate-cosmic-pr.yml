@@ -127,6 +127,7 @@ jobs:
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs
           node scripts/test-cosmic-account-api.mjs
+          node scripts/test-cosmic-entry-gate.mjs
 
       - name: Verify offline cache isolation and API wiring
         run: |

@@ -153,10 +153,10 @@ for (const username of ['', '   ', 'line\nbreak', 'control\u0000character', 'x'.
   assert.equal(usernameContext.__cosmicValidUsername(username), false,
     'empty/control/overlong username should be rejected: '+JSON.stringify(username));
 }
-assert.ok(worker.includes("if (password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);"),
-  'signup must require the password used by the Cloud login endpoint');
-assert.ok(!worker.includes("if (password && password.length < 6)"),
-  'Worker must not create accounts without a Cloud password');
+assert.ok(worker.includes("if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);"),
+  'signup must require a non-empty password but allow user-chosen lengths');
+assert.ok(!worker.includes("password.length < 6")&&!worker.includes("password.length<6"),
+  'Worker must not enforce a minimum password length on account creation or updates');
 assert.ok(accountGate.includes('Object.defineProperty(accounts, username.toLowerCase()'),
   'account gate must persist arbitrary usernames such as __proto__ without object-prototype collisions');
 assert.ok(hub.includes('Object.defineProperty(accounts,key'),
@@ -169,5 +169,10 @@ assert.ok(hub.includes("document.getElementById('cosmic-login').onclick=loginFor
   'Hub Log in, Create account, and Log out buttons must all be wired');
 assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&accountGate.includes("submit.disabled = false;"),
   'account form mode buttons must switch modes and all submit buttons must re-enable on error');
+assert.ok(accountGate.includes("if (!pass) { message.textContent = 'Choose a password.'; return; }") &&
+  !accountGate.includes("pass.length < 6") && !accountGate.includes("Password must be at least 6 characters."),
+  'account gate must allow any non-empty password without a minimum-length error');
+assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textContent='Choose a password.';return;}"),
+  'Hub signup must not reject short user-chosen passwords');
 
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button tests passed.');

@@ -18,7 +18,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  pages-configuration:
+    name: Read GitHub Pages configuration
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Verify Pages configuration
+        uses: actions/configure-pages@v5
+
   build:
+    needs: pages-configuration
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:

@@ -4,12 +4,14 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [worker, accountGate, wrapper, shell, lessons] = await Promise.all([
+const [worker, accountGate, wrapper, shell, lessons, hub, enhancements] = await Promise.all([
   read('../worker.js'),
   read('./cosmic-required-account.js'),
   read('./cosmic-wrapper-controls.js'),
   read('../pages/lessons/game-shell.html'),
-  read('../pages/lessons/lessons.html')
+  read('../pages/lessons/lessons.html'),
+  read('./cosmic-hub.js'),
+  read('./cosmic-platform-enhancements.js')
 ]);
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
@@ -69,4 +71,42 @@ assert.ok(lessons.includes('.card-actions { display:grid; grid-template-columns:
 assert.ok(lessons.includes('<div class="card-actions"><button class="play-btn"'), 'game cards should keep the Play button');
 assert.ok(!lessons.includes('onclick="openBlank('), 'game cards must not expose a Blank button');
 assert.ok(!lessons.includes('>Blank</button>'), 'game cards must not render a Blank button');
-console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, and single-button game-card tests passed.');
+
+
+// Recently-played and starred launch targets must resolve valid file URLs without
+// blindly concatenating a second index.html, and must preserve external game URLs.
+const launchFix = await read('./cosmic-launch-fix.js');
+const launchWindow = {};
+const launchDocument = {addEventListener(){}};
+const launchContext = {
+  window: launchWindow,
+  document: launchDocument,
+  location: {
+    hostname:'ultimate-guy.github.io',
+    origin:'https://ultimate-guy.github.io',
+    href:'https://ultimate-guy.github.io/cosmic/pages/lessons/lessons.html'
+  },
+  URL
+};
+vm.runInNewContext(launchFix, launchContext, {filename:'cosmic-launch-fix.js'});
+assert.ok(launchWindow.CosmicGameLauncher, 'quick-launch helper must be available for shared launch handling');
+const localLaunch = new URL(launchWindow.CosmicGameLauncher.target({
+  kind:'game',name:'2048',path:'pages/lessons/2048/index.html'
+}));
+const localGameUrl = localLaunch.searchParams.get('game');
+assert.equal(localGameUrl,'https://ultimate-guy.github.io/cosmic/pages/lessons/2048/index.html',
+  'local game URL must not append a duplicate index.html');
+assert.equal(localLaunch.searchParams.get('name'),'2048','quick-launch shell should retain the game name');
+assert.ok(!localGameUrl.includes('index.htmlindex.html'),'local quick-launch URL must not contain a duplicated entry filename');
+const externalSource='https://cosmicv2.v75ultimate.workers.dev/ugs/cl1.html?ref=active';
+const externalLaunch = new URL(launchWindow.CosmicGameLauncher.target({
+  kind:'game',name:'UGS test',path:externalSource
+}));
+assert.equal(externalLaunch.searchParams.get('game'),externalSource,
+  'external UGS URL and query string must survive quick launch unchanged');
+assert.ok(hub.includes('function gameSourceUrl(item)')&&hub.includes('shell.searchParams.set(\\'game\\',target.href)'),
+  'Cosmic Hub shortcuts must use a URL resolver that understands external and local games');
+assert.ok(enhancements.includes('function itemSource(x)')&&enhancements.includes('shell.searchParams.set(\\'game\\',itemSource(x).href)'),
+  'Continue/recent shortcuts must use the same path-safe pattern');
+
+console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch tests passed.');

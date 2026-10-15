@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
-  read('./cosmic-chat.js')
+  read('./cosmic-chat.js'),
+  read('./cosmic-hub.js')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');

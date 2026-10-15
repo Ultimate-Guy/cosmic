@@ -66,7 +66,7 @@ assert.ok(accountGate.includes("'invalid-api-response':'Cosmic Cloud returned an
 // control-character, and very long inputs are rejected consistently.
 assert.ok(worker.includes('function normalizeCosmicUsername(value)')&&worker.includes('function isValidCosmicUsername(value)'),
   'Worker must expose one shared flexible username validator');
-assert.ok(worker.includes('Array.from(username).length <= 128')&&!worker.includes("/^[A-Za-z0-9_]{3,24}$/"),
+assert.ok(worker.includes('length >= 1 && length <= 128')&&!worker.includes("/^[A-Za-z0-9_]{3,24}$/"),
   'Worker must remove the old 3–24 alphanumeric username rule');
 assert.ok(accountGate.includes('Choose any username')&&accountGate.includes('Spaces, symbols, and non-English characters are allowed.'),
   'account gate should describe flexible usernames instead of a letters/numbers-only rule');

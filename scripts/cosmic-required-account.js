@@ -188,7 +188,7 @@
         message.textContent = 'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.';
         return;
       }
-      if (pass.length < 6) { message.textContent = 'Password must be at least 6 characters.'; return; }
+      if (!pass) { message.textContent = 'Choose a password.'; return; }
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
       message.textContent = mode === 'create' ? 'Creating your account…' : 'Checking your login…';
@@ -231,7 +231,7 @@
           'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
           'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
           'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
-          'weak-password':'Password must be at least 6 characters.',
+          'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
           'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.'
         };

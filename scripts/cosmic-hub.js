@@ -65,8 +65,27 @@
     window.addEventListener('online',updateOffline); window.addEventListener('offline',updateOffline);
   }
   function updateOffline(){let b=document.getElementById('cosmic-network-badge');if(!b){b=document.createElement('div');b.id='cosmic-network-badge';b.className='cosmic-badge';document.body.appendChild(b)}const online=navigator.onLine;const controlled=!!navigator.serviceWorker?.controller;b.textContent=online?'● Online':(controlled?'● Offline • Cached':'● Offline');b.classList.toggle('cosmic-offline',!online);}
-  function addAccountButton(){const b=document.createElement('button');b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;b.onclick=accountModal;document.body.appendChild(b);}
-  function accountModal(){const logged=currentUser()!=='Guest';openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',()=>{localStorage.removeItem(SESSION);location.reload();});}
+  function refreshAccountButton(){const b=document.getElementById('cosmic-account');if(b)b.textContent=`👤 ${currentUser()}`;}
+  function addAccountButton(){
+    const b=document.createElement('button');b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;b.onclick=accountModal;document.body.appendChild(b);
+    window.addEventListener('storage',e=>{if(!e.key||e.key===SESSION||e.key==='cosmicCloudAccountV1')refreshAccountButton();});
+    window.addEventListener('cosmic-account-changed',refreshAccountButton);
+    window.addEventListener('cosmic-account-logged-out',refreshAccountButton);
+  }
+  function logoutAccount(){
+    try{
+      if(window.CosmicAccount?.logout)window.CosmicAccount.logout();
+      else{
+        localStorage.removeItem('cosmicCloudAccountV1');
+        localStorage.removeItem(SESSION);
+        try{sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
+        window.dispatchEvent(new Event('cosmic-account-logged-out'));
+        window.dispatchEvent(new Event('cosmic-account-changed'));
+      }
+    }catch(_){}
+    if(!isGames)location.reload();
+  }
+  function accountModal(){const logged=currentUser()!=='Guest';openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}
   async function passwordHash(password,salt){if(!crypto?.subtle)return btoa(password);const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');}
   function loginForm(){const m=openModal('cosmic-account-modal','Log in',`<label>Username<input id="ca-user" autocomplete="username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password"></label><p id="ca-msg"></p><button class="cosmic-primary" id="ca-go">Log in</button>`);m.querySelector('#ca-go').onclick=async()=>{const u=m.querySelector('#ca-user').value.trim(),p=m.querySelector('#ca-pass').value,accounts=load(ACCOUNTS,{}),msg=m.querySelector('#ca-msg');if(!/^[A-Za-z0-9_]{3,24}$/.test(u)){msg.textContent='Use 3–24 letters, numbers, or underscores.';return;}const a=accounts[u.toLowerCase()];if(!a){msg.textContent='Account not found.';return;}const h=await passwordHash(p,a.salt);if(h!==a.hash){msg.textContent='Incorrect password.';return;}localStorage.setItem(SESSION,a.username);location.reload();};}
   async function reserveUsername(username){try{const r=await fetch(apiBase+'/api/usernames/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username})});const data=await r.json().catch(()=>({}));return {ok:r.ok && data.ok,error:data.error||''};}catch(_){return {ok:false,error:'network'};}}

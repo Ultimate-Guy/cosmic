@@ -282,7 +282,7 @@ class UsernameRegistry {
   async accountPassword(request) {
     let body; try { body=await request.json(); } catch { return this.json({ok:false,error:'invalid-json'},400); }
     const username=typeof body?.username==='string'?body.username.trim():''; const token=typeof body?.account_token==='string'?body.account_token:''; const password=typeof body?.password==='string'?body.password:'';
-    if(!username||!token||password.length<6)return this.json({ok:false,error:'missing-fields'},400);
+    if(!username||!token||!password)return this.json({ok:false,error:'missing-fields'},400);
     const auth=await this.accountForToken(username,token,request);
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
     const salt=crypto.randomUUID(); const hash=await this.passwordHash(password,salt);
@@ -2164,7 +2164,7 @@ class UsernameRegistry {
       const username = normalizeCosmicUsername(body?.username);
       const password = typeof body?.password === 'string' ? body.password : '';
       if (!isValidCosmicUsername(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
-      if (password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);
+      if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);
       return this.reserve(username, password);
     }
     if (url.pathname === '/login' && request.method === 'POST') return this.accountLogin(request);

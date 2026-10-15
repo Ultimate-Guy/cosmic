@@ -2164,7 +2164,7 @@ class UsernameRegistry {
       const username = normalizeCosmicUsername(body?.username);
       const password = typeof body?.password === 'string' ? body.password : '';
       if (!isValidCosmicUsername(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
-      if (password && password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);
+      if (password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);
       return this.reserve(username, password);
     }
     if (url.pathname === '/login' && request.method === 'POST') return this.accountLogin(request);

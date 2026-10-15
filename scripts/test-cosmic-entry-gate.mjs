@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
-  read('./cosmic-chat.js')
+  read('./cosmic-chat.js'),
+  read('./cosmic-hub.js')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
@@ -37,8 +38,18 @@ assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenti
   'a verified existing account must signal the entry page to reveal games');
 assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('cosmic-account-authenticated')"),
   'new account creation and login must release the gate only after account verification succeeds');
-assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); });")&&!gate.includes("window.addEventListener('cosmic-entry-ready', () => { start(); }, {once:true});"),
-  'the account gate must keep accepting Cosmic Entry after the user signs out');
+assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEntryReady);") &&
+  gate.includes("function handleEntryReady()") && gate.includes("start({forceEntry:true})"),
+  'the account gate must mount the account form immediately after Cosmic Entry and keep accepting future entry events');
+assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'") &&
+  lessons.includes("document.body.style.overflowY='auto'"),
+  'Cosmic Entry must restore document and body scrolling when revealing the game page');
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-black-screen-v5") &&
+  lessons.includes("scripts/cosmic-hub.js?build=account-button-v5"),
+  'the live game page must request the fresh account gate and hub scripts');
+assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
+  hub.includes("function addAccountButton()"),
+  'the account button must be restored at the upper-left of the game page');
 assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v4'),
   'chat must request the current account gate script');
 assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v4'),

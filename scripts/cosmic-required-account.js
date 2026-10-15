@@ -18,6 +18,7 @@
   const safe = value => String(value || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let mounted = false;
   let authGeneration = 0;
+  let entryReady = false;
 
   async function request(path, body) {
     let response;
@@ -187,7 +188,7 @@
         message.textContent = 'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.';
         return;
       }
-      if (pass.length < 6) { message.textContent = 'Password must be at least 6 characters.'; return; }
+      if (!pass) { message.textContent = 'Choose a password.'; return; }
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
       message.textContent = mode === 'create' ? 'Creating your account…' : 'Checking your login…';
@@ -230,7 +231,7 @@
           'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
           'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
           'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
-          'weak-password':'Password must be at least 6 characters.',
+          'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
           'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.'
         };
@@ -240,9 +241,13 @@
     password.focus();
   }
 
-  async function start() {
+  async function start(options = {}) {
     const generation = ++authGeneration;
-    if (isEntryPage && !hasEntry()) return;
+    const forceEntry = options.forceEntry === true || entryReady;
+    // On the games page, wait for Cosmic Entry unless its success event has
+    // fired. The event itself is authoritative; do not depend only on
+    // sessionStorage, which can be unavailable in restricted browser contexts.
+    if (isEntryPage && !hasEntry() && !forceEntry) return;
     const existing = read(ACCOUNT_KEY, {});
     const verified = await verify(existing);
     if (generation !== authGeneration) return;
@@ -260,20 +265,25 @@
     if (generation === authGeneration) mount();
   }
 
+  function handleEntryReady() {
+    entryReady = true;
+    // Display the account form immediately while checking any saved session so
+    // a successful Entry password can never leave the page as an empty black screen.
+    mount();
+    start({forceEntry:true});
+  }
+
   function handleLoggedOut() {
     authGeneration += 1;
+    entryReady = false;
     clearEntrySession();
     if (isEntryPage && !hasEntry()) return;
     mount();
   }
 
   window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
-  if (isEntryPage && !hasEntry()) {
-    // Keep listening: users can sign out and complete Cosmic Entry again in this tab.
-    window.addEventListener('cosmic-entry-ready', () => { start(); });
-  } else {
-    start();
-  }
+  window.addEventListener('cosmic-entry-ready', handleEntryReady);
+  if (!isEntryPage || hasEntry()) start();
   window.addEventListener('storage', event => {
     if ((event.key === ACCOUNT_KEY && !event.newValue) || event.key === null) {
       handleLoggedOut();

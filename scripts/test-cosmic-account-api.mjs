@@ -72,7 +72,7 @@ assert.ok(accountGate.includes('Choose any username')&&accountGate.includes('Spa
   'account gate should describe flexible usernames instead of a letters/numbers-only rule');
 assert.ok(!accountGate.includes('minlength="3"')&&!accountGate.includes('maxlength="24"')&&!accountGate.includes('Username must be 3–24'),
   'account gate must not enforce or display the old username restriction');
-assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;'),
+assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;"),
   'Hub account operations must call the Cloud Worker from GitHub Pages');
 assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p})"),
   'Hub signup must send the password to Cloud, otherwise the account is created without a Cloud password');

@@ -53,7 +53,7 @@ assert.ok(hub.includes("location.hostname.endsWith('.github.io') ? '/cosmic/' : 
   'Hub paths must work from both project Pages and Cloudflare root hosting');
 assert.ok(launchFix.includes("location.hostname.endsWith('.github.io') ? '/cosmic/' : '/'"),
   'game quick-launch URLs must work from both project Pages and Cloudflare root hosting');
-assert.ok(gameShell.includes("location.hostname.endsWith('.github.io') ? '/cosmic/' : '/'"),
-  'game shell assets must resolve on the Cloudflare root host');
+assert.ok(gameShell.includes("const workerHost='cosmicv2.v75ultimate.workers.dev';")&&gameShell.includes("const prefix=index>=0?path.slice(0,index):(location.hostname.endsWith('.github.io')?'/cosmic':'');"),
+  'game shell must derive an empty base prefix at the Worker root while keeping the GitHub Pages project prefix');
 
 console.log('Private repository deployment checks passed: Cloudflare is primary, GitHub Pages is optional, and server/build files are excluded from public assets.');

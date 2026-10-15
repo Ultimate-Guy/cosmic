@@ -185,14 +185,25 @@ jobs:
           PY
       - name: Deployment Shield
         run: python3 scripts/deployment-shield.py _site
-      - name: Enable and configure GitHub Pages
+      # GitHub Pages is optional. On GitHub Free, a private repository cannot
+      # publish there, so those steps must never block the independent Cloudflare site.
+      - name: Enable and configure GitHub Pages (public repositories only)
+        if: ${{ github.event.repository.private == false }}
+        continue-on-error: true
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload exact build for GitHub Pages
+      - name: Upload exact build for GitHub Pages (public repositories only)
+        if: ${{ github.event.repository.private == false }}
+        continue-on-error: true
         uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
+      - name: Deploy exact build to GitHub Pages (public repositories only)
+        if: ${{ github.event.repository.private == false }}
+        continue-on-error: true
+        id: deployment
+        uses: actions/deploy-pages@v4
       - name: Deploy exact same build to Cloudflare Worker
         uses: cloudflare/wrangler-action@v4
         with:

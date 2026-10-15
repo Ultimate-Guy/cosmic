@@ -185,10 +185,8 @@ jobs:
           PY
       - name: Deployment Shield
         run: python3 scripts/deployment-shield.py _site
-      - name: Enable and configure GitHub Pages
+      - name: Setup Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - name: Upload exact build for GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:

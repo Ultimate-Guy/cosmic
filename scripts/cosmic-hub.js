@@ -20,7 +20,7 @@
   let bootRetry = null;
   const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
   const GAME_ORIGIN = 'https://cosmicv2.v75ultimate.workers.dev';
-  const apiBase = location.origin;
+  const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;
   const safe = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const load = (k, fallback) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? fallback; } catch (_) { return fallback; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
@@ -86,10 +86,101 @@
     if(!isGames)location.reload();
   }
   function accountModal(){const logged=currentUser()!=='Guest';openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}
-  async function passwordHash(password,salt){if(!crypto?.subtle)return btoa(password);const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},material,256);return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');}
-  function loginForm(){const m=openModal('cosmic-account-modal','Log in',`<label>Username<input id="ca-user" autocomplete="username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password"></label><p id="ca-msg"></p><button class="cosmic-primary" id="ca-go">Log in</button>`);m.querySelector('#ca-go').onclick=async()=>{const u=m.querySelector('#ca-user').value.trim(),p=m.querySelector('#ca-pass').value,accounts=load(ACCOUNTS,{}),msg=m.querySelector('#ca-msg');if(!/^[A-Za-z0-9_]{3,24}$/.test(u)){msg.textContent='Use 3–24 letters, numbers, or underscores.';return;}const a=accounts[u.toLowerCase()];if(!a){msg.textContent='Account not found.';return;}const h=await passwordHash(p,a.salt);if(h!==a.hash){msg.textContent='Incorrect password.';return;}localStorage.setItem(SESSION,a.username);location.reload();};}
-  async function reserveUsername(username){try{const r=await fetch(apiBase+'/api/usernames/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username})});const data=await r.json().catch(()=>({}));return {ok:r.ok && data.ok,error:data.error||''};}catch(_){return {ok:false,error:'network'};}}
-  function createForm(){const m=openModal('cosmic-account-modal','Create account',`<label>Username<input id="cc-user" autocomplete="username" maxlength="24"></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password"></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password"></label><p id="cc-msg">Usernames are unique across Cosmic.</p><button class="cosmic-primary" id="cc-go">Create account</button>`);m.querySelector('#cc-go').onclick=async()=>{const u=m.querySelector('#cc-user').value.trim(),p=m.querySelector('#cc-pass').value,p2=m.querySelector('#cc-pass2').value,msg=m.querySelector('#cc-msg'),go=m.querySelector('#cc-go');if(!/^[A-Za-z0-9_]{3,24}$/.test(u)){msg.textContent='Use 3–24 letters, numbers, or underscores.';return;}if(p.length<6){msg.textContent='Password must be at least 6 characters.';return;}if(p!==p2){msg.textContent='Passwords do not match.';return;}const accounts=load(ACCOUNTS,{}),key=u.toLowerCase();if(accounts[key]){msg.textContent='That username is already taken on this device.';return;}go.disabled=true;msg.textContent='Checking username…';const reserved=await reserveUsername(u);if(!reserved.ok){go.disabled=false;msg.textContent=reserved.error==='taken'?'That username is already taken.':'Could not check username availability. Please try again.';return;}const salt=crypto.getRandomValues(new Uint8Array(16));const saltText=Array.from(salt).map(x=>x.toString(16).padStart(2,'0')).join('');accounts[key]={username:u,salt:saltText,hash:await passwordHash(p,saltText),accountToken:reserved.account_token,createdAt:Date.now()};save(ACCOUNTS,accounts);localStorage.setItem(SESSION,u);location.reload();};}
+  function normalizeUsername(value){return String(value??'').normalize('NFC').trim();}
+  function validUsername(value){const username=normalizeUsername(value);return !!username&&Array.from(username).length<=128&& !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);}
+  async function passwordHash(password,salt){
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
+    const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},material,256);
+    return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');
+  }
+  async function accountApi(path,body,method){
+    let response;
+    try{
+      response=await fetch(apiBase+path,{method:method||(body?'POST':'GET'),headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
+    }catch(_){throw new Error('account-service-unavailable');}
+    let data={};
+    try{data=await response.json();}catch(_){throw new Error('invalid-api-response');}
+    if(!response.ok||data?.ok===false)throw Object.assign(new Error(data?.error||'account-service-unavailable'),{status:response.status});
+    return data;
+  }
+  function saveAccountSession(account,password){
+    if(!account?.username||!account?.account_token)throw new Error('account-verification-failed');
+    const username=normalizeUsername(account.username),key=username.toLowerCase(),accounts=load(ACCOUNTS,{});
+    const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
+    return passwordHash(password,salt).then(hash=>{
+      accounts[key]={...(accounts[key]||{}),username,salt,hash,accountToken:account.account_token,account_token:account.account_token,createdAt:accounts[key]?.createdAt||Date.now()};
+      save(ACCOUNTS,accounts);
+      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username,account_token:account.account_token}));
+      localStorage.setItem(SESSION,username);
+      try{window.dispatchEvent(new Event('cosmic-account-changed'));window.dispatchEvent(new Event('cosmic-account-authenticated'));}catch(_){}
+      return username;
+    });
+  }
+  function accountErrorText(error){
+    const code=error?.message||'';
+    const messages={
+      taken:'That username is already taken. Choose another one.',
+      'invalid-credentials':'Username or password is incorrect.',
+      'cloud-login-not-enabled':'This older account needs a Cloud password. Log in on the device where it was created and set a Cloud password in account settings.',
+      'invalid-username':'Please choose a non-empty username without control characters.',
+      'weak-password':'Password must be at least 6 characters.',
+      'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again.',
+      'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
+      'account-verification-failed':'Cosmic Cloud could not verify this account. Please try again.'
+    };
+    return messages[code]||'Could not complete account authentication. Please try again.';
+  }
+  async function loginCloudOrLegacy(username,password){
+    try{
+      const data=await accountApi('/api/accounts/login',{username,password});
+      return {username:data.username||username,account_token:data.account_token};
+    }catch(cloudError){
+      const cached=load(ACCOUNTS,{})[username.toLowerCase()];
+      if(!cached?.salt||!cached?.hash||!cached?.accountToken)throw cloudError;
+      const localHash=await passwordHash(password,cached.salt);
+      if(localHash!==cached.hash)throw (cloudError.message==='cloud-login-not-enabled'?cloudError:new Error('invalid-credentials'));
+      // Old same-device accounts still need a server-verified token before they can sign in.
+      await accountApi('/api/cosmic-profile?username='+encodeURIComponent(cached.username||username)+'&account_token='+encodeURIComponent(cached.accountToken),undefined,'GET');
+      return {username:cached.username||username,account_token:cached.accountToken};
+    }
+  }
+  function loginForm(){
+    const m=openModal('cosmic-account-modal','Log in',\`<label>Username<input id="ca-user" autocomplete="username" required placeholder="Your Cosmic username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password" required></label><p id="ca-msg" role="status" aria-live="polite"></p><button class="cosmic-primary" id="ca-go" type="button">Log in</button>\`);
+    const go=m.querySelector('#ca-go'),msg=m.querySelector('#ca-msg');
+    go.onclick=async()=>{
+      const u=normalizeUsername(m.querySelector('#ca-user').value),p=m.querySelector('#ca-pass').value;
+      if(!validUsername(u)){msg.textContent='Enter a username. Spaces, symbols, and non-English characters are allowed.';return;}
+      if(!p){msg.textContent='Enter your password.';return;}
+      go.disabled=true;msg.textContent='Checking your login…';
+      try{
+        const account=await loginCloudOrLegacy(u,p);
+        await saveAccountSession(account,p);
+        location.reload();
+      }catch(error){msg.textContent=accountErrorText(error);}
+      finally{go.disabled=false;}
+    };
+  }
+  function createForm(){
+    const m=openModal('cosmic-account-modal','Create account',\`<label>Username<input id="cc-user" autocomplete="username" placeholder="Choose any username" required></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password" required></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password" required></label><p id="cc-msg" role="status" aria-live="polite">Usernames may contain spaces, symbols, and non-English characters.</p><button class="cosmic-primary" id="cc-go" type="button">Create account</button>\`);
+    const go=m.querySelector('#cc-go'),msg=m.querySelector('#cc-msg');
+    go.onclick=async()=>{
+      const u=normalizeUsername(m.querySelector('#cc-user').value),p=m.querySelector('#cc-pass').value,p2=m.querySelector('#cc-pass2').value;
+      if(!validUsername(u)){msg.textContent='Enter a username. Spaces, symbols, and non-English characters are allowed.';return;}
+      if(p.length<6){msg.textContent='Password must be at least 6 characters.';return;}
+      if(p!==p2){msg.textContent='Passwords do not match.';return;}
+      go.disabled=true;msg.textContent='Creating your account…';
+      try{
+        // The password must be sent to the Worker: reserving without it creates
+        // an account that cannot use the normal Cloud login endpoint.
+        const data=await accountApi('/api/usernames/reserve',{username:u,password:p});
+        const account={username:data.username||u,account_token:data.account_token};
+        if(!account.account_token)throw new Error('account-verification-failed');
+        await saveAccountSession(account,p);
+        location.reload();
+      }catch(error){msg.textContent=accountErrorText(error);}
+      finally{go.disabled=false;}
+    };
+  }
   function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.title='Pin';star.setAttribute('aria-label','Pin');star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const p=profile();const pinned=p.favorites.includes(id);star.textContent=pinned?'★':'☆';star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);star.textContent=q.favorites.includes(id)?'★':'☆';renderHubSections();};more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
   function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();writeProfile(p);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
   function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}

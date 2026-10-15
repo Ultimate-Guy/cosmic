@@ -27,7 +27,7 @@ assert.ok(gate.includes("document.getElementById('cosmic-required-account-style'
   'the login overlay must be able to mount again after a successful login/logout cycle');
 assert.ok(gate.includes('dismissOverlay(overlay);'), 'successful account auth must reset the overlay-mounted flag');
 
-assert.ok(hub.includes('function logoutAccount()')&&hub.includes('window.CosmicAccount?.logout()'),
+assert.ok(hub.includes('function logoutAccount()')&&hub.includes('if(window.CosmicAccount?.logout)window.CosmicAccount.logout()'),
   'Cosmic Hub must use the shared logout function');
 assert.ok(!hub.includes("localStorage.removeItem(SESSION);location.reload();"),
   'username-only logout must be removed');

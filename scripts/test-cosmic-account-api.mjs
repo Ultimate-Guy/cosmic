@@ -104,9 +104,9 @@ const externalLaunch = new URL(launchWindow.CosmicGameLauncher.target({
 }));
 assert.equal(externalLaunch.searchParams.get('game'),externalSource,
   'external UGS URL and query string must survive quick launch unchanged');
-assert.ok(hub.includes('function gameSourceUrl(item)')&&hub.includes('shell.searchParams.set(\\'game\\',target.href)'),
+assert.ok(hub.includes('function gameSourceUrl(item)')&&hub.includes("shell.searchParams.set('game',target.href)"),
   'Cosmic Hub shortcuts must use a URL resolver that understands external and local games');
-assert.ok(enhancements.includes('function itemSource(x)')&&enhancements.includes('shell.searchParams.set(\\'game\\',itemSource(x).href)'),
+assert.ok(enhancements.includes('function itemSource(x)')&&enhancements.includes("shell.searchParams.set('game',itemSource(x).href)"),
   'Continue/recent shortcuts must use the same path-safe pattern');
 
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch tests passed.');

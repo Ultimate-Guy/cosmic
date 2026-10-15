@@ -155,7 +155,7 @@
       <p>Create an account or log in to continue to the rest of Cosmic. Your account is checked by Cosmic Cloud.</p>
       <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="true">Create account</button><button type="button" data-mode="login" aria-pressed="false">Log in</button></div>
       <form novalidate>
-        <label>Username<input name="username" autocomplete="username" minlength="3" maxlength="24" required placeholder="3–24 letters, numbers, underscores"></label>
+        <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
         <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters"></label>
         <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Enter it again"></label>
         <p data-message role="status" aria-live="polite"></p>
@@ -181,9 +181,12 @@
     }));
     form.addEventListener('submit', async event => {
       event.preventDefault();
-      const username = form.elements.username.value.trim();
+      const username = form.elements.username.value.normalize('NFC').trim();
       const pass = password.value;
-      if (!/^[A-Za-z0-9_]{3,24}$/.test(username)) { message.textContent = 'Username must be 3–24 letters, numbers, or underscores.'; return; }
+      if (!username || Array.from(username).length > 128 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username)) {
+        message.textContent = 'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.';
+        return;
+      }
       if (pass.length < 6) { message.textContent = 'Password must be at least 6 characters.'; return; }
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
@@ -196,7 +199,10 @@
           const accounts = read(LOCAL_ACCOUNTS_KEY, {});
           const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
           const hash = await passwordHash(pass, salt);
-          accounts[username.toLowerCase()] = {username, salt, hash, accountToken:account.account_token, account_token:account.account_token, createdAt:Date.now()};
+          Object.defineProperty(accounts, username.toLowerCase(), {
+            value:{username, salt, hash, accountToken:account.account_token, account_token:account.account_token, createdAt:Date.now()},
+            configurable:true, enumerable:true, writable:true
+          });
           write(LOCAL_ACCOUNTS_KEY, accounts);
         } else {
           try {
@@ -204,7 +210,9 @@
             account = {username:data.username || username, account_token:data.account_token};
           } catch (cloudError) {
             // Keep same-device legacy accounts usable if they already have a cloud token.
-            const legacy = read(LOCAL_ACCOUNTS_KEY, {})[username.toLowerCase()];
+            const accountCache = read(LOCAL_ACCOUNTS_KEY, {});
+            const accountKey = username.toLowerCase();
+            const legacy = Object.prototype.hasOwnProperty.call(accountCache, accountKey) ? accountCache[accountKey] : null;
             if (!legacy?.salt || !legacy?.hash || !legacy?.accountToken) throw cloudError;
             if (await passwordHash(pass, legacy.salt) !== legacy.hash) throw cloudError;
             account = {username:legacy.username || username, account_token:legacy.accountToken};
@@ -221,7 +229,7 @@
           'cloud-login-not-enabled':'This older account has no Cloud password yet. Log in on the device where it was created, then set a Cloud password in account settings.',
           'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
           'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
-          'invalid-username':'Username must be 3–24 letters, numbers, or underscores.',
+          'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
           'weak-password':'Password must be at least 6 characters.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
           'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.'

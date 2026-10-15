@@ -4,14 +4,15 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [worker, accountGate, wrapper, shell, lessons, hub, enhancements] = await Promise.all([
+const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudProfile] = await Promise.all([
   read('../worker.js'),
   read('./cosmic-required-account.js'),
   read('./cosmic-wrapper-controls.js'),
   read('../pages/lessons/game-shell.html'),
   read('../pages/lessons/lessons.html'),
   read('./cosmic-hub.js'),
-  read('./cosmic-platform-enhancements.js')
+  read('./cosmic-platform-enhancements.js'),
+  read('./cosmic-cloud-profile.js')
 ]);
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
@@ -61,6 +62,32 @@ assert.equal((await outgoing.json()).ok, true, 'forwarding must preserve success
 assert.ok(accountGate.includes("const error = new Error('account-service-unavailable')"), 'network failure should become a stable API error');
 assert.ok(accountGate.includes("'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.'"), 'invalid API responses should show a useful error');
 
+// Account names accept spaces, punctuation, symbols and Unicode; only empty,
+// control-character, and very long inputs are rejected consistently.
+assert.ok(worker.includes('function normalizeCosmicUsername(value)')&&worker.includes('function isValidCosmicUsername(value)'),
+  'Worker must expose one shared flexible username validator');
+assert.ok(worker.includes('length >= 1 && length <= 128')&&!worker.includes("/^[A-Za-z0-9_]{3,24}$/"),
+  'Worker must remove the old 3–24 alphanumeric username rule');
+assert.ok(accountGate.includes('Choose any username')&&accountGate.includes('Spaces, symbols, and non-English characters are allowed.'),
+  'account gate should describe flexible usernames instead of a letters/numbers-only rule');
+assert.ok(!accountGate.includes('minlength="3"')&&!accountGate.includes('maxlength="24"')&&!accountGate.includes('Username must be 3–24'),
+  'account gate must not enforce or display the old username restriction');
+assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;"),
+  'Hub account operations must call the Cloud Worker from GitHub Pages');
+assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p})"),
+  'Hub signup must send the password to Cloud, otherwise the account is created without a Cloud password');
+assert.ok(hub.includes("accountApi('/api/accounts/login',{username,password})"),
+  'Hub login must use the same Cloud account-login endpoint as the main account gate');
+assert.ok(hub.includes("data.account_token")&&hub.includes("localStorage.setItem('cosmicCloudAccountV1'"),
+  'Hub signup/login must preserve the issued Cloud token');
+assert.ok(hub.includes('finally{go.disabled=false;}'),
+  'account form buttons must re-enable after either success or failure');
+assert.ok(!hub.includes("/^[A-Za-z0-9_]{3,24}$/")&&!hub.includes('maxlength="24"')&&!hub.includes('Use 3–24 letters'),
+  'Hub account forms must not enforce the obsolete username rule');
+assert.ok(cloudProfile.includes('Spaces, symbols, and non-English characters are allowed.')&&!cloudProfile.includes("/^[A-Za-z0-9_]{3,24}$/"),
+  'Cloud profile helper must apply the same flexible username rule');
+
+
 assert.ok(wrapper.includes("document.querySelector('iframe')"), 'frame selection must prefer an iframe over canvases');
 assert.ok(!wrapper.includes('else if (document.documentElement.requestFullscreen)'), 'fullscreen must never fall back to the full document');
 assert.ok(wrapper.includes("const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';"), 'pop-out must only open a dedicated game iframe');
@@ -109,4 +136,38 @@ assert.ok(hub.includes('function gameSourceUrl(item)')&&hub.includes("shell.sear
 assert.ok(enhancements.includes('function itemSource(x)')&&enhancements.includes("shell.searchParams.set('game',itemSource(x).href)"),
   'Continue/recent shortcuts must use the same path-safe pattern');
 
-console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch tests passed.');
+
+const usernameHelperStart = worker.indexOf('function normalizeCosmicUsername(value)');
+const usernameHelperEnd = worker.indexOf('\nclass UsernameRegistry', usernameHelperStart);
+assert.ok(usernameHelperStart >= 0 && usernameHelperEnd > usernameHelperStart,
+  'shared Worker username helper must exist');
+const usernameContext = {};
+vm.runInNewContext(worker.slice(usernameHelperStart, usernameHelperEnd) +
+  '\nglobalThis.__cosmicNormalizeUsername = normalizeCosmicUsername; globalThis.__cosmicValidUsername = isValidCosmicUsername;',
+  usernameContext, {filename:'cosmic-username-validator.js'});
+for (const username of ['x', 'a b', 'User.Name', 'name@symbol!', "O'Connor", '雪☄', '👋cosmic', '__proto__']) {
+  assert.equal(usernameContext.__cosmicValidUsername(username), true,
+    'reasonable username should be accepted without a required length/pattern: '+username);
+}
+for (const username of ['', '   ', 'line\nbreak', 'control\u0000character', 'x'.repeat(129)]) {
+  assert.equal(usernameContext.__cosmicValidUsername(username), false,
+    'empty/control/overlong username should be rejected: '+JSON.stringify(username));
+}
+assert.ok(worker.includes("if (password.length < 6) return this.json({ ok: false, error: 'weak-password' }, 400);"),
+  'signup must require the password used by the Cloud login endpoint');
+assert.ok(!worker.includes("if (password && password.length < 6)"),
+  'Worker must not create accounts without a Cloud password');
+assert.ok(accountGate.includes('Object.defineProperty(accounts, username.toLowerCase()'),
+  'account gate must persist arbitrary usernames such as __proto__ without object-prototype collisions');
+assert.ok(hub.includes('Object.defineProperty(accounts,key'),
+  'Hub must persist arbitrary usernames without object-prototype collisions');
+assert.ok(hub.includes('function hasCloudAccount()')&&hub.includes('const logged=hasCloudAccount()'),
+  'Hub account buttons must detect authentication from the Cloud token, not a username string like Guest');
+assert.ok(hub.includes("document.getElementById('cosmic-login').onclick=loginForm;")&&
+  hub.includes("document.getElementById('cosmic-create').onclick=createForm;")&&
+  hub.includes("addEventListener('click',logoutAccount)"),
+  'Hub Log in, Create account, and Log out buttons must all be wired');
+assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&accountGate.includes("submit.disabled = false;"),
+  'account form mode buttons must switch modes and all submit buttons must re-enable on error');
+
+console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button tests passed.');

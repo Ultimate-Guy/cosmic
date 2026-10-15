@@ -85,7 +85,8 @@
     }catch(_){}
     if(!isGames)location.reload();
   }
-  function accountModal(){const logged=currentUser()!=='Guest';openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}
+  function hasCloudAccount(){const account=load('cosmicCloudAccountV1',{});return !!(account?.username&&(account.account_token||account.accountToken));}
+  function accountModal(){const logged=hasCloudAccount();openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}
   function normalizeUsername(value){return String(value??'').normalize('NFC').trim();}
   function validUsername(value){const username=normalizeUsername(value);return !!username&&Array.from(username).length<=128&& !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);}
   async function passwordHash(password,salt){
@@ -106,9 +107,10 @@
   function saveAccountSession(account,password){
     if(!account?.username||!account?.account_token)throw new Error('account-verification-failed');
     const username=normalizeUsername(account.username),key=username.toLowerCase(),accounts=load(ACCOUNTS,{});
+    const previous=Object.prototype.hasOwnProperty.call(accounts,key)?accounts[key]:{};
     const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
     return passwordHash(password,salt).then(hash=>{
-      accounts[key]={...(accounts[key]||{}),username,salt,hash,accountToken:account.account_token,account_token:account.account_token,createdAt:accounts[key]?.createdAt||Date.now()};
+      Object.defineProperty(accounts,key,{value:{...previous,username,salt,hash,accountToken:account.account_token,account_token:account.account_token,createdAt:previous.createdAt||Date.now()},configurable:true,enumerable:true,writable:true});
       save(ACCOUNTS,accounts);
       localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username,account_token:account.account_token}));
       localStorage.setItem(SESSION,username);
@@ -135,7 +137,9 @@
       const data=await accountApi('/api/accounts/login',{username,password});
       return {username:data.username||username,account_token:data.account_token};
     }catch(cloudError){
-      const cached=load(ACCOUNTS,{})[username.toLowerCase()];
+      const accountCache=load(ACCOUNTS,{});
+      const accountKey=username.toLowerCase();
+      const cached=Object.prototype.hasOwnProperty.call(accountCache,accountKey)?accountCache[accountKey]:null;
       if(!cached?.salt||!cached?.hash||!cached?.accountToken)throw cloudError;
       const localHash=await passwordHash(password,cached.salt);
       if(localHash!==cached.hash)throw (cloudError.message==='cloud-login-not-enabled'?cloudError:new Error('invalid-credentials'));

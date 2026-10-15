@@ -15,8 +15,26 @@
   let items=[];
   const json=async(u,f)=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():f}catch(_){return f}};
   const normalize=(x,kind)=>({...x,kind});
-  const gameTarget=x=>BASE+'pages/lessons/game-shell.html?game='+encodeURIComponent(new URL(BASE+x.path+(x.entry||''),location.href).href);
-  const appTarget=x=>{const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',new URL(x.path+(x.entry||''),location.href).href);u.searchParams.set('name',x.name);return u.href};
+  function itemSource(x){
+    const raw=String(x?.path||'').trim(),entry=String(x?.entry||'').trim();
+    if(!raw)throw new Error('Missing item path');
+    if(/^https?:\/\//i.test(raw)){
+      const u=new URL(raw);
+      if(entry){
+        const suffix=entry.replace(/^\/+/, '');
+        if(u.pathname.endsWith('/'))u.pathname+=suffix;
+        else if(!/\.html?$/i.test(u.pathname))u.pathname=u.pathname.replace(/\/+$/,'')+'/'+suffix;
+        else u.pathname+=suffix;
+      }
+      return u;
+    }
+    let path=raw.replace(/\\/g,'/').replace(/^\/+/, '').replace(/^cosmic\//i,'');
+    if(entry)path=path.replace(/\/+$/,'')+'/'+entry.replace(/^\/+/, '');
+    else if(!/\.html?$/i.test(path.split(/[?#]/,1)[0]))path=path.replace(/\/+$/,'')+'/index.html';
+    return new URL(BASE+path,location.origin);
+  }
+  const gameTarget=x=>{const shell=new URL(BASE+'pages/lessons/game-shell.html',location.origin);shell.searchParams.set('game',itemSource(x).href);shell.searchParams.set('name',x.name||'Cosmic Game');return shell.href};
+  const appTarget=x=>{const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',itemSource(x).href);u.searchParams.set('name',x.name||'Cosmic App');return u.href};
   const launch=x=>{record(x);location.href=x.kind==='game'?gameTarget(x):appTarget(x)};
   const record=x=>{const p=profile(),id=itemId(x);p.recent=[id,...p.recent.filter(v=>v!==id)].slice(0,16);p.stats[id]=p.stats[id]||{opens:0};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();p.session={lastItem:id,scrollY:scrollY,lastOpened:Date.now()};save(profileKey(),p);if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';save(profileKey(),p);notify('✦ Starlight theme unlocked!')}};
   function notify(t){let n=document.getElementById('cosmic-enhancement-toast');if(!n){n=document.createElement('div');n.id='cosmic-enhancement-toast';n.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483646;padding:9px 12px;border:1px solid #2dccff;border-radius:999px;background:rgba(4,12,18,.96);color:#a8ecff;font:700 12px system-ui,sans-serif;box-shadow:0 10px 35px rgba(0,0,0,.5)';document.body.appendChild(n)}n.textContent=t;n.hidden=false;clearTimeout(n.__timer);n.__timer=setTimeout(()=>n.hidden=true,2600)}

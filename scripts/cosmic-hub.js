@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v11';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v12';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -175,7 +175,7 @@
     }
   }
   function loginForm(){
-    const m=openModal('cosmic-account-modal','Log in',\`<label>Username<input id="ca-user" autocomplete="username" required placeholder="Your Cosmic username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password" required></label><p id="ca-msg" role="status" aria-live="polite"></p><button class="cosmic-primary" id="ca-go" type="button">Log in</button>\`);
+    const m=openModal('cosmic-account-modal','Log in',`<label>Username<input id="ca-user" autocomplete="username" required placeholder="Your Cosmic username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password" required></label><p id="ca-msg" role="status" aria-live="polite"></p><button class="cosmic-primary" id="ca-go" type="button">Log in</button>`);
     const go=m.querySelector('#ca-go'),msg=m.querySelector('#ca-msg');
     go.onclick=async()=>{
       const u=normalizeUsername(m.querySelector('#ca-user').value),p=m.querySelector('#ca-pass').value;
@@ -191,7 +191,7 @@
     };
   }
   function createForm(){
-    const m=openModal('cosmic-account-modal','Create account',\`<label>Username<input id="cc-user" autocomplete="username" placeholder="Choose any username" required></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password" required></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password" required></label><p id="cc-msg" role="status" aria-live="polite">Usernames may contain spaces, symbols, and non-English characters.</p><button class="cosmic-primary" id="cc-go" type="button">Create account</button>\`);
+    const m=openModal('cosmic-account-modal','Create account',`<label>Username<input id="cc-user" autocomplete="username" placeholder="Choose any username" required></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password" required></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password" required></label><p id="cc-msg" role="status" aria-live="polite">Usernames may contain spaces, symbols, and non-English characters.</p><button class="cosmic-primary" id="cc-go" type="button">Create account</button>`);
     const go=m.querySelector('#cc-go'),msg=m.querySelector('#cc-msg');
     go.onclick=async()=>{
       const u=normalizeUsername(m.querySelector('#cc-user').value),p=m.querySelector('#cc-pass').value,p2=m.querySelector('#cc-pass2').value;

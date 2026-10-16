@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v10';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v11';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -26,7 +26,19 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const currentUser = () => { try { return localStorage.getItem(SESSION) || 'Guest'; } catch (_) { return 'Guest'; } };
   const profileKey = () => `cosmicProfile:${currentUser()}`;
-  const profile = () => load(profileKey(), { favorites: [], recent: [], notes: {}, stats: {}, theme: 'nebula', motion: 1 });
+  const profile = () => {
+    const value=load(profileKey(),{});
+    const p=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
+    return {
+      ...p,
+      favorites:Array.isArray(p.favorites)?p.favorites:[],
+      recent:Array.isArray(p.recent)?p.recent:[],
+      notes:p.notes&&typeof p.notes==='object'&&!Array.isArray(p.notes)?p.notes:{},
+      stats:p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)?p.stats:{},
+      theme:typeof p.theme==='string'?p.theme:'nebula',
+      motion:Number.isFinite(Number(p.motion))?Number(p.motion):1
+    };
+  };
   const writeProfile = p => save(profileKey(), p);
 
   function itemId(item) { return `${item.kind}:${item.name}`.toLowerCase(); }
@@ -74,14 +86,17 @@
   function updateOffline(){let b=document.getElementById('cosmic-network-badge');if(!b){b=document.createElement('div');b.id='cosmic-network-badge';b.className='cosmic-badge';document.body.appendChild(b)}const online=navigator.onLine;const controlled=!!navigator.serviceWorker?.controller;b.textContent=online?'● Online':(controlled?'● Offline • Cached':'● Offline');b.classList.toggle('cosmic-offline',!online);}
   function refreshAccountButton(){const b=document.getElementById('cosmic-account');if(b)b.textContent=`👤 ${currentUser()}`;}
   function addAccountButton(){
-    const existing=document.getElementById('cosmic-account');
-    if(existing){existing.style.setProperty('display','block','important');existing.style.setProperty('visibility','visible','important');return;}
-    const b=document.createElement('button');b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;
+    const b=document.getElementById('cosmic-account')||document.createElement('button');
+    b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;
     b.style.setProperty('position','fixed','important');b.style.setProperty('left','12px','important');b.style.setProperty('top','12px','important');b.style.setProperty('right','auto','important');b.style.setProperty('z-index','2147483001','important');b.style.setProperty('display','block','important');b.style.setProperty('visibility','visible','important');b.style.setProperty('opacity','1','important');b.style.setProperty('pointer-events','auto','important');
-    b.onclick=accountModal;document.body.appendChild(b);
-    window.addEventListener('storage',e=>{if(!e.key||e.key===SESSION||e.key==='cosmicCloudAccountV1')refreshAccountButton();});
-    window.addEventListener('cosmic-account-changed',refreshAccountButton);
-    window.addEventListener('cosmic-account-logged-out',refreshAccountButton);
+    b.onclick=accountModal;
+    if(!b.isConnected)document.body.appendChild(b);
+    if(b.dataset.cosmicAccountEvents!=='1'){
+      b.dataset.cosmicAccountEvents='1';
+      window.addEventListener('storage',e=>{if(!e.key||e.key===SESSION||e.key==='cosmicCloudAccountV1')refreshAccountButton();});
+      window.addEventListener('cosmic-account-changed',refreshAccountButton);
+      window.addEventListener('cosmic-account-logged-out',refreshAccountButton);
+    }
   }
   function logoutAccount(){
     try{
@@ -352,7 +367,17 @@
     host.innerHTML='<h3>✦ Local Diagnostics</h3><div class="cosmic-stat"><b>Load:</b> '+Math.round(nav?.loadEventEnd||performance.now())+' ms<br><b>Service worker:</b> '+(sw?'active':'not controlling this page')+'<br><b>Device:</b> '+safe(navigator.hardwareConcurrency||'unknown')+' CPU threads<br><b>Power:</b> '+lowPower+'<br><small>Diagnostics stay in this browser and are not uploaded.</small></div>';
   }
 
-  function mission(){dailyQuest();smartPickUI();categoryCarousel();achievements();exportImport();telemetry();}
+  function mission(){
+    const renderers=[
+      ['daily quest',dailyQuest],
+      ['smart pick',smartPickUI],
+      ['category carousel',categoryCarousel],
+      ['achievements',achievements],
+      ['backup controls',exportImport],
+      ['diagnostics',telemetry]
+    ];
+    renderers.forEach(([name,render])=>{try{render();}catch(error){console.warn('Cosmic Hub '+name+' did not render:',error);}});
+  }
 
   function filters(){const form=isGames?document.getElementById('gamesearchform'):document.querySelector('.toolbar');if(!form)return;let box=document.getElementById('cosmic-filters');if(box)return;box=document.createElement('div');box.id='cosmic-filters';box.className='cosmic-filters';['All','Arcade','Multiplayer','Puzzle','Utility','AI','New'].forEach(c=>{const b=document.createElement('button');b.className='cosmic-filter'+(c==='All'?' active':'');b.textContent=c;b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');filterCards(c);};box.appendChild(b);});form.insertAdjacentElement('afterend',box);}
   function filterCards(category){document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{const name=card.querySelector('.game-title,.app-title')?.textContent||'';const item=allItems.find(x=>x.kind===(isGames?'game':'app')&&x.name.toLowerCase()===name.toLowerCase());card.style.display=!item||category==='All'||item.category===category?'':'none';});}

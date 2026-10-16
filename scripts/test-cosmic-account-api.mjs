@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudProfile] = await Promise.all([
+const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudProfile, platform] = await Promise.all([
   read('../worker.js'),
   read('./cosmic-required-account.js'),
   read('./cosmic-wrapper-controls.js'),
@@ -12,7 +12,8 @@ const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudPro
   read('../pages/lessons/lessons.html'),
   read('./cosmic-hub.js'),
   read('./cosmic-platform-enhancements.js'),
-  read('./cosmic-cloud-profile.js')
+  read('./cosmic-cloud-profile.js'),
+  read('./cosmic-platform.js')
 ]);
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
@@ -175,4 +176,36 @@ assert.ok(accountGate.includes("if (!pass) { message.textContent = 'Choose a pas
 assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textContent='Choose a password.';return;}"),
   'Hub signup must not reject short user-chosen passwords');
 
-console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button tests passed.');
+
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v11'"),
+  'hub release must be bumped for the startup hardening');
+const bootAt=hub.indexOf('async function boot()');
+const boot=hub.slice(bootAt);
+assert.ok(boot.indexOf('try{addAccountButton();}')>=0 &&
+  boot.indexOf('try{addAccountButton();}') < boot.indexOf('try{registerPwa();}'),
+  'the account button must render before optional service-worker setup');
+assert.ok(boot.includes("try{registerPwa();}catch(_){try{updateOffline();}catch(__){}}"),
+  'service-worker registration errors must not stop account controls or filters from rendering');
+assert.ok(hub.includes("setProperty('left','12px','important')") &&
+  hub.includes("setProperty('top','12px','important')"),
+  'account button should remain pinned to the top-left even if older styling exists');
+assert.ok(hub.includes('favorites:Array.isArray(p.favorites)?p.favorites:[]') &&
+  hub.includes('recent:Array.isArray(p.recent)?p.recent:[]'),
+  'old or malformed local profiles must be normalized before building top cards');
+assert.ok(hub.includes("renderers.forEach(([name,render])=>{try{render();}catch(error)"),
+  'one broken Hub widget must not suppress the other top cards');
+
+assert.ok(platform.includes('id="cp-pass"') && platform.includes('reserve(name,password)'),
+  'Cloud Profile Connect must collect and submit a password');
+assert.ok(platform.includes("account=await window.CosmicCloudProfile.login(name,password)"),
+  'Connect must allow logging in to a username that is already registered');
+assert.ok(platform.includes("await window.CosmicCloudProfile.sync()") &&
+  platform.includes("window.CosmicCloudProfile.sync();"),
+  'Connect and Sync Profile buttons must call the real snapshot sync routine');
+assert.ok(!platform.includes("profile:x})"),
+  'Sync Profile must not bypass snapshotLocal/applySnapshot by posting only the account profile');
+assert.ok(cloudProfile.includes('function saveAuthenticated(account)') &&
+  (cloudProfile.match(/return saveAuthenticated\(p\)/g)||[]).length===2,
+  'Cloud create/login must persist the username and broadcast authenticated account events');
+
+console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button, resilient Hub UI, and real Cloud snapshot sync tests passed.');

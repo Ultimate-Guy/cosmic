@@ -35,6 +35,7 @@ jobs:
           node --check scripts/cosmic-hub.js
           node --check scripts/cosmic-platform.js
           node --check scripts/cosmic-cloud-profile.js
+          node --check scripts/cosmic-platform-enhancements.js
           node scripts/test-cosmic-account-api.mjs
           python3 scripts/test-cosmic-deploy-utils.py
       - name: Commit generated registry and game cleanup

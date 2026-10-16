@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils] = await Promise.all([
+const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils, enhancements] = await Promise.all([
   read('../.github/workflows/static.yml'),
   read('../.assetsignore'),
   read('../README.md'),
@@ -14,7 +14,8 @@ const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, less
   read('../pages/lessons/lessons.html'),
   read('../css/fontawesome.css'),
   read('../css/otherpages.css'),
-  read('./cosmic_deploy_utils.py')
+  read('./cosmic_deploy_utils.py'),
+  read('./cosmic-platform-enhancements.js')
 ]);
 
 const buildStart=workflow.indexOf('\n  build:');
@@ -67,6 +68,8 @@ assert.ok(workflow.includes('inject_entry_password(lessons_text,password)'),
   'deployment must use the safe password-literal helper');
 assert.ok(workflow.includes('python3 scripts/test-cosmic-deploy-utils.py'),
   'deployment must run password escaping regression tests');
+assert.ok(enhancements.includes("What\\'s New") && !enhancements.includes("What\\\\'s New"),
+  'Cosmic platform enhancements must not contain the over-escaped apostrophe that breaks JavaScript parsing');
 assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True)') &&
   deployUtils.includes('r"\\u003c"'),
   'password helper must produce escaped JavaScript string literals and neutralize script-closing markup');

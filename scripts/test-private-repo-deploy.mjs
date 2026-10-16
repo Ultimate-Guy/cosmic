@@ -3,14 +3,18 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell] = await Promise.all([
+const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils] = await Promise.all([
   read('../.github/workflows/static.yml'),
   read('../.assetsignore'),
   read('../README.md'),
   read('../wrangler.jsonc'),
   read('./cosmic-hub.js'),
   read('./cosmic-launch-fix.js'),
-  read('../pages/lessons/game-shell.html')
+  read('../pages/lessons/game-shell.html'),
+  read('../pages/lessons/lessons.html'),
+  read('../css/fontawesome.css'),
+  read('../css/otherpages.css'),
+  read('./cosmic_deploy_utils.py')
 ]);
 
 const buildStart=workflow.indexOf('\n  build:');
@@ -56,4 +60,23 @@ assert.ok(launchFix.includes("location.hostname.endsWith('.github.io') ? '/cosmi
 assert.ok(gameShell.includes("const workerHost='cosmicv2.v75ultimate.workers.dev';")&&gameShell.includes("const prefix=index>=0?path.slice(0,index):(location.hostname.endsWith('.github.io')?'/cosmic':'');"),
   'game shell must derive an empty base prefix at the Worker root while keeping the GitHub Pages project prefix');
 
-console.log('Private repository deployment checks passed: Cloudflare is primary, GitHub Pages is optional, and server/build files are excluded from public assets.');
+
+assert.ok(lessons.includes("if(field.value===PASSWORD_PLACEHOLDER)"),
+  'Entry password placeholder must be a JavaScript expression, not a raw single-quoted insertion');
+assert.ok(workflow.includes('inject_entry_password(lessons_text,password)'),
+  'deployment must use the safe password-literal helper');
+assert.ok(workflow.includes('python3 scripts/test-cosmic-deploy-utils.py'),
+  'deployment must run password escaping regression tests');
+assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True)') &&
+  deployUtils.includes('r"\\u003c"'),
+  'password helper must produce escaped JavaScript string literals and neutralize script-closing markup');
+assert.ok(fontAwesome.includes('url(webfonts/fa-solid-900.woff2)') &&
+  !fontAwesome.includes('url(../webfonts/fa-solid-900.woff2)'),
+  'Font Awesome URLs must resolve into css/webfonts');
+for (const missingCursor of ["/img/cursor.png", "/img/cursortyping.png", "/img/cursorhover.png"]) {
+  assert.ok(!otherPages.includes(missingCursor), missingCursor + ' must not be referenced from a missing directory');
+}
+assert.ok(workflow.includes("'favicon.ico'") && workflow.includes("'css/webfonts/fa-solid-900.woff2'"),
+  'the staged deployment must explicitly require its favicon and font assets');
+
+console.log('Private deployment, safe Entry password injection, and required asset path checks passed.');

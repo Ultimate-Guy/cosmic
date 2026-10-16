@@ -4,7 +4,7 @@
 }
 
 html {
-    cursor: url('/img/cursor.png') 16 16, auto;
+    cursor: auto;
 }
 
 body {
@@ -35,7 +35,7 @@ button {
     height: 6vh;
     width: 10vw;
     border-radius: 10px;
-    cursor: url('/img/cursorhover.png') 16 16, pointer;
+    cursor: pointer;
 }
 
 button:hover {
@@ -47,7 +47,7 @@ button:hover {
 }
 
 input, textarea, [contenteditable] {
-    cursor: url('/img/cursortyping.png') 16 16, text;
+    cursor: text;
     caret-shape: underline
 }
 

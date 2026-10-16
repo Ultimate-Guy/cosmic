@@ -36,6 +36,7 @@ jobs:
           node --check scripts/cosmic-platform.js
           node --check scripts/cosmic-cloud-profile.js
           node scripts/test-cosmic-account-api.mjs
+          python3 scripts/test-cosmic-deploy-utils.py
       - name: Commit generated registry and game cleanup
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
@@ -54,7 +55,9 @@ jobs:
           cp wrangler.jsonc _site/wrangler.jsonc
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path
-          import json, os, re
+          import json, os, re, sys
+          sys.path.insert(0, str(Path('scripts').resolve()))
+          from cosmic_deploy_utils import inject_entry_password
           site=Path('_site')
           build_tag=os.environ['BUILD_TAG']
           lessons=site/'pages/lessons/lessons.html'
@@ -63,8 +66,8 @@ jobs:
           if not password: raise SystemExit('PASSWORD_FOR_GAMES_UNLOCK is not configured')
           lessons_text=lessons.read_text(encoding='utf-8')
           if 'PASSWORD_PLACEHOLDER' not in lessons_text: raise SystemExit('Game password placeholder is missing')
-          lessons.write_text(lessons_text.replace('PASSWORD_PLACEHOLDER',password),encoding='utf-8')
-          required_assets=['.assetsignore','collections.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','index.html','manifest.json','offline.html','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
+          lessons.write_text(inject_entry_password(lessons_text,password),encoding='utf-8')
+          required_assets=['.assetsignore','collections.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]
           if absent: raise SystemExit('Cloudflare staging is missing hub assets: '+', '.join(absent))
 

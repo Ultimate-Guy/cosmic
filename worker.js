@@ -2594,7 +2594,7 @@ function injectCosmicAdSuppressor(html, pageUrl) {
   catch (_) { return html; }
 
   const src = origin + '/scripts/cosmic-ad-suppressor.js?v=cosmic-ad-suppressor-v1';
-  const tag = '<script data-cosmic-ad-suppressor-loader src="' + src + '"><\\/script>';
+  const tag = '<script data-cosmic-ad-suppressor-loader src="' + src + '"></script>';
 
   const head = /<head\b[^>]*>/i;
   if (head.test(html)) {
@@ -2606,9 +2606,11 @@ function injectCosmicAdSuppressor(html, pageUrl) {
     return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
   }
 
-  // Avoid changing a malformed/plain-text response that has no HTML document.
-  if (/<(?:!doctype|body|script)\b/i.test(html)) {
-    return '<!doctype html><html><head>' + tag + '</head><body>' + html + '</body></html>';
+  // For malformed fragments without an html/head element, place the loader
+  // before the first script/body rather than wrapping the game in new markup.
+  const firstScriptOrBody = /<(?:script|body)\b/i.exec(html);
+  if (firstScriptOrBody) {
+    return html.slice(0, firstScriptOrBody.index) + tag + html.slice(firstScriptOrBody.index);
   }
   return html;
 }

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudProfile, platform] = await Promise.all([
+const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudProfile, platform, devTools] = await Promise.all([
   read('../worker.js'),
   read('./cosmic-required-account.js'),
   read('./cosmic-wrapper-controls.js'),
@@ -13,7 +13,8 @@ const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudPro
   read('./cosmic-hub.js'),
   read('./cosmic-platform-enhancements.js'),
   read('./cosmic-cloud-profile.js'),
-  read('./cosmic-platform.js')
+  read('./cosmic-platform.js'),
+  read('./cosmic-dev-tools.js')
 ]);
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
@@ -207,5 +208,13 @@ assert.ok(!platform.includes("profile:x})"),
 assert.ok(cloudProfile.includes('function saveAuthenticated(account)') &&
   (cloudProfile.match(/return saveAuthenticated\(p\)/g)||[]).length===2,
   'Cloud create/login must persist the username and broadcast authenticated account events');
+
+
+assert.ok(devTools.includes('.cosmic-dev-adblock [data-ad]') &&
+  devTools.includes('.cosmic-dev-adblock iframe[src*="doubleclick.net"]'),
+  'the adblock preview must target recognizable ad attributes and ad-network iframes');
+assert.ok(!devTools.includes('.cosmic-dev-adblock [class*="ad"]') &&
+  !devTools.includes('.cosmic-dev-adblock [id*="ad"]'),
+  'adblock must not hide ordinary cards, headers, badges, or controls whose names merely contain "ad"');
 
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button, resilient Hub UI, and real Cloud snapshot sync tests passed.');

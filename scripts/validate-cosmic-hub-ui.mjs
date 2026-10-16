@@ -14,6 +14,31 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+  await page.addInitScript(() => {
+    window.__cosmicScriptDiagnostics = [];
+    window.addEventListener('error', event => {
+      if (event instanceof ErrorEvent) {
+        window.__cosmicScriptDiagnostics.push({
+          message: event.message || '',
+          filename: event.filename || '',
+          line: event.lineno || 0,
+          column: event.colno || 0,
+          stack: String(event.error?.stack || '')
+        });
+      }
+    }, true);
+  });
+  const scriptFailures = [];
+  page.on('response', response => {
+    if (response.request().resourceType() === 'script' && response.status() >= 400) {
+      scriptFailures.push({url: response.url(), status: response.status()});
+    }
+  });
+  page.on('requestfailed', request => {
+    if (request.resourceType() === 'script') {
+      scriptFailures.push({url: request.url(), failure: request.failure()?.errorText || 'request failed'});
+    }
+  });
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push('pageerror: ' + String(error?.stack || error?.message || error)));
   page.on('console', message => {
@@ -101,7 +126,17 @@ try {
   }));
   assert.ok(modal.visible && modal.login && modal.create, 'Account button must open a usable login/create-account modal');
 
-  assert.deepEqual(pageErrors, [], 'live Cosmic Games page must have no uncaught JavaScript errors: ' + pageErrors.join('; '));
+  const scriptDiagnostics = await page.evaluate(() => ({
+    browserErrors: window.__cosmicScriptDiagnostics || [],
+    scripts: Array.from(document.scripts).map(script => ({
+      src: script.src || '[inline]',
+      inlineLength: script.src ? 0 : String(script.textContent || '').length
+    }))
+  }));
+  assert.deepEqual(pageErrors, [], 'live Cosmic Games page must have no uncaught JavaScript errors: ' + pageErrors.join('; ') +
+    '\\nBrowser error locations: ' + JSON.stringify(scriptDiagnostics.browserErrors) +
+    '\\nFailed script requests: ' + JSON.stringify(scriptFailures) +
+    '\\nLoaded script inventory: ' + JSON.stringify(scriptDiagnostics.scripts));
   console.log('LIVE HUB UI PASSED: Account button visible at top-left; ' + ui.cards.length + ' top cards visible; scrolling works; account modal buttons work.');
 } finally {
   await browser.close();

@@ -4,13 +4,40 @@ const css=document.createElement('style');css.textContent='#cosmic-platform-pane
 const profile=()=>window.CosmicCloudProfile?.local?.()||{};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function open(url,name,type='external'){window.CosmicSpaces?.open({url,name,type})}
-async function show(){let p=document.getElementById('cosmic-platform-panel');if(p){p.remove();return}p=document.createElement('div');p.id='cosmic-platform-panel';p.innerHTML='<h3>☄ Cosmic Platform</h3><button data-close>Close</button><section><b>Cosmic Spaces</b><div><button data-space="games">Games</button><button data-space="youtube">YouTube</button><button data-space="apps">Apps</button><button data-space="studio">Cosmic Studio</button><button data-space="current">Current Page</button></div><small>Open multiple Cosmic surfaces as movable/resizable windows.</small></section><section><b>Cloud Profile</b><input id="cp-user" placeholder="3–24 character username" value="'+esc(profile().username||'')+'"><button data-account>Create / Connect</button><button data-sync>Sync Profile</button><div id="cp-status"></div></section><section><b>Arcade Network</b><button data-events>Load Event</button><div id="cp-event"></div></section><section><b>Game Rooms</b><input id="cp-room" placeholder="Room name"><button data-create-room>Create Room</button><input id="cp-code" placeholder="Join code"><button data-join-room>Join Room</button><div id="cp-room-status"></div></section>'+((()=>{try{return localStorage.getItem('cosmicCurrentUserV1')==='TheDevilAngel'}catch(_){return false}})()?'<section><b>Developer Tools</b><div><input id="cp-entry" placeholder="HTML entry URL or path"><button data-foundry>Foundry Scan</button><button data-shield>Deployment Shield</button></div><pre id="cp-foundry" style="white-space:pre-wrap"></pre><pre id="cp-shield" style="white-space:pre-wrap"></pre></section>':'');document.body.appendChild(p);
+async function show(){let p=document.getElementById('cosmic-platform-panel');if(p){p.remove();return}p=document.createElement('div');p.id='cosmic-platform-panel';p.innerHTML='<h3>☄ Cosmic Platform</h3><button data-close>Close</button><section><b>Cosmic Spaces</b><div><button data-space="games">Games</button><button data-space="youtube">YouTube</button><button data-space="apps">Apps</button><button data-space="studio">Cosmic Studio</button><button data-space="current">Current Page</button></div><small>Open multiple Cosmic surfaces as movable/resizable windows.</small></section><section><b>Cloud Profile</b><input id="cp-user" placeholder="Choose any username" value="'+esc(profile().username||localStorage.getItem('cosmicCurrentUserV1')||'')+'"><input id="cp-pass" type="password" autocomplete="current-password" placeholder="Cloud password"><button data-account>Create / Connect</button><button data-sync>Sync Profile</button><div id="cp-status"></div></section><section><b>Arcade Network</b><button data-events>Load Event</button><div id="cp-event"></div></section><section><b>Game Rooms</b><input id="cp-room" placeholder="Room name"><button data-create-room>Create Room</button><input id="cp-code" placeholder="Join code"><button data-join-room>Join Room</button><div id="cp-room-status"></div></section>'+((()=>{try{return localStorage.getItem('cosmicCurrentUserV1')==='TheDevilAngel'}catch(_){return false}})()?'<section><b>Developer Tools</b><div><input id="cp-entry" placeholder="HTML entry URL or path"><button data-foundry>Foundry Scan</button><button data-shield>Deployment Shield</button></div><pre id="cp-foundry" style="white-space:pre-wrap"></pre><pre id="cp-shield" style="white-space:pre-wrap"></pre></section>':'');document.body.appendChild(p);
 p.querySelector('[data-close]').onclick=()=>p.remove();
 const siteRoot=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 const map={games:[new URL(siteRoot+'pages/lessons/lessons.html',location.origin).href,'Games'],youtube:[new URL(siteRoot+'youtube/youtube.html',location.origin).href,'Cosmic YouTube'],apps:[new URL(siteRoot+'apps/apps.html',location.origin).href,'Apps'],studio:[new URL(siteRoot+'cosmic-studio.html',location.origin).href,'Cosmic Studio'],current:[location.href,document.title||'Current Page']};
 p.querySelectorAll('[data-space]').forEach(b=>b.onclick=()=>{const x=map[b.dataset.space];open(new URL(x[0],location.href).href,x[1],b.dataset.space)});
-p.querySelector('[data-account]').onclick=async()=>{try{const name=p.querySelector('#cp-user').value.trim();const x=await window.CosmicCloudProfile.reserve(name);p.querySelector('#cp-status').textContent='Connected as '+x.username}catch(e){p.querySelector('#cp-status').textContent=e.message}};
-p.querySelector('[data-sync]').onclick=async()=>{try{const x=profile();if(!x.username||!x.account_token)throw Error('Connect a Cosmic account first');const ok=await fetch(API+'/api/cosmic-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:x.username,account_token:x.account_token,profile:x})});p.querySelector('#cp-status').textContent=ok.ok?'Profile synced to Cosmic Cloud':'Profile sync failed'}catch(e){p.querySelector('#cp-status').textContent=e.message}};
+const connectButton=p.querySelector('[data-account]');const syncButton=p.querySelector('[data-sync]');const statusNode=p.querySelector('#cp-status');
+connectButton.onclick=async()=>{
+  const name=String(p.querySelector('#cp-user').value||'').normalize('NFC').trim();
+  const password=p.querySelector('#cp-pass').value;
+  if(!name){statusNode.textContent='Enter a username.';return;}
+  if(!password){statusNode.textContent='Enter your Cloud password.';return;}
+  connectButton.disabled=true;syncButton.disabled=true;statusNode.textContent='Connecting to Cosmic Cloud…';
+  try{
+    let account;
+    try{account=await window.CosmicCloudProfile.reserve(name,password);}
+    catch(error){if(error?.message!=='taken')throw error;account=await window.CosmicCloudProfile.login(name,password);}
+    const result=await window.CosmicCloudProfile.sync();
+    statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded newer Cloud data.':'Uploaded this device’s Cosmic data to Cloud.');
+  }catch(error){
+    const code=error?.message||'';
+    statusNode.textContent=code==='invalid-credentials'?'That username exists, but the password did not match.':
+      code==='cloud-login-not-enabled'?'This older account needs a Cloud password set before it can connect.':
+      code==='account-service-unavailable'?'Cosmic Cloud is unavailable. Check your connection and try again.':
+      (code||'Cloud connection failed.');
+  }finally{connectButton.disabled=false;syncButton.disabled=false;}
+};
+syncButton.onclick=async()=>{
+  syncButton.disabled=true;statusNode.textContent='Syncing Cosmic data…';
+  try{
+    const result=await window.CosmicCloudProfile.sync();
+    statusNode.textContent=result.direction==='download'?'Downloaded newer Cosmic data from Cloud.':'Synced this device’s Cosmic data to Cloud.';
+  }catch(error){statusNode.textContent=error?.message||'Cosmic Cloud sync failed.';}
+  finally{syncButton.disabled=false;}
+};
 p.querySelector('[data-events]').onclick=async()=>{const d=await window.CosmicEvents.get();p.querySelector('#cp-event').textContent=d?.event?JSON.stringify(d.event,null,2):'No active event yet.'};
 const roomStatus=p.querySelector('#cp-room-status');
 const renderRoom=room=>{if(!room){roomStatus.innerHTML='<span style="opacity:.8">You are not currently in a room.</span>';return}const s=window.CosmicRooms.session?.();const members=(room.players||[]).map(x=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>👤 '+esc(x.name)+'</span><small>'+(String(x.id)===String(room.host)?'HOST':'')+'</small></div>').join('');roomStatus.innerHTML='<div style="margin-top:8px;padding:9px;border:1px solid #22566b;border-radius:9px"><b>'+esc(room.name)+'</b><br><small>Join code: <strong>'+esc(room.code)+'</strong> • '+(room.players?.length||0)+' member(s)</small><div style="margin-top:6px">'+members+'</div><button data-leave-room style="margin-top:7px">Leave Room</button></div>';roomStatus.querySelector('[data-leave-room]').onclick=async()=>{const b=roomStatus.querySelector('[data-leave-room]');b.disabled=true;try{await window.CosmicRooms.leave();renderRoom(null)}catch(e){roomStatus.textContent=e.message}}};

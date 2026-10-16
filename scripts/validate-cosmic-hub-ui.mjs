@@ -15,7 +15,13 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
   const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(String(error?.stack || error?.message || error)));
+  page.on('pageerror', error => pageErrors.push('pageerror: ' + String(error?.stack || error?.message || error)));
+  page.on('console', message => {
+    if (message.type() === 'error') {
+      const location = message.location() || {};
+      pageErrors.push('console: ' + message.text() + ' at ' + String(location.url || '') + ':' + String(location.lineNumber || 0) + ':' + String(location.columnNumber || 0));
+    }
+  });
 
   const response = await page.goto(ORIGIN + '/pages/lessons/lessons.html', {
     waitUntil: 'domcontentloaded',

@@ -9,8 +9,8 @@ const [html, css, js] = await Promise.all([
   read('./cosmic-chat.js')
 ]);
 
-assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v6'), 'chat must load the refreshed Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v6'), 'chat must load the matching chat script cache version');
+assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v7'), 'chat must load the refreshed Discord-inspired theme');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v7'), 'chat must load the matching chat script cache version');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
   ['href="chat.html"', 'Cosmic Chat'],
@@ -47,4 +47,11 @@ assert.ok(js.includes("if(opened>=TOUR_AUTO_OPEN_LIMIT)return"), 'tour must stop
 assert.ok(js.includes("Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher."), 'the tour must explain the first-two-visits behavior and manual replay');
 assert.ok(js.includes("localStorage.setItem(key,String(opened+1))"), 'authenticated chat visits must be counted before auto-launch');
 assert.ok(html.includes('title="Replay the guided tour any time"'), 'Tour button should tell users it can be replayed');
+assert.ok(js.includes("{target:'.server-rail',title:'Find Games, YouTube, and Apps'"), 'tour must directly spotlight the space switcher');
+for (const name of ['Click 🎮 for Games','▶ for Cosmic YouTube','▦ for Apps','✧ for Cosmic Studio','☄ to return to Chat','this same icon rail sits just above the channel list']) {
+  assert.ok(js.includes(name), 'tour must explain navigation option: '+name);
+}
+assert.ok(js.includes('The Home button beside the Cosmic logo takes you back to the main Cosmic Games page.'), 'tour must explicitly explain the separate Home button');
+assert.ok(css.includes('Keep the space-switcher discoverable on touch screens, not hidden away.'), 'space switcher must remain visible on mobile');
+assert.ok(css.includes('grid-template-rows: 42px 100px minmax(0, 1fr)') && css.includes('grid-template-rows: 40px 98px minmax(0, 1fr)'), 'mobile layout must reserve space for the navigation rail');
 console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits and existing behavior checks passed.');

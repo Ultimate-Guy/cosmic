@@ -558,7 +558,8 @@
   }
 
   const CHAT_TOUR_STEPS = [
-    {target:'.chat-home-button',title:'Your way home',text:'Use Home to return straight to the Cosmic games page. Chat opens as its own full-screen workspace.'},
+    {target:'.chat-home-button',title:'Your way home',text:'The Home button beside the Cosmic logo takes you back to the main Cosmic Games page. Use it whenever you want to leave Chat and return to the game library.'},
+    {target:'.server-rail',title:'Find Games, YouTube, and Apps',text:'See the row of space icons along the far left (down the left edge on desktop). Click 🎮 for Games, ▶ for Cosmic YouTube, ▦ for Apps, ✧ for Cosmic Studio, or ☄ to return to Chat. Hover an icon on desktop for its name. On a phone, this same icon rail sits just above the channel list.'},
     {target:'.chat-sidebar .server-card',title:'One shared server',text:'Everyone belongs to the same Cosmic Server. No giant list of unrelated servers—just one community.'},
     {target:'#chat-channel-nav',title:'Channels keep things organized',text:'Switch between General, Gaming, Help, Art, Memes, Announcements, and other channels. Staff channels are permission-protected.'},
     {target:'#chat-new-dm',title:'Start a private conversation',text:'Press + beside Direct Messages to search Cosmic accounts and open a one-to-one conversation.'},

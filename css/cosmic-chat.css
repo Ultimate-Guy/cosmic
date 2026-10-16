@@ -1452,3 +1452,75 @@ body { min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
   .chat-banner:not([hidden]), .pins-panel:not([hidden]) { animation: none; }
 }
+
+
+/* Keep the space-switcher discoverable on touch screens, not hidden away. */
+@media (max-width: 760px) {
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 42px 100px minmax(0, 1fr);
+  }
+  .server-rail {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 8px;
+    min-height: 0;
+    padding: 4px 9px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-right: 0;
+    border-bottom: 1px solid #232428;
+    scrollbar-width: none;
+  }
+  .server-rail-item {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 10px;
+  }
+  .server-rail-item:hover, .server-rail-item:focus-visible,
+  .server-rail-current, .server-rail-current[aria-current="page"] {
+    border-radius: 10px;
+  }
+  .server-rail-icon { font-size: 16px; }
+  .server-rail-item:nth-of-type(3) .server-rail-icon { font-size: 15px; }
+  .server-rail-indicator {
+    left: 50%;
+    top: auto;
+    bottom: -5px;
+    width: 9px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    transform: translateX(-50%);
+  }
+  .server-rail-item:hover .server-rail-indicator,
+  .server-rail-item:focus-visible .server-rail-indicator,
+  .server-rail-current .server-rail-indicator {
+    left: 50%;
+    bottom: -5px;
+    width: 19px;
+    height: 3px;
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  .server-rail-divider {
+    width: 2px;
+    height: 25px;
+    flex: 0 0 2px;
+    margin: 0 2px;
+  }
+  .chat-sidebar {
+    height: 100px;
+    max-height: 100px;
+    border-bottom: 1px solid #232428;
+  }
+  .server-card { min-height: 42px; }
+  .channel-nav { max-height: 49px; }
+}
+@media (max-width: 420px) {
+  .chat-layout { grid-template-rows: 40px 98px minmax(0, 1fr); }
+  .server-rail { gap: 7px; padding: 4px 7px; }
+  .server-rail-item { width: 30px; height: 30px; flex-basis: 30px; }
+}

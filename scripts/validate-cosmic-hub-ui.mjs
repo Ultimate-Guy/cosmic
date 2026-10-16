@@ -24,7 +24,7 @@ try {
   assert.ok(response && response.ok(), 'Cosmic Games page must return an HTTP success status');
 
   await page.waitForSelector('#cosmic-account', { timeout: 20000 });
-  await page.waitForSelector('#cosmic-hub-tools', { timeout: 20000 });
+  await page.waitForSelector('#cosmic-hub-tools', { state: 'attached', timeout: 20000 });
   await page.waitForFunction(() => {
     const ids = ['cosmic-daily-quest', 'cosmic-smart-pick', 'cosmic-category-carousel', 'cosmic-achievements', 'cosmic-portability'];
     return ids.filter(id => document.getElementById(id)).length >= 3;

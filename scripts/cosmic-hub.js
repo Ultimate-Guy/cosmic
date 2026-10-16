@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v9';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v10';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -58,16 +58,27 @@
   function applyTheme() { const p=profile(); document.body.dataset.cosmicTheme=p.theme||'nebula'; document.body.dataset.cosmicMotion=String(p.motion??1); }
 
   function registerPwa() {
+    // Service-worker setup is optional and must never prevent the Hub UI from
+    // rendering. Some restricted browsers throw synchronously at register().
     if ('serviceWorker' in navigator) {
       const sw=base+'sw.js?v=9';
-      navigator.serviceWorker.register(sw,{updateViaCache:'none'}).then(reg=>{reg.update().catch(()=>{});updateOffline();}).catch(()=>updateOffline());
+      try {
+        Promise.resolve(navigator.serviceWorker.register(sw,{updateViaCache:'none'}))
+          .then(reg=>{try{Promise.resolve(reg.update()).catch(()=>{});}catch(_){}updateOffline();})
+          .catch(()=>updateOffline());
+      } catch (_) { updateOffline(); }
     } else updateOffline();
-    window.addEventListener('online',updateOffline); window.addEventListener('offline',updateOffline);
+    window.addEventListener('online',updateOffline);
+    window.addEventListener('offline',updateOffline);
   }
   function updateOffline(){let b=document.getElementById('cosmic-network-badge');if(!b){b=document.createElement('div');b.id='cosmic-network-badge';b.className='cosmic-badge';document.body.appendChild(b)}const online=navigator.onLine;const controlled=!!navigator.serviceWorker?.controller;b.textContent=online?'● Online':(controlled?'● Offline • Cached':'● Offline');b.classList.toggle('cosmic-offline',!online);}
   function refreshAccountButton(){const b=document.getElementById('cosmic-account');if(b)b.textContent=`👤 ${currentUser()}`;}
   function addAccountButton(){
-    const b=document.createElement('button');b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;b.onclick=accountModal;document.body.appendChild(b);
+    const existing=document.getElementById('cosmic-account');
+    if(existing){existing.style.setProperty('display','block','important');existing.style.setProperty('visibility','visible','important');return;}
+    const b=document.createElement('button');b.id='cosmic-account';b.className='cosmic-tool';b.type='button';b.textContent=`👤 ${currentUser()}`;
+    b.style.setProperty('position','fixed','important');b.style.setProperty('left','12px','important');b.style.setProperty('top','12px','important');b.style.setProperty('right','auto','important');b.style.setProperty('z-index','2147483001','important');b.style.setProperty('display','block','important');b.style.setProperty('visibility','visible','important');b.style.setProperty('opacity','1','important');b.style.setProperty('pointer-events','auto','important');
+    b.onclick=accountModal;document.body.appendChild(b);
     window.addEventListener('storage',e=>{if(!e.key||e.key===SESSION||e.key==='cosmicCloudAccountV1')refreshAccountButton();});
     window.addEventListener('cosmic-account-changed',refreshAccountButton);
     window.addEventListener('cosmic-account-logged-out',refreshAccountButton);
@@ -125,7 +136,7 @@
       'invalid-credentials':'Username or password is incorrect.',
       'cloud-login-not-enabled':'This older account needs a Cloud password. Log in on the device where it was created and set a Cloud password in account settings.',
       'invalid-username':'Please choose a non-empty username without control characters.',
-      'weak-password':'Password must be at least 6 characters.',
+      'weak-password':'Enter a password. Cosmic does not enforce a minimum password length.',
       'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again.',
       'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
       'account-verification-failed':'Cosmic Cloud could not verify this account. Please try again.'
@@ -408,6 +419,38 @@
       return;
     }
     bootStarted=true;
-    applyTheme();registerPwa();addAccountButton();addTools();filters();installShortcuts();const data=await Promise.all([getJson(base+'pages/lessons/games.json',[]),getJson(base+'apps/apps.json',[]),getJson(base+'collections.json',[])]);games=Array.isArray(data[0])?data[0]:[];apps=Array.isArray(data[1])?data[1]:[];collections=Array.isArray(data[2])?data[2]:[];allItems=buildItemData();mission();renderHubSections();const observer=new MutationObserver(()=>wireExistingCards());observer.observe(document.body,{childList:true,subtree:true});enhanceCards();wireExistingCards();enhanceCards();const search=document.querySelector('#gamesearchinput,#search');search?.addEventListener('input',()=>setTimeout(()=>wireExistingCards(),0));window.addEventListener('message',e=>{if(e.data?.type!=='cosmic-score')return;const name=e.data.name||document.title,id=`game:${name}`,p=profile();p.stats[id]=p.stats[id]||{};p.stats[id].lastScore=String(e.data.score??'').slice(0,40);const n=Number(e.data.score);if(Number.isFinite(n)&&(!Number.isFinite(Number(p.stats[id].highScore))||n>Number(p.stats[id].highScore)))p.stats[id].highScore=String(n);writeProfile(p);});}
+    // Render core controls before registering an optional browser service worker.
+    try{applyTheme();}catch(_){}
+    try{addAccountButton();}catch(_){}
+    try{addTools();}catch(_){}
+    try{filters();}catch(_){}
+    try{installShortcuts();}catch(_){}
+    try{registerPwa();}catch(_){try{updateOffline();}catch(__){}}
+    const data=await Promise.all([
+      getJson(base+'pages/lessons/games.json',[]),
+      getJson(base+'apps/apps.json',[]),
+      getJson(base+'collections.json',[])
+    ]);
+    games=Array.isArray(data[0])?data[0]:[];
+    apps=Array.isArray(data[1])?data[1]:[];
+    collections=Array.isArray(data[2])?data[2]:[];
+    try{allItems=buildItemData();}catch(_){allItems=[];}
+    try{mission();}catch(error){console.warn('Cosmic Hub cards could not render:',error);}
+    try{renderHubSections();}catch(error){console.warn('Cosmic Hub pinned/recent cards could not render:',error);}
+    const observer=new MutationObserver(()=>{try{wireExistingCards();}catch(_){}});
+    observer.observe(document.body,{childList:true,subtree:true});
+    try{enhanceCards();wireExistingCards();enhanceCards();}catch(error){console.warn('Cosmic game-card enhancements could not render:',error);}
+    const search=document.querySelector('#gamesearchinput,#search');
+    search?.addEventListener('input',()=>setTimeout(()=>{try{wireExistingCards();}catch(_){}},0));
+    window.addEventListener('message',e=>{
+      if(e.data?.type!=='cosmic-score')return;
+      const name=e.data.name||document.title,id=`game:${name}`,p=profile();
+      p.stats[id]=p.stats[id]||{};
+      p.stats[id].lastScore=String(e.data.score??'').slice(0,40);
+      const n=Number(e.data.score);
+      if(Number.isFinite(n)&&(!Number.isFinite(Number(p.stats[id].highScore))||n>Number(p.stats[id].highScore)))p.stats[id].highScore=String(n);
+      writeProfile(p);
+    });
+  }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();

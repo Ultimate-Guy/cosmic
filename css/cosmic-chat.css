@@ -1332,3 +1332,123 @@ body { min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+
+/* Discord-inspired refinement pass: tighter rhythm, clearer active states, softer depth. */
+.chat-topbar { box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.chat-brand::before { position: relative; overflow: hidden; }
+.chat-brand::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  width: 180px;
+  height: 44px;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse,rgba(120,109,240,.08),transparent 72%);
+}
+.chat-tour-button { position: relative; }
+.chat-tour-button::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  pointer-events: none;
+  transition: border-color .15s ease;
+}
+.chat-tour-button:hover::before { border-color: rgba(184,181,255,.18); }
+.chat-layout { isolation: isolate; }
+.chat-sidebar { position: relative; }
+.chat-sidebar::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 65px;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: linear-gradient(180deg,rgba(255,255,255,.025),transparent 35%,rgba(0,0,0,.08));
+  pointer-events: none;
+}
+.channel-nav { scrollbar-gutter: stable; }
+.channel-button { position: relative; }
+.channel-button.active::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  width: 3px;
+  height: 20px;
+  border-radius: 0 3px 3px 0;
+  background: #b8b5ff;
+  transform: translateY(-50%);
+}
+.channel-button.active .channel-name { font-weight: 750; }
+.dm-button.active .dm-avatar { background: #625bc1; }
+.section-title .tiny-action { margin: -3px -3px -3px 4px; }
+.chat-main { isolation: isolate; }
+.channel-header { position: relative; }
+.channel-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg,rgba(184,181,255,.09),rgba(255,255,255,.025) 45%,transparent);
+  pointer-events: none;
+}
+.chat-messages { scroll-padding-block: 12px; }
+.message { isolation: isolate; }
+.message:hover .message-avatar { box-shadow: 0 0 0 2px rgba(184,181,255,.08); }
+.message-meta { row-gap: 3px; }
+.message-name { transition: color .12s ease; }
+.message:hover .message-name { color: #fff; }
+.message-actions { backdrop-filter: blur(8px); }
+.message-action:focus-visible, .reaction:focus-visible, .reaction-add:focus-visible {
+  outline: 2px solid #a5a0ff;
+  outline-offset: 1px;
+}
+.reply-preview { border-left-color: #8f87ff; }
+.chat-compose { transition: border-color .14s ease, box-shadow .14s ease, background .14s ease; }
+.chat-compose:focus-within { background: #3b3d44; }
+.compose-extra:focus-visible { outline: 2px solid #a5a0ff; outline-offset: -1px; }
+.send-button { letter-spacing: .005em; }
+.member-row { transition: background .12s ease; }
+.member-pip { transition: box-shadow .12s ease; }
+.member-row:hover .member-pip { box-shadow: 0 0 0 2px rgba(184,181,255,.13); }
+.member-name { line-height: 1.35; }
+.online-count { white-space: nowrap; }
+.chat-banner:not([hidden]) { animation: cosmic-chat-banner-in .16s ease-out both; }
+.pins-panel:not([hidden]) { animation: cosmic-chat-panel-in .14s ease-out both; }
+.chat-tour-card {
+  border-width: 1px;
+  backdrop-filter: blur(18px);
+}
+.chat-tour-card .tour-step-count { letter-spacing: .04em; }
+.chat-tour-controls button { transition: background .12s ease, border-color .12s ease, transform .12s ease; }
+.chat-tour-controls button:hover:not(:disabled) { transform: translateY(-1px); }
+@keyframes cosmic-chat-banner-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cosmic-chat-panel-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.server-rail-item:focus-visible { outline-offset: 3px; }
+@media (max-width: 1180px) {
+  .chat-sidebar::after { display: none; }
+}
+@media (max-width: 760px) {
+  .chat-brand::after { display: none; }
+  .chat-tour-button::before { display: none; }
+  .channel-button.active::before { left: -7px; height: 16px; }
+  .message-actions { backdrop-filter: none; }
+  .chat-messages { scroll-padding-block: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-banner:not([hidden]), .pins-panel:not([hidden]) { animation: none; }
+}

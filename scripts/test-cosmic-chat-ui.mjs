@@ -9,8 +9,8 @@ const [html, css, js] = await Promise.all([
   read('./cosmic-chat.js')
 ]);
 
-assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v5'), 'chat must load the refreshed Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v5'), 'chat must load the matching chat script cache version');
+assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v6'), 'chat must load the refreshed Discord-inspired theme');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v6'), 'chat must load the matching chat script cache version');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
   ['href="chat.html"', 'Cosmic Chat'],
@@ -41,4 +41,10 @@ for (const hook of [
   "function startChatTour()", "window.addEventListener('cosmic-account-logged-out',activateAccount)"
 ]) assert.ok(js.includes(hook), 'existing chat behavior must remain: '+hook);
 
-console.log('Cosmic Chat visual structure, navigation, responsive theme, account controls and existing behavior checks passed.');
+assert.ok(js.includes("const TOUR_AUTO_OPEN_LIMIT = 2"), 'guided tour must auto-launch for exactly the first two authenticated visits');
+assert.ok(js.includes("TOUR_AUTO_OPEN_KEY+encodeURIComponent(username)"), 'tour auto-open counts must be scoped to the normalized account');
+assert.ok(js.includes("if(opened>=TOUR_AUTO_OPEN_LIMIT)return"), 'tour must stop auto-launching once two visits have been counted');
+assert.ok(js.includes("Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher."), 'the tour must explain the first-two-visits behavior and manual replay');
+assert.ok(js.includes("localStorage.setItem(key,String(opened+1))"), 'authenticated chat visits must be counted before auto-launch');
+assert.ok(html.includes('title="Replay the guided tour any time"'), 'Tour button should tell users it can be replayed');
+console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits and existing behavior checks passed.');

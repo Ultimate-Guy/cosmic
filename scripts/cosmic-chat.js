@@ -6,6 +6,8 @@
   const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
   const TOUR_KEY = 'cosmicChatTourCompletedV1';
+  const TOUR_AUTO_OPEN_KEY = 'cosmicChatTourAutoOpenCountV1:';
+  const TOUR_AUTO_OPEN_LIMIT = 2;
   const root = document.getElementById('cosmic-chat-app');
   if (!root) return;
 
@@ -566,7 +568,8 @@
     {target:'#chat-member-list',title:'Members and badges',text:'See members, their online status, roles, and earned badges. Select the badge collection to learn what each badge means.'},
     {target:'#chat-view-badges',title:'The badge collection',text:'Cosmic includes owner-awarded cosmetic badges. The permanent owner crown and the Mod and Temp Mod shields come from the server role.'},
     {target:'#chat-open-staff',title:'Staff moderation tools',text:'If you have a staff role, open the moderation console to review message reports, bans, mutes, and the moderation log.'},
-    {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'}
+    {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'},
+    {target:'#chat-tour-start',title:'Your tour, on your schedule',text:'Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher.'}
   ];
   function tourVisible(node){
     if(!node||!node.isConnected)return false;
@@ -635,8 +638,24 @@
     showChatTourStep();
   }
   function maybeStartFirstVisitTour(){
-    let complete=false;try{complete=localStorage.getItem(TOUR_KEY)==='1';}catch(_){}
-    if(!complete)window.setTimeout(()=>startChatTour(),650);
+    const username=String(state.boot?.user||state.account?.username||'').trim().normalize('NFC').toLowerCase();
+    if(!username)return;
+    const key=TOUR_AUTO_OPEN_KEY+encodeURIComponent(username);
+    let opened=0;
+    try{
+      opened=Math.max(0,Math.floor(Number(localStorage.getItem(key))||0));
+      if(opened>=TOUR_AUTO_OPEN_LIMIT)return;
+      // Count authenticated Chat visits, not whether the visitor finished the tour.
+      localStorage.setItem(key,String(opened+1));
+    }catch(_){
+      // Keep the first-use tour helpful when browser storage is restricted.
+      if(opened>=TOUR_AUTO_OPEN_LIMIT)return;
+    }
+    window.setTimeout(()=>{
+      const current=String(state.boot?.user||state.account?.username||'').trim().normalize('NFC').toLowerCase();
+      if(!state.initialized||current!==username||!readAccount()||state.tourCard)return;
+      startChatTour();
+    },650);
   }function showBadges() {
     const content=openModal('Cosmic badge collection','Owner-awarded badges are special profile decorations. Only TheDevilAngel can award or remove them. Role badges are assigned automatically by the server.');
     const all=[

@@ -2581,6 +2581,38 @@ function encodeUgsPathPart(value) {
   return encodeURIComponent(value).replace(/%40/gi, '@');
 }
 
+
+function injectCosmicAdSuppressor(html, pageUrl) {
+  if (typeof html !== 'string' || !html) return html;
+  if (/data-cosmic-ad-suppressor-loader/i.test(html) ||
+      /\/scripts\/cosmic-ad-suppressor\.js(?:[?'"]|$)/i.test(html)) {
+    return html;
+  }
+
+  let origin;
+  try { origin = new URL(pageUrl).origin; }
+  catch (_) { return html; }
+
+  const src = origin + '/scripts/cosmic-ad-suppressor.js?v=cosmic-ad-suppressor-v1';
+  const tag = '<script data-cosmic-ad-suppressor-loader src="' + src + '"><\\/script>';
+
+  const head = /<head\b[^>]*>/i;
+  if (head.test(html)) {
+    return html.replace(head, openHead => openHead + '\n' + tag + '\n');
+  }
+
+  const openHtml = /<html\b[^>]*>/i;
+  if (openHtml.test(html)) {
+    return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
+  }
+
+  // Avoid changing a malformed/plain-text response that has no HTML document.
+  if (/<(?:!doctype|body|script)\b/i.test(html)) {
+    return '<!doctype html><html><head>' + tag + '</head><body>' + html + '</body></html>';
+  }
+  return html;
+}
+
 async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
@@ -2601,7 +2633,12 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
 
   const contentType = headers.get('Content-Type') || '';
   if (upstream.ok && /(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType)) {
-    const body = rewriteUgsTextAsset(await upstream.text(), url.origin);
+    let body = rewriteUgsTextAsset(await upstream.text(), url.origin);
+    if (/text\/html/i.test(contentType) || /\.html?$/i.test(url.pathname)) {
+      body = injectCosmicAdSuppressor(body, url.href);
+      headers.set('Content-Type', 'text/html; charset=UTF-8');
+      headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+    }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');
     headers.delete('ETag');
@@ -2715,6 +2752,8 @@ async function serveUgs(request, env) {
   // do not leave the iframe blank. This rewrites only upstream asset URLs;
   // each asset proxy still fetches the original upstream resource.
   html = rewriteUgsTextAsset(html, url.origin);
+  html = injectCosmicAdSuppressor(html, url.href);
+  headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
 
@@ -2794,6 +2833,45 @@ async function fetchAsset(request, env) {
     });
   }
   return assetResponse(await env.ASSETS.fetch(request));
+}
+
+
+async function serveGameHtmlAsset(request, env) {
+  if (request.method !== 'GET' || !env?.ASSETS?.fetch) return null;
+  const url = new URL(request.url);
+
+  // Only transform individual game documents. Do not alter the games catalog,
+  // lesson launcher, settings pages, or other Cosmic UI.
+  if (!/^\/pages\/lessons\/[^/]+\/.+\.html?$/i.test(url.pathname)) return null;
+
+  const source = await env.ASSETS.fetch(new Request(url.href, {
+    method: 'GET',
+    headers: { 'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' },
+    redirect: 'manual'
+  }));
+  if (!source.ok || !/text\/html/i.test(source.headers.get('Content-Type') || '')) {
+    return assetResponse(source);
+  }
+
+  const html = injectCosmicAdSuppressor(await source.text(), url.href);
+  if (html === undefined || html === null) return assetResponse(source);
+
+  const headers = new Headers(source.headers);
+  headers.set('Content-Type', 'text/html; charset=UTF-8');
+  headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  headers.set('CDN-Cache-Control', 'no-store');
+  headers.set('Pragma', 'no-cache');
+  headers.set('Expires', '0');
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+  headers.delete('Content-MD5');
+
+  return new Response(html, {
+    status: source.status,
+    statusText: source.statusText,
+    headers
+  });
 }
 
 async function serveHub(request, env) {
@@ -2945,6 +3023,8 @@ export default {
       }
       const hub = await serveHub(request, env);
       if (hub) return hub;
+      const gameHtml = await serveGameHtmlAsset(request, env);
+      if (gameHtml) return gameHtml;
       return fetchAsset(request, env);
     }
     return fetchAsset(request, env);

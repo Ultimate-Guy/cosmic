@@ -318,7 +318,6 @@ class UsernameRegistry {
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
     const key=auth.key;
     let nextProfile=body?.profile&&typeof body.profile==='object'&&!Array.isArray(body.profile)?body.profile:{};
-    let syncConflict=false;
     const incomingBundle=nextProfile.syncBundle&&typeof nextProfile.syncBundle==='object'&&!Array.isArray(nextProfile.syncBundle)?nextProfile.syncBundle:null;
     if(incomingBundle){
       const stored=await this.state.storage.sql.exec('SELECT value FROM profiles WHERE username = ?',key).toArray()[0];
@@ -326,17 +325,17 @@ class UsernameRegistry {
       if(stored?.value){try{existing=JSON.parse(stored.value)||{}}catch(_){existing={};}}
       const existingBundle=existing.syncBundle&&typeof existing.syncBundle==='object'&&!Array.isArray(existing.syncBundle)?existing.syncBundle:null;
       const existingAt=Number(existing.syncUpdatedAt||0);
-      const incomingAt=Number(nextProfile.syncUpdatedAt||0);
-      // A stale device snapshot may not replace a newer Cloud snapshot. Keep the
-      // rest of the incoming profile fields but retain the authoritative backup.
-      if(existingBundle&&existingAt>incomingAt){
-        nextProfile={...nextProfile,syncBundle:existingBundle,syncUpdatedAt:existingAt};
-        syncConflict=true;
+      const expectedAt=Number(nextProfile.syncBaseUpdatedAt);
+      // Compare against the timestamp this client actually read, not its fresh
+      // upload timestamp. A concurrent newer Cloud write must win.
+      if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt){
+        return this.json({ok:true,profile:existing,syncConflict:true});
       }
+      delete nextProfile.syncBaseUpdatedAt;
     }
     const value=JSON.stringify(nextProfile);
     await this.state.storage.sql.exec('INSERT INTO profiles (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',key,value,Date.now());
-    return this.json({ok:true,profile:JSON.parse(value),syncConflict});
+    return this.json({ok:true,profile:JSON.parse(value),syncConflict:false});
   }
   async authenticatedAccount(request, body = {}) {
     const url = new URL(request.url);

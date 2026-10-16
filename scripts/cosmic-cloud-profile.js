@@ -44,7 +44,7 @@ async function sync(){
   const saved=await requestJson(API+'/api/cosmic-profile',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:localBundle,syncUpdatedAt:now}})
+    body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:localBundle,syncUpdatedAt:now,syncBaseUpdatedAt:remoteAt}})
   });
   const accepted=saved.profile&&typeof saved.profile==='object'&&!Array.isArray(saved.profile)?saved.profile:null;
   const acceptedBundle=accepted?.syncBundle&&typeof accepted.syncBundle==='object'&&!Array.isArray(accepted.syncBundle)?accepted.syncBundle:null;

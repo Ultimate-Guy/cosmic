@@ -65,6 +65,7 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   assert.ok(post);
   assert.equal(post.body.profile.syncBundle['cosmicProfile:Alice'],'Local change');
   assert.ok(post.body.profile.syncUpdatedAt>100);
+  assert.equal(post.body.profile.syncBaseUpdatedAt,100);
 }
 {
   const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Stale local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Old Cloud data'}},postResponse:()=>({ok:true,syncConflict:true,profile:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer server data'}}})});

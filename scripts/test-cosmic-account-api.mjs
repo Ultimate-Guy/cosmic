@@ -209,7 +209,7 @@ assert.ok(!platform.includes("profile:x})"),
   'Sync Profile must not bypass snapshotLocal/applySnapshot by posting only the account profile');
 assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfile.includes("if(!localHasData)return {direction:'noop',updatedAt:remoteAt}"),
   'Cloud sync must use account-scoped metadata and must not overwrite Cloud with an empty local snapshot');
-assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && worker.includes('if(existingBundle&&existingAt>incomingAt)') && worker.includes('profile:JSON.parse(value),syncConflict'),
+assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') && worker.includes('profile:existing,syncConflict:true'),
   'Cloud sync must detect newer server snapshots and return them instead of accepting stale uploads');
 assert.ok(cloudProfile.includes('function saveAuthenticated(account)') &&
   (cloudProfile.match(/return saveAuthenticated\(p\)/g)||[]).length===2,

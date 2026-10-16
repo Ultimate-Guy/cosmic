@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#06111a">
+  <meta name="theme-color" content="#232428">
   <title>Cosmic Chat</title>
-  <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v4">
+  <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v5">
 </head>
 <body>
   <main id="cosmic-chat-app" class="cc-chat-app">
@@ -19,10 +19,28 @@
       </div>
     </header>
     <section class="chat-layout" aria-label="Cosmic Chat">
+      <nav class="server-rail" aria-label="Cosmic spaces">
+        <a class="server-rail-item server-rail-current" href="chat.html" aria-label="Cosmic Chat" aria-current="page" title="Cosmic Chat">
+          <span class="server-rail-icon" aria-hidden="true">☄</span><span class="server-rail-indicator" aria-hidden="true"></span>
+        </a>
+        <span class="server-rail-divider" aria-hidden="true"></span>
+        <a class="server-rail-item" href="pages/lessons/lessons.html" aria-label="Games" title="Games">
+          <span class="server-rail-icon" aria-hidden="true">🎮</span><span class="server-rail-indicator" aria-hidden="true"></span>
+        </a>
+        <a class="server-rail-item" href="youtube/youtube.html" aria-label="Cosmic YouTube" title="Cosmic YouTube">
+          <span class="server-rail-icon" aria-hidden="true">▶</span><span class="server-rail-indicator" aria-hidden="true"></span>
+        </a>
+        <a class="server-rail-item" href="apps/apps.html" aria-label="Apps" title="Apps">
+          <span class="server-rail-icon" aria-hidden="true">▦</span><span class="server-rail-indicator" aria-hidden="true"></span>
+        </a>
+        <a class="server-rail-item" href="cosmic-studio.html" aria-label="Cosmic Studio" title="Cosmic Studio">
+          <span class="server-rail-icon" aria-hidden="true">✧</span><span class="server-rail-indicator" aria-hidden="true"></span>
+        </a>
+      </nav>
       <aside class="chat-sidebar panel">
         <div class="server-card"><div class="server-icon">✦</div><div class="server-copy"><strong>Cosmic Orbit</strong><small id="chat-member-count">Connecting members…</small></div><span class="server-status"></span></div>
         <div id="chat-channel-nav" class="channel-nav"><p class="placeholder">Loading channels…</p></div>
-        <div class="sidebar-section"><div class="section-title">PRIVATE ORBITS <button id="chat-new-dm" class="tiny-action" type="button" title="Start a direct message">＋</button></div><div id="chat-dm-list" class="dm-list"><p class="placeholder">Your private conversations appear here.</p></div></div>
+        <div class="sidebar-section"><div class="section-title">DIRECT MESSAGES <button id="chat-new-dm" class="tiny-action" type="button" title="Start a direct message">＋</button></div><div id="chat-dm-list" class="dm-list"><p class="placeholder">Your private conversations appear here.</p></div></div>
         <div class="sidebar-footer"><span class="status-dot"></span><span id="chat-connection-state">Connecting securely</span><button id="chat-refresh" class="tiny-action" type="button" title="Refresh chat">↻</button></div>
       </aside>
       <section class="chat-main panel">
@@ -52,6 +70,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=flex-usernames-v4"></script>
-  <script src="scripts/cosmic-chat.js?build=cosmic-orbit-v4"></script>
+  <script src="scripts/cosmic-chat.js?build=cosmic-orbit-v5"></script>
 </body>
 </html>

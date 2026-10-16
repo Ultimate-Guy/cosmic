@@ -157,8 +157,8 @@
       <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="true">Create account</button><button type="button" data-mode="login" aria-pressed="false">Log in</button></div>
       <form novalidate>
         <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
-        <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" minlength="6" required placeholder="At least 6 characters"></label>
-        <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="6" required placeholder="Enter it again"></label>
+        <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" required placeholder="Choose a password"></label>
+        <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required placeholder="Enter it again"></label>
         <p data-message role="status" aria-live="polite"></p>
         <button class="cra-primary" type="submit">Create account and continue</button>
       </form>

@@ -14,6 +14,48 @@ function snapshotLocal(){const out={};const blocked=new Set(['cosmicCloudAccount
 function applySnapshot(bundle){if(!bundle||typeof bundle!=='object')return;const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);Object.entries(bundle).forEach(([k,v])=>{if(blocked.has(k))return;try{localStorage.setItem(k,String(v))}catch(_){}})}
 async function login(username,password){const d=await requestJson(API+'/api/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const p={username:d.username,account_token:d.account_token};return saveAuthenticated(p)}
 async function setPassword(password){const p=local();if(!p.username||!p.account_token)throw new Error('Connect a Cosmic account first.');await requestJson(API+'/api/accounts/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,password})});}
-async function sync(){const p=local();if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));const remote=d.profile&&typeof d.profile==='object'?d.profile:{};const remoteBundle=remote.syncBundle&&typeof remote.syncBundle==='object'?remote.syncBundle:null;const meta=(()=>{try{return JSON.parse(localStorage.getItem('cosmicCloudSyncMetaV1'))||{}}catch(_){return {}}})();const remoteAt=Number(remote.syncUpdatedAt||0);if(remoteBundle&&remoteAt>Number(meta.syncedAt||0)){applySnapshot(remoteBundle);localStorage.setItem('cosmicCloudSyncMetaV1',JSON.stringify({syncedAt:remoteAt}));return {direction:'download',updatedAt:remoteAt}}const now=Date.now();await requestJson(API+'/api/cosmic-profile',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:snapshotLocal(),syncUpdatedAt:now}})});localStorage.setItem('cosmicCloudSyncMetaV1',JSON.stringify({syncedAt:now}));return {direction:'upload',updatedAt:now}}
+function syncMetaKey(username){return 'cosmicCloudSyncMetaV1:'+encodeURIComponent(String(username||'').normalize('NFC').toLowerCase())}
+function readSyncMeta(username){try{return JSON.parse(localStorage.getItem(syncMetaKey(username)))||{}}catch(_){return {}}}
+function writeSyncMeta(username,value){try{localStorage.setItem(syncMetaKey(username),JSON.stringify(value))}catch(_){}}
+async function sync(){
+  const p=local();
+  if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
+  const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));
+  const remote=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
+  const remoteBundle=remote.syncBundle&&typeof remote.syncBundle==='object'&&!Array.isArray(remote.syncBundle)?remote.syncBundle:null;
+  const localBundle=snapshotLocal();
+  const remoteHasData=!!remoteBundle&&Object.keys(remoteBundle).length>0;
+  const localHasData=Object.keys(localBundle).length>0;
+  const meta=readSyncMeta(p.username);
+  const remoteAt=Number(remote.syncUpdatedAt||0);
+  const syncedAt=Number(meta.syncedAt||0);
+
+  // On first sync for an account, prefer an existing Cloud backup. A blank
+  // local snapshot must never overwrite stored Cloud data.
+  if(remoteHasData&&(!syncedAt||remoteAt>syncedAt||!localHasData)){
+    applySnapshot(remoteBundle);
+    writeSyncMeta(p.username,{syncedAt:remoteAt});
+    return {direction:'download',updatedAt:remoteAt};
+  }
+  // Avoid creating or uploading an empty snapshot when both sides have no data.
+  if(!localHasData)return {direction:'noop',updatedAt:remoteAt};
+
+  const now=Math.max(Date.now(),remoteAt+1);
+  const saved=await requestJson(API+'/api/cosmic-profile',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:localBundle,syncUpdatedAt:now}})
+  });
+  const accepted=saved.profile&&typeof saved.profile==='object'&&!Array.isArray(saved.profile)?saved.profile:null;
+  const acceptedBundle=accepted?.syncBundle&&typeof accepted.syncBundle==='object'&&!Array.isArray(accepted.syncBundle)?accepted.syncBundle:null;
+  const acceptedAt=Number(accepted?.syncUpdatedAt||0);
+  if(saved.syncConflict&&acceptedBundle){
+    applySnapshot(acceptedBundle);
+    writeSyncMeta(p.username,{syncedAt:acceptedAt});
+    return {direction:'download',updatedAt:acceptedAt};
+  }
+  writeSyncMeta(p.username,{syncedAt:acceptedAt||now});
+  return {direction:'upload',updatedAt:acceptedAt||now};
+}
 window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,api:API};
 })();

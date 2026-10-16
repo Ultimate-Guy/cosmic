@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
+
+function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse}={}) {
+  const values = new Map(Object.entries({
+    cosmicCloudAccountV1: JSON.stringify({username, account_token:accountToken}),
+    cosmicCurrentUserV1: username,
+    ...initial
+  }));
+  const calls = [];
+  let remoteProfile = remote;
+  const storage = {
+    get length(){ return values.size; },
+    key(i){ return Array.from(values.keys())[i] ?? null; },
+    getItem(k){ return values.has(k) ? values.get(k) : null; },
+    setItem(k,v){ values.set(String(k), String(v)); },
+    removeItem(k){ values.delete(k); },
+    clear(){ values.clear(); }
+  };
+  const jsonResponse = data => ({
+    ok:true, status:200,
+    headers:{get: name => name.toLowerCase()==='content-type'?'application/json; charset=utf-8':null},
+    text:async()=>JSON.stringify(data)
+  });
+  const fetchMock = async (url, options={}) => {
+    const method = String(options.method || 'GET').toUpperCase();
+    calls.push({url:String(url),method,body:options.body ? JSON.parse(options.body) : null});
+    if(method==='GET') return jsonResponse({ok:true,profile:remoteProfile});
+    assert.equal(method,'POST');
+    const incoming = calls.at(-1).body.profile;
+    const result = postResponse ? postResponse(incoming, remoteProfile) : {ok:true,profile:incoming,syncConflict:false};
+    remoteProfile = result.profile;
+    return jsonResponse(result);
+  };
+  const window = {};
+  const context = {window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,encodeURIComponent,console};
+  vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
+  return {api:window.CosmicCloudProfile,values,calls,getRemote:()=>remoteProfile};
+}
+
+const metaKey = 'cosmicCloudSyncMetaV1:alice';
+{
+  const h = harness({initial:{cosmicCloudSyncMetaV1:JSON.stringify({syncedAt:9999999999999}),'cosmicProfile:Alice':'old local value'},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});
+  const result = await h.api.sync();
+  assert.equal(result.direction,'download');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud backup');
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+  assert.equal(JSON.parse(h.values.get(metaKey)).syncedAt,500);
+}
+{
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:9999})},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});
+  const result = await h.api.sync();
+  assert.equal(result.direction,'download');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud backup');
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+}
+{
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Previous snapshot'}}});
+  const result = await h.api.sync();
+  assert.equal(result.direction,'upload');
+  const post = h.calls.find(c=>c.method==='POST');
+  assert.ok(post);
+  assert.equal(post.body.profile.syncBundle['cosmicProfile:Alice'],'Local change');
+  assert.ok(post.body.profile.syncUpdatedAt>100);
+}
+{
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Stale local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Old Cloud data'}},postResponse:()=>({ok:true,syncConflict:true,profile:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer server data'}}})});
+  const result = await h.api.sync();
+  assert.equal(result.direction,'download');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Newer server data');
+  assert.equal(JSON.parse(h.values.get(metaKey)).syncedAt,300);
+}
+{
+  const h = harness({remote:{}});
+  const result = await h.api.sync();
+  assert.equal(result.direction,'noop');
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+}
+console.log('Cosmic Cloud snapshot conflict and empty-data protection tests passed (5 scenarios).');

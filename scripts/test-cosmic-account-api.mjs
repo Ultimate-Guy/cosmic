@@ -74,6 +74,8 @@ assert.ok(accountGate.includes('Choose any username')&&accountGate.includes('Spa
   'account gate should describe flexible usernames instead of a letters/numbers-only rule');
 assert.ok(!accountGate.includes('minlength="3"')&&!accountGate.includes('maxlength="24"')&&!accountGate.includes('Username must be 3–24'),
   'account gate must not enforce or display the old username restriction');
+assert.ok(!accountGate.includes('minlength="6"')&&!accountGate.includes('At least 6 characters'),
+  'account gate must accept any non-empty password without HTML minimum-length restrictions');
 assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;"),
   'Hub account operations must call the Cloud Worker from GitHub Pages');
 assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p})"),
@@ -205,6 +207,10 @@ assert.ok(platform.includes("await window.CosmicCloudProfile.sync()") &&
   'Connect and Sync Profile buttons must call the real snapshot sync routine');
 assert.ok(!platform.includes("profile:x})"),
   'Sync Profile must not bypass snapshotLocal/applySnapshot by posting only the account profile');
+assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfile.includes("if(!localHasData)return {direction:'noop',updatedAt:remoteAt}"),
+  'Cloud sync must use account-scoped metadata and must not overwrite Cloud with an empty local snapshot');
+assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && worker.includes('if(existingBundle&&existingAt>incomingAt)') && worker.includes('profile:JSON.parse(value),syncConflict'),
+  'Cloud sync must detect newer server snapshots and return them instead of accepting stale uploads');
 assert.ok(cloudProfile.includes('function saveAuthenticated(account)') &&
   (cloudProfile.match(/return saveAuthenticated\(p\)/g)||[]).length===2,
   'Cloud create/login must persist the username and broadcast authenticated account events');

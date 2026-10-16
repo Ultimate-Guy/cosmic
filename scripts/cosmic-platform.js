@@ -21,7 +21,7 @@ connectButton.onclick=async()=>{
     try{account=await window.CosmicCloudProfile.reserve(name,password);}
     catch(error){if(error?.message!=='taken')throw error;account=await window.CosmicCloudProfile.login(name,password);}
     const result=await window.CosmicCloudProfile.sync();
-    statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded newer Cloud data.':'Uploaded this device’s Cosmic data to Cloud.');
+    statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded Cloud data.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Uploaded this device’s Cosmic data to Cloud.');
   }catch(error){
     const code=error?.message||'';
     statusNode.textContent=code==='invalid-credentials'?'That username exists, but the password did not match.':
@@ -34,7 +34,7 @@ syncButton.onclick=async()=>{
   syncButton.disabled=true;statusNode.textContent='Syncing Cosmic data…';
   try{
     const result=await window.CosmicCloudProfile.sync();
-    statusNode.textContent=result.direction==='download'?'Downloaded newer Cosmic data from Cloud.':'Synced this device’s Cosmic data to Cloud.';
+    statusNode.textContent=result.direction==='download'?'Downloaded Cosmic data from Cloud.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Synced this device’s Cosmic data to Cloud.';
   }catch(error){statusNode.textContent=error?.message||'Cosmic Cloud sync failed.';}
   finally{syncButton.disabled=false;}
 };

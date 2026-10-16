@@ -2387,7 +2387,7 @@ function handleDeploymentStatus(request) {
     ok: true,
     service: 'cosmicv2',
     source_commit: COSMIC_DEPLOYMENT_COMMIT,
-    hub_release: 'cosmic-hub-v11',
+    hub_release: 'cosmic-hub-v12',
     service_worker_cache: 'cosmic-shell-v10'
   });
 }

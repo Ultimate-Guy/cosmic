@@ -15,7 +15,7 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
   const pageErrors = [];
-  page.on('pageerror', error => pageErrors.push(String(error?.message || error)));
+  page.on('pageerror', error => pageErrors.push(String(error?.stack || error?.message || error)));
 
   const response = await page.goto(ORIGIN + '/pages/lessons/lessons.html', {
     waitUntil: 'domcontentloaded',

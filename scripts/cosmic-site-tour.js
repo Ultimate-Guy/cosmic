@@ -595,7 +595,7 @@
     saveState(state);
   }
 
-  window.addEventListener('cosmic-entry-ready',()=>setTimeout(position,140));
+  window.addEventListener('cosmic-entry-ready',()=>{if(state.mode==='weekly'&&state.awaitingEntry){state.awaitingEntry=false;state.active=true;saveState(state);}setTimeout(position,220)});
   window.addEventListener('cosmic-account-authenticated',()=>setTimeout(position,140));
   window.addEventListener('cosmic-platform-tour-request',event=>{
     const title=String(event.detail?.stepTitle||'');

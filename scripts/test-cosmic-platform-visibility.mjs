@@ -16,4 +16,5 @@ assert.ok(tour.includes("title:'Engineering & Reliability: where the eight ideas
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes('title:"'+title+'"'),'platform tour must describe '+title);
 assert.ok(tour.includes("window.addEventListener('cosmic-platform-tour-request'"),'panel tour button must launch this tour');
 assert.ok(tour.includes("state.mode==='weekly'&&state.awaitingEntry"),'platform tour must wait for successful Entry and then resume at launcher');
+assert.ok(tour.includes("if(state.mode==='weekly'&&state.awaitingEntry){state.awaitingEntry=false;state.active=true;saveState(state);}"),'weekly tour must reactivate on cosmic-entry-ready instead of merely repositioning a hidden tooltip');
 console.log('Cosmic Platform Entry visibility, eight Engineering Lab features, local export, and tour handoff tests passed.');

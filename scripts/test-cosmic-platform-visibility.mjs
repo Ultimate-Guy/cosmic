@@ -5,7 +5,7 @@ const tour=fs.readFileSync('scripts/cosmic-site-tour.js','utf8');
 const profile=fs.readFileSync('scripts/cosmic-cloud-profile.js','utf8');
 const entryGate=p.slice(p.indexOf('function eligible()'),p.indexOf('function boot()'));
 assert.ok(entryGate.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'"),'platform requires successful Cosmic Entry');
-assert.ok(entryGate.includes("const entryPage=/\\/pages\\/lessons\\/lessons\\.html$/i.test(path)"),'platform only appears on the Games page');
+assert.ok(entryGate.includes("path.endsWith('/pages/lessons/lessons.html')"),'platform only appears on the Games page');
 assert.ok(!entryGate.includes('account_token')&&!entryGate.includes('cosmicCloudAccountV1'),'platform visibility must not require a Cloud account in addition to Entry');
 assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',boot)"),'launcher must appear immediately after entry success');
 assert.ok(p.includes("existing?.remove()"),'launcher must be removed on disallowed pages');
@@ -15,5 +15,5 @@ assert.ok(p.includes('data-export-local')&&profile.includes('exportLocalData'),'
 assert.ok(tour.includes("title:'Engineering & Reliability: where the eight ideas live'"),'platform tour must point to Engineering & Reliability');
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes('title:"'+title+'"'),'platform tour must describe '+title);
 assert.ok(tour.includes("window.addEventListener('cosmic-platform-tour-request'"),'panel tour button must launch this tour');
-assert.ok(tour.includes("window.addEventListener('cosmic-entry-ready'"),'tour must resume/reposition after Entry');
-console.log('Cosmic Platform Entry visibility, eight Engineering Lab features, local export, and platform tour tests passed.');
+assert.ok(tour.includes("state.mode==='weekly'&&state.awaitingEntry"),'platform tour must wait for successful Entry and then resume at launcher');
+console.log('Cosmic Platform Entry visibility, eight Engineering Lab features, local export, and tour handoff tests passed.');

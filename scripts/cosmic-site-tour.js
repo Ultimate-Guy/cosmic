@@ -264,6 +264,10 @@
   }
 
   function position(){
+    if(state.mode==='weekly'&&state.awaitingEntry){
+      let unlocked=false;try{unlocked=sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){}
+      if(!unlocked){removeTour();return;}
+    }
     const i=getCurrentStep();
     if(i<0){removeTour();return;}
     const tourSteps=state.mode==='weekly'?weeklySteps:onboardingSteps;
@@ -341,6 +345,12 @@
     }
     const nextStep=tourSteps[next];
     const targetPage=nextStep.page;
+    if(state.mode==='weekly'&&targetPage==='games'&&String(nextStep.selector||'').includes('#cosmic-platform-launch')){
+      let unlocked=false;try{unlocked=sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){}
+      if(!unlocked){
+        state.step=next;state.active=false;state.awaitingEntry=true;saveState(state);removeTour();return;
+      }
+    }
     if(state.mode==='weekly'&&['command','games'].includes(targetPage)&&String(nextStep.selector||'').includes('#cosmic-platform-panel')&&!document.getElementById('cosmic-platform-panel')){
       // Open the real floating panel before trying to highlight any of its controls.
       const launcher=document.getElementById('cosmic-platform-launch');
@@ -421,6 +431,12 @@
     window.addEventListener('cosmic-entry-ready',()=>{
       if(state.awaitingEntry){
         state.awaitingEntry=false;
+        if(state.mode==='weekly'){
+          state.active=true;
+          saveState(state);
+          setTimeout(position,220);
+          return;
+        }
         state.step=stepIndex('Cosmic Accounts');
         state.active=true;
         saveState(state);
@@ -568,8 +584,14 @@
 
   // If the user has not yet entered Cosmic, show the password step while the gate is visible.
   if(isGames && state.awaitingEntry){
-    state.step=stepIndex('Cosmic Entry');
-    state.active=true;
+    if(state.mode==='weekly'){
+      let unlocked=false;try{unlocked=sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){}
+      state.active=unlocked;
+      if(unlocked)state.awaitingEntry=false;
+    }else{
+      state.step=stepIndex('Cosmic Entry');
+      state.active=true;
+    }
     saveState(state);
   }
 

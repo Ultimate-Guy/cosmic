@@ -7,7 +7,11 @@ const entryGate=p.slice(p.indexOf('function eligible()'),p.indexOf('function boo
 assert.ok(entryGate.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'"),'platform requires successful Cosmic Entry');
 assert.ok(entryGate.includes("path.endsWith('/pages/lessons/lessons.html')"),'platform only appears on the Games page');
 assert.ok(!entryGate.includes('account_token')&&!entryGate.includes('cosmicCloudAccountV1'),'platform visibility must not require a Cloud account in addition to Entry');
-assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',boot)"),'launcher must appear immediately after entry success');
+assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;boot()})"),'launcher must appear immediately after entry success, including when storage is restricted');
+assert.ok(p.includes('let entryAccepted=false;') && p.includes('(entryAccepted||sessionStorage.getItem(\'cosmicGamesUnlocked\')===\'1\')'),'launcher needs a reliable entry signal');
+assert.ok(p.includes('new MutationObserver(()=>boot())') && p.includes('b.compareDocumentPosition(overlay)'),'launcher must stay above the account overlay even if that overlay mounts after it');
+assert.ok(p.includes('z-index:2147483647') && p.includes('cosmic-platform-auth-hint'),'launcher must be visible above the entry/account overlay');
+assert.ok(p.includes('if(!accountReady())') && p.includes('Finish signing in to your Cosmic account'),'show a sign-in hint rather than opening platform actions before account auth');
 assert.ok(p.includes("existing?.remove()"),'launcher must be removed on disallowed pages');
 for(const id of ['canary','compatibility','profiles','observatory','accessibility','integrity','portability','contracts'])assert.ok(p.includes('data-capability="'+id+'"'),'Engineering Lab must expose '+id);
 for(const artifact of ['release-manifest.json','scripts/cosmic-compatibility-corpus.json','cosmic-regression-summary.json','asset-integrity-manifest.json','scripts/test-cosmic-api-contracts.mjs'])assert.ok(p.includes('data-artifact="'+artifact+'"'),'Engineering Lab must link '+artifact);

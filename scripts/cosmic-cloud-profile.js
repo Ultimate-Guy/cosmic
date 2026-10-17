@@ -3,6 +3,11 @@
 if(window.CosmicCloudProfile)return;
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
 const KEY='cosmicCloudAccountV1';
+const PROFILE_SCHEMA_VERSION=1;
+const PROFILE_SCHEMA_KEY='cosmicProfileSchemaVersionV1';
+const PROFILE_MIGRATION_BACKUP='cosmicProfileMigrationBackupV1';
+function migrateLocalProfiles(){let prior=0;try{prior=Number(localStorage.getItem(PROFILE_SCHEMA_KEY)||0)}catch(_){}if(prior>=PROFILE_SCHEMA_VERSION)return {version:prior,migrated:false};const backup={version:prior,createdAt:new Date().toISOString(),entries:{}};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!/^cosmicProfile:/.test(k))continue;const raw=localStorage.getItem(k);if(raw==null)continue;try{const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))backup.entries[k]={raw,reason:'non-object-profile'};else if(prior===0)backup.entries[k]={raw,reason:'pre-schema-profile'}}catch(_){backup.entries[k]={raw,reason:'invalid-json-preserved'}}}if(Object.keys(backup.entries).length)localStorage.setItem(PROFILE_MIGRATION_BACKUP,JSON.stringify(backup));localStorage.setItem(PROFILE_SCHEMA_KEY,String(PROFILE_SCHEMA_VERSION));return {version:PROFILE_SCHEMA_VERSION,migrated:true,backupCount:Object.keys(backup.entries).length}}catch(_){return {version:prior,migrated:false,error:'storage-unavailable'}}}
+const profileMigration=migrateLocalProfiles();
 const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(_){return {}}};
 const save=x=>{try{localStorage.setItem(KEY,JSON.stringify(x))}catch(_){}};
 function saveAuthenticated(account){save(account);try{localStorage.setItem('cosmicCurrentUserV1',account.username)}catch(_){}try{window.dispatchEvent(new Event('cosmic-account-changed'));window.dispatchEvent(new Event('cosmic-account-authenticated'))}catch(_){}return account}
@@ -57,5 +62,5 @@ async function sync(){
   writeSyncMeta(p.username,{syncedAt:acceptedAt||now});
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,api:API};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
 })();

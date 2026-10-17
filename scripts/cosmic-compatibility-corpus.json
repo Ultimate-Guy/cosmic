@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "purpose": "Curated browser compatibility fixtures. Categories describe observable checks, not guarantees of playability.",
+  "checks": [
+    "navigation",
+    "visible-surface",
+    "focus",
+    "resize",
+    "recovery"
+  ],
+  "games": [
+    {
+      "id": "2048",
+      "name": "2048",
+      "path": "pages/lessons/2048/index.html",
+      "runtime": "dom-canvas",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "keyboard-when-clicked",
+        "resize": "responsive",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "3d-pinball-space-cadet",
+      "name": "3D Pinball Space Cadet",
+      "path": "pages/lessons/3D Pinball Space Cadet/index.html",
+      "runtime": "legacy-dom-canvas",
+      "inputs": [
+        "keyboard",
+        "pointer"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "keyboard-when-clicked",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "a-small-world-cup",
+      "name": "A Small World Cup",
+      "path": "pages/lessons/A Small World Cup/index.html",
+      "runtime": "game-metadata",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "keyboard-when-clicked",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "among-us",
+      "name": "Among Us",
+      "path": "pages/lessons/Among Us/index.html",
+      "runtime": "web-game",
+      "inputs": [
+        "pointer",
+        "keyboard"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "observe",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "a-dance-of-fire-and-ice",
+      "name": "A Dance of Fire and Ice",
+      "path": "pages/lessons/A Dance of Fire and Ice/index.html",
+      "runtime": "timing-game",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "keyboard-when-clicked",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "10-minutes-till-dawn",
+      "name": "10 Minutes Till Dawn",
+      "path": "pages/lessons/10 Minutes Till Dawn/index.html",
+      "runtime": "web-game",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "observe",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "1v1-lol",
+      "name": "1v1.lol",
+      "path": "pages/lessons/1v1.lol/index.html",
+      "runtime": "webgl-or-remote-to-confirm",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "observe",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    },
+    {
+      "id": "crazy-cars",
+      "name": "Crazy Cars",
+      "path": "pages/lessons/Crazy Cars/index.html",
+      "runtime": "web-game",
+      "inputs": [
+        "keyboard",
+        "pointer",
+        "touch"
+      ],
+      "expected": {
+        "visibleSurface": true,
+        "focus": "observe",
+        "resize": "observe",
+        "recovery": "reload"
+      },
+      "verified": "local-entry-present"
+    }
+  ]
+}

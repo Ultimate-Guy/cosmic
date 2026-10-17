@@ -67,6 +67,17 @@ jobs:
           print(f'Moderator source list valid: {len(words)} terms.')
           PY
 
+      - name: Verify release safety and API contracts
+        run: |
+          set -euo pipefail
+          node scripts/test-cosmic-api-contracts.mjs
+          node scripts/test-cosmic-profile-schema.mjs
+          node scripts/test-cosmic-platform-visibility.mjs
+          node scripts/test-cosmic-compatibility-corpus.cjs
+          python3 scripts/build-release-manifest.py
+          python3 scripts/build-asset-integrity.py
+          python3 scripts/build-regression-summary.py
+
       - name: Validate all original games
         run: python3 scripts/validate-games.py
 

@@ -41,6 +41,10 @@ jobs:
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
           node scripts/test-cosmic-cloud-sync.mjs
+          node scripts/test-cosmic-profile-schema.mjs
+          node scripts/test-cosmic-api-contracts.mjs
+          node scripts/test-cosmic-platform-visibility.mjs
+          node scripts/test-cosmic-compatibility-corpus.cjs
           python3 scripts/test-cosmic-deploy-utils.py
       - name: Commit generated registry and game cleanup
         uses: stefanzweifel/git-auto-commit-action@v5
@@ -49,6 +53,22 @@ jobs:
           file_pattern: 'pages/lessons/**'
           skip_dirty_check: false
           skip_fetch: true
+      - name: Build release safety and regression evidence
+        run: |
+          set -euo pipefail
+          python3 scripts/build-release-manifest.py
+          python3 scripts/build-asset-integrity.py
+          python3 scripts/build-regression-summary.py
+      - name: Archive this build's validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: cosmic-validation-${{ github.sha }}
+          path: |
+            release-manifest.json
+            asset-integrity-manifest.json
+            cosmic-regression-summary.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Prepare identical deployment files
         env:
           PASSWORD_FOR_GAMES_UNLOCK: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}

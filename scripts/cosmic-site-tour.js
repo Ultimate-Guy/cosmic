@@ -345,7 +345,7 @@
     }
     const nextStep=tourSteps[next];
     const targetPage=nextStep.page;
-    if(state.mode==='weekly'&&targetPage==='games'&&String(nextStep.selector||'').includes('#cosmic-platform-launch')){
+    if(state.mode==='weekly'&&targetPage==='games'&&nextStep.title==='Cosmic Platform · Find the launcher'){
       let unlocked=false;try{unlocked=sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){}
       if(!unlocked){
         state.step=next;state.active=false;state.awaitingEntry=true;saveState(state);removeTour();return;

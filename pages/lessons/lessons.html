@@ -104,7 +104,17 @@
 <script src="../../scripts/cosmic-profile-widget.js?v=2"></script>
 <script src="../../scripts/cosmic-dev-tools.js?build=dev-commands-v4"></script>
 <script src="../../scripts/cosmic-global-state.js?v=global-state"></script>
-<script src="../../scripts/cosmic-site-tour.js?v=4"></script>
+<script src="../../scripts/cosmic-site-tour.js?v=5"></script>
+<style id="cosmic-platform-launch-style">
+#cosmic-platform-launch[hidden]{display:none!important}
+#cosmic-platform-launch:not([hidden]){position:fixed;right:14px;bottom:14px;z-index:2147483647;border:1px solid #2dccff;border-radius:999px;background:#06131c;color:#9feaff;padding:10px 14px;font:800 12px system-ui;cursor:pointer;box-shadow:0 8px 30px #0008}
+#cosmic-platform-launch:not([hidden]):hover{background:#0c2b3b;box-shadow:0 0 0 3px #2dccff33,0 8px 30px #0008}
+#cosmic-platform-launch:focus-visible{outline:3px solid #b2f1ff;outline-offset:3px}
+</style>
+<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry" title="Available after Cosmic Entry">☄ Cosmic Platform</button>
+<script id="cosmic-platform-launch-fallback">
+(()=>{const button=document.getElementById('cosmic-platform-launch');if(!button)return;const isGamesPage=()=>String(location.pathname||'').toLowerCase().endsWith('/pages/lessons/lessons.html');const hasEntry=()=>{try{return sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){return false}};const sync=()=>{button.hidden=!(isGamesPage()&&hasEntry())};window.addEventListener('cosmic-entry-ready',()=>{if(isGamesPage())button.hidden=false});window.addEventListener('cosmic-account-logged-out',()=>{button.hidden=true});window.addEventListener('pageshow',sync);sync()})();
+</script>
 </body>
 <script src="../../scripts/cosmic-platform-enhancements.js?build=cc-v2"></script>
 </html>

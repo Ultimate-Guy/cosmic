@@ -210,6 +210,20 @@ jobs:
           (site/'deployment.json').write_text(json.dumps(marker,indent=2)+'\n',encoding='utf-8')
           print(json.dumps(marker))
           PY
+      - name: Verify post-entry Cosmic Platform launcher is in the deploy bundle
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          html=Path('_site/pages/lessons/lessons.html').read_text(encoding='utf-8')
+          required=['id="cosmic-platform-launch" type="button" hidden','id="cosmic-platform-launch-fallback"','scripts/cosmic-platform.js?build=']
+          missing=[x for x in required if x not in html]
+          if missing: raise SystemExit('Deployed Games page is missing required Cosmic Platform launcher wiring: '+', '.join(missing))
+          source=Path('_site/scripts/cosmic-platform.js').read_text(encoding='utf-8')
+          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',boot)",'z-index:2147483647','data-export-local']:
+              if marker not in source: raise SystemExit('Cosmic Platform source is missing: '+marker)
+          print('Deployment bundle includes the initially hidden Games launcher, Entry-success fallback, and full Engineering & Reliability panel.')
+          PY
       - name: Deployment Shield
         run: python3 scripts/deployment-shield.py _site
       # GitHub Pages is an optional mirror; Cloudflare is the authoritative

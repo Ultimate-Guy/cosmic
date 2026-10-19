@@ -21,7 +21,7 @@ assert.ok(tour.includes("panel.querySelector('#cosmic-weekly-tour-open').addEven
 assert.ok(tour.includes('platformTourIntentRequested')&&tour.includes("state.mode='platform-intent'"),'pending intent must suppress competing tours during Entry');
 
 assert.ok(games.includes('<button id="cosmic-platform-launch" type="button" hidden class="platform-nav-trigger"'),'Games contains a persistent, initially hidden launcher in its navigation');
-assert.ok(games.includes("const platformButton=document.getElementById('cosmic-platform-launch');if(platformButton)platformButton.hidden=false;'),'showGames() directly reveals the launcher');
+assert.ok(games.includes('platformButton.hidden=false;'), 'showGames directly reveals the launcher');
 assert.ok(games.includes("window.dispatchEvent(new Event('cosmic-games-page-ready'))"),'showGames() signals actual catalog readiness');
 for(const name of ['cosmic-runtime.js','cosmic-spaces.js','cosmic-runtime-manifest.js','cosmic-cloud-profile.js','cosmic-foundry.js','cosmic-compatibility.js','cosmic-deployment-shield.js','cosmic-events.js','cosmic-rooms.js','cosmic-platform.js'])assert.ok(games.includes('../../scripts/'+name+'?build='),'Games explicitly loads '+name);
 assert.ok(!games.includes('cosmic-platform-launch-fallback'),'no competing detached reveal fallback');

@@ -37,6 +37,10 @@ jobs:
           node --check scripts/cosmic-cloud-profile.js
           node --check scripts/cosmic-platform-enhancements.js
           node --check scripts/cosmic-chat.js
+          node --check scripts/cosmic-command-center.js
+          node --check scripts/cosmic-site-tour.js
+          node --check scripts/cosmic-required-account.js
+          node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
@@ -220,9 +224,12 @@ jobs:
           missing=[x for x in required if x not in html]
           if missing: raise SystemExit('Deployed Games page is missing required Cosmic Platform launcher wiring: '+', '.join(missing))
           source=Path('_site/scripts/cosmic-platform.js').read_text(encoding='utf-8')
-          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;boot()})",'z-index:2147483647','data-export-local']:
+          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})",'z-index:2147483647','data-export-local','function maybeStartRequestedPlatformTour()']:
               if marker not in source: raise SystemExit('Cosmic Platform source is missing: '+marker)
-          print('Deployment bundle includes the initially hidden Games launcher, Entry-success fallback, and full Engineering & Reliability panel.')
+          cc=Path('_site/scripts/cosmic-command-center.js').read_text(encoding='utf-8')
+          if 'if(p.session?.scrollY)setTimeout(()=>scrollTo(0,Number(p.session.scrollY)||0),250)' in cc: raise SystemExit('Command Center is still restoring stale initial scrollY')
+          if "history.scrollRestoration='manual'" not in cc: raise SystemExit('Command Center scroll-to-top policy is missing')
+          print('Deployment bundle includes all Platform modules, Entry-gated launcher, automatic tour handoff, and Command Center scroll-to-top behavior.')
           PY
       - name: Deployment Shield
         run: python3 scripts/deployment-shield.py _site

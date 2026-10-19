@@ -72,7 +72,12 @@ jobs:
           set -euo pipefail
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-profile-schema.mjs
+          node --check scripts/cosmic-command-center.js
+          node --check scripts/cosmic-site-tour.js
+          node --check scripts/cosmic-platform.js
+          node --check scripts/cosmic-required-account.js
           node scripts/test-cosmic-platform-visibility.mjs
+          node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
           python3 scripts/build-release-manifest.py
           python3 scripts/build-asset-integrity.py

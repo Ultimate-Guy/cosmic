@@ -20,7 +20,9 @@ try{
     return {hidden:b.hidden,display:getComputedStyle(b).display,entryAccepted:window.__COSMIC_ENTRY_ACCEPTED__===true,rect:{x:r.x,y:r.y,w:r.width,h:r.height}};
   });
   assert.equal(before.hidden,true,'Platform button must be hidden before successful Entry');
-  assert.ok(before.rect.w>0&&before.rect.h>0,'Platform button must have non-zero layout size before Entry');
+  assert.equal(before.display,'none','hidden Platform button must not intercept clicks before Entry');
+  assert.equal(before.rect.w,0,'hidden Platform button must have no width before Entry');
+  assert.equal(before.rect.h,0,'hidden Platform button must have no height before Entry');
 
   // Invoke the exact post-password success function. This skips credential guessing while
   // exercising beginAccountGate(), the real cosmic-entry-ready event, and the loaded UI scripts.

@@ -8,11 +8,13 @@ const entryGate=p.slice(p.indexOf('function eligible()'),p.indexOf('function boo
 assert.ok(entryGate.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'"),'platform requires successful Cosmic Entry');
 assert.ok(entryGate.includes("path.endsWith('/pages/lessons/lessons.html')"),'platform only appears on the Games page');
 assert.ok(!entryGate.includes('account_token')&&!entryGate.includes('cosmicCloudAccountV1'),'platform visibility must not require a Cloud account in addition to Entry');
-assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;boot()})"),'launcher must appear immediately after entry success, including when storage is restricted');
-assert.ok(p.includes('let entryAccepted=false;') && p.includes('(entryAccepted||sessionStorage.getItem(\'cosmicGamesUnlocked\')===\'1\')'),'launcher needs a reliable entry signal');
+assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})"),'launcher must appear immediately after Entry success and retry the pending tour');
+assert.ok(p.includes('let entryAccepted=window.__COSMIC_ENTRY_ACCEPTED__===true;') && p.includes('(entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem(\'cosmicGamesUnlocked\')===\'1\')'),'launcher must use the persistent same-page Entry marker');
 assert.ok(p.includes('new MutationObserver(()=>boot())') && p.includes('b.compareDocumentPosition(overlay)'),'launcher must stay above the account overlay even if that overlay mounts after it');
 assert.ok(p.includes('z-index:2147483647') && p.includes('cosmic-platform-auth-hint'),'launcher must be visible above the entry/account overlay');
 assert.ok(p.includes('if(!accountReady())') && p.includes('Finish signing in to your Cosmic account'),'show a sign-in hint rather than opening platform actions before account auth');
+assert.ok(p.includes('function hasRequestedPlatformTour()')&&p.includes('function maybeStartRequestedPlatformTour()'),'Platform must resume a pending tour when account auth succeeds');
+assert.ok(p.includes("stepTitle:'Cosmic Platform · The floating panel'"),'automatic tour must start by highlighting the opened Platform panel');
 assert.ok(p.includes("existing.hidden=true"),'the static launcher should be hidden, not destroyed, before entry');
 assert.ok(lessons.includes('<button id="cosmic-platform-launch" type="button" hidden'), 'Games page must contain a persistent initially-hidden launcher');
 assert.ok(lessons.includes('id="cosmic-platform-launch-fallback"'), 'Games page needs a lightweight Entry-success reveal fallback');

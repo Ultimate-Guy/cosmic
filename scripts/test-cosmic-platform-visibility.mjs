@@ -8,7 +8,7 @@ const games=read('pages/lessons/lessons.html');
 const auth=read('scripts/cosmic-required-account.js');
 const entryGate=platform.slice(platform.indexOf('function eligible()'),platform.indexOf('function boot()'));
 
-assert.ok(entryGate.includes('pages/lessons/lessons.html'),'Platform must be restricted to the Games page');
+assert.ok(entryGate.includes('lessons(?:\\.html)?\\/?'),'Platform must be restricted to the Games page and accept Cloudflare clean URLs');
 assert.ok(entryGate.includes('cosmicGamesUnlocked')||entryGate.includes('__COSMIC_ENTRY_ACCEPTED__'),'Platform must require successful Cosmic Entry');
 assert.ok(!entryGate.includes('account_token')&&!entryGate.includes('cosmicCloudAccountV1'),'launcher visibility must not be tied to the Cloud token');
 assert.equal((games.match(/id="cosmic-platform-launch"/g)||[]).length,1,'Games must have exactly one launcher element');

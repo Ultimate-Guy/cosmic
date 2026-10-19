@@ -85,6 +85,8 @@
   }
 
   function clearEntrySession() {
+    window.__COSMIC_ENTRY_ACCEPTED__ = false;
+    window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
     try {
       sessionStorage.removeItem('cosmicGamesUnlocked');
       sessionStorage.removeItem('cosmicReturnFromGame');
@@ -222,6 +224,7 @@
         if (!account.account_token || !(await verify(account))) throw new Error('account-verification-failed');
         setActive(account);
         dismissOverlay(overlay);
+        window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
         try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
       } catch (error) {
         const errors = {
@@ -259,7 +262,8 @@
     if (verified && sameStoredAccount) {
       setActive(existing);
       dismissOverlay();
-      try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
+      window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
+        try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
       return;
     }
     if (generation === authGeneration) mount();
@@ -267,6 +271,7 @@
 
   function handleEntryReady() {
     entryReady = true;
+    window.__COSMIC_ENTRY_ACCEPTED__ = true;
     // Display the account form immediately while checking any saved session so
     // a successful Entry password can never leave the page as an empty black screen.
     mount();

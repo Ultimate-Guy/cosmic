@@ -4,7 +4,7 @@
   const STATE_KEY=VERSION+'State';
   const SESSION_KEY=VERSION+'Session';
   const MAX_OPENS=2;
-  const WEEKLY_VERSION='2026-10-17-cosmic-engineering-tools-v4';
+  const WEEKLY_VERSION='2026-10-19-cosmic-entry-platform-tour-v5';
   const WEEKLY_STATE_KEY='cosmicWeeklyTourState';
   const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 
@@ -15,6 +15,7 @@
   const path=location.pathname||'';
   const isCommandCenter=/\/(?:cosmic\/)?$/.test(path)||path.endsWith('/index.html');
   const isGames=/\/pages\/lessons\/lessons\.html$/i.test(path);
+  const platformTourIntentRequested=isGames&&(new URLSearchParams(location.search).get('cosmicPlatformTour')==='1'||(()=>{try{return sessionStorage.getItem('cosmicPlatformTourIntentV1')==='1'}catch(_){return false}})());
   const isSettings=/\/settings\/settings\.html$/i.test(path);
   const isGameShell=/\/pages\/lessons\/game-shell\.html$/i.test(path);
   const isStudio=/\/cosmic-studio\.html$/i.test(path);
@@ -28,7 +29,7 @@
   const weeklyAlreadyShown=weeklyState?.version===WEEKLY_VERSION&&weeklyState?.week===weekKey;
   const state=loadState()||{version:2,opens:0,active:false,step:0,awaitingEntry:false};
   if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
-  if(isNewSession() && !isGameReportEntry && state.opens<MAX_OPENS){
+  if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && state.opens<MAX_OPENS){
     state.opens+=1;
     state.active=true;
     state.step=0;
@@ -36,6 +37,8 @@
     saveState(state);
     markSession();
   }
+
+  if(platformTourIntentRequested)markSession();
 
   const weeklySteps=[
     {page:'command',selector:'.cc-actions [data-action="games"]',title:"Cosmic Platform · Find it after Cosmic Entry",text:"The Cosmic Platform button is intentionally not on the Command Center. Open Games here. On the Games page, finish Cosmic Entry; after that the floating ☄ Cosmic Platform button appears at the lower-right. This tour continues there.",update:false,highlight:false,autoScroll:false},
@@ -479,6 +482,8 @@
     {title:'Cosmic Universal Runtime',text:'A shared launch model for controls, permissions, fullscreen, recovery, and activity tracking.'}
   ];
 
+  if(platformTourIntentRequested){state.active=false;state.awaitingEntry=false;state.mode='platform-intent';state.step=0;saveState(state)}
+
   function weeklyHistory(){
     try{
       const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null')||{};
@@ -502,6 +507,16 @@
     }catch(_){return [{version:WEEKLY_VERSION,week:weekKey,title:'Cosmic Platform Tour',highlights:weeklyHighlights}]}
   }
 
+  function beginPlatformTourJourney(){
+    if(!isCommandCenter||isCloakShell){startWeeklyTour(true);return}
+    try{sessionStorage.setItem('cosmicPlatformTourIntentV1','1')}catch(_){}
+    removeTour();
+    state.active=false;state.awaitingEntry=false;state.mode='platform-intent';saveState(state);
+    const target=new URL(base+'pages/lessons/lessons.html',location.origin);
+    target.searchParams.set('cosmicPlatformTour','1');
+    location.href=target.href;
+  }
+
   function mountWeeklyPanel(){
     if(!isCommandCenter||isCloakShell)return;
     const shell=document.querySelector('#cc-root .cc-shell');
@@ -517,7 +532,7 @@
     const list=panel.querySelector('#cosmic-weekly-history-list');
     list.innerHTML=history.map(entry=>'<article style="padding:12px;border:1px solid rgba(45,204,255,.25);border-radius:12px;background:rgba(1,10,17,.45)"><b style="display:block;color:#eafaff;margin-bottom:8px">'+escapeHtml(entry.title||entry.version)+'</b><span style="display:block;color:#7196a7;font-size:11px;margin-bottom:8px">'+escapeHtml(entry.week||'Previous release')+'</span><ul style="margin:0;padding-left:18px;color:#bfd3dc;font-size:12px;line-height:1.55">'+(entry.highlights||[]).map(h=>'<li><b>'+escapeHtml(h.title)+'</b> — '+escapeHtml(h.text)+'</li>').join('')+'</ul></article>').join('');
     main.parentNode.insertBefore(panel,main);
-    panel.querySelector('#cosmic-weekly-tour-open').addEventListener('click',()=>startWeeklyTour(true));
+    panel.querySelector('#cosmic-weekly-tour-open').addEventListener('click',beginPlatformTourJourney);
     return true;
   }
 
@@ -547,7 +562,7 @@
     const firstStep=Math.max(0,Math.min(weeklySteps.length-1,Number(startAt)||0));
     stored.active=true;stored.step=firstStep;stored.version=WEEKLY_VERSION;stored.currentVersion=WEEKLY_VERSION;stored.week=weekKey;stored.startedAt=Date.now();stored.history=history;
     try{localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored))}catch(_){}
-    state.active=true;state.mode='weekly';state.step=firstStep;state.opens=Math.max(state.opens,MAX_OPENS);
+    state.active=true;state.mode='weekly';state.step=firstStep;state.awaitingEntry=false;state.opens=Math.max(state.opens,MAX_OPENS);
     saveState(state);
     setTimeout(position,250);
     if(!window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__){

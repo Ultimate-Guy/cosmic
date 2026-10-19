@@ -18,7 +18,7 @@ function engineeringSectionHtml(){return `<section id="cp-engineering" aria-labe
 <article data-capability="contracts"><strong>08 · API Contract Tests</strong><p>Build checks cover profile, account creation/login, password updates, export, and activity route expectations between the UI and Worker.</p><a data-artifact="scripts/test-cosmic-api-contracts.mjs" target="_blank" rel="noopener noreferrer">View API contract checks ↗</a></article>
 </div>
 </section>`}
-function accountReady(){try{return !!window.CosmicAccount?.isSignedIn?.()}catch(_){return false}}
+function accountReady(){try{return window.__COSMIC_ACCOUNT_AUTHENTICATED__===true&&!!window.CosmicAccount?.isSignedIn?.()}catch(_){return false}}
 async function show(){if(!accountReady()){let hint=document.getElementById('cosmic-platform-auth-hint');if(!hint){hint=document.createElement('div');hint.id='cosmic-platform-auth-hint';hint.setAttribute('role','status');hint.textContent='Cosmic Entry is accepted. Finish signing in to your Cosmic account, then click Cosmic Platform again to open these tools.';document.body.appendChild(hint)}return}document.getElementById('cosmic-platform-auth-hint')?.remove();let p=document.getElementById('cosmic-platform-panel');if(p){p.remove();return}p=document.createElement('div');p.id='cosmic-platform-panel';p.innerHTML='<h3>☄ Cosmic Platform</h3><button data-close>Close</button><section><b>Cosmic Spaces</b><div><button data-space="games">Games</button><button data-space="youtube">YouTube</button><button data-space="apps">Apps</button><button data-space="studio">Cosmic Studio</button><button data-space="current">Current Page</button></div><small>Open multiple Cosmic surfaces as movable/resizable windows.</small></section>'+engineeringSectionHtml()+'<section><b>Cloud Profile</b><input id="cp-user" placeholder="Choose any username" value="'+esc(profile().username||localStorage.getItem('cosmicCurrentUserV1')||'')+'"><input id="cp-pass" type="password" autocomplete="current-password" placeholder="Cloud password"><button data-account>Create / Connect</button><button data-sync>Sync Profile</button><div id="cp-status"></div></section><section><b>Arcade Network</b><button data-events>Load Event</button><div id="cp-event"></div></section><section><b>Game Rooms</b><input id="cp-room" placeholder="Room name"><button data-create-room>Create Room</button><input id="cp-code" placeholder="Join code"><button data-join-room>Join Room</button><div id="cp-room-status"></div></section>'+((()=>{try{return localStorage.getItem('cosmicCurrentUserV1')==='TheDevilAngel'}catch(_){return false}})()?'<section><b>Developer Tools</b><div><input id="cp-entry" placeholder="HTML entry URL or path"><button data-foundry>Foundry Scan</button><button data-shield>Deployment Shield</button></div><pre id="cp-foundry" style="white-space:pre-wrap"></pre><pre id="cp-shield" style="white-space:pre-wrap"></pre></section>':'');document.body.appendChild(p);
 p.querySelector('[data-close]').onclick=()=>p.remove();
 const siteRoot=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
@@ -84,13 +84,40 @@ p.querySelector('[data-foundry]')?.addEventListener('click',()=>{if(!devAuthoriz
 p.querySelector('[data-shield]')?.addEventListener('click',async()=>{if(!devAuthorized)return;const d=await window.CosmicDeploymentShield.check();p.querySelector('#cp-shield').textContent=JSON.stringify(d,null,2)});
 }
 window.CosmicPlatform={api:API,show,profile:()=>profile(),openSpaces:open,cloudProfile:window.CosmicCloudProfile,foundry:window.CosmicFoundry,compatibility:window.CosmicCompatibility,events:window.CosmicEvents,rooms:window.CosmicRooms,deploymentShield:window.CosmicDeploymentShield};
-let entryAccepted=false;
-function eligible(){try{const path=String(location.pathname||'').toLowerCase();const entryPage=path.endsWith('/pages/lessons/lessons.html');return entryPage&&(entryAccepted||sessionStorage.getItem('cosmicGamesUnlocked')==='1')}catch(_){return entryAccepted&&String(location.pathname||'').toLowerCase().endsWith('/pages/lessons/lessons.html')}}
-function boot(){const existing=document.getElementById('cosmic-platform-launch');if(!eligible()){if(existing)existing.hidden=true;document.getElementById('cosmic-platform-panel')?.remove();document.getElementById('cosmic-platform-auth-hint')?.remove();return}const b=existing||document.body.appendChild(document.createElement('button'));b.hidden=false;b.id='cosmic-platform-launch';b.textContent='☄ Cosmic Platform';b.setAttribute('aria-label','Open Cosmic Platform after Cosmic Entry');b.title='Available after Cosmic Entry';b.onclick=show;const overlay=document.getElementById('cosmic-required-account');if(overlay&&(b.compareDocumentPosition(overlay)&Node.DOCUMENT_POSITION_FOLLOWING))document.body.appendChild(b);if(accountReady())document.getElementById('cosmic-platform-auth-hint')?.remove()}
-window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;boot()});
-window.addEventListener('cosmic-account-authenticated',()=>{document.getElementById('cosmic-platform-auth-hint')?.remove();boot()});
-window.addEventListener('cosmic-account-logged-out',()=>{entryAccepted=false;boot()});
+let entryAccepted=window.__COSMIC_ENTRY_ACCEPTED__===true;
+let autoPlatformTourStarted=false;
+function gamesPage(){return String(location.pathname||'').toLowerCase().endsWith('/pages/lessons/lessons.html')}
+function eligible(){try{const path=String(location.pathname||'').toLowerCase();const entryPage=path.endsWith('/pages/lessons/lessons.html');return entryPage&&(entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem('cosmicGamesUnlocked')==='1')}catch(_){return entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true}}
+function hasRequestedPlatformTour(){const query=new URLSearchParams(location.search).get('cosmicPlatformTour')==='1';try{return query||sessionStorage.getItem('cosmicPlatformTourIntentV1')==='1'}catch(_){return query}}
+function clearRequestedPlatformTour(){try{sessionStorage.removeItem('cosmicPlatformTourIntentV1')}catch(_){}try{const u=new URL(location.href);u.searchParams.delete('cosmicPlatformTour');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}}
+function maybeStartRequestedPlatformTour(){
+ if(autoPlatformTourStarted||!gamesPage()||!eligible()||!hasRequestedPlatformTour()||!accountReady())return;
+ if(document.getElementById('cosmic-required-account'))return;
+ autoPlatformTourStarted=true;
+ document.getElementById('cosmic-platform-auth-hint')?.remove();
+ if(!document.getElementById('cosmic-platform-panel'))show();
+ window.setTimeout(()=>{
+  if(!document.getElementById('cosmic-platform-panel')||!accountReady()){autoPlatformTourStarted=false;return}
+  clearRequestedPlatformTour();
+  window.dispatchEvent(new CustomEvent('cosmic-platform-tour-request',{detail:{stepTitle:'Cosmic Platform · The floating panel',source:'command-center-entry-flow'}}));
+ },320);
+}
+function boot(){
+ const existing=document.getElementById('cosmic-platform-launch');
+ if(!eligible()){if(existing)existing.hidden=true;document.getElementById('cosmic-platform-panel')?.remove();document.getElementById('cosmic-platform-auth-hint')?.remove();return}
+ const b=existing||document.body.appendChild(document.createElement('button'));
+ b.hidden=false;b.id='cosmic-platform-launch';b.textContent='☄ Cosmic Platform';
+ b.setAttribute('aria-label','Open Cosmic Platform after Cosmic Entry');b.title='Available after Cosmic Entry';b.onclick=show;
+ const overlay=document.getElementById('cosmic-required-account');
+ if(overlay&&(b.compareDocumentPosition(overlay)&Node.DOCUMENT_POSITION_FOLLOWING))document.body.appendChild(b);
+ if(accountReady())document.getElementById('cosmic-platform-auth-hint')?.remove();
+ maybeStartRequestedPlatformTour();
+}
+window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()});
+window.addEventListener('cosmic-account-authenticated',()=>{window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;document.getElementById('cosmic-platform-auth-hint')?.remove();boot();maybeStartRequestedPlatformTour()});
+window.addEventListener('cosmic-account-logged-out',()=>{entryAccepted=false;window.__COSMIC_ENTRY_ACCEPTED__=false;window.__COSMIC_ACCOUNT_AUTHENTICATED__=false;boot()});
 window.addEventListener('storage',event=>{if(!event.key||event.key==='cosmicCloudAccountV1'||event.key==='cosmicGamesUnlocked')boot()});
-window.addEventListener('pageshow',boot);
-if(typeof MutationObserver==='function'&&document.body){const observer=new MutationObserver(()=>boot());observer.observe(document.body,{childList:true})}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();})();
+window.addEventListener('pageshow',()=>{boot();maybeStartRequestedPlatformTour()});
+if(typeof MutationObserver==='function'&&document.body){const observer=new MutationObserver(()=>boot());observer.observe(document.body,{childList:true,subtree:true})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{boot();maybeStartRequestedPlatformTour()},{once:true});else{boot();maybeStartRequestedPlatformTour()}
+})();

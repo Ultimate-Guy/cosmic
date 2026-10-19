@@ -220,11 +220,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html=Path('_site/pages/lessons/lessons.html').read_text(encoding='utf-8')
-          required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=8']
+          required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=9','scripts/cosmic-required-account.js?v=entry-black-screen-v7']
           missing=[x for x in required if x not in html]
           if missing: raise SystemExit('Deployed Games page is missing required in-navigation Cosmic Platform launcher wiring: '+', '.join(missing))
           source=Path('_site/scripts/cosmic-platform.js').read_text(encoding='utf-8')
-          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})",'z-index:2147483647','data-export-local','function maybeStartRequestedPlatformTour()','async function show(){if(!eligible())return;']:
+          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})",'z-index:2147483647','data-export-local','function maybeStartRequestedPlatformTour()','async function show(){if(!eligible())return;','lessons(?:\\.html)?\\/?']:
               if marker not in source: raise SystemExit('Cosmic Platform source is missing: '+marker)
           auth=Path('_site/scripts/cosmic-required-account.js').read_text(encoding='utf-8')
           if '#cosmic-required-account{position:fixed;inset:0;z-index:2147483000;display:grid;' not in auth: raise SystemExit('Account overlay z-index changed unexpectedly')

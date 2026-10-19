@@ -74,7 +74,7 @@ try{
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
   await flowPage.locator('#cosmic-weekly-tour-open').click();
-  await flowPage.waitForURL(url=>url.pathname.endsWith('/pages/lessons/lessons.html')&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
+  await flowPage.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(url.pathname)&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
   await flowPage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});
   await flowPage.evaluate(()=>window.finishEntry());
   await flowPage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:10000});

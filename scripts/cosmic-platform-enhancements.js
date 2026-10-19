@@ -11,7 +11,7 @@
   const profile=()=>load(profileKey(),{favorites:[],recent:[],stats:{},theme:'nebula',motion:1});
   const itemId=x=>(x.kind+':'+x.name).toLowerCase();
   const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  if(!/\/pages\/lessons\/lessons\.html$|\/apps\/apps\.html$/i.test(location.pathname))return;
+  if(!(/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname)||/\/apps\/apps\.html$/i.test(location.pathname)))return;
   let items=[];
   const json=async(u,f)=>{try{const r=await fetch(u,{cache:'no-store'});return r.ok?await r.json():f}catch(_){return f}};
   const normalize=(x,kind)=>({...x,kind});

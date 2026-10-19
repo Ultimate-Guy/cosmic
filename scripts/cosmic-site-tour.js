@@ -14,7 +14,7 @@
   const markSession=()=>{try{sessionStorage.setItem(SESSION_KEY,'1')}catch(_){}};
   const path=location.pathname||'';
   const isCommandCenter=/\/(?:cosmic\/)?$/.test(path)||path.endsWith('/index.html');
-  const isGames=/\/pages\/lessons\/lessons\.html$/i.test(path);
+  const isGames=/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(path);
   const platformTourIntentRequested=isGames&&(new URLSearchParams(location.search).get('cosmicPlatformTour')==='1'||(()=>{try{return sessionStorage.getItem('cosmicPlatformTourIntentV1')==='1'}catch(_){return false}})());
   const isSettings=/\/settings\/settings\.html$/i.test(path);
   const isGameShell=/\/pages\/lessons\/game-shell\.html$/i.test(path);

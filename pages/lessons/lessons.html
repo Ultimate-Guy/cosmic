@@ -97,7 +97,7 @@
         const returningFromGame=(()=>{try{const value=sessionStorage.getItem(RETURN_KEY);sessionStorage.removeItem(RETURN_KEY);return value==='1';}catch(e){return false;}})(); if(isUnlocked()||returningFromGame){if(!isUnlocked()){try{sessionStorage.setItem(SESSION_KEY,'1');}catch(e){}}beginAccountGate();}else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';} searchInput.addEventListener('input',e=>{const val=e.target.value.toLowerCase();let matches=0;cards.forEach(c=>{const show=c.name.includes(val);c.element.style.display=show?'flex':'none';if(show)matches++;});noResults.style.display=matches===0&&cards.length?'block':'none';});
     </script>
 <link rel="manifest" href="../../manifest.json">
-<script src="../../scripts/cosmic-required-account.js?v=entry-black-screen-v6"></script>
+<script src="../../scripts/cosmic-required-account.js?v=entry-black-screen-v7"></script>
 <script src="../../scripts/cosmic-hub.js?build=flex-accounts-v4"></script>
 <script src="../../scripts/cosmic-admin-guard.js?v=3"></script>
 <script src="../../scripts/cosmic-launch-fix.js?v=3"></script>
@@ -105,7 +105,7 @@
 <script src="../../scripts/cosmic-profile-widget.js?v=2"></script>
 <script src="../../scripts/cosmic-dev-tools.js?build=dev-commands-v4"></script>
 <script src="../../scripts/cosmic-global-state.js?v=global-state"></script>
-<script src="../../scripts/cosmic-site-tour.js?v=8"></script>
+<script src="../../scripts/cosmic-site-tour.js?v=9"></script>
 <style id="cosmic-platform-launch-style">
 #cosmic-platform-launch[hidden]{display:none!important}
 #cosmic-platform-launch:not([hidden]){position:fixed;right:14px;bottom:14px;z-index:2147483647;border:1px solid #2dccff;border-radius:999px;background:#06131c;color:#9feaff;padding:10px 14px;font:800 12px system-ui;cursor:pointer;box-shadow:0 8px 30px #0008}
@@ -123,5 +123,5 @@
 <script src="../../scripts/cosmic-rooms.js?build=platform-entry-tour-v3"></script>
 <script src="../../scripts/cosmic-platform.js?build=platform-entry-tour-v3"></script>
 </body>
-<script src="../../scripts/cosmic-platform-enhancements.js?build=cc-v2"></script>
+<script src="../../scripts/cosmic-platform-enhancements.js?build=cc-v3"></script>
 </html>

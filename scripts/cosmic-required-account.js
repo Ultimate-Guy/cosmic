@@ -7,7 +7,7 @@
   const LOCAL_ACCOUNTS_KEY = 'cosmicAccountsV1';
   const CURRENT_USER_KEY = 'cosmicCurrentUserV1';
   const API = 'https://cosmicv2.v75ultimate.workers.dev';
-  const isEntryPage = /\/pages\/lessons\/lessons\.html$/i.test(location.pathname);
+  const isEntryPage = /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname);
   const hasEntry = () => {
     try { return sessionStorage.getItem('cosmicGamesUnlocked') === '1'; } catch (_) { return false; }
   };

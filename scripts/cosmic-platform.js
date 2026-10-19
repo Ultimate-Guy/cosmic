@@ -86,8 +86,8 @@ p.querySelector('[data-shield]')?.addEventListener('click',async()=>{if(!devAuth
 window.CosmicPlatform={api:API,show,profile:()=>profile(),openSpaces:open,cloudProfile:window.CosmicCloudProfile,foundry:window.CosmicFoundry,compatibility:window.CosmicCompatibility,events:window.CosmicEvents,rooms:window.CosmicRooms,deploymentShield:window.CosmicDeploymentShield};
 let entryAccepted=window.__COSMIC_ENTRY_ACCEPTED__===true;
 let autoPlatformTourStarted=false;
-function gamesPage(){return String(location.pathname||'').toLowerCase().endsWith('/pages/lessons/lessons.html')}
-function eligible(){try{const path=String(location.pathname||'').toLowerCase();const entryPage=path.endsWith('/pages/lessons/lessons.html');return entryPage&&(entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem('cosmicGamesUnlocked')==='1')}catch(_){return entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true}}
+function gamesPage(){return /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(String(location.pathname||''))}
+function eligible(){try{const path=String(location.pathname||'');const entryPage=/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(path);return entryPage&&(entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem('cosmicGamesUnlocked')==='1')}catch(_){return entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true}}
 function hasRequestedPlatformTour(){const query=new URLSearchParams(location.search).get('cosmicPlatformTour')==='1';try{return query||sessionStorage.getItem('cosmicPlatformTourIntentV1')==='1'}catch(_){return query}}
 function clearRequestedPlatformTour(){try{sessionStorage.removeItem('cosmicPlatformTourIntentV1')}catch(_){}try{const u=new URL(location.href);u.searchParams.delete('cosmicPlatformTour');history.replaceState(history.state,'',u.pathname+u.search+u.hash)}catch(_){}}
 function maybeStartRequestedPlatformTour(){

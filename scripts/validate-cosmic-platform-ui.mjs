@@ -13,6 +13,7 @@ try{
   const page=await context.newPage();
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
+  page.on('framenavigated',frame=>{if(frame===page.mainFrame())failures.push('navigation:'+frame.url())});
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
   const before=await page.evaluate(()=>{
@@ -24,15 +25,30 @@ try{
   assert.equal(before.rect.w,0,'hidden Platform button must have no width before Entry');
   assert.equal(before.rect.h,0,'hidden Platform button must have no height before Entry');
 
-  // Invoke the exact post-password success function. This skips credential guessing while
-  // exercising beginAccountGate(), the real cosmic-entry-ready event, and the loaded UI scripts.
+  // Record the actual same-page events and state transitions before simulating the accepted
+  // Entry outcome, so a failed reveal tells us exactly which handler changed the state.
+  await page.evaluate(()=>{
+    window.__cosmicPlatformEvents=[];
+    for(const name of ['cosmic-entry-ready','cosmic-account-logged-out','cosmic-account-authenticated','cosmic-games-page-ready']){
+      window.addEventListener(name,()=>window.__cosmicPlatformEvents.push({name,time:Date.now(),entry:window.__COSMIC_ENTRY_ACCEPTED__===true,flag:(()=>{try{return sessionStorage.getItem('cosmicGamesUnlocked')}catch(_){return 'blocked'}})()}));
+    }
+  });
   await page.evaluate(()=>window.finishEntry());
-  await page.waitForFunction(()=>{
+  await page.waitForTimeout(650);
+  const postEntry=await page.evaluate(()=>{
     const b=document.getElementById('cosmic-platform-launch');
-    if(!b||b.hidden)return false;
-    const r=b.getBoundingClientRect(),s=getComputedStyle(b);
-    return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity||1)>0&&r.width>0&&r.height>0&&r.x>=0&&r.right<=innerWidth+1&&r.y>=0&&r.bottom<=innerHeight+1;
-  },{timeout:5000});
+    const r=b?.getBoundingClientRect(),s=b?getComputedStyle(b):null;
+    let entryFlag='blocked';try{entryFlag=sessionStorage.getItem('cosmicGamesUnlocked')}catch(_){}
+    return {url:location.href,path:location.pathname,launcherExists:!!b,hidden:b?.hidden??null,display:s?.display??null,visibility:s?.visibility??null,rect:r?{x:r.x,y:r.y,width:r.width,height:r.height,right:r.right,bottom:r.bottom}:null,entryFlag,entryAccepted:window.__COSMIC_ENTRY_ACCEPTED__===true,platformInitialized:window.__COSMIC_PLATFORM__===true,platformApi:!!window.CosmicPlatform,accountAuthenticated:window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,accountOverlay:!!document.getElementById('cosmic-required-account'),siteContentDisplay:getComputedStyle(document.getElementById('site-content')).display,events:window.__cosmicPlatformEvents||[]};
+  });
+  if(!postEntry.launcherExists||postEntry.hidden||postEntry.display==='none'||postEntry.visibility==='hidden'||!(postEntry.rect?.width>0)||!(postEntry.rect?.height>0)){
+    throw new Error('Cosmic Platform did not become visible after the real Entry-success function: '+JSON.stringify({postEntry,failures}));
+  }
+  const topElementId=await page.evaluate(()=>{
+    const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
+    return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.id||'';
+  });
+  assert.equal(topElementId,'cosmic-platform-launch','button must not be buried under Entry/account overlay');
   const buttonState=await page.evaluate(()=>{
     const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
     const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);

@@ -129,7 +129,7 @@
       style = document.createElement('style');
       style.id = 'cosmic-required-account-style';
       style.textContent = `
-      #cosmic-required-account{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,rgba(45,204,255,.18),transparent 48%),rgba(2,7,12,.98);font-family:system-ui,sans-serif;color:#edfaff}
+      #cosmic-required-account{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 0%,rgba(45,204,255,.18),transparent 48%),rgba(2,7,12,.98);font-family:system-ui,sans-serif;color:#edfaff}
       #cosmic-required-account *{box-sizing:border-box}
       #cosmic-required-account .cra-card{width:min(460px,96vw);max-height:92vh;overflow:auto;padding:clamp(22px,5vw,36px);border:1px solid rgba(45,204,255,.55);border-radius:24px;background:linear-gradient(145deg,#0c1b25,#050b11);box-shadow:0 28px 100px #000b}
       #cosmic-required-account .cra-mark{font-size:12px;letter-spacing:4px;color:#2dccff;font-weight:900}

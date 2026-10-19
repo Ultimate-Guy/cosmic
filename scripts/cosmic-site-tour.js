@@ -244,7 +244,7 @@
     if(!highlightStyle){highlightStyle=document.createElement('style');highlightStyle.id='cst-tour-highlight-style';highlightStyle.textContent='.cst-tour-target{outline:3px solid #2dccff!important;outline-offset:5px!important;box-shadow:0 0 0 7px rgba(45,204,255,.24),0 0 26px rgba(45,204,255,.3)!important;scroll-margin-block:120px!important;position:relative;z-index:35}';document.head.appendChild(highlightStyle);}
     overlay=document.createElement('div');
     overlay.id='cosmic-site-tour-overlay';
-    overlay.style.cssText='position:fixed;inset:0;z-index:2147483646;pointer-events:none;';
+    overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none;';
     box=document.createElement('div');
     box.id='cosmic-site-tour-box';
     box.style.cssText='position:fixed;width:min(360px,calc(100vw - 28px));padding:16px;border:1px solid #2dccff;border-radius:15px;background:rgba(5,12,18,.98);color:#f2f7fa;box-shadow:0 22px 70px rgba(0,0,0,.65);pointer-events:auto;font:14px system-ui,sans-serif;';

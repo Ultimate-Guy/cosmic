@@ -4,6 +4,7 @@ const p=fs.readFileSync('scripts/cosmic-platform.js','utf8');
 const tour=fs.readFileSync('scripts/cosmic-site-tour.js','utf8');
 const profile=fs.readFileSync('scripts/cosmic-cloud-profile.js','utf8');
 const lessons=fs.readFileSync('pages/lessons/lessons.html','utf8');
+const authSource=fs.readFileSync('scripts/cosmic-required-account.js','utf8');
 const entryGate=p.slice(p.indexOf('function eligible()'),p.indexOf('function boot()'));
 assert.ok(entryGate.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'"),'platform requires successful Cosmic Entry');
 assert.ok(entryGate.includes("path.endsWith('/pages/lessons/lessons.html')"),'platform only appears on the Games page');
@@ -11,8 +12,10 @@ assert.ok(!entryGate.includes('account_token')&&!entryGate.includes('cosmicCloud
 assert.ok(p.includes("window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})"),'launcher must appear immediately after Entry success and retry the pending tour');
 assert.ok(p.includes('let entryAccepted=window.__COSMIC_ENTRY_ACCEPTED__===true;') && p.includes('(entryAccepted||window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem(\'cosmicGamesUnlocked\')===\'1\')'),'launcher must use the persistent same-page Entry marker');
 assert.ok(p.includes('new MutationObserver(()=>boot())') && p.includes('b.compareDocumentPosition(overlay)'),'launcher must stay above the account overlay even if that overlay mounts after it');
-assert.ok(p.includes('z-index:2147483647') && p.includes('cosmic-platform-auth-hint'),'launcher must be visible above the entry/account overlay');
-assert.ok(p.includes('if(!accountReady())') && p.includes('Finish signing in to your Cosmic account'),'show a sign-in hint rather than opening platform actions before account auth');
+assert.ok(p.includes('z-index:2147483647') && authSource.includes('z-index:2147483000'),'Platform controls must layer above the required-account overlay');
+assert.ok(p.includes('async function show(){if(!eligible())return;'),'Platform panel must open after Cosmic Entry without requiring a separate Cloud login');
+assert.ok(!p.slice(p.indexOf('function maybeStartRequestedPlatformTour()'),p.indexOf('function boot()')).includes('accountReady()'),'automatic Platform tour must not wait for Cloud sign-in after Entry');
+assert.ok(!p.slice(p.indexOf('function maybeStartRequestedPlatformTour()'),p.indexOf('function boot()')).includes("document.getElementById('cosmic-required-account')"),'automatic tour must not silently stall behind the account overlay');
 assert.ok(p.includes('function hasRequestedPlatformTour()')&&p.includes('function maybeStartRequestedPlatformTour()'),'Platform must resume a pending tour when account auth succeeds');
 assert.ok(p.includes("stepTitle:'Cosmic Platform · The floating panel'"),'automatic tour must start by highlighting the opened Platform panel');
 assert.ok(p.includes("existing.hidden=true"),'the static launcher should be hidden, not destroyed, before entry');
@@ -31,6 +34,7 @@ assert.ok(tour.includes("title:'Engineering & Reliability: where the eight ideas
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes('title:"'+title+'"'),'platform tour must describe '+title);
 assert.ok(tour.includes("window.addEventListener('cosmic-platform-tour-request'"),'panel tour button must launch this tour');
 assert.ok(tour.includes("state.mode==='weekly'&&state.awaitingEntry"),'platform tour must wait for successful Entry and then resume at launcher');
+assert.ok(tour.includes("overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none;'"),'tour tooltip must render above the Platform panel');
 assert.ok(tour.includes("nextStep.title==='Cosmic Platform · Find the launcher'"),'platform tour must not pause before showing its Cosmic Entry instructions');
 assert.ok(tour.includes("if(state.mode==='weekly'&&state.awaitingEntry){state.awaitingEntry=false;state.active=true;saveState(state);}"),'weekly tour must reactivate on cosmic-entry-ready instead of merely repositioning a hidden tooltip');
 console.log('Cosmic Platform Entry visibility, eight Engineering Lab features, local export, and tour handoff tests passed.');

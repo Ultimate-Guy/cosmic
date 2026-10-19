@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const CHROME_PATH=process.env.CHROME_PATH||'';
+assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
+
+const browser=await chromium.launch({headless:true,executablePath:CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']});
+const failures=[];
+try{
+  const context=await browser.newContext({viewport:{width:1365,height:768}});
+  const page=await context.newPage();
+  page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
+  page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
+  await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
+  const before=await page.evaluate(()=>{
+    const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
+    return {hidden:b.hidden,display:getComputedStyle(b).display,entryAccepted:window.__COSMIC_ENTRY_ACCEPTED__===true,rect:{x:r.x,y:r.y,w:r.width,h:r.height}};
+  });
+  assert.equal(before.hidden,true,'Platform button must be hidden before successful Entry');
+  assert.ok(before.rect.w>0&&before.rect.h>0,'Platform button must have non-zero layout size before Entry');
+
+  // Invoke the exact post-password success function. This skips credential guessing while
+  // exercising beginAccountGate(), the real cosmic-entry-ready event, and the loaded UI scripts.
+  await page.evaluate(()=>window.finishEntry());
+  await page.waitForFunction(()=>{
+    const b=document.getElementById('cosmic-platform-launch');
+    if(!b||b.hidden)return false;
+    const r=b.getBoundingClientRect(),s=getComputedStyle(b);
+    return s.display!=='none'&&s.visibility!=='hidden'&&Number(s.opacity||1)>0&&r.width>0&&r.height>0&&r.x>=0&&r.right<=innerWidth+1&&r.y>=0&&r.bottom<=innerHeight+1;
+  },{timeout:5000});
+  const buttonState=await page.evaluate(()=>{
+    const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
+    const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return {hidden:b.hidden,zIndex:getComputedStyle(b).zIndex,topElementId:top?.id||'',text:b.innerText};
+  });
+  assert.equal(buttonState.hidden,false,'successful Entry must unhide Platform button');
+  assert.equal(buttonState.topElementId,'cosmic-platform-launch','button must not be buried under Entry/account overlay');
+
+  await page.locator('#cosmic-platform-launch').click();
+  await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:5000});
+  assert.ok(await page.locator('#cp-engineering [data-capability="canary"]').count()===1,'Platform panel must render Engineering & Reliability');
+  assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
+  await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
+  await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
+  const tourText=(await page.locator('#cosmic-site-tour-box').innerText()).toLowerCase();
+  assert.ok(tourText.includes('engineering')||tourText.includes('canary'),'Tour these features button must start a visible Platform tour');
+
+  // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
+  // successful Entry -> panel opens without a second click -> tour tooltip visibly appears.
+  const flowContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const flowPage=await flowContext.newPage();
+  flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
+  await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
+  await flowPage.locator('#cosmic-weekly-tour-open').click();
+  await flowPage.waitForURL(url=>url.pathname.endsWith('/pages/lessons/lessons.html')&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
+  await flowPage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});
+  await flowPage.evaluate(()=>window.finishEntry());
+  await flowPage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:10000});
+  await flowPage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
+  const handoff=await flowPage.evaluate(()=>({
+    route:location.pathname,
+    launcherVisible:!document.getElementById('cosmic-platform-launch')?.hidden,
+    panelVisible:!!document.getElementById('cosmic-platform-panel')&&getComputedStyle(document.getElementById('cosmic-platform-panel')).display!=='none',
+    tourVisible:!!document.getElementById('cosmic-site-tour-box')&&getComputedStyle(document.getElementById('cosmic-site-tour-box')).display!=='none',
+    tourText:document.getElementById('cosmic-site-tour-box')?.innerText||''
+  }));
+  assert.equal(handoff.launcherVisible,true,'Command Center tour journey must reveal launcher after Entry');
+  assert.equal(handoff.panelVisible,true,'Command Center tour journey must auto-open Platform panel after Entry');
+  assert.equal(handoff.tourVisible,true,'Command Center tour journey must show the tour after Entry');
+  assert.ok(handoff.tourText.toLowerCase().includes('cosmic platform'),'auto-tour must target the Platform panel');
+
+  assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));
+  console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:['launcher hidden before Entry','launcher visible and topmost after Entry','button click opens panel','eight Engineering capabilities render','Tour these features opens a visible tour','Command Center CTA redirects to Entry with intent','Entry success auto-opens Platform and shows tour'],handoff:{route:handoff.route,tourText:handoff.tourText.slice(0,220)}},null,2));
+  await flowContext.close();
+  await context.close();
+}finally{
+  await browser.close();
+}

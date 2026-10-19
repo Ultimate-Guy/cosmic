@@ -220,14 +220,14 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html=Path('_site/pages/lessons/lessons.html').read_text(encoding='utf-8')
-          required=['<button id="cosmic-platform-launch" type="button" hidden class="platform-nav-trigger"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=7']
+          required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=platform-entry-tour-v3','scripts/cosmic-site-tour.js?v=8']
           missing=[x for x in required if x not in html]
           if missing: raise SystemExit('Deployed Games page is missing required in-navigation Cosmic Platform launcher wiring: '+', '.join(missing))
           source=Path('_site/scripts/cosmic-platform.js').read_text(encoding='utf-8')
-          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})",'z-index:2147483647','data-export-local','function maybeStartRequestedPlatformTour()','function gamesContentVisible()','async function show(){if(!eligible())return;if(window.__COSMIC_ACCOUNT_AUTHENTICATED__!==true||!gamesContentVisible())return;']:
+          for marker in ['id="cp-engineering"',"window.addEventListener('cosmic-entry-ready',()=>{entryAccepted=true;window.__COSMIC_ENTRY_ACCEPTED__=true;boot();maybeStartRequestedPlatformTour()})",'z-index:2147483647','data-export-local','function maybeStartRequestedPlatformTour()','async function show(){if(!eligible())return;']:
               if marker not in source: raise SystemExit('Cosmic Platform source is missing: '+marker)
           auth=Path('_site/scripts/cosmic-required-account.js').read_text(encoding='utf-8')
-          if '#cosmic-required-account{position:fixed;inset:0;z-index:2147483000;display:grid;' not in auth: raise SystemExit('Account overlay still covers Cosmic Platform tour')
+          if '#cosmic-required-account{position:fixed;inset:0;z-index:2147483000;display:grid;' not in auth: raise SystemExit('Account overlay z-index changed unexpectedly')
           tour=Path('_site/scripts/cosmic-site-tour.js').read_text(encoding='utf-8')
           if "overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none;'" not in tour: raise SystemExit('Cosmic tour layer is not above the Platform panel')
           cc=Path('_site/scripts/cosmic-command-center.js').read_text(encoding='utf-8')

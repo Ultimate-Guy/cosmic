@@ -31,7 +31,7 @@ assert.ok(entry.includes('window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;'),'lo
 
 assert.ok(platform.includes('async function show(){if(!eligible())return;if(window.__COSMIC_ACCOUNT_AUTHENTICATED__!==true||!gamesContentVisible())return;'),'Platform panel requires Entry, account auth and visible game content');
 assert.ok(platform.includes('function gamesContentVisible()'),'Platform can test the real content visibility');
-assert.ok(platform.includes("window.addEventListener('cosmic-games-page-ready',()=>{boot();maybeStartRequestedPlatformTour()})'),'page-ready event retries the pending handoff');
+assert.ok(platform.includes(`window.addEventListener('cosmic-games-page-ready',()=>{boot();maybeStartRequestedPlatformTour()})`), 'page-ready event retries the pending handoff');
 assert.ok(platform.includes("stepTitle:'Cosmic Platform · The floating panel'"),'auto-tour targets the existing panel step');
 assert.ok(platform.includes('function hasRequestedPlatformTour()')&&platform.includes('function maybeStartRequestedPlatformTour()'),'auto-tour intent consumer exists');
 assert.ok(platform.includes("window.addEventListener('cosmic-account-authenticated'"),'successful login resumes automatic tour');

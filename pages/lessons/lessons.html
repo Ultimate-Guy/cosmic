@@ -60,11 +60,11 @@
 <body>
     <div id="password-gate"><div class="password-card"><h2 style="color:var(--accent);letter-spacing:2px;">COSMIC ENTRY</h2><div class="pass-input-container"><input type="password" id="pass-field" placeholder="Enter Password..." autocomplete="off"/><button class="blank-btn" style="width:45px;flex:none;" onclick="togglePass()" aria-label="Show password"><i id="eye-icon" class="fas fa-eye"></i></button><button class="play-btn" style="width:80px;flex:none;" onclick="checkPass()">Enter</button></div><p id="error-msg" style="color:#ff4d4d;font-size:.8rem;display:none;">Invalid Access Code.</p></div></div>
     <div id="admin-password-gate"><div class="password-card"><h2 style="color:var(--accent);letter-spacing:2px;">Secret Admin Password</h2><span class="admin-note">(Don't worry users, this is just a precaution so that if a user tells someone else, they wanna-be user still won't be able to access it because they can't do this admin password part. Also this will only appear once.)</span><div class="pass-input-container"><input type="password" id="admin-pass-field" placeholder="Enter Admin Password..." autocomplete="off"/><button class="blank-btn" style="width:45px;flex:none;" onclick="toggleAdminPass()" aria-label="Show admin password"><i id="admin-eye-icon" class="fas fa-eye"></i></button><button class="play-btn" style="width:80px;flex:none;" onclick="checkAdminPass()">Enter</button></div><p id="admin-error-msg" style="color:#ff4d4d;font-size:.8rem;display:none;">Invalid Admin Password.</p></div></div>
-    <div id="site-content" style="display:none;"><header id="top-bar"><div class="brand"><img src="../../imgs/cosmic.png" width="45" height="45" alt="Logo"/><h1>Cosmic</h1></div><div class="nav-links"><a class="games-trigger" href="lessons.html" aria-current="page">Games</a><button class="apps-trigger" onclick="window.location.href='../../apps/apps.html'">Apps</button><button class="youtube-trigger" onclick="window.location.href='../../youtube/youtube.html'">YouTube</button><button class="settings-trigger" onclick="window.location.href='../../settings/settings.html'">Settings</button><button class="chat-trigger" onclick="window.location.href='../../chat.html'">Chat</button></div></header><main><div id="game-catalog-status" aria-live="polite"><strong id="game-count">Loading games…</strong></div><form id="gamesearchform" onsubmit="return false;"><input id="gamesearchinput" autocomplete="off" type="text" placeholder="Search Cosmic games..."/></form><div id="gamesgrid"><p id="loading">Connecting to Registry...</p><p id="no-results" style="display:none;grid-column:1/-1;text-align:center;">No results...</p></div></main></div>
+    <div id="site-content" style="display:none;"><header id="top-bar"><div class="brand"><img src="../../imgs/cosmic.png" width="45" height="45" alt="Logo"/><h1>Cosmic</h1></div><div class="nav-links"><a class="games-trigger" href="lessons.html" aria-current="page">Games</a><button class="apps-trigger" onclick="window.location.href='../../apps/apps.html'">Apps</button><button class="youtube-trigger" onclick="window.location.href='../../youtube/youtube.html'">YouTube</button><button class="settings-trigger" onclick="window.location.href='../../settings/settings.html'">Settings</button><button class="chat-trigger" onclick="window.location.href='../../chat.html'">Chat</button><button id="cosmic-platform-launch" type="button" hidden class="platform-nav-trigger" aria-label="Open Cosmic Platform" title="Cosmic Platform" onclick="window.CosmicPlatform&&window.CosmicPlatform.show&&window.CosmicPlatform.show()">☄ Cosmic Platform</button></div></header><main><div id="game-catalog-status" aria-live="polite"><strong id="game-count">Loading games…</strong></div><form id="gamesearchform" onsubmit="return false;"><input id="gamesearchinput" autocomplete="off" type="text" placeholder="Search Cosmic games..."/></form><div id="gamesgrid"><p id="loading">Connecting to Registry...</p><p id="no-results" style="display:none;grid-column:1/-1;text-align:center;">No results...</p></div></main></div>
     <script>
         const searchInput=document.getElementById('gamesearchinput'); const grid=document.getElementById('gamesgrid'); const noResults=document.getElementById('no-results'); let cards=[]; const SESSION_KEY='cosmicGamesUnlocked'; const RETURN_KEY='cosmicReturnFromGame'; const ADMIN_SEEN_KEY='cosmicSecretAdminPasswordV1'; const WORKER_ORIGIN='https://cosmicv2.v75ultimate.workers.dev'; const ADMIN_VERIFY_ENDPOINT=WORKER_ORIGIN+'/api/admin-auth';
         function isUnlocked(){try{return sessionStorage.getItem(SESSION_KEY)==='1';}catch(e){return false;}} function hasCompletedAdminGate(){try{return localStorage.getItem(ADMIN_SEEN_KEY)==='1';}catch(e){return false;}} function markAdminGateComplete(){try{localStorage.setItem(ADMIN_SEEN_KEY,'1');}catch(e){}} let accountGatePending=false;let gamesRevealed=false;
-        function showGames(){document.getElementById('password-gate').style.display='none';document.getElementById('admin-password-gate').style.display='none';document.getElementById('site-content').style.display='block';document.documentElement.style.overflowY='auto';document.body.style.overflow='auto';document.body.style.overflowY='auto';document.body.style.minHeight='100vh';}
+        function showGames(){document.getElementById('password-gate').style.display='none';document.getElementById('admin-password-gate').style.display='none';document.getElementById('site-content').style.display='block';document.documentElement.style.overflowY='auto';document.body.style.overflow='auto';document.body.style.overflowY='auto';document.body.style.minHeight='100vh';const platformButton=document.getElementById('cosmic-platform-launch');if(platformButton)platformButton.hidden=false;try{window.dispatchEvent(new Event('cosmic-games-page-ready'))}catch(e){}}
         function beginAccountGate(){window.__COSMIC_ENTRY_ACCEPTED__=true;accountGatePending=true;gamesRevealed=false;document.getElementById('password-gate').style.display='none';document.getElementById('admin-password-gate').style.display='none';document.getElementById('site-content').style.display='none';document.documentElement.style.overflowY='auto';document.body.style.overflow='auto';document.body.style.overflowY='auto';try{window.dispatchEvent(new Event('cosmic-entry-ready'));}catch(e){}}
         function revealGamesAfterLogin(){if(!accountGatePending||!isUnlocked()||gamesRevealed)return;accountGatePending=false;gamesRevealed=true;showGames();loadRegistry();}
         window.addEventListener('cosmic-account-authenticated',revealGamesAfterLogin);
@@ -104,27 +104,26 @@
 <script src="../../scripts/cosmic-profile-widget.js?v=2"></script>
 <script src="../../scripts/cosmic-dev-tools.js?build=dev-commands-v4"></script>
 <script src="../../scripts/cosmic-global-state.js?v=global-state"></script>
-<script src="../../scripts/cosmic-site-tour.js?v=6"></script>
+<script src="../../scripts/cosmic-site-tour.js?v=7"></script>
 <style id="cosmic-platform-launch-style">
 #cosmic-platform-launch[hidden]{display:none!important}
 #cosmic-platform-launch:not([hidden]){position:fixed;right:14px;bottom:14px;z-index:2147483647;border:1px solid #2dccff;border-radius:999px;background:#06131c;color:#9feaff;padding:10px 14px;font:800 12px system-ui;cursor:pointer;box-shadow:0 8px 30px #0008}
 #cosmic-platform-launch:not([hidden]):hover{background:#0c2b3b;box-shadow:0 0 0 3px #2dccff33,0 8px 30px #0008}
 #cosmic-platform-launch:focus-visible{outline:3px solid #b2f1ff;outline-offset:3px}
 </style>
-<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry" title="Available after Cosmic Entry">☄ Cosmic Platform</button>
 <script id="cosmic-platform-launch-fallback">
 (()=>{const button=document.getElementById('cosmic-platform-launch');if(!button)return;const isGamesPage=()=>String(location.pathname||'').toLowerCase().endsWith('/pages/lessons/lessons.html');const hasEntry=()=>{try{return window.__COSMIC_ENTRY_ACCEPTED__===true||sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){return window.__COSMIC_ENTRY_ACCEPTED__===true}};const sync=()=>{button.hidden=!(isGamesPage()&&hasEntry())};window.addEventListener('cosmic-entry-ready',()=>{window.__COSMIC_ENTRY_ACCEPTED__=true;if(isGamesPage())button.hidden=false});window.addEventListener('cosmic-account-logged-out',()=>{window.__COSMIC_ENTRY_ACCEPTED__=false;button.hidden=true});window.addEventListener('pageshow',sync);sync()})();
 </script>
-<script src="../../scripts/cosmic-runtime.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-spaces.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-runtime-manifest.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-cloud-profile.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-foundry.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-compatibility.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-deployment-shield.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-events.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-rooms.js?build=platform-entry-tour-v1"></script>
-<script src="../../scripts/cosmic-platform.js?build=platform-entry-tour-v1"></script>
+<script src="../../scripts/cosmic-runtime.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-spaces.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-runtime-manifest.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-cloud-profile.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-foundry.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-compatibility.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-deployment-shield.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-events.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-rooms.js?build=platform-entry-tour-v2"></script>
+<script src="../../scripts/cosmic-platform.js?build=platform-entry-tour-v2"></script>
 </body>
 <script src="../../scripts/cosmic-platform-enhancements.js?build=cc-v2"></script>
 </html>

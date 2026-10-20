@@ -13,6 +13,7 @@ const NAV_TIMEOUT = Number(process.env.COSMIC_GAME_NAV_TIMEOUT || 5000);
 const FRAME_WAIT = Number(process.env.COSMIC_GAME_FRAME_WAIT || 2500);
 const LOAD_WAIT = Number(process.env.COSMIC_GAME_LOAD_WAIT || 500);
 const BROWSER_SAMPLE = Number(process.env.COSMIC_BROWSER_SAMPLE || 12);
+const TARGET_SAMPLE = Number(process.env.COSMIC_TARGET_SAMPLE || 0);
 const EXPECTED_COMMIT = process.env.GITHUB_SHA || '';
 const DEPLOYMENT_URL = process.env.COSMIC_DEPLOYMENT_URL || GAME_ORIGIN.replace(/\/+$/, '') + '/deployment.json';
 
@@ -79,6 +80,17 @@ function browserTargetUrl(game) {
 function shellUrl(game) {
   const target = browserTargetUrl(game);
   return GAME_ORIGIN.replace(/\/+$/, '') + '/pages/lessons/game-shell.html?game=' + encodeURIComponent(target) + '&shell=ugs-direct-v4&name=' + encodeURIComponent(game.name || '');
+}
+
+function sampleTargetGames(games,count) {
+  if(!Number.isFinite(count)||count<=0||games.length<=count)return games;
+  const chosen=[],seen=new Set();
+  const add=game=>{if(!game||seen.has(game.name))return;seen.add(game.name);chosen.push(game);};
+  for(const name of ['2048','ballistic','blockysnakes','golfsunday','goodbigtowertinysquare','googledino','pvz','soccerbros','tailsskypatrol','100in1nes'])add(games.find(game=>game.name===name));
+  add(games[0]);add(games[Math.floor(games.length/2)]);add(games[games.length-1]);
+  const stride=Math.max(1,Math.floor(games.length/Math.max(1,count-chosen.length)));
+  for(let i=0;i<games.length&&chosen.length<count;i+=stride)add(games[i]);
+  return chosen.slice(0,count);
 }
 
 function sampleGames(games) {
@@ -427,9 +439,10 @@ async function main() {
   const games = readGames();
   console.log('WAITING FOR LIVE DEPLOYMENT');
   await waitForDeployment();
-  console.log('FAST TARGET TEST: ' + games.length + ' games across ' + REGISTRIES.length + ' registries, concurrency ' + TARGET_CONCURRENCY);
+  const targetGames = TARGET_SAMPLE > 0 ? sampleTargetGames(games,TARGET_SAMPLE) : games;
+  console.log((TARGET_SAMPLE > 0 ? 'FAST REPRESENTATIVE TARGET TEST: ' : 'FULL TARGET TEST: ') + targetGames.length + ' of ' + games.length + ' games across ' + REGISTRIES.length + ' registries, concurrency ' + TARGET_CONCURRENCY);
 
-  const targetResults = await runTargetChecks(games);
+  const targetResults = await runTargetChecks(targetGames);
   const targetFailures = targetResults.filter(r => !r.ok);
 
   console.log('\nTARGET FAILURES: ' + targetFailures.length);
@@ -459,7 +472,8 @@ async function main() {
   }
 
   console.log('\nIFRAME GAME TEST: ' + (targetFailures.length || browserFailures.length ? 'FAILED' : 'PASSED'));
-  console.log('All game targets checked: ' + games.length);
+  console.log('Game registry entries loaded: ' + games.length);
+  console.log('Game targets checked in this run: ' + targetGames.length);
   console.log('Full browser iframe samples checked: ' + samples.length);
   console.log('Target failures: ' + targetFailures.length);
   console.log('Browser sample failures: ' + browserFailures.length);

@@ -27,6 +27,9 @@ assert.ok(platform.includes('data-capability="canary"')&&platform.includes('data
 assert.ok(platform.includes('data-export-local')&&profile.includes('exportLocalData'),'local data export is wired');
 assert.ok(tour.includes('Engineering & Reliability: where the eight ideas live'),'tour explains where the eight ideas live');
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes(title),'Platform tour covers '+title);
+const weekly=tour.slice(tour.indexOf('const weeklySteps=['),tour.indexOf('const steps=[',tour.indexOf('const weeklySteps=[')));
+assert.equal((weekly.match(/title:/g)||[]).length,20,'the Platform tour must have exactly 20 descriptive cards');
+assert.ok(weekly.includes("title:\"Cosmic Platform · The floating panel\""),'automatic Entry handoff must still have a real Platform overview step');
 assert.ok(tour.includes('beginPlatformTourJourney')&&tour.includes('cosmicPlatformTour'),'Command Center tour preserves its intent through Entry');
 assert.ok(auth.includes('__COSMIC_ENTRY_ACCEPTED__ = true;'),'Entry handler records successful Entry');
 console.log('Cosmic Platform launcher visibility, Engineering Lab, export and tour handoff checks passed.');

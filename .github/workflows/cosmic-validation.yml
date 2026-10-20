@@ -179,6 +179,26 @@ jobs:
           test -n "$CHROME"
           CHROME_PATH="$CHROME" node scripts/validate-cosmic-platform-ui.mjs
 
+      - name: Quick representative game target and iframe smoke
+        timeout-minutes: 1
+        env:
+          GITHUB_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          COSMIC_DEPLOYMENT_WAIT: "30000"
+          COSMIC_GAME_HTTP_TIMEOUT: "5000"
+          COSMIC_TARGET_RETRIES: "0"
+          COSMIC_TARGET_SAMPLE: "24"
+          COSMIC_TARGET_CONCURRENCY: "24"
+          COSMIC_BROWSER_CONCURRENCY: "4"
+          COSMIC_GAME_NAV_TIMEOUT: "5000"
+          COSMIC_GAME_FRAME_WAIT: "2500"
+          COSMIC_GAME_LOAD_WAIT: "300"
+          COSMIC_BROWSER_SAMPLE: "8"
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
+
       - name: Verify live Hub account button, top cards, and scrolling
         timeout-minutes: 1
         env:

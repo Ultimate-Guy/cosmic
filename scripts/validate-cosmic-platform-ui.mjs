@@ -63,8 +63,28 @@ try{
   assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
   await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
-  const tourText=(await page.locator('#cosmic-site-tour-box').innerText()).toLowerCase();
-  assert.ok(tourText.includes('engineering')||tourText.includes('canary'),'Tour these features button must start a visible Platform tour');
+  const tourTitle=await page.locator('#cst-title').innerText();
+  const tourCounter=await page.locator('#cst-counter').innerText();
+  assert.equal(tourTitle,'Cosmic Platform · The floating panel','Tour these features must start on its requested real Platform overview step');
+  assert.equal(tourCounter,'Step 4 of 20','Platform tour should contain a concise 20-card route, not 105 individual stops');
+  const expectedEngineeringSteps=[
+    'Engineering & Reliability: where the eight ideas live',
+    '01 · Canary Releases',
+    '02 · Compatibility Corpus',
+    '03 · Cloud Profile Schema Migrations',
+    '04 · Regression Observatory',
+    '05 · Accessibility Compatibility',
+    '06 · Asset Integrity',
+    '07 · Data Portability & Account Recovery',
+    '08 · API Contract Tests'
+  ];
+  for(let i=0;i<expectedEngineeringSteps.length;i++){
+    await page.locator('#cst-next').click();
+    const expected=expectedEngineeringSteps[i];
+    await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
+    const counter=await page.locator('#cst-counter').innerText();
+    assert.equal(counter,'Step '+(i+5)+' of 20','Engineering tour counter must stay aligned with the 20-card sequence');
+  }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
   // successful Entry -> panel opens without a second click -> tour tooltip visibly appears.

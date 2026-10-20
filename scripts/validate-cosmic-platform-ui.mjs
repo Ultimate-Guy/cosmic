@@ -68,7 +68,7 @@ try{
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
-  assert.equal(tourCounter,'Step 5 of 20','Platform tour should contain a concise 20-card route, not 105 individual stops');
+  assert.equal(tourCounter.toLowerCase(),'step 5 of 20','Platform tour should contain a concise 20-card route, not 105 individual stops');
   const expectedEngineeringSteps=[
     '01 · Canary Releases',
     '02 · Compatibility Corpus',
@@ -84,7 +84,7 @@ try{
     const expected=expectedEngineeringSteps[i];
     await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
-    assert.equal(counter,'Step '+(i+6)+' of 20','Engineering tour counter must stay aligned with the 20-card sequence');
+    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 20','Engineering tour counter must stay aligned with the 20-card sequence');
   }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->

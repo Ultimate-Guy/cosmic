@@ -99,7 +99,7 @@ assert.ok(!wrapper.includes(': location.href;'), 'pop-out must never fall back t
 assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v6'), 'game shell must fetch the updated wrapper controls');
 
 assert.ok(lessons.includes('.card-actions { display:grid; grid-template-columns:1fr; gap:8px; }'), 'game cards should have a single action column');
-assert.ok(lessons.includes('<div class="card-actions"><button class="play-btn"'), 'game cards should keep the Play button');
+assert.ok(lessons.includes('function createGameCard(game)') && lessons.includes("play.textContent='Play'") && lessons.includes("play.addEventListener('click',()=>{window.location.href=shellUrl(game);})"), 'game cards must create a Play button with the existing game-shell launch action');
 assert.ok(!lessons.includes('onclick="openBlank('), 'game cards must not expose a Blank button');
 assert.ok(!lessons.includes('>Blank</button>'), 'game cards must not render a Blank button');
 

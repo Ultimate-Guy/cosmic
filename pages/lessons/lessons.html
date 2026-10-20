@@ -178,10 +178,8 @@
         }
         const returningFromGame=(()=>{try{const value=sessionStorage.getItem(RETURN_KEY);sessionStorage.removeItem(RETURN_KEY);return value==='1';}catch(e){return false;}})(); if(isUnlocked()||returningFromGame){if(!isUnlocked()){try{sessionStorage.setItem(SESSION_KEY,'1');}catch(e){}}beginAccountGate();}else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';} searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(applyCatalogSearch,100);});
         loadMoreButton.addEventListener('click',renderNextBatch);
-        if('IntersectionObserver' in window){
-            const catalogObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)&&!loadMoreButton.hidden)renderNextBatch();},{rootMargin:'800px 0px'});
-            catalogObserver.observe(loadMoreButton);
-        }
+        // Keep pagination explicit: the "Load more" button is the single source of batch changes.
+        // Avoid a second batch being appended by IntersectionObserver when the browser scrolls the button into view.
     </script>
 <link rel="manifest" href="../../manifest.json">
 <script src="../../scripts/cosmic-required-account.js?v=entry-black-screen-v7"></script>

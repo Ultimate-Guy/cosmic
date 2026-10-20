@@ -143,7 +143,11 @@ jobs:
           COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           COSMIC_PERF_REPORT: catalog-performance-report.json
-        run: node scripts/measure-cosmic-catalog-performance.mjs
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/measure-cosmic-catalog-performance.mjs
 
       - name: Upload catalog performance report
         if: always()

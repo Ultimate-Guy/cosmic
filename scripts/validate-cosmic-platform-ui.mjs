@@ -13,7 +13,14 @@ try{
   const page=await context.newPage();
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
-  page.on('framenavigated',frame=>{if(frame===page.mainFrame())failures.push('navigation:'+frame.url())});
+  let firstMainFrameNavigation=true;
+  page.on('framenavigated',frame=>{
+    if(frame!==page.mainFrame())return;
+    // page.goto's first committed URL is expected; any later main-frame
+    // navigation in this single-page launcher probe is unexpected.
+    if(firstMainFrameNavigation){firstMainFrameNavigation=false;return;}
+    failures.push('unexpected navigation:'+frame.url());
+  });
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
   const before=await page.evaluate(()=>{

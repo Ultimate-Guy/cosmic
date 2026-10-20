@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
 
-const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\\/+$/,'');
+const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
 const CHROME_PATH=process.env.CHROME_PATH||'';
 const REPORT_PATH=process.env.COSMIC_PERF_REPORT||'cosmic-catalog-smoke.json';
 const local=JSON.parse(fs.readFileSync('pages/lessons/games.json','utf8'));
@@ -14,7 +14,7 @@ assert.equal(index.games.length,expectedCount,'repository index must contain the
 const target=index.games.find(game=>String(game.name).toLowerCase()==='thiefpuzzle')||index.games[index.games.length-1];
 assert.ok(target&&target.name,'catalog must contain a deterministic deep-search probe');
 const report={schemaVersion:1,kind:'cosmic-catalog-smoke',measuredAt:new Date().toISOString(),origin:ORIGIN,expectedCount,checks:{},errors:[]};
-const persist=()=>fs.writeFileSync(REPORT_PATH,JSON.stringify(report,null,2)+'\\n','utf8');
+const persist=()=>fs.writeFileSync(REPORT_PATH,JSON.stringify(report,null,2)+'\n','utf8');
 
 async function main(){
   assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
@@ -51,7 +51,7 @@ async function main(){
     await page.locator('#cosmic-required-account [data-guest]').click();
     await page.waitForFunction(count=>{
       const label=document.getElementById('game-count')?.textContent||'';
-      const m=label.match(/([\\d,]+)\\s+games?/i);
+      const m=label.match(/([\d,]+)\s+games?/i);
       return m&&Number(m[1].replace(/,/g,''))===count&&document.querySelectorAll('#gamesgrid .game-card').length===Math.min(80,count);
     },expectedCount,{timeout:15000});
     const initial=await page.evaluate(()=>{

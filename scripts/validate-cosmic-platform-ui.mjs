@@ -100,6 +100,11 @@ try{
   await flowPage.evaluate(()=>window.finishEntry());
   await flowPage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:10000});
   await flowPage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
+  await flowPage.waitForFunction(
+    title=>document.querySelector('#cst-title')?.textContent===title,
+    'Cosmic Platform · The floating panel',
+    {timeout:10000}
+  );
   const handoff=await flowPage.evaluate(()=>({
     route:location.pathname,
     launcherVisible:!document.getElementById('cosmic-platform-launch')?.hidden,

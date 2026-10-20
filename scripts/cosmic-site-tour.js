@@ -515,8 +515,18 @@
     saveState(state);
   }
 
-  window.addEventListener('cosmic-entry-ready',()=>{if(state.mode==='weekly'&&state.awaitingEntry){state.awaitingEntry=false;state.active=true;saveState(state);}setTimeout(position,220)});
-  window.addEventListener('cosmic-account-authenticated',()=>setTimeout(position,140));
+  window.addEventListener('cosmic-entry-ready',()=>{
+    // A pending Command Center -> Entry -> Platform tour owns this handoff.
+    // Do not briefly render an unrelated onboarding step before the Platform
+    // launcher dispatches its exact requested tour step.
+    if(state.mode==='platform-intent')return;
+    if(state.mode==='weekly'&&state.awaitingEntry){state.awaitingEntry=false;state.active=true;saveState(state);}
+    setTimeout(position,220);
+  });
+  window.addEventListener('cosmic-account-authenticated',()=>{
+    if(state.mode==='platform-intent')return;
+    setTimeout(position,140);
+  });
   window.addEventListener('cosmic-platform-tour-request',event=>{
     const title=String(event.detail?.stepTitle||'');
     const index=weeklySteps.findIndex(step=>step.title===title);

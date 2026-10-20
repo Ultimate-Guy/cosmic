@@ -192,7 +192,7 @@ jobs:
           COSMIC_GAME_NAV_TIMEOUT: "5000"
           COSMIC_GAME_FRAME_WAIT: "2500"
           COSMIC_GAME_LOAD_WAIT: "300"
-          COSMIC_BROWSER_SAMPLE: "8"
+          COSMIC_BROWSER_SAMPLE: "12"
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

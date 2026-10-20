@@ -105,8 +105,12 @@ function boot(){
  const existing=document.getElementById('cosmic-platform-launch');
  if(!eligible()){if(existing)existing.hidden=true;document.getElementById('cosmic-platform-panel')?.remove();document.getElementById('cosmic-platform-auth-hint')?.remove();return}
  const b=existing||document.body.appendChild(document.createElement('button'));
- b.hidden=false;b.id='cosmic-platform-launch';b.textContent='☄ Cosmic Platform';
- b.setAttribute('aria-label','Open Cosmic Platform after Cosmic Entry');b.title='Available after Cosmic Entry';b.onclick=show;
+ b.hidden=false;
+ if(b.id!=='cosmic-platform-launch')b.id='cosmic-platform-launch';
+ if(b.textContent!=='☄ Cosmic Platform')b.textContent='☄ Cosmic Platform';
+ if(b.getAttribute('aria-label')!=='Open Cosmic Platform after Cosmic Entry')b.setAttribute('aria-label','Open Cosmic Platform after Cosmic Entry');
+ if(b.title!=='Available after Cosmic Entry')b.title='Available after Cosmic Entry';
+ if(b.onclick!==show)b.onclick=show;
  if(accountReady())document.getElementById('cosmic-platform-auth-hint')?.remove();
  maybeStartRequestedPlatformTour();
 }
@@ -116,6 +120,7 @@ window.addEventListener('cosmic-games-page-ready',()=>{boot();maybeStartRequeste
 window.addEventListener('cosmic-account-logged-out',()=>{entryAccepted=false;window.__COSMIC_ENTRY_ACCEPTED__=false;window.__COSMIC_ACCOUNT_AUTHENTICATED__=false;boot()});
 window.addEventListener('storage',event=>{if(!event.key||event.key==='cosmicCloudAccountV1'||event.key==='cosmicGamesUnlocked')boot()});
 window.addEventListener('pageshow',()=>{boot();maybeStartRequestedPlatformTour()});
-if(typeof MutationObserver==='function'&&document.body){const observer=new MutationObserver(()=>boot());observer.observe(document.body,{childList:true,subtree:true})}
+// Do not observe the entire body: boot() updates the launcher and must not react to its own DOM writes.
+ // Static launcher markup plus Entry/authentication/pageshow events cover the lifecycle safely.
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{boot();maybeStartRequestedPlatformTour()},{once:true});else{boot();maybeStartRequestedPlatformTour()}
 })();

@@ -59,7 +59,7 @@ async function main(){
       const button=document.getElementById('cosmic-platform-launch'),r=button.getBoundingClientRect();
       return {countLabel:document.getElementById('game-count').textContent,renderedCards:cards.length,
         domNodeCount:document.querySelectorAll('*').length,launcherVisible:!button.hidden&&r.width>0&&r.height>0,
-        ids:cards.map(card=>card.dataset.gameId||''),lazyImages:[...document.querySelectorAll('#gamesgrid img.game-thumb')].every(image=>image.loading==='lazy'&&image.decoding==='async'&&image.width===320&&image.height===320)};
+        ids:cards.map(card=>card.dataset.gameId||''),lazyImages:[...document.querySelectorAll('#gamesgrid img.game-thumb')].every(image=>image.loading==='lazy'&&image.decoding==='async'&&image.getAttribute('width')==='320'&&image.getAttribute('height')==='320')};
     });
     assert.equal(initial.renderedCards,Math.min(80,expectedCount),'initial render must be bounded to 80 cards');
     assert.equal(initial.launcherVisible,true,'accepted Entry must reveal the Platform button to guests');

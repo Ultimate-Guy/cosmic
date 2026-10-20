@@ -23,6 +23,31 @@ self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // The compact catalog filename is immutable within a build. Keep one
+  // versioned Cache Storage entry so repeat visits avoid re-downloading JSON.
+  if (url.pathname.endsWith('/pages/lessons/games-search-index.json') && /^[a-f0-9]{12}$/i.test(url.searchParams.get('build') || '')) {
+    event.respondWith((async () => {
+      const cache = await caches.open('cosmic-game-catalog-v1');
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(event.request);
+        if (response.ok && response.type === 'basic') {
+          await cache.put(event.request, response.clone());
+          const entries = await cache.keys();
+          await Promise.all(entries.filter(entry => {
+            const cachedUrl = new URL(entry.url);
+            return cachedUrl.pathname === url.pathname && cachedUrl.searchParams.get('build') !== url.searchParams.get('build');
+          }).map(entry => cache.delete(entry)));
+        }
+        return response;
+      } catch (_) {
+        return await cache.match(event.request) || Response.error();
+      }
+    })());
+    return;
+  }
+
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(new Request(event.request, { cache: 'no-store' }))

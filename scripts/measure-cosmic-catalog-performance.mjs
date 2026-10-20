@@ -29,6 +29,8 @@ function searchText(game){
   return [game?.name,game?.category,...tags,game?.searchText].filter(v=>v!=null).join(' ').toLocaleLowerCase();
 }
 
+function normalizeText(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/[^\p{L}\p{N}_]+/gu,' ').replace(/\s+/g,' ').trim();}
+
 async function main(){
   assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
   await waitForDeployment();
@@ -101,34 +103,62 @@ async function main(){
 
     const records=await visit('cold',false);
     await visit('warm',true);
-    const candidates=[...records].reverse().filter(g=>String(g?.name||'').trim().length>=5);
+    const candidates=[...records].reverse().filter(game=>normalizeText(game?.name||'').length>=5);
     let sample=null;
     for(const game of candidates){
-      const query=String(game.name).trim().toLocaleLowerCase();
-      const byName=records.filter(x=>String(x?.name||'').toLocaleLowerCase().includes(query)).length;
-      const allFields=records.filter(x=>searchText(x).includes(query)).length;
+      const query=normalizeText(game.name);
+      const byName=records.filter(item=>normalizeText(item?.name||'').includes(query)).length;
+      const allFields=records.filter(item=>normalizeText([item?.name,item?.category,...(Array.isArray(item?.tags)?item.tags:item?.tags==null?[]:[item.tags]),item?.searchText].filter(value=>value!=null).join(' ')).includes(query)).length;
       if(byName>0&&byName<=72&&byName===allFields){sample={query,expected:allFields,byName,strict:true};break;}
     }
     if(!sample){
-      const game=candidates.find(g=>{const q=String(g.name).trim().toLocaleLowerCase(),n=records.filter(x=>searchText(x).includes(q)).length;return n>0&&n<=72;});
-      if(game){const query=String(game.name).trim().toLocaleLowerCase();sample={query,expected:records.filter(x=>searchText(x).includes(query)).length,byName:records.filter(x=>String(x?.name||'').toLocaleLowerCase().includes(query)).length,strict:false};}
+      const game=candidates.find(item=>{const query=normalizeText(item.name);const matches=records.filter(record=>normalizeText([record?.name,record?.category,...(Array.isArray(record?.tags)?record.tags:record?.tags==null?[]:[record.tags]),record?.searchText].filter(value=>value!=null).join(' ')).includes(query)).length;return matches>0&&matches<=72;});
+      if(game){const query=normalizeText(game.name);sample={query,expected:records.filter(record=>normalizeText([record?.name,record?.category,...(Array.isArray(record?.tags)?record.tags:record?.tags==null?[]:[record.tags]),record?.searchText].filter(value=>value!=null).join(' ')).includes(query)).length,byName:records.filter(record=>normalizeText(record?.name||'').includes(query)).length,strict:false};}
     }
+
     if(sample){
       const start=Date.now();
       await page.locator('#gamesearchinput').fill(sample.query,{timeout:10000});
-      await page.waitForFunction(total=>{
+      await page.waitForFunction(expected=>{
         if(!document.getElementById('gamesearchinput')?.value)return false;
         const visible=[...document.querySelectorAll('#gamesgrid .game-card')].filter(c=>getComputedStyle(c).display!=='none').length;
-        return visible>0&&visible<total;
-      },report.visits[1].catalogEntryCount,{timeout:15000});
-      await page.waitForTimeout(220);
+        return visible===expected;
+      },sample.expected,{timeout:15000});
       const observed=await page.evaluate(()=>{const cards=[...document.querySelectorAll('#gamesgrid .game-card')];return {visibleCount:cards.filter(c=>getComputedStyle(c).display!=='none').length,renderedCardCount:cards.length,domNodeCount:document.querySelectorAll('*').length};});
       report.search={query:sample.query,expectedMatchesAcrossSearchFields:sample.expected,expectedMatchesByName:sample.byName,strictQuery:sample.strict,latencyMs:Date.now()-start,...observed,matchesExpected:observed.visibleCount===sample.expected};
     }else report.warnings.push('Could not find a catalog name suitable for a focused search probe.');
 
+    try{
+      const total=report.visits[1].catalogEntryCount;
+      await page.locator('#gamesearchinput').fill('',{timeout:10000});
+      await page.waitForFunction(total=>document.querySelectorAll('#gamesgrid .game-card').length===Math.min(80,total),total,{timeout:15000});
+      const firstBatch=await page.evaluate(()=>({
+        rendered:document.querySelectorAll('#gamesgrid .game-card').length,
+        ids:[...document.querySelectorAll('#gamesgrid .game-card')].map(card=>card.dataset.gameId||null),
+        imageCount:document.querySelectorAll('#gamesgrid img.game-thumb').length,
+        lazyImageCount:[...document.querySelectorAll('#gamesgrid img.game-thumb')].filter(image=>image.loading==='lazy'&&image.decoding==='async'&&image.width===320&&image.height===320).length,
+        domNodeCount:document.querySelectorAll('*').length
+      }));
+      await page.locator('#game-load-more').click({timeout:10000});
+      await page.waitForFunction(previous=>document.querySelectorAll('#gamesgrid .game-card').length>previous,firstBatch.rendered,{timeout:10000});
+      const afterBatch=await page.evaluate(()=>({
+        rendered:document.querySelectorAll('#gamesgrid .game-card').length,
+        ids:[...document.querySelectorAll('#gamesgrid .game-card')].map(card=>card.dataset.gameId||null),
+        imageCount:document.querySelectorAll('#gamesgrid img.game-thumb').length,
+        lazyImageCount:[...document.querySelectorAll('#gamesgrid img.game-thumb')].filter(image=>image.loading==='lazy'&&image.decoding==='async'&&image.width===320&&image.height===320).length,
+        domNodeCount:document.querySelectorAll('*').length
+      }));
+      report.incremental={initialRenderedCards:firstBatch.rendered,afterLoadMoreCards:afterBatch.rendered,firstBatchUniqueIds:firstBatch.ids.length===new Set(firstBatch.ids).size&&firstBatch.ids.every(Boolean),afterBatchUniqueIds:afterBatch.ids.length===new Set(afterBatch.ids).size&&afterBatch.ids.every(Boolean),lazyImagesCorrect:firstBatch.imageCount===firstBatch.lazyImageCount&&afterBatch.imageCount===afterBatch.lazyImageCount,initialDomNodes:firstBatch.domNodeCount,afterBatchDomNodes:afterBatch.domNodeCount,passed:firstBatch.rendered<=100&&afterBatch.rendered>firstBatch.rendered&&firstBatch.ids.length===new Set(firstBatch.ids).size&&afterBatch.ids.length===new Set(afterBatch.ids).size&&firstBatch.imageCount===firstBatch.lazyImageCount&&afterBatch.imageCount===afterBatch.lazyImageCount};
+    }catch(error){
+      report.incremental={passed:false,error:String(error?.stack||error)};
+      if(process.env.COSMIC_ENFORCE_INCREMENTAL_CATALOG==='1')throw error;
+      report.warnings.push('Incremental-render verification failed on this pre-optimization baseline: '+String(error?.message||error));
+    }
+
     const enforce=process.env.COSMIC_ENFORCE_INCREMENTAL_CATALOG==='1';
     if(enforce){
       assert.ok(report.visits[0].renderedCards<=100,'Initial render must be <=100 cards; got '+report.visits[0].renderedCards);
+      assert.ok(report.incremental?.passed,'Incremental-render, unique-ID, and lazy-image checks must pass: '+JSON.stringify(report.incremental));
       assert.ok(report.search,'Search latency probe must run');
       assert.equal(report.search.matchesExpected,true,'Search must find the expected full-catalog matches');
       assert.ok(report.search.latencyMs<=Number(process.env.COSMIC_SEARCH_BUDGET_MS||1000),'Search latency exceeded budget: '+report.search.latencyMs+'ms');

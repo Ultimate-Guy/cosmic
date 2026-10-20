@@ -12,8 +12,8 @@
         #site-content, main, #gamesgrid { max-width: 100%; min-width: 0; }
         :root { --card-bg: rgba(6, 20, 16, 0.76); --accent: #2dccff; --card-border: rgba(45, 204, 255, 0.42); --card-hover: rgba(127, 255, 212, 0.16); }
         #gamesgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; align-items:stretch; }
-        .game-card { display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:16px; background:var(--card-bg); border:1px solid var(--card-border); backdrop-filter:blur(6px); box-shadow:0 8px 24px rgba(0,0,0,.35); }
-        .game-thumb { width:100%; aspect-ratio:1/1; border-radius:12px; object-fit:cover; }
+        .game-card { display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:16px; background:var(--card-bg); border:1px solid var(--card-border); box-shadow:0 3px 10px rgba(0,0,0,.22); }
+        .game-thumb { display:block; width:100%; aspect-ratio:1/1; border-radius:12px; object-fit:cover; background:#000; }
         .game-title { font-size:.85rem; line-height:1.2; text-align:center; min-height:2.2em; display:grid; place-items:center; }
         .card-actions { display:grid; grid-template-columns:1fr; gap:8px; }
         .play-btn,.blank-btn { width:100%; height:36px; font-size:.72rem; border-radius:999px; cursor:pointer; font-weight:bold; }
@@ -27,6 +27,9 @@
         .card-actions { min-width:0; }
         #game-catalog-status { display:flex; align-items:baseline; justify-content:center; gap:10px; flex-wrap:wrap; margin:-8px 16px 4px; text-align:center; }
         #game-count { color:var(--accent); font-size:1rem; }
+        #game-load-more { display:block; margin:16px auto 28px; padding:10px 18px; border:1px solid var(--card-border); border-radius:999px; background:rgba(4,20,29,.92); color:var(--accent); font-weight:800; cursor:pointer; }
+        #game-load-more[hidden] { display:none !important; }
+        #game-load-more:focus-visible { outline:3px solid #b2f1ff; outline-offset:3px; }
         #gamesearchform { display:flex; justify-content:center; margin:25px 0; }
         #gamesearchinput { background:rgba(0,0,0,.4); color:var(--accent); padding:0 20px; height:50px; border:1px solid var(--card-border); border-radius:50px; width:min(420px,90vw); outline:none; }
         #password-gate,#admin-password-gate { position:fixed; inset:0; background:#070f15; display:grid; place-items:center; z-index:9999; }
@@ -60,10 +63,23 @@
 <body>
     <div id="password-gate"><div class="password-card"><h2 style="color:var(--accent);letter-spacing:2px;">COSMIC ENTRY</h2><div class="pass-input-container"><input type="password" id="pass-field" placeholder="Enter Password..." autocomplete="off"/><button class="blank-btn" style="width:45px;flex:none;" onclick="togglePass()" aria-label="Show password"><i id="eye-icon" class="fas fa-eye"></i></button><button class="play-btn" style="width:80px;flex:none;" onclick="checkPass()">Enter</button></div><p id="error-msg" style="color:#ff4d4d;font-size:.8rem;display:none;">Invalid Access Code.</p></div></div>
     <div id="admin-password-gate"><div class="password-card"><h2 style="color:var(--accent);letter-spacing:2px;">Secret Admin Password</h2><span class="admin-note">(Don't worry users, this is just a precaution so that if a user tells someone else, they wanna-be user still won't be able to access it because they can't do this admin password part. Also this will only appear once.)</span><div class="pass-input-container"><input type="password" id="admin-pass-field" placeholder="Enter Admin Password..." autocomplete="off"/><button class="blank-btn" style="width:45px;flex:none;" onclick="toggleAdminPass()" aria-label="Show admin password"><i id="admin-eye-icon" class="fas fa-eye"></i></button><button class="play-btn" style="width:80px;flex:none;" onclick="checkAdminPass()">Enter</button></div><p id="admin-error-msg" style="color:#ff4d4d;font-size:.8rem;display:none;">Invalid Admin Password.</p></div></div>
-    <div id="site-content" style="display:none;"><header id="top-bar"><div class="brand"><img src="../../imgs/cosmic.png" width="45" height="45" alt="Logo"/><h1>Cosmic</h1></div><div class="nav-links"><a class="games-trigger" href="lessons.html" aria-current="page">Games</a><button class="apps-trigger" onclick="window.location.href='../../apps/apps.html'">Apps</button><button class="youtube-trigger" onclick="window.location.href='../../youtube/youtube.html'">YouTube</button><button class="settings-trigger" onclick="window.location.href='../../settings/settings.html'">Settings</button><button class="chat-trigger" onclick="window.location.href='../../chat.html'">Chat</button></div></header><main><div id="game-catalog-status" aria-live="polite"><strong id="game-count">Loading games…</strong></div><form id="gamesearchform" onsubmit="return false;"><input id="gamesearchinput" autocomplete="off" type="text" placeholder="Search Cosmic games..."/></form><div id="gamesgrid"><p id="loading">Connecting to Registry...</p><p id="no-results" style="display:none;grid-column:1/-1;text-align:center;">No results...</p></div></main></div>
+    <div id="site-content" style="display:none;"><header id="top-bar"><div class="brand"><img src="../../imgs/cosmic.png" width="45" height="45" alt="Logo"/><h1>Cosmic</h1></div><div class="nav-links"><a class="games-trigger" href="lessons.html" aria-current="page">Games</a><button class="apps-trigger" onclick="window.location.href='../../apps/apps.html'">Apps</button><button class="youtube-trigger" onclick="window.location.href='../../youtube/youtube.html'">YouTube</button><button class="settings-trigger" onclick="window.location.href='../../settings/settings.html'">Settings</button><button class="chat-trigger" onclick="window.location.href='../../chat.html'">Chat</button></div></header><main><div id="game-catalog-status" aria-live="polite"><strong id="game-count">Loading games…</strong></div><form id="gamesearchform" onsubmit="return false;"><input id="gamesearchinput" autocomplete="off" type="text" placeholder="Search Cosmic games..."/></form><div id="gamesgrid"><p id="loading">Connecting to Registry...</p><p id="no-results" style="display:none;grid-column:1/-1;text-align:center;">No results...</p></div><button id="game-load-more" type="button" hidden>Load more games</button></main></div>
     <button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry" title="Available after Cosmic Entry">☄ Cosmic Platform</button>
     <script>
-        const searchInput=document.getElementById('gamesearchinput'); const grid=document.getElementById('gamesgrid'); const noResults=document.getElementById('no-results'); let cards=[]; const SESSION_KEY='cosmicGamesUnlocked'; const RETURN_KEY='cosmicReturnFromGame'; const ADMIN_SEEN_KEY='cosmicSecretAdminPasswordV1'; const WORKER_ORIGIN='https://cosmicv2.v75ultimate.workers.dev'; const ADMIN_VERIFY_ENDPOINT=WORKER_ORIGIN+'/api/admin-auth';
+        const searchInput=document.getElementById('gamesearchinput');
+        const grid=document.getElementById('gamesgrid');
+        const noResults=document.getElementById('no-results');
+        const loadMoreButton=document.getElementById('game-load-more');
+        const gameCount=document.getElementById('game-count');
+        const CATALOG_BUILD = 'catalog-v1';
+        const PAGE_SIZE=80;
+        let allGames=[];
+        let filteredGames=[];
+        let renderedCount=0;
+        let searchTimer=null;
+        function normalizeSearch(value){return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().replace(/[^\p{L}\p{N}_]+/gu,' ').replace(/\s+/g,' ').trim();}
+        function searchDocument(game){return String(game.searchText||normalizeSearch([game.name,game.category,...(Array.isArray(game.tags)?game.tags:[])].join(' ')));}
+        function updateCatalogStatus(query=''){if(!gameCount)return;gameCount.textContent=query?filteredGames.length.toLocaleString()+' results · '+allGames.length.toLocaleString()+' games':allGames.length.toLocaleString()+' games';} const SESSION_KEY='cosmicGamesUnlocked'; const RETURN_KEY='cosmicReturnFromGame'; const ADMIN_SEEN_KEY='cosmicSecretAdminPasswordV1'; const WORKER_ORIGIN='https://cosmicv2.v75ultimate.workers.dev'; const ADMIN_VERIFY_ENDPOINT=WORKER_ORIGIN+'/api/admin-auth';
         function isUnlocked(){try{return sessionStorage.getItem(SESSION_KEY)==='1';}catch(e){return false;}} function hasCompletedAdminGate(){try{return localStorage.getItem(ADMIN_SEEN_KEY)==='1';}catch(e){return false;}} function markAdminGateComplete(){try{localStorage.setItem(ADMIN_SEEN_KEY,'1');}catch(e){}} let accountGatePending=false;let gamesRevealed=false;
         function showGames(){document.getElementById('password-gate').style.display='none';document.getElementById('admin-password-gate').style.display='none';document.getElementById('site-content').style.display='block';document.documentElement.style.overflowY='auto';document.body.style.overflow='auto';document.body.style.overflowY='auto';document.body.style.minHeight='100vh';const platformButton=document.getElementById('cosmic-platform-launch');if(platformButton)platformButton.hidden=false;try{window.dispatchEvent(new Event('cosmic-games-page-ready'))}catch(e){}}
         function beginAccountGate(){window.__COSMIC_ENTRY_ACCEPTED__=true;accountGatePending=true;gamesRevealed=false;document.getElementById('password-gate').style.display='none';document.getElementById('admin-password-gate').style.display='none';document.getElementById('site-content').style.display='none';document.documentElement.style.overflowY='auto';document.body.style.overflow='auto';document.body.style.overflowY='auto';const platformButton=document.getElementById('cosmic-platform-launch');if(platformButton)platformButton.hidden=false;try{window.dispatchEvent(new Event('cosmic-entry-ready'));}catch(e){}}
@@ -79,22 +95,91 @@
         function checkPass(){const field=document.getElementById('pass-field'),error=document.getElementById('error-msg');if(field.value===PASSWORD_PLACEHOLDER){error.style.display='none';if(hasCompletedAdminGate())finishEntry();else openAdminGate();}else error.style.display='block';}
         document.getElementById('pass-field').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkPass();}}); document.getElementById('admin-pass-field').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkAdminPass();}});
         function normalizeUrl(url){return new URL(url,window.location.href).href;} function gameUrl(game){const rawPath=String(game?.path||'');if(/^https?:\/\//i.test(rawPath)){return rawPath+(game.entry||'');} const localUrl=normalizeUrl('../../'+rawPath+(game.entry||''));if(window.location.hostname.endsWith('.github.io')){const url=new URL(localUrl);const marker='/pages/lessons/';const index=url.pathname.indexOf(marker);if(index>=0){url.pathname=url.pathname.slice(index);url.hostname=new URL(WORKER_ORIGIN).hostname;url.protocol='https:';url.port='';return url.href;}}return localUrl;} function shellUrl(game){const target=gameUrl(game);return normalizeUrl('game-shell.html?game='+encodeURIComponent(target)+'&shell=ugs-direct-v4&name='+encodeURIComponent(game?.name||''));}
-        function loadRegistry(){
-            const loadCatalog=path=>fetch(path+'?nocache='+Date.now(),{cache:'no-store'}).then(res=>{if(!res.ok)throw new Error(path+' request failed: '+res.status);return res.json();}).then(data=>{if(!Array.isArray(data))throw new Error(path+' must contain an array');return data;});
-            Promise.allSettled([loadCatalog('games.json'),loadCatalog('ugs-games.json')]).then(results=>{
-                const localResult=results[0],ugsResult=results[1];
-                const localGames=localResult.status==='fulfilled'?localResult.value:[],ugsGames=ugsResult.status==='fulfilled'?ugsResult.value:[];
-                if(localResult.status==='rejected')console.warn('Cosmic local registry error:',localResult.reason);
-                if(ugsResult.status==='rejected')console.warn('Cosmic UGS registry error:',ugsResult.reason);
-                const games=[...localGames,...ugsGames];
-                const gameCount=document.getElementById('game-count');if(gameCount)gameCount.textContent=games.length.toLocaleString()+' games';
-                if(!games.length)throw new Error('No game registry entries could be loaded');
-                document.getElementById('loading')?.remove();
-                games.forEach(game=>{const card=document.createElement('article');card.className='game-card';const url=gameUrl(game),launch=shellUrl(game),thumbPath=game.image?gameUrl({path:game.image}):'';card.innerHTML=`${game.image?`<img src="${thumbPath}" class="game-thumb" alt="">`:'<div class="game-thumb" style="background:#000;display:grid;place-items:center">No Image</div>'}<div class="game-title">${game.name}</div><div class="card-actions"><button class="play-btn" onclick="window.location.href='${launch}'">Play</button></div>`;grid.appendChild(card);cards.push({element:card,name:String(game.name).toLowerCase()});});
-                noResults.style.display=games.length?'none':'block';
-            }).catch(error=>{document.getElementById('loading').textContent='Could not load the game registry. Please refresh.';console.error('Cosmic registry error:',error);});
+        function createGameCard(game){
+            const card=document.createElement('article');
+            card.className='game-card';
+            card.dataset.gameId=String(game.id||'');
+            const thumbPath=game.image?gameUrl({path:game.image}):'';
+            if(thumbPath){
+                const image=document.createElement('img');
+                image.className='game-thumb';
+                image.alt='';
+                image.width=320;
+                image.height=320;
+                image.loading='lazy';
+                image.decoding='async';
+                image.src=thumbPath;
+                card.appendChild(image);
+            }else{
+                const placeholder=document.createElement('div');
+                placeholder.className='game-thumb game-thumb-placeholder';
+                placeholder.style.display='grid';
+                placeholder.style.placeItems='center';
+                placeholder.textContent='No Image';
+                card.appendChild(placeholder);
+            }
+            const title=document.createElement('div');
+            title.className='game-title';
+            title.textContent=String(game.name||'Untitled Game');
+            card.appendChild(title);
+            const actions=document.createElement('div');
+            actions.className='card-actions';
+            const play=document.createElement('button');
+            play.type='button';
+            play.className='play-btn';
+            play.textContent='Play';
+            play.addEventListener('click',()=>{window.location.href=shellUrl(game);});
+            actions.appendChild(play);
+            card.appendChild(actions);
+            return card;
         }
-        const returningFromGame=(()=>{try{const value=sessionStorage.getItem(RETURN_KEY);sessionStorage.removeItem(RETURN_KEY);return value==='1';}catch(e){return false;}})(); if(isUnlocked()||returningFromGame){if(!isUnlocked()){try{sessionStorage.setItem(SESSION_KEY,'1');}catch(e){}}beginAccountGate();}else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';} searchInput.addEventListener('input',e=>{const val=e.target.value.toLowerCase();let matches=0;cards.forEach(c=>{const show=c.name.includes(val);c.element.style.display=show?'flex':'none';if(show)matches++;});noResults.style.display=matches===0&&cards.length?'block':'none';});
+        function renderNextBatch(){
+            if(renderedCount>=filteredGames.length){loadMoreButton.hidden=true;return;}
+            const end=Math.min(renderedCount+PAGE_SIZE,filteredGames.length);
+            const batch=document.createDocumentFragment();
+            for(let i=renderedCount;i<end;i++)batch.appendChild(createGameCard(filteredGames[i]));
+            grid.insertBefore(batch,noResults);
+            renderedCount=end;
+            loadMoreButton.hidden=renderedCount>=filteredGames.length;
+            loadMoreButton.textContent=loadMoreButton.hidden?'All games loaded':'Load more games ('+(filteredGames.length-renderedCount).toLocaleString()+' remaining)';
+        }
+        function applyCatalogSearch(){
+            const query=normalizeSearch(searchInput.value);
+            filteredGames=query?allGames.filter(game=>searchDocument(game).includes(query)):allGames;
+            grid.querySelectorAll('.game-card').forEach(card=>card.remove());
+            renderedCount=0;
+            noResults.style.display=filteredGames.length?'none':'block';
+            updateCatalogStatus(query);
+            renderNextBatch();
+        }
+        async function loadRegistry(){
+            try{
+                const response=await fetch('games-search-index.json?build='+encodeURIComponent(CATALOG_BUILD),{cache:'default'});
+                if(!response.ok)throw new Error('Game search index request failed: '+response.status);
+                const index=await response.json();
+                if(!index||index.schemaVersion!==1||!Array.isArray(index.games))throw new Error('Game search index has an unsupported format');
+                if(index.games.length!==Number(index.localCount)+Number(index.importedCount))throw new Error('Game search index count does not match its manifest');
+                if(index.games.some(game=>!game||typeof game.path!=='string'||!game.path.trim()||typeof game.name!=='string'||!game.id))throw new Error('Game search index contains an entry without a stable ID, name, or launch reference');
+                allGames=index.games;
+                filteredGames=allGames;
+                document.getElementById('loading')?.remove();
+                noResults.style.display='none';
+                updateCatalogStatus('');
+                renderNextBatch();
+            }catch(error){
+                const loading=document.getElementById('loading');
+                if(loading)loading.textContent='Could not load the game catalog. Please refresh.';
+                if(gameCount)gameCount.textContent='Catalog unavailable';
+                loadMoreButton.hidden=true;
+                console.error('Cosmic registry error:',error);
+            }
+        }
+        const returningFromGame=(()=>{try{const value=sessionStorage.getItem(RETURN_KEY);sessionStorage.removeItem(RETURN_KEY);return value==='1';}catch(e){return false;}})(); if(isUnlocked()||returningFromGame){if(!isUnlocked()){try{sessionStorage.setItem(SESSION_KEY,'1');}catch(e){}}beginAccountGate();}else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';} searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(applyCatalogSearch,100);});
+        loadMoreButton.addEventListener('click',renderNextBatch);
+        if('IntersectionObserver' in window){
+            const catalogObserver=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)&&!loadMoreButton.hidden)renderNextBatch();},{rootMargin:'800px 0px'});
+            catalogObserver.observe(loadMoreButton);
+        }
     </script>
 <link rel="manifest" href="../../manifest.json">
 <script src="../../scripts/cosmic-required-account.js?v=entry-black-screen-v7"></script>

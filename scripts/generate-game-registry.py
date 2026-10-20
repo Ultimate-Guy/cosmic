@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Generate Cosmic registries and normalize shared Cosmic Hub script loaders."""
+import hashlib
 import json
 import re
+import unicodedata
 import urllib.parse
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-LESSONS_DIR=ROOT/'pages'/'lessons'; OUTPUT=LESSONS_DIR/'games.json'; LESSONS_PAGE=LESSONS_DIR/'lessons.html'; APPS_PAGE=ROOT/'apps'/'apps.html'
+LESSONS_DIR=ROOT/'pages'/'lessons'; OUTPUT=LESSONS_DIR/'games.json'; UGS_OUTPUT=LESSONS_DIR/'ugs-games.json'; INDEX_OUTPUT=LESSONS_DIR/'games-search-index.json'; LESSONS_PAGE=LESSONS_DIR/'lessons.html'; APPS_PAGE=ROOT/'apps'/'apps.html'
 IMAGE_EXTENSIONS={'.gif','.jpeg','.jpg','.png','.svg','.webp'}; EXCLUDED_FOLDERS={'img','apps'}
 LESSONS_LOADERS={'cosmic-dev-tools.js':'../../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../../scripts/cosmic-hub.js?build=flex-accounts-v4','cosmic-admin-guard.js':'../../scripts/cosmic-admin-guard.js?v=3','cosmic-launch-fix.js':'../../scripts/cosmic-launch-fix.js?v=3','cosmic-feedback.js':'../../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../../scripts/cosmic-profile-widget.js?v=2'}
 APPS_LOADERS={'cosmic-dev-tools.js':'../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../scripts/cosmic-hub.js?build=flex-accounts-v4','cosmic-admin-guard.js':'../scripts/cosmic-admin-guard.js?v=3','cosmic-pwa.js':'../scripts/cosmic-pwa.js?v=3','cosmic-feedback.js':'../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../scripts/cosmic-profile-widget.js?v=2'}
@@ -42,7 +44,7 @@ def normalize_loaders(path,loaders):
     if not path.is_file():return
     text=path.read_text(encoding='utf-8'); original=text
     if path==LESSONS_PAGE:
-        text=re.sub(r"\s*<script[^>]*src=[\"'][^\"']*game-guard\.js[^\"']*[\"'][^>]*>\s*</script>\s*",'\\n',text,flags=re.I)
+        text=re.sub(r"\s*<script[^>]*src=[\"'][^\"']*game-guard\.js[^\"']*[\"'][^>]*>\s*</script>\s*",'\n',text,flags=re.I)
     for filename,src in loaders.items():
         pattern=rf'<script\b[^>]*\bsrc=["\'][^"\']*{re.escape(filename)}(?:\?[^"\']*)?["\'][^>]*>\s*</script>'
         text=re.sub(pattern,f'<script src="{src}"></script>',text,flags=re.I)
@@ -112,11 +114,64 @@ def build_game(folder,metadata):
     if entry:game['entry']=entry
     if image:game['image']=registry_path(image).rstrip('/')
     return game
+def normalize_search_text(value):
+    text=unicodedata.normalize('NFKD',str(value or ''))
+    text=''.join(char for char in text if not unicodedata.combining(char)).lower()
+    return re.sub(r'\s+',' ',re.sub(r'[^\w]+',' ',text,flags=re.UNICODE)).strip()
+def build_search_index(local_games,ugs_games):
+    records=[]; identity_counts={}
+    for kind,source_games in (('local',local_games),('ugs',ugs_games)):
+        for game in source_games:
+            path=str(game.get('path') or '')
+            if not path.strip():
+                raise ValueError(f'{kind} game has no launch path: {game.get("name")!r}')
+            given_id=str(game.get('id') or '').strip()
+            source=str(game.get('source') or '').strip().lower()
+            source_path=str(game.get('source_path') or '').strip()
+            if given_id:
+                identity=f'{kind}:id:{given_id}'
+            elif kind=='ugs' and source_path:
+                identity=f'upstream:{source}:{source_path}'
+            else:
+                identity=f'{kind}:path:{path.split("?",1)[0]}'
+            occurrence=identity_counts.get(identity,0)+1
+            identity_counts[identity]=occurrence
+            unique_identity=identity if occurrence==1 else f'{identity}#duplicate:{occurrence}'
+            stable_id='g_'+hashlib.sha256(unique_identity.encode('utf-8')).hexdigest()[:20]
+            raw_tags=game.get('tags',[])
+            if not isinstance(raw_tags,list): raw_tags=[raw_tags]
+            tags=[str(tag) for tag in raw_tags if tag is not None]
+            name=str(game.get('name') or 'Untitled Game')
+            category=str(game.get('category') or 'Unknown')
+            record={
+                'id':stable_id,
+                'name':name,
+                'category':category,
+                'tags':tags,
+                'featured':bool(game.get('featured',False)),
+                'path':path,
+                'searchText':normalize_search_text(' '.join([name,category,*tags]))
+            }
+            for field in ('entry','image'):
+                if game.get(field) not in (None,''):
+                    record[field]=str(game[field])
+            records.append(record)
+    return {'schemaVersion':1,'localCount':len(local_games),'importedCount':len(ugs_games),'games':records}
 def main():
     fix_updates_flow(); games=[]
     if LESSONS_DIR.is_dir():
         for folder in sorted(p for p in LESSONS_DIR.iterdir() if p.is_dir()):
-            if folder.name.lower() in EXCLUDED_FOLDERS:continue
+            if folder.name.lower() in EXCLUDED_FOLDERS: continue
             metadata=read_metadata(folder); games.append(build_game(folder,metadata))
-    OUTPUT.parent.mkdir(parents=True,exist_ok=True); OUTPUT.write_text(json.dumps(games,indent=2)+'\n',encoding='utf-8'); print(f'Generated {len(games)} game entries and normalized Cosmic Hub loaders')
+    if not UGS_OUTPUT.is_file():
+        raise FileNotFoundError(f'Required imported game registry is missing: {UGS_OUTPUT}')
+    with UGS_OUTPUT.open(encoding='utf-8') as fh:
+        ugs_games=json.load(fh)
+    if not isinstance(ugs_games,list):
+        raise ValueError(f'{UGS_OUTPUT} must contain a JSON array')
+    OUTPUT.parent.mkdir(parents=True,exist_ok=True)
+    OUTPUT.write_text(json.dumps(games,indent=2)+'\n',encoding='utf-8')
+    index=build_search_index(games,ugs_games)
+    INDEX_OUTPUT.write_text(json.dumps(index,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
+    print(f"Generated {len(games)} local + {len(ugs_games)} imported game entries ({len(index['games'])} total); search index {INDEX_OUTPUT.stat().st_size:,} bytes")
 if __name__=='__main__':main()

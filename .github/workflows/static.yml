@@ -27,8 +27,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-      - name: Generate local game registry
-        run: python3 scripts/generate-game-registry.py
+      - name: Generate and test full game catalog index
+        run: |
+          set -euo pipefail
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
       - name: Test Hub account UI and Cloud sync
         run: |
           set -euo pipefail
@@ -94,9 +97,12 @@ jobs:
           password=os.environ.get('PASSWORD_FOR_GAMES_UNLOCK')
           if not password: raise SystemExit('PASSWORD_FOR_GAMES_UNLOCK is not configured')
           lessons_text=lessons.read_text(encoding='utf-8')
+          catalog_marker="const CATALOG_BUILD = 'catalog-v1';"
+          if lessons_text.count(catalog_marker)!=1: raise SystemExit('Catalog build marker is missing or duplicated')
+          lessons_text=lessons_text.replace(catalog_marker, f"const CATALOG_BUILD = '{build_tag}';", 1)
           if 'PASSWORD_PLACEHOLDER' not in lessons_text: raise SystemExit('Game password placeholder is missing')
           lessons.write_text(inject_entry_password(lessons_text,password),encoding='utf-8')
-          required_assets=['.assetsignore','collections.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
+          required_assets=['.assetsignore','collections.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','pages/lessons/games-search-index.json','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]
           if absent: raise SystemExit('Cloudflare staging is missing hub assets: '+', '.join(absent))
 
@@ -220,6 +226,9 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           html=Path('_site/pages/lessons/lessons.html').read_text(encoding='utf-8')
+          index_path=Path('_site/pages/lessons/games-search-index.json')
+          if not index_path.is_file(): raise SystemExit('Deployed bundle is missing the generated game search index')
+          if "const CATALOG_BUILD = '" not in html: raise SystemExit('Deployed Games page is missing its versioned catalog URL marker')
           required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=9','scripts/cosmic-required-account.js?v=entry-black-screen-v7']
           missing=[x for x in required if x not in html]
           if missing: raise SystemExit('Deployed Games page is missing required in-navigation Cosmic Platform launcher wiring: '+', '.join(missing))

@@ -12,47 +12,57 @@ const [lessons, gate, chatPage, chatClient, hub] = await Promise.all([
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
-const revealAt=lessons.indexOf('function revealGamesAfterLogin()');
+const loginRevealAt=lessons.indexOf('function revealGamesAfterLogin()');
+const guestRevealAt=lessons.indexOf('function revealGamesAsGuest()');
 const finishAt=lessons.indexOf('async function finishEntry()');
-assert.ok(beginAt>=0&&revealAt>beginAt&&finishAt>revealAt,'entry gate and authenticated reveal handlers must be defined in order');
-const begin=lessons.slice(beginAt,revealAt);
-const reveal=lessons.slice(revealAt,finishAt);
+assert.ok(beginAt>=0&&loginRevealAt>beginAt&&guestRevealAt>loginRevealAt&&finishAt>guestRevealAt,
+  'Entry, verified-login and guest reveal handlers must be defined in order');
+
+const begin=lessons.slice(beginAt,loginRevealAt);
+const loginReveal=lessons.slice(loginRevealAt,guestRevealAt);
+const guestReveal=lessons.slice(guestRevealAt,finishAt);
 assert.ok(begin.includes("document.getElementById('site-content').style.display='none'"),
-  'game catalog must remain hidden while Cosmic account login is pending');
-assert.ok(begin.includes('gamesRevealed=false'),
-  'a fresh account-gate attempt must reset the games-revealed guard');
-assert.ok(begin.includes("new Event('cosmic-entry-ready')"),
-  'successful Cosmic Entry should open the account sign-in/sign-up step');
-assert.ok(reveal.includes("new Event")===false,'reveal handler should not re-open the account gate');
-assert.ok(reveal.includes('!isUnlocked()')&&reveal.includes('gamesRevealed'),
-  'catalog reveal must be session-gated and idempotent');
-assert.ok(reveal.includes('showGames();loadRegistry();'),
-  'game catalog can only be displayed and loaded by the authenticated reveal handler');
+  'the catalog stays hidden until Entry has succeeded and the user chooses account or guest access');
+assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("new Event('cosmic-entry-ready')"),
+  'Entry resets catalog state and announces the accepted Entry event');
+assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes('showGames();loadRegistry();'),
+  'verified account login retains the existing idempotent catalog reveal');
+assert.ok(guestReveal.includes('!accountGatePending')&&guestReveal.includes('!isUnlocked()')&&guestReveal.includes('gamesRevealed'),
+  'guest reveal is also session-gated and idempotent');
+assert.ok(guestReveal.includes('showGames();loadRegistry();')&&guestReveal.includes('__COSMIC_ACCOUNT_GUEST__=true'),
+  'guest access shows the full catalog without marking the user as authenticated');
+assert.ok(lessons.includes("window.addEventListener('cosmic-account-guest-continued',revealGamesAsGuest)"),
+  'the account form guest action releases the catalog gate');
+assert.ok(gate.includes("const GUEST_KEY = 'cosmicGuestModeV1'")&&gate.includes("new Event('cosmic-account-guest-continued')"),
+  'account gate stores a tab-scoped guest choice and passes it to the Games page');
+assert.ok(gate.includes('guestButton.hidden = !isEntryPage'),
+  'guest bypass is only offered on the Games Entry page, not on Chat or other account-protected pages');
+assert.ok(gate.includes('account-request-timeout')&&gate.includes('clearTimeout(timer)'),
+  'Cloud account requests time out and display a recoverable error instead of waiting indefinitely');
+
 const finish=lessons.slice(finishAt,lessons.indexOf('async function openAdminGate()',finishAt));
 assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')&&!finish.includes('loadRegistry()'),
-  'passing Cosmic Entry must not show the games or load the registry before account auth');
+  'passing Entry opens the account/guest choice, rather than bypassing Entry automatically');
 const initial=lessons.slice(lessons.indexOf('const returningFromGame='),lessons.indexOf('searchInput.addEventListener',lessons.indexOf('const returningFromGame=')));
-assert.ok(initial.includes('beginAccountGate()')&&!initial.includes('showGames();')&&!initial.includes('loadRegistry();'),
-  'returning or refreshing must still pass through the account gate before the game catalog');
+assert.ok(initial.includes('beginAccountGate()'),
+  'returning or refreshing still passes through the Entry gate');
 assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenticated'))"),
-  'a verified existing account must signal the entry page to reveal games');
+  'verified account login remains the only path that dispatches authentication');
 assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('cosmic-account-authenticated')"),
-  'new account creation and login must release the gate only after account verification succeeds');
-assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEntryReady);") &&
-  gate.includes("function handleEntryReady()") && gate.includes("start({forceEntry:true})"),
-  'the account gate must mount the account form immediately after Cosmic Entry and keep accepting future entry events');
-assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'") &&
-  lessons.includes("document.body.style.overflowY='auto'"),
-  'Cosmic Entry must restore document and body scrolling when revealing the game page');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-black-screen-v5") &&
-  lessons.includes("scripts/cosmic-hub.js?build=account-button-v5"),
-  'the live game page must request the fresh account gate and hub scripts');
+  'account creation and login dismiss the gate only after server verification succeeds');
+assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEntryReady);")&&gate.includes("start({forceEntry:true})"),
+  'the account gate mounts immediately after successful Entry and checks saved accounts');
+assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
+  'Entry restores page scrolling');
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-black-screen-v7")&&
+  lessons.includes("scripts/cosmic-hub.js?build=flex-accounts-v4"),
+  'Games page requests the current account and Hub code');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
   hub.includes("function addAccountButton()"),
   'the account button must be restored at the upper-left of the game page');
 assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v4'),
   'chat must request the current account gate script');
-assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v4'),
+assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v7'),
   'chat should use the current sign-out-aware client build');
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');

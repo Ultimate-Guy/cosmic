@@ -44,6 +44,7 @@ jobs:
           node --check scripts/cosmic-site-tour.js
           node --check scripts/cosmic-required-account.js
           node scripts/test-cosmic-platform-tour-flow.mjs
+          node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs

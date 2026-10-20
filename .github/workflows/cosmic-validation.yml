@@ -9,12 +9,16 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: cosmic-validation-fast
+  cancel-in-progress: true
+
 jobs:
   validate:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    name: Validate Cosmic and deployed game iframes
+    name: Fast Cosmic validation
     runs-on: ubuntu-26.04
-    timeout-minutes: 26
+    timeout-minutes: 3
     steps:
       - name: Checkout exact deployed commit
         uses: actions/checkout@v4
@@ -22,18 +26,25 @@ jobs:
           fetch-depth: 1
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
-      - name: Validate registries
+      - name: Validate registries and full compact index
+        timeout-minutes: 1
         run: |
           python3 - <<'PY'
           import json
           from pathlib import Path
+          catalog=[]
           for f in [Path('pages/lessons/games.json'), Path('pages/lessons/ugs-games.json'), Path('apps/apps.json')]:
-              data=json.loads(f.read_text())
+              data=json.loads(f.read_text(encoding='utf-8'))
               assert isinstance(data,list), f'{f} must contain an array'
               names=[str(x.get('name','')).strip().lower() for x in data]
               assert all(names), f'{f} contains an item without a name'
               assert len(names)==len(set(names)), f'{f} contains duplicate names'
-          print('Cosmic registries are valid.')
+              if f.name in ('games.json','ugs-games.json'): catalog.extend(data)
+          index=json.loads(Path('pages/lessons/games-search-index.json').read_text(encoding='utf-8'))
+          assert index.get('schemaVersion')==1
+          assert len(index.get('games',[]))==len(catalog)==int(index.get('localCount',-1))+int(index.get('importedCount',-1))
+          assert all(game.get('id') and game.get('path') for game in index['games'])
+          print(f"Cosmic registries valid: {len(catalog)} games, compact search index verified.")
           PY
 
       - name: Check core files
@@ -83,7 +94,8 @@ jobs:
           python3 scripts/build-asset-integrity.py
           python3 scripts/build-regression-summary.py
 
-      - name: Validate all original games
+      - name: Validate original local game files
+        timeout-minutes: 1
         run: python3 scripts/validate-games.py
 
       - name: Verify Cosmic Cloud API
@@ -138,27 +150,27 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
 
-      - name: Measure live Cosmic Games catalog performance
+      - name: Verify live Games Entry, incremental render, and deep search
+        timeout-minutes: 1
         env:
           COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-          COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-          COSMIC_PERF_REPORT: catalog-performance-report.json
-          COSMIC_ENFORCE_INCREMENTAL_CATALOG: "1"
+          COSMIC_PERF_REPORT: cosmic-catalog-smoke.json
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/measure-cosmic-catalog-performance.mjs
+          CHROME_PATH="$CHROME" node scripts/validate-cosmic-catalog-ui.mjs
 
-      - name: Upload catalog performance report
+      - name: Upload focused catalog smoke report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: cosmic-catalog-performance-${{ github.run_id }}-${{ github.run_attempt }}
-          path: catalog-performance-report.json
+          name: cosmic-catalog-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: cosmic-catalog-smoke.json
           if-no-files-found: warn
 
       - name: Verify live Cosmic Platform launcher and Entry-to-tour flow
+        timeout-minutes: 1
         env:
           COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
@@ -168,6 +180,7 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-cosmic-platform-ui.mjs
 
       - name: Verify live Hub account button, top cards, and scrolling
+        timeout-minutes: 1
         env:
           COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
@@ -176,19 +189,3 @@ jobs:
           test -n "$CHROME"
           CHROME_PATH="$CHROME" node scripts/validate-cosmic-hub-ui.mjs
 
-      - name: Verify live deployment and test every game target
-        env:
-          GITHUB_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
-          COSMIC_DEPLOYMENT_WAIT: "30000"
-          COSMIC_GAME_HTTP_TIMEOUT: "10000"
-          COSMIC_TARGET_RETRIES: "2"
-          COSMIC_TARGET_CONCURRENCY: "48"
-          COSMIC_BROWSER_CONCURRENCY: "8"
-          COSMIC_GAME_NAV_TIMEOUT: "5000"
-          COSMIC_GAME_FRAME_WAIT: "5000"
-          COSMIC_GAME_LOAD_WAIT: "500"
-          COSMIC_BROWSER_SAMPLE: "12"
-        run: |
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs

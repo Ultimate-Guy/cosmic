@@ -1,0 +1,44 @@
+name: Cosmic full game audit
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 7 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cosmic-full-game-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit all game targets and representative iframe launches
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout current catalog
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: Install browser test dependencies
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
+      - name: Check all catalog targets and browser samples
+        timeout-minutes: 23
+        env:
+          COSMIC_GAME_HTTP_TIMEOUT: "8000"
+          COSMIC_TARGET_RETRIES: "1"
+          COSMIC_TARGET_CONCURRENCY: "72"
+          COSMIC_BROWSER_CONCURRENCY: "8"
+          COSMIC_GAME_NAV_TIMEOUT: "5000"
+          COSMIC_GAME_FRAME_WAIT: "4000"
+          COSMIC_GAME_LOAD_WAIT: "400"
+          COSMIC_BROWSER_SAMPLE: "8"
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs

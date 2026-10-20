@@ -6,10 +6,14 @@
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
   const LOCAL_ACCOUNTS_KEY = 'cosmicAccountsV1';
   const CURRENT_USER_KEY = 'cosmicCurrentUserV1';
+  const GUEST_KEY = 'cosmicGuestModeV1';
   const API = 'https://cosmicv2.v75ultimate.workers.dev';
   const isEntryPage = /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname);
   const hasEntry = () => {
     try { return sessionStorage.getItem('cosmicGamesUnlocked') === '1'; } catch (_) { return false; }
+  };
+  const hasGuestMode = () => {
+    try { return isEntryPage && sessionStorage.getItem(GUEST_KEY) === '1'; } catch (_) { return false; }
   };
   const read = (key, fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (_) { return fallback; }
@@ -22,17 +26,23 @@
 
   async function request(path, body) {
     let response;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
     try {
       response = await fetch(API + path, {
         method: body ? 'POST' : 'GET',
         headers: body ? {'Content-Type':'application/json'} : {},
         body: body ? JSON.stringify(body) : undefined,
-        cache: 'no-store'
+        cache: 'no-store',
+        signal: controller.signal
       });
-    } catch (_) {
-      const error = new Error('account-service-unavailable');
-      error.status = 0;
+    } catch (cause) {
+      const timedOut = cause && cause.name === 'AbortError';
+      const error = new Error(timedOut ? 'account-request-timeout' : 'account-service-unavailable');
+      error.status = timedOut ? 408 : 0;
       throw error;
+    } finally {
+      clearTimeout(timer);
     }
     const type = (response.headers.get('content-type') || '').toLowerCase();
     let data = {};
@@ -90,6 +100,7 @@
     try {
       sessionStorage.removeItem('cosmicGamesUnlocked');
       sessionStorage.removeItem('cosmicReturnFromGame');
+      sessionStorage.removeItem(GUEST_KEY);
     } catch (_) {}
   }
 
@@ -139,6 +150,8 @@
       #cosmic-required-account input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #234654;border-radius:10px;background:#02070b;color:#fff;font:inherit;outline-color:#2dccff}
       #cosmic-required-account button{padding:11px 14px;border:1px solid #2dccff;border-radius:10px;background:#0b202b;color:#2dccff;font-weight:800;cursor:pointer}
       #cosmic-required-account button.cra-primary{background:#2dccff;color:#031721;width:100%;margin-top:10px}
+      #cosmic-required-account button.cra-guest{width:100%;margin-top:10px;background:transparent;border-color:#36515e;color:#c2d8e2}
+      #cosmic-required-account .cra-guest-note{font-size:12px;margin:12px 0 0;color:#91aeba}
       #cosmic-required-account button:disabled{opacity:.55;cursor:wait}
       #cosmic-required-account .cra-switch{display:flex;gap:8px;margin:18px 0 8px}
       #cosmic-required-account .cra-switch button{flex:1}
@@ -164,6 +177,8 @@
         <p data-message role="status" aria-live="polite"></p>
         <button class="cra-primary" type="submit">Create account and continue</button>
       </form>
+      <p class="cra-guest-note" data-guest-note>Or browse without an account. Cloud profile, sync, chat and other account features still require sign-in.</p>
+      <button class="cra-guest" data-guest type="button">Continue as guest</button>
     </div>`;
     document.body.appendChild(overlay);
     const form = overlay.querySelector('form');
@@ -172,6 +187,19 @@
     const confirm = form.elements.confirm;
     const submit = form.querySelector('[type=submit]');
     const message = overlay.querySelector('[data-message]');
+    const guestButton = overlay.querySelector('[data-guest]');
+    const guestNote = overlay.querySelector('[data-guest-note]');
+    if (guestButton) {
+      guestButton.hidden = !isEntryPage;
+      if (guestNote) guestNote.hidden = !isEntryPage;
+      guestButton.addEventListener('click', () => {
+        if (!isEntryPage) return;
+        try { sessionStorage.setItem(GUEST_KEY, '1'); } catch (_) {}
+        window.__COSMIC_ACCOUNT_GUEST__ = true;
+        dismissOverlay(overlay);
+        try { window.dispatchEvent(new Event('cosmic-account-guest-continued')); } catch (_) {}
+      });
+    }
     let mode = 'create';
     modeButtons.forEach(button => button.addEventListener('click', () => {
       mode = button.dataset.mode;
@@ -236,7 +264,8 @@
           'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
           'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
-          'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.'
+          'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.',
+          'account-request-timeout':'Cosmic Cloud took too long to respond. Please try again or continue as guest.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
       } finally { submit.disabled = false; }
@@ -247,9 +276,12 @@
   async function start(options = {}) {
     const generation = ++authGeneration;
     const forceEntry = options.forceEntry === true || entryReady;
-    // On the games page, wait for Cosmic Entry unless its success event has
-    // fired. The event itself is authoritative; do not depend only on
-    // sessionStorage, which can be unavailable in restricted browser contexts.
+    // Guest browsing is a page-scoped choice. It never creates an account
+    // token, and the APIs continue to enforce authorization for account features.
+    if (hasGuestMode()) { dismissOverlay(); return; }
+    // Restore the account form immediately while a stored token is checked.
+    // A slow profile endpoint must not leave the Games page on an empty screen.
+    if (isEntryPage && hasEntry() && !forceEntry) mount();
     if (isEntryPage && !hasEntry() && !forceEntry) return;
     const existing = read(ACCOUNT_KEY, {});
     const verified = await verify(existing);
@@ -272,6 +304,11 @@
   function handleEntryReady() {
     entryReady = true;
     window.__COSMIC_ENTRY_ACCEPTED__ = true;
+    if (hasGuestMode()) {
+      dismissOverlay();
+      try { window.dispatchEvent(new Event('cosmic-account-guest-continued')); } catch (_) {}
+      return;
+    }
     // Display the account form immediately while checking any saved session so
     // a successful Entry password can never leave the page as an empty black screen.
     mount();

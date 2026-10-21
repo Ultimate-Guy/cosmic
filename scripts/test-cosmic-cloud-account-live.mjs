@@ -93,8 +93,15 @@ try{
   currentToken=login.data.account_token;
 
   const sessions=await api('/api/accounts/sessions?username='+encodeURIComponent(username)+'&account_token='+encodeURIComponent(currentToken));
+  const sessionSummary={
+    status:sessions.response.status,error:sessions.data.error||null,ok:sessions.data.ok===true,
+    currentSessionIdPresent:typeof sessions.data.current_session_id==='string',
+    sessionsIsArray:Array.isArray(sessions.data.sessions),
+    sessionCount:Array.isArray(sessions.data.sessions)?sessions.data.sessions.length:null,
+    currentFlags:Array.isArray(sessions.data.sessions)?sessions.data.sessions.map(s=>s.current===true):null
+  };
   check(sessions.response.ok&&sessions.data.ok===true&&Array.isArray(sessions.data.sessions)&&sessions.data.sessions.some(s=>s.current===true),
-    'session listing includes the active authenticated session');
+    'session listing includes the active authenticated session; observed='+JSON.stringify(sessionSummary));
 
   const syncKey='cosmic-ci-e2e:'+username;
   const syncValue='roundtrip:'+nonce;

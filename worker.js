@@ -261,8 +261,9 @@ class UsernameRegistry {
 
     try {
       if (findAccount()) return this.json({ok:false,error:'taken'},409);
-    } catch (_) {
-      return this.json({ok:false,error:'account-storage-unavailable'},503);
+    } catch (error) {
+      console.error('Cosmic account lookup failed:', String(error?.name || 'Error'));
+      return this.json({ok:false,error:'account-storage-read-unavailable'},503);
     }
 
     // Hash before any writes. A crypto error must not strand the username.
@@ -272,8 +273,9 @@ class UsernameRegistry {
     let passwordHash;
     try {
       passwordHash = await this.passwordHash(password, salt);
-    } catch (_) {
-      return this.json({ok:false,error:'account-storage-unavailable'},503);
+    } catch (error) {
+      console.error('Cosmic account password hash failed:', String(error?.name || 'Error'));
+      return this.json({ok:false,error:'account-crypto-unavailable'},503);
     }
 
     try {
@@ -291,13 +293,14 @@ class UsernameRegistry {
         'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',
         key, now, token, salt, passwordHash
       );
-    } catch (_) {
+    } catch (error) {
       // Recheck without awaiting so a uniqueness race gets a clean 409,
       // while genuine storage trouble still gets a stable JSON 503.
       try {
         if (findAccount()) return this.json({ok:false,error:'taken'},409);
       } catch (__) {}
-      return this.json({ok:false,error:'account-storage-unavailable'},503);
+      console.error('Cosmic account database write failed:', String(error?.name || 'Error'));
+      return this.json({ok:false,error:'account-storage-write-unavailable'},503);
     }
 
     // The account row is durable before initial session creation. If session

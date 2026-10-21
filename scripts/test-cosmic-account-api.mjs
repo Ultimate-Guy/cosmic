@@ -50,6 +50,10 @@ assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
 const reserveStart=worker.indexOf('async reserve(username');
 const hashBeforeWrites=worker.indexOf('passwordHash = await this.passwordHash(password, salt);',reserveStart);
 const firstReservationWrite=worker.indexOf("'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)'",reserveStart);
+assert.ok(worker.includes('account-storage-read-unavailable') &&
+  worker.includes('account-storage-write-unavailable') &&
+  worker.includes('account-crypto-unavailable'),
+  'signup must distinguish storage-read, storage-write, and secure password-processing failures');
 assert.ok(worker.includes('account-storage-unavailable') && reserveStart>=0 &&
   hashBeforeWrites>reserveStart && firstReservationWrite>hashBeforeWrites,
   'signup must hash before creating database rows and return a stable retryable storage error');

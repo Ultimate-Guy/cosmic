@@ -265,6 +265,9 @@
           'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
           'account-storage-unavailable':'Cosmic Cloud could not save this account yet. Please retry; if the create request already completed, try logging in with the same details.',
+          'account-storage-read-unavailable':'Cosmic Cloud could not read account records. Please retry in a moment.',
+          'account-storage-write-unavailable':'Cosmic Cloud could not save account records. Please retry in a moment; if an account may already have been created, try logging in.',
+          'account-crypto-unavailable':'Cosmic Cloud could not process the password securely. Please retry in a moment.',
           'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if account creation may have completed, try logging in with the same details first.',
           'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
           'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.'

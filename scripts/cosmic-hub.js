@@ -170,6 +170,9 @@
       'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.',
       'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if registration may have completed, try logging in with the same details first.',
       'account-storage-unavailable':'Cosmic Cloud could not save the account. Please retry; if registration may have completed, try logging in first.',
+      'account-storage-read-unavailable':'Cosmic Cloud could not read account records. Please retry in a moment.',
+      'account-storage-write-unavailable':'Cosmic Cloud could not save account records. Please retry in a moment; if an account may already have been created, try logging in.',
+      'account-crypto-unavailable':'Cosmic Cloud could not process the password securely. Please retry in a moment.',
       'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
       'account-verification-failed':'Cosmic Cloud could not verify this account. Please try again.'
     };

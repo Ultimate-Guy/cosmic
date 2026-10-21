@@ -65,7 +65,10 @@ connectButton.onclick=async()=>{
       'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
       'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.',
       'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if registration may have completed, try connecting again with the same details.',
-      'account-storage-unavailable':'Cosmic Cloud could not save the account. Please retry; if registration may have completed, try logging in first.'
+      'account-storage-unavailable':'Cosmic Cloud could not save the account. Please retry; if registration may have completed, try logging in first.',
+      'account-storage-read-unavailable':'Cosmic Cloud could not read account records. Please retry in a moment.',
+      'account-storage-write-unavailable':'Cosmic Cloud could not save account records. Please retry in a moment; if an account may already have been created, try logging in.',
+      'account-crypto-unavailable':'Cosmic Cloud could not process the password securely. Please retry in a moment.'
     };
     statusNode.textContent=messages[code]||code||'Cloud connection failed.';
   }finally{connectButton.disabled=false;syncButton.disabled=false;}

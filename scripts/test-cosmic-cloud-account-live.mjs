@@ -79,7 +79,7 @@ try{
     currentPassword=signup[0]===winners[0]?passwordA:passwordB;
     created=true;
   }
-  const signupSummary=signup.map(x=>({status:x.response.status,ok:x.data.ok===true,error:x.data.error||null,username:x.data.username||null,tokenIssued:typeof x.data.account_token==='string'}));
+  const signupSummary=signup.map(x=>({status:x.response.status,ok:x.data.ok===true,error:x.data.error||null,diagnostic:x.data.diagnostic||null,username:x.data.username||null,tokenIssued:typeof x.data.account_token==='string'}));
   check(winners.length===1&&losers.length===1,
     'concurrent signups yield one account and one HTTP 409 taken response; observed='+JSON.stringify(signupSummary));
 

@@ -274,8 +274,12 @@ class UsernameRegistry {
     try {
       passwordHash = await this.passwordHash(password, salt);
     } catch (error) {
-      console.error('Cosmic account password hash failed:', String(error?.name || 'Error'));
-      return this.json({ok:false,error:'account-crypto-unavailable'},503);
+      const name=String(error?.name || 'Error').slice(0,40);
+      const message=String(error?.message || 'Password hashing failed').replace(/[\\r\\n\\t]/g,' ').slice(0,140);
+      console.error('Cosmic account password hash failed:', name, message);
+      // This diagnostic is deliberately restricted to the exception class and
+      // short runtime message; it never includes the submitted password/salt.
+      return this.json({ok:false,error:'account-crypto-unavailable',diagnostic:{name,message}},503);
     }
 
     try {

@@ -252,19 +252,20 @@ class UsernameRegistry {
     if (!isValidCosmicUsername(normalized)) return this.json({ok:false,error:'invalid-username'},400);
     if (typeof password !== 'string' || !password) return this.json({ok:false,error:'missing-fields'},400);
 
-    const findAccount = async () => (await this.state.storage.sql.exec(
+    // Durable Object SQL exec is synchronous. Keep the critical read/write
+    // section free of await points so another request cannot pass the same
+    // "available" check between our final check and the unique insert.
+    const findAccount = () => this.state.storage.sql.exec(
       'SELECT username, account_token FROM accounts WHERE username = ?', key
-    ).toArray())[0] || null;
+    ).toArray()[0] || null;
 
     try {
-      const existing = await findAccount();
-      if (existing) return this.json({ok:false,error:'taken'},409);
+      if (findAccount()) return this.json({ok:false,error:'taken'},409);
     } catch (_) {
       return this.json({ok:false,error:'account-storage-unavailable'},503);
     }
 
-    // Do the comparatively expensive password hash before writing either
-    // reservation row. A crypto failure must not leave a username stranded.
+    // Hash before any writes. A crypto error must not strand the username.
     const token = crypto.randomUUID();
     const now = Date.now();
     const salt = crypto.randomUUID();
@@ -276,41 +277,32 @@ class UsernameRegistry {
     }
 
     try {
-      // Old releases could leave a username row behind if account creation was
-      // interrupted between writes. Ignore that orphaned reservation instead
-      // of making the name permanently unusable.
-      await this.state.storage.sql.exec(
+      // Keep the unique check, stale-reservation repair and account insert
+      // synchronous with no await. INSERT OR IGNORE also recovers username
+      // rows left behind by older interrupted signup attempts.
+      const concurrent = findAccount();
+      if (concurrent) return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec(
         'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)', key, now
       );
-
-      // Re-check immediately before the unique account insert. The primary key
-      // on accounts is still authoritative if two requests race each other.
-      const concurrent = await findAccount();
-      if (concurrent) return this.json({ok:false,error:'taken'},409);
-
-      await this.state.storage.sql.exec(
+      const afterReservation = findAccount();
+      if (afterReservation) return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec(
         'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',
         key, now, token, salt, passwordHash
       );
     } catch (_) {
-      // A competing create may have won the unique-key race. Return a real
-      // conflict response, not an uncaught Worker exception that browsers
-      // hide behind a misleading generic "Cloud unavailable" CORS error.
+      // Recheck without awaiting so a uniqueness race gets a clean 409,
+      // while genuine storage trouble still gets a stable JSON 503.
       try {
-        const concurrent = await findAccount();
-        if (concurrent) {
-          if (concurrent.account_token !== token) return this.json({ok:false,error:'taken'},409);
-        } else {
-          return this.json({ok:false,error:'account-storage-unavailable'},503);
-        }
-      } catch (_) {
-        return this.json({ok:false,error:'account-storage-unavailable'},503);
-      }
+        if (findAccount()) return this.json({ok:false,error:'taken'},409);
+      } catch (__) {}
+      return this.json({ok:false,error:'account-storage-unavailable'},503);
     }
 
-    // The account row is already durable. If initial session creation has a
-    // transient issue, accountForToken can safely establish the first session
-    // using this account's original token during the subsequent verification.
+    // The account row is durable before initial session creation. If session
+    // creation has a transient issue, the original token can establish the
+    // first session through accountForToken on the next authenticated request.
     try {
       await this.createAccountSession(key, token, null, 'Account created');
     } catch (_) {

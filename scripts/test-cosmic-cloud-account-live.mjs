@@ -72,10 +72,16 @@ try{
   ]);
   const winners=signup.filter(x=>x.response.ok&&x.data.ok===true&&typeof x.data.account_token==='string');
   const losers=signup.filter(x=>x.response.status===409&&x.data.error==='taken');
-  check(winners.length===1&&losers.length===1,'concurrent signups yield one account and one HTTP 409 taken response');
-  currentToken=winners[0].data.account_token;
-  currentPassword=signup[0]===winners[0]?passwordA:passwordB;
-  created=true;
+  // Register cleanup credentials before asserting so even a failed race test
+  // never deliberately leaves a successfully created disposable account behind.
+  if(winners.length===1){
+    currentToken=winners[0].data.account_token;
+    currentPassword=signup[0]===winners[0]?passwordA:passwordB;
+    created=true;
+  }
+  const signupSummary=signup.map(x=>({status:x.response.status,ok:x.data.ok===true,error:x.data.error||null,username:x.data.username||null,tokenIssued:typeof x.data.account_token==='string'}));
+  check(winners.length===1&&losers.length===1,
+    'concurrent signups yield one account and one HTTP 409 taken response; observed='+JSON.stringify(signupSummary));
 
   const profileRead=await api('/api/cosmic-profile?username='+encodeURIComponent(username)+'&account_token='+encodeURIComponent(currentToken));
   check(profileRead.response.ok&&profileRead.data.ok===true&&profileRead.data.profile&&typeof profileRead.data.profile==='object',

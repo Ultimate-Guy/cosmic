@@ -122,6 +122,14 @@ jobs:
           print('Cosmic Cloud API smoke test passed.')
           PY
 
+      - name: Verify live Cosmic Cloud account creation, login, password, and sync
+        timeout-minutes: 1
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+          COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          COSMIC_DEPLOYMENT_WAIT: "120000"
+        run: node scripts/test-cosmic-cloud-account-live.mjs
+
       - name: Verify Cosmic Chat authentication and database initialization
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev

@@ -264,8 +264,10 @@
           'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
           'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
-          'account-service-unavailable':'Cosmic Cloud is temporarily unavailable or could not be reached. Please try again.',
-          'account-request-timeout':'Cosmic Cloud took too long to respond. Please try again or continue as guest.'
+          'account-storage-unavailable':'Cosmic Cloud could not save this account yet. Please retry; if the create request already completed, try logging in with the same details.',
+          'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if account creation may have completed, try logging in with the same details first.',
+          'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
+          'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
       } finally { submit.disabled = false; }

@@ -247,24 +247,76 @@ class UsernameRegistry {
     return {key, account, session};
   }
   async reserve(username, password='') {
-    const key = cosmicUsernameKey(username);
-    const existing = await this.state.storage.sql.exec(
-      'SELECT username, account_token FROM accounts WHERE username = ?', key
-    ).toArray()[0];
-    if (existing) return this.json({ ok: false, error: 'taken' }, 409);
+    const normalized = normalizeCosmicUsername(username);
+    const key = cosmicUsernameKey(normalized);
+    if (!isValidCosmicUsername(normalized)) return this.json({ok:false,error:'invalid-username'},400);
+    if (typeof password !== 'string' || !password) return this.json({ok:false,error:'missing-fields'},400);
 
+    const findAccount = async () => (await this.state.storage.sql.exec(
+      'SELECT username, account_token FROM accounts WHERE username = ?', key
+    ).toArray())[0] || null;
+
+    try {
+      const existing = await findAccount();
+      if (existing) return this.json({ok:false,error:'taken'},409);
+    } catch (_) {
+      return this.json({ok:false,error:'account-storage-unavailable'},503);
+    }
+
+    // Do the comparatively expensive password hash before writing either
+    // reservation row. A crypto failure must not leave a username stranded.
     const token = crypto.randomUUID();
     const now = Date.now();
-    await this.state.storage.sql.exec(
-      'INSERT INTO usernames (username, created_at) VALUES (?, ?)', key, now
-    );
-    const salt=crypto.randomUUID();
-    const passwordHash=password?await this.passwordHash(password,salt):'';
-    await this.state.storage.sql.exec(
-      'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)', key, now, token, salt, passwordHash
-    );
-    await this.createAccountSession(key, token, null, 'Account created');
-    return this.json({ ok: true, username, account_token: token });
+    const salt = crypto.randomUUID();
+    let passwordHash;
+    try {
+      passwordHash = await this.passwordHash(password, salt);
+    } catch (_) {
+      return this.json({ok:false,error:'account-storage-unavailable'},503);
+    }
+
+    try {
+      // Old releases could leave a username row behind if account creation was
+      // interrupted between writes. Ignore that orphaned reservation instead
+      // of making the name permanently unusable.
+      await this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)', key, now
+      );
+
+      // Re-check immediately before the unique account insert. The primary key
+      // on accounts is still authoritative if two requests race each other.
+      const concurrent = await findAccount();
+      if (concurrent) return this.json({ok:false,error:'taken'},409);
+
+      await this.state.storage.sql.exec(
+        'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',
+        key, now, token, salt, passwordHash
+      );
+    } catch (_) {
+      // A competing create may have won the unique-key race. Return a real
+      // conflict response, not an uncaught Worker exception that browsers
+      // hide behind a misleading generic "Cloud unavailable" CORS error.
+      try {
+        const concurrent = await findAccount();
+        if (concurrent) {
+          if (concurrent.account_token !== token) return this.json({ok:false,error:'taken'},409);
+        } else {
+          return this.json({ok:false,error:'account-storage-unavailable'},503);
+        }
+      } catch (_) {
+        return this.json({ok:false,error:'account-storage-unavailable'},503);
+      }
+    }
+
+    // The account row is already durable. If initial session creation has a
+    // transient issue, accountForToken can safely establish the first session
+    // using this account's original token during the subsequent verification.
+    try {
+      await this.createAccountSession(key, token, null, 'Account created');
+    } catch (_) {
+      console.error('Cosmic account bootstrap session creation failed; first-use recovery will be attempted.');
+    }
+    return this.json({ok:true,username:normalized,account_token:token});
   }
 
   async accountLogin(request) {
@@ -2432,12 +2484,22 @@ async function isMaintenanceMode(env) {
 }
 
 async function forwardRegistryPath(request, env, path) {
-  const url = new URL(request.url);
-  const target = new URL(path, request.url);
-  target.search = url.search;
-  const id = env.USERNAME_REGISTRY.idFromName('global');
-  const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, request));
-  return forwardJsonResponse(request, response);
+  try {
+    const url = new URL(request.url);
+    const target = new URL(path, request.url);
+    target.search = url.search;
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, request));
+    return forwardJsonResponse(request, response);
+  } catch (error) {
+    // Always return JSON + correct CORS headers for browser account clients.
+    // An uncaught Durable Object exception otherwise looks like a network/CORS
+    // failure and the UI cannot distinguish it from an offline connection.
+    console.error('Cosmic Durable Object request failed:', {
+      path, method: request.method, errorName: String(error?.name || 'Error')
+    });
+    return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);
+  }
 }
 
 async function handleMaintenanceBypass(request, env) {
@@ -2993,7 +3055,8 @@ export default {
         }));
         return forwardJsonResponse(request, internal);
       } catch (error) {
-        return jsonResponse(request,{ok:false,error:'cosmic-profile-worker-error',detail:String(error?.message||error)},500);
+        console.error('Cosmic profile verification request failed:', String(error?.name || 'Error'));
+        return jsonResponse(request,{ok:false,error:'cosmic-cloud-unavailable'},503);
       }
     }
     if (url.pathname === '/api/cosmic-events' && request.method === 'GET') {

@@ -11,7 +11,31 @@ const profileMigration=migrateLocalProfiles();
 const local=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(_){return {}}};
 const save=x=>{try{localStorage.setItem(KEY,JSON.stringify(x))}catch(_){}};
 function saveAuthenticated(account){save(account);try{localStorage.setItem('cosmicCurrentUserV1',account.username)}catch(_){}try{window.dispatchEvent(new Event('cosmic-account-changed'));window.dispatchEvent(new Event('cosmic-account-authenticated'))}catch(_){}return account}
-async function requestJson(url,options={}){const r=await fetch(url,{...options,cache:'no-store'});const type=r.headers.get('content-type')||'';const text=await r.text();if(!type.toLowerCase().includes('application/json')){throw new Error(r.ok?'Cosmic Cloud returned an unexpected response.':'Cosmic Cloud API is unavailable right now.')}let d;try{d=JSON.parse(text)}catch(_){throw new Error('Cosmic Cloud returned invalid JSON.')}if(!r.ok||d?.ok===false)throw new Error(d?.error||'Cosmic Cloud request failed');return d}
+async function requestJson(url,options={}) {
+  const controller=new AbortController();
+  const timeout=window.setTimeout(()=>controller.abort(),10000);
+  let r;
+  try {
+    r=await fetch(url,{...options,cache:'no-store',signal:controller.signal});
+  } catch(error) {
+    throw new Error(error?.name==='AbortError'?'account-request-timeout':'account-service-unavailable');
+  } finally {
+    window.clearTimeout(timeout);
+  }
+  const type=r.headers.get('content-type')||'';
+  const text=await r.text();
+  if(!type.toLowerCase().includes('application/json')) {
+    throw new Error(!r.ok?'cosmic-cloud-unavailable':'invalid-api-response');
+  }
+  let d;
+  try{d=JSON.parse(text)}catch(_){throw new Error('invalid-api-response')}
+  if(!r.ok||d?.ok===false) {
+    const error=new Error(d?.error||(!r.ok?'cosmic-cloud-unavailable':'account-service-unavailable'));
+    error.status=r.status;
+    throw error;
+  }
+  return d;
+}
 async function reserve(username,password){username=String(username??'').normalize('NFC').trim();if(!username||Array.from(username).length>128||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username))throw new Error('Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.');const d=await requestJson(API+'/api/usernames/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const p={username:d.username,account_token:d.account_token};return saveAuthenticated(p)}
 async function load(){const p=local();if(!p.username||!p.account_token)return null;try{const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));if(d.profile&&typeof d.profile==='object'){save({...p,...d.profile,username:p.username,account_token:p.account_token});return {...p,...d.profile}}return p}catch(_){return p}}
 async function syncActivity(game_name){const p=local();if(!p.username||!p.account_token)return false;try{await requestJson(API+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,game_name})});return true}catch(_){return false}}

@@ -122,12 +122,26 @@
   }
   async function accountApi(path,body,method){
     let response;
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),10000);
     try{
-      response=await fetch(apiBase+path,{method:method||(body?'POST':'GET'),headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,cache:'no-store'});
-    }catch(_){throw new Error('account-service-unavailable');}
+      response=await fetch(apiBase+path,{
+        method:method||(body?'POST':'GET'),
+        headers:body?{'Content-Type':'application/json'}:{},
+        body:body?JSON.stringify(body):undefined,
+        cache:'no-store',
+        signal:controller.signal
+      });
+    }catch(error){
+      throw new Error(error?.name==='AbortError'?'account-request-timeout':'account-service-unavailable');
+    }finally{clearTimeout(timer);}
     let data={};
-    try{data=await response.json();}catch(_){throw new Error('invalid-api-response');}
-    if(!response.ok||data?.ok===false)throw Object.assign(new Error(data?.error||'account-service-unavailable'),{status:response.status});
+    const type=(response.headers.get('content-type')||'').toLowerCase();
+    try{
+      if(!type.includes('application/json'))throw new Error('invalid-api-response');
+      data=await response.json();
+    }catch(_){throw new Error(response.ok?'invalid-api-response':'cosmic-cloud-unavailable');}
+    if(!response.ok||data?.ok===false)throw Object.assign(new Error(data?.error||(!response.ok?'cosmic-cloud-unavailable':'account-service-unavailable')),{status:response.status});
     return data;
   }
   function saveAccountSession(account,password){
@@ -152,7 +166,10 @@
       'cloud-login-not-enabled':'This older account needs a Cloud password. Log in on the device where it was created and set a Cloud password in account settings.',
       'invalid-username':'Please choose a non-empty username without control characters.',
       'weak-password':'Enter a password. Cosmic does not enforce a minimum password length.',
-      'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again.',
+      'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
+      'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.',
+      'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if registration may have completed, try logging in with the same details first.',
+      'account-storage-unavailable':'Cosmic Cloud could not save the account. Please retry; if registration may have completed, try logging in first.',
       'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
       'account-verification-failed':'Cosmic Cloud could not verify this account. Please try again.'
     };

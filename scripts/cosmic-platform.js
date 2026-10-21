@@ -59,10 +59,15 @@ connectButton.onclick=async()=>{
     statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded Cloud data.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Uploaded this device’s Cosmic data to Cloud.');
   }catch(error){
     const code=error?.message||'';
-    statusNode.textContent=code==='invalid-credentials'?'That username exists, but the password did not match.':
-      code==='cloud-login-not-enabled'?'This older account needs a Cloud password set before it can connect.':
-      code==='account-service-unavailable'?'Cosmic Cloud is unavailable. Check your connection and try again.':
-      (code||'Cloud connection failed.');
+    const messages={
+      'invalid-credentials':'That username exists, but the password did not match.',
+      'cloud-login-not-enabled':'This older account needs a Cloud password set before it can connect.',
+      'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
+      'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.',
+      'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if registration may have completed, try connecting again with the same details.',
+      'account-storage-unavailable':'Cosmic Cloud could not save the account. Please retry; if registration may have completed, try logging in first.'
+    };
+    statusNode.textContent=messages[code]||code||'Cloud connection failed.';
   }finally{connectButton.disabled=false;syncButton.disabled=false;}
 };
 syncButton.onclick=async()=>{

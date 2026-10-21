@@ -42,6 +42,17 @@ assert.ok(!worker.includes("return env.USERNAME_REGISTRY.get(id).fetch(new Reque
 assert.ok(!worker.includes("return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/password',request.url),request));"),
   'password changes must not return a raw Durable Object response without CORS');
 
+assert.ok(worker.includes("'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)'"),
+  'signup must recover from stale username reservation rows instead of failing with an uncaught unique-key error');
+assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
+  worker.includes("return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);"),
+  'Durable Object failures must return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
+assert.ok(worker.includes('account-storage-unavailable') &&
+  worker.includes('Do the comparatively expensive password hash before writing either'),
+  'signup must hash before creating database rows and return a stable retryable storage error');
+
+
+
 // Exercise the actual response wrapper against an internal response with no CORS headers.
 const helperStart = worker.indexOf('const ALLOWED_ORIGINS = new Set([');
 const helperEnd = worker.indexOf('\nasync function hmacKey', helperStart);
@@ -209,6 +220,12 @@ assert.ok(platform.includes("await window.CosmicCloudProfile.sync()") &&
   'Connect and Sync Profile buttons must call the real snapshot sync routine');
 assert.ok(!platform.includes("profile:x})"),
   'Sync Profile must not bypass snapshotLocal/applySnapshot by posting only the account profile');
+assert.ok(cloudProfile.includes('AbortController') && cloudProfile.includes('account-request-timeout') && cloudProfile.includes('clearTimeout(timeout)'),
+  'Cloud account and sync calls must have bounded timeouts rather than hang indefinitely');
+assert.ok(hub.includes('AbortController') && hub.includes('account-request-timeout') && hub.includes('clearTimeout(timer)'),
+  'Hub account create/login calls must have bounded timeouts and recoverable errors');
+assert.ok(platform.includes("'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error."),
+  'Platform account connect must explain backend errors rather than label every error as network unavailable');
 assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfile.includes("if(!localHasData)return {direction:'noop',updatedAt:remoteAt}"),
   'Cloud sync must use account-scoped metadata and must not overwrite Cloud with an empty local snapshot');
 assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') && worker.includes('profile:existing,syncConflict:true'),

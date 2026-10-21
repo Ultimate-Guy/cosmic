@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 
-const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\\/+$/,'');
+const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
 const EXPECTED_COMMIT=process.env.COSMIC_EXPECTED_COMMIT||'';
 const REQUEST_TIMEOUT_MS=Number(process.env.COSMIC_ACCOUNT_TEST_TIMEOUT_MS||12000);
 const report={kind:'cosmic-cloud-account-live-e2e',startedAt:new Date().toISOString(),api:API,expectedCommit:EXPECTED_COMMIT||null,checks:[],cleanup:null};

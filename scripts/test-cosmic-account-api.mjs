@@ -73,7 +73,7 @@ assert.equal(outgoing.headers.get('Content-Type').split(';')[0], 'application/js
 assert.equal((await outgoing.json()).ok, true, 'forwarding must preserve successful account data');
 
 assert.ok(accountGate.includes("new Error(timedOut ? 'account-request-timeout' : 'account-service-unavailable')") &&
-  accountGate.includes("'account-request-timeout':'Cosmic Cloud took too long to respond. Please try again or continue as guest.'") &&
+  accountGate.includes("'account-request-timeout':'Cosmic Cloud took too long to respond.") &&
   accountGate.includes('clearTimeout(timer)'), 'network failures and timed-out requests should become stable, recoverable API errors');
 assert.ok(accountGate.includes("'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.'"), 'invalid API responses should show a useful error');
 

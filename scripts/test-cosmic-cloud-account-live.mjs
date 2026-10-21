@@ -25,10 +25,10 @@ async function waitForDeployment(){
   throw new Error('Live deployment identity did not match expected commit '+EXPECTED_COMMIT+'; last marker: '+JSON.stringify(last));
 }
 
-async function api(path,{method='GET',body}={}){
+async function api(path,{method='GET',body,headers={}}={}){
   const response=await fetch(API+path,{
     method,cache:'no-store',signal:AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    headers:{Origin:API,...(body?{'Content-Type':'application/json'}:{})},
+    headers:{Origin:API,...(body?{'Content-Type':'application/json'}:{}),...headers},
     ...(body?{body:JSON.stringify(body)}:{})
   });
   const contentType=(response.headers.get('content-type')||'').toLowerCase();
@@ -92,7 +92,9 @@ try{
     'Cloud login verifies the stored password and issues a usable session');
   currentToken=login.data.account_token;
 
-  const sessions=await api('/api/accounts/sessions?username='+encodeURIComponent(username)+'&account_token='+encodeURIComponent(currentToken));
+  const sessions=await api('/api/accounts/sessions',{headers:{
+    'X-Cosmic-Username':username,'Authorization':'Bearer '+currentToken
+  }});
   const sessionSummary={
     status:sessions.response.status,error:sessions.data.error||null,ok:sessions.data.ok===true,
     currentSessionIdPresent:typeof sessions.data.current_session_id==='string',

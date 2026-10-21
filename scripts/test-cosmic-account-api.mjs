@@ -54,9 +54,11 @@ assert.ok(worker.includes('account-storage-read-unavailable') &&
   worker.includes('account-storage-write-unavailable') &&
   worker.includes('account-crypto-unavailable'),
   'signup must distinguish storage-read, storage-write, and secure password-processing failures');
-assert.ok(worker.includes('account-storage-unavailable') && reserveStart>=0 &&
+assert.ok(worker.includes('account-storage-read-unavailable') &&
+  worker.includes('account-storage-write-unavailable') &&
+  worker.includes('account-crypto-unavailable') && reserveStart>=0 &&
   hashBeforeWrites>reserveStart && firstReservationWrite>hashBeforeWrites,
-  'signup must hash before creating database rows and return a stable retryable storage error');
+  'signup must distinguish retryable failure stages and hash before creating database rows');
 
 
 

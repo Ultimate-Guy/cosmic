@@ -47,8 +47,11 @@ assert.ok(worker.includes("'INSERT OR IGNORE INTO usernames (username, created_a
 assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
   worker.includes("return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);"),
   'Durable Object failures must return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
-assert.ok(worker.includes('account-storage-unavailable') &&
-  worker.includes('Do the comparatively expensive password hash before writing either'),
+const reserveStart=worker.indexOf('async reserve(username');
+const hashBeforeWrites=worker.indexOf('passwordHash = await this.passwordHash(password, salt);',reserveStart);
+const firstReservationWrite=worker.indexOf("'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)'",reserveStart);
+assert.ok(worker.includes('account-storage-unavailable') && reserveStart>=0 &&
+  hashBeforeWrites>reserveStart && firstReservationWrite>hashBeforeWrites,
   'signup must hash before creating database rows and return a stable retryable storage error');
 
 

@@ -115,8 +115,15 @@ try{
     'Cloud profile sync writes a snapshot without losing the saved marker');
 
   const syncRead=await api('/api/cosmic-profile?username='+encodeURIComponent(username)+'&account_token='+encodeURIComponent(currentToken));
+  const syncReadSummary={
+    status:syncRead.response.status,error:syncRead.data.error||null,ok:syncRead.data.ok===true,
+    profileType:syncRead.data.profile&&typeof syncRead.data.profile,
+    profileKeys:syncRead.data.profile&&typeof syncRead.data.profile==='object'?Object.keys(syncRead.data.profile):null,
+    bundleKeys:syncRead.data.profile?.syncBundle&&typeof syncRead.data.profile.syncBundle==='object'?Object.keys(syncRead.data.profile.syncBundle):null,
+    marker:syncRead.data.profile?.syncBundle?.[syncKey]??null
+  };
   check(syncRead.response.ok&&syncRead.data.ok===true&&syncRead.data.profile?.syncBundle?.[syncKey]===syncValue,
-    'Cloud profile sync reads the persisted snapshot back');
+    'Cloud profile sync reads the persisted snapshot back; observed='+JSON.stringify(syncReadSummary));
 
   const changePassword=await api('/api/accounts/password',{method:'POST',body:{username,account_token:currentToken,password:passwordB}});
   check(changePassword.response.ok&&changePassword.data.ok===true&&changePassword.data.sessions_revoked===true,

@@ -50,6 +50,11 @@ assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
 const reserveStart=worker.indexOf('async reserve(username');
 const hashBeforeWrites=worker.indexOf('passwordHash = await this.passwordHash(password, salt);',reserveStart);
 const firstReservationWrite=worker.indexOf("'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)'",reserveStart);
+assert.ok(worker.includes("iterations:100000,hash:'SHA-256'") &&
+  !worker.includes("iterations:120000,hash:'SHA-256'") &&
+  accountGate.includes("iterations:100000,hash:'SHA-256'") &&
+  hub.includes("iterations:100000,hash:'SHA-256'"),
+  'Worker, account gate, and Hub must use Cloudflare-supported matching PBKDF2 iterations');
 assert.ok(worker.includes('account-storage-read-unavailable') &&
   worker.includes('account-storage-write-unavailable') &&
   worker.includes('account-crypto-unavailable'),

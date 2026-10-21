@@ -35,8 +35,14 @@ for (const {needle, expected} of routeChecks) {
 const profileGetStart = worker.indexOf("if (url.pathname === '/api/cosmic-profile' && request.method === 'GET')");
 const profileGetEnd = worker.indexOf("if (url.pathname === '/api/cosmic-events'", profileGetStart);
 assert.ok(profileGetStart >= 0 && profileGetEnd > profileGetStart, 'profile verification route must exist');
-assert.ok(worker.slice(profileGetStart, profileGetEnd).includes('return forwardJsonResponse(request, internal);'),
+const profileGetRoute=worker.slice(profileGetStart, profileGetEnd);
+assert.ok(profileGetRoute.includes('return forwardJsonResponse(request, internal);'),
   'new-account profile verification must add browser-facing CORS headers');
+assert.ok(profileGetRoute.includes("internalUrl.searchParams.set('username',username)") &&
+  profileGetRoute.includes("internalUrl.searchParams.set('account_token',token)") &&
+  profileGetRoute.includes("new Request(internalUrl,{method:'GET'})") &&
+  !profileGetRoute.includes("method:'POST'"),
+  'Cloud profile reads must remain GET requests inside the Durable Object and must never trigger profile writes');
 assert.ok(!worker.includes("return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/login',request.url),request));"),
   'login must not return a raw Durable Object response without CORS');
 assert.ok(!worker.includes("return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/password',request.url),request));"),

@@ -276,12 +276,8 @@ class UsernameRegistry {
     try {
       passwordHash = await this.passwordHash(password, salt);
     } catch (error) {
-      const name=String(error?.name || 'Error').slice(0,40);
-      const message=String(error?.message || 'Password hashing failed').replace(/[\\r\\n\\t]/g,' ').slice(0,140);
-      console.error('Cosmic account password hash failed:', name, message);
-      // This diagnostic is deliberately restricted to the exception class and
-      // short runtime message; it never includes the submitted password/salt.
-      return this.json({ok:false,error:'account-crypto-unavailable',diagnostic:{name,message}},503);
+      console.error('Cosmic account password hash failed:', String(error?.name || 'Error'));
+      return this.json({ok:false,error:'account-crypto-unavailable'},503);
     }
 
     try {
@@ -3049,11 +3045,16 @@ export default {
       const token=url.searchParams.get('account_token')||'';
       try {
         const id=env.USERNAME_REGISTRY.idFromName('global');
-        const internal = await env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/profile',request.url),{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({username,account_token:token})
-        }));
+        // A Cloud profile read must stay a GET all the way into the Durable
+        // Object. Forwarding this as POST calls cloudProfileWrite() and saves
+        // an empty profile, which can erase the user's sync snapshot just by
+        // verifying an account token.
+        const internalUrl=new URL('/profile',request.url);
+        internalUrl.searchParams.set('username',username);
+        internalUrl.searchParams.set('account_token',token);
+        const internal = await env.USERNAME_REGISTRY.get(id).fetch(
+          new Request(internalUrl,{method:'GET'})
+        );
         return forwardJsonResponse(request, internal);
       } catch (error) {
         console.error('Cosmic profile verification request failed:', String(error?.name || 'Error'));

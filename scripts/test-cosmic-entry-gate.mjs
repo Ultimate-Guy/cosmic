@@ -40,7 +40,7 @@ assert.ok(gate.includes('guestButton.hidden = !isEntryPage'),
 assert.ok(gate.includes('account-request-timeout')&&gate.includes('clearTimeout(timer)'),
   'Cloud account requests time out and display a recoverable error instead of waiting indefinitely');
 
-const finish=lessons.slice(finishAt,lessons.indexOf('function openAdminGate()',finishAt));
+const finish=lessons.slice(finishAt,lessons.indexOf('function restoreAccountAfterAdminGate(',finishAt));
 assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')&&!finish.includes('loadRegistry()'),
   'passing Entry opens Cosmic Accounts instead of bypassing account authentication');
 const checkPassStart=lessons.indexOf('function checkPass()');

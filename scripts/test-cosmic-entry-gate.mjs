@@ -63,8 +63,9 @@ assert.ok(gate.includes("await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()"),
   'new users must pass admin password before the Cloud signup request can run');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
   'admin password appears above the accounts dialog and can be cancelled back to account login');
-assert.ok(gate.includes("let mode = 'login';")&&gate.includes("modeButtons.find(button => button.dataset.mode === 'login')?.click()"),
-  'Cosmic Accounts defaults to login for existing users');
+assert.ok(gate.includes("let mode = firstAccountSetup ? 'create' : 'login';")&&
+  gate.includes("modeButtons.find(button => button.dataset.mode === mode)?.click()"),
+  'Cosmic Accounts defaults to account creation after first-time admin verification and login for returning users');
 const createBranch=gate.slice(gate.indexOf("if (mode === 'create') {"),gate.indexOf("const data = await request('/api/usernames/reserve'"));
 assert.ok(createBranch.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__')&&createBranch.includes('await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()'),
   'new users must pass admin password before the Cloud signup request can run');

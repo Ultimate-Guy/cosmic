@@ -169,7 +169,7 @@
       <div class="cra-mark">COSMIC ACCOUNT</div>
       <h1 id="cra-title">One account. Your Cosmic.</h1>
       <p>Create an account or log in to continue to the rest of Cosmic. Your account is checked by Cosmic Cloud.</p>
-      <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="true">Create account</button><button type="button" data-mode="login" aria-pressed="false">Log in</button></div>
+      <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="false">Create account</button><button type="button" data-mode="login" aria-pressed="true">Log in</button></div>
       <form novalidate>
         <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
         <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" required placeholder="Choose a password"></label>
@@ -200,7 +200,7 @@
         try { window.dispatchEvent(new Event('cosmic-account-guest-continued')); } catch (_) {}
       });
     }
-    let mode = 'create';
+    let mode = 'login';
     modeButtons.forEach(button => button.addEventListener('click', () => {
       mode = button.dataset.mode;
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
@@ -210,6 +210,8 @@
       submit.textContent = mode === 'create' ? 'Create account and continue' : 'Log in and continue';
       message.textContent = '';
     }));
+    // Existing users land on the sign-in form; a new user explicitly chooses Create account.
+    modeButtons.find(button => button.dataset.mode === 'login')?.click();
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const username = form.elements.username.value.normalize('NFC').trim();
@@ -225,6 +227,13 @@
       try {
         let account;
         if (mode === 'create') {
+          if (isEntryPage && typeof window.__COSMIC_REQUIRE_ADMIN_PASSWORD__ === 'function') {
+            const allowed = await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__();
+            if (!allowed) {
+              message.textContent = 'Account creation was cancelled. You can log in to an existing account instead.';
+              return;
+            }
+          }
           const data = await request('/api/usernames/reserve', {username, password:pass});
           account = {username:data.username || username, account_token:data.account_token};
           const accounts = read(LOCAL_ACCOUNTS_KEY, {});

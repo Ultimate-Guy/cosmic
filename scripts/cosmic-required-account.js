@@ -200,7 +200,9 @@
         try { window.dispatchEvent(new Event('cosmic-account-guest-continued')); } catch (_) {}
       });
     }
-    let mode = 'login';
+    const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true && !Object.keys(read(LOCAL_ACCOUNTS_KEY, {})).length && !read(ACCOUNT_KEY, null)?.account_token;
+    window.__COSMIC_FIRST_ACCOUNT_SETUP__ = false;
+    let mode = firstAccountSetup ? 'create' : 'login';
     modeButtons.forEach(button => button.addEventListener('click', () => {
       mode = button.dataset.mode;
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
@@ -210,8 +212,7 @@
       submit.textContent = mode === 'create' ? 'Create account and continue' : 'Log in and continue';
       message.textContent = '';
     }));
-    // Existing users land on the sign-in form; a new user explicitly chooses Create account.
-    modeButtons.find(button => button.dataset.mode === 'login')?.click();
+    modeButtons.find(button => button.dataset.mode === mode)?.click();
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const username = form.elements.username.value.normalize('NFC').trim();

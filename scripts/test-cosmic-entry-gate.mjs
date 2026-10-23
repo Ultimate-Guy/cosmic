@@ -40,17 +40,24 @@ assert.ok(gate.includes('guestButton.hidden = !isEntryPage'),
 assert.ok(gate.includes('account-request-timeout')&&gate.includes('clearTimeout(timer)'),
   'Cloud account requests time out and display a recoverable error instead of waiting indefinitely');
 
-const finish=lessons.slice(finishAt,lessons.indexOf('async function openAdminGate()',finishAt));
+const finish=lessons.slice(finishAt,lessons.indexOf('function openAdminGate()',finishAt));
 assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')&&!finish.includes('loadRegistry()'),
-  'passing Entry opens the account/guest choice, rather than bypassing Entry automatically');
+  'passing Entry opens Cosmic Accounts instead of bypassing account authentication');
 const checkPassStart=lessons.indexOf('function checkPass()');
 const checkPassEnd=lessons.indexOf("document.getElementById('pass-field').addEventListener",checkPassStart);
 const checkPass=lessons.slice(checkPassStart,checkPassEnd);
-assert.ok(checkPass.includes('finishEntry()')&&!checkPass.includes('openAdminGate()')&&!checkPass.includes('hasCompletedAdminGate()'),
-  'returning users pass Entry straight to Cosmic Accounts; admin password must not block their login path');
-assert.ok(lessons.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=openAdminGate')&&
-  lessons.includes('if(adminGateResolve){restoreAccountAfterAdminGate(true);return;}'),
-  'new account creation can request the admin password and resume signup only after successful verification');
+assert.ok(checkPass.includes('hasCompletedAdminGate()')&&checkPass.includes('hasKnownCosmicAccount()')&&checkPass.includes("openAdminGate('entry')"),
+  'first-time visitors without a saved account must pass the admin password, while returning account users go directly to Cosmic Accounts');
+assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>openAdminGate(context||'signup')")&&
+  lessons.includes("if(context==='entry'){window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();await finishEntry();return;}"),
+  'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');
+assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
+  'admin password appears above the accounts dialog and can be cancelled back to account login');
+assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
+  gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
+  'new first-time users are offered account creation after admin verification; returning users see login first');
+assert.ok(gate.includes("await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()"),
+  'new users must pass admin password before the Cloud signup request can run');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
   'admin password appears above the accounts dialog and can be cancelled back to account login');
 assert.ok(gate.includes("let mode = 'login';")&&gate.includes("modeButtons.find(button => button.dataset.mode === 'login')?.click()"),
@@ -69,7 +76,7 @@ assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEnt
   'the account gate mounts immediately after successful Entry and checks saved accounts');
 assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
   'Entry restores page scrolling');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-account-admin-v8")&&
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-account-admin-v9")&&
   lessons.includes("scripts/cosmic-hub.js?build=flex-accounts-v4"),
   'Games page requests the current account and Hub code');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&

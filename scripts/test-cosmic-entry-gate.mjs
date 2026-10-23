@@ -53,6 +53,9 @@ assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>
   'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
   'admin password appears above the accounts dialog and can be cancelled back to account login');
+assert.ok(lessons.includes("if(adminGateContext==='entry')")&&
+  lessons.includes("if(entry)entry.style.display='grid'"),
+  'cancelling the first-time Entry admin gate returns to the Entry form instead of leaving a blank screen');
 assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
   gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
   'new first-time users are offered account creation after admin verification; returning users see login first');

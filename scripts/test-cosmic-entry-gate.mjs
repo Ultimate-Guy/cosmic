@@ -46,8 +46,8 @@ assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')
 const checkPassStart=lessons.indexOf('function checkPass()');
 const checkPassEnd=lessons.indexOf("document.getElementById('pass-field').addEventListener",checkPassStart);
 const checkPass=lessons.slice(checkPassStart,checkPassEnd);
-assert.ok(checkPass.includes('hasCompletedAdminGate()')&&checkPass.includes('hasKnownCosmicAccount()')&&checkPass.includes("openAdminGate('entry')"),
-  'first-time visitors without a saved account must pass the admin password, while returning account users go directly to Cosmic Accounts');
+assert.ok(checkPass.includes('hasCompletedAdminGate()')&&!checkPass.includes('hasKnownCosmicAccount()')&&checkPass.includes("openAdminGate('entry')"),
+  'the admin password appears for anyone who has not completed it; returning users who have completed it go straight to Cosmic Accounts');
 assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>openAdminGate(context||'signup')")&&
   lessons.includes("if(context==='entry'){window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();await finishEntry();return;}"),
   'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');

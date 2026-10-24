@@ -71,7 +71,7 @@ try{
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
   await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
   const expectedFirstEngineeringStep='Engineering & Reliability: where the eight ideas live';
-  await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:8000});
+  await page.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:8000});
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
@@ -89,7 +89,7 @@ try{
   for(let i=0;i<expectedEngineeringSteps.length;i++){
     await page.locator('#cst-next').click();
     const expected=expectedEngineeringSteps[i];
-    await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
+    await page.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
     assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 31','Engineering tour counter must stay aligned with the 31-card sequence');
   }
@@ -133,8 +133,8 @@ try{
     route:location.pathname,
     launcherVisible:!document.getElementById('cosmic-platform-launch')?.hidden,
     panelVisible:!!document.getElementById('cosmic-platform-panel')&&getComputedStyle(document.getElementById('cosmic-platform-panel')).display!=='none',
-    tourVisible:!!document.getElementById('cosmic-site-tour-box')&&getComputedStyle(document.getElementById('cosmic-site-tour-box')).display!=='none',
-    tourText:document.getElementById('cosmic-site-tour-box')?.innerText||''
+    tourVisible:!!document.getElementById('cosmic-feature-tour-box')&&getComputedStyle(document.getElementById('cosmic-feature-tour-box')).display!=='none',
+    tourText:document.getElementById('cosmic-feature-tour-box')?.innerText||''
   }));
   assert.equal(handoff.launcherVisible,true,'Command Center tour journey must reveal launcher after Entry');
   assert.equal(handoff.panelVisible,true,'Command Center tour journey must auto-open Platform panel after Entry');
@@ -160,49 +160,49 @@ try{
     'Feature 10 of 10 · Developer Dashboard'
   ];
   const verifyAllFeatureStops=async()=>{
-    await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
-    await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+    await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
+    await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
     for(let i=0;i<expectedFeatureSteps.length;i++){
-      if(i>0)await featurePage.locator('#cst-next').click();
+      if(i>0)await featurePage.locator('#cfc-tour-next').click();
       const expected=expectedFeatureSteps[i];
-      await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:8000});
+      await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:8000});
       const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer'][i];
       const visible=await featurePage.evaluate(id=>{
-        const target=document.getElementById(id),box=document.getElementById('cosmic-site-tour-box');
+        const target=document.getElementById(id),box=document.getElementById('cosmic-feature-tour-box');
         if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
         const rect=target.getBoundingClientRect();
-        return {exists:true,highlighted:target.classList.contains('cst-tour-target'),tourVisible:getComputedStyle(box).display!=='none',rect:{width:rect.width,height:rect.height}};
+        return {exists:true,highlighted:target.classList.contains('cfc-tour-target'),tourVisible:getComputedStyle(box).display!=='none',rect:{width:rect.width,height:rect.height}};
       },targetId);
       assert.equal(visible.exists,true,'Feature Center target exists for '+expected);
       assert.equal(visible.tourVisible,true,'tour appears for '+expected);
       assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
       assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
-      const counter=await featurePage.locator('#cst-counter').innerText();
-      assert.equal(counter.toLowerCase(),'step '+(i+22)+' of 31','feature-tour counter aligns for '+expected);
+      const counter=await featurePage.locator('#cfc-tour-counter').innerText();
+      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 10','feature-tour counter aligns for '+expected);
     }
   };
   // Visit one: the guide must auto-open; do not press the manual tour button.
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
   await verifyAllFeatureStops();
-  await featurePage.locator('#cst-exit').click();
+  await featurePage.locator('#cfc-tour-exit').click();
 
   // Visit two: auto-start must still occur on a separate page open.
   await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away1',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=2',{waitUntil:'domcontentloaded',timeout:30000});
-  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
-  await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
-  await featurePage.locator('#cst-exit').click();
+  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
+  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+  await featurePage.locator('#cfc-tour-exit').click();
 
   // Visit three: automatic start stops, but manual replay remains available.
   await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away2',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=3',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
   await featurePage.waitForTimeout(1100);
-  assert.equal(await featurePage.locator('#cosmic-site-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
+  assert.equal(await featurePage.locator('#cosmic-feature-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
   await featurePage.locator('#start-feature-tour').click();
   await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
-  await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
   await featureContext.close();
 
   assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));

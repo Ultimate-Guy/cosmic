@@ -75,7 +75,7 @@ try{
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
-  assert.equal(tourCounter.toLowerCase(),'step 5 of 20','Platform tour should contain a concise 20-card route, not 105 individual stops');
+  assert.equal(tourCounter.toLowerCase(),'step 5 of 31','Platform tour should contain a concise 31-card route, not 105 individual stops');
   const expectedEngineeringSteps=[
     '01 · Canary Releases',
     '02 · Compatibility Corpus',
@@ -91,7 +91,7 @@ try{
     const expected=expectedEngineeringSteps[i];
     await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
-    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 20','Engineering tour counter must stay aligned with the 20-card sequence');
+    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 31','Engineering tour counter must stay aligned with the 31-card sequence');
   }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
@@ -140,6 +140,51 @@ try{
   assert.equal(handoff.panelVisible,true,'Command Center tour journey must auto-open Platform panel after Entry');
   assert.equal(handoff.tourVisible,true,'Command Center tour journey must show the tour after Entry');
   assert.ok(handoff.tourText.toLowerCase().includes('cosmic platform'),'auto-tour must target the Platform panel');
+
+
+  // Verify the dedicated ten-feature tour on the actual Feature Center route.
+  const featureContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const featurePage=await featureContext.newPage();
+  featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
+  featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
+  await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
+  const previousExit=featurePage.locator('#cst-exit');
+  if(await previousExit.isVisible().catch(()=>false))await previousExit.click();
+  await featurePage.locator('#start-feature-tour').click();
+  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
+  const expectedFeatureSteps=[
+    'Feature 1 of 10 · Achievements & XP',
+    'Feature 2 of 10 · Accessibility Profiles',
+    'Feature 3 of 10 · Community Quiz Packs',
+    'Feature 4 of 10 · Support Tickets & Reports',
+    'Feature 5 of 10 · YouTube Library',
+    'Feature 6 of 10 · Sync Preferences',
+    'Feature 7 of 10 · Cosmic Spaces Workspaces',
+    'Feature 8 of 10 · Public Profile',
+    'Feature 9 of 10 · Notifications',
+    'Feature 10 of 10 · Developer Dashboard'
+  ];
+  await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+  for(let i=0;i<expectedFeatureSteps.length;i++){
+    if(i>0)await featurePage.locator('#cst-next').click();
+    const expected=expectedFeatureSteps[i];
+    await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:8000});
+    const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer'][i];
+    const visible=await featurePage.evaluate(id=>{
+      const target=document.getElementById(id),box=document.getElementById('cosmic-site-tour-box');
+      if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
+      const rect=target.getBoundingClientRect();
+      return {exists:true,highlighted:target.classList.contains('cst-tour-target'),tourVisible:getComputedStyle(box).display!=='none',rect:{width:rect.width,height:rect.height}};
+    },targetId);
+    assert.equal(visible.exists,true,'Feature Center target exists for '+expected);
+    assert.equal(visible.tourVisible,true,'tour appears for '+expected);
+    assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
+    assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
+    const counter=await featurePage.locator('#cst-counter').innerText();
+    assert.equal(counter.toLowerCase(),'step '+(i+22)+' of 31','feature-tour counter aligns for '+expected);
+  }
+  await featureContext.close();
 
   assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));
   console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:['launcher hidden before Entry','launcher visible and topmost after Entry','button click opens panel','eight Engineering capabilities render','Tour these features opens a visible tour','Command Center CTA redirects to Entry with intent','Entry success auto-opens Platform and shows tour'],handoff:{route:handoff.route,tourText:handoff.tourText.slice(0,220)}},null,2));

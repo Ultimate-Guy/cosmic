@@ -4,7 +4,7 @@
   const STATE_KEY=VERSION+'State';
   const SESSION_KEY=VERSION+'Session';
   const MAX_OPENS=2;
-  const WEEKLY_VERSION='2026-10-19-cosmic-entry-platform-tour-v5';
+  const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v6';
   const WEEKLY_STATE_KEY='cosmicWeeklyTourState';
   const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 
@@ -19,6 +19,7 @@
   const isSettings=/\/settings\/settings\.html$/i.test(path);
   const isGameShell=/\/pages\/lessons\/game-shell\.html$/i.test(path);
   const isStudio=/\/cosmic-studio\.html$/i.test(path);
+  const isFeatures=/\/cosmic-features\.html$/i.test(path);
   const isGameReportEntry=isStudio&&new URLSearchParams(location.search).get('source')==='game-report';
   // The tour needs to distinguish the normal Command Center from the cloaked shell.
   // Game pages are never treated as cloaked tour pages.
@@ -61,7 +62,18 @@
     {page:'games',selector:'#cosmic-platform-panel #cp-room',title:"Cosmic Rooms · Create or join",text:"Use the room name with Create Room to request a room and receive a join code. To join an existing room, enter its code and use Join Room; the service response confirms whether the membership succeeded. A code or locally typed player name alone is not proof of authorization, and a failed status means the action did not complete.",autoScroll:true},
     {page:'games',selector:'#cosmic-platform-panel [data-space="studio"]',title:"Cosmic Studio · Open the creator toolbox",text:"Studio groups optional offline entry packs, source lockfile audits, tab capture, submissions and reports, sandboxed extensions, per-game permissions, controller/touch checks, and account-data tools. Some actions require an account or browser permission. Use the next card for a map of the Studio, rather than taking dozens of separate stops.",autoScroll:true},
     {page:'studio',selector:'#offline',title:"Studio overview · Tools, permissions, and safety",text:"Studio brings several advanced tools together: cache supported entry files for offline testing; build/download source snapshots; request tab-capture permission and save a local recording; submit games or reports for moderation; inspect sandboxed-extension manifests and permissions; check controllers/touch; and review account export/session controls. Cached entry files do not make every remote dependency work offline, submissions do not auto-publish content, and browser capture only begins after you grant permission. The 20-card tour ends here; use the Studio sections themselves for details.",autoScroll:true}
-  ];
+,
+    {page:'games',selector:'#cosmic-platform-panel [data-open-feature-center], #cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features',text:'The ten new account and creator features live in the Cosmic Feature Center. This step opens the Platform panel if needed. Click Next to open the Feature Center and tour all ten real sections, or use Open Feature Center to browse them now.',autoScroll:true},
+    {page:'features',selector:'#achievements',title:'Feature 1 of 10 · Achievements & XP',text:'Find your account progress, XP, levels, unlocks, and achievement list here. Refresh progress to reload your server-backed state. Game-reported scores are untrusted and do not automatically grant XP.',autoScroll:true},
+    {page:'features',selector:'#accessibility',title:'Feature 2 of 10 · Accessibility Profiles',text:'Choose a game ID, set touch scale, high contrast, reduced motion, and supported key remaps, then use Save accessibility. These settings are stored per game; they cannot rewrite arbitrary cross-origin game internals. Cloud saving requires a signed-in account.',autoScroll:true},
+    {page:'features',selector:'#quizzes',title:'Feature 3 of 10 · Community Quiz Packs',text:'Create an original quiz by entering a title, description, and questions JSON, then choose Save draft. Submit the draft for staff review; it is not published until approved. Staff can review pending packs in the owner tools.',autoScroll:true},
+    {page:'features',selector:'#support',title:'Feature 4 of 10 · Support Tickets & Reports',text:'Choose Help request, Bug report, Content or safety report, or Feature suggestion. Add a subject and details, then Submit ticket. Open tickets appear below so you can reply and follow the status. Cloud account required.',autoScroll:true},
+    {page:'features',selector:'#youtube-library',title:'Feature 5 of 10 · YouTube Library',text:'Save a video using its ID, title, channel, and YouTube URL. Select Watch later, History, or a playlist. You can create playlists, select one, open saved videos, and remove items. Cosmic YouTube’s Save and watch flow also syncs watchlist and history for signed-in accounts.',autoScroll:true},
+    {page:'features',selector:'#sync-controls',title:'Feature 6 of 10 · Sync Preferences',text:'Choose the data categories you want included in the existing Cloud Profile sync flow, then click Save sync choices. These are preferences, not an automatic overwrite or merge; they do not delete local or Cloud data by themselves.',autoScroll:true},
+    {page:'features',selector:'#spaces-workspaces',title:'Feature 7 of 10 · Cosmic Spaces Workspaces',text:'Name a workspace and edit its layout JSON, then use Save workspace. Saved workspaces appear in the list; Stage in Spaces sends the layout to Cosmic Spaces, which validates and applies the surfaces. You can refresh or delete workspaces here.',autoScroll:true},
+    {page:'features',selector:'#public-profile',title:'Feature 8 of 10 · Public Profile',text:'Set a display name, bio, and avatar color. Profiles remain private until you turn on Enable public profile and save. When sharing is enabled, use the generated link to open or share the public view; never include sensitive information in a public bio.',autoScroll:true},
+    {page:'features',selector:'#notifications',title:'Feature 9 of 10 · Notifications',text:'Refresh notifications to view supported account and review updates, see the unread count, and mark individual items as read. Clear read removes already-read notifications. Cloud account required.',autoScroll:true},
+    {page:'features',selector:'#developer',title:'Feature 10 of 10 · Developer Dashboard',text:'The Developer Dashboard section appears here for everyone, but the controls are restricted to the Cosmic owner account. Owner tools include custom achievement definitions, feature flags, and aggregate diagnostics. The server independently rejects admin requests from regular accounts.',autoScroll:true}  ];
   const steps=[
     {page:'command',selector:'.cc-news',title:'Updates are now here',text:'All the new Cosmic update messages live in this Updates panel on the Command Center. Check here to see what changed without waiting for a separate popup.'},
     {page:'command',selector:'.cc-actions [data-action="warp"]',title:'Warp Me Somewhere',text:'Warp picks a game for you and launches it quickly. It is a fast way to discover something without searching the whole library.'},
@@ -93,6 +105,7 @@
     if(step.page==='games' && isGames)return true;
     if(step.page==='game' && isGameShell)return true;
     if(step.page==='studio' && isStudio)return true;
+    if(step.page==='features' && isFeatures)return true;
     return false;
   };
 
@@ -180,6 +193,10 @@
     if(i<0){removeTour();return;}
     const tourSteps=state.mode==='weekly'?weeklySteps:onboardingSteps;
     const step=tourSteps[i];
+    if(state.mode==='weekly'&&isGames&&String(step.selector||'').includes('#cosmic-platform-panel')&&!document.getElementById('cosmic-platform-panel')){
+      const launcher=document.getElementById('cosmic-platform-launch');
+      if(launcher&&!launcher.hidden){launcher.click();setTimeout(position,180);return;}
+    }
     const target=resolveTarget(step);
     if(!target){
       setTimeout(position,350);
@@ -276,14 +293,14 @@
       location.href=base+'cosmic-studio.html';
       return;
     }
-    if((targetPage==='command'&&(!isCommandCenter||isCloakShell))||(targetPage==='cloak'&&!isCloakShell)||(targetPage==='settings'&&!isSettings)||(targetPage==='games'&&!isGames)||(targetPage==='game'&&!isGameShell)||(targetPage==='studio'&&!isStudio)){
+    if((targetPage==='command'&&(!isCommandCenter||isCloakShell))||(targetPage==='cloak'&&!isCloakShell)||(targetPage==='settings'&&!isSettings)||(targetPage==='games'&&!isGames)||(targetPage==='game'&&!isGameShell)||(targetPage==='studio'&&!isStudio)||(targetPage==='features'&&!isFeatures)){
       state.step=next;state.active=true;saveState(state);
       if(targetPage==='cloak'){
         // Do not navigate directly into a cloak URL from the tour. The highlighted
         // About:Blank button is responsible for creating the real cloaked tab.
         return setTimeout(position,80);
       }
-      const target=targetPage==='command'?base:targetPage==='settings'?base+'settings/settings.html':targetPage==='games'?base+'pages/lessons/lessons.html':targetPage==='studio'?base+'cosmic-studio.html':base+'pages/lessons/game-shell.html';
+      const target=targetPage==='command'?base:targetPage==='settings'?base+'settings/settings.html':targetPage==='games'?base+'pages/lessons/lessons.html':targetPage==='studio'?base+'cosmic-studio.html':targetPage==='features'?base+'cosmic-features.html':base+'pages/lessons/game-shell.html';
       location.href=target;
       return;
     }

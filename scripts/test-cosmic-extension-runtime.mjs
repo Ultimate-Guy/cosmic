@@ -81,7 +81,7 @@ const invariants = [
   [tour, "backButton.disabled=!!previousStepIsInPlatform", 'avoid broken Back navigation between Platform and Studio windows'],
   [tour, 'title:"Update 10 of 10 · Account Security & Data"', 'account security tour coverage'],
   [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
-  [studio, 'scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3', 'versioned deep-dive tour in Studio'],
+  [studio, 'scripts/cosmic-site-tour.js?v=10-feature-tour', 'versioned deep-dive tour in Studio'],
   [studio, 'href="index.html">← Cosmic home', 'STUDIO_HOME_LINK_REMOVED'],
   [tour, "selector:'#cosmic-portals'", 'COSMIC_PORTAL_ONBOARDING_STEP_REMOVED'],
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],

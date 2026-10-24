@@ -8,6 +8,8 @@ const platform=read('scripts/cosmic-platform.js');
 const entry=read('scripts/cosmic-required-account.js');
 const games=read('pages/lessons/lessons.html');
 const workflow=read('.github/workflows/static.yml');
+const featurePage=read('cosmic-features.html');
+const featureClient=read('scripts/cosmic-features.js');
 
 assert.ok(cc.includes("history.scrollRestoration='manual'"),'Command Center must disable automatic scroll restoration');
 assert.ok(cc.includes('resetInitialCommandCenterScroll'),'Command Center must explicitly reset scroll to top');
@@ -33,5 +35,27 @@ assert.ok(!platform.includes('gamesContentVisible()'),'panel open is independent
 assert.ok(platform.includes('Cosmic Platform · The floating panel'),'auto-tour targets the actual panel step');
 assert.ok(platform.includes('hasRequestedPlatformTour')&&platform.includes('maybeStartRequestedPlatformTour'),'auto-tour handler is present');
 assert.ok(tour.includes('cosmic-platform-tour-request'),'tour receives the Platform request');
+assert.ok(tour.includes("const isFeatures=/\\/cosmic-features\\.html$/i.test(path);"),'tour recognizes the Feature Center route');
+assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),'tour resolves Feature Center stops on that route');
+assert.ok(tour.includes("targetPage==='features'?base+'cosmic-features.html'"),'tour navigates to the Feature Center automatically');
+assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=10-feature-tour'),'Feature Center exposes and loads the current tour');
+assert.ok(featureClient.includes("detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}"),'the Feature Center tour button starts at feature one');
+const featureSteps=[
+ ['Feature 1 of 10 · Achievements & XP','#achievements'],
+ ['Feature 2 of 10 · Accessibility Profiles','#accessibility'],
+ ['Feature 3 of 10 · Community Quiz Packs','#quizzes'],
+ ['Feature 4 of 10 · Support Tickets & Reports','#support'],
+ ['Feature 5 of 10 · YouTube Library','#youtube-library'],
+ ['Feature 6 of 10 · Sync Preferences','#sync-controls'],
+ ['Feature 7 of 10 · Cosmic Spaces Workspaces','#spaces-workspaces'],
+ ['Feature 8 of 10 · Public Profile','#public-profile'],
+ ['Feature 9 of 10 · Notifications','#notifications'],
+ ['Feature 10 of 10 · Developer Dashboard','#developer']
+];
+for(const [title,selector] of featureSteps){
+ assert.ok(tour.includes("title:'"+title+"'"),'tour contains '+title);
+ assert.ok(tour.includes("selector:'"+selector+"'"),'tour targets '+selector);
+ assert.ok(featurePage.includes('id="'+selector.slice(1)+'"'),'Feature Center renders '+selector);
+}
 assert.ok(workflow.includes('node scripts/test-cosmic-platform-tour-flow.mjs'),'CI runs the tour and scroll regression checks');
 console.log('Cosmic Platform Entry-to-tour handoff and Command Center scroll tests passed.');

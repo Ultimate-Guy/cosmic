@@ -28,8 +28,11 @@ assert.ok(platform.includes('data-export-local')&&profile.includes('exportLocalD
 assert.ok(tour.includes('Engineering & Reliability: where the eight ideas live'),'tour explains where the eight ideas live');
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes(title),'Platform tour covers '+title);
 const weekly=tour.slice(tour.indexOf('const weeklySteps=['),tour.indexOf('const steps=[',tour.indexOf('const weeklySteps=[')));
-assert.equal((weekly.match(/title:/g)||[]).length,20,'the Platform tour must have exactly 20 descriptive cards');
+assert.equal((weekly.match(/title:/g)||[]).length,31,'the Platform and Feature Center tour must contain 20 original cards, one bridge card, and ten feature cards');
 assert.ok(weekly.includes("title:\"Cosmic Platform · The floating panel\""),'automatic Entry handoff must still have a real Platform overview step');
 assert.ok(tour.includes('beginPlatformTourJourney')&&tour.includes('cosmicPlatformTour'),'Command Center tour preserves its intent through Entry');
 assert.ok(auth.includes('__COSMIC_ENTRY_ACCEPTED__ = true;'),'Entry handler records successful Entry');
+for(const title of ['Feature 1 of 10 · Achievements & XP','Feature 2 of 10 · Accessibility Profiles','Feature 3 of 10 · Community Quiz Packs','Feature 4 of 10 · Support Tickets & Reports','Feature 5 of 10 · YouTube Library','Feature 6 of 10 · Sync Preferences','Feature 7 of 10 · Cosmic Spaces Workspaces','Feature 8 of 10 · Public Profile','Feature 9 of 10 · Notifications','Feature 10 of 10 · Developer Dashboard'])assert.ok(tour.includes(title),'tour covers '+title);
+assert.ok(tour.includes('const isFeatures=')&&tour.includes("step.page==='features' && isFeatures"),'Feature Center tour stops are connected to their page');
+
 console.log('Cosmic Platform launcher visibility, Engineering Lab, export and tour handoff checks passed.');

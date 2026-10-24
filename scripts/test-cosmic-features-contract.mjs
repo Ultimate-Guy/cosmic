@@ -28,7 +28,9 @@ assert.ok(client.includes("if(!account){\n  await loadNotifications();"),'Guests
 assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},30000)'), 'global notices and Update News refresh while the Feature Center stays open');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7'"),'the new guided tour has a new version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'the ten-feature tour exposes a direct start entry point');
-assert.ok(tour.includes('cosmicFeatureCenterAutoTourCountV1::')&&tour.includes("if(opens<2&&document.getElementById('achievements'))"),'Feature Center automatically launches the tour on only the first two opens');
+assert.ok(client.includes('cosmicFeatureCenterAutoTourCountV1::')&&client.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center automatically launches the dedicated guide during the first two opens');
+assert.ok(client.includes("id='cosmic-feature-tour-overlay'")&&client.includes("id:'notifications'"),'the dedicated guide renders the ten real Feature Center sections');
+assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'Platform tour requests hand off to the dedicated Feature Center guide');
 
 assert.ok(client.includes("localStorage.setItem('cosmicSpacesWorkspacePendingV1'")&&spaces.includes("function applyPendingWorkspace()")&&spaces.includes("if(applied)root.classList.add('show')"),'Saved workspaces must be consumable by Cosmic Spaces instead of stopping at a staged local record');
 

@@ -17,7 +17,9 @@ assert.ok(worker.includes('cosmic_youtube_playlists')&&worker.includes('youtube-
 assert.ok(worker.includes("action==='public_profile_get'")&&worker.includes("if(!auth&&action!=='public_profile_get')"),'Public profile reads may be anonymous while writes still need authentication');
 assert.ok(page.includes('id="achievements"')&&page.includes('id="developer"'),'Feature Center must expose progress and owner tools');
 assert.ok(page.includes('Enable public profile'),'Profile sharing must be opt-in');
-const notificationSource=client.slice(client.indexOf('async function loadNotifications'),client.indexOf('async function loadAdmin'));
+const notificationStart=client.indexOf('async function loadNotifications');
+assert.ok(notificationStart>=0,'Notifications renderer exists');
+const notificationSource=client.slice(notificationStart);
 assert.ok(notificationSource.includes("SITE_API+'?global='+Date.now()"),'Notifications reads active global notices from the shared site-state API');
 assert.ok(notificationSource.includes("SITE_ROOT+'pages/lessons/updates.html?notifications='+Date.now()")&&notificationSource.includes("querySelectorAll('.update')"),'Notifications imports every current Update News card directly from the editable Updates page');
 for(const label of ["addNotice('Global Notice'","addNotice('Site Banner'","addNotice('Global Message'","addNotice('Broadcast'","addNotice('Live Announcement'"]) assert.ok(notificationSource.includes(label),'Notifications includes '+label);

@@ -112,9 +112,10 @@ try{
   if(await initialTourExit.isVisible().catch(()=>false)) await initialTourExit.click();
   await flowPage.waitForFunction(()=>{
     const modal=document.querySelector('#cc-modal.show');
-    const tour=document.querySelector('#cosmic-site-tour-overlay');
     const button=document.getElementById('cosmic-weekly-tour-open');
-    if(modal||tour||!button)return false;
+    // The tour shell itself has pointer-events:none; require the modal to be
+    // closed and test the actual hit target rather than insisting on a detached node.
+    if(modal||!button)return false;
     const r=button.getBoundingClientRect();
     return r.width>0&&r.height>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===button;
   },{timeout:8000});

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 const worker=fs.readFileSync('worker.js','utf8');
 const page=fs.readFileSync('cosmic-features.html','utf8');
 const client=fs.readFileSync('scripts/cosmic-features.js','utf8');
+const tour=fs.readFileSync('scripts/cosmic-site-tour.js','utf8');
 const spaces=fs.readFileSync('scripts/cosmic-spaces.js','utf8');
 const actions=['achievement_list','accessibility_save','quiz_pack_create','support_ticket_create','youtube_save','sync_preferences_save','workspace_save','public_profile_save','notifications_list','admin_diagnostics'];
 for(const action of actions){

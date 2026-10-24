@@ -8,7 +8,39 @@ const css=document.createElement('style');css.textContent=`
 @media(max-width:600px){#cosmic-spaces .cs-win{min-width:220px}.cs-hint{display:none}}
 `;document.head.appendChild(css);
 
-function boot(){let root=document.getElementById('cosmic-spaces');if(!root){root=document.createElement('div');root.id='cosmic-spaces';document.body.appendChild(root)}render()}
+function applyPendingWorkspace(){
+ let pending=null;
+ try{pending=JSON.parse(localStorage.getItem('cosmicSpacesWorkspacePendingV1')||'null')}catch(_){}
+ if(!pending||!pending.layout||!Array.isArray(pending.layout.items)||pending.layout.items.length>12)return false;
+ let applied=0;
+ for(const item of pending.layout.items){
+  if(!item||typeof item!=='object')continue;
+  let url;
+  try{
+   url=new URL(String(item.url||''),location.origin);
+   if(!['http:','https:'].includes(url.protocol)||url.username||url.password)continue;
+  }catch(_){continue;}
+  const id=String(item.id||'').slice(0,100);
+  const name=String(item.name||'Cosmic Surface').slice(0,80);
+  if(!id||!name)continue;
+  const opened=CosmicRuntime.open({id,name,type:String(item.type||'external').slice(0,40),url:url.href});
+  if(!opened)continue;
+  CosmicRuntime.update(opened,{x:Number(item.x)||0,y:Number(item.y)||46,w:Number(item.w)||720,h:Number(item.h)||480,minimized:!!item.minimized});
+  if(item.minimized)CosmicRuntime.minimize(opened,true);
+  applied++;
+ }
+ const active=String(pending.layout.active||'').slice(0,100);
+ if(active)CosmicRuntime.activate(active);
+ try{localStorage.removeItem('cosmicSpacesWorkspacePendingV1')}catch(_){}
+ return applied>0;
+}
+function boot(){
+ let root=document.getElementById('cosmic-spaces');
+ if(!root){root=document.createElement('div');root.id='cosmic-spaces';document.body.appendChild(root)}
+ const applied=applyPendingWorkspace();
+ render();
+ if(applied)root.classList.add('show');
+}
 function persistBounds(id,w){CosmicRuntime.update(id,{x:parseInt(w.style.left)||0,y:parseInt(w.style.top)||46,w:w.offsetWidth,h:w.offsetHeight})}
 function render(){
  const root=document.getElementById('cosmic-spaces'),s=CosmicRuntime.save();

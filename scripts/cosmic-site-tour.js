@@ -30,7 +30,7 @@
   const weeklyAlreadyShown=weeklyState?.version===WEEKLY_VERSION&&weeklyState?.week===weekKey;
   const state=loadState()||{version:2,opens:0,active:false,step:0,awaitingEntry:false};
   if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
-  if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && state.opens<MAX_OPENS){
+  if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && !isFeatures && state.opens<MAX_OPENS){
     state.opens+=1;
     state.active=true;
     state.step=0;
@@ -503,6 +503,9 @@
   window.CosmicStartFeatureCenterTour=startFeatureCenterTour;
 
   function start(){
+    // Feature Center has its own ten-step guide; suppress the unrelated global
+    // onboarding overlay there, while allowing a running weekly tour to continue.
+    if(isFeatures&&state.mode!=='weekly')return;
     if(state.mode==='weekly'){
       if(!window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__){
         window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__=true;

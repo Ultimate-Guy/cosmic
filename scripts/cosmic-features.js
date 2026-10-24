@@ -212,13 +212,93 @@ async function renderPublicProfile(username){
   host.innerHTML='<div class="public-avatar" style="background:'+safe(p.avatar_color||'#2dccff')+'">'+safe((p.display_name||p.username||'?').slice(0,1).toUpperCase())+'</div><h1>'+safe(p.display_name||p.username)+'</h1><p class="muted">@'+safe(p.username)+'</p><p>'+safe(p.bio||'')+'</p>'+((p.selected_badges||[]).map(b=>'<span class="pill">'+safe(b)+'</span>').join(' '))+'<h2>Favorites</h2>'+((p.favorites||[]).map(f=>item(f.item_name,f.kind)).join('')||'<p class="muted">No public favorites shared.</p>');
  }catch(e){host.innerHTML='<h2>Profile unavailable</h2><p class="muted">'+safe(e.message)+'</p>';}
 }
+
+const FEATURE_TOUR_STEPS=[
+ {id:'achievements',title:'Feature 1 of 10 · Achievements & XP',text:'Review your account XP, level, unlocks, and progress. Refresh progress to reload your saved state. Game-reported scores are untrusted and do not automatically grant XP.'},
+ {id:'accessibility',title:'Feature 2 of 10 · Accessibility Profiles',text:'Save per-game touch scale, contrast, reduced-motion preferences, and supported key remaps. Sign in to save profiles to Cosmic Cloud. Cross-origin games keep their browser security boundaries.'},
+ {id:'quizzes',title:'Feature 3 of 10 · Community Quiz Packs',text:'Create a quiz draft, add original questions, save it, and submit it for staff approval. A draft is not published until it is approved.'},
+ {id:'support',title:'Feature 4 of 10 · Support Tickets & Reports',text:'Submit help requests, bug reports, content reports, or feature suggestions. Your tickets and reply threads appear in this section, with status updates where supported.'},
+ {id:'youtube-library',title:'Feature 5 of 10 · YouTube Library',text:'Save videos to Watch Later or History, create playlists, add videos to a playlist, open saved videos, and remove items. Cosmic YouTube also syncs its save/watch history for signed-in accounts.'},
+ {id:'sync-controls',title:'Feature 6 of 10 · Sync Preferences',text:'Choose which categories to include in your Cloud Profile sync flow. Saving preferences does not automatically overwrite local or Cloud data.'},
+ {id:'spaces-workspaces',title:'Feature 7 of 10 · Cosmic Spaces Workspaces',text:'Save named layouts of Cosmic surfaces, then stage and apply them in Cosmic Spaces. Refresh or delete your saved workspaces here.'},
+ {id:'public-profile',title:'Feature 8 of 10 · Public Profile',text:'Set your display name, bio, and avatar color. Public profiles remain private until you enable sharing and save. Never put sensitive information in a public bio.'},
+ {id:'notifications',title:'Feature 9 of 10 · Notifications',text:'See global announcements, Global Notice, Site Banner, Global Message, Broadcast, every Update News card, and your private account notifications in one place.'},
+ {id:'developer',title:'Feature 10 of 10 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, and aggregate diagnostics. The backend independently enforces these permissions for regular accounts.'}
+];
+let featureTourRoot=null,featureTourIndex=0,featureTourTarget=null;
+function stopFeatureGuide(){
+ if(featureTourTarget)featureTourTarget.classList.remove('cfc-tour-target');
+ featureTourTarget=null;
+ featureTourRoot?.remove();featureTourRoot=null;
+ try{document.getElementById('cfc-tour-style')?.remove()}catch(_){}
+}
+function renderFeatureGuideStep(){
+ if(!featureTourRoot)return;
+ const step=FEATURE_TOUR_STEPS[featureTourIndex];
+ const target=$(step.id);
+ if(!target){status('Could not find the section for '+step.title,true);stopFeatureGuide();return;}
+ if(featureTourTarget)featureTourTarget.classList.remove('cfc-tour-target');
+ featureTourTarget=target;
+ target.classList.add('cfc-tour-target');
+ target.scrollIntoView({behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});
+ featureTourRoot.querySelector('#cfc-tour-title').textContent=step.title;
+ featureTourRoot.querySelector('#cfc-tour-text').textContent=step.text;
+ featureTourRoot.querySelector('#cfc-tour-counter').textContent='Step '+(featureTourIndex+1)+' of '+FEATURE_TOUR_STEPS.length;
+ featureTourRoot.querySelector('#cfc-tour-back').disabled=featureTourIndex===0;
+ featureTourRoot.querySelector('#cfc-tour-next').textContent=featureTourIndex===FEATURE_TOUR_STEPS.length-1?'Finish':'Next';
+}
+function startFeatureGuide(){
+ stopFeatureGuide();
+ window.dispatchEvent(new CustomEvent('cosmic-feature-guide-start'));
+ const style=document.createElement('style');
+ style.id='cfc-tour-style';
+ style.textContent='.cfc-tour-target{outline:4px solid #2dccff!important;outline-offset:5px!important;box-shadow:0 0 0 8px rgba(45,204,255,.22),0 0 28px rgba(45,204,255,.35)!important;scroll-margin-block:120px!important;position:relative;z-index:2147483646!important}';
+ document.head.appendChild(style);
+ featureTourIndex=0;
+ featureTourRoot=document.createElement('div');
+ featureTourRoot.id='cosmic-feature-tour-overlay';
+ featureTourRoot.setAttribute('role','region');
+ featureTourRoot.setAttribute('aria-label','Cosmic ten-feature guided tour');
+ featureTourRoot.innerHTML='<section id="cosmic-feature-tour-box" role="dialog" aria-modal="false" aria-labelledby="cfc-tour-title" style="position:fixed;right:18px;bottom:18px;width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;z-index:2147483647;box-sizing:border-box;padding:18px;border:1px solid #2dccff;border-radius:16px;background:rgba(5,14,22,.98);color:#effaff;box-shadow:0 22px 70px #000b;font:14px/1.5 system-ui,sans-serif"><div style="display:flex;justify-content:space-between;gap:12px;color:#2dccff;font-weight:900;letter-spacing:.1em;font-size:10px"><span>COSMIC FEATURE GUIDE</span><span id="cfc-tour-counter"></span></div><h2 id="cfc-tour-title" style="font-size:18px;margin:8px 0;color:#f6fcff"></h2><p id="cfc-tour-text" style="margin:0;color:#bfd2dd"></p><div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px"><button id="cfc-tour-back" type="button">Back</button><button id="cfc-tour-exit" type="button">Exit tour</button><button id="cfc-tour-next" class="primary" type="button">Next</button></div></section>';
+ document.body.appendChild(featureTourRoot);
+ featureTourRoot.querySelectorAll('button').forEach(button=>{button.style.cssText+=';padding:8px 12px;border:1px solid #31718d;border-radius:9px;background:#0b2533;color:#e9faff;font:750 12px system-ui;cursor:pointer';});
+ featureTourRoot.querySelector('#cfc-tour-next').style.cssText+=';background:#2dccff;color:#03151e;border-color:#2dccff';
+ featureTourRoot.querySelector('#cfc-tour-back').addEventListener('click',()=>{featureTourIndex=Math.max(0,featureTourIndex-1);renderFeatureGuideStep();});
+ featureTourRoot.querySelector('#cfc-tour-next').addEventListener('click',()=>{if(featureTourIndex===FEATURE_TOUR_STEPS.length-1){stopFeatureGuide();return;}featureTourIndex++;renderFeatureGuideStep();});
+ featureTourRoot.querySelector('#cfc-tour-exit').addEventListener('click',stopFeatureGuide);
+ renderFeatureGuideStep();
+}
+window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide);
+
 function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(fn).catch(reportError));}
-bind('start-feature-tour',()=>{if(typeof window.CosmicStartFeatureCenterTour==='function')window.CosmicStartFeatureCenterTour();else window.dispatchEvent(new CustomEvent('cosmic-platform-tour-request',{detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}}));});
+bind('start-feature-tour',startFeatureGuide);
 bind('refresh-all',refreshAll);bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
 window.addEventListener('storage',e=>{if(!e.key||e.key===ACCOUNT_KEY)refreshAll();});
 if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
  window.setInterval(()=>{loadNotifications().catch(()=>{});},30000);
 }
-document.addEventListener('DOMContentLoaded',refreshAll,{once:true});
+document.addEventListener('DOMContentLoaded',()=>{
+ refreshAll();
+ if(new URLSearchParams(location.search).has('profile'))return;
+ let tourAccount='anonymous';
+ try{
+  const savedAccount=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');
+  if(savedAccount?.username)tourAccount=String(savedAccount.username).toLowerCase().replace(/[^a-z0-9_.-]/g,'_').slice(0,100)||'anonymous';
+ }catch(_){}
+ const autoKey='cosmicFeatureCenterAutoTourCountV1::'+tourAccount;
+ let opens=0;
+ try{opens=Math.max(0,Number(localStorage.getItem(autoKey))||0)}catch(_){}
+ // If the 31-step Platform tour intentionally brought the visitor to one of
+ // its ten Feature Center steps, let that tour own the screen for this visit.
+ let platformTourOwnsFeatureStep=false;
+ try{
+  const weekly=JSON.parse(localStorage.getItem('cosmicWeeklyTourState')||'null');
+  platformTourOwnsFeatureStep=!!(weekly?.active&&Number(weekly.step)>=21&&Number(weekly.step)<=30);
+ }catch(_){}
+ if(opens<2&&!platformTourOwnsFeatureStep){
+  try{localStorage.setItem(autoKey,String(opens+1))}catch(_){}
+  setTimeout(startFeatureGuide,750);
+ }
+},{once:true});
 })();

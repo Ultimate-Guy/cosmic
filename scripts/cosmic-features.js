@@ -3,6 +3,8 @@
 if(window.__COSMIC_FEATURE_CENTER__)return;
 window.__COSMIC_FEATURE_CENTER__=true;
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
+const SITE_ROOT=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
+const SITE_API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/site-state':'/api/site-state';
 const ACCOUNT_KEY='cosmicCloudAccountV1';
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -119,9 +121,65 @@ async function savePublicProfile(){
  status('Profile settings saved.');
 }
 async function loadNotifications(){
- const data=await call('notifications_list');
- $('notification-list').innerHTML='<p class="muted">'+data.unread_count+' unread</p>'+((data.notifications||[]).map(n=>item((n.read_at?'':'● ')+n.title,n.body+' · '+new Date(n.created_at).toLocaleString(),n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')).join('')||'<p class="muted">No notifications yet.</p>');
- $('notification-list').querySelectorAll('[data-notify-read]').forEach(b=>b.addEventListener('click',()=>run('notification_read',{id:b.dataset.notifyRead},loadNotifications)));
+ const host=$('notification-list');
+ if(!host)return;
+ const accountPromise=account
+  ? call('notifications_list').then(data=>({ok:true,data})).catch(error=>({ok:false,error}))
+  : Promise.resolve({ok:false,error:new Error('Sign in to see account notifications.')});
+ const sitePromise=fetch(SITE_API+'?global='+Date.now(),{cache:'no-store'})
+  .then(async response=>{if(!response.ok)throw new Error('Global notices request failed ('+response.status+')');return response.json()})
+  .catch(error=>({ok:false,error}));
+ const updatesPromise=fetch(SITE_ROOT+'pages/lessons/updates.html?notifications='+Date.now(),{cache:'no-store'})
+  .then(async response=>{if(!response.ok)throw new Error('Update News request failed ('+response.status+')');return response.text()})
+  .then(source=>{
+    const doc=new DOMParser().parseFromString(source,'text/html');
+    return [...doc.querySelectorAll('.update')].map((node,index)=>({
+      id:index,
+      title:(node.querySelector('h2')?.textContent||'Cosmic update').trim(),
+      body:(node.querySelector('p')?.textContent||'').trim(),
+      date:(node.querySelector('.update-date')?.textContent||'').trim()
+    })).filter(entry=>entry.title||entry.body);
+  })
+  .catch(error=>({ok:false,error}));
+ const [siteResult,updatesResult,accountResult]=await Promise.all([sitePromise,updatesPromise,accountPromise]);
+ const site=siteResult?.ok===false?null:siteResult;
+ const global=site?.global&&typeof site.global==='object'?site.global:{};
+ const globalNotices=[];
+ const addNotice=(label,value)=>{
+  if(!value||typeof value!=='object')return;
+  const body=String(value.text||'').trim();
+  if(!body)return;
+  const created=Number(value.created_at||value.updated_at||0);
+  const when=created>0&&Number.isFinite(created)?new Date(created).toLocaleString():'';
+  globalNotices.push({label,body,when});
+ };
+ addNotice('Live Announcement',site?.announcement);
+ addNotice('Site Banner',global.site_banner);
+ addNotice('Global Notice',global.global_notice);
+ addNotice('Global Message',global.global_message);
+ addNotice('Broadcast',global.broadcast);
+ const updates=Array.isArray(updatesResult)?updatesResult:[];
+ const accountData=accountResult?.ok?accountResult.data:null;
+ let output='<h3>Global notices</h3>';
+ output+=globalNotices.length
+  ? globalNotices.map(n=>item('📣 '+n.label,[n.when,n.body].filter(Boolean).join(' · '),'<span class="pill">Global</span>')).join('')
+  : '<p class="muted">No active global notices right now.</p>';
+ output+='<h3>Update News</h3><p class="muted">This list reads every card directly from Cosmic Updates and refreshes automatically after new cards are published.</p>';
+ output+=updates.length
+  ? updates.map(n=>item(n.title,[n.date,n.body].filter(Boolean).join(' · '),'<span class="pill">Update News</span>')).join('')
+  : '<p class="muted">No Update News cards could be loaded.</p>';
+ output+='<p><a class="button" href="'+safe(SITE_ROOT+'pages/lessons/updates.html')+'">Open Update News</a></p>';
+ output+='<h3>Your account notifications</h3>';
+ if(accountData){
+  output+='<p class="muted">'+Number(accountData.unread_count||0)+' unread · signed in as '+safe(account?.username||'your account')+'</p>';
+  output+=(accountData.notifications||[]).map(n=>item((n.read_at?'':'● ')+n.title,n.body+' · '+new Date(n.created_at).toLocaleString(),n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')).join('')||'<p class="muted">No account notifications yet.</p>';
+ }else{
+  output+='<p class="muted">'+(account?'Account notifications could not be loaded.':'Sign in to Cosmic Account to see private account notifications.')+'</p>';
+ }
+ if(siteResult?.ok===false)output+='<p class="muted">Global notices could not be reached. They will retry on the next refresh.</p>';
+ if(!Array.isArray(updatesResult))output+='<p class="muted">Update News could not be reached. It will retry on the next refresh.</p>';
+ host.innerHTML=output;
+ host.querySelectorAll('[data-notify-read]').forEach(button=>button.addEventListener('click',()=>run('notification_read',{id:button.dataset.notifyRead},loadNotifications)));
 }
 async function loadAdmin(){
  if(!isOwner()){$('dev-gate').textContent='Owner account required; administrative APIs enforce this server-side.';return;}
@@ -136,7 +194,11 @@ async function refreshAll(){
  const params=new URLSearchParams(location.search),publicName=params.get('profile');
  if(publicName){$('main-content').classList.add('hide');await renderPublicProfile(publicName);return;}
  $('account-state').textContent=account?'Signed in as '+account.username+'. Cloud features use this account.':'No Cloud account found. Open Games and sign in from Cosmic Account before saving features.';
- if(!account){status('Sign in to use account-scoped Cloud features.',true);return;}
+ if(!account){
+  await loadNotifications();
+  status('Sign in to use account-scoped Cloud features. Global notices and Update News remain available without signing in.',true);
+  return;
+ }
  status('Loading your Cloud data…');
  const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadAdmin()]);
  const failed=results.filter(x=>x.status==='rejected');
@@ -151,8 +213,12 @@ async function renderPublicProfile(username){
  }catch(e){host.innerHTML='<h2>Profile unavailable</h2><p class="muted">'+safe(e.message)+'</p>';}
 }
 function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(fn).catch(reportError));}
-bind('start-feature-tour',()=>window.dispatchEvent(new CustomEvent('cosmic-platform-tour-request',{detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}})));
+bind('start-feature-tour',()=>{if(typeof window.CosmicStartFeatureCenterTour==='function')window.CosmicStartFeatureCenterTour();else window.dispatchEvent(new CustomEvent('cosmic-platform-tour-request',{detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}}));});
 bind('refresh-all',refreshAll);bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
 window.addEventListener('storage',e=>{if(!e.key||e.key===ACCOUNT_KEY)refreshAll();});
+if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
+ window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
+ window.setInterval(()=>{loadNotifications().catch(()=>{});},30000);
+}
 document.addEventListener('DOMContentLoaded',refreshAll,{once:true});
 })();

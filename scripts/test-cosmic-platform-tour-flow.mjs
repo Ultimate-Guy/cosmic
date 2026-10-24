@@ -42,7 +42,8 @@ assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes(
 assert.ok(featureClient.includes("detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}"),'the Feature Center tour button starts at feature one');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
-assert.ok(tour.includes('cosmicFeatureCenterAutoTourCountV1::')&&tour.includes("if(opens<2&&document.getElementById('achievements'))"),'Feature Center auto-starts only during the first two opens');
+assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
+assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');
 assert.ok(featureClient.includes("typeof window.CosmicStartFeatureCenterTour==='function'"),'manual tour control invokes the direct start function');
 
 const featureSteps=[

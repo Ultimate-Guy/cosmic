@@ -101,6 +101,23 @@ try{
   flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
+
+  // A clean Command Center context may legitimately open two first-visit
+  // surfaces: the auto-cloak preference dialog and the regular onboarding tour.
+  // Clear them through their real controls before testing the separate weekly
+  // Platform-tour CTA, otherwise they correctly intercept pointer events.
+  const noCloakChoice=flowPage.locator('#cc-auto-none');
+  if(await noCloakChoice.isVisible().catch(()=>false)) await noCloakChoice.click();
+  const initialTourExit=flowPage.locator('#cst-exit');
+  if(await initialTourExit.isVisible().catch(()=>false)) await initialTourExit.click();
+  await flowPage.waitForFunction(()=>{
+    const modal=document.querySelector('#cc-modal.show');
+    const tour=document.querySelector('#cosmic-site-tour-overlay');
+    const button=document.getElementById('cosmic-weekly-tour-open');
+    if(modal||tour||!button)return false;
+    const r=button.getBoundingClientRect();
+    return r.width>0&&r.height>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===button;
+  },{timeout:8000});
   await flowPage.locator('#cosmic-weekly-tour-open').click();
   await flowPage.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(url.pathname)&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
   await flowPage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});

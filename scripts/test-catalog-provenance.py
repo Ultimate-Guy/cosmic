@@ -20,7 +20,19 @@ def main():
         if src["url"] is not None: assert MODULE.safe_url(src["url"])
         assert src["revision_pinned"]==(src["revision_mode"]=="pinned")
     imported_rows=[x for x in records if x["origin"]=="imported-ugs"]
-    if imported_rows: assert all(x["source"]["revision_mode"]=="mutable" and not x["source"]["revision_pinned"] for x in imported_rows)
+    # Imported records may be GitHub-tree URLs, mutable CDN references, or
+    # sources whose revision cannot safely be inferred. Validate each record's
+    # classification rather than assuming every imported URL is a branch URL.
+    for item in imported_rows:
+        source=item["source"]
+        assert source["revision_pinned"]==(source["revision_mode"]=="pinned")
+        if source["revision_mode"]=="pinned":
+            assert isinstance(source["revision"],str) and len(source["revision"])==40
+        elif source["revision_mode"]=="mutable":
+            assert isinstance(source["reference"],str) and source["reference"]
+            assert source["revision"] is None
+        else:
+            assert source["revision"] is None
     assert MODULE.revision_mode("a"*40)=="pinned" and MODULE.revision_mode("main")=="mutable" and MODULE.revision_mode(None)=="unknown"
     assert not MODULE.safe_url("javascript:alert(1)") and not MODULE.safe_url("https://user:password@example.com/x")
     assert MODULE.source_for("imported-ugs",{"path":"javascript:alert(1)"})["status"]=="invalid-source"

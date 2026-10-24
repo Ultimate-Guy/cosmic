@@ -4,7 +4,7 @@
   const STATE_KEY=VERSION+'State';
   const SESSION_KEY=VERSION+'Session';
   const MAX_OPENS=2;
-  const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v6';
+  const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7';
   const WEEKLY_STATE_KEY='cosmicWeeklyTourState';
   const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 
@@ -494,7 +494,13 @@
     }
   }
 
-
+  function startFeatureCenterTour(){
+    const index=weeklySteps.findIndex(step=>step.title==='Feature 1 of 10 · Achievements & XP');
+    if(index<0)return false;
+    startWeeklyTour(true,index);
+    return true;
+  }
+  window.CosmicStartFeatureCenterTour=startFeatureCenterTour;
 
   function start(){
     if(state.mode==='weekly'){
@@ -546,6 +552,7 @@
   });
   window.addEventListener('cosmic-platform-tour-request',event=>{
     const title=String(event.detail?.stepTitle||'');
+    if(isFeatures&&(!title||title.startsWith('Feature 1 of 10'))){startFeatureCenterTour();return;}
     const index=weeklySteps.findIndex(step=>step.title===title);
     startWeeklyTour(true,index>=0?index:0);
   });
@@ -554,5 +561,25 @@
     startWeeklyTour();
   }else{
     start();
+  }
+
+  // The ten-feature guide automatically appears during the first two visits
+  // to the Feature Center for each saved Cosmic account (or a guest profile).
+  // A separate counter leaves the existing Platform tour cadence unchanged.
+  if(isFeatures&&!new URLSearchParams(location.search).has('profile')){
+    let tourAccount='anonymous';
+    try{
+      const savedAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
+      if(savedAccount?.username){
+        tourAccount=String(savedAccount.username).toLowerCase().replace(/[^a-z0-9_.-]/g,'_').slice(0,100)||'anonymous';
+      }
+    }catch(_){}
+    const autoKey='cosmicFeatureCenterAutoTourCountV1::'+tourAccount;
+    let opens=0;
+    try{opens=Math.max(0,Number(localStorage.getItem(autoKey))||0)}catch(_){}
+    if(opens<2&&document.getElementById('achievements')){
+      try{localStorage.setItem(autoKey,String(opens+1))}catch(_){}
+      setTimeout(()=>{try{window.CosmicStartFeatureCenterTour?.()}catch(_){}},650);
+    }
   }
 })();

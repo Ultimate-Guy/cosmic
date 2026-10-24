@@ -201,7 +201,7 @@ try{
   await featurePage.waitForTimeout(1100);
   assert.equal(await featurePage.locator('#cosmic-feature-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
   await featurePage.locator('#start-feature-tour').click();
-  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
+  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:8000});
   await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
   await featureContext.close();
 

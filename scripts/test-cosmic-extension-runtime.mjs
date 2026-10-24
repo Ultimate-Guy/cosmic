@@ -87,7 +87,7 @@ const invariants = [
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
   [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],
   [studio, "source==='game-report'", 'game-report deep-link prefill'],
-  [studio, "scripts/cosmic-site-tour.js?v=weekly-tour-2026-10-11-deep-dive-v3", 'resume tour inside Studio iframe'],
+  [studio, "scripts/cosmic-site-tour.js?v=11-feature-tour-auto2", 'resume the current guided tour inside Studio'],
   [wrapper, "window.cosmicOpenStudioGameReport = async function ()", 'shared game report route helper'],
   [wrapper, "window.cosmicOpenStudioGameReport?.();", 'warning icon opens Studio report'],
   [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],

@@ -22,8 +22,106 @@
     document.querySelector('iframe') ||
     document.querySelector('#unity-canvas,canvas');
 
-  const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
-  const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
+  const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
+  const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
+
+  const CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:';
+  function makeControlIndividuallyDraggable(control, key) {
+    if (!control || control.__cosmicIndividualDrag) return;
+    control.__cosmicIndividualDrag = true;
+    const storageKey = CONTROL_POSITION_PREFIX + key;
+    control.style.cursor = 'grab';
+    control.style.touchAction = 'none';
+    control.style.userSelect = 'none';
+    control.style.webkitUserSelect = 'none';
+
+    const clamp = (left, top) => ({
+      left: Math.max(0, Math.min(Math.max(0, window.innerWidth - control.offsetWidth), left)),
+      top: Math.max(0, Math.min(Math.max(0, window.innerHeight - control.offsetHeight), top))
+    });
+    const placeFloating = (left, top) => {
+      if (!document.body) return;
+      control.style.position = 'fixed';
+      control.style.left = '0px';
+      control.style.top = '0px';
+      control.style.right = 'auto';
+      control.style.bottom = 'auto';
+      control.style.margin = '0';
+      control.style.zIndex = '2147483647';
+      if (control.parentElement !== document.body) document.body.appendChild(control);
+      const position = clamp(left, top);
+      control.style.left = position.left + 'px';
+      control.style.top = position.top + 'px';
+      control.dataset.cosmicFloatingControl = '1';
+    };
+    const savePosition = () => {
+      try {
+        const rect = control.getBoundingClientRect();
+        localStorage.setItem(storageKey, JSON.stringify({left:rect.left, top:rect.top}));
+      } catch (_) {}
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) placeFloating(saved.left, saved.top);
+    } catch (_) {}
+
+    let dragging = false, moved = false, pointerId = null;
+    let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove, true);
+      window.removeEventListener('pointerup', onPointerUp, true);
+      window.removeEventListener('pointercancel', onPointerCancel, true);
+    };
+    const onPointerMove = event => {
+      if (!dragging || event.pointerId !== pointerId) return;
+      const dx = event.clientX - startX, dy = event.clientY - startY;
+      if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) moved = true;
+      if (!moved) return;
+      placeFloating(startLeft + dx, startTop + dy);
+      event.preventDefault();
+    };
+    const finish = (event, canceled = false) => {
+      if (!dragging || (event && event.pointerId !== pointerId)) return;
+      dragging = false;
+      control.style.cursor = 'grab';
+      if (moved) {
+        savePosition();
+        if (!canceled) control.dataset.dragged = '1';
+      }
+      cleanup();
+      pointerId = null;
+    };
+    function onPointerUp(event) { finish(event, false); }
+    function onPointerCancel(event) { finish(event, true); }
+
+    control.addEventListener('pointerdown', event => {
+      if (event.button !== undefined && event.button !== 0) return;
+      if (control.disabled) return;
+      const rect = control.getBoundingClientRect();
+      dragging = true; moved = false; pointerId = event.pointerId;
+      startX = event.clientX; startY = event.clientY;
+      startLeft = rect.left; startTop = rect.top;
+      control.style.cursor = 'grabbing';
+      window.addEventListener('pointermove', onPointerMove, true);
+      window.addEventListener('pointerup', onPointerUp, true);
+      window.addEventListener('pointercancel', onPointerCancel, true);
+    });
+    control.addEventListener('click', event => {
+      if (control.dataset.dragged !== '1') return;
+      control.dataset.dragged = '0';
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+    }, true);
+    window.addEventListener('resize', () => {
+      if (control.dataset.cosmicFloatingControl !== '1') return;
+      const rect = control.getBoundingClientRect();
+      const position = clamp(rect.left, rect.top);
+      control.style.left = position.left + 'px';
+      control.style.top = position.top + 'px';
+      savePosition();
+    });
+  }
 
   async function resolveCurrentGameName() {
     const params = new URLSearchParams(location.search);
@@ -104,17 +202,23 @@
     const frame = findFrame();
     if (!document.body) return false;
 
-    if (!document.getElementById('cosmic-game-home')) {
-      const home = document.createElement('button');
-      home.id = 'cosmic-game-home';
-      home.type = 'button';
-      home.textContent = '← Home';
-      home.title = 'Return to Cosmic games';
-      home.setAttribute('aria-label', 'Return to Cosmic games');
-      home.style.cssText = 'position:fixed;top:12px;left:12px;z-index:2147483647;padding:9px 15px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:pointer;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)';
-      home.addEventListener('click', () => { location.href = cosmicRoot() + 'pages/lessons/lessons.html'; });
-      document.body.appendChild(home);
+    if (!document.getElementById('home') && !document.getElementById('cosmic-home-button')) {
+      let home = document.getElementById('cosmic-game-home');
+      if (!home) {
+        home = document.createElement('button');
+        home.id = 'cosmic-game-home';
+        home.type = 'button';
+        home.textContent = '← Home';
+        home.title = 'Return to Cosmic games';
+        home.setAttribute('aria-label', 'Return to Cosmic games');
+        home.style.cssText = 'position:fixed;top:12px;left:12px;z-index:2147483647;padding:9px 15px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)';
+        home.addEventListener('click', () => { location.href = cosmicRoot() + 'pages/lessons/lessons.html'; });
+        document.body.appendChild(home);
+      }
+      makeControlIndividuallyDraggable(home, 'home');
     }
+    const touchToggle = document.getElementById('touch-toggle');
+    if (touchToggle) makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle');
 
     if (!frame) return false;
 
@@ -138,6 +242,8 @@
         fn(e);
       });
       wrap.appendChild(b);
+      const controlKey = String(title || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey);
       return b;
     };
 

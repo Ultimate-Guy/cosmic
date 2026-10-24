@@ -129,7 +129,29 @@ assert.ok(wrapper.includes("document.querySelector('iframe')"), 'frame selection
 assert.ok(!wrapper.includes('else if (document.documentElement.requestFullscreen)'), 'fullscreen must never fall back to the full document');
 assert.ok(wrapper.includes("const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';"), 'pop-out must only open a dedicated game iframe');
 assert.ok(!wrapper.includes(': location.href;'), 'pop-out must never fall back to the whole host page');
-assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v6'), 'game shell must fetch the updated wrapper controls');
+assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v7'), 'game shell must fetch the updated wrapper controls');
+assert.ok(wrapper.includes('function makeControlIndividuallyDraggable(control, key)') &&
+  wrapper.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)") &&
+  wrapper.includes("makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle')"),
+  'each top-right toolbar button and the touch-controls toggle must be independently draggable');
+assert.ok(wrapper.includes("CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:'") &&
+  wrapper.includes('localStorage.setItem(storageKey') && wrapper.includes('event.stopImmediatePropagation()'),
+  'draggable controls must save their positions and suppress accidental clicks after dragging');
+assert.ok(wrapper.includes("if (!document.getElementById('home') && !document.getElementById('cosmic-home-button'))"),
+  'game wrapper must not place a duplicate Home button over an existing shell or game-guard button');
+assert.ok(shell.includes('right:12px;z-index:2147483646') && shell.includes('top:58px') &&
+  shell.includes("toggle.disabled=false;toggle.setAttribute('aria-disabled',String(!compatible))"),
+  'touch controls toggle should be movable below the top-right toolbar even when input injection is unavailable');
+assert.ok(lessons.includes('window.__COSMIC_GAME_CATALOG__=allGames') &&
+  lessons.includes("new Event('cosmic-game-catalog-ready')"),
+  'the full validated compact game index is shared with Cosmic Hub without a duplicate registry download');
+assert.ok(hub.includes('function refreshFromPageCatalog()') &&
+  hub.includes("window.addEventListener('cosmic-game-catalog-ready',refreshFromPageCatalog)") &&
+  hub.includes('gameItemsByName=new Map()') && hub.includes('const item=index.get(name)'),
+  'Hub must match imported games against a prebuilt index so all rendered game cards can be starred efficiently');
+assert.ok(hub.includes("star.className='cosmic-star'") && hub.includes('q.favorites.unshift(id)') &&
+  hub.includes('Remove from favorites') && hub.includes('aria-pressed'),
+  'star buttons must restore saved favorites, toggle them on click, and expose their accessible pressed state');
 
 assert.ok(lessons.includes('.card-actions { display:grid; grid-template-columns:1fr; gap:8px; }'), 'game cards should have a single action column');
 assert.ok(lessons.includes('function createGameCard(game)') && lessons.includes("play.textContent='Play'") && lessons.includes("play.addEventListener('click',()=>{window.location.href=shellUrl(game);})"), 'game cards must create a Play button with the existing game-shell launch action');

@@ -15,8 +15,8 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 #cosmic-game-recovery{position:fixed;inset:0;z-index:2147483645;display:none;place-items:center;padding:24px;background:radial-gradient(circle at 50% 20%,rgba(45,204,255,.12),transparent 45%),#050c12;color:#f2f7fa;font-family:system-ui,sans-serif;text-align:center}
 #cosmic-game-recovery .cgr-card{width:min(560px,94vw);padding:28px;border:1px solid #2dccff;border-radius:22px;background:rgba(7,19,26,.96);box-shadow:0 25px 80px rgba(0,0,0,.6)}
 #cosmic-game-recovery h2{color:#2dccff;margin:0 0 10px}#cosmic-game-recovery p{opacity:.8;line-height:1.5}#cosmic-game-recovery button{border:1px solid #2dccff;border-radius:10px;padding:10px 14px;margin:4px;background:rgba(45,204,255,.1);color:#2dccff;cursor:pointer}#cosmic-game-recovery .primary{background:#2dccff;color:#031721;font-weight:800}
-#touch-toggle{position:fixed;top:12px;right:12px;z-index:2147483646;border:1px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:800 13px system-ui,sans-serif;padding:9px 12px;cursor:pointer;box-shadow:0 4px 16px #0008;touch-action:manipulation}
-#touch-toggle:disabled{opacity:.55;cursor:not-allowed}
+#touch-toggle{position:fixed;top:58px;right:12px;z-index:2147483646;border:1px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:800 13px system-ui,sans-serif;padding:9px 12px;cursor:grab;box-shadow:0 4px 16px #0008;touch-action:none;user-select:none}
+#touch-toggle[aria-disabled="true"]{opacity:.55;cursor:grab}
 #touch-controls[hidden],#touch-support[hidden]{display:none!important}
 #touch-controls{position:fixed;inset:0;z-index:2147483644;display:flex;align-items:flex-end;justify-content:space-between;padding:12px;pointer-events:none;box-sizing:border-box}
 #touch-support{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(84vw,440px);padding:8px 12px;border:1px solid #2dccff;border-radius:10px;background:#07151feF;color:#dff8ff;font:600 12px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none}
@@ -37,7 +37,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 <body>
 <button id="home" type="button">← Home</button>
 <iframe id="game" allow="fullscreen; gamepad" allowfullscreen></iframe>
-<button id="touch-toggle" type="button" aria-expanded="false" aria-controls="touch-controls" disabled title="Touch controls work only for same-origin Cosmic game targets">☷ Touch controls</button>
+<button id="touch-toggle" type="button" aria-expanded="false" aria-controls="touch-controls" aria-disabled="true" title="Touch controls work only for same-origin Cosmic game targets">☷ Touch controls</button>
 <div id="touch-controls" hidden aria-label="On-screen game controls">
   <div class="touch-cluster touch-dpad" aria-label="Movement controls">
     <span></span><button class="touch-key" type="button" data-touch-action="up" aria-label="Move up">↑</button><span></span>
@@ -252,7 +252,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 })();
 </script>
 <script src="../../scripts/cosmic-dev-tools.js?build=dev-commands-v5"></script>
-<script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v6"></script>
+<script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v7"></script>
 <script src="../../scripts/cosmic-global-state.js?v=global-state-v4"></script>
 <script>
 (function(){
@@ -339,7 +339,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   try{
    compatible=!!(frame.contentWindow&&frame.contentDocument&&frame.contentWindow.location.origin===location.origin&&frame.contentDocument.documentElement);
   }catch(_){compatible=false}
-  toggle.disabled=!compatible;
+  toggle.disabled=false;toggle.setAttribute('aria-disabled',String(!compatible));
   toggle.title=compatible?'Show or hide the on-screen controls':'Touch key injection is disabled for this cross-origin game frame.';
   toggle.textContent=compatible?'☷ Touch controls':'☷ Touch controls unavailable';
   if(!compatible){

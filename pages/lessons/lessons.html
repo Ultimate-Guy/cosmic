@@ -167,6 +167,8 @@
                 if(index.games.length!==Number(index.localCount)+Number(index.importedCount))throw new Error('Game search index count does not match its manifest');
                 if(index.games.some(game=>!game||typeof game.path!=='string'||!game.path.trim()||typeof game.name!=='string'||!game.id))throw new Error('Game search index contains an entry without a stable ID, name, or launch reference');
                 allGames=index.games;
+                window.__COSMIC_GAME_CATALOG__=allGames;
+                try{window.dispatchEvent(new Event('cosmic-game-catalog-ready'));}catch(e){}
                 filteredGames=allGames;
                 document.getElementById('loading')?.remove();
                 noResults.style.display='none';
@@ -187,7 +189,7 @@
     </script>
 <link rel="manifest" href="../../manifest.json">
 <script src="../../scripts/cosmic-required-account.js?v=entry-account-admin-v9"></script>
-<script src="../../scripts/cosmic-hub.js?build=flex-accounts-v4"></script>
+<script src="../../scripts/cosmic-hub.js?build=flex-accounts-v5"></script>
 <script src="../../scripts/cosmic-admin-guard.js?v=3"></script>
 <script src="../../scripts/cosmic-launch-fix.js?v=3"></script>
 <script src="../../scripts/cosmic-feedback.js?v=3"></script>

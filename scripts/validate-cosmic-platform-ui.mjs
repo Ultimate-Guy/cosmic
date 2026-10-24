@@ -71,7 +71,7 @@ try{
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
   await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
   const expectedFirstEngineeringStep='Engineering & Reliability: where the eight ideas live';
-  await page.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:8000});
+  await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:8000});
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
@@ -89,7 +89,7 @@ try{
   for(let i=0;i<expectedEngineeringSteps.length;i++){
     await page.locator('#cst-next').click();
     const expected=expectedEngineeringSteps[i];
-    await page.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:7000});
+    await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
     assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 31','Engineering tour counter must stay aligned with the 31-card sequence');
   }

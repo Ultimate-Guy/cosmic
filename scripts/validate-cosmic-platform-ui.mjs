@@ -147,12 +147,6 @@ try{
   const featurePage=await featureContext.newPage();
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
-  await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
-  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
-  const previousExit=featurePage.locator('#cst-exit');
-  if(await previousExit.isVisible().catch(()=>false))await previousExit.click();
-  await featurePage.locator('#start-feature-tour').click();
-  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
   const expectedFeatureSteps=[
     'Feature 1 of 10 · Achievements & XP',
     'Feature 2 of 10 · Accessibility Profiles',
@@ -165,25 +159,50 @@ try{
     'Feature 9 of 10 · Notifications',
     'Feature 10 of 10 · Developer Dashboard'
   ];
+  const verifyAllFeatureStops=async()=>{
+    await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
+    await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+    for(let i=0;i<expectedFeatureSteps.length;i++){
+      if(i>0)await featurePage.locator('#cst-next').click();
+      const expected=expectedFeatureSteps[i];
+      await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:8000});
+      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer'][i];
+      const visible=await featurePage.evaluate(id=>{
+        const target=document.getElementById(id),box=document.getElementById('cosmic-site-tour-box');
+        if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
+        const rect=target.getBoundingClientRect();
+        return {exists:true,highlighted:target.classList.contains('cst-tour-target'),tourVisible:getComputedStyle(box).display!=='none',rect:{width:rect.width,height:rect.height}};
+      },targetId);
+      assert.equal(visible.exists,true,'Feature Center target exists for '+expected);
+      assert.equal(visible.tourVisible,true,'tour appears for '+expected);
+      assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
+      assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
+      const counter=await featurePage.locator('#cst-counter').innerText();
+      assert.equal(counter.toLowerCase(),'step '+(i+22)+' of 31','feature-tour counter aligns for '+expected);
+    }
+  };
+  // Visit one: the guide must auto-open; do not press the manual tour button.
+  await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
+  await verifyAllFeatureStops();
+  await featurePage.locator('#cst-exit').click();
+
+  // Visit two: auto-start must still occur on a separate page open.
+  await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away1',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=2',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
   await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
-  for(let i=0;i<expectedFeatureSteps.length;i++){
-    if(i>0)await featurePage.locator('#cst-next').click();
-    const expected=expectedFeatureSteps[i];
-    await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:8000});
-    const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer'][i];
-    const visible=await featurePage.evaluate(id=>{
-      const target=document.getElementById(id),box=document.getElementById('cosmic-site-tour-box');
-      if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
-      const rect=target.getBoundingClientRect();
-      return {exists:true,highlighted:target.classList.contains('cst-tour-target'),tourVisible:getComputedStyle(box).display!=='none',rect:{width:rect.width,height:rect.height}};
-    },targetId);
-    assert.equal(visible.exists,true,'Feature Center target exists for '+expected);
-    assert.equal(visible.tourVisible,true,'tour appears for '+expected);
-    assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
-    assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
-    const counter=await featurePage.locator('#cst-counter').innerText();
-    assert.equal(counter.toLowerCase(),'step '+(i+22)+' of 31','feature-tour counter aligns for '+expected);
-  }
+  await featurePage.locator('#cst-exit').click();
+
+  // Visit three: automatic start stops, but manual replay remains available.
+  await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away2',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=3',{waitUntil:'domcontentloaded',timeout:30000});
+  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
+  await featurePage.waitForTimeout(1100);
+  assert.equal(await featurePage.locator('#cosmic-site-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
+  await featurePage.locator('#start-feature-tour').click();
+  await featurePage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
+  await featurePage.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
   await featureContext.close();
 
   assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));

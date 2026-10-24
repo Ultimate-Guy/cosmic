@@ -88,6 +88,475 @@ function cosmicUsernameKey(value) {
   return normalizeCosmicUsername(value).toLowerCase();
 }
 
+const COSMIC_ACHIEVEMENTS = [
+  {
+    "id": "first_contact",
+    "title": "First Contact",
+    "description": "Open the achievement center.",
+    "xp": 20,
+    "trigger_type": "visit",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "hello_cosmic",
+    "title": "Hello, Cosmic",
+    "description": "Send your first Cosmic Chat message.",
+    "xp": 20,
+    "trigger_type": "chat_message",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "conversation_starter",
+    "title": "Conversation Starter",
+    "description": "Send 10 messages in Cosmic Chat.",
+    "xp": 35,
+    "trigger_type": "chat_message",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "chatterbox",
+    "title": "Getting Chatty",
+    "description": "Send 50 messages in Cosmic Chat.",
+    "xp": 50,
+    "trigger_type": "chat_message",
+    "threshold": 50,
+    "secret": false
+  },
+  {
+    "id": "orbit_regular",
+    "title": "Orbit Regular",
+    "description": "Send 100 messages in Cosmic Chat.",
+    "xp": 80,
+    "trigger_type": "chat_message",
+    "threshold": 100,
+    "secret": false
+  },
+  {
+    "id": "cosmic_voice",
+    "title": "Cosmic Voice",
+    "description": "Send 250 messages in Cosmic Chat.",
+    "xp": 120,
+    "trigger_type": "chat_message",
+    "threshold": 250,
+    "secret": false
+  },
+  {
+    "id": "signal_broadcaster",
+    "title": "Signal Broadcaster",
+    "description": "Send 500 messages in Cosmic Chat.",
+    "xp": 180,
+    "trigger_type": "chat_message",
+    "threshold": 500,
+    "secret": false
+  },
+  {
+    "id": "cosmic_chatter",
+    "title": "Cosmic Chatterbox",
+    "description": "Send 1,000 messages in Cosmic Chat.",
+    "xp": 300,
+    "trigger_type": "chat_message",
+    "threshold": 1000,
+    "secret": false
+  },
+  {
+    "id": "first_game",
+    "title": "First Launch",
+    "description": "Launch your first game through Cosmic.",
+    "xp": 20,
+    "trigger_type": "game_open",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "warmup_round",
+    "title": "Warm-up Round",
+    "description": "Launch 5 games.",
+    "xp": 25,
+    "trigger_type": "game_open",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "curious_player",
+    "title": "Curious Player",
+    "description": "Launch 25 games.",
+    "xp": 50,
+    "trigger_type": "game_open",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "game_explorer",
+    "title": "Game Explorer",
+    "description": "Launch 100 games.",
+    "xp": 100,
+    "trigger_type": "game_open",
+    "threshold": 100,
+    "secret": false
+  },
+  {
+    "id": "star_player",
+    "title": "Star Player",
+    "description": "Launch 500 games.",
+    "xp": 250,
+    "trigger_type": "game_open",
+    "threshold": 500,
+    "secret": false
+  },
+  {
+    "id": "universe_hopper",
+    "title": "Universe Hopper",
+    "description": "Try 5 different games.",
+    "xp": 40,
+    "trigger_type": "unique_game",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "game_historian",
+    "title": "Game Historian",
+    "description": "Try 25 different games.",
+    "xp": 100,
+    "trigger_type": "unique_game",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "world_traveler",
+    "title": "World Traveler",
+    "description": "Try 100 different games.",
+    "xp": 250,
+    "trigger_type": "unique_game",
+    "threshold": 100,
+    "secret": false
+  },
+  {
+    "id": "first_favorite",
+    "title": "A New Star",
+    "description": "Star your first game.",
+    "xp": 15,
+    "trigger_type": "favorite",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "favorites_five",
+    "title": "Five-Star Shelf",
+    "description": "Star 5 games.",
+    "xp": 30,
+    "trigger_type": "favorite",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "starry_sky",
+    "title": "Starry Sky",
+    "description": "Star 10 games.",
+    "xp": 45,
+    "trigger_type": "favorite",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "favorite_collector",
+    "title": "Favorite Collector",
+    "description": "Star 25 games.",
+    "xp": 90,
+    "trigger_type": "favorite",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "first_bookmark",
+    "title": "Keep This",
+    "description": "Bookmark a useful chat message.",
+    "xp": 15,
+    "trigger_type": "bookmark",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "memory_keeper",
+    "title": "Memory Keeper",
+    "description": "Save 10 chat bookmarks.",
+    "xp": 40,
+    "trigger_type": "bookmark",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "cosmic_search",
+    "title": "Signal Finder",
+    "description": "Search chat history for the first time.",
+    "xp": 10,
+    "trigger_type": "search",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "chat_detective",
+    "title": "Chat Detective",
+    "description": "Run 10 chat-history searches.",
+    "xp": 30,
+    "trigger_type": "search",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "public_profile",
+    "title": "Cosmic Identity",
+    "description": "Save your Cosmic profile card.",
+    "xp": 20,
+    "trigger_type": "profile_saved",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "face_of_cosmic",
+    "title": "Face of Cosmic",
+    "description": "Enable your public profile card.",
+    "xp": 50,
+    "trigger_type": "profile_public",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "profile_polish",
+    "title": "Profile in Orbit",
+    "description": "Complete your display name and bio.",
+    "xp": 35,
+    "trigger_type": "profile_complete",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "cloud_sync",
+    "title": "Cloud Nine",
+    "description": "Complete your first successful Cloud sync.",
+    "xp": 20,
+    "trigger_type": "cloud_sync",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "cloud_regular",
+    "title": "Cloud Regular",
+    "description": "Complete 5 successful Cloud syncs.",
+    "xp": 75,
+    "trigger_type": "cloud_sync",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "helpful_report",
+    "title": "Helpful Report",
+    "description": "Submit a game report for review.",
+    "xp": 25,
+    "trigger_type": "report",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "quality_guard",
+    "title": "Quality Guard",
+    "description": "Submit 5 game reports.",
+    "xp": 65,
+    "trigger_type": "report",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "first_workspace",
+    "title": "New Workspace",
+    "description": "Save a named Cosmic Spaces workspace.",
+    "xp": 20,
+    "trigger_type": "workspace",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "workspace_architect",
+    "title": "Workspace Architect",
+    "description": "Save 3 named workspaces.",
+    "xp": 60,
+    "trigger_type": "workspace",
+    "threshold": 3,
+    "secret": false
+  },
+  {
+    "id": "first_reaction",
+    "title": "React to the Moment",
+    "description": "React to a chat message.",
+    "xp": 10,
+    "trigger_type": "chat_reaction",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "reaction_rhythm",
+    "title": "Reaction Rhythm",
+    "description": "Leave 25 chat reactions.",
+    "xp": 40,
+    "trigger_type": "chat_reaction",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "first_dm",
+    "title": "Private Signal",
+    "description": "Send a first direct message.",
+    "xp": 15,
+    "trigger_type": "dm_message",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "private_conversation",
+    "title": "Good Conversation",
+    "description": "Send 10 direct messages.",
+    "xp": 30,
+    "trigger_type": "dm_message",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "inbox_check",
+    "title": "Inbox Check",
+    "description": "Read a Cosmic notification.",
+    "xp": 10,
+    "trigger_type": "notification_read",
+    "threshold": 1,
+    "secret": false
+  },
+  {
+    "id": "inbox_regular",
+    "title": "Caught Up",
+    "description": "Read 10 Cosmic notifications.",
+    "xp": 35,
+    "trigger_type": "notification_read",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "steady_signal",
+    "title": "Steady Signal",
+    "description": "Open achievements 5 times.",
+    "xp": 20,
+    "trigger_type": "visit",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "community_regular",
+    "title": "Community Regular",
+    "description": "Open achievements 20 times.",
+    "xp": 55,
+    "trigger_type": "visit",
+    "threshold": 20,
+    "secret": false
+  },
+  {
+    "id": "secret_first_word",
+    "title": "A Little Mystery",
+    "description": "Send a third chat message and keep exploring.",
+    "xp": 25,
+    "trigger_type": "chat_message",
+    "threshold": 3,
+    "secret": true
+  },
+  {
+    "id": "secret_game_thirteen",
+    "title": "Unlucky? Lucky!",
+    "description": "Launch 13 games.",
+    "xp": 35,
+    "trigger_type": "game_open",
+    "threshold": 13,
+    "secret": true
+  },
+  {
+    "id": "secret_stargazer",
+    "title": "Stargazer",
+    "description": "Star 3 games.",
+    "xp": 25,
+    "trigger_type": "favorite",
+    "threshold": 3,
+    "secret": true
+  },
+  {
+    "id": "secret_page_turner",
+    "title": "Page Turner",
+    "description": "Keep 3 chat bookmarks.",
+    "xp": 25,
+    "trigger_type": "bookmark",
+    "threshold": 3,
+    "secret": true
+  },
+  {
+    "id": "secret_pathfinder",
+    "title": "Off the Beaten Path",
+    "description": "Search chat history 5 times.",
+    "xp": 20,
+    "trigger_type": "search",
+    "threshold": 5,
+    "secret": true
+  },
+  {
+    "id": "secret_dm_friend",
+    "title": "Private Frequency",
+    "description": "Send 3 direct messages.",
+    "xp": 20,
+    "trigger_type": "dm_message",
+    "threshold": 3,
+    "secret": true
+  },
+  {
+    "id": "secret_workspace",
+    "title": "Secret Base",
+    "description": "Save 2 workspaces.",
+    "xp": 35,
+    "trigger_type": "workspace",
+    "threshold": 2,
+    "secret": true
+  },
+  {
+    "id": "secret_reactor",
+    "title": "Orbiting Reactions",
+    "description": "Leave 7 chat reactions.",
+    "xp": 20,
+    "trigger_type": "chat_reaction",
+    "threshold": 7,
+    "secret": true
+  },
+  {
+    "id": "secret_cloud",
+    "title": "Backup Beacon",
+    "description": "Complete 3 Cloud syncs.",
+    "xp": 35,
+    "trigger_type": "cloud_sync",
+    "threshold": 3,
+    "secret": true
+  },
+  {
+    "id": "secret_profile",
+    "title": "A Face in the Stars",
+    "description": "Set a public display name and avatar color.",
+    "xp": 30,
+    "trigger_type": "profile_complete",
+    "threshold": 1,
+    "secret": true
+  }
+];
+const COSMIC_ACHIEVEMENT_TRIGGERS = new Set(["visit","chat_message","game_open","unique_game","favorite","bookmark","search","profile_saved","profile_public","profile_complete","cloud_sync","report","workspace","chat_reaction","dm_message","notification_read"]);
+function cosmicLevelForXp(rawXp) {
+  const xp=Math.max(0,Math.floor(Number(rawXp)||0));
+  let level=1,spent=0;
+  while(level<10000){const required=100+(level-1)*50;if(xp-spent<required)return {level,xp,level_xp:xp-spent,level_required:required,progress:Math.max(0,Math.min(1,(xp-spent)/required))};spent+=required;level++;}
+  return {level,xp,level_xp:0,level_required:0,progress:1};
+}
+
 class UsernameRegistry {
   constructor(state) {
     this.state = state;
@@ -108,6 +577,18 @@ class UsernameRegistry {
         'CREATE TABLE IF NOT EXISTS activity (username TEXT NOT NULL, game_key TEXT NOT NULL, game_name TEXT NOT NULL, opens INTEGER NOT NULL DEFAULT 0, last_opened INTEGER NOT NULL, PRIMARY KEY (username, game_key))'
       );
       await this.state.storage.sql.exec('CREATE TABLE IF NOT EXISTS profiles (username TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_user_counters (username TEXT NOT NULL, event TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(username,event))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_user_achievements (username TEXT NOT NULL, achievement_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, xp_awarded INTEGER NOT NULL, PRIMARY KEY(username,achievement_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievements (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, xp INTEGER NOT NULL, trigger_type TEXT NOT NULL, threshold INTEGER NOT NULL, secret INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, ai_polished INTEGER NOT NULL DEFAULT 0)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_notifications (id TEXT PRIMARY KEY, username TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, read_at INTEGER)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_notifications_user_created ON cosmic_notifications(username, created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_bookmarks (username TEXT NOT NULL, message_id TEXT NOT NULL, channel TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username,message_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_profile_public (username TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0, display_name TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', avatar_color TEXT NOT NULL DEFAULT '#2dccff', selected_badges TEXT NOT NULL DEFAULT '[]', show_favorites INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_favorites (username TEXT NOT NULL, item_id TEXT NOT NULL, item_name TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'game', created_at INTEGER NOT NULL, PRIMARY KEY(username,item_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_spaces_workspaces (username TEXT NOT NULL, workspace_id TEXT NOT NULL, name TEXT NOT NULL, layout TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(username,workspace_id))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_spaces_workspaces_user ON cosmic_spaces_workspaces(username,updated_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_accessibility_profiles (username TEXT NOT NULL, game_id TEXT NOT NULL, value TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(username,game_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_sync_preferences (username TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
       try { await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_salt TEXT'); } catch (_) {}
       try { await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_hash TEXT'); } catch (_) {}
       await this.state.storage.sql.exec(
@@ -1075,10 +1556,13 @@ class UsernameRegistry {
 
     const gameKey = gameName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 120) || 'game';
     const now = Date.now();
+    const priorGame=await this.state.storage.sql.exec('SELECT game_key FROM activity WHERE username=? AND game_key=?',key,gameKey).toArray()[0];
     await this.state.storage.sql.exec(
       'INSERT INTO activity (username, game_key, game_name, opens, last_opened) VALUES (?, ?, ?, 1, ?) ON CONFLICT(username, game_key) DO UPDATE SET game_name = excluded.game_name, opens = activity.opens + 1, last_opened = excluded.last_opened',
       key, gameKey, gameName, now
     );
+    await this.featureCounter(key,'game_open',1,false);
+    if(!priorGame){const unique=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM activity WHERE username=?',key).toArray()[0]?.count)||0);await this.featureCounter(key,'unique_game',unique,true);}
     return this.json({ ok: true });
   }
 
@@ -1686,6 +2170,10 @@ class UsernameRegistry {
     for(const row of badges){if(!badgeMap.has(row.username))badgeMap.set(row.username,[]);badgeMap.get(row.username).push(row.badge_id);}
     const presenceMap=new Map(presence.map(row=>[row.username,Number(row.last_seen_at)]));
     const warningMap=new Map(warnings.map(row=>[row.username,Number(row.count)]));
+    const xpRows=await this.state.storage.sql.exec('SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements GROUP BY username').toArray();
+    const xpMap=new Map(xpRows.map(row=>[row.username,Number(row.xp)||0]));
+    const profileRows=await this.state.storage.sql.exec('SELECT username,display_name,bio,avatar_color,enabled FROM cosmic_profile_public WHERE enabled=1').toArray();
+    const profileMap=new Map(profileRows.map(row=>[row.username,row]));
     const members=[];
     for(const row of users){
       const username=String(row.username||'').toLowerCase();
@@ -1697,8 +2185,10 @@ class UsernameRegistry {
       const ids=[...(badgeMap.get(username)||[])];
       const roleBadge=cosmicChatRoleBadge(role);
       if(roleBadge)ids.unshift(roleBadge.id);
+      const publicProfile=profileMap.get(username);
       members.push({
-        username,role,badges:ids,
+        username,display_name:publicProfile?.display_name||username,has_public_profile:!!publicProfile,role,badges:ids,
+        level:cosmicLevelForXp(xpMap.get(username)||0).level,xp:xpMap.get(username)||0,
         online:!!presenceMap.get(username)&&now-presenceMap.get(username)<120000,
         warnings:warningMap.get(username)||0
       });
@@ -1746,6 +2236,7 @@ class UsernameRegistry {
     return {
       ok:true,
       user,role,role_badge:cosmicChatRoleBadge(role),
+      progress:await this.featureProgress(user),achievement_admin:user==='thedevilangel',
       badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
       badge_catalog:COSMIC_CHAT_BADGES,
       channels,members,warnings,conversations,
@@ -1806,6 +2297,10 @@ class UsernameRegistry {
     ).toArray():[];
     const badgeMap=new Map();
     for(const item of badgeRows){if(!badgeMap.has(item.username))badgeMap.set(item.username,[]);badgeMap.get(item.username).push(item.badge_id);}
+    const levelRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements WHERE username IN ('+messageUsers.map(()=>'?').join(',')+') GROUP BY username',...messageUsers).toArray():[];
+    const levelMap=new Map(levelRows.map(row=>[row.username,Number(row.xp)||0]));
+    const publicRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1 AND username IN ('+messageUsers.map(()=>'?').join(',')+')',...messageUsers).toArray():[];
+    const publicMap=new Map(publicRows.map(row=>[row.username,row.display_name]));
     const messages=rows.map(row=>{
       const name=String(row.username||'');
       const roleRow=roles.get(name);
@@ -1814,7 +2309,7 @@ class UsernameRegistry {
       const idsForUser=[...(badgeMap.get(name)||[])];
       if(roleBadge)idsForUser.unshift(roleBadge.id);
       return {
-        id:row.id,channel:row.channel,username:name,content:row.content,created_at:Number(row.created_at),
+        id:row.id,channel:row.channel,username:name,display_name:publicMap.get(name)||name,level:cosmicLevelForXp(levelMap.get(name)||0).level,xp:levelMap.get(name)||0,content:row.content,created_at:Number(row.created_at),
         edited_at:row.edited_at?Number(row.edited_at):null,pinned:!!row.pinned,reply_to:row.reply_to||'',
         is_system:!!row.is_system,role:messageRole,badges:idsForUser,
         reactions:[...(reactionsByMessage.get(row.id)?.values()||[])]
@@ -2114,7 +2609,12 @@ class UsernameRegistry {
       const replyTo=String(body.reply_to||'').slice(0,80);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,reply_to) VALUES (?,?,?,?,?,?,?)',id,channel,user,peer,content,now,replyTo);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
-      return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim()});
+      let newlyUnlocked=await this.featureCounter(user,'chat_message',1,false);
+      if(peer){
+        newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
+        await this.featureNotify(peer,'direct_message','New message from @'+user,content.slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
+      }
+      return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim(),newly_unlocked:newlyUnlocked});
     }
     if(action==='command'){
       const text=String(body.content||'').trim();
@@ -2220,6 +2720,240 @@ class UsernameRegistry {
     return this.json({ok:false,error:'unknown-action'},400);
   }
 
+
+  async featureProgress(username) {
+    const row=await this.state.storage.sql.exec('SELECT COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements WHERE username=?',username).toArray()[0];
+    return cosmicLevelForXp(Number(row?.xp||0));
+  }
+  async featureNotify(username,type,title,body,href='',details={}) {
+    const now=Date.now(),id=crypto.randomUUID();
+    await this.state.storage.sql.exec('INSERT INTO cosmic_notifications (id,username,type,title,body,href,details,created_at) VALUES (?,?,?,?,?,?,?,?)',id,username,type,String(title||'').slice(0,100),String(body||'').slice(0,500),String(href||'').slice(0,300),JSON.stringify(details||{}),now);
+    return {id,username,type,title:String(title||'').slice(0,100),body:String(body||'').slice(0,500),href:String(href||'').slice(0,300),details,created_at:now,read_at:null};
+  }
+  async featureCounter(username,event,delta=1,absolute=false) {
+    if(!COSMIC_ACHIEVEMENT_TRIGGERS.has(event))return [];
+    const now=Date.now(),amount=Math.max(0,Math.min(100000,Math.floor(Number(delta)||0)));
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_user_counters (username,event,count,updated_at) VALUES (?,?,?,?) ON CONFLICT(username,event) DO UPDATE SET count = CASE WHEN ? THEN excluded.count ELSE cosmic_user_counters.count + excluded.count END, updated_at=excluded.updated_at',
+      username,event,amount,now,absolute?1:0
+    );
+    return this.featureEvaluateAchievements(username);
+  }
+  async featureEvaluateAchievements(username) {
+    const builtIn=COSMIC_ACHIEVEMENTS;
+    const customRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements').toArray();
+    const catalog=[...builtIn,...customRows.map(row=>({...row,xp:Number(row.xp),threshold:Number(row.threshold),secret:!!row.secret,custom:true,created_at:Number(row.created_at)}))];
+    const counters=await this.state.storage.sql.exec('SELECT event,count,updated_at FROM cosmic_user_counters WHERE username=?',username).toArray();
+    const countByEvent=new Map(counters.map(row=>[row.event,{count:Number(row.count)||0,updated_at:Number(row.updated_at)||0}]));
+    const earned=await this.state.storage.sql.exec('SELECT achievement_id FROM cosmic_user_achievements WHERE username=?',username).toArray();
+    const already=new Set(earned.map(row=>row.achievement_id));
+    const unlocked=[];
+    for(const achievement of catalog){
+      if(already.has(achievement.id))continue;
+      const counter=countByEvent.get(achievement.trigger_type);
+      if(!counter||counter.count<Number(achievement.threshold||1))continue;
+      if(achievement.custom&&counter.updated_at<Number(achievement.created_at||0))continue;
+      const now=Date.now();
+      const result=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) VALUES (?,?,?,?)',username,achievement.id,now,Number(achievement.xp)||0);
+      if(Number(result?.rowsWritten||0)>0){
+        const item={id:achievement.id,title:achievement.title,description:achievement.description,xp:Number(achievement.xp)||0,secret:!!achievement.secret,custom:!!achievement.custom,unlocked_at:now};
+        unlocked.push(item);
+        await this.featureNotify(username,'achievement','Achievement unlocked: '+item.title,item.description+'  +'+item.xp+' XP','chat.html#achievements',{achievement_id:item.id,xp:item.xp,unlocked_at:now});
+      }
+    }
+    return unlocked;
+  }
+  async featureCatalog(username) {
+    await this.featureEvaluateAchievements(username);
+    const counters=await this.state.storage.sql.exec('SELECT event,count FROM cosmic_user_counters WHERE username=?',username).toArray();
+    const values=new Map(counters.map(row=>[row.event,Number(row.count)||0]));
+    const awards=await this.state.storage.sql.exec('SELECT achievement_id,unlocked_at,xp_awarded FROM cosmic_user_achievements WHERE username=?',username).toArray();
+    const earned=new Map(awards.map(row=>[row.achievement_id,{unlocked_at:Number(row.unlocked_at),xp_awarded:Number(row.xp_awarded)}]));
+    const customRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements ORDER BY created_at DESC').toArray();
+    const all=[...COSMIC_ACHIEVEMENTS,...customRows.map(row=>({...row,xp:Number(row.xp),threshold:Number(row.threshold),secret:!!row.secret,custom:true,created_at:Number(row.created_at)}))];
+    return all.map(item=>{
+      const award=earned.get(item.id),current=values.get(item.trigger_type)||0,threshold=Math.max(1,Number(item.threshold)||1);
+      const hidden=!!item.secret&&!award;
+      return {id:item.id,title:hidden?'???':item.title,description:hidden?'A hidden achievement. Discover how to unlock it.':item.description,xp:Number(item.xp)||0,trigger_type:item.trigger_type,threshold,secret:!!item.secret,custom:!!item.custom,unlocked:!!award,unlocked_at:award?.unlocked_at||null,xp_awarded:award?.xp_awarded||0,progress:hidden?null:Math.min(current,threshold),progress_percent:hidden?null:Math.max(0,Math.min(100,Math.floor(current/threshold*100)))};
+    });
+  }
+  async cosmicFeatures(request) {
+    const parsed=await this.readLimitedJson(request,32768);
+    if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
+    const body=parsed.value,auth=await this.authenticatedAccount(request,body);
+    if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    const user=auth.key,action=String(body.action||'');
+    if(action==='achievement_list'){
+      const unlocked=await this.featureCounter(user,'visit',1,false);
+      const progress=await this.featureProgress(user),achievements=await this.featureCatalog(user);
+      return this.json({ok:true,progress,achievements,newly_unlocked:unlocked,admin:user==='thedevilangel'});
+    }
+    if(action==='achievement_create'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      const title=typeof body.title==='string'?body.title.trim().slice(0,100):'';
+      const description=typeof body.description==='string'?body.description.trim().slice(0,500):'';
+      const xp=Math.floor(Number(body.xp)||0),trigger=String(body.trigger_type||''),threshold=Math.floor(Number(body.threshold)||0),secret=!!body.secret;
+      if(!title||!description)return this.json({ok:false,error:'missing-fields'},400);
+      if(!Number.isInteger(xp)||xp<1||xp>1000||!Number.isInteger(threshold)||threshold<1||threshold>10000||!COSMIC_ACHIEVEMENT_TRIGGERS.has(trigger))return this.json({ok:false,error:'invalid-achievement-config'},400);
+      const id='custom_'+crypto.randomUUID(),now=Date.now();
+      await this.state.storage.sql.exec('INSERT INTO cosmic_custom_achievements (id,title,description,xp,trigger_type,threshold,secret,created_by,created_at,ai_polished) VALUES (?,?,?,?,?,?,?,?,?,?)',id,title,description,xp,trigger,threshold,secret?1:0,user,now,body.ai_polished===true?1:0);
+      return this.json({ok:true,achievement:{id,title,description,xp,trigger_type:trigger,threshold,secret,custom:true,created_at:now},created_at:now});
+    }
+    if(action==='notifications_list'){
+      const rows=await this.state.storage.sql.exec('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications WHERE username=? ORDER BY created_at DESC LIMIT 100',user).toArray();
+      return this.json({ok:true,unread_count:rows.filter(row=>!row.read_at).length,notifications:rows.map(row=>({...row,created_at:Number(row.created_at),read_at:row.read_at?Number(row.read_at):null,details:(()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})()}))});
+    }
+    if(action==='notification_read'){
+      const id=String(body.id||'').slice(0,80);if(!id)return this.json({ok:false,error:'missing-id'},400);
+      const row=await this.state.storage.sql.exec('SELECT id FROM cosmic_notifications WHERE id=? AND username=?',id,user).toArray()[0];
+      if(row){await this.state.storage.sql.exec('UPDATE cosmic_notifications SET read_at=? WHERE id=? AND username=? AND read_at IS NULL',Date.now(),id,user);await this.featureCounter(user,'notification_read',1,false);}
+      return this.json({ok:true,marked:!!row});
+    }
+    if(action==='notifications_clear'){
+      await this.state.storage.sql.exec('DELETE FROM cosmic_notifications WHERE username=? AND read_at IS NOT NULL',user);
+      return this.json({ok:true});
+    }
+    if(action==='chat_search'){
+      if(!(await this.consumeRateLimit('chat-search:'+user,20,60000)))return this.json({ok:false,error:'rate-limited'},429);
+      const query=String(body.query||'').trim().slice(0,100);if(query.length<2)return this.json({ok:false,error:'query-too-short'},400);
+      const role=await this.chatRole(user),peer=String(body.peer||'').trim();
+      const selected=await this.chatReadMessages(auth,role,body.channel||'general',peer);
+      if(!selected.ok)return this.json(selected,403);
+      const clauses=['channel=?','deleted_at IS NULL','is_system=0','content LIKE ?'],args=[selected.channel,'%'+query.replace(/[\\%_]/g,'\\  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204 });')+'%'];
+      const sender=String(body.sender||'').trim().toLowerCase();if(sender){clauses.push('username=?');args.push(sender.slice(0,128));}
+      const after=Number(body.after)||0,before=Number(body.before)||0;if(after>0){clauses.push('created_at>=?');args.push(after);}if(before>0){clauses.push('created_at<=?');args.push(before);}
+      args.push(Math.max(1,Math.min(50,Number(body.limit)||30)));
+      const rows=await this.state.storage.sql.exec('SELECT id,channel,username,content,created_at,edited_at FROM cosmic_chat_messages WHERE '+clauses.join(' AND ')+' ORDER BY created_at DESC LIMIT ?',...args).toArray();
+      await this.featureCounter(user,'search',1,false);
+      return this.json({ok:true,query,channel:selected.channel,results:rows.map(row=>({...row,created_at:Number(row.created_at),edited_at:row.edited_at?Number(row.edited_at):null}))});
+    }
+    if(action==='bookmark_list'){
+      const rows=await this.state.storage.sql.exec('SELECT b.message_id,b.channel,b.created_at,m.username,m.content,m.created_at AS message_created_at,m.deleted_at FROM cosmic_chat_bookmarks b JOIN cosmic_chat_messages m ON m.id=b.message_id WHERE b.username=? ORDER BY b.created_at DESC LIMIT 100',user).toArray();
+      const filtered=[];
+      for(const row of rows){
+        if(row.deleted_at)continue;
+        let peer='';
+        if(String(row.channel).startsWith('dm:')){const participants=String(row.channel).split(':').slice(1);if(!participants.includes(user))continue;peer=participants.find(name=>name!==user)||'';if(!peer||await this.chatBlocked(user,peer))continue;}
+        else if(!COSMIC_CHAT_CHANNELS.some(item=>item.id===row.channel&&item.id!=='mod-chat')){if(row.channel==='mod-chat'&&!(await cosmicChatStaff(await this.chatRole(user))))continue;else continue;}
+        filtered.push({message_id:row.message_id,channel:row.channel,bookmark_created_at:Number(row.created_at),username:row.username,content:row.content,created_at:Number(row.message_created_at),peer:peer||null});
+      }
+      return this.json({ok:true,bookmarks:filtered});
+    }
+    if(action==='bookmark_add'){
+      const id=String(body.message_id||'').slice(0,80);if(!id)return this.json({ok:false,error:'missing-id'},400);
+      const row=await this.state.storage.sql.exec('SELECT id,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL AND is_system=0',id).toArray()[0];
+      if(!row)return this.json({ok:false,error:'message-not-found'},404);
+      let peer=String(body.peer||'').trim();
+      if(String(row.channel).startsWith('dm:')){const pair=String(row.channel).split(':').slice(1);if(!pair.includes(user))return this.json({ok:false,error:'forbidden'},403);peer=pair.find(name=>name!==user)||'';}
+      const visible=await this.chatReadMessages(auth,await this.chatRole(user),String(row.channel).startsWith('dm:')?'dm':row.channel,peer);
+      if(!visible.ok||visible.channel!==row.channel)return this.json({ok:false,error:'forbidden'},403);
+      const ins=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_bookmarks (username,message_id,channel,created_at) VALUES (?,?,?,?)',user,id,row.channel,Date.now());
+      let unlocked=[];
+      if(Number(ins?.rowsWritten||0)>0){
+        const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_bookmarks WHERE username=?',user).toArray()[0]?.count)||0);
+        unlocked=await this.featureCounter(user,'bookmark',count,true);
+      }
+      return this.json({ok:true,bookmarked:true,newly_unlocked:unlocked});
+    }
+    if(action==='bookmark_remove'){
+      const id=String(body.message_id||'').slice(0,80);await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bookmarks WHERE username=? AND message_id=?',user,id);return this.json({ok:true});
+    }
+    if(action==='favorite_set'){
+      const id=String(body.item_id||'').trim().slice(0,180),name=String(body.item_name||'').trim().slice(0,160),kind=body.kind==='app'?'app':'game';
+      if(!/^[a-z0-9][a-z0-9._:-]{0,179}$/i.test(id)||!name)return this.json({ok:false,error:'invalid-favorite'},400);
+      if(body.favorite===false)await this.state.storage.sql.exec('DELETE FROM cosmic_feature_favorites WHERE username=? AND item_id=?',user,id);
+      else await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_feature_favorites (username,item_id,item_name,kind,created_at) VALUES (?,?,?,?,?)',user,id,name,kind,Date.now());
+      const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_feature_favorites WHERE username=? AND kind=?',user,kind).toArray()[0]?.count)||0);
+      const unlocked=await this.featureCounter(user,'favorite',count,true);
+      return this.json({ok:true,count,newly_unlocked:unlocked});
+    }
+    if(action==='public_profile_get'){
+      const target=cosmicUsernameKey(String(body.username||user));if(!await this.chatAccountExists(target))return this.json({ok:false,error:'profile-not-found'},404);
+      const row=await this.state.storage.sql.exec('SELECT username,enabled,display_name,bio,avatar_color,selected_badges,show_favorites,updated_at FROM cosmic_profile_public WHERE username=?',target).toArray()[0];
+      if(!row)return this.json({ok:true,profile:{username:target,enabled:false,display_name:target,bio:'',avatar_color:'#2dccff',selected_badges:[],favorites:[],updated_at:null}});
+      if(target!==user&&!row.enabled)return this.json({ok:false,error:'profile-private'},403);
+      let selected=[];try{selected=JSON.parse(row.selected_badges||'[]')}catch(_){}
+      let favorites=[];
+      if(!!row.show_favorites&&row.enabled||target===user&&!!row.show_favorites){
+        favorites=await this.state.storage.sql.exec('SELECT item_id,item_name,kind FROM cosmic_feature_favorites WHERE username=? ORDER BY created_at DESC LIMIT 25',target).toArray();
+      }
+      return this.json({ok:true,profile:{username:target,enabled:!!row.enabled,display_name:row.display_name||target,bio:row.bio||'',avatar_color:row.avatar_color||'#2dccff',selected_badges:selected,favorites,updated_at:Number(row.updated_at)||null}});
+    }
+    if(action==='public_profile_save'){
+      const display=String(body.display_name||'').trim().slice(0,60),bio=String(body.bio||'').trim().slice(0,180),color=String(body.avatar_color||'#2dccff').toLowerCase(),enabled=!!body.enabled,showFavorites=!!body.show_favorites;
+      if(!/^#[0-9a-f]{6}$/.test(color))return this.json({ok:false,error:'invalid-color'},400);
+      const requested=Array.isArray(body.selected_badges)?body.selected_badges.map(x=>String(x).slice(0,80)).slice(0,5):[];
+      const owned=await this.state.storage.sql.exec('SELECT badge_id FROM cosmic_chat_badges WHERE username=?',user).toArray();
+      const ownedSet=new Set(owned.map(x=>x.badge_id));
+      const selected=requested.filter(id=>ownedSet.has(id)&&COSMIC_CHAT_BADGES.some(x=>x.id===id));
+      const now=Date.now();
+      await this.state.storage.sql.exec('INSERT INTO cosmic_profile_public (username,enabled,display_name,bio,avatar_color,selected_badges,show_favorites,updated_at) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET enabled=excluded.enabled,display_name=excluded.display_name,bio=excluded.bio,avatar_color=excluded.avatar_color,selected_badges=excluded.selected_badges,show_favorites=excluded.show_favorites,updated_at=excluded.updated_at',user,enabled?1:0,display,bio,color,JSON.stringify(selected),showFavorites?1:0,now);
+      const unlocked=[...await this.featureCounter(user,'profile_saved',1,false)];
+      if(enabled)unlocked.push(...await this.featureCounter(user,'profile_public',1,false));
+      if(display&&bio)unlocked.push(...await this.featureCounter(user,'profile_complete',1,false));
+      return this.json({ok:true,profile:{username:user,enabled,display_name:display||user,bio,avatar_color:color,selected_badges:selected,show_favorites:showFavorites,updated_at:now},newly_unlocked:unlocked});
+    }
+    if(action==='workspace_list'){
+      const rows=await this.state.storage.sql.exec('SELECT workspace_id,name,layout,created_at,updated_at FROM cosmic_spaces_workspaces WHERE username=? ORDER BY updated_at DESC',user).toArray();
+      return this.json({ok:true,workspaces:rows.map(row=>({...row,created_at:Number(row.created_at),updated_at:Number(row.updated_at),layout:(()=>{try{return JSON.parse(row.layout)}catch(_){return {items:[],active:null}}})()}))});
+    }
+    if(action==='workspace_save'){
+      const name=String(body.name||'').trim().slice(0,50),raw=body.layout&&typeof body.layout==='object'?body.layout:null;
+      if(!name||!raw||!Array.isArray(raw.items)||raw.items.length>12)return this.json({ok:false,error:'invalid-workspace'},400);
+      const items=raw.items.map(item=>{const url=String(item?.url||'').trim();if(!/^https?:\/\//i.test(url)&&!url.startsWith('/'))return null;return {id:String(item.id||'').slice(0,100),name:String(item.name||'Cosmic Surface').slice(0,80),type:String(item.type||'external').slice(0,40),url,minimized:!!item.minimized,x:Number(item.x)||0,y:Number(item.y)||46,w:Number(item.w)||720,h:Number(item.h)||480};}).filter(Boolean);
+      if(items.length!==raw.items.length)return this.json({ok:false,error:'invalid-workspace-url'},400);
+      const id=String(body.workspace_id||'').trim()||crypto.randomUUID(),now=Date.now();
+      const prior=await this.state.storage.sql.exec('SELECT workspace_id,created_at FROM cosmic_spaces_workspaces WHERE username=? AND workspace_id=?',user,id).toArray()[0];
+      await this.state.storage.sql.exec('INSERT INTO cosmic_spaces_workspaces (username,workspace_id,name,layout,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(username,workspace_id) DO UPDATE SET name=excluded.name,layout=excluded.layout,updated_at=excluded.updated_at',user,id,name,JSON.stringify({items,active:String(raw.active||'').slice(0,100)}),Number(prior?.created_at)||now,now);
+      const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_spaces_workspaces WHERE username=?',user).toArray()[0]?.count)||0);
+      const unlocked=await this.featureCounter(user,'workspace',count,true);
+      return this.json({ok:true,workspace_id:id,name,created_at:Number(prior?.created_at)||now,updated_at:now,newly_unlocked:unlocked});
+    }
+    if(action==='workspace_delete'){
+      const id=String(body.workspace_id||'').slice(0,100);await this.state.storage.sql.exec('DELETE FROM cosmic_spaces_workspaces WHERE username=? AND workspace_id=?',user,id);
+      const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_spaces_workspaces WHERE username=?',user).toArray()[0]?.count)||0);
+      await this.featureCounter(user,'workspace',count,true);return this.json({ok:true});
+    }
+    if(action==='accessibility_get'){
+      const gameId=String(body.game_id||'').trim().slice(0,160);if(!gameId)return this.json({ok:false,error:'missing-game-id'},400);
+      const row=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_accessibility_profiles WHERE username=? AND game_id=?',user,gameId).toArray()[0];
+      let value={};try{value=JSON.parse(row?.value||'{}')}catch(_){}
+      return this.json({ok:true,profile:value,updated_at:Number(row?.updated_at)||null,notice:'Only supported controls can be remapped. Cross-origin games do not allow Cosmic to inspect or inject internal controls.'});
+    }
+    if(action==='accessibility_save'){
+      const gameId=String(body.game_id||'').trim().slice(0,160),p=body.profile&&typeof body.profile==='object'?body.profile:{};
+      if(!gameId)return this.json({ok:false,error:'missing-game-id'},400);
+      const scale=Math.max(0.75,Math.min(1.5,Number(p.touch_scale)||1)),color=String(p.high_contrast?'1':'0'),motion=String(p.reduced_motion?'1':'0');
+      const allowedKeys=new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' ','w','a','s','d','W','A','S','D','Enter','Escape','Shift','Control']);
+      const remaps={};if(p.remaps&&typeof p.remaps==='object')for(const [k,v] of Object.entries(p.remaps).slice(0,24)){if(allowedKeys.has(k)&&allowedKeys.has(String(v)))remaps[k]=String(v);}
+      const value={touch_scale:scale,high_contrast:color==='1',reduced_motion:motion==='1',remaps};
+      const now=Date.now();await this.state.storage.sql.exec('INSERT INTO cosmic_accessibility_profiles (username,game_id,value,updated_at) VALUES (?,?,?,?) ON CONFLICT(username,game_id) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,gameId,JSON.stringify(value),now);
+      return this.json({ok:true,profile:value,updated_at:now});
+    }
+    if(action==='record_sync'){
+      if(!(await this.consumeRateLimit('feature-sync:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const unlocked=await this.featureCounter(user,'cloud_sync',1,false);return this.json({ok:true,newly_unlocked:unlocked});
+    }
+    if(action==='record_report'){
+      if(!(await this.consumeRateLimit('feature-report:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const unlocked=await this.featureCounter(user,'report',1,false);return this.json({ok:true,newly_unlocked:unlocked});
+    }
+    if(action==='sync_preferences_get'){
+      const row=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_sync_preferences WHERE username=?',user).toArray()[0];
+      let value={};try{value=JSON.parse(row?.value||'{}')}catch(_){}
+      return this.json({ok:true,preferences:value,updated_at:Number(row?.updated_at)||null});
+    }
+    if(action==='sync_preferences_save'){
+      const prefs=body.preferences&&typeof body.preferences==='object'?body.preferences:{},safe={};
+      for(const key of ['games','settings','youtube','missions','other'])safe[key]=prefs[key]!==false;
+      const now=Date.now();await this.state.storage.sql.exec('INSERT INTO cosmic_sync_preferences (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,JSON.stringify(safe),now);
+      return this.json({ok:true,preferences:safe,updated_at:now});
+    }
+    return this.json({ok:false,error:'unknown-action'},400);
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
@@ -2236,6 +2970,7 @@ class UsernameRegistry {
     if (url.pathname === '/password' && request.method === 'POST') return this.accountPassword(request);
     if (url.pathname === '/sessions' && request.method === 'GET') return this.accountSessions(request);
     if (url.pathname === '/chat' && request.method === 'POST') return this.chat(request);
+    if (url.pathname === '/features' && request.method === 'POST') return this.cosmicFeatures(request);
     if (url.pathname === '/community/submissions' && ['GET','POST'].includes(request.method)) return this.communitySubmissions(request);
     if (url.pathname === '/extension-source-audit' && request.method === 'GET') return this.extensionSourceAudit(request);
     if (url.pathname === '/community/reviews' && ['GET','POST'].includes(request.method)) return this.communityReviews(request);
@@ -2993,6 +3728,10 @@ export default {
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       return forwardRegistryPath(request,env,'/chat');
+    }
+    if (url.pathname === '/api/cosmic-features') {
+      if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+      return forwardRegistryPath(request,env,'/features');
     }
     if (url.pathname === '/api/source-lockfiles') return forwardRegistryPath(request, env, '/source-lockfiles');
     if (url.pathname === '/api/source-lockfiles/active-revision') {

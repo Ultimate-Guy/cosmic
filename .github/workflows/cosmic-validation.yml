@@ -190,7 +190,7 @@ jobs:
       - name: Quick representative game target and iframe smoke
         timeout-minutes: 1
         env:
-          GITHUB_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
           COSMIC_DEPLOYMENT_WAIT: "30000"
           COSMIC_GAME_HTTP_TIMEOUT: "5000"
           COSMIC_TARGET_RETRIES: "0"

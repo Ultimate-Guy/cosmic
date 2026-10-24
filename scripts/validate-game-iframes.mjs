@@ -14,7 +14,7 @@ const FRAME_WAIT = Number(process.env.COSMIC_GAME_FRAME_WAIT || 2500);
 const LOAD_WAIT = Number(process.env.COSMIC_GAME_LOAD_WAIT || 500);
 const BROWSER_SAMPLE = Number(process.env.COSMIC_BROWSER_SAMPLE || 12);
 const TARGET_SAMPLE = Number(process.env.COSMIC_TARGET_SAMPLE || 0);
-const EXPECTED_COMMIT = process.env.GITHUB_SHA || '';
+const EXPECTED_COMMIT = process.env.COSMIC_EXPECTED_DEPLOYMENT_COMMIT || '';
 const DEPLOYMENT_URL = process.env.COSMIC_DEPLOYMENT_URL || GAME_ORIGIN.replace(/\/+$/, '') + '/deployment.json';
 
 async function waitForDeployment() {

@@ -241,7 +241,7 @@ jobs:
           index_path=Path('_site/pages/lessons/games-search-index.json')
           if not index_path.is_file(): raise SystemExit('Deployed bundle is missing the generated game search index')
           if "const CATALOG_BUILD = '" not in html: raise SystemExit('Deployed Games page is missing its versioned catalog URL marker')
-          required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=10-feature-tour','scripts/cosmic-required-account.js?v=entry-account-admin-v9']
+          required=['<button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry"','scripts/cosmic-platform.js?build=','scripts/cosmic-site-tour.js?v=11-feature-tour-auto2','scripts/cosmic-required-account.js?v=entry-account-admin-v9']
           missing=[x for x in required if x not in html]
           if missing: raise SystemExit('Deployed Games page is missing required in-navigation Cosmic Platform launcher wiring: '+', '.join(missing))
           source=Path('_site/scripts/cosmic-platform.js').read_text(encoding='utf-8')

@@ -133,8 +133,8 @@ try{
     route:location.pathname,
     launcherVisible:!document.getElementById('cosmic-platform-launch')?.hidden,
     panelVisible:!!document.getElementById('cosmic-platform-panel')&&getComputedStyle(document.getElementById('cosmic-platform-panel')).display!=='none',
-    tourVisible:!!document.getElementById('cosmic-feature-tour-box')&&getComputedStyle(document.getElementById('cosmic-feature-tour-box')).display!=='none',
-    tourText:document.getElementById('cosmic-feature-tour-box')?.innerText||''
+    tourVisible:!!document.getElementById('cosmic-site-tour-box')&&getComputedStyle(document.getElementById('cosmic-site-tour-box')).display!=='none',
+    tourText:document.getElementById('cosmic-site-tour-box')?.innerText||''
   }));
   assert.equal(handoff.launcherVisible,true,'Command Center tour journey must reveal launcher after Entry');
   assert.equal(handoff.panelVisible,true,'Command Center tour journey must auto-open Platform panel after Entry');

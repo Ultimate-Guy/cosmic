@@ -25,11 +25,9 @@
   const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
   const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
 
-  const CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:';
   function makeControlIndividuallyDraggable(control, key) {
     if (!control || control.__cosmicIndividualDrag) return;
     control.__cosmicIndividualDrag = true;
-    const storageKey = CONTROL_POSITION_PREFIX + key;
     control.style.cursor = 'grab';
     control.style.touchAction = 'none';
     control.style.userSelect = 'none';
@@ -54,16 +52,7 @@
       control.style.top = position.top + 'px';
       control.dataset.cosmicFloatingControl = '1';
     };
-    const savePosition = () => {
-      try {
-        const rect = control.getBoundingClientRect();
-        localStorage.setItem(storageKey, JSON.stringify({left:rect.left, top:rect.top}));
-      } catch (_) {}
-    };
-    try {
-      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-      if (saved && Number.isFinite(saved.left) && Number.isFinite(saved.top)) placeFloating(saved.left, saved.top);
-    } catch (_) {}
+    // Floating positions intentionally live only for the current game session.
 
     let dragging = false, moved = false, pointerId = null;
     let startX = 0, startY = 0, startLeft = 0, startTop = 0;
@@ -85,7 +74,6 @@
       dragging = false;
       control.style.cursor = 'grab';
       if (moved) {
-        savePosition();
         if (!canceled) control.dataset.dragged = '1';
       }
       cleanup();
@@ -119,7 +107,6 @@
       const position = clamp(rect.left, rect.top);
       control.style.left = position.left + 'px';
       control.style.top = position.top + 'px';
-      savePosition();
     });
   }
 

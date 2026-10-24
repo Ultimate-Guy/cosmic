@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const shell=fs.readFileSync('pages/lessons/game-shell.html','utf8');
+const controls=fs.readFileSync('scripts/cosmic-wrapper-controls.js','utf8');
+assert.ok(shell.includes("const home=defaultHome;"),'Home must always target the Games page');
+assert.ok(!shell.includes('cosmicGameHomeButtonPositionV2'),'Home position must not persist between game sessions');
+assert.ok(!shell.includes('cosmic-dev-tools.js'),'Developer commands must not be injected over an individual game');
+assert.ok(shell.includes('cosmic-game-bridge.js'),'Optional game bridge must be loaded by the game shell');
+assert.ok(!controls.includes('localStorage.setItem(storageKey'),'Floating-control positions must not be persisted');
+assert.ok(!controls.includes('localStorage.getItem(storageKey'),'Saved floating-control positions must not be restored');
+assert.ok(controls.includes('const html =')&&controls.includes('>Fullscreen</button>'),'Pop-out document must have its own fullscreen control');
+assert.ok(!controls.includes('cosmicGameControlPositionV1:'),'Legacy per-control position key must no longer be read or written');
+console.log('Cosmic game-shell control regression tests passed.');

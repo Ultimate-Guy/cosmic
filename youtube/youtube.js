@@ -9,6 +9,19 @@ function embedUrl(id){return `https://www.youtube-nocookie.com/embed/${encodeURI
 function youtubeUrl(id){return `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`}
 function getJson(key,fallback){try{const x=JSON.parse(localStorage.getItem(key)||'null');return x??fallback}catch{return fallback}}
 function setJson(key,value){try{localStorage.setItem(key,JSON.stringify(value))}catch{}}
+function syncCloudYoutube(item,kind,remove=false){
+  try{
+    const account=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
+    const token=account?.account_token||account?.accountToken;
+    if(!account?.username||!token||!item?.id)return;
+    const api=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
+    const body=remove
+      ? {action:'youtube_remove',username:account.username,account_token:token,video_id:item.id,kind}
+      : {action:'youtube_save',username:account.username,account_token:token,video_id:item.id,title:item.title||'Untitled video',channel:item.channel||'YouTube',url:youtubeUrl(item.id),kind};
+    fetch(api,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{});
+  }catch(_){}
+}
+
 function toast(text){const t=$('toast');t.textContent=text;t.classList.add('show');clearTimeout(window.__cosmicToast);window.__cosmicToast=setTimeout(()=>t.classList.remove('show'),2400)}
 function setView(name){document.querySelectorAll('.yt-view').forEach(v=>v.classList.add('hidden'));const el=$(name+'View');if(el)el.classList.remove('hidden');document.querySelectorAll('.sidebar-item[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('ytMain').scrollTop=0;window.scrollTo(0,0)}
 function thumbFor(item){return item.thumb||item.snippet?.thumbnails?.high?.url||item.snippet?.thumbnails?.medium?.url||item.snippet?.thumbnails?.default?.url||`https://i.ytimg.com/vi/${item.id}/hqdefault.jpg`}
@@ -21,9 +34,9 @@ function findItem(id){return videoState.catalog.get(id)||[videoState.current,...
 function getSaved(){const a=getJson(SAVED_KEY,[]);rememberItems(a);return a}
 function saveSaved(items){setJson(SAVED_KEY,items);rememberItems(items)}
 function isSaved(id){return getSaved().some(x=>x.id===id)}
-function toggleSaved(item){if(!item?.id)return;rememberItems([item]);const a=getSaved();const i=a.findIndex(x=>x.id===item.id);if(i>=0){a.splice(i,1);toast('Removed from Saved')}else{a.unshift({...item,savedAt:Date.now()});toast('Saved for later')}saveSaved(a);setPlayerActionState();renderSaved();renderSearchResults();renderHome();refreshVisibleCardStates()}
+function toggleSaved(item){if(!item?.id)return;rememberItems([item]);const a=getSaved();const i=a.findIndex(x=>x.id===item.id);if(i>=0){a.splice(i,1);syncCloudYoutube(item,'watchlist',true);toast('Removed from Saved')}else{a.unshift({...item,savedAt:Date.now()});syncCloudYoutube(item,'watchlist',false);toast('Saved for later')}saveSaved(a);setPlayerActionState();renderSaved();renderSearchResults();renderHome();refreshVisibleCardStates()}
 function getHistory(){const a=getJson(HISTORY_KEY,[]);rememberItems(a);return a}
-function addHistory(item){if(!item?.id)return;rememberItems([item]);const a=getHistory().filter(x=>x.id!==item.id);a.unshift({...item,watchedAt:Date.now()});setJson(HISTORY_KEY,a.slice(0,100));renderHistory()}
+function addHistory(item){if(!item?.id)return;rememberItems([item]);const a=getHistory().filter(x=>x.id!==item.id);a.unshift({...item,watchedAt:Date.now()});setJson(HISTORY_KEY,a.slice(0,100));syncCloudYoutube(item,'history',false);renderHistory()}
 function getSubs(){return getJson(SUBS_KEY,[])}
 function toggleSub(channel){if(!channel)return;const a=getSubs();const i=a.findIndex(x=>x.name===channel.name&&(x.id||'')===(channel.id||''));if(i>=0){a.splice(i,1);toast('Unsubscribed')}else{a.unshift(channel);toast('Subscribed')}setJson(SUBS_KEY,a);updateSubscribeButton();renderSubscriptions()}
 function isSub(name){return getSubs().some(x=>x.name===name)}

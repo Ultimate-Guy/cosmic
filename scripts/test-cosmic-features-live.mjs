@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const EXPECTED=process.env.COSMIC_EXPECTED_COMMIT||'';
+const nonce=crypto.randomUUID().replace(/-/g,'').slice(0,12);
+const username='cosmic_feat_ci_'+Date.now().toString(36)+'_'+nonce;
+const password='FeatTest_'+crypto.randomUUID();
+const report={kind:'cosmic-features-live-e2e',startedAt:new Date().toISOString(),checks:[],cleanup:null};
+let token='',created=false,deleted=false;
+async function request(path,{method='GET',body,headers={}}={}){
+ const r=await fetch(API+path,{method,cache:'no-store',signal:AbortSignal.timeout(12000),headers:{Origin:API,...(body?{'Content-Type':'application/json'}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})});
+ const type=(r.headers.get('content-type')||'').toLowerCase(),raw=await r.text();let data;
+ try{data=JSON.parse(raw)}catch(_){data={raw:raw.slice(0,400)}}
+ assert.ok(type.includes('application/json'),path+' must return JSON; status '+r.status+': '+JSON.stringify(data));
+ assert.equal(r.headers.get('access-control-allow-origin'),API,path+' must return configured CORS');
+ return {response:r,data};
+}
+async function feature(action,extra={}){
+ const x=await request('/api/cosmic-features',{method:'POST',body:{action,username,account_token:token,...extra}});
+ assert.ok(x.response.ok&&x.data.ok===true,action+' failed: '+x.response.status+' '+JSON.stringify(x.data));
+ return x.data;
+}
+function check(ok,label){assert.ok(ok,label);report.checks.push(label);}
+async function cleanup(){
+ if(!created||!token||deleted)return;
+ try{
+  const x=await request('/api/accounts/delete',{method:'POST',body:{username,account_token:token,confirm_username:username,password}});
+  deleted=x.response.ok&&x.data.ok===true&&x.data.deleted===true;
+  report.cleanup={attempted:true,deleted};
+ }catch(e){report.cleanup={attempted:true,deleted:false,error:String(e)};}
+}
+try{
+ if(EXPECTED){
+  let marker=null;const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+   try{const r=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED)+'&t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(5000)});if(r.ok){marker=await r.json();if(marker.source_commit===EXPECTED)break;}}catch(_){}
+   await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  check(marker?.source_commit===EXPECTED,'live deployment marker matches '+EXPECTED);
+ }
+ const signup=await request('/api/usernames/reserve',{method:'POST',body:{username,password}});
+ check(signup.response.ok&&signup.data.ok===true&&typeof signup.data.account_token==='string','temporary Cloud account created');
+ token=signup.data.account_token;created=true;
+ const achievements=await feature('achievement_list');
+ check(Array.isArray(achievements.achievements)&&achievements.progress&&Number.isFinite(achievements.progress.xp),'achievement and XP center returns server progress');
+ await feature('accessibility_save',{game_id:'cosmic-ci-fixture',profile:{touch_scale:1.15,high_contrast:true,reduced_motion:true,remaps:{ArrowUp:'w'}}});
+ const access=await feature('accessibility_get',{game_id:'cosmic-ci-fixture'});
+ check(access.profile.high_contrast===true&&access.profile.reduced_motion===true&&access.profile.touch_scale===1.15,'accessibility profile persists per game');
+ await feature('sync_preferences_save',{preferences:{games:true,settings:false,youtube:true,missions:false,other:true}});
+ const sync=await feature('sync_preferences_get');
+ check(sync.preferences.settings===false&&sync.preferences.games===true,'per-category sync choices round-trip');
+ const workspace=await feature('workspace_save',{name:'CI workspace',layout:{items:[{id:'games',name:'Games',type:'page',url:'/pages/lessons/lessons.html'}],active:'games'}});
+ const spaces=await feature('workspace_list');
+ check(spaces.workspaces.some(w=>w.workspace_id===workspace.workspace_id),'named Spaces workspace saves and lists');
+ await feature('workspace_delete',{workspace_id:workspace.workspace_id});
+ const publicSaved=await feature('public_profile_save',{display_name:'CI Public',bio:'temporary profile',avatar_color:'#2dccff',enabled:true,show_favorites:false,selected_badges:[]});
+ const publicRead=await feature('public_profile_get',{username});
+ check(publicRead.profile.enabled&&publicRead.profile.display_name==='CI Public','public profile appears only after explicit sharing');
+ const anon=await request('/api/cosmic-features',{method:'POST',body:{action:'public_profile_get',username}});
+ check(anon.response.ok&&anon.data.ok===true&&anon.data.profile.enabled,'public profile can be read without account credentials when opted in');
+ const quiz=await feature('quiz_pack_create',{title:'CI quiz '+nonce,description:'Temporary review workflow test',questions:[{prompt:'Which option is correct?',choices:['A','B'],answer_index:0}]});
+ await feature('quiz_pack_submit',{id:quiz.pack.id});
+ const quizList=await feature('quiz_pack_list');
+ check(quizList.packs.some(p=>p.id===quiz.pack.id&&p.status==='pending'),'quiz draft submits into a pending approval queue');
+ const ticket=await feature('support_ticket_create',{type:'bug',subject:'CI test '+nonce,body:'Temporary feature API live test.'});
+ await feature('support_ticket_reply',{id:ticket.ticket.id,body:'Follow-up detail'});
+ const tickets=await feature('support_ticket_list');
+ check(tickets.tickets.some(t=>t.id===ticket.ticket.id&&t.messages.length===2),'support tickets support account-scoped reply threads');
+ const playlist=await feature('youtube_playlist_create',{title:'CI playlist '+nonce});
+ await feature('youtube_save',{video_id:'dQw4w9WgXcQ',title:'Test video',channel:'Test channel',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',kind:'watchlist'});
+ const yt=await feature('youtube_list',{kind:'watchlist'});
+ check(yt.items.some(v=>v.video_id==='dQw4w9WgXcQ'&&v.title==='Test video'),'YouTube watchlist stores account-owned videos');
+ await feature('youtube_save',{video_id:'dQw4w9WgXcQ',title:'Test video',channel:'Test channel',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',kind:'playlist_item',playlist_id:playlist.playlist.id});
+ const list=await feature('youtube_list',{kind:'playlist_item',playlist_id:playlist.playlist.id});
+ check(list.items.length===1,'YouTube playlist items belong to the account playlist');
+ await feature('youtube_remove',{video_id:'dQw4w9WgXcQ',kind:'watchlist'});
+ await feature('youtube_playlist_delete',{id:playlist.playlist.id});
+ const notifs=await feature('notifications_list');
+ check(Array.isArray(notifs.notifications)&&Number.isFinite(notifs.unread_count),'notifications center returns read/unread counts');
+ const forbidden=await request('/api/cosmic-features',{method:'POST',body:{action:'feature_flags_get',username,account_token:token}});
+ check(forbidden.response.status===403&&forbidden.data.error==='forbidden','regular account cannot access developer feature flags');
+ const diagnostics=await request('/api/cosmic-features',{method:'POST',body:{action:'admin_diagnostics',username,account_token:token}});
+ check(diagnostics.response.status===403&&diagnostics.data.error==='forbidden','regular account cannot read admin diagnostics');
+ await feature('record_sync');await feature('record_report');await feature('notifications_clear');
+ report.outcome='passed';report.finishedAt=new Date().toISOString();
+ console.log('COSMIC_FEATURES_LIVE_E2E='+JSON.stringify(report,null,2));
+}catch(error){report.outcome='failed';report.failure=String(error?.stack||error);throw error;}
+finally{await cleanup();}

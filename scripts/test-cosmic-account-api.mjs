@@ -134,9 +134,10 @@ assert.ok(wrapper.includes('function makeControlIndividuallyDraggable(control, k
   wrapper.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)") &&
   wrapper.includes("makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle')"),
   'each top-right toolbar button and the touch-controls toggle must be independently draggable');
-assert.ok(wrapper.includes("CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:'") &&
-  wrapper.includes('localStorage.setItem(storageKey') && wrapper.includes('event.stopImmediatePropagation()'),
-  'draggable controls must save their positions and suppress accidental clicks after dragging');
+assert.ok(!wrapper.includes("CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:'") &&
+  !wrapper.includes('localStorage.setItem(storageKey') && !wrapper.includes('localStorage.getItem(storageKey') &&
+  wrapper.includes('event.stopImmediatePropagation()'),
+  'draggable controls must reset positions between game sessions and suppress accidental clicks after dragging');
 assert.ok(wrapper.includes("if (!document.getElementById('home') && !document.getElementById('cosmic-home-button'))"),
   'game wrapper must not place a duplicate Home button over an existing shell or game-guard button');
 assert.ok(shell.includes('right:12px;z-index:2147483646') && shell.includes('top:58px') &&

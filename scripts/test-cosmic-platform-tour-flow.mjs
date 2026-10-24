@@ -38,7 +38,7 @@ assert.ok(tour.includes('cosmic-platform-tour-request'),'tour receives the Platf
 assert.ok(tour.includes("const isFeatures=/\\/cosmic-features\\.html$/i.test(path);"),'tour recognizes the Feature Center route');
 assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),'tour resolves Feature Center stops on that route');
 assert.ok(tour.includes("targetPage==='features'?base+'cosmic-features.html'"),'tour navigates to the Feature Center automatically');
-assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=10-feature-tour'),'Feature Center exposes and loads the current tour');
+assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=11-feature-tour-auto2'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}"),'the Feature Center tour button starts at feature one');
 const featureSteps=[
  ['Feature 1 of 10 · Achievements & XP','#achievements'],

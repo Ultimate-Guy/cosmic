@@ -495,6 +495,10 @@
   }
 
   function startFeatureCenterTour(){
+    if(isFeatures){
+      window.dispatchEvent(new CustomEvent('cosmic-feature-center-tour-start'));
+      return true;
+    }
     const index=weeklySteps.findIndex(step=>step.title==='Feature 1 of 10 · Achievements & XP');
     if(index<0)return false;
     startWeeklyTour(true,index);
@@ -555,9 +559,16 @@
   });
   window.addEventListener('cosmic-platform-tour-request',event=>{
     const title=String(event.detail?.stepTitle||'');
-    if(isFeatures&&(!title||title.startsWith('Feature 1 of 10'))){startFeatureCenterTour();return;}
+    if(isFeatures&&state.mode!=='weekly'&&(!title||title.startsWith('Feature 1 of 10'))){startFeatureCenterTour();return;}
     const index=weeklySteps.findIndex(step=>step.title===title);
     startWeeklyTour(true,index>=0?index:0);
+  });
+  window.addEventListener('cosmic-feature-guide-start',()=>{
+    state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();
+    try{
+      const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null');
+      if(stored&&typeof stored==='object'){stored.active=false;stored.exitedAt=Date.now();localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));}
+    }catch(_){}
   });
   addWeeklyLauncher();
   if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
@@ -566,23 +577,5 @@
     start();
   }
 
-  // The ten-feature guide automatically appears during the first two visits
-  // to the Feature Center for each saved Cosmic account (or a guest profile).
-  // A separate counter leaves the existing Platform tour cadence unchanged.
-  if(isFeatures&&!new URLSearchParams(location.search).has('profile')){
-    let tourAccount='anonymous';
-    try{
-      const savedAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
-      if(savedAccount?.username){
-        tourAccount=String(savedAccount.username).toLowerCase().replace(/[^a-z0-9_.-]/g,'_').slice(0,100)||'anonymous';
-      }
-    }catch(_){}
-    const autoKey='cosmicFeatureCenterAutoTourCountV1::'+tourAccount;
-    let opens=0;
-    try{opens=Math.max(0,Number(localStorage.getItem(autoKey))||0)}catch(_){}
-    if(opens<2&&document.getElementById('achievements')){
-      try{localStorage.setItem(autoKey,String(opens+1))}catch(_){}
-      setTimeout(()=>{try{window.CosmicStartFeatureCenterTour?.()}catch(_){}},650);
-    }
-  }
+
 })();

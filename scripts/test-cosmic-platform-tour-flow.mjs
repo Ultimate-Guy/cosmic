@@ -39,12 +39,12 @@ assert.ok(tour.includes("const isFeatures=/\\/cosmic-features\\.html$/i.test(pat
 assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),'tour resolves Feature Center stops on that route');
 assert.ok(tour.includes("targetPage==='features'?base+'cosmic-features.html'"),'tour navigates to the Feature Center automatically');
 assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=12-feature-tour-first2'),'Feature Center exposes and loads the current tour');
-assert.ok(featureClient.includes("detail:{stepTitle:'Feature 1 of 10 · Achievements & XP'}"),'the Feature Center tour button starts at feature one');
+assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
 assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');
-assert.ok(featureClient.includes("typeof window.CosmicStartFeatureCenterTour==='function'"),'manual tour control invokes the direct start function');
+assert.ok(featureClient.includes('function startFeatureGuide()')&&featureClient.includes("window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide)"),'manual tour and Platform handoff use the dedicated guide');
 
 const featureSteps=[
  ['Feature 1 of 10 · Achievements & XP','#achievements'],

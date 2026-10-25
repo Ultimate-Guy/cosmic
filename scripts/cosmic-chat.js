@@ -8,6 +8,8 @@
   const TOUR_KEY = 'cosmicChatTourCompletedV1';
   const TOUR_AUTO_OPEN_KEY = 'cosmicChatTourAutoOpenCountV1:';
   const TOUR_AUTO_OPEN_LIMIT = 2;
+  const MAX_CHAT_IMAGE_DATA_URL = 700 * 1024;
+  const MAX_CHAT_IMAGE_BINARY_BYTES = 480 * 1024;
   const root = document.getElementById('cosmic-chat-app');
   if (!root) return;
 
@@ -15,7 +17,7 @@
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
-    loading:false, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
+    loading:false, preparingAttachment:false, pendingAttachment:null, attachmentCache:new Map(), attachmentObserver:null, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
     lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null,
     authGeneration:0
   };
@@ -75,6 +77,9 @@
       'message-not-found':'That message is no longer available.',
       'forbidden':'You do not have permission to do that.',
       'empty-message':'Write a message before sending.',
+      'invalid-image':'That file is not a supported image. Choose a JPEG, PNG, WebP, or small GIF.',
+      'image-too-large':'That image is too large. Choose a smaller image and try again.',
+      'image-attachment-not-found':'That image attachment is no longer available.',
       'invalid-reaction':'That reaction is not available.',
       'message-not-reportable':'That message cannot be reported.',
       'protected-message':'System messages cannot be removed.'
@@ -259,7 +264,8 @@
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
     const disabled=restricted||locked||muted||state.banned;
     compose.disabled=disabled;
-    $('chat-send').disabled=disabled;
+    $('chat-send').disabled=disabled||(!compose.value.trim()&&!state.pendingAttachment)||state.loading||state.preparingAttachment;
+    $('chat-image-button').disabled=disabled||state.loading||state.preparingAttachment;
     if(state.banned){
       $('chat-compose-note').textContent='This account is banned from Cosmic Chat.';
     }else if(muted){
@@ -285,12 +291,133 @@
     bar.appendChild(element('span','',state.replyTo.content));
     bar.appendChild(button('×','reply-cancel',()=>{state.replyTo=null;renderReplyBar();},'Cancel reply'));
   }
+  function readFileAsDataURL(file) {
+    return new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('invalid-image'));
+      reader.onerror=()=>reject(new Error('invalid-image'));
+      reader.readAsDataURL(file);
+    });
+  }
+  function canvasToBlob(canvas,quality) {
+    return new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+  }
+  async function prepareChatImage(file) {
+    if(!file||!String(file.type||'').startsWith('image/'))throw new Error('invalid-image');
+    if(file.size>18*1024*1024)throw new Error('image-too-large');
+    if(file.type==='image/gif') {
+      if(file.size>420*1024)throw new Error('image-too-large');
+      const dataURL=await readFileAsDataURL(file);
+      if(dataURL.length>MAX_CHAT_IMAGE_DATA_URL)throw new Error('image-too-large');
+      return {data_url:dataURL,name:String(file.name||'image.gif').slice(0,160),mime_type:'image/gif',bytes:file.size};
+    }
+    if(!['image/jpeg','image/jpg','image/png','image/webp'].includes(file.type))throw new Error('invalid-image');
+    if(typeof createImageBitmap!=='function')throw new Error('invalid-image');
+    let bitmap;
+    try{bitmap=await createImageBitmap(file)}catch(_){throw new Error('invalid-image')}
+    try{
+      if(bitmap.width*bitmap.height>36*1024*1024)throw new Error('image-too-large');
+      let scale=Math.min(1,1440/bitmap.width,1440/bitmap.height);
+      const canvas=document.createElement('canvas');
+      const context=canvas.getContext('2d',{alpha:false});
+      if(!context)throw new Error('invalid-image');
+      for(let pass=0;pass<8;pass++){
+        canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+        canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+        context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+        context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+        for(const quality of [0.84,0.76,0.68,0.60,0.54]){
+          const blob=await canvasToBlob(canvas,quality);
+          if(!blob)continue;
+          if(blob.size<=MAX_CHAT_IMAGE_BINARY_BYTES){
+            const dataURL=await readFileAsDataURL(blob);
+            if(dataURL.length<=MAX_CHAT_IMAGE_DATA_URL)return {data_url:dataURL,name:String(file.name||'image').slice(0,160),mime_type:'image/jpeg',bytes:blob.size};
+          }
+        }
+        scale*=0.82;
+      }
+    }finally{bitmap.close?.()}
+    throw new Error('image-too-large');
+  }
+  function renderAttachmentPreview() {
+    const preview=$('chat-attachment-preview');
+    preview.replaceChildren();
+    if(state.preparingAttachment){
+      preview.hidden=false;
+      preview.appendChild(element('span','chat-attachment-name','Preparing image…'));
+      return;
+    }
+    const attachment=state.pendingAttachment;
+    if(!attachment){preview.hidden=true;return;}
+    const thumb=element('img','chat-attachment-thumb');
+    thumb.src=attachment.data_url;thumb.alt='Image selected to send';
+    const name=element('span','chat-attachment-name',attachment.name+' · '+Math.max(1,Math.round(attachment.bytes/1024))+' KB');
+    preview.append(thumb,name,button('Remove','chat-attachment-remove',()=>{
+      state.pendingAttachment=null;renderAttachmentPreview();adjustInput();
+    },'Remove the selected image'));
+    preview.hidden=false;
+  }
+  async function loadMessageAttachment(wrapper) {
+    if(!wrapper?.isConnected||wrapper.dataset.loadState==='loading'||wrapper.dataset.loadState==='loaded')return;
+    const image=wrapper.querySelector('img[data-message-image]');
+    const status=wrapper.querySelector('.message-image-status');
+    const messageId=wrapper.dataset.messageId||'';
+    const peer=wrapper.dataset.peer||'';
+    const owner=String(readAccount()?.username||'');
+    const cacheKey=owner+':'+messageId;
+    if(!messageId||!image||!status)return;
+    wrapper.dataset.loadState='loading';
+    status.textContent='Loading image…';
+    try{
+      let dataURL=state.attachmentCache.get(cacheKey);
+      if(!dataURL){
+        const result=await request('attachment',{message_id:messageId,peer});
+        dataURL=result.attachment;
+        if(typeof dataURL!=='string'||!/^data:image\/(?:jpeg|png|webp|gif);base64,/.test(dataURL))throw new Error('invalid-image');
+        state.attachmentCache.set(cacheKey,dataURL);
+      }
+      if(!wrapper.isConnected)return;
+      image.onload=()=>{
+        if(!wrapper.isConnected)return;
+        image.hidden=false;wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';
+      };
+      image.onerror=()=>{
+        wrapper.dataset.loadState='error';
+        status.replaceChildren(element('span','','Could not display this image. '),button('Retry','image-retry',()=>loadMessageAttachment(wrapper).catch(()=>{}),'Retry loading the image'));
+        status.hidden=false;
+      };
+      image.src=dataURL;
+      if(image.complete&&image.naturalWidth){image.hidden=false;wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';}
+    }catch(error){
+      if(!wrapper.isConnected)return;
+      wrapper.dataset.loadState='error';
+      status.replaceChildren(element('span','',messageFor(error)+' '),button('Retry','image-retry',()=>loadMessageAttachment(wrapper).catch(()=>{}),'Retry loading the image'));
+      status.hidden=false;
+    }
+  }
+  function observeMessageAttachments(list) {
+    const wrappers=list.querySelectorAll('.message-attachment[data-message-id]');
+    if(!wrappers.length)return;
+    if(typeof IntersectionObserver==='function'){
+      if(!state.attachmentObserver){
+        state.attachmentObserver=new IntersectionObserver(entries=>{
+          entries.forEach(entry=>{
+            if(!entry.isIntersecting)return;
+            state.attachmentObserver?.unobserve(entry.target);
+            loadMessageAttachment(entry.target).catch(()=>{});
+          });
+        },{root:list,rootMargin:'180px 0px'});
+      }else state.attachmentObserver.disconnect();
+      wrappers.forEach(wrapper=>state.attachmentObserver.observe(wrapper));
+    }else wrappers.forEach(wrapper=>loadMessageAttachment(wrapper).catch(()=>{}));
+  }
   function renderMessages(forceScroll=false) {
     const list=$('chat-messages');
-    const fingerprint=state.messages.map(message=>message.id+':'+(message.edited_at||'')+':'+message.content+':'+(message.pinned?1:0)+':'+(message.reactions||[]).map(r=>r.emoji+r.count+r.mine).join(',')).join('|');
+    const fingerprint=state.messages.map(message=>message.id+':'+(message.edited_at||'')+':'+message.content+':'+(message.has_attachment?1:0)+':'+(message.pinned?1:0)+':'+(message.reactions||[]).map(r=>r.emoji+r.count+r.mine).join(',')).join('|');
     if(!forceScroll&&fingerprint===state.fingerprint)return;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<130;
     state.fingerprint=fingerprint;
+    state.attachmentObserver?.disconnect();
     list.replaceChildren();
     if(state.historyAvailable){
       const historyButton=button(state.historyLoading?'Loading older messages…':'↑ Load older messages','history-load',()=>loadOlderMessages().catch(showRequestError),'Load earlier messages from this channel');
@@ -328,9 +455,21 @@
         body.appendChild(meta);
         if(message.reply_to){
           const original=byId.get(message.reply_to);
-          body.appendChild(element('div','reply-preview',original?'↳ '+original.username+': '+original.content.slice(0,160):'↳ replied to a message'));
+          body.appendChild(element('div','reply-preview',original?'↳ '+original.username+': '+(original.content?original.content.slice(0,160):(original.has_attachment?'📷 Image attachment':'replied to a message')):'↳ replied to a message'));
         }
-        body.appendChild(element('div','message-content',message.content));
+        if(message.content)body.appendChild(element('div','message-content',message.content));
+        if(message.has_attachment){
+          const attachment=element('div','message-attachment');
+          attachment.dataset.messageId=message.id;
+          attachment.dataset.peer=state.peer||'';
+          const image=element('img','');
+          image.dataset.messageImage='1';
+          image.alt='Image attachment from @'+message.username;
+          image.loading='lazy';image.decoding='async';image.hidden=true;image.referrerPolicy='no-referrer';
+          const status=element('span','message-image-status','Image attachment · loading when visible');
+          attachment.append(image,status);
+          body.appendChild(attachment);
+        }
         const reactions=element('div','reactions');
         (message.reactions||[]).forEach(reaction=>{
           const node=button(reaction.emoji+' '+reaction.count,'reaction'+(reaction.mine?' mine':''),()=>{
@@ -350,7 +489,7 @@
         if(!message.is_system){
           const actions=element('div','message-actions');
           actions.appendChild(button('↩ Reply','message-action',()=>{
-            state.replyTo={id:message.id,username:message.username,content:message.content.slice(0,180)};
+            state.replyTo={id:message.id,username:message.username,content:message.content.slice(0,180)||(message.has_attachment?'📷 Image attachment':'')};
             renderReplyBar();$('chat-message-input').focus();
           }));
           if(message.username===state.boot.user&&Date.now()-message.created_at<15*60*1000){
@@ -386,6 +525,7 @@
         list.appendChild(item);
       });
     }
+    observeMessageAttachments(list);
     if(forceScroll||nearBottom)list.scrollTop=list.scrollHeight;
   }
   async function loadMessages(forceScroll=false) {
@@ -460,13 +600,14 @@
     event.preventDefault();
     const input=$('chat-message-input');
     const content=input.value.trim();
-    if(!content||input.disabled||state.loading)return;
-    if(content.toLowerCase()==='/commands'||content.toLowerCase()==='/help'){
+    const attachment=state.pendingAttachment;
+    if((!content&&!attachment)||input.disabled||state.loading||state.preparingAttachment)return;
+    if(!attachment&&(content.toLowerCase()==='/commands'||content.toLowerCase()==='/help')){
       input.value='';adjustInput();showHelp();return;
     }
     state.loading=true;$('chat-send').disabled=true;
     try{
-      if(content.startsWith('/')){
+      if(!attachment&&content.startsWith('/')){
         const result=await request('command',{content,channel:state.channel,peer:state.peer});
         banner(result.system_message||'Command complete.',false,9000);
         if(result.open_dm){await openDM(result.open_dm);}
@@ -475,8 +616,8 @@
         await refreshBootstrap(false);
         await loadMessages(false);
       } else {
-        const result=await request('send',{content,channel:state.channel,peer:state.peer,reply_to:state.replyTo?.id||''});
-        input.value='';adjustInput();state.replyTo=null;renderReplyBar();
+        const result=await request('send',{content,channel:state.channel,peer:state.peer,reply_to:state.replyTo?.id||'',attachment:attachment?.data_url||''});
+        input.value='';state.pendingAttachment=null;renderAttachmentPreview();adjustInput();state.replyTo=null;renderReplyBar();
         if(result.filtered)banner('Some language was filtered automatically.');
         if(state.peer&&state.boot&&!state.boot.conversations.some(item=>item.peer===state.peer)){
           state.boot.conversations.unshift({peer:state.peer,last_message:Date.now()});
@@ -491,7 +632,8 @@
     const input=$('chat-message-input');
     input.style.height='auto';
     input.style.height=Math.min(input.scrollHeight,150)+'px';
-    $('chat-send').disabled=input.disabled||!input.value.trim()||state.loading;
+    $('chat-send').disabled=input.disabled||(!input.value.trim()&&!state.pendingAttachment)||state.loading||state.preparingAttachment;
+    $('chat-image-button').disabled=input.disabled||state.loading||state.preparingAttachment;
   }
   function showRequestError(error) {
     if(error?.message==='chat-banned'||error?.payload?.error==='chat-banned'){
@@ -799,6 +941,8 @@
     card.append(element('span','welcome-icon','☄'),element('h2','','Sign in to continue'),element('p','','Your Cosmic account is signed out on this browser.'));
     $('chat-messages').replaceChildren(card);
     $('chat-message-input').value='';
+    state.pendingAttachment=null;state.preparingAttachment=false;state.attachmentCache.clear();renderAttachmentPreview();
+    $('chat-image-button').disabled=true;
     $('chat-message-input').disabled=true;
     $('chat-send').disabled=true;
     $('chat-compose-note').textContent='Sign in or create a Cosmic account to continue.';
@@ -845,6 +989,17 @@
   }
 
   $('chat-compose').addEventListener('submit',sendMessage);
+  $('chat-image-button').addEventListener('click',()=>{if(!$('chat-image-button').disabled)$('chat-image-input').click();});
+  $('chat-image-input').addEventListener('change',async()=>{
+    const fileInput=$('chat-image-input'),file=fileInput.files?.[0];fileInput.value='';if(!file)return;
+    if($('chat-message-input').disabled||state.banned)return;
+    state.preparingAttachment=true;renderAttachmentPreview();renderChannelHeader();
+    try{
+      state.pendingAttachment=await prepareChatImage(file);
+      banner('Image ready to send. You can add a caption or send it by itself.',false,5000);
+    }catch(error){banner(messageFor(error),true,9000);}
+    finally{state.preparingAttachment=false;renderAttachmentPreview();renderChannelHeader();adjustInput();}
+  });
   $('chat-message-input').addEventListener('input',adjustInput);
   $('chat-message-input').addEventListener('keydown',event=>{
     if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('chat-compose').requestSubmit();}

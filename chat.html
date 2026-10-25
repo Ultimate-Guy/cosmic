@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#232428">
   <title>Cosmic Chat</title>
-  <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v7">
+  <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v8-images">
 </head>
 <body>
   <main id="cosmic-chat-app" class="cc-chat-app">
@@ -53,7 +53,12 @@
         <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="welcome-card"><span class="welcome-icon">🌠</span><h2>Welcome to Cosmic</h2><p>Loading your community…</p></div></div>
         <div id="chat-reply-bar" class="reply-bar" hidden></div>
         <form id="chat-compose" class="chat-compose">
-          <button id="chat-emoji-button" class="compose-extra" type="button" title="Insert emoji">☺</button>
+          <div class="compose-tools">
+            <button id="chat-emoji-button" class="compose-extra" type="button" title="Insert emoji" aria-label="Insert emoji">☺</button>
+            <button id="chat-image-button" class="compose-extra compose-image-button" type="button" title="Attach an image" aria-label="Attach an image" disabled>▧</button>
+            <input id="chat-image-input" class="chat-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="Choose an image to send" hidden>
+          </div>
+          <div id="chat-attachment-preview" class="chat-attachment-preview" hidden></div>
           <textarea id="chat-message-input" rows="1" maxlength="1500" placeholder="Send a signal to #general…" aria-label="Message" disabled></textarea>
           <button id="chat-send" class="send-button" type="submit" disabled><span>➤</span><span class="send-label">Send</span></button>
           <div id="chat-compose-note" class="compose-note">Be kind. Profanity is filtered automatically. Never share private information.</div>
@@ -70,6 +75,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=flex-usernames-v4"></script>
-  <script src="scripts/cosmic-chat.js?build=cosmic-orbit-v7"></script>
+  <script src="scripts/cosmic-chat.js?build=cosmic-orbit-v8-images"></script>
 </body>
 </html>

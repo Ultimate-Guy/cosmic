@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [html, css, js] = await Promise.all([
+const [html, css, js, worker] = await Promise.all([
   read('../chat.html'),
   read('../css/cosmic-chat.css'),
-  read('./cosmic-chat.js')
+  read('./cosmic-chat.js'),
+  read('../worker.js')
 ]);
 
-assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v7'), 'chat must load the refreshed Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v7'), 'chat must load the matching chat script cache version');
+assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v8-images'), 'chat must load the image-enabled Discord-inspired theme');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v8-images'), 'chat must load the matching image-enabled script cache version');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
   ['href="chat.html"', 'Cosmic Chat'],
@@ -24,6 +25,7 @@ for (const [href, label] of [
 for (const id of [
   'chat-channel-nav','chat-dm-list','chat-messages','chat-compose','chat-message-input',
   'chat-send','chat-reply-bar','chat-pins','chat-member-list','chat-member-search',
+  'chat-image-button','chat-image-input','chat-attachment-preview',
   'chat-open-staff','chat-sign-out','chat-tour-start'
 ]) assert.ok(html.includes('id="'+id+'"'), 'existing chat control must remain present: '+id);
 
@@ -54,4 +56,16 @@ for (const name of ['Click 🎮 for Games','▶ for Cosmic YouTube','▦ for App
 assert.ok(js.includes('The Home button beside the Cosmic logo takes you back to the main Cosmic Games page.'), 'tour must explicitly explain the separate Home button');
 assert.ok(css.includes('Keep the space-switcher discoverable on touch screens, not hidden away.'), 'space switcher must remain visible on mobile');
 assert.ok(css.includes('grid-template-rows: 42px 100px minmax(0, 1fr)') && css.includes('grid-template-rows: 40px 98px minmax(0, 1fr)'), 'mobile layout must reserve space for the navigation rail');
+assert.ok(css.includes('.message-attachment')&&css.includes('.chat-attachment-preview')&&css.includes('.compose-tools'), 'image previews and in-chat attachments must be styled responsively');
+assert.ok(js.includes('async function prepareChatImage(file)')&&js.includes('MAX_CHAT_IMAGE_DATA_URL'), 'browser compresses and bounds uploaded images');
+assert.ok(js.includes("request('attachment',{message_id:messageId,peer})"), 'images load lazily through the authenticated attachment API');
+assert.ok(js.includes("attachment:attachment?.data_url||''"), 'the shared message-send action carries an optional image in any channel');
+assert.ok(js.includes("const preview=$('chat-attachment-preview')"), 'selected images have a removable preview before sending');
+assert.ok(worker.includes("ALTER TABLE cosmic_chat_messages ADD COLUMN attachment TEXT"), 'existing chat databases migrate to support image attachments');
+assert.ok(worker.includes("if(action==='attachment')"), 'chat provides an authenticated image retrieval action');
+assert.ok(worker.includes("attachment:row.attachment")&&worker.includes('has_attachment:!!row.has_attachment'), 'message lists expose attachment presence without returning all image bytes');
+assert.ok(worker.includes("if(action!=='send'&&parsed.byteLength>16*1024)"), 'large payloads are only accepted for the message-send action');
+assert.ok(worker.includes("CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment"), 'message polling avoids downloading image payloads');
+assert.ok(worker.includes("SET deleted_at=?,attachment=NULL"), 'deleting a message also releases its stored image');
+
 console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits and existing behavior checks passed.');

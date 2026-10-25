@@ -1524,3 +1524,34 @@ body { min-height: 0; }
   .server-rail { gap: 7px; padding: 4px 7px; }
   .server-rail-item { width: 30px; height: 30px; flex-basis: 30px; }
 }
+
+
+/* Images work in the shared composer and every public or direct-message channel. */
+.chat-compose{grid-template-columns:auto minmax(0,1fr) auto;align-items:end}
+.compose-tools{display:flex;align-items:center;gap:3px;grid-column:1;grid-row:1}
+.compose-tools .compose-extra{flex:0 0 34px}
+.compose-image-button{font-size:21px}
+.compose-image-button:disabled{opacity:.38;cursor:not-allowed}
+.chat-image-input{display:none}
+.chat-attachment-preview{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;padding:7px 9px;border:1px solid rgba(45,204,255,.22);border-radius:10px;background:rgba(12,34,47,.92);color:#b8d3de;font-size:11px}
+.chat-attachment-preview[hidden]{display:none}
+.chat-attachment-thumb{width:46px;height:46px;object-fit:cover;border-radius:7px;border:1px solid rgba(45,204,255,.22);background:#07131c}
+.chat-attachment-name{min-width:0;flex:1;overflow-wrap:anywhere}
+.chat-attachment-remove{border:1px solid rgba(255,142,142,.3);border-radius:7px;padding:5px 8px;background:rgba(97,28,38,.4);color:#ffd4d4;font-size:10px}
+.chat-compose textarea{grid-column:2;grid-row:1}
+.chat-compose .send-button{grid-column:3;grid-row:1}
+.chat-compose .compose-note{grid-column:2/4}
+.message-attachment{position:relative;display:block;width:fit-content;max-width:min(100%,520px);min-width:150px;min-height:54px;margin-top:8px;padding:9px 10px;box-sizing:border-box;border:1px solid rgba(80,194,229,.18);border-radius:10px;background:rgba(7,19,28,.72);overflow:hidden}
+.message-image-status{display:flex;align-items:center;gap:8px;min-height:32px;color:#8aa8b6;font-size:11px}
+.message-image-status .image-retry{border:1px solid rgba(45,204,255,.3);border-radius:6px;padding:4px 7px;background:#102632;color:#c7efff;font-size:10px}
+.message-attachment img{display:block;max-width:100%;max-height:440px;object-fit:contain;border-radius:7px;background:#07131c;cursor:zoom-in}
+.message-attachment img[hidden]{display:none}
+.message-attachment.image-loaded{min-height:0;padding:4px;background:rgba(7,19,28,.45)}
+.message-attachment.image-loaded .message-image-status{display:none}
+.message-content:empty{display:none}
+@media(max-width:760px){
+ .chat-compose{grid-template-columns:auto minmax(0,1fr) auto}
+ .compose-tools .compose-extra{width:32px;height:34px;flex-basis:32px}
+ .message-attachment{max-width:100%;min-width:120px}
+ .message-attachment img{max-height:320px}
+}

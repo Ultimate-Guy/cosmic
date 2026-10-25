@@ -627,8 +627,12 @@ class UsernameRegistry {
         "CREATE TABLE IF NOT EXISTS api_rate_limits (bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, count INTEGER NOT NULL)"
       );
       await this.state.storage.sql.exec(
-        "CREATE TABLE IF NOT EXISTS cosmic_chat_messages (id TEXT PRIMARY KEY, channel TEXT NOT NULL, username TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, created_at INTEGER NOT NULL, edited_at INTEGER, deleted_at INTEGER, pinned INTEGER NOT NULL DEFAULT 0, reply_to TEXT NOT NULL DEFAULT '', is_system INTEGER NOT NULL DEFAULT 0)"
+        "CREATE TABLE IF NOT EXISTS cosmic_chat_messages (id TEXT PRIMARY KEY, channel TEXT NOT NULL, username TEXT NOT NULL, recipient TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, created_at INTEGER NOT NULL, edited_at INTEGER, deleted_at INTEGER, pinned INTEGER NOT NULL DEFAULT 0, reply_to TEXT NOT NULL DEFAULT '', is_system INTEGER NOT NULL DEFAULT 0, attachment TEXT)"
       );
+      const chatMessageColumns=await this.state.storage.sql.exec('PRAGMA table_info(cosmic_chat_messages)').toArray();
+      if(!chatMessageColumns.some(column=>column.name==='attachment')){
+        await this.state.storage.sql.exec('ALTER TABLE cosmic_chat_messages ADD COLUMN attachment TEXT');
+      }
       await this.state.storage.sql.exec(
         "CREATE INDEX IF NOT EXISTS cosmic_chat_channel_created ON cosmic_chat_messages(channel, created_at)"
       );
@@ -892,10 +896,11 @@ class UsernameRegistry {
     let raw;
     try { raw = await request.text(); }
     catch (_) { return {ok:false, error:'invalid-json', status:400}; }
-    if (new TextEncoder().encode(raw).byteLength > maxBytes) {
+    const byteLength=new TextEncoder().encode(raw).byteLength;
+    if (byteLength > maxBytes) {
       return {ok:false, error:'request-too-large', status:413};
     }
-    try { return {ok:true, value:JSON.parse(raw)}; }
+    try { return {ok:true, value:JSON.parse(raw), byteLength}; }
     catch (_) { return {ok:false, error:'invalid-json', status:400}; }
   }
 
@@ -2272,12 +2277,12 @@ class UsernameRegistry {
     const beforeId=String(beforeInput?.id||'').slice(0,80);
     if(beforeCreated>0&&beforeId){
       rows=await this.state.storage.sql.exec(
-        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC,id DESC LIMIT 80',
+        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL AND (created_at < ? OR (created_at = ? AND id < ?)) ORDER BY created_at DESC,id DESC LIMIT 80',
         channel,beforeCreated,beforeCreated,beforeId
       ).toArray();
     }else{
       rows=await this.state.storage.sql.exec(
-        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 80',
+        'SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,pinned,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE channel = ? AND deleted_at IS NULL ORDER BY created_at DESC,id DESC LIMIT 80',
         channel
       ).toArray();
     }
@@ -2319,7 +2324,7 @@ class UsernameRegistry {
       const idsForUser=[...(badgeMap.get(name)||[])];
       if(roleBadge)idsForUser.unshift(roleBadge.id);
       return {
-        id:row.id,channel:row.channel,username:name,display_name:publicMap.get(name)||name,level:cosmicLevelForXp(levelMap.get(name)||0).level,xp:levelMap.get(name)||0,content:row.content,created_at:Number(row.created_at),
+        id:row.id,channel:row.channel,username:name,display_name:publicMap.get(name)||name,level:cosmicLevelForXp(levelMap.get(name)||0).level,xp:levelMap.get(name)||0,content:row.content,has_attachment:!!row.has_attachment,created_at:Number(row.created_at),
         edited_at:row.edited_at?Number(row.edited_at):null,pinned:!!row.pinned,reply_to:row.reply_to||'',
         is_system:!!row.is_system,role:messageRole,badges:idsForUser,
         reactions:[...(reactionsByMessage.get(row.id)?.values()||[])]
@@ -2495,7 +2500,7 @@ class UsernameRegistry {
       for(const row of rows){
         const targetRole=await this.chatRole(row.username);
         if(row.username!==actor&&!(await this.chatRoleCanTouch(role,targetRole)))continue;
-        await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',Date.now(),row.id);
+        await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=?,attachment=NULL WHERE id=?',Date.now(),row.id);
         removed++;
       }
       await log('purge',channel,'count='+removed);
@@ -2563,14 +2568,15 @@ class UsernameRegistry {
   }
 
   async chat(request) {
-    const parsed=await this.readLimitedJson(request,16*1024);
+    const parsed=await this.readLimitedJson(request,760*1024);
     if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
     const body=parsed.value;
+    const action=String(body.action||'bootstrap');
+    if(action!=='send'&&parsed.byteLength>16*1024)return this.json({ok:false,error:'request-too-large'},413);
     const auth=await this.authenticatedAccount(request,body);
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
     const user=auth.key;
     const role=await this.chatRole(user);
-    const action=String(body.action||'bootstrap');
     if(!(await this.consumeRateLimit('chat-read:'+user,90,60*1000)))return this.json({ok:false,error:'rate-limited',message:'Cosmic Chat is refreshing too quickly. Wait a moment.'},429);
     const now=Date.now();
     if(user!==COSMIC_CHAT_OWNER){
@@ -2592,8 +2598,18 @@ class UsernameRegistry {
     if(action==='pins'){
       const current=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
       if(!current.ok)return this.json(current,403);
-      const rows=await this.state.storage.sql.exec('SELECT id,username,content,created_at FROM cosmic_chat_messages WHERE channel=? AND pinned=1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 50',current.channel).toArray();
+      const rows=await this.state.storage.sql.exec('SELECT id,username,content,created_at,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE channel=? AND pinned=1 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT 50',current.channel).toArray();
       return this.json({ok:true,pins:rows});
+    }
+    if(action==='attachment'){
+      const id=String(body.message_id||'').slice(0,80);
+      const row=await this.state.storage.sql.exec('SELECT id,channel,attachment,deleted_at FROM cosmic_chat_messages WHERE id=?',id).toArray()[0];
+      if(!row||row.deleted_at||!row.attachment)return this.json({ok:false,error:'image-attachment-not-found'},404);
+      const visible=String(row.channel||'').startsWith('dm:')
+        ? await this.chatReadMessages(auth,role,'dm',body.peer||'')
+        : await this.chatReadMessages(auth,role,row.channel,'');
+      if(!visible?.ok||visible.channel!==row.channel)return this.json({ok:false,error:'forbidden'},403);
+      return this.json({ok:true,attachment:row.attachment});
     }
     if(action==='send'){
       if(!(await this.consumeRateLimit('chat-send:'+user,12,60*1000)))return this.json({ok:false,error:'rate-limited',message:'You are sending messages too quickly. Try again in a moment.'},429);
@@ -2614,15 +2630,33 @@ class UsernameRegistry {
       }
       if(peer&&await this.chatBlocked(peer,user))return this.json({ok:false,error:'dm-blocked'},403);
       const content=cosmicChatFilter(body.content);
-      if(!content.trim())return this.json({ok:false,error:'empty-message'},400);
+      const suppliedAttachment=body.attachment===undefined||body.attachment===null?'':body.attachment;
+      let attachment='';
+      if(suppliedAttachment!==''){
+        if(typeof suppliedAttachment!=='string'||suppliedAttachment.length>700*1024)return this.json({ok:false,error:'image-too-large'},413);
+        const match=suppliedAttachment.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/);
+        if(!match)return this.json({ok:false,error:'invalid-image'},400);
+        const mime=match[1],encoded=match[2],padding=encoded.endsWith('==')?2:encoded.endsWith('=')?1:0;
+        const byteLength=Math.floor(encoded.length*3/4)-padding;
+        if(byteLength<12||byteLength>480*1024)return this.json({ok:false,error:'image-too-large'},413);
+        let signature='';
+        try{signature=atob(encoded.slice(0,24));}catch(_){return this.json({ok:false,error:'invalid-image'},400);}
+        const jpeg=signature.charCodeAt(0)===0xff&&signature.charCodeAt(1)===0xd8&&signature.charCodeAt(2)===0xff;
+        const png=signature.slice(0,8)===String.fromCharCode(137,80,78,71,13,10,26,10);
+        const webp=signature.slice(0,4)==='RIFF'&&signature.slice(8,12)==='WEBP';
+        const gif=signature.startsWith('GIF87a')||signature.startsWith('GIF89a');
+        if(!(mime==='image/jpeg'&&jpeg)&&!(mime==='image/png'&&png)&&!(mime==='image/webp'&&webp)&&!(mime==='image/gif'&&gif))return this.json({ok:false,error:'invalid-image'},400);
+        attachment=suppliedAttachment;
+      }
+      if(!content.trim()&&!attachment)return this.json({ok:false,error:'empty-message'},400);
       const id=crypto.randomUUID();
       const replyTo=String(body.reply_to||'').slice(0,80);
-      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,reply_to) VALUES (?,?,?,?,?,?,?)',id,channel,user,peer,content,now,replyTo);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,reply_to,attachment) VALUES (?,?,?,?,?,?,?,?)',id,channel,user,peer,content,now,replyTo,attachment||null);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
       let newlyUnlocked=await this.featureCounter(user,'chat_message',1,false);
       if(peer){
         newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
-        await this.featureNotify(peer,'direct_message','New message from @'+user,content.slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
+        await this.featureNotify(peer,'direct_message','New message from @'+user,(content||'Sent an image').slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
       }
       return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim(),newly_unlocked:newlyUnlocked});
     }
@@ -2680,7 +2714,7 @@ class UsernameRegistry {
         const targetRole=await this.chatRole(message.username);
         if(!(await this.chatRoleCanTouch(role,targetRole)))return this.json({ok:false,error:'forbidden'},403);
       }
-      await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=? WHERE id=?',now,id);
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=?,attachment=NULL WHERE id=?',now,id);
       await this.chatModerationLog(user,'delete-message',message.username,'','message='+id);
       return this.json({ok:true,deleted:true});
     }

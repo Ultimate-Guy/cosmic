@@ -24,7 +24,7 @@ assert.ok(toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V2__'), 'fixed run
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes('setInterval(()=>pollAll()') || toast.includes('setInterval(() => { pollAll()'), 'polls for notifications while Cosmic stays open');
-assert.ok(toast.includes('document.visibilityState') && toast.includes('document.hasFocus'), 'only the active Cosmic tab produces popups');
+assert.ok(toast.includes('document.visibilityState') && !toast.includes('document.hasFocus'), 'visible top-level Cosmic tab produces popups even while a game iframe has focus');
 assert.ok(toast.includes('cosmicSiteNotificationSeenV1:') && toast.includes('cosmicSitePublicNotificationSeenV1'), 'deduplicates account and public notification events');
 assert.ok(toast.includes('cosmic-site-toast-host') && toast.includes('cosmic-site-toast'), 'renders a visible, accessible popup');
 assert.ok(toast.includes('window.top !== window.self'), 'prevents iframe game pages from duplicating top-level toasts');

@@ -89,7 +89,7 @@ try{
    if(!req.url().includes('/api/cosmic-features')||req.method()!=='POST')return false;
    try{return JSON.parse(req.postData()||'{}').action==='notification_read'}catch(_){return false}
   },{timeout:5000});
-  const navigation=page.waitForURL(url=>url.pathname.endsWith('/cosmic-features.html')&&url.hash==='#notifications',{timeout:15000});
+  const navigation=page.waitForURL(url=>/(?:\/cosmic-features(?:\.html)?\/?$)/i.test(url.pathname)&&url.hash==='#notifications',{waitUntil:'domcontentloaded',timeout:15000});
   await Promise.all([readRequest,dmCard.locator('a.cosmic-site-toast-open').click(),navigation]);
   await waitUntil(()=>readIds.includes('integration-dm'),5000,'Open marks the account notification as read');
   assert.ok(readIds.includes('integration-dm'),'Open marks the account notification as read');

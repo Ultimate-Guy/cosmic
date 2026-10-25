@@ -9,6 +9,7 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
+  const POLL_EVERY_MS = 4000;
   const pageStarted = Date.now();
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0;
   const active = () => document.visibilityState === 'visible';

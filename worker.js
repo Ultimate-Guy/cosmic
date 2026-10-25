@@ -3629,7 +3629,7 @@ function injectCosmicNotificationToasts(html, pageUrl) {
       /\/scripts\/cosmic-notification-toasts\.js(?:[?'\"]|$)/i.test(html)) return html;
   let origin;
   try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
-  const src = origin + '/scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v1';
+  const src = origin + '/scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v2';
   const tag = '<script defer data-cosmic-notification-toasts-loader src="' + src + '"></script>';
   const head = /<head\b[^>]*>/i;
   if (head.test(html)) return html.replace(head, openHead => openHead + '\n' + tag + '\n');

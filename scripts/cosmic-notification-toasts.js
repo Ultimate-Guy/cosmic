@@ -1,17 +1,17 @@
 (() => {
   'use strict';
-  if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V1__) return;
+  if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
   window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;
   const pages = location.hostname.endsWith('.github.io');
   const root = pages ? '/cosmic/' : '/';
-  const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : '/api/cosmic-features';
+  const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features';
   const siteApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/site-state' : '/api/site-state';
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
   const pageStarted = Date.now();
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0;
-  const active = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
+  const active = () => document.visibilityState === 'visible';
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } };
   const writeStore = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); } catch (_) {} };
   function account() {
@@ -83,6 +83,7 @@
       const result=await response.json();if(result?.ok===false)return;
       const items=Array.isArray(result.notifications)?result.notifications:[];
       const key=seenKey(a.username),previous=readStore(key),ids=items.map(n=>String(n.id||'')).filter(Boolean);
+      if(document.visibilityState!=='visible')return;
       if(!previous||!Array.isArray(previous.seenIds)){
         writeStore(key,{seenIds:ids.slice(0,180),username:a.username});
         items.filter(n=>Number(n.created_at||0)>=pageStarted-5000).slice(0,3).reverse().forEach(n=>show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}));
@@ -148,8 +149,10 @@
   function start() {
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
     buildHost();setTimeout(()=>pollAll().catch(()=>{}),900);
-    setInterval(()=>pollAll().catch(()=>{}),12000);
+    setInterval(()=>pollAll().catch(()=>{}),POLL_EVERY_MS);
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
+    window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
+    window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     document.addEventListener('visibilitychange',()=>{if(active())pollAll().catch(()=>{});});
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }

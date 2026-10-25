@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const VERSION='cosmicSiteTourV5';
+  const VERSION='cosmicSiteTourV6';
   const STATE_KEY=VERSION+'State';
   const SESSION_KEY=VERSION+'Session';
   const MAX_OPENS=2;
@@ -30,14 +30,7 @@
   const weeklyAlreadyShown=weeklyState?.version===WEEKLY_VERSION&&weeklyState?.week===weekKey;
   const state=loadState()||{version:2,opens:0,active:false,step:0,awaitingEntry:false};
   if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}
-  if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && !isFeatures && state.opens<MAX_OPENS){
-    state.opens+=1;
-    state.active=true;
-    state.step=0;
-    state.awaitingEntry=false;
-    saveState(state);
-    markSession();
-  }
+  // General Platform tour is opt-in; Feature Center has its own onboarding guide.
 
   if(platformTourIntentRequested)markSession();
 
@@ -571,11 +564,7 @@
     }catch(_){}
   });
   addWeeklyLauncher();
-  if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS){
-    startWeeklyTour();
-  }else{
-    start();
-  }
+  start();
 
 
 })();

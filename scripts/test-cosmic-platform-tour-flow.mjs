@@ -16,6 +16,12 @@ assert.ok(cc.includes('resetInitialCommandCenterScroll'),'Command Center must ex
 assert.ok(!cc.includes('scrollY:scrollY'),'new local state must not save scroll offsets');
 assert.ok(index.includes('cc-entry-tour-scroll-v4'),'Command Center must load the scroll fix');
 
+assert.ok(tour.includes("const VERSION='cosmicSiteTourV6'"),'opt-in Platform tour has a fresh state namespace');
+assert.ok(!tour.includes('if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && !isFeatures && state.opens<MAX_OPENS)'), 'general Platform tour never auto-starts for a new session');
+assert.ok(!tour.includes('if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS)'), 'weekly Platform tour never auto-starts when opening Command Center');
+assert.ok(tour.includes('addWeeklyLauncher();\\n  start();')||tour.includes('addWeeklyLauncher();\n  start();'), 'tour script starts without opening the tour automatically');
+const platformShow=platform.slice(platform.indexOf('async function show()'),platform.indexOf('function accountReady()'));
+assert.ok(!platformShow.includes('cosmic-platform-tour-request'), 'opening Cosmic Platform itself does not launch the tour');
 assert.ok(tour.includes('beginPlatformTourJourney'),'tour CTA must initiate the Entry handoff');
 assert.ok(tour.includes('cosmicPlatformTour'),'handoff must preserve explicit tour intent');
 assert.ok(tour.includes('pages/lessons/lessons.html'),'handoff target is the Games/Entry page');

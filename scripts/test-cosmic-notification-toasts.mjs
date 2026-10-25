@@ -15,7 +15,7 @@ const lessons = read('pages/lessons/lessons.html');
 
 assert.ok(toast.includes("action:'notifications_list'"), 'polls the shared per-account notification store');
 assert.ok(toast.includes("action:'notification_read'"), 'opening a notification marks it read');
-assert.ok(toast.includes("type.includes('achievement')") && toast.includes("type.includes('direct_message')"), 'achievement and direct-message notifications get suitable popup handling');
+assert.ok(toast.includes("t.includes('achievement')") && toast.includes("t.includes('direct_message')"), 'achievement and direct-message notifications get suitable popup handling');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes('setInterval(()=>pollAll()') || toast.includes('setInterval(() => { pollAll()'), 'polls for notifications while Cosmic stays open');

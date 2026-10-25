@@ -88,6 +88,7 @@ jobs:
           node --check scripts/cosmic-platform.js
           node --check scripts/cosmic-required-account.js
           node scripts/test-cosmic-platform-visibility.mjs
+          node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
           python3 scripts/build-release-manifest.py

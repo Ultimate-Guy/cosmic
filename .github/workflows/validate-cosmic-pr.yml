@@ -128,6 +128,7 @@ jobs:
           node scripts/test-cosmic-chat.mjs
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-entry-gate.mjs
+          node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-private-repo-deploy.mjs
 

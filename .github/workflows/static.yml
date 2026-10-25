@@ -59,6 +59,7 @@ jobs:
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
+          node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs
           node scripts/test-cosmic-profile-schema.mjs
           node scripts/test-cosmic-api-contracts.mjs

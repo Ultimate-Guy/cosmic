@@ -194,6 +194,16 @@ jobs:
           test -n "$CHROME"
           CHROME_PATH="$CHROME" node scripts/validate-cosmic-platform-ui.mjs
 
+      - name: Verify live site-wide notification popup behavior
+        timeout-minutes: 1
+        env:
+          COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/validate-cosmic-notification-toasts-ui.mjs
+
       - name: Quick representative game target and iframe smoke
         timeout-minutes: 1
         env:

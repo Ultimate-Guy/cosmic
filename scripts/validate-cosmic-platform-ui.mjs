@@ -68,6 +68,16 @@ try{
   await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:5000});
   assert.ok(await page.locator('#cp-engineering [data-capability="canary"]').count()===1,'Platform panel must render Engineering & Reliability');
   assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
+  await page.waitForTimeout(450);
+  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform button opens the panel only');
+  await page.locator('#cosmic-platform-launch').click();
+  await page.waitForFunction(()=>!document.getElementById('cosmic-platform-panel'),{timeout:5000});
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'closing the Platform panel must not launch a tour');
+  await page.locator('#cosmic-platform-launch').click();
+  await page.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:5000});
+  await page.waitForTimeout(350);
+  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'reopening the Platform panel must not launch a tour');
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
   await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
   const expectedFirstEngineeringStep='Engineering & Reliability: where the eight ideas live';
@@ -144,6 +154,29 @@ try{
 
 
   // Verify the dedicated ten-feature tour on the actual Feature Center route.
+  // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
+  const staleContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const stalePage=await staleContext.newPage();
+  stalePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
+  await stalePage.addInitScript(()=>{
+    try{localStorage.setItem('cosmicSiteTourV6State',JSON.stringify({version:2,opens:2,active:true,step:2,awaitingEntry:false,mode:'weekly'}));}catch(_){}
+    try{sessionStorage.setItem('cosmicGamesUnlocked','1');}catch(_){}
+  });
+  await stalePage.goto(ORIGIN+'/pages/lessons/lessons.html?staleTourStateSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await stalePage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});
+  await stalePage.evaluate(()=>window.finishEntry());
+  await stalePage.waitForFunction(()=>{
+    const button=document.getElementById('cosmic-platform-launch');
+    return !!button&&!button.hidden&&getComputedStyle(button).display!=='none';
+  },{timeout:10000});
+  await stalePage.waitForTimeout(900);
+  assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'inactive persisted Platform tour does not restart on Entry');
+  await stalePage.locator('#cosmic-platform-launch').click();
+  await stalePage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:5000});
+  await stalePage.waitForTimeout(450);
+  assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'stale tour state cannot turn a regular Platform click into a tour');
+  await staleContext.close();
+
   const featureContext=await browser.newContext({viewport:{width:1365,height:768}});
   const featurePage=await featureContext.newPage();
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -207,7 +240,7 @@ try{
   await featureContext.close();
 
   assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));
-  console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:['launcher hidden before Entry','launcher visible and topmost after Entry','button click opens panel','eight Engineering capabilities render','Tour these features opens a visible tour','Command Center CTA redirects to Entry with intent','Entry success auto-opens Platform and shows tour'],handoff:{route:handoff.route,tourText:handoff.tourText.slice(0,220)}},null,2));
+  console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:['launcher hidden before Entry','launcher visible and topmost after Entry','ordinary panel open/close/reopen never launches tour','stale inactive tour state is ignored','eight Engineering capabilities render','Tour these features opens a visible tour','Command Center CTA redirects to Entry with intent','Entry success auto-opens Platform and shows tour'],handoff:{route:handoff.route,tourText:handoff.tourText.slice(0,220)}},null,2));
   await flowContext.close();
   await context.close();
 }finally{

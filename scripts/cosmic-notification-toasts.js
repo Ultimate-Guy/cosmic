@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
-  window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;
+  window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;
   const pages = location.hostname.endsWith('.github.io');
   const root = pages ? '/cosmic/' : '/';
   const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features';
@@ -57,7 +57,7 @@
     fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'notification_read',username:a.username,account_token:a.account_token,id})}).catch(()=>{});
   }
   function show(options) {
-    if(!active()) return;
+    if(!active()) return null;
     const container=buildHost();
     while(container.children.length>=4) container.firstElementChild.remove();
     const card=document.createElement('section');card.className='cosmic-site-toast';card.setAttribute('role','status');
@@ -73,6 +73,7 @@
     const close=document.createElement('button');close.className='cosmic-site-toast-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');
     const timer=setTimeout(()=>card.remove(),9000);close.addEventListener('click',()=>{clearTimeout(timer);card.remove();});
     card.append(glyph,copy,close);container.appendChild(card);
+    return card;
   }
   const seenKey=username=>seenPrefix+encodeURIComponent(String(username||'').toLowerCase());
   async function pollAccount() {
@@ -86,15 +87,25 @@
       const key=seenKey(a.username),previous=readStore(key),ids=items.map(n=>String(n.id||'')).filter(Boolean);
       if(document.visibilityState!=='visible')return;
       if(!previous||!Array.isArray(previous.seenIds)){
-        writeStore(key,{seenIds:ids.slice(0,180),username:a.username});
-        items.filter(n=>Number(n.created_at||0)>=pageStarted-5000).slice(0,3).reverse().forEach(n=>show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}));
+        const recent=items.filter(n=>n.id&&Number(n.created_at||0)>=pageStarted-5000);
+        const recentIds=new Set(recent.map(n=>String(n.id)));
+        const displayed=[];
+        recent.slice(0,3).reverse().forEach(n=>{
+          if(show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}))displayed.push(String(n.id));
+        });
+        writeStore(key,{seenIds:ids.filter(id=>!recentIds.has(id)||displayed.includes(id)).slice(0,180),username:a.username});
         return;
       }
       const seen=new Set(previous.seenIds.map(String)),fresh=items.filter(n=>n.id&&!seen.has(String(n.id)));
       if(!active())return;
-      writeStore(key,{seenIds:Array.from(new Set(ids.concat(previous.seenIds))).slice(0,180),username:a.username});
-      fresh.slice(0,3).reverse().forEach(n=>show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}));
-      if(fresh.length>3)show({kind:'notifications',title:(fresh.length-3)+' more new notifications',body:'Open Cosmic Feature Center to see the rest.',href:'cosmic-features.html#notifications'});
+      const freshIds=new Set(fresh.map(n=>String(n.id))),displayed=[];
+      fresh.slice(0,3).reverse().forEach(n=>{
+        if(show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}))displayed.push(String(n.id));
+      });
+      const summaryShown=fresh.length>3&&!!show({kind:'notifications',title:(fresh.length-3)+' more new notifications',body:'Open Cosmic Feature Center to see the rest.',href:'cosmic-features.html#notifications'});
+      const consumed=summaryShown?freshIds:new Set(displayed);
+      const remembered=ids.filter(id=>!freshIds.has(id)||consumed.has(id));
+      writeStore(key,{seenIds:Array.from(new Set(remembered.concat(previous.seenIds))).slice(0,180),username:a.username});
     }catch(_){}finally{accountBusy=false;}
   }
   function globals(site) {

@@ -1,0 +1,240 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const CHROME_PATH=process.env.CHROME_PATH||'';
+assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
+
+const browser=await chromium.launch({headless:true,executablePath:CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']});
+const contexts=[];
+const waitUntil=async(check,timeout=12000,label='condition')=>{
+ const start=Date.now();
+ while(Date.now()-start<timeout){
+  if(await check())return;
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ throw new Error('Timed out waiting for '+label);
+};
+const listAction=response=>{
+ if(!response.url().includes('/api/cosmic-features')||response.request().method()!=='POST')return false;
+ try{return JSON.parse(response.request().postData()||'{}').action==='notifications_list'}catch(_){return false}
+};
+const publicSitePoll=response=>{
+ try{return response.url().includes('/api/site-state')&&new URL(response.url()).searchParams.has('cosmicToast')}catch(_){return false}
+};
+const publicUpdatesPoll=response=>{
+ try{return response.url().includes('/pages/lessons/updates.html')&&new URL(response.url()).searchParams.has('cosmicToast')}catch(_){return false}
+};
+const responseBody=(route,data,contentType='application/json')=>route.fulfill({status:200,contentType,body:contentType.includes('json')?JSON.stringify(data):data});
+const oldNotification=()=>({id:'old-notification',type:'achievement',title:'Old achievement',body:'This predates this page.',href:'cosmic-features.html#notifications',created_at:Date.now()-120000});
+const updateCard=(date,title,body)=>'<article class="update"><span class="update-date">'+date+'</span><h2>'+title+'</h2><p>'+body+'</p></article>';
+
+try{
+ // Account notifications: old history is baselined, but new achievement/DM events
+ // delivered by the controlled API must result in actual rendered toast elements.
+ {
+  const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  contexts.push(context);
+  const page=await context.newPage();
+  let listCalls=0,readIds=[];
+  let publicCalls=0,updatesCalls=0;
+  let siteState={ok:true,global:{}};
+  let updatesHtml=updateCard('Oct 20, 2026','Existing update','Already published before this visit.');
+  const old=oldNotification();
+  const achievement={id:'integration-achievement',type:'achievement',title:'Achievement unlocked: Toast integration',body:'A controlled achievement event.',href:'cosmic-features.html#notifications',created_at:Date.now()};
+  const dm={id:'integration-dm',type:'direct_message',title:'New direct message',body:'A controlled direct-message event.',href:'cosmic-features.html#notifications',created_at:Date.now()+1};
+  await page.route('**/api/cosmic-features',async route=>{
+   let body={};try{body=JSON.parse(route.request().postData()||'{}')}catch(_){}
+   if(body.action==='notifications_list'){
+    listCalls++;
+    await responseBody(route,{ok:true,unread_count:listCalls===1?1:3,notifications:listCalls===1?[old]:[dm,achievement,old]});
+    return;
+   }
+   if(body.action==='notification_read'){readIds.push(String(body.id||''));await responseBody(route,{ok:true});return}
+   await responseBody(route,{ok:true,notifications:[]});
+  });
+  await page.route('**/api/site-state*',async route=>{
+   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))publicCalls++}catch(_){}
+   await responseBody(route,siteState);
+  });
+  await page.route('**/pages/lessons/updates.html*',async route=>{
+   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))updatesCalls++}catch(_){}
+   await responseBody(route,updatesHtml,'text/html; charset=utf-8');
+  });
+  await page.addInitScript(()=>{
+   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_notification_ui_test__',account_token:'__cosmic_notification_ui_test_token__'}))}catch(_){}
+  });
+  const firstList=page.waitForResponse(r=>listAction(r)&&listCalls===1,{timeout:15000});
+  const firstPublic=page.waitForResponse(r=>publicSitePoll(r)&&publicCalls===1,{timeout:15000});
+  const firstUpdates=page.waitForResponse(r=>publicUpdatesPoll(r)&&updatesCalls===1,{timeout:15000});
+  await page.goto(ORIGIN+'/?notificationToastSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000});
+  await Promise.all([firstList,firstPublic,firstUpdates]);
+  assert.equal(await page.locator('.cosmic-site-toast').count(),0,'pre-existing notifications do not pop on a clean page visit');
+  const secondList=page.waitForResponse(r=>listAction(r)&&listCalls>=2,{timeout:12000});
+  await secondList;
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:5000});
+  const toastText=await page.locator('.cosmic-site-toast').allTextContents();
+  assert.ok(toastText.some(text=>text.includes('Achievement unlocked: Toast integration')),'new achievement produces a visible popup');
+  assert.ok(toastText.some(text=>text.includes('New direct message')),'new direct message produces a visible popup');
+  const achievementCard=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
+  assert.equal(await achievementCard.count(),1,'achievement popup is unique');
+  await achievementCard.locator('button.cosmic-site-toast-close').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:3000});
+  assert.equal(await page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'}).count(),0,'Dismiss removes the visible popup');
+  const dmCard=page.locator('.cosmic-site-toast').filter({hasText:'New direct message'});
+  assert.equal(await dmCard.locator('a.cosmic-site-toast-open').getAttribute('href').then(href=>new URL(href).pathname),'/cosmic-features.html','Open uses a real in-site destination');
+  const readRequest=page.waitForRequest(req=>{
+   if(!req.url().includes('/api/cosmic-features')||req.method()!=='POST')return false;
+   try{return JSON.parse(req.postData()||'{}').action==='notification_read'}catch(_){return false}
+  },{timeout:5000});
+  const navigation=page.waitForURL(url=>url.pathname.endsWith('/cosmic-features.html')&&url.hash==='#notifications',{timeout:15000});
+  await Promise.all([readRequest,dmCard.locator('a.cosmic-site-toast-open').click(),navigation]);
+  await waitUntil(()=>readIds.includes('integration-dm'),5000,'Open marks the account notification as read');
+  assert.ok(readIds.includes('integration-dm'),'Open marks the account notification as read');
+
+  await context.close();
+  contexts.pop();
+ }
+
+ // Public-notice integration: start from a stable baseline, then change both the
+ // global notice and Update News. The active page must render both new popups.
+ {
+  const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  contexts.push(context);
+  const page=await context.newPage();
+  let publicCalls=0,updatesCalls=0;
+  let siteState={ok:true,global:{}};
+  let updatesHtml=updateCard('Oct 20, 2026','Existing update','Already published before this visit.');
+  await page.route('**/api/cosmic-features',async route=>await responseBody(route,{ok:true,notifications:[]}));
+  await page.route('**/api/site-state*',async route=>{
+   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))publicCalls++}catch(_){}
+   await responseBody(route,siteState);
+  });
+  await page.route('**/pages/lessons/updates.html*',async route=>{
+   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))updatesCalls++}catch(_){}
+   await responseBody(route,updatesHtml,'text/html; charset=utf-8');
+  });
+  const firstSite=page.waitForResponse(r=>publicSitePoll(r)&&publicCalls===1,{timeout:15000});
+  const firstUpdate=page.waitForResponse(r=>publicUpdatesPoll(r)&&updatesCalls===1,{timeout:15000});
+  await page.goto(ORIGIN+'/?notificationPublicSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000});
+  await Promise.all([firstSite,firstUpdate]);
+  siteState={ok:true,global:{global_notice:{text:'A new global notice was published.',created_at:Date.now(),updated_at:Date.now()}}};
+  updatesHtml+=updateCard('Oct 25, 2026','New Update Posted','A new update card just appeared.');
+  await page.evaluate(()=>{
+   const realNow=Date.now.bind(Date);
+   window.__cosmicToastRealNow=realNow;
+   window.__cosmicToastFakeNow=realNow()+40000;
+   Date.now=()=>window.__cosmicToastFakeNow;
+  });
+  const nextSite=page.waitForResponse(r=>publicSitePoll(r)&&publicCalls>=2,{timeout:12000});
+  await nextSite;
+  await page.waitForFunction(()=>{
+   const texts=Array.from(document.querySelectorAll('.cosmic-site-toast-title')).map(el=>el.textContent);
+   return texts.includes('Global Notice')&&texts.includes('New Update Posted');
+  },{timeout:5000});
+  const publicToastTitles=await page.locator('.cosmic-site-toast-title').allTextContents();
+  assert.ok(publicToastTitles.includes('Global Notice'),'changed global notice produces a popup');
+  assert.ok(publicToastTitles.includes('New Update Posted'),'new Update News card produces a popup');
+  await context.close();
+  contexts.pop();
+ }
+
+ // Hidden-tab recovery: no API poll should consume an event while the tab is
+ // hidden. After it becomes visible, the first baseline poll must show the event
+ // that arrived during the hidden period.
+ {
+  const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  contexts.push(context);
+  const page=await context.newPage();
+  let listCalls=0;
+  let hiddenNotification=null;
+  await page.route('**/api/cosmic-features',async route=>{
+   let body={};try{body=JSON.parse(route.request().postData()||'{}')}catch(_){}
+   if(body.action==='notifications_list'){
+    listCalls++;
+    await responseBody(route,{ok:true,notifications:hiddenNotification?[hiddenNotification]:[]});
+   }else await responseBody(route,{ok:true});
+  });
+  await page.route('**/api/site-state*',async route=>await responseBody(route,{ok:true,global:{}}));
+  await page.route('**/pages/lessons/updates.html*',async route=>await responseBody(route,updateCard('Oct 20, 2026','Existing update','Old.'),'text/html; charset=utf-8'));
+  await page.addInitScript(()=>{
+   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_hidden_test__',account_token:'__cosmic_hidden_token__'}))}catch(_){}
+   let visibility='hidden';
+   try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility})}catch(_){}
+   window.__setCosmicNotificationVisibility=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'))};
+  });
+  await page.goto(ORIGIN+'/?notificationHiddenSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000});
+  await page.waitForTimeout(1200);
+  assert.equal(listCalls,0,'hidden tab does not poll or consume account notifications');
+  hiddenNotification={id:'arrived-while-hidden',type:'achievement',title:'Achievement arrived while hidden',body:'It should appear on return.',href:'cosmic-features.html#notifications',created_at:Date.now()};
+  await page.evaluate(()=>window.__setCosmicNotificationVisibility('visible'));
+  await page.waitForFunction(()=>document.querySelector('.cosmic-site-toast-title')?.textContent==='Achievement arrived while hidden',{timeout:8000});
+  assert.equal(listCalls,1,'returning to a visible tab fetches pending notifications');
+  await context.close();
+  contexts.pop();
+ }
+
+ // Cross-tab de-duplication: two visible pages share localStorage and receive the
+ // same newly returned event, but only one page should display the event.
+ {
+  const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  contexts.push(context);
+  const first=await context.newPage(),second=await context.newPage();
+  let listCalls=0,deliver=false;
+  const event={id:'shared-tab-notification',type:'achievement',title:'One notification across tabs',body:'The account should not get duplicate popups.',href:'cosmic-features.html#notifications',created_at:Date.now()};
+  await context.addInitScript(()=>{
+   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_multitab_test__',account_token:'__cosmic_multitab_token__'}))}catch(_){}
+   try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'})}catch(_){}
+  });
+  await context.route('**/api/cosmic-features',async route=>{
+   let body={};try{body=JSON.parse(route.request().postData()||'{}')}catch(_){}
+   if(body.action==='notifications_list'){
+    listCalls++;
+    const seq=listCalls;
+    if(deliver)await new Promise(resolve=>setTimeout(resolve,seq%2===1?30:250));
+    await responseBody(route,{ok:true,notifications:deliver?[event]:[]});
+   }else await responseBody(route,{ok:true});
+  });
+  await context.route('**/api/site-state*',async route=>await responseBody(route,{ok:true,global:{}}));
+  await context.route('**/pages/lessons/updates.html*',async route=>await responseBody(route,updateCard('Oct 20, 2026','Existing update','Old.'),'text/html; charset=utf-8'));
+  await Promise.all([
+   first.goto(ORIGIN+'/?notificationMultiTabSmoke=1',{waitUntil:'domcontentloaded',timeout:30000}),
+   second.goto(ORIGIN+'/?notificationMultiTabSmoke=2',{waitUntil:'domcontentloaded',timeout:30000})
+  ]);
+  await Promise.all([
+   first.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000}),
+   second.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000})
+  ]);
+  await waitUntil(()=>listCalls>=2,15000,'initial polls in both tabs');
+  deliver=true;
+  await waitUntil(()=>listCalls>=4,12000,'next account poll in both tabs');
+  await waitUntil(async()=>{
+   const a=await first.locator('.cosmic-site-toast').count();
+   const b=await second.locator('.cosmic-site-toast').count();
+   return a+b>=1;
+  },3000,'shared notification popup');
+  await new Promise(resolve=>setTimeout(resolve,350));
+  const total=(await first.locator('.cosmic-site-toast').count())+(await second.locator('.cosmic-site-toast').count());
+  assert.equal(total,1,'a notification ID produces only one popup across visible same-account tabs');
+  await context.close();
+  contexts.pop();
+ }
+
+ console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:[
+  'deployed page loads V2 runtime',
+  'old account notifications are baselined without popup',
+  'new achievement and direct message render visible popups',
+  'Open navigates and marks the notification read',
+  'Dismiss removes a toast',
+  'changed global notice and new Update News card render popups',
+  'hidden-tab notification is retained until return',
+  'same-account visible tabs deduplicate a notification'
+ ]},null,2));
+}finally{
+ for(const context of contexts.reverse()){try{await context.close()}catch(_){}}
+ await browser.close();
+}

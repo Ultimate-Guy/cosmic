@@ -469,6 +469,8 @@
 
   function startWeeklyTour(manual=false,startAt=0){
     if(weeklyAlreadyShown&&!manual)return;
+    // Explicitly started tours may continue as the visitor moves between Cosmic pages in this tab.
+    markSession();
     // Dismiss any stale onboarding tooltip so the weekly tour always gets a clean
     // overlay. The Start button remains usable even after a previous completed tour.
     removeTour();
@@ -504,6 +506,11 @@
     // onboarding overlay there, while allowing a running weekly tour to continue.
     if(isFeatures&&state.mode!=='weekly')return;
     if(state.mode==='weekly'){
+      // A saved tour mode is not permission to reopen an inactive or previous-session tour.
+      if(!state.active&&!state.awaitingEntry){state.mode=null;saveState(state);removeTour();return;}
+      if(isNewSession()&&!platformTourIntentRequested){
+        state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();return;
+      }
       if(!window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__){
         window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__=true;
         window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(position,80)});

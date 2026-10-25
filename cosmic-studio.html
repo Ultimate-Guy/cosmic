@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v2"></script>
+  <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v3"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>Cosmic Studio</title>
@@ -607,5 +607,5 @@ $('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account')
 $('refresh').click();initGames();renderDrafts();handleStudioDeepLink();if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
 })();
 </script>
-<script src="scripts/cosmic-site-tour.js?v=12-feature-tour-first2"></script>
+<script src="scripts/cosmic-site-tour.js?v=13-tour-session-guard"></script>
 </body></html>

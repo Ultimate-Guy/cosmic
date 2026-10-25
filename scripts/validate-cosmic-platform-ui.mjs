@@ -36,6 +36,12 @@ try{
   // Entry outcome, so a failed reveal tells us exactly which handler changed the state.
   await page.evaluate(()=>{
     window.__cosmicPlatformEvents=[];
+    window.__cosmicPlatformTourRequests=[];
+    const originalDispatch=window.dispatchEvent;
+    window.dispatchEvent=function(event){
+      if(event?.type==='cosmic-platform-tour-request')window.__cosmicPlatformTourRequests.push({detail:event.detail||null,stack:(new Error('tour request dispatch')).stack});
+      return originalDispatch.call(this,event);
+    };
     for(const name of ['cosmic-entry-ready','cosmic-account-logged-out','cosmic-account-authenticated','cosmic-games-page-ready']){
       window.addEventListener(name,()=>window.__cosmicPlatformEvents.push({name,time:Date.now(),entry:window.__COSMIC_ENTRY_ACCEPTED__===true,flag:(()=>{try{return sessionStorage.getItem('cosmicGamesUnlocked')}catch(_){return 'blocked'}})()}));
     }
@@ -69,7 +75,14 @@ try{
   assert.ok(await page.locator('#cp-engineering [data-capability="canary"]').count()===1,'Platform panel must render Engineering & Reliability');
   assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
   await page.waitForTimeout(450);
-  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform button opens the panel only');
+  const unexpectedTour=await page.evaluate(()=>({
+    title:document.querySelector('#cst-title')?.textContent||null,
+    state:(()=>{try{return JSON.parse(localStorage.getItem('cosmicSiteTourV6State')||'null')}catch(_){return null}})(),
+    session:(()=>{try{return sessionStorage.getItem('cosmicSiteTourV6Session')}catch(_){return null}})(),
+    intent:(()=>{try{return sessionStorage.getItem('cosmicPlatformTourIntentV1')}catch(_){return null}})(),
+    requests:window.__cosmicPlatformTourRequests||[]
+  }));
+  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform button opens the panel only; diagnostic='+JSON.stringify(unexpectedTour));
   await page.locator('#cosmic-platform-launch').click();
   await page.waitForFunction(()=>!document.getElementById('cosmic-platform-panel'),{timeout:5000});
   await page.waitForTimeout(350);

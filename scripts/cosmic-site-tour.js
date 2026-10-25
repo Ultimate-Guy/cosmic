@@ -178,6 +178,9 @@
   }
 
   function position(){
+    // Entry/auth events can request a reposition even when no tour is running.
+    // Never build a tooltip from a stale step unless the tour is active or awaiting Entry.
+    if(!state.active&&!state.awaitingEntry){removeTour();return;}
     if(state.mode==='weekly'&&state.awaitingEntry){
       let unlocked=false;try{unlocked=sessionStorage.getItem('cosmicGamesUnlocked')==='1'}catch(_){}
       if(!unlocked){removeTour();return;}

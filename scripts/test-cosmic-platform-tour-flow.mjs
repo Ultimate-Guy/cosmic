@@ -18,6 +18,7 @@ assert.ok(index.includes('cc-entry-tour-scroll-v4'),'Command Center must load th
 
 assert.ok(tour.includes("const VERSION='cosmicSiteTourV6'"),'opt-in Platform tour has a fresh state namespace');
 assert.ok(tour.includes("if(!state.active&&!state.awaitingEntry){state.mode=null;saveState(state);removeTour();return;}"),'inactive persisted weekly-tour state must not reopen the general tour');
+assert.ok(tour.includes("if(!state.active&&!state.awaitingEntry){removeTour();return;}"),'Entry/auth events cannot display a tooltip unless the tour is active or awaiting Entry');
 assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested){"),'an active tour from a previous browser session must not unexpectedly resume');
 assert.ok(!tour.includes('if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && !isFeatures && state.opens<MAX_OPENS)'), 'general Platform tour never auto-starts for a new session');
 assert.ok(!tour.includes('if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS)'), 'weekly Platform tour never auto-starts when opening Command Center');
@@ -46,7 +47,7 @@ assert.ok(tour.includes('cosmic-platform-tour-request'),'tour receives the Platf
 assert.ok(tour.includes("const isFeatures=/\\/cosmic-features\\.html$/i.test(path);"),'tour recognizes the Feature Center route');
 assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),'tour resolves Feature Center stops on that route');
 assert.ok(tour.includes("targetPage==='features'?base+'cosmic-features.html'"),'tour navigates to the Feature Center automatically');
-assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=13-tour-session-guard'),'Feature Center exposes and loads the current tour');
+assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=14-tour-inactive-render-guard'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');

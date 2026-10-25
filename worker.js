@@ -3934,7 +3934,6 @@ async function serveGameHtmlAsset(request, env) {
   const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
-  html = injectCosmicNotificationToasts(html, url.href);
   const headers = new Headers(source.headers);
   headers.set('Content-Type', 'text/html; charset=UTF-8');
   headers.delete('Content-Length');
@@ -3976,8 +3975,13 @@ async function serveHub(request, env) {
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-hub-repair\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-profile-widget\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
 
+  html = injectCosmicNotificationToasts(html, url.href);
   const headers = new Headers(source.headers);
   headers.set('Content-Type', 'text/html; charset=UTF-8');
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+  headers.delete('Content-MD5');
   headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   headers.set('CDN-Cache-Control', 'no-store');
   headers.set('Pragma', 'no-cache');

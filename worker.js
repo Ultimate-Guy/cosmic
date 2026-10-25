@@ -3623,6 +3623,23 @@ function encodeUgsPathPart(value) {
 }
 
 
+function injectCosmicNotificationToasts(html, pageUrl) {
+  if (typeof html !== 'string' || !html) return html;
+  if (/data-cosmic-notification-toasts-loader/i.test(html) ||
+      /\/scripts\/cosmic-notification-toasts\.js(?:[?'\"]|$)/i.test(html)) return html;
+  let origin;
+  try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
+  const src = origin + '/scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v1';
+  const tag = '<script defer data-cosmic-notification-toasts-loader src="' + src + '"></script>';
+  const head = /<head\b[^>]*>/i;
+  if (head.test(html)) return html.replace(head, openHead => openHead + '\n' + tag + '\n');
+  const openHtml = /<html\b[^>]*>/i;
+  if (openHtml.test(html)) return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
+  const firstScriptOrBody = /<(?:script|body)\b/i.exec(html);
+  if (firstScriptOrBody) return html.slice(0, firstScriptOrBody.index) + tag + html.slice(firstScriptOrBody.index);
+  return html;
+}
+
 function injectCosmicAdSuppressor(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
   if (/data-cosmic-ad-suppressor-loader/i.test(html) ||
@@ -3678,7 +3695,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
   if (upstream.ok && /(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType)) {
     let body = rewriteUgsTextAsset(await upstream.text(), url.origin);
     if (/text\/html/i.test(contentType) || /\.html?$/i.test(url.pathname)) {
-      body = injectCosmicAdSuppressor(body, url.href);
+      body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
     }
@@ -3795,7 +3812,7 @@ async function serveUgs(request, env) {
   // do not leave the iframe blank. This rewrites only upstream asset URLs;
   // each asset proxy still fetches the original upstream resource.
   html = rewriteUgsTextAsset(html, url.origin);
-  html = injectCosmicAdSuppressor(html, url.href);
+  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
@@ -3850,7 +3867,12 @@ async function serveGfiles(request, env) {
   if (type.includes('text/html')) {
     const html = await upstream.text();
     const folder = parts[0] || '';
-    return new Response(rewriteGfilesHtml(html, source, folder), {
+    const rewritten = injectCosmicNotificationToasts(rewriteGfilesHtml(html, source, folder), url.href);
+    headers.delete('Content-Length');
+    headers.delete('Content-Encoding');
+    headers.delete('ETag');
+    headers.delete('Content-MD5');
+    return new Response(rewritten, {
       status: upstream.status,
       headers
     });
@@ -3875,7 +3897,20 @@ async function fetchAsset(request, env) {
       headers: { 'Content-Type': 'text/plain; charset=UTF-8', 'Cache-Control': 'no-store' }
     });
   }
-  return assetResponse(await env.ASSETS.fetch(request));
+  const source = await env.ASSETS.fetch(request);
+  const contentType = source.headers.get('Content-Type') || '';
+  if (request.method === 'GET' && source.ok && /text\/html/i.test(contentType)) {
+    const url = new URL(request.url);
+    const html = injectCosmicNotificationToasts(await source.text(), url.href);
+    const headers = new Headers(source.headers);
+    headers.set('Content-Type', 'text/html; charset=UTF-8');
+    headers.delete('Content-Length');
+    headers.delete('Content-Encoding');
+    headers.delete('ETag');
+    headers.delete('Content-MD5');
+    return assetResponse(new Response(html, {status:source.status,statusText:source.statusText,headers}));
+  }
+  return assetResponse(source);
 }
 
 
@@ -3896,11 +3931,16 @@ async function serveGameHtmlAsset(request, env) {
     return assetResponse(source);
   }
 
-  const html = injectCosmicAdSuppressor(await source.text(), url.href);
+  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
+  html = injectCosmicNotificationToasts(html, url.href);
   const headers = new Headers(source.headers);
   headers.set('Content-Type', 'text/html; charset=UTF-8');
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  headers.delete('ETag');
+  headers.delete('Content-MD5');
   headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
   headers.set('CDN-Cache-Control', 'no-store');
   headers.set('Pragma', 'no-cache');

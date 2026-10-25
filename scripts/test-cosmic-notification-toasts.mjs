@@ -33,8 +33,8 @@ assert.ok(worker.includes('function injectCosmicNotificationToasts(html, pageUrl
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v1'), 'shared account gate loads popups on static pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v2'), 'shared account gate loads popups on static pages');
 for (const [name,source] of [['Chat',chat],['Studio',studio],['Feature Center',features],['Hub',hub],['Command Center',home],['Updates',updates],['Games',lessons]]) {
-  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v1') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
+  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v2') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
 }
 console.log('Cosmic site-wide notification toast integration checks passed.');

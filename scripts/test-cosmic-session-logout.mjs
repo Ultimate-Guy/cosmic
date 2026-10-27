@@ -35,7 +35,7 @@ assert.ok(hub.includes("e.key==='cosmicCloudAccountV1'"), 'the hub identity must
 
 assert.ok(chatPage.includes('id="chat-sign-out"'), 'Cosmic Chat must expose a Sign out action');
 assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v4'), 'chat must load the current account gate script');
-assert.ok(chatPage.includes('css/cosmic-chat.css?v=cosmic-orbit-v8-images'), 'chat must load the current sign-out styles');
+assert.ok(chatPage.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the current sign-out styles');
 assert.ok(chat.includes("$('chat-sign-out').addEventListener('click'"), 'chat Sign out button must be wired');
 assert.ok(chat.includes("function clearSignedOutChat()")&&chat.includes("state.authGeneration+=1"),
   'chat must clear authenticated UI and invalidate in-flight authenticated requests');

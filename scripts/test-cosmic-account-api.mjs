@@ -229,9 +229,11 @@ assert.ok(hub.includes("document.getElementById('cosmic-login').onclick=loginFor
   'Hub Log in, Create account, and Log out buttons must all be wired');
 assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&accountGate.includes("submit.disabled = false;"),
   'account form mode buttons must switch modes and all submit buttons must re-enable on error');
-assert.ok(accountGate.includes("if (!pass) { message.textContent = 'Choose a password.'; return; }") &&
-  !accountGate.includes("pass.length < 6") && !accountGate.includes("Password must be at least 6 characters."),
-  'account gate must allow any non-empty password without a minimum-length error');
+assert.ok((accountGate.includes("if (!pass) { message.textContent = 'Choose a password.'; return; }") ||
+  accountGate.includes("if (!useBackupCode && !pass) { message.textContent = 'Enter your password.'; return; }")) &&
+  !accountGate.includes("pass.length < 6") && !accountGate.includes("Password must be at least 6 characters.") &&
+  accountGate.includes("backup_code:backupCodeInput.value.trim()"),
+  'account gate must allow any non-empty password and also support single-use backup-code login');
 assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textContent='Choose a password.';return;}"),
   'Hub signup must not reject short user-chosen passwords');
 

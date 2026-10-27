@@ -23,7 +23,7 @@ const pagesStart=workflow.indexOf('\n  github-pages:');
 assert.ok(buildStart>=0&&pagesStart>buildStart,'Cloudflare build and optional Pages jobs must both exist');
 const build=workflow.slice(buildStart,pagesStart);
 const pages=workflow.slice(pagesStart);
-assert.ok(!/^\s+environment:\s*$/m.test(build.slice(0,build.indexOf('    steps:'))),
+assert.ok(!/^\\s+environment:\\s*$/m.test(build.slice(0,build.indexOf('    steps:'))),
   'required Cloudflare build must not depend on the GitHub Pages environment');
 assert.ok(build.includes('Deploy exact same build to Cloudflare Worker'),
   'the Cloudflare deploy step must be part of the required build job');
@@ -45,11 +45,15 @@ const config=JSON.parse(wrangler);
 assert.equal(config.name,'cosmicv2','existing Cloudflare Worker service name must be preserved');
 assert.equal(config.main,'worker.js','the account/API Worker must remain the server entry point');
 assert.equal(config.assets?.directory,'.','static files must be served by Cloudflare Worker Static Assets');
+assert.equal(config.observability?.enabled,true,'Cloudflare Workers Logs must be enabled');
+assert.equal(config.observability?.head_sampling_rate,1,'all Worker requests should be logged while debugging');
+assert.equal(config.observability?.traces?.enabled,true,'Cloudflare Workers Tracing must be enabled');
+assert.equal(config.observability?.traces?.head_sampling_rate,1,'all Worker requests should be traced while debugging');
 
 for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/scripts/*.py','/scripts/test-*.mjs','/scripts/validate-*.mjs']) {
-  assert.ok(assetsIgnore.split(/\r?\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
+  assert.ok(assetsIgnore.split(/\\r?\\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
 }
-assert.ok(assetsIgnore.split(/\r?\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');
+assert.ok(assetsIgnore.split(/\\r?\\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');
 assert.ok(readme.includes('https://cosmicv2.v75ultimate.workers.dev/'),
   'README must clearly identify the public Cloudflare site when GitHub Pages is unavailable');
 assert.ok(readme.toLowerCase().includes('repository can stay private'),
@@ -82,4 +86,4 @@ for (const missingCursor of ["/img/cursor.png", "/img/cursortyping.png", "/img/c
 assert.ok(workflow.includes("'favicon.ico'") && workflow.includes("'css/webfonts/fa-solid-900.woff2'"),
   'the staged deployment must explicitly require its favicon and font assets');
 
-console.log('Private deployment, safe Entry password injection, and required asset path checks passed.');
+console.log('Private deployment, Workers observability, safe Entry password injection, and required asset path checks passed.');

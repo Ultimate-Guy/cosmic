@@ -988,6 +988,80 @@
     init(true).catch(showRequestError);
   }
 
+
+  async function showLeaderboard(){
+    const content=openModal('Cosmic leaderboards','Community rankings update from chat activity. Select a row to view that member in the online list.');
+    const data=await request('leaderboard');
+    const tabs=element('div','console-tabs');
+    const list=element('div','console-table');
+    content.append(tabs,list);
+    const views=[['levels','Highest level'],['messages','Most messages'],['streaks','Highest streak']];
+    const draw=key=>{
+      tabs.replaceChildren();
+      views.forEach(([id,label])=>tabs.appendChild(button(label,'console-tab'+(id===key?' active':''),()=>draw(id))));
+      list.replaceChildren();
+      (data[key]||[]).forEach((row,index)=>{
+        const item=element('button','console-row');
+        item.type='button';
+        const label=key==='levels'?row.display_name+' · Level '+row.level+' · '+row.xp+' XP':key==='messages'?row.display_name+' · '+row.messages_sent+' messages':row.display_name+' · '+row.streak_days+' 🔥';
+        item.textContent=(index+1)+'. '+label;
+        item.addEventListener('click',()=>{closeModal();const search=$('chat-member-search');search.value=row.username;renderMembers();});
+        list.appendChild(item);
+      });
+      if(!(data[key]||[]).length)list.appendChild(element('p','placeholder','No rankings yet. Send a few chat messages to start earning XP.'));
+    };
+    draw('levels');
+  }
+  async function showFriendsPanel(){
+    const content=openModal('Friends & requests','Send one-to-one friend requests. Group DMs are not supported.');
+    const data=await request('friend-list');
+    const search=element('input','modal-input');search.type='search';search.placeholder='Find a Cosmic username';content.appendChild(search);
+    const list=element('div','console-table');content.appendChild(list);
+    const draw=()=>{
+      list.replaceChildren();
+      const friends=new Set(data.friends||[]),incoming=new Set(data.incoming||[]),outgoing=new Set(data.outgoing||[]);
+      const members=(state.boot?.members||[]).filter(m=>m.username!==state.boot?.user&&((m.username+' '+m.display_name).toLowerCase().includes(search.value.trim().toLowerCase())));
+      members.forEach(member=>{
+        const row=element('div','console-row');
+        row.appendChild(element('span','',member.display_name||member.username));
+        const action=friends.has(member.username)?'Unfriend':incoming.has(member.username)?'Accept request':outgoing.has(member.username)?'Request sent':'Add friend';
+        row.appendChild(button(action,'quiet-button',async()=>{
+          if(action==='Unfriend'){await request('friend-remove',{username:member.username});data.friends=data.friends.filter(x=>x!==member.username);}
+          else if(action==='Accept request'){await request('friend-accept',{username:member.username});data.incoming=data.incoming.filter(x=>x!==member.username);data.friends.push(member.username);}
+          else if(action==='Add friend'){await request('friend-request',{username:member.username});data.outgoing.push(member.username);}
+          else return;
+          draw();
+        }));
+        row.appendChild(button('DM','quiet-button',()=>{closeModal();showNewDM().catch(showRequestError);}));
+        list.appendChild(row);
+      });
+      if(!members.length)list.appendChild(element('p','placeholder','No matching members.'));
+      (data.incoming||[]).filter(name=>!members.some(m=>m.username===name)).forEach(name=>list.appendChild(element('p','placeholder','Friend request from @'+name)));
+    };
+    search.addEventListener('input',draw);draw();
+  }
+  function showChatSettings(){
+    const content=openModal('Cosmic Chat settings','These display preferences apply to this browser. Account-level profile settings can be saved once your profile is set up.');
+    const theme=element('select','modal-input');[['light','Light mode'],['dark','Dark mode']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;theme.appendChild(o);});
+    theme.value=localStorage.getItem('cosmicChatThemeV1')||'light';
+    const font=element('select','modal-input');[['system','System font'],['rounded','Rounded font'],['serif','Serif font'],['mono','Monospace font']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;font.appendChild(o);});
+    font.value=localStorage.getItem('cosmicChatFontV1')||'system';
+    const size=element('select','modal-input');[['small','Small messages'],['medium','Medium messages'],['large','Large messages']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;size.appendChild(o);});
+    size.value=localStorage.getItem('cosmicChatMessageSizeV1')||'medium';
+    content.append(element('label','modal-label','Appearance'),theme,element('label','modal-label','Font'),font,element('label','modal-label','Message size'),size);
+    content.appendChild(button('Save display preferences','primary-button',()=>{
+      document.body.dataset.chatTheme=theme.value;document.body.dataset.chatFont=font.value;document.body.dataset.chatSize=size.value;
+      localStorage.setItem('cosmicChatThemeV1',theme.value);localStorage.setItem('cosmicChatFontV1',font.value);localStorage.setItem('cosmicChatMessageSizeV1',size.value);
+      banner('Display preferences saved on this browser.',false,3000);closeModal();
+    }));
+  }
+  function showMentions(){
+    const content=openModal('Mentions','Mentions in the messages currently loaded in this channel. @everyone mentions are included when visible.');
+    const own=(state.boot?.profile?.display_name||state.boot?.user||state.account?.username||'').toLowerCase();
+    const matches=(state.messages||[]).filter(m=>m.username!==(state.boot?.user)&&((m.content||'').toLowerCase().includes('@everyone')||(m.content||'').toLowerCase().includes('@'+own)));
+    if(!matches.length)content.appendChild(element('p','placeholder','No mentions in the currently loaded messages.'));
+    matches.forEach(m=>content.appendChild(element('p','console-row','@'+m.username+' · '+m.content)));
+  }
   $('chat-compose').addEventListener('submit',sendMessage);
   $('chat-image-button').addEventListener('click',()=>{if(!$('chat-image-button').disabled)$('chat-image-input').click();});
   $('chat-image-input').addEventListener('change',async()=>{
@@ -1006,6 +1080,28 @@
   });
   $('chat-member-search').addEventListener('input',renderMembers);
   $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
+  $('chat-open-dms').addEventListener('click',()=>showNewDM().catch(showRequestError));
+  $('chat-open-friends').addEventListener('click',()=>showFriendsPanel().catch(showRequestError));
+  $('chat-open-leaderboard').addEventListener('click',()=>showLeaderboard().catch(showRequestError));
+  $('chat-open-settings').addEventListener('click',showChatSettings);
+  $('chat-toggle-online').addEventListener('click',()=>{
+    const panel=$('chat-members-panel');if(!panel)return;
+    const hidden=panel.dataset.userHidden==='1';panel.dataset.userHidden=hidden?'0':'1';
+    panel.hidden=!hidden;root.classList.toggle('chat-hide-members',!hidden);
+  });
+  $('chat-toggle-mute').addEventListener('click',()=>{
+    const muted=document.body.classList.toggle('chat-muted');
+    $('chat-toggle-mute').textContent=muted?'🔇':'🔊';
+    $('chat-toggle-mute').title=muted?'Unmute chat sounds':'Mute chat sounds';
+    try{localStorage.setItem('cosmicChatMutedV1',muted?'1':'0');}catch(_){}
+  });
+  $('chat-fast-mode').addEventListener('click',()=>{
+    const enabled=document.body.classList.toggle('chat-fast-mode');
+    $('chat-fast-mode').setAttribute('aria-pressed',String(enabled));
+    banner(enabled?'Fast mode enabled: animations and expensive effects are reduced.':'Fast mode disabled.',false,3000);
+    try{localStorage.setItem('cosmicChatFastModeV1',enabled?'1':'0');}catch(_){}
+  });
+  $('chat-open-mentions').addEventListener('click',showMentions);
   $('chat-refresh').addEventListener('click',()=>activateAccount());
   $('chat-help').addEventListener('click',showHelp);
   $('chat-tour-start').addEventListener('click',startChatTour);

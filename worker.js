@@ -2788,6 +2788,54 @@ class UsernameRegistry {
       }
       return this.json({ok:true,members});
     }
+    if(action==='leaderboard'){
+      const rows=await this.state.storage.sql.exec('SELECT username,display_name,xp,messages_sent,streak_days FROM cosmic_chat_profiles ORDER BY xp DESC LIMIT 300').toArray();
+      const normalized=rows.map(row=>({username:row.username,display_name:row.display_name||row.username,xp:Number(row.xp)||0,level:cosmicChatLevel(row.xp||0).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0}));
+      return this.json({ok:true,levels:[...normalized].sort((a,b)=>b.xp-a.xp).slice(0,50),messages:[...normalized].sort((a,b)=>b.messages_sent-a.messages_sent).slice(0,50),streaks:[...normalized].sort((a,b)=>b.streak_days-a.streak_days).slice(0,50)});
+    }
+    if(action==='friend-list'){
+      const rows=await this.state.storage.sql.exec('SELECT user_a,user_b FROM cosmic_chat_friends WHERE user_a=? OR user_b=? ORDER BY created_at DESC LIMIT 250',user,user).toArray();
+      const friends=rows.map(row=>row.user_a===user?row.user_b:row.user_a);
+      const incoming=await this.state.storage.sql.exec('SELECT sender FROM cosmic_chat_friend_requests WHERE recipient=? ORDER BY created_at DESC LIMIT 100',user).toArray();
+      const outgoing=await this.state.storage.sql.exec('SELECT recipient FROM cosmic_chat_friend_requests WHERE sender=? ORDER BY created_at DESC LIMIT 100',user).toArray();
+      return this.json({ok:true,friends,incoming:incoming.map(row=>row.sender),outgoing:outgoing.map(row=>row.recipient)});
+    }
+    if(action==='friend-request'){
+      const target=String(body.username||'').trim().toLowerCase();
+      if(!target||target===user||!(await this.chatAccountExists(target)))return this.json({ok:false,error:'invalid-target'},400);
+      if(await this.chatBlocked(user,target))return this.json({ok:false,error:'dm-blocked'},403);
+      const prefs=await this.state.storage.sql.exec('SELECT friend_policy FROM cosmic_chat_profiles WHERE username=?',target).toArray()[0];
+      if(prefs?.friend_policy==='nobody')return this.json({ok:false,error:'friend-requests-disabled'},403);
+      const reverse=await this.state.storage.sql.exec('SELECT sender FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',target,user).toArray()[0];
+      if(reverse){
+        const a=user<target?user:target,b=user<target?target:user;
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friend_requests WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',user,target,target,user);
+        await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_friends(user_a,user_b,created_at) VALUES (?,?,?)',a,b,now);
+        await this.featureNotify(target,'friend_accepted','Friend request accepted','@'+user+' accepted your friend request.','chat.html',{username:user});
+        return this.json({ok:true,accepted:true});
+      }
+      await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_friend_requests(sender,recipient,created_at) VALUES (?,?,?)',user,target,now);
+      await this.featureNotify(target,'friend_request','New friend request','@'+user+' sent you a friend request.','chat.html',{username:user});
+      return this.json({ok:true,pending:true});
+    }
+    if(action==='friend-accept'||action==='friend-decline'){
+      const sender=String(body.username||'').trim().toLowerCase();
+      const found=await this.state.storage.sql.exec('SELECT sender FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',sender,user).toArray()[0];
+      if(!found)return this.json({ok:false,error:'friend-request-not-found'},404);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',sender,user);
+      if(action==='friend-accept'){
+        const a=user<sender?user:sender,b=user<sender?sender:user;
+        await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_friends(user_a,user_b,created_at) VALUES (?,?,?)',a,b,now);
+      }
+      return this.json({ok:true,accepted:action==='friend-accept'});
+    }
+    if(action==='friend-remove'){
+      const target=String(body.username||'').trim().toLowerCase();
+      if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);
+      const a=user<target?user:target,b=user<target?target:user;
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friends WHERE user_a=? AND user_b=?',a,b);
+      return this.json({ok:true});
+    }
     if(action==='staff-dashboard'){
       if(!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
       const bans=await this.state.storage.sql.exec('SELECT username,banned_by,reason,created_at FROM cosmic_chat_bans ORDER BY created_at DESC LIMIT 100').toArray();

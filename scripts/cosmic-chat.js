@@ -842,7 +842,7 @@
     const all=[
       {id:'owner_crown',name:'Owner',icon:'👑',description:'The Cosmic owner.'},
       {id:'admin_shield',name:'Admin',icon:'🛡️',description:'Administrator with moderator permissions and Temp Mod management.'},
-      {id:'moderator_shield',name:'Mod',icon:'🛡️',description:'A trusted chat moderator.'}
+      {id:'moderator_shield',name:'Mod',icon:'🛡️',description:'A trusted chat moderator.'},
       {id:'temp_mod_shield',name:'Temp Mod',icon:'⏳🛡️',description:'A temporary moderator role with an expiry.'},
       ...(state.boot?.badge_catalog||[])
     ];

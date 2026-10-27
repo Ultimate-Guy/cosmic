@@ -15,6 +15,11 @@ const header = studio.slice(studio.indexOf('<header>'), studio.indexOf('</header
 assert.ok(header.includes('id="studio-home-link"'), 'Studio header must provide a Home link');
 assert.ok(header.includes('href="./pages/lessons/lessons.html"'), 'Studio Home must return to the Games library on both deployment targets');
 assert.ok(tour.includes('function bindStudioTourReturn()'), 'the Platform tour installs a Studio Home handoff');
+assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1'"), 'Studio return carries an explicit resume intent');
+assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features')"), 'Studio Home advances to the Feature Center bridge');
+assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');
+assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
+assert.ok(tour.includes('stored.active=true;\n        stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
 assert.ok(tour.includes("weeklySteps[current]?.page!=='studio'"), 'only the active Studio tour step is advanced by Home');
 assert.ok(tour.includes('event.preventDefault();\n      move(1);'), 'Studio Home advances the saved tour before navigating back to Games');
 assert.ok(tour.includes("function start(){\n    bindStudioTourReturn();"), 'the Studio Home handoff is bound before tour startup checks');

@@ -23,7 +23,7 @@ const pagesStart=workflow.indexOf('\n  github-pages:');
 assert.ok(buildStart>=0&&pagesStart>buildStart,'Cloudflare build and optional Pages jobs must both exist');
 const build=workflow.slice(buildStart,pagesStart);
 const pages=workflow.slice(pagesStart);
-assert.ok(!/^\\s+environment:\\s*$/m.test(build.slice(0,build.indexOf('    steps:'))),
+assert.ok(!/^\s+environment:\s*$/m.test(build.slice(0,build.indexOf('    steps:'))),
   'required Cloudflare build must not depend on the GitHub Pages environment');
 assert.ok(build.includes('Deploy exact same build to Cloudflare Worker'),
   'the Cloudflare deploy step must be part of the required build job');
@@ -51,9 +51,9 @@ assert.equal(config.observability?.traces?.enabled,true,'Cloudflare Workers Trac
 assert.equal(config.observability?.traces?.head_sampling_rate,1,'all Worker requests should be traced while debugging');
 
 for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/scripts/*.py','/scripts/test-*.mjs','/scripts/validate-*.mjs']) {
-  assert.ok(assetsIgnore.split(/\\r?\\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
+  assert.ok(assetsIgnore.split(/\r?\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
 }
-assert.ok(assetsIgnore.split(/\\r?\\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');
+assert.ok(assetsIgnore.split(/\r?\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');
 assert.ok(readme.includes('https://cosmicv2.v75ultimate.workers.dev/'),
   'README must clearly identify the public Cloudflare site when GitHub Pages is unavailable');
 assert.ok(readme.toLowerCase().includes('repository can stay private'),

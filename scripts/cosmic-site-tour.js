@@ -504,7 +504,24 @@
   }
   window.CosmicStartFeatureCenterTour=startFeatureCenterTour;
 
+  function bindStudioTourReturn(){
+    if(!isStudio)return;
+    const link=document.getElementById('studio-home-link');
+    if(!link || link.dataset.cosmicTourReturnBound==='1')return;
+    link.dataset.cosmicTourReturnBound='1';
+    link.addEventListener('click',event=>{
+      if(state.mode!=='weekly'||!state.active)return;
+      const current=getCurrentStep();
+      if(current<0||weeklySteps[current]?.page!=='studio')return;
+      // Home is the handoff back to the Games page: advance the shared tour
+      // before the navigation so the next Games/Feature Center card can render.
+      event.preventDefault();
+      move(1);
+    });
+  }
+
   function start(){
+    bindStudioTourReturn();
     // Feature Center has its own ten-step guide; suppress the unrelated global
     // onboarding overlay there, while allowing a running weekly tour to continue.
     if(isFeatures&&state.mode!=='weekly')return;

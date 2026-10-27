@@ -2969,6 +2969,12 @@ class UsernameRegistry {
       matches.sort((a,b)=>b.created_at-a.created_at);
       return this.json({ok:true,mentions:matches.slice(0,100)});
     }
+    if(action==='member-search'){
+      const query=String(body.query||'').trim().toLowerCase().slice(0,80);
+      const members=await this.chatMemberSummaries(user);
+      const filtered=query?members.filter(member=>(member.username+' '+(member.display_name||'')).toLowerCase().includes(query)):members;
+      return this.json({ok:true,members:filtered.filter(member=>member.username!==user).slice(0,80)});
+    }
     if(action==='leaderboard'){
       const rows=await this.state.storage.sql.exec('SELECT username,display_name,xp,messages_sent,streak_days FROM cosmic_chat_profiles ORDER BY xp DESC LIMIT 300').toArray();
       const normalized=rows.map(row=>({username:row.username,display_name:row.display_name||row.username,xp:Number(row.xp)||0,level:cosmicChatLevel(row.xp||0).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0}));

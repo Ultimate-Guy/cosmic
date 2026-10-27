@@ -20,8 +20,8 @@ assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.titl
 assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');
 assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
 assert.ok(tour.includes('stored.active=true;\n        stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
-assert.ok(tour.includes("weeklySteps[current]?.page!=='studio'"), 'only the active Studio tour step is advanced by Home');
-assert.ok(tour.includes('event.preventDefault();\n      move(1);'), 'Studio Home advances the saved tour before navigating back to Games');
+assert.ok(tour.includes("if(state.mode!=='weekly'||!state.active)return;"), 'only a running Platform tour intercepts Studio Home');
+assert.ok(tour.includes('event.preventDefault();\n      state.step=bridgeIndex;'), 'Studio Home saves the next tour step before navigating back to Games');
 assert.ok(tour.includes("function start(){\n    bindStudioTourReturn();"), 'the Studio Home handoff is bound before tour startup checks');
 assert.ok(header.includes('aria-label="Return to Cosmic Games"') && header.includes('>← Games</a>'), 'Studio Home must clearly identify the Games destination');
 assert.ok(header.indexOf('id="studio-home-link"') < header.indexOf('id="refresh"'), 'Home link should be in the visible header toolbar before Refresh');

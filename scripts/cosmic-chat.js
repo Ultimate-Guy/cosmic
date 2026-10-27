@@ -750,7 +750,7 @@
     {target:'#chat-image-button',title:'Share images',text:'Use the image button beside the message composer to attach a PNG, JPEG, WebP, or GIF image. Large images are limited for reliability.'},
     {target:'#chat-user',title:'Your identity and profile cards',text:'Click your own profile area to edit it. Click any member’s avatar or display name to see their bio, level/XP progress, message count, views, likes, join date, and friend/DM/block actions.'},
     {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'},
-    {target:'#chat-tour-start',title:'Your tour, on your schedule',text:'Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher.'}
+    {target:'#chat-tour-start',title:'Your tour, on your schedule',text:'Cosmic automatically starts this tour until you finish or skip it. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher.'}
   ];
   function tourVisible(node){
     if(!node||!node.isConnected)return false;
@@ -824,6 +824,7 @@
     const key=TOUR_AUTO_OPEN_KEY+encodeURIComponent(username);
     let opened=0;
     try{
+      if(localStorage.getItem(TOUR_KEY)==='1')return;
       opened=Math.max(0,Math.floor(Number(localStorage.getItem(key))||0));
       if(opened>=TOUR_AUTO_OPEN_LIMIT)return;
       // Count authenticated Chat visits, not whether the visitor finished the tour.

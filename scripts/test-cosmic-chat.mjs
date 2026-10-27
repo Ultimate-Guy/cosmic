@@ -172,4 +172,26 @@ assert.ok(lessons.includes('position:static; margin-left:auto'),'Lessons navigat
 assert.ok(lessons.includes('@media(max-width:760px)'),'Lessons navigation should wrap on narrower screens');
 assert.ok(css.includes('overflow-wrap:anywhere'),'long text should wrap rather than break the layout');
 
+
+assert.ok(client.includes("body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})"),
+  'action arguments must never override the authenticated Cosmic username or token');
+for (const action of ['friend-request','friend-cancel','friend-accept','friend-decline','friend-remove','unblock-user']) {
+  assert.ok(client.includes("request('"+action+"',{target:"),
+    action+' must send the other member in a dedicated target field');
+}
+for (const action of ['friend-request','friend-cancel','friend-accept','friend-decline','friend-remove','unblock-user']) {
+  assert.ok(!client.includes("request('"+action+"',{username:"),
+    action+' must not overwrite the authenticated username');
+}
+assert.ok(worker.includes("if(action==='friend-request'){\n      const target=String(body.target||'').trim().toLowerCase();"),
+  'Worker must read a friend-request recipient separately from the authenticated account');
+assert.ok(worker.includes("if(action==='friend-cancel'){\n      const target=String(body.target||'').trim().toLowerCase();\n      if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);"),
+  'Worker must validate a friend-cancel target instead of trusting or defaulting it');
+assert.ok(worker.includes("if(action==='friend-accept'||action==='friend-decline'){\n      const sender=String(body.target||'').trim().toLowerCase();"),
+  'Worker must read the incoming request sender as a separate target');
+assert.ok(worker.includes("if(action==='friend-remove'){\n      const target=String(body.target||'').trim().toLowerCase();"),
+  'Worker must read the friend-to-remove as a separate target');
+assert.ok(worker.includes("if(action==='unblock-user'){\n      const target=String(body.target||'').trim().toLowerCase();"),
+  'Worker must read the account-to-unblock as a separate target');
+
 console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, profanity filtering, roles, owner badges, duration bounds, authenticated/rate-limited APIs, staff hierarchy, message reports/edits, direct messages, safe text rendering, and responsive layout.');

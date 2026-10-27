@@ -46,7 +46,8 @@ for (const hook of [
 assert.ok(js.includes("const TOUR_AUTO_OPEN_LIMIT = 2"), 'guided tour must auto-launch for exactly the first two authenticated visits');
 assert.ok(js.includes("TOUR_AUTO_OPEN_KEY+encodeURIComponent(username)"), 'tour auto-open counts must be scoped to the normalized account');
 assert.ok(js.includes("if(opened>=TOUR_AUTO_OPEN_LIMIT)return"), 'tour must stop auto-launching once two visits have been counted');
-assert.ok(js.includes("Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher."), 'the tour must explain the first-two-visits behavior and manual replay');
+assert.ok(js.includes("Cosmic automatically starts this tour until you finish or skip it. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher."), 'the tour must explain completion and manual replay');
+assert.ok(js.includes("localStorage.getItem(TOUR_KEY)==='1'"), 'a completed tour must not auto-open again');
 assert.ok(js.includes("localStorage.setItem(key,String(opened+1))"), 'authenticated chat visits must be counted before auto-launch');
 assert.ok(html.includes('title="Replay the guided tour any time"'), 'Tour button should tell users it can be replayed');
 assert.ok(js.includes("{target:'.server-rail',title:'Find Games, YouTube, and Apps'"), 'tour must directly spotlight the space switcher');

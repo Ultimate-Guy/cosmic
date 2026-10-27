@@ -53,7 +53,7 @@
       if (!entry && pathPart.endsWith('/')) pathPart += 'index.html';
       else if (!entry && !pathPart.endsWith('.html')) pathPart += '/index.html';
       const target = rootBase + pathPart + entry;
-      const shell = rootBase + 'pages/lessons/game-shell.html?game=' + encodeURIComponent(new URL(target, location.origin).href);
+      const shell = rootBase + 'pages/lessons/game-shell.html?game=' + encodeURIComponent(new URL(target, location.origin).href) + '&shell=cosmic-loader-v1';
       window.location.href = shell;
     };
 

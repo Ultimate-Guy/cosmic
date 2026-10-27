@@ -259,6 +259,7 @@
     const target=gameSourceUrl(item);
     const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
     shell.searchParams.set('game',target.href);
+    shell.searchParams.set('shell','cosmic-loader-v1');
     shell.searchParams.set('name',item.name||'Cosmic Game');
     return shell.href;
   }

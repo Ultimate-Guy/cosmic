@@ -271,12 +271,155 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     box.style.display='grid';
   }
   if(frame){
+    const loadingStyle=document.createElement('style');
+    loadingStyle.id='cosmic-game-loading-style';
+    loadingStyle.textContent=`
+      #cosmic-game-loading{position:fixed;inset:0;z-index:2147483000;display:block;overflow:hidden;isolation:isolate;background:#030610;color:#effaff;font:500 14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:.01em;pointer-events:none;opacity:1;visibility:visible;transition:opacity .78s cubic-bezier(.2,.75,.25,1),visibility .78s}
+      #cosmic-game-loading *{box-sizing:border-box}
+      #cosmic-game-loading .cgl-atmosphere,#cosmic-game-loading .cgl-grid,#cosmic-game-loading .cgl-glow{position:absolute;inset:0;pointer-events:none}
+      #cosmic-game-loading .cgl-atmosphere{z-index:-3;background:radial-gradient(ellipse at 50% 39%,rgba(22,105,160,.22),transparent 44%),radial-gradient(ellipse at 15% 90%,rgba(55,40,180,.17),transparent 36%),radial-gradient(ellipse at 90% 5%,rgba(24,192,222,.11),transparent 32%),#030610}
+      #cosmic-game-loading .cgl-atmosphere:before{content:"";position:absolute;inset:-20%;background-image:radial-gradient(circle,rgba(199,239,255,.68) 0 1px,transparent 1.7px),radial-gradient(circle,rgba(45,204,255,.54) 0 1px,transparent 1.8px);background-size:97px 103px,157px 149px;background-position:14px 30px,62px 87px;opacity:.35;animation:cgl-star-drift 32s linear infinite}
+      #cosmic-game-loading .cgl-grid{z-index:-2;inset:28% -20% -60%;background-image:linear-gradient(rgba(45,204,255,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(45,204,255,.075) 1px,transparent 1px);background-size:54px 54px;transform:perspective(620px) rotateX(57deg) scale(1.3);transform-origin:center top;mask-image:linear-gradient(to bottom,transparent,black 13%,black 70%,transparent);animation:cgl-grid-drift 20s linear infinite}
+      #cosmic-game-loading .cgl-glow{z-index:-1;inset:auto auto 15% 50%;width:min(70vw,700px);height:220px;transform:translateX(-50%);background:radial-gradient(ellipse,rgba(16,132,190,.16),transparent 69%);filter:blur(18px)}
+      #cosmic-game-loading .cgl-frame{min-height:100%;min-height:100dvh;width:min(1120px,100%);margin:auto;padding:clamp(18px,3.5vw,44px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+      #cosmic-game-loading .cgl-header,#cosmic-game-loading .cgl-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;color:#89aabd;font:700 10px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.13em}
+      #cosmic-game-loading .cgl-brand{display:flex;align-items:center;gap:9px;color:#dff8ff;letter-spacing:.2em}
+      #cosmic-game-loading .cgl-brand-mark{display:grid;place-items:center;width:28px;height:28px;border:1px solid rgba(75,218,255,.58);border-radius:9px;background:linear-gradient(145deg,rgba(32,190,243,.17),rgba(45,204,255,.025));color:#82edff;font-size:18px;box-shadow:0 0 23px rgba(45,204,255,.13)}
+      #cosmic-game-loading .cgl-brand-sep{color:#42657b}
+      #cosmic-game-loading .cgl-session{display:flex;align-items:center;gap:9px;padding:8px 11px;border:1px solid rgba(65,119,147,.33);border-radius:999px;background:rgba(5,17,30,.66);color:#8fbdcf;letter-spacing:.12em}
+      #cosmic-game-loading .cgl-live-dot{width:6px;height:6px;border-radius:50%;background:#5bffd2;box-shadow:0 0 13px rgba(91,255,210,.9);animation:cgl-live-pulse 1.6s ease-in-out infinite}
+      #cosmic-game-loading .cgl-center{width:min(580px,100%);margin:auto;text-align:center;padding:clamp(18px,4vh,42px) 0;display:flex;flex-direction:column;align-items:center}
+      #cosmic-game-loading .cgl-emblem{position:relative;width:86px;height:86px;display:grid;place-items:center;margin:0 auto 21px}
+      #cosmic-game-loading .cgl-ring{position:absolute;inset:3px;border:1px solid rgba(64,214,255,.43);border-radius:28px;transform:rotate(45deg);box-shadow:0 0 28px rgba(45,204,255,.08),inset 0 0 22px rgba(45,204,255,.05);animation:cgl-ring-orbit 12s linear infinite}
+      #cosmic-game-loading .cgl-ring:before{content:"";position:absolute;left:9px;top:9px;width:6px;height:6px;border-radius:50%;background:#bcf7ff;box-shadow:0 0 13px #45dcff}
+      #cosmic-game-loading .cgl-ring-two{inset:12px;border-color:rgba(138,115,255,.56);border-radius:50%;transform:none;animation:cgl-ring-reverse 16s linear infinite}
+      #cosmic-game-loading .cgl-core{position:relative;z-index:1;display:grid;place-items:center;width:56px;height:56px;border:1px solid rgba(95,230,255,.7);border-radius:18px;background:linear-gradient(145deg,#112f45,#071321 72%);color:#c6f8ff;font-size:28px;text-shadow:0 0 18px rgba(45,204,255,.8);box-shadow:0 0 36px rgba(45,204,255,.18),inset 0 0 25px rgba(45,204,255,.12);animation:cgl-core-breathe 3.2s ease-in-out infinite}
+      #cosmic-game-loading .cgl-kicker{margin:0 0 2px;color:#65dfff;font:800 10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.32em;text-transform:uppercase}
+      #cosmic-game-loading h1{margin:0;color:#f3fcff;font-size:clamp(44px,8vw,76px);font-weight:900;line-height:1.06;letter-spacing:.15em;text-indent:.15em;text-shadow:0 0 32px rgba(76,214,255,.24);background:linear-gradient(180deg,#fff 15%,#bfefff 64%,#68c9f7);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+      #cosmic-game-loading .cgl-subtitle{margin:13px 0 0;color:#9ab5c7;font:700 11px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.19em}
+      #cosmic-game-loading .cgl-subtitle span{color:#53d9ff}
+      #cosmic-game-loading .cgl-rule{display:flex;align-items:center;gap:10px;width:min(260px,70vw);margin:23px auto 18px;color:#49819a}
+      #cosmic-game-loading .cgl-rule:before,#cosmic-game-loading .cgl-rule:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(70,204,255,.55))}
+      #cosmic-game-loading .cgl-rule:after{transform:scaleX(-1)}
+      #cosmic-game-loading .cgl-rule-mark{width:5px;height:5px;border:1px solid #65deff;transform:rotate(45deg);box-shadow:0 0 10px rgba(45,204,255,.55)}
+      #cosmic-game-loading .cgl-game-name{max-width:100%;margin:0;color:#effaff;font-size:clamp(15px,2.4vw,20px);font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+      #cosmic-game-loading .cgl-phase{min-height:22px;margin:7px 0 0;color:#7194a8;font-size:12px;letter-spacing:.03em}
+      #cosmic-game-loading .cgl-progress{width:min(390px,84vw);margin-top:28px;text-align:left}
+      #cosmic-game-loading .cgl-progress-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:9px;color:#66889c;font:700 9px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em}
+      #cosmic-game-loading .cgl-clock{color:#9feaff;font-variant-numeric:tabular-nums;letter-spacing:.1em}
+      #cosmic-game-loading .cgl-track{position:relative;height:7px;overflow:hidden;border:1px solid rgba(75,142,169,.36);border-radius:999px;background:rgba(8,23,38,.92);box-shadow:inset 0 1px 5px rgba(0,0,0,.5)}
+      #cosmic-game-loading .cgl-fill{position:absolute;left:-38%;top:0;width:38%;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(45,204,255,.05),#50dfff 52%,#d8fbff);box-shadow:0 0 17px rgba(45,204,255,.72);animation:cgl-progress-sweep 1.6s cubic-bezier(.45,0,.45,1) infinite}
+      #cosmic-game-loading .cgl-fact{width:min(440px,90vw);margin-top:28px;padding:12px 16px;border:1px solid rgba(61,116,147,.28);border-radius:13px;background:linear-gradient(100deg,rgba(8,22,37,.78),rgba(10,22,43,.52));text-align:left;box-shadow:0 13px 40px rgba(0,0,0,.12)}
+      #cosmic-game-loading .cgl-fact-label{display:flex;align-items:center;gap:8px;margin-bottom:4px;color:#63dfff;font:800 9px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em}
+      #cosmic-game-loading .cgl-fact-label:before{content:"";width:5px;height:5px;border-radius:50%;background:#63dfff;box-shadow:0 0 9px #63dfff}
+      #cosmic-game-loading .cgl-fact-copy{min-height:36px;margin:0;color:#a6bdcc;font-size:12px;line-height:1.55;transition:opacity .25s ease}
+      #cosmic-game-loading .cgl-footer{padding-top:18px;border-top:1px solid rgba(54,99,124,.25);color:#597d91;font-size:9px}
+      #cosmic-game-loading .cgl-footer strong{color:#78cde9}
+      #cosmic-game-loading .cgl-footer .cgl-footer-dot{display:inline-block;width:3px;height:3px;margin:0 8px 2px;border-radius:50%;background:#427e9c}
+      #cosmic-game-loading.is-ready .cgl-fill{left:0;width:100%;animation:none;background:linear-gradient(90deg,#2dccff,#83ffe2);transition:width .2s ease}
+      #cosmic-game-loading.is-ready .cgl-live-dot{background:#68ffd4}
+      #cosmic-game-loading.is-hidden{opacity:0;visibility:hidden}
+      @keyframes cgl-star-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-35px,22px,0)}}
+      @keyframes cgl-grid-drift{from{background-position:0 0,0 0}to{background-position:54px 54px,54px 54px}}
+      @keyframes cgl-ring-orbit{from{transform:rotate(45deg)}to{transform:rotate(405deg)}}
+      @keyframes cgl-ring-reverse{from{transform:rotate(0)}to{transform:rotate(-360deg)}}
+      @keyframes cgl-core-breathe{0%,100%{box-shadow:0 0 24px rgba(45,204,255,.15),inset 0 0 18px rgba(45,204,255,.08)}50%{box-shadow:0 0 42px rgba(45,204,255,.28),inset 0 0 28px rgba(45,204,255,.16)}}
+      @keyframes cgl-live-pulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+      @keyframes cgl-progress-sweep{0%{left:-38%}100%{left:101%}}
+      @media(max-width:600px){#cosmic-game-loading .cgl-frame{padding:14px;gap:16px}#cosmic-game-loading .cgl-header,#cosmic-game-loading .cgl-footer{font-size:8px;letter-spacing:.08em}#cosmic-game-loading .cgl-session{padding:6px 8px}#cosmic-game-loading .cgl-center{padding:12px 0}#cosmic-game-loading .cgl-emblem{width:68px;height:68px;margin-bottom:15px}#cosmic-game-loading .cgl-core{width:46px;height:46px;border-radius:15px;font-size:24px}#cosmic-game-loading .cgl-ring{inset:2px;border-radius:22px}#cosmic-game-loading .cgl-ring-two{inset:9px;border-radius:50%}#cosmic-game-loading .cgl-rule{margin:15px auto 12px}#cosmic-game-loading .cgl-progress{margin-top:22px}#cosmic-game-loading .cgl-fact{margin-top:19px;padding:10px 12px}}
+      @media(max-height:650px){#cosmic-game-loading .cgl-frame{gap:10px;padding-top:12px;padding-bottom:12px}#cosmic-game-loading .cgl-center{padding:8px 0}#cosmic-game-loading .cgl-emblem{width:60px;height:60px;margin-bottom:10px}#cosmic-game-loading .cgl-core{width:40px;height:40px;font-size:22px}#cosmic-game-loading .cgl-ring-two{inset:7px}#cosmic-game-loading .cgl-rule{margin:12px auto 8px}#cosmic-game-loading .cgl-progress{margin-top:16px}#cosmic-game-loading .cgl-fact{margin-top:14px;padding:9px 12px}}
+      @media(prefers-reduced-motion:reduce){#cosmic-game-loading *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}#cosmic-game-loading .cgl-fill{left:0;width:100%;animation:none}}
+    `;
+    document.head.appendChild(loadingStyle);
     const loading=document.createElement('div');
     loading.id='cosmic-game-loading';
-    loading.textContent='LOADING GAME…';
-    loading.style.cssText='position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:#050b10;color:#2dccff;font:800 15px system-ui,sans-serif;letter-spacing:.12em;pointer-events:none;transition:opacity .18s ease;';
+    loading.setAttribute('role','status');
+    loading.setAttribute('aria-label','Loading game');
+    loading.setAttribute('aria-busy','true');
+    loading.innerHTML=`
+      <div class="cgl-atmosphere" aria-hidden="true"><div class="cgl-grid"></div><div class="cgl-glow"></div></div>
+      <div class="cgl-frame">
+        <header class="cgl-header">
+          <div class="cgl-brand"><span class="cgl-brand-mark" aria-hidden="true">☄</span><span>COSMIC</span><span class="cgl-brand-sep">/</span><span>GAME SYSTEMS</span></div>
+          <div class="cgl-session"><span class="cgl-live-dot" aria-hidden="true"></span><span id="cgl-stage-tag">SESSION BOOT</span></div>
+        </header>
+        <main class="cgl-center">
+          <div class="cgl-emblem" aria-hidden="true"><span class="cgl-ring"></span><span class="cgl-ring cgl-ring-two"></span><span class="cgl-core">☄</span></div>
+          <p class="cgl-kicker">UNIVERSAL GAME RUNTIME</p>
+          <h1>COSMIC</h1>
+          <p class="cgl-subtitle">INITIALIZING <span>GAME SESSION</span></p>
+          <div class="cgl-rule" aria-hidden="true"><span class="cgl-rule-mark"></span></div>
+          <p class="cgl-game-name" id="cgl-game-name">YOUR NEXT WORLD</p>
+          <p class="cgl-phase" id="cgl-phase" aria-live="polite">Establishing game surface…</p>
+          <div class="cgl-progress">
+            <div class="cgl-progress-meta"><span>SESSION LOAD</span><span class="cgl-clock" id="cgl-elapsed">T+ 00:00</span></div>
+            <div class="cgl-track" id="cgl-progress-track" role="progressbar" aria-label="Game loading status" aria-valuemin="0" aria-valuemax="100" aria-valuetext="Waiting for the game to respond"><span class="cgl-fill"></span></div>
+          </div>
+          <section class="cgl-fact" aria-live="polite"><div class="cgl-fact-label">COSMIC TRANSMISSION</div><p class="cgl-fact-copy" id="cgl-fact-copy">Every game ships a different set of assets, so launch times can vary.</p></section>
+        </main>
+        <footer class="cgl-footer"><span><strong>☄ COSMIC UNIVERSAL RUNTIME</strong></span><span>SAFE LAUNCH <i class="cgl-footer-dot"></i> GAME SURFACE INITIALIZATION</span></footer>
+      </div>`;
     document.body.appendChild(loading);
-    frame.addEventListener('load',()=>{loading.style.opacity='0';setTimeout(()=>loading.remove(),220);},{once:true});
+    const query=new URLSearchParams(location.search);
+    const requestedName=String(query.get('name')||'').trim().slice(0,100);
+    loading.querySelector('#cgl-game-name').textContent=requestedName||'YOUR NEXT WORLD';
+    const phase=loading.querySelector('#cgl-phase');
+    const stageTag=loading.querySelector('#cgl-stage-tag');
+    const clock=loading.querySelector('#cgl-elapsed');
+    const fact=loading.querySelector('#cgl-fact-copy');
+    const progress=loading.querySelector('#cgl-progress-track');
+    const startedAt=performance.now();
+    const phases=[
+      {after:0,tag:'SESSION BOOT',text:'Establishing game surface…'},
+      {after:2200,tag:'REQUESTING WORLD',text:'Requesting game document…'},
+      {after:5200,tag:'LOADING ASSETS',text:'Waiting for the game runtime…'},
+      {after:10000,tag:'FINALIZING',text:'Still working — some games take longer to initialize.'}
+    ];
+    const facts=[
+      'Every game ships a different set of assets, so launch times can vary.',
+      'Cosmic keeps the game source origin intact to help asset paths and modules work correctly.',
+      'Once the game is ready, use the toolbar’s fullscreen control to expand the play surface.',
+      'Your Home control stays above the game so you can return to the Games page.',
+      'Some games begin fetching extra assets only after their first document loads.'
+    ];
+    let phaseIndex=-1,factIndex=0;
+    const paintLoadingStatus=()=>{
+      const elapsed=Math.max(0,performance.now()-startedAt);
+      const seconds=Math.floor(elapsed/1000);
+      clock.textContent='T+ '+String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
+      let nextPhase=0;
+      for(let i=0;i<phases.length;i++)if(elapsed>=phases[i].after)nextPhase=i;
+      if(nextPhase!==phaseIndex){
+        phaseIndex=nextPhase;
+        stageTag.textContent=phases[nextPhase].tag;
+        phase.textContent=phases[nextPhase].text;
+      }
+    };
+    const statusTimer=window.setInterval(paintLoadingStatus,250);
+    const factTimer=window.setInterval(()=>{
+      fact.style.opacity='0';
+      window.setTimeout(()=>{
+        factIndex=(factIndex+1)%facts.length;
+        fact.textContent=facts[factIndex];
+        fact.style.opacity='1';
+      },250);
+    },4600);
+    paintLoadingStatus();
+    frame.addEventListener('load',()=>{
+      window.clearInterval(statusTimer);
+      window.clearInterval(factTimer);
+      loading.setAttribute('aria-busy','false');
+      loading.setAttribute('aria-label','Game ready');
+      progress.setAttribute('aria-valuenow','100');
+      progress.setAttribute('aria-valuetext','Game ready');
+      stageTag.textContent='SESSION READY';
+      phase.textContent='Game surface ready. Have fun.';
+      loading.classList.add('is-ready');
+      window.setTimeout(()=>{
+        loading.classList.add('is-hidden');
+        window.setTimeout(()=>loading.remove(),820);
+      },440);
+    },{once:true});
   }
 })();
 </script>

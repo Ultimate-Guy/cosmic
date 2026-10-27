@@ -164,9 +164,9 @@ assert.ok(page.includes('id="chat-tour-start"'),'chat needs a manual replay butt
 assert.ok(client.includes("content.toLowerCase()==='/commands'"),'/commands should open the full command list');
 assert.ok(client.includes('function maybeStartFirstVisitTour()'),'tour should run on first visit');
 assert.ok(client.includes("localStorage.getItem(TOUR_KEY)==='1'"),'tour completion should prevent unwanted repeated auto-tours');
-assert.ok(client.includes('Owner only — roles and badges'),'the command catalogue should include owner commands even for regular members');
-assert.ok(client.includes('Temp Mod accepts 1 minute up to 30 days.'),'Temp Mod should support owner-chosen durations up to 30 days');
-assert.ok(client.includes('/role @username temp_mod <duration>'),'Temp Mod help should document flexible durations');
+assert.ok(client.includes('Owner only — roles, badges, titles'),'the command catalogue should include owner commands even for regular members');
+assert.ok(client.includes('assign Temp Mod for 1m–30d'),'Temp Mod help should document owner-chosen durations up to 30 days');
+assert.ok(client.includes('/role @username temp_mod duration'),'Temp Mod help should document flexible durations');
 assert.ok(lessons.includes('.nav-links button,.nav-links a'),'all navigation buttons should be compact');
 assert.ok(lessons.includes('position:static; margin-left:auto'),'Lessons navigation should no longer overlap the Cosmic title');
 assert.ok(lessons.includes('@media(max-width:760px)'),'Lessons navigation should wrap on narrower screens');

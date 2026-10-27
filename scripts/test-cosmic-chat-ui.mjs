@@ -10,8 +10,8 @@ const [html, css, js, worker] = await Promise.all([
   read('../worker.js')
 ]);
 
-assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v8-images'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v8-images'), 'chat must load the matching image-enabled script cache version');
+assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v10-complete'), 'chat must load the matching image-enabled script cache version');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
   ['href="chat.html"', 'Cosmic Chat'],

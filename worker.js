@@ -2948,7 +2948,7 @@ class UsernameRegistry {
       return this.json({ok:true,blocked:rows.map(row=>({username:row.blocked_username,created_at:Number(row.created_at)||0}))});
     }
     if(action==='unblock-user'){
-      const target=String(body.username||'').trim().toLowerCase();if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);
+      const target=String(body.target||'').trim().toLowerCase();if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_blocks WHERE username=? AND blocked_username=?',user,target);
       return this.json({ok:true});
     }
@@ -2988,7 +2988,7 @@ class UsernameRegistry {
       return this.json({ok:true,friends,incoming:incoming.map(row=>row.sender),outgoing:outgoing.map(row=>row.recipient)});
     }
     if(action==='friend-request'){
-      const target=String(body.username||'').trim().toLowerCase();
+      const target=String(body.target||'').trim().toLowerCase();
       if(!target||target===user||!(await this.chatAccountExists(target)))return this.json({ok:false,error:'invalid-target'},400);
       if(await this.chatBlocked(user,target))return this.json({ok:false,error:'dm-blocked'},403);
       const targetProfile=await this.ensureChatProfile(target);
@@ -3011,12 +3011,13 @@ class UsernameRegistry {
       return this.json({ok:true,pending:true});
     }
     if(action==='friend-cancel'){
-      const target=String(body.username||'').trim().toLowerCase();
+      const target=String(body.target||'').trim().toLowerCase();
+      if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',user,target);
       return this.json({ok:true});
     }
      if(action==='friend-accept'||action==='friend-decline'){
-      const sender=String(body.username||'').trim().toLowerCase();
+      const sender=String(body.target||'').trim().toLowerCase();
       const found=await this.state.storage.sql.exec('SELECT sender FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',sender,user).toArray()[0];
       if(!found)return this.json({ok:false,error:'friend-request-not-found'},404);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friend_requests WHERE sender=? AND recipient=?',sender,user);
@@ -3027,7 +3028,7 @@ class UsernameRegistry {
       return this.json({ok:true,accepted:action==='friend-accept'});
     }
     if(action==='friend-remove'){
-      const target=String(body.username||'').trim().toLowerCase();
+      const target=String(body.target||'').trim().toLowerCase();
       if(!target||target===user)return this.json({ok:false,error:'invalid-target'},400);
       const a=user<target?user:target,b=user<target?target:user;
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_friends WHERE user_a=? AND user_b=?',a,b);

@@ -125,7 +125,7 @@ try{
   check(syncRead.response.ok&&syncRead.data.ok===true&&syncRead.data.profile?.syncBundle?.[syncKey]===syncValue,
     'Cloud profile sync reads the persisted snapshot back; observed='+JSON.stringify(syncReadSummary));
 
-  const changePassword=await api('/api/accounts/password',{method:'POST',body:{username,account_token:currentToken,password:passwordB}});
+  const changePassword=await api('/api/accounts/password',{method:'POST',body:{username,account_token:currentToken,current_password:currentPassword,password:passwordB}});
   check(changePassword.response.ok&&changePassword.data.ok===true&&changePassword.data.sessions_revoked===true,
     'password change succeeds and reports other sessions revoked');
   currentPassword=passwordB;

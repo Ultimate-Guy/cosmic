@@ -9,10 +9,15 @@ const wrapperControls = fs.readFileSync('scripts/cosmic-wrapper-controls.js', 'u
 const chat = fs.readFileSync('chat.html', 'utf8');
 const featureClient = fs.readFileSync('scripts/cosmic-features.js', 'utf8');
 const devCommands = fs.readFileSync('scripts/cosmic-dev-tools.js', 'utf8');
+const tour = fs.readFileSync('scripts/cosmic-site-tour.js', 'utf8');
 const header = studio.slice(studio.indexOf('<header>'), studio.indexOf('</header>') + '</header>'.length);
 
 assert.ok(header.includes('id="studio-home-link"'), 'Studio header must provide a Home link');
 assert.ok(header.includes('href="./pages/lessons/lessons.html"'), 'Studio Home must return to the Games library on both deployment targets');
+assert.ok(tour.includes('function bindStudioTourReturn()'), 'the Platform tour installs a Studio Home handoff');
+assert.ok(tour.includes("weeklySteps[current]?.page!=='studio'"), 'only the active Studio tour step is advanced by Home');
+assert.ok(tour.includes('event.preventDefault();\n      move(1);'), 'Studio Home advances the saved tour before navigating back to Games');
+assert.ok(tour.includes("function start(){\n    bindStudioTourReturn();"), 'the Studio Home handoff is bound before tour startup checks');
 assert.ok(header.includes('aria-label="Return to Cosmic Games"') && header.includes('>← Games</a>'), 'Studio Home must clearly identify the Games destination');
 assert.ok(header.indexOf('id="studio-home-link"') < header.indexOf('id="refresh"'), 'Home link should be in the visible header toolbar before Refresh');
 assert.ok(studio.includes('.home-link:focus-visible'), 'Home link must have a visible keyboard focus indicator');

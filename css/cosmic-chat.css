@@ -1563,3 +1563,13 @@ body { min-height: 0; }
 .chat-quick-actions button:focus-visible{outline:2px solid var(--chat-accent);outline-offset:2px}
 body.chat-fast-mode *,body.chat-fast-mode *::before,body.chat-fast-mode *::after{animation:none!important;transition:none!important;box-shadow:none!important;backdrop-filter:none!important}
 @media(max-width:900px){.chat-quick-actions{gap:3px}.chat-quick-actions button{width:30px;height:30px}}
+
+body[data-chat-theme="dark"]{--chat-panel:#171821;--chat-text:#f3f1f8;--chat-border:rgba(190,175,220,.22);background:#101117;color:var(--chat-text)}
+body[data-chat-theme="dark"] .panel,body[data-chat-theme="dark"] .chat-modal{background:#171821;color:#f3f1f8}
+body[data-chat-font="rounded"]{font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif}
+body[data-chat-font="serif"]{font-family:Georgia,"Times New Roman",serif}
+body[data-chat-font="mono"]{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+body[data-chat-size="small"] .message-content{font-size:12px}
+body[data-chat-size="medium"] .message-content{font-size:14px}
+body[data-chat-size="large"] .message-content{font-size:17px}
+.chat-hide-members #chat-members-panel{display:none!important}

@@ -23,6 +23,7 @@
   };
   const ROLE_BADGES = {
     owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
+    admin_shield:{name:'Admin',icon:'🛡️',kind:'admin'},
     moderator_shield:{name:'Mod',icon:'🛡️',kind:'mod'},
     temp_mod_shield:{name:'Temp Mod',icon:'⏳🛡️',kind:'temp-mod'}
   };
@@ -160,7 +161,7 @@
     return wrap;
   }
   function memberRoleLabel(role) {
-    return role==='owner'?'Owner':role==='mod'?'Mod':role==='temp_mod'?'Temp Mod':'Member';
+    return role==='owner'?'Owner':role==='admin'?'Admin':role==='mod'?'Mod':role==='temp_mod'?'Temp Mod':'Member';
   }
   function renderIdentity() {
     if(!state.boot)return;
@@ -173,7 +174,7 @@
       const node=badgeNode(item.badge_id);
       if(node)badgeWrap.appendChild(node);
     });
-    $('chat-staff-tools').hidden=!['owner','mod','temp_mod'].includes(state.role);
+    $('chat-staff-tools').hidden=!['owner','admin','mod','temp_mod'].includes(state.role);
   }
   function renderSidebar() {
     if(!state.boot)return;
@@ -218,7 +219,7 @@
     const query=$('chat-member-search').value.trim().toLowerCase();
     const members=(state.boot.members||[]).filter(member=>member.username.includes(query)).sort((a,b)=>{
       if(a.role!==b.role){
-        const rank={owner:0,mod:1,temp_mod:2,member:3};
+        const rank={owner:0,admin:1,mod:2,temp_mod:3,member:4};
         return rank[a.role]-rank[b.role];
       }
       return Number(b.online)-Number(a.online)||a.username.localeCompare(b.username);
@@ -709,8 +710,8 @@
     {target:'#chat-messages',title:'The conversation timeline',text:'Messages show role and award badges, reactions, replies, edit controls, and report options. Load older messages when you want more history.'},
     {target:'#chat-compose',title:'Send a message or a command',text:'Write a message and press Enter to send. Use Shift+Enter for a new line. Try /commands to open the full command guide.'},
     {target:'#chat-member-list',title:'Members and badges',text:'See members, their online status, roles, and earned badges. Select the badge collection to learn what each badge means.'},
-    {target:'#chat-view-badges',title:'The badge collection',text:'Cosmic includes owner-awarded cosmetic badges. The permanent owner crown and the Mod and Temp Mod shields come from the server role.'},
-    {target:'#chat-open-staff',title:'Staff moderation tools',text:'If you have a staff role, open the moderation console to review message reports, bans, mutes, and the moderation log.'},
+    {target:'#chat-view-badges',title:'Badges, titles, and levels',text:'Your display name, level, XP, and owner-awarded title or badge appear beside messages. Sending messages earns a small amount of XP. Only the owner can award custom badges and titles.'},
+    {target:'#chat-open-staff',title:'Staff moderation tools',text:'The shield opens the moderation console for Owner, Admin, Mod, and Temp Mod. Admins can assign or remove Temp Mod; only the owner controls Admin and Mod roles and awards badges or custom titles.'},
     {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'},
     {target:'#chat-tour-start',title:'Your tour, on your schedule',text:'Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher.'}
   ];

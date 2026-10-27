@@ -790,7 +790,7 @@
         const entry=String(item.entry||'');
         if(!entry && pathPart.endsWith('/')) pathPart+='index.html';
         else if(!entry && !pathPart.endsWith('.html')) pathPart+='/index.html';
-        location.href=base+'pages/lessons/game-shell.html?game='+encodeURIComponent(new URL(base+pathPart+entry,location.href).href)+'&shell=cosmic-loader-v1';
+        location.href=base+'pages/lessons/game-shell.html?game='+encodeURIComponent(new URL(base+pathPart+entry,location.href).href)+'&shell=cosmic-loader-v2-min-dwell';
       } else {const u=new URL(base+'apps/app.html',location.origin);u.searchParams.set('url',new URL(item.path+(item.entry||''),location.href).href);u.searchParams.set('name',item.name||'Cosmic App');location.href=u.href;}
     }catch(e){showToast('Random launch failed: '+(e.message||e));}
   }

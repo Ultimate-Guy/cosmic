@@ -406,9 +406,10 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       },250);
     },4600);
     paintLoadingStatus();
-    frame.addEventListener('load',()=>{
-      window.clearInterval(statusTimer);
-      window.clearInterval(factTimer);
+    // Keep the splash visible long enough to be noticed even when a game
+    // fires its iframe load event immediately.
+    const MIN_LOADING_VISIBLE_MS=1200;
+    const revealGameReady=()=>{
       loading.setAttribute('aria-busy','false');
       loading.setAttribute('aria-label','Game ready');
       progress.setAttribute('aria-valuenow','100');
@@ -420,6 +421,12 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
         loading.classList.add('is-hidden');
         window.setTimeout(()=>loading.remove(),820);
       },440);
+    };
+    frame.addEventListener('load',()=>{
+      window.clearInterval(statusTimer);
+      window.clearInterval(factTimer);
+      const remaining=Math.max(0,MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt));
+      window.setTimeout(revealGameReady,remaining);
     },{once:true});
   }
 })();

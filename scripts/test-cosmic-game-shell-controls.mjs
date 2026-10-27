@@ -24,11 +24,13 @@ assert.ok(shell.includes('cgl-grid')&&shell.includes('cgl-emblem')&&shell.includ
 assert.ok(shell.includes('cgl-fact-copy')&&shell.includes('COSMIC TRANSMISSION'),'the loader rotates useful game-launch facts');
 assert.ok(shell.includes('prefers-reduced-motion:reduce'),'the loading animation respects reduced-motion preferences');
 assert.ok(shell.includes("progress.setAttribute('aria-valuenow','100')"),'the progress indicator reports completion when the frame loads');
-assert.ok(lessons.includes('&shell=cosmic-loader-v1&name='),'the Games catalog cache-busts the new loading screen');
-assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v1')"),'the Hub launcher requests the current loading screen');
-assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v1')"),'the shared quick launcher requests the current loading screen');
-assert.ok(repair.includes('&shell=cosmic-loader-v1'),'the Hub repair launcher requests the current loading screen');
-assert.ok(devTools.includes('&shell=cosmic-loader-v1'),'the developer launcher requests the current loading screen');
+assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=1200;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 1.2 seconds even when the game loads instantly');
+assert.ok(shell.includes('window.setTimeout(revealGameReady,remaining);'),'the ready transition waits out the minimum splash duration before starting its fade');
+assert.ok(lessons.includes('&shell=cosmic-loader-v2-min-dwell&name='),'the Games catalog cache-busts the new loading screen');
+assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v2-min-dwell')"),'the Hub launcher requests the current loading screen');
+assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v2-min-dwell')"),'the shared quick launcher requests the current loading screen');
+assert.ok(repair.includes('&shell=cosmic-loader-v2-min-dwell'),'the Hub repair launcher requests the current loading screen');
+assert.ok(devTools.includes('&shell=cosmic-loader-v2-min-dwell'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');

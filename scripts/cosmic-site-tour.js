@@ -21,6 +21,7 @@
   const isSettings=/\/settings\/settings\.html$/i.test(path);
   const isGameShell=/\/pages\/lessons\/game-shell\.html$/i.test(path);
   const isStudio=/\/cosmic-studio\.html$/i.test(path);
+  const isEmbeddedStudio=isStudio&&window.self!==window.top;
   const isFeatures=/\/cosmic-features\.html$/i.test(path);
   const isGameReportEntry=isStudio&&new URLSearchParams(location.search).get('source')==='game-report';
   // The tour needs to distinguish the normal Command Center from the cloaked shell.
@@ -58,7 +59,7 @@
     {page:'games',selector:'#cosmic-platform-panel [data-space="studio"]',title:"Cosmic Studio · Open the creator toolbox",text:"Studio groups optional offline entry packs, source lockfile audits, tab capture, submissions and reports, sandboxed extensions, per-game permissions, controller/touch checks, and account-data tools. Some actions require an account or browser permission. Use the next card for a map of the Studio, rather than taking dozens of separate stops.",autoScroll:true},
     {page:'studio',selector:'#offline',title:"Studio overview · Tools, permissions, and safety",text:"Studio brings several advanced tools together: cache supported entry files for offline testing; build/download source snapshots; request tab-capture permission and save a local recording; submit games or reports for moderation; inspect sandboxed-extension manifests and permissions; check controllers/touch; and review account export/session controls. Cached entry files do not make every remote dependency work offline, submissions do not auto-publish content, and browser capture only begins after you grant permission. Click ← Games to return to the main Games page; the tour will resume with the Feature Center handoff and all ten remaining feature steps.",autoScroll:true}
 ,
-    {page:'games',selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features',text:'You are back on the Games page after Cosmic Studio. Click Next to open the Cosmic Feature Center and continue through all ten feature steps.',autoScroll:true},
+    {page:'games',selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features',text:'You are back on the Games page after Cosmic Studio. Click Next to open the Cosmic Feature Center and continue through all ten feature steps.',autoScroll:false},
     {page:'features',selector:'#achievements',title:'Feature 1 of 10 · Achievements & XP',text:'Find your account progress, XP, levels, unlocks, and achievement list here. Refresh progress to reload your server-backed state. Game-reported scores are untrusted and do not automatically grant XP.',autoScroll:true},
     {page:'features',selector:'#accessibility',title:'Feature 2 of 10 · Accessibility Profiles',text:'Choose a game ID, set touch scale, high contrast, reduced motion, and supported key remaps, then use Save accessibility. These settings are stored per game; they cannot rewrite arbitrary cross-origin game internals. Cloud saving requires a signed-in account.',autoScroll:true},
     {page:'features',selector:'#quizzes',title:'Feature 3 of 10 · Community Quiz Packs',text:'Create an original quiz by entering a title, description, and questions JSON, then choose Save draft. Submit the draft for staff review; it is not published until approved. Staff can review pending packs in the owner tools.',autoScroll:true},
@@ -403,6 +404,28 @@
   ];
 
   if(platformTourIntentRequested){state.active=false;state.awaitingEntry=false;state.mode='platform-intent';state.step=0;saveState(state)}
+  if(platformTourResumeRequested){
+    // The URL handoff is authoritative: restore the intended bridge step even
+    // if Studio's iframe had a stale/inactive in-memory tour instance.
+    const resumeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
+    if(resumeIndex>=0){
+      state.mode='weekly';state.step=resumeIndex;state.active=true;state.awaitingEntry=false;
+      state.opens=Math.max(Number(state.opens)||0,MAX_OPENS);
+      saveState(state);
+      try{
+        const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'{}');
+        stored.active=true;stored.step=resumeIndex;stored.version=WEEKLY_VERSION;
+        stored.currentVersion=WEEKLY_VERSION;stored.week=weekKey;
+        stored.returnedFromStudioAt=stored.returnedFromStudioAt||Date.now();
+        localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
+      }catch(_){}
+      try{
+        const clean=new URL(location.href);
+        clean.searchParams.delete('cosmicResumePlatformTour');
+        history.replaceState(history.state,'',clean.pathname+clean.search+clean.hash);
+      }catch(_){}
+    }
+  }
 
   function weeklyHistory(){
     try{
@@ -552,6 +575,9 @@
       // A saved tour mode is not permission to reopen an inactive or previous-session tour.
       if(!state.active&&!state.awaitingEntry){state.mode=null;saveState(state);removeTour();return;}
       if(isNewSession()&&!platformTourIntentRequested&&!platformTourResumeRequested){
+        // A Cosmic Spaces iframe has its own sessionStorage. Never let that
+        // iframe mark the parent's active tour as completed or inactive.
+        if(isEmbeddedStudio){removeTour();return;}
         state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();return;
       }
       if(!window.__COSMIC_WEEKLY_TOUR_RESIZE_BOUND__){

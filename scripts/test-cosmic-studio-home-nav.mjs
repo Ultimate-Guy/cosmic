@@ -15,6 +15,9 @@ const header = studio.slice(studio.indexOf('<header>'), studio.indexOf('</header
 assert.ok(header.includes('id="studio-home-link"'), 'Studio header must provide a Home link');
 assert.ok(header.includes('href="./pages/lessons/lessons.html"'), 'Studio Home must return to the Games library on both deployment targets');
 assert.ok(tour.includes('function bindStudioTourReturn()'), 'the Platform tour installs a Studio Home handoff');
+assert.ok(tour.includes('const isEmbeddedStudio=isStudio&&window.self!==window.top;'), 'Studio detects when it is running inside Cosmic Spaces');
+assert.ok(tour.includes('if(isEmbeddedStudio){removeTour();return;}'), 'a fresh iframe session hides only its local tooltip and does not erase the parent tour state');
+assert.ok(tour.includes("if(platformTourResumeRequested){\n    // The URL handoff is authoritative:"), 'Games rehydrates its tour step from the explicit Studio-return URL');
 assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1'"), 'Studio return carries an explicit resume intent');
 assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features')"), 'Studio Home advances to the Feature Center bridge');
 assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');

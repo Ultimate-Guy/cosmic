@@ -1156,3 +1156,26 @@ button:disabled, textarea:disabled { cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Keep the three workspace surfaces distinct in the legacy dark-mode override too. */
+body[data-chat-theme="dark"] .chat-sidebar,
+body[data-chat-theme="dark"] .chat-members {
+  background: var(--cc-sidebar) !important;
+  color: var(--cc-text);
+}
+body[data-chat-theme="dark"] .chat-main,
+body[data-chat-theme="dark"] .chat-main .chat-messages {
+  background: var(--cc-main) !important;
+  color: var(--cc-text);
+}
+body[data-chat-theme="dark"] .chat-compose,
+body[data-chat-theme="dark"] .chat-modal {
+  background: var(--cc-card) !important;
+  color: var(--cc-text);
+}
+body[data-chat-theme="dark"] .server-card,
+body[data-chat-theme="dark"] .channel-header,
+body[data-chat-theme="dark"] .modal-head {
+  background: var(--cc-header) !important;
+  color: var(--cc-text);
+}

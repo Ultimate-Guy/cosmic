@@ -17,7 +17,7 @@
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
-    loading:false, preparingAttachment:false, pendingAttachment:null, attachmentCache:new Map(), attachmentObserver:null, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
+    loading:false, preparingAttachment:false, pendingAttachment:null, attachmentCache:new Map(), avatarCache:new Map(), attachmentObserver:null, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
     lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null,
     authGeneration:0
   };
@@ -165,7 +165,14 @@
   }
   function renderIdentity() {
     if(!state.boot)return;
-    $('chat-current-user').textContent=state.boot.user||state.account?.username||'Cosmic member';
+    $('chat-current-user').textContent=state.boot.profile?.display_name||state.boot.user||state.account?.username||'Cosmic member';
+    $('chat-current-user').style.color=state.boot.profile?.name_color||'';
+    const p=state.boot.profile||{};
+    document.body.dataset.chatTheme=p.theme||localStorage.getItem('cosmicChatThemeV1')||'light';
+    document.body.dataset.chatFont=p.font_family||localStorage.getItem('cosmicChatFontV1')||'system';
+    document.body.dataset.chatSize=p.message_size||localStorage.getItem('cosmicChatMessageSizeV1')||'medium';
+    const ownAvatar=$('chat-user')?.querySelector('.avatar');
+    if(ownAvatar){ownAvatar.style.setProperty('--profile-name-color',p.name_color||'#c52ac5');if(p.has_avatar)loadProfileAvatar(state.boot.user,ownAvatar);}
     const badgeWrap=$('chat-current-badges');
     badgeWrap.replaceChildren();
     const roleBadge=state.boot.role_badge;
@@ -228,12 +235,15 @@
     if(!members.length){list.appendChild(element('p','placeholder','No matching members.'));return;}
     members.forEach(member=>{
       const row=element('div','member-row');
-      const avatar=element('span','member-pip',member.username.slice(0,2).toUpperCase());
-      const pip=element('span','online-pip'+(member.online?' online':''));
-      avatar.appendChild(pip);
+      const avatar=button((member.display_name||member.username).slice(0,2).toUpperCase(),'member-pip',()=>showProfile(member.username),'View @'+member.username+' profile');
+      avatar.style.setProperty('--profile-name-color',member.name_color||'#c52ac5');
+      if(member.has_avatar)loadProfileAvatar(member.username,avatar);
+      const pip=element('span','online-pip'+(member.online?' online':''));avatar.appendChild(pip);
       const data=element('div','member-data');
-      data.appendChild(element('div','member-name',member.username));
-      data.appendChild(element('div','member-sub',memberRoleLabel(member.role)+(member.warnings?' · '+member.warnings+' warning(s)':'')));
+      data.appendChild(button(member.display_name||member.username,'member-name chat-profile-link',()=>showProfile(member.username),'View profile'));
+      const sub=element('div','member-sub',memberRoleLabel(member.role)+' · Level '+(member.level||1)+(member.title?' · '+member.title:'')+(member.warnings?' · '+member.warnings+' warning(s)':''));
+      if(member.name_color)sub.style.color=member.name_color;
+      data.appendChild(sub);
       data.appendChild(shortBadgeNodes(member.badges,4));
       row.append(avatar,data);
       if(member.username!==state.boot.user){
@@ -258,8 +268,8 @@
       $('chat-channel-topic').textContent=activeChannel?.topic||activeChannel?.description||CHANNEL_COPY[state.channel]||'Cosmic community chat.';
       compose.placeholder='Message #'+(activeChannel?.name||state.channel);
     }
-    const isStaff=['owner','mod','temp_mod'].includes(state.role);
-    const restricted=!state.peer&&['announcements','mod-chat'].includes(state.channel)&&!isStaff;
+    const isStaff=['owner','admin','mod','temp_mod'].includes(state.role);
+    const restricted=!state.peer&&((state.channel==='announcements'&&!['owner','admin'].includes(state.role))||(state.channel==='mod-chat'&&!isStaff));
     const active=activeChannel;
     const locked=!state.peer&&(active?.locked)&&!isStaff;
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
@@ -412,9 +422,19 @@
       wrappers.forEach(wrapper=>state.attachmentObserver.observe(wrapper));
     }else wrappers.forEach(wrapper=>loadMessageAttachment(wrapper).catch(()=>{}));
   }
+  async function loadProfileAvatar(username,node){
+    if(!username||!node)return;
+    try{
+      let pending=state.avatarCache.get(username);
+      if(!pending){pending=request('avatar',{target:username}).then(result=>result.avatar_data||'').catch(()=>'' );state.avatarCache.set(username,pending);}
+      const src=await pending;
+      if(!src||!node.isConnected||!/^data:image\/(?:png|jpeg|webp);base64,/.test(src))return;
+      const img=element('img','chat-avatar-image');img.alt='';img.loading='lazy';img.decoding='async';img.src=src;node.replaceChildren(img);
+    }catch(_){}
+  }
   function renderMessages(forceScroll=false) {
     const list=$('chat-messages');
-    const fingerprint=state.messages.map(message=>message.id+':'+(message.edited_at||'')+':'+message.content+':'+(message.has_attachment?1:0)+':'+(message.pinned?1:0)+':'+(message.reactions||[]).map(r=>r.emoji+r.count+r.mine).join(',')).join('|');
+    const fingerprint=state.messages.map(message=>message.id+':'+(message.edited_at||'')+':'+message.content+':'+(message.has_attachment?1:0)+':'+(message.pinned?1:0)+':'+(message.display_name||'')+':'+(message.level||1)+':'+(message.title||'')+':'+(message.has_avatar?1:0)+':'+(message.reactions||[]).map(r=>r.emoji+r.count+r.mine).join(',')).join('|');
     if(!forceScroll&&fingerprint===state.fingerprint)return;
     const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<130;
     state.fingerprint=fingerprint;
@@ -435,15 +455,22 @@
       const byId=new Map(state.messages.map(message=>[message.id,message]));
       state.messages.forEach(message=>{
         const item=element('article','message'+(message.is_system?' is-system':''));
+        let avatarNode;
         if(message.is_system){
-          item.appendChild(element('div','message-avatar','☄'));
+          avatarNode=element('div','message-avatar','☄');
         } else {
-          item.appendChild(element('div','message-avatar',message.username.slice(0,2).toUpperCase()));
+          avatarNode=button((message.display_name||message.username).slice(0,2).toUpperCase(),'message-avatar',()=>showProfile(message.username),'View @'+message.username+' profile');
+          avatarNode.style.setProperty('--profile-name-color',message.name_color||'#c52ac5');
+          if(message.has_avatar)loadProfileAvatar(message.username,avatarNode);
         }
+        item.appendChild(avatarNode);
         const body=element('div','message-body');
         const meta=element('div','message-meta');
-        const name=element('span','message-name',message.is_system?'Cosmic System':message.username);
+        const name=message.is_system?element('span','message-name','Cosmic System'):button(message.display_name||message.username,'message-name chat-profile-link',()=>showProfile(message.username),'View profile');
+        if(!message.is_system)name.style.color=message.name_color||'';
         meta.appendChild(name);
+        if(!message.is_system)meta.appendChild(element('span','level-chip','Level '+(message.level||1)));
+        if(message.title&&!message.is_system)meta.appendChild(element('span','custom-title-chip',message.title));
         for(const id of (message.badges||[]).slice(0,4)){
           const badge=badgeNode(id);
           if(badge)meta.appendChild(badge);
@@ -637,9 +664,13 @@
     $('chat-image-button').disabled=input.disabled||state.loading||state.preparingAttachment;
   }
   function showRequestError(error) {
-    if(error?.message==='chat-banned'||error?.payload?.error==='chat-banned'){
+    if(['chat-banned','site-banned'].includes(error?.message)||['chat-banned','site-banned'].includes(error?.payload?.error)){
       state.banned=true;
-      banner('This account is banned from Cosmic Chat. Reason: '+(error.payload?.reason||'not provided')+'. Contact a moderator if you believe this is a mistake.',true,0);
+      if(state.polling){clearInterval(state.polling);state.polling=null;}
+      if(state.rosterPolling){clearInterval(state.rosterPolling);state.rosterPolling=null;}
+      setConnection('Cosmic access restricted');
+      const site=error?.payload?.error==='site-banned'||error?.message==='site-banned';
+      banner((site?'This account or known network has been permanently blocked from Cosmic. ':'This account is banned from Cosmic Chat. ')+'Reason: '+(error.payload?.reason||'not provided')+'.',true,0);
       renderChannelHeader();
     } else {
       banner(messageFor(error),true,10000);
@@ -691,15 +722,13 @@
     content.appendChild(block);
   }
   function showHelp() {
-    const content=openModal('/commands · Cosmic Chat command guide','Command permissions are verified by Cosmic Cloud. Commands are typed into the message box. Replace names, reasons, counts, and IDs with the values you want.');
-    addCommandGroup(content,'Everyone','/commands or /help — show this guide\n/whois [@username] — view your profile; staff can inspect members\n/warnings [@username] — view your warning history, or staff can inspect a member\n/badges — list owner-awarded badge IDs\n/block @username — block direct messages\n/unblock @username — remove a DM block\n/dm @username — open a direct message');
-    addCommandGroup(content,'Staff only — Temp Mod, Mod, and Owner','/warn @username reason — add a warning\n/mute @username [duration] reason — temporary chat mute (1m–30d)\n/unmute @username — remove a mute');
-    addCommandGroup(content,'Mod and Owner only','/ban @username reason — ban from Cosmic Chat only\n/unban @username — remove a chat ban\n/purge [count] — remove up to 50 recent messages you have permission to moderate\n/pin message-id and /unpin message-id — manage pinned messages\n/slowmode 10s, /slowmode 1m, or /slowmode off — set channel slowmode\n/lock [channel] and /unlock [channel] — lock or unlock a channel\n/topic text — set this channel’s topic\n/announce text — post in #announcements\n/modlog [count] — review moderation actions\n/resolve report-id [note] — resolve a message report');
-    addCommandGroup(content,'Owner only — roles and badges','/role @username mod — assign Mod\n/role @username temp_mod <duration> — assign Temp Mod for your chosen duration (1m–30d)\n/role @username member — remove the staff role\n/badge @username badge_id — award a cosmetic badge\n/unbadge @username badge_id — remove an awarded badge\n/clearwarnings @username — clear recorded warnings\n\nTemp Mod accepts 1 minute up to 30 days. Examples: 30m, 12h, 3d, or 14d. It expires automatically.');
-    const note=element('p','modal-copy','Owner has a permanent crown. Mod and Temp Mod have distinct shield badges. Cosmetic badges are owner-awarded. A chat ban never disables the person’s Cosmic account.');
-    content.appendChild(note);
+    const content=openModal('/commands · Cosmic Chat command guide','Cosmic Cloud enforces permissions on the server. Commands are entered into the message box.');
+    addCommandGroup(content,'Everyone','/commands or /help — open this guide\n/whois [@username] — inspect a profile\n/warnings [@username] — view your warnings; staff can inspect members\n/badges — view the badge collection\n/block @username and /unblock @username — block/unblock direct messages\n/dm @username — open a one-to-one DM');
+    addCommandGroup(content,'Temp Mod, Mod, Admin, Owner','/warn @username reason — record a warning, notify the member, and announce it in #general\n/mute @username [duration] reason — temporary chat mute\n/unmute @username — remove a mute');
+    addCommandGroup(content,'Mod, Admin, Owner','/ban @username reason — permanently ban the account from Cosmic where API access checks apply\n/unban @username — remove stored site/chat ban entries\n/purge [count], /pin message-id, /unpin message-id — manage messages\n/slowmode 10s, /slowmode 1m, /slowmode off — set slowmode\n/lock [channel], /unlock [channel] — lock/unlock channels\n/topic text — change the current channel topic\n/announce text — post in #announcements (only Owner/Admin may post there)\n/modlog [count], /resolve report-id [note] — review/resolve reports');
+    addCommandGroup(content,'Owner/Admin — temporary staff control','/suspendmod @username 2h reason — temporarily suspend a Mod (only Owner can suspend Admin)\n/unsuspendmod @username — restore staff permissions. Admin can assign/remove Temp Mod but cannot assign/remove permanent Mod/Admin roles.');
+    addCommandGroup(content,'Owner only — roles, badges, titles','/role @username admin — assign Admin\n/role @username mod — assign Mod\n/role @username temp_mod duration — assign Temp Mod for 1m–30d\n/role @username member — remove staff role\n/badge @username badge_id, /unbadge @username badge_id — award/remove custom badge\n/title @username custom title — award a title; use clear to remove\n/clearwarnings @username — clear warnings');
   }
-
   const CHAT_TOUR_STEPS = [
     {target:'.chat-home-button',title:'Your way home',text:'The Home button beside the Cosmic logo takes you back to the main Cosmic Games page. Use it whenever you want to leave Chat and return to the game library.'},
     {target:'.server-rail',title:'Find Games, YouTube, and Apps',text:'See the row of space icons along the far left (down the left edge on desktop). Click 🎮 for Games, ▶ for Cosmic YouTube, ▦ for Apps, ✧ for Cosmic Studio, or ☄ to return to Chat. Hover an icon on desktop for its name. On a phone, this same icon rail sits just above the channel list.'},
@@ -711,7 +740,15 @@
     {target:'#chat-compose',title:'Send a message or a command',text:'Write a message and press Enter to send. Use Shift+Enter for a new line. Try /commands to open the full command guide.'},
     {target:'#chat-member-list',title:'Members and badges',text:'See members, their online status, roles, and earned badges. Select the badge collection to learn what each badge means.'},
     {target:'#chat-view-badges',title:'Badges, titles, and levels',text:'Your display name, level, XP, and owner-awarded title or badge appear beside messages. Sending messages earns a small amount of XP. Only the owner can award custom badges and titles.'},
-    {target:'#chat-open-staff',title:'Staff moderation tools',text:'The shield opens the moderation console for Owner, Admin, Mod, and Temp Mod. Admins can assign or remove Temp Mod; only the owner controls Admin and Mod roles and awards badges or custom titles.'},
+    {target:'#chat-open-staff',title:'Staff moderation tools',text:'The shield opens the moderation console for Owner, Admin, Mod, and Temp Mod. Admins can assign or remove Temp Mod and temporarily suspend Mods; only the owner controls Admin/Mod roles and awards badges or custom titles.'},
+    {target:'#chat-open-dms',title:'Your direct message inbox',text:'Open your one-to-one conversations here, or search for a member to start a direct message. Cosmic does not create group DMs.'},
+    {target:'#chat-open-friends',title:'Friends and requests',text:'Add people, accept or decline incoming requests, cancel requests you sent, open someone’s profile, DM them, or unfriend them. Your privacy settings control who can request you.'},
+    {target:'#chat-open-leaderboard',title:'Community leaderboards',text:'Compare highest level, most messages, and highest streak. Select a person in the ranking to open their profile. Sending chat messages adds a small amount of XP.'},
+    {target:'#chat-open-settings',title:'Profile and chat settings',text:'Change your display name, description, profile picture, name color, theme, font, message size, DM/friend-request privacy, password, backup codes, blocked members, or delete your account. Save changes to keep them on your Cosmic account.'},
+    {target:'#chat-open-mentions',title:'Mentions',text:'Find messages that mention your display name/username or use @everyone. You can jump directly to the matching channel.'},
+    {target:'#chat-open-notifications',title:'Notifications',text:'Review account notifications such as warnings and friend requests, mark them as read, and open linked sections.'},
+    {target:'#chat-image-button',title:'Share images',text:'Use the image button beside the message composer to attach a PNG, JPEG, WebP, or GIF image. Large images are limited for reliability.'},
+    {target:'#chat-user',title:'Your identity and profile cards',text:'Click your own profile area to edit it. Click any member’s avatar or display name to see their bio, level/XP progress, message count, views, likes, join date, and friend/DM/block actions.'},
     {target:'#chat-help',title:'You can replay this tour',text:'Use the Tour button in the top bar any time to replay this walkthrough. /commands lists actions your current role is allowed to use.'},
     {target:'#chat-tour-start',title:'Your tour, on your schedule',text:'Cosmic automatically starts this tour during your first two visits to Chat. After that, it stays out of your way. Click Tour in the top bar any time you want a refresher.'}
   ];
@@ -723,7 +760,7 @@
   function currentChatTourSteps(){
     return CHAT_TOUR_STEPS.filter(step=>{
       const node=document.querySelector(step.target);
-      return tourVisible(node)&&(!['#chat-open-staff'].includes(step.target)||['owner','mod','temp_mod'].includes(state.role));
+      return tourVisible(node)&&(!['#chat-open-staff'].includes(step.target)||['owner','admin','mod','temp_mod'].includes(state.role));
     });
   }
   function closeChatTour(markComplete=true){
@@ -801,10 +838,11 @@
       startChatTour();
     },650);
   }function showBadges() {
-    const content=openModal('Cosmic badge collection','Owner-awarded badges are special profile decorations. Only TheDevilAngel can award or remove them. Role badges are assigned automatically by the server.');
+    const content=openModal('Cosmic badge collection','Owner-awarded badges are special profile decorations. Only the owner can award or remove custom badges. Role badges are assigned automatically by the server.');
     const all=[
       {id:'owner_crown',name:'Owner',icon:'👑',description:'The Cosmic owner.'},
-      {id:'moderator_shield',name:'Mod',icon:'🛡️',description:'A trusted chat moderator.'},
+      {id:'admin_shield',name:'Admin',icon:'🛡️',description:'Administrator with moderator permissions and Temp Mod management.'},
+      {id:'moderator_shield',name:'Mod',icon:'🛡️',description:'A trusted chat moderator.'}
       {id:'temp_mod_shield',name:'Temp Mod',icon:'⏳🛡️',description:'A temporary moderator role with an expiry.'},
       ...(state.boot?.badge_catalog||[])
     ];
@@ -817,16 +855,28 @@
       grid.appendChild(card);
     });
     content.appendChild(grid);
-    const cmd=element('p','modal-copy','Award a badge: /badge @username cosmic_star. Remove it: /unbadge @username cosmic_star. Use /badges to see the badge IDs.');
+    const cmd=element('p','modal-copy','Only the owner can award or remove custom badges and titles. Award a badge: /badge @username cosmic_star. Remove it: /unbadge @username cosmic_star. Use /badges to see the badge IDs.');
     content.appendChild(cmd);
   }
   async function showNewDM() {
-    const content=openModal('Start a direct message','Choose an account from this one Cosmic Server. Members can block DMs from other accounts.');
-    const search=element('input','modal-input');
-    search.type='search';search.placeholder='Search all Cosmic members…';search.autocomplete='off';
-    content.appendChild(search);
-    const list=element('div','console-table');
-    content.appendChild(list);
+    const content=openModal('Direct messages','Your existing one-to-one conversations, or find a Cosmic member to start a new private chat. Group DMs are not supported.');
+    const recent=element('section','friends-section');
+    recent.appendChild(element('h3','settings-section-title','Recent conversations'));
+    const conversations=(state.boot?.conversations||[]).slice().sort((a,b)=>(Number(b.last_message)||0)-(Number(a.last_message)||0));
+    if(!conversations.length)recent.appendChild(element('p','placeholder','No direct messages yet. Search for a member below to start one.'));
+    conversations.forEach(item=>{
+      const row=element('div','friend-row');
+      const name=button(item.peer,'friend-identity',()=>{closeModal();openDM(item.peer).catch(showRequestError);});
+      row.appendChild(name);
+      row.appendChild(element('span','friend-handle',item.last_message?fmtDate(item.last_message):'Conversation'));
+      row.appendChild(button('Open DM','modal-button primary',()=>{closeModal();openDM(item.peer).catch(showRequestError);}));
+      row.appendChild(button('Profile','modal-button',()=>showProfile(item.peer)));
+      recent.appendChild(row);
+    });
+    content.appendChild(recent);
+    const heading=element('h3','settings-section-title','Start a new one-to-one conversation');content.appendChild(heading);
+    const search=element('input','modal-input');search.type='search';search.placeholder='Search Cosmic members…';search.autocomplete='off';content.appendChild(search);
+    const list=element('div','console-table');content.appendChild(list);
     let timer=0,searchVersion=0;
     const draw=async()=>{
       const version=++searchVersion,query=search.value.trim().toLowerCase();
@@ -837,27 +887,23 @@
         list.replaceChildren();
         (response.members||[]).filter(member=>member.username!==state.boot.user).forEach(member=>{
           const row=element('div','console-row');
-          row.appendChild(element('strong','',member.username+' · '+memberRoleLabel(member.role)+(member.online?' · online':'')));
+          row.appendChild(button((member.display_name||member.username)+' · '+memberRoleLabel(member.role)+(member.online?' · online':''),'friend-identity',()=>showProfile(member.username)));
           row.appendChild(shortBadgeNodes(member.badges,5));
-          row.appendChild(button('Message','modal-button',()=>{closeModal();openDM(member.username).catch(showRequestError);}));
+          row.appendChild(button('Message','modal-button primary',()=>{closeModal();openDM(member.username).catch(showRequestError);}));
           list.appendChild(row);
         });
         if(!list.childNodes.length)list.appendChild(element('p','placeholder','No matching Cosmic accounts.'));
-      }catch(error){
-        list.replaceChildren(element('p','placeholder',messageFor(error)));
-      }
+      }catch(error){list.replaceChildren(element('p','placeholder',messageFor(error)));}
     };
-    search.addEventListener('input',()=>{
-      clearTimeout(timer);timer=setTimeout(()=>draw(),180);
-    });
+    search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>draw(),180);});
     await draw();search.focus();
   }
-  async function showStaffConsole() {
-    if(!['owner','mod','temp_mod'].includes(state.role))return;
+    async function showStaffConsole() {
+    if(!['owner','admin','mod','temp_mod'].includes(state.role))return;
     let data;
     try{data=await request('staff-dashboard');state.lastStaffData=data;}
     catch(error){showRequestError(error);return;}
-    const content=openModal('Cosmic moderation console','Chat moderation affects Cosmic Chat only; a chat ban does not disable a person’s Cosmic account. The action log helps staff review moderation.');
+    const content=openModal('Cosmic moderation console','Review reports and staff actions. Permanent bans block the account and known exclusive network identifiers; shared networks are not blocked to protect other users. Static public pages may still be reachable from another network or direct static-host access.');
     const overview=element('div','console-row');
     overview.appendChild(element('strong','','Open reports: '+(data.reports||[]).filter(r=>r.status==='open').length+' · Active bans: '+(data.bans||[]).length+' · Active mutes: '+(data.mutes||[]).filter(m=>Number(m.expires_at)>Date.now()).length));
     overview.appendChild(element('p','','Use /warn, /mute, /ban, /unban, /purge, and /modlog from the channel message box. Owner-only: role assignment and badge awards.'));
@@ -870,7 +916,7 @@
       row.appendChild(element('p','',report.reason+' · @'+report.reporter+' reported @'+report.message_author));
       if(report.message_content)row.appendChild(element('p','', 'Reported content: '+report.message_content));
       row.appendChild(element('p','', 'Report ID: '+report.id+' · '+fmtDate(report.created_at)));
-      if(report.status==='open'&&['owner','mod'].includes(state.role)){
+      if(report.status==='open'&&['owner','admin','mod'].includes(state.role)){
         row.appendChild(button('Resolve report','modal-button',async()=>{
           try{
             const result=await request('command',{content:'/resolve '+report.id,channel:state.channel,peer:state.peer});
@@ -967,13 +1013,14 @@
       maybeStartFirstVisitTour();
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
-      state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||error?.message==='chat-banned')showRequestError(error);}),5000);
+      state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||['chat-banned','site-banned'].includes(error?.message)||['chat-banned','site-banned'].includes(error?.payload?.error))showRequestError(error);}),5000);
       state.rosterPolling=setInterval(()=>refreshBootstrap(false).catch(showRequestError),30000);
     }catch(error){
       if(generation!==state.authGeneration)return;
-      if(error?.payload?.error==='chat-banned'||error?.message==='chat-banned'){
-        state.banned=true;state.initialized=true;setConnection('Chat access restricted');
-        banner('You are banned from Cosmic Chat. Reason: '+(error.payload?.reason||'not provided')+'. The ban does not block the rest of your Cosmic account.',true,0);
+      if(['chat-banned','site-banned'].includes(error?.payload?.error)||['chat-banned','site-banned'].includes(error?.message)){
+        state.banned=true;state.initialized=true;setConnection('Cosmic access restricted');
+        const site=error?.payload?.error==='site-banned'||error?.message==='site-banned';
+        banner((site?'This account or known network has been permanently blocked from Cosmic. ':'You are banned from Cosmic Chat. ')+'Reason: '+(error.payload?.reason||'not provided')+'.',true,0);
       }else{
         setConnection(error?.message==='unauthorized'?'Sign in required':'Connection error');
         if(error?.message!=='unauthorized')banner(messageFor(error),true,0);
@@ -990,6 +1037,37 @@
   }
 
 
+  async function showProfile(username){
+    if(!username)return;
+    let data;try{data=await request('profile',{target:username});}catch(error){showRequestError(error);return;}
+    const p=data.profile||{},content=openModal(p.display_name||p.username,'Member profile and Cosmic Chat activity');
+    const card=element('div','profile-card'),avatar=element('div','profile-avatar',(p.display_name||p.username||'?').slice(0,2).toUpperCase());
+    avatar.style.setProperty('--profile-name-color',p.name_color||'#c52ac5');
+    if(p.avatar_data&&/^data:image\/(?:png|jpeg|webp);base64,/.test(p.avatar_data)){const img=element('img','');img.src=p.avatar_data;img.alt=(p.display_name||p.username)+' profile picture';avatar.replaceChildren(img);}
+    card.appendChild(avatar);
+    const head=element('div','profile-main'),title=element('h3','profile-display-name',p.display_name||p.username);title.style.color=p.name_color||'';head.appendChild(title);
+    head.appendChild(element('p','profile-username','@'+p.username+' · Level '+(p.level||1)));
+    if(p.role_badge)head.appendChild(element('span','role-badge',p.role_badge.icon+' '+p.role_badge.name));
+    if(p.title)head.appendChild(element('div','custom-title-chip',p.title));
+    head.appendChild(element('p','profile-bio',p.bio||'No description added yet.'));
+    card.appendChild(head);content.appendChild(card);
+    const xp=Number(p.xp_into_level)||0,bar=element('div','profile-xp-track'),fill=element('div','profile-xp-fill');fill.style.width=Math.min(100,Math.max(0,xp))+'%';bar.appendChild(fill);
+    content.appendChild(element('p','profile-xp-copy',(p.xp||0)+' total XP · '+xp+'/100 XP this level · '+(p.xp_to_next||100)+' XP to next level'));content.appendChild(bar);
+    const stats=element('div','profile-stats');
+    [[p.profile_views||0,'Views'],[p.likes||0,'Likes'],[p.messages_sent||0,'Messages'],[p.streak_days||0,'Day streak']].forEach(([num,label])=>{const item=element('div','profile-stat');item.appendChild(element('strong','',String(num)));item.appendChild(element('span','',label));stats.appendChild(item);});
+    content.appendChild(stats);content.appendChild(element('p','profile-joined','Joined '+(p.joined_at?new Date(p.joined_at).toLocaleDateString():'date unavailable')));
+    const actions=element('div','modal-actions profile-actions');
+    if(!p.is_self){
+      actions.appendChild(button(p.liked?'♥ Liked':'♡ Like profile','modal-button',async()=>{try{await request('profile-like',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      if(p.request_received)actions.appendChild(button('Accept friend request','modal-button primary',async()=>{try{await request('friend-accept',{username:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      else if(p.friends)actions.appendChild(button('Unfriend','modal-button',async()=>{try{await request('friend-remove',{username:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      else if(!p.request_sent)actions.appendChild(button('＋ Add friend','modal-button primary',async()=>{try{await request('friend-request',{username:p.username});banner('Friend request sent to @'+p.username+'.');closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      else actions.appendChild(element('span','profile-pending','Friend request sent'));
+      actions.appendChild(button('✉ DM','modal-button',()=>{closeModal();openDM(p.username).catch(showRequestError);}));
+      actions.appendChild(button('⊘ Block','modal-button danger',async()=>{if(!confirm('Block @'+p.username+' from DMs?'))return;try{await request('block',{peer:p.username});closeModal();banner('@'+p.username+' is blocked.');}catch(e){showRequestError(e);}}));
+    }else actions.appendChild(button('Edit my profile & settings','modal-button primary',()=>showChatSettings()));
+    content.appendChild(actions);
+  }
   async function showLeaderboard(){
     const content=openModal('Cosmic leaderboards','Community rankings update from chat activity. Select a row to view that member in the online list.');
     const data=await request('leaderboard');
@@ -1006,7 +1084,7 @@
         item.type='button';
         const label=key==='levels'?row.display_name+' · Level '+row.level+' · '+row.xp+' XP':key==='messages'?row.display_name+' · '+row.messages_sent+' messages':row.display_name+' · '+row.streak_days+' 🔥';
         item.textContent=(index+1)+'. '+label;
-        item.addEventListener('click',()=>{closeModal();const search=$('chat-member-search');search.value=row.username;renderMembers();});
+        item.addEventListener('click',()=>{closeModal();showProfile(row.username);});
         list.appendChild(item);
       });
       if(!(data[key]||[]).length)list.appendChild(element('p','placeholder','No rankings yet. Send a few chat messages to start earning XP.'));
@@ -1014,56 +1092,159 @@
     draw('levels');
   }
   async function showFriendsPanel(){
-    const content=openModal('Friends & requests','Send one-to-one friend requests. Group DMs are not supported.');
+    const content=openModal('Friends & requests','Your friends, incoming requests, and sent requests. DMs are always one-to-one.');
     const data=await request('friend-list');
-    const search=element('input','modal-input');search.type='search';search.placeholder='Find a Cosmic username';content.appendChild(search);
-    const list=element('div','console-table');content.appendChild(list);
+    const search=element('input','modal-input');search.type='search';search.placeholder='Search Cosmic members';content.appendChild(search);
+    const groups=element('div','friends-groups');content.appendChild(groups);
+    const namesMap=new Map((state.boot?.members||[]).map(m=>[m.username,m]));
+    const member=name=>namesMap.get(name)||{username:name,display_name:name,role:'member',level:1,online:false};
+    const section=title=>{const wrap=element('section','friends-section');wrap.appendChild(element('h3','settings-section-title',title));groups.appendChild(wrap);return wrap};
+    const addPersonRow=(wrap,name,actions)=>{
+      const p=member(name),row=element('div','friend-row'),identity=button(p.display_name||p.username,'friend-identity',()=>showProfile(name));
+      identity.style.color=p.name_color||'';row.appendChild(identity);row.appendChild(element('span','friend-handle','@'+name));
+      actions.forEach(([label,handler,klass])=>row.appendChild(button(label,klass||'modal-button',handler)));wrap.appendChild(row);
+    };
     const draw=()=>{
-      list.replaceChildren();
-      const friends=new Set(data.friends||[]),incoming=new Set(data.incoming||[]),outgoing=new Set(data.outgoing||[]);
-      const members=(state.boot?.members||[]).filter(m=>m.username!==state.boot?.user&&((m.username+' '+m.display_name).toLowerCase().includes(search.value.trim().toLowerCase())));
-      members.forEach(member=>{
-        const row=element('div','console-row');
-        row.appendChild(element('span','',member.display_name||member.username));
-        const action=friends.has(member.username)?'Unfriend':incoming.has(member.username)?'Accept request':outgoing.has(member.username)?'Request sent':'Add friend';
-        row.appendChild(button(action,'quiet-button',async()=>{
-          if(action==='Unfriend'){await request('friend-remove',{username:member.username});data.friends=data.friends.filter(x=>x!==member.username);}
-          else if(action==='Accept request'){await request('friend-accept',{username:member.username});data.incoming=data.incoming.filter(x=>x!==member.username);data.friends.push(member.username);}
-          else if(action==='Add friend'){await request('friend-request',{username:member.username});data.outgoing.push(member.username);}
-          else return;
-          draw();
-        }));
-        row.appendChild(button('DM','quiet-button',()=>{closeModal();showNewDM().catch(showRequestError);}));
-        list.appendChild(row);
-      });
-      if(!members.length)list.appendChild(element('p','placeholder','No matching members.'));
-      (data.incoming||[]).filter(name=>!members.some(m=>m.username===name)).forEach(name=>list.appendChild(element('p','placeholder','Friend request from @'+name)));
+      groups.replaceChildren();
+      const q=search.value.trim().toLowerCase(),friends=(data.friends||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
+      const incoming=(data.incoming||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
+      const outgoing=(data.outgoing||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
+      const friendSection=section('Friends · '+friends.length);
+      if(!friends.length)friendSection.appendChild(element('p','placeholder','Your friend list is empty. Add members below.'));
+      friends.forEach(name=>addPersonRow(friendSection,name,[
+        ['✉ DM',()=>{closeModal();openDM(name).catch(showRequestError);}],
+        ['View profile',()=>showProfile(name)],
+        ['Unfriend',async()=>{try{await request('friend-remove',{username:name});data.friends=data.friends.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}},'modal-button danger']
+      ]));
+      const inSection=section('Incoming requests · '+incoming.length);
+      if(!incoming.length)inSection.appendChild(element('p','placeholder','No new friend requests.'));
+      incoming.forEach(name=>addPersonRow(inSection,name,[
+        ['Accept',async()=>{try{await request('friend-accept',{username:name});data.incoming=data.incoming.filter(n=>n!==name);if(!data.friends.includes(name))data.friends.push(name);draw();}catch(e){showRequestError(e);}},'modal-button primary'],
+        ['Decline',async()=>{try{await request('friend-decline',{username:name});data.incoming=data.incoming.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]
+      ]));
+      const outSection=section('Sent requests · '+outgoing.length);
+      if(!outgoing.length)outSection.appendChild(element('p','placeholder','No pending sent requests.'));
+      outgoing.forEach(name=>addPersonRow(outSection,name,[['Cancel request',async()=>{try{await request('friend-cancel',{username:name});data.outgoing=data.outgoing.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]]));
+      const allSection=section('Find people');
+      const all=(state.boot?.members||[]).filter(p=>p.username!==state.boot.user&&!friends.includes(p.username)&&!incoming.includes(p.username)&&!outgoing.includes(p.username)&&(p.username+' '+(p.display_name||'')).toLowerCase().includes(q)).slice(0,80);
+      if(!all.length)allSection.appendChild(element('p','placeholder','No other matching members.'));
+      all.forEach(p=>addPersonRow(allSection,p.username,[
+        ['＋ Add',async()=>{try{await request('friend-request',{username:p.username});data.outgoing.push(p.username);draw();}catch(e){showRequestError(e);}}],
+        ['✉ DM',()=>{closeModal();openDM(p.username).catch(showRequestError);}]
+      ]));
     };
     search.addEventListener('input',draw);draw();
   }
-  function showChatSettings(){
-    const content=openModal('Cosmic Chat settings','These display preferences apply to this browser. Account-level profile settings can be saved once your profile is set up.');
-    const theme=element('select','modal-input');[['light','Light mode'],['dark','Dark mode']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;theme.appendChild(o);});
-    theme.value=localStorage.getItem('cosmicChatThemeV1')||'light';
-    const font=element('select','modal-input');[['system','System font'],['rounded','Rounded font'],['serif','Serif font'],['mono','Monospace font']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;font.appendChild(o);});
-    font.value=localStorage.getItem('cosmicChatFontV1')||'system';
-    const size=element('select','modal-input');[['small','Small messages'],['medium','Medium messages'],['large','Large messages']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;size.appendChild(o);});
-    size.value=localStorage.getItem('cosmicChatMessageSizeV1')||'medium';
-    content.append(element('label','modal-label','Appearance'),theme,element('label','modal-label','Font'),font,element('label','modal-label','Message size'),size);
-    content.appendChild(button('Save display preferences','primary-button',()=>{
-      document.body.dataset.chatTheme=theme.value;document.body.dataset.chatFont=font.value;document.body.dataset.chatSize=size.value;
-      localStorage.setItem('cosmicChatThemeV1',theme.value);localStorage.setItem('cosmicChatFontV1',font.value);localStorage.setItem('cosmicChatMessageSizeV1',size.value);
-      banner('Display preferences saved on this browser.',false,3000);closeModal();
+    function showChatSettings(){
+    const profile=state.boot?.profile||{};
+    const content=openModal('Cosmic Chat settings','Profile, appearance, privacy, passwords, backups, blocked members, and account deletion.');
+    const section=title=>content.appendChild(element('h3','settings-section-title',title));
+    const field=(title,node)=>{const wrap=element('label','settings-field');wrap.appendChild(element('span','',title));wrap.appendChild(node);content.appendChild(wrap);return node};
+    const input=(type,value,placeholder='')=>{const n=element('input','modal-input');n.type=type;n.value=value||'';n.placeholder=placeholder;return n};
+    const select=(options,value)=>{const n=element('select','modal-input');options.forEach(([v,label])=>{const o=document.createElement('option');o.value=v;o.textContent=label;n.appendChild(o)});n.value=value;return n};
+    section('Profile information');
+    const display=field('Display name',input('text',profile.display_name||state.boot?.user||'','Up to 32 characters'));display.maxLength=32;
+    const bio=field('Brief description',input('text',profile.bio||'','A little about you'));bio.maxLength=240;
+    const color=field('Name color',input('color',profile.name_color||'#c52ac5'));
+    const avatarFile=field('Profile picture · PNG/JPEG/WebP, up to 480 KB',input('file','','Choose an image'));avatarFile.accept='image/png,image/jpeg,image/webp';
+    const avatarStatus=element('p','settings-help',profile.has_avatar?'Profile picture saved.':'No profile picture set.');content.appendChild(avatarStatus);
+    let avatarData;
+    avatarFile.addEventListener('change',()=>{
+      const file=avatarFile.files?.[0];if(!file)return;
+      if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>480*1024){avatarStatus.textContent='Choose a PNG, JPEG, or WebP image smaller than 480 KB.';avatarFile.value='';return;}
+      const reader=new FileReader();reader.onload=()=>{avatarData=String(reader.result||'');avatarStatus.textContent='New profile picture ready to save.';};reader.onerror=()=>{avatarStatus.textContent='Could not read this image.';};reader.readAsDataURL(file);
+    });
+    section('Appearance');
+    const theme=field('Theme',select([['light','Light mode'],['dark','Dark mode']],profile.theme||localStorage.getItem('cosmicChatThemeV1')||'light'));
+    const font=field('Font',select([['system','System'],['rounded','Rounded'],['serif','Serif'],['mono','Monospace']],profile.font_family||localStorage.getItem('cosmicChatFontV1')||'system'));
+    const size=field('Message size',select([['small','Small'],['medium','Medium'],['large','Large']],profile.message_size||localStorage.getItem('cosmicChatMessageSizeV1')||'medium'));
+    section('Privacy');
+    const dm=field('Who can DM you?',select([['everyone','Everyone'],['friends','Friends only'],['nobody','No one']],profile.dm_policy||'everyone'));
+    const friends=field('Who can friend-request you?',select([['everyone','Everyone'],['friends','People you have messaged'],['nobody','No one']],profile.friend_policy||'everyone'));
+    content.appendChild(button('Save profile and preferences','modal-button primary',async()=>{
+      try{
+        const saved=await request('profile-save',{display_name:display.value,bio:bio.value,name_color:color.value,avatar_data:avatarData,theme:theme.value,font_family:font.value,message_size:size.value,dm_policy:dm.value,friend_policy:friends.value});
+        state.boot.profile={...(state.boot.profile||{}),...(saved.profile||{})};state.avatarCache.delete(state.boot.user);
+        localStorage.setItem('cosmicChatThemeV1',theme.value);localStorage.setItem('cosmicChatFontV1',font.value);localStorage.setItem('cosmicChatMessageSizeV1',size.value);
+        await refreshBootstrap(false);renderMessages(true);banner('Your Cosmic Chat profile and preferences were saved.',false,4500);closeModal();
+      }catch(error){showRequestError(error);}
+    }));
+    section('Password');
+    const current=field('Current password',input('password','','Enter current password'));
+    const next=field('New password',input('password','','At least 8 characters'));
+    const confirmNew=field('Confirm new password',input('password','','Enter it again'));
+    content.appendChild(button('Save new password','modal-button primary',async()=>{
+      if(next.value.length<8||next.value.length>256){banner('Choose a password between 8 and 256 characters.',true,6000);return;}
+      if(next.value!==confirmNew.value){banner('The new passwords do not match.',true,6000);return;}
+      try{
+        const response=await fetch(API+'/api/accounts/password',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({username:state.account.username,account_token:state.account.account_token,current_password:current.value,password:next.value})});
+        const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'password-update-failed');
+        current.value=next.value=confirmNew.value='';banner('Password updated. Other sessions were signed out.',false,5000);
+      }catch(error){banner(error.message==='invalid-current-password'?'Current password is incorrect.':error.message==='weak-password'?'New password must be at least 8 characters.':'Could not update password. Check the current password and retry.',true,8000);}
+    }));
+    section('Password recovery');
+    content.appendChild(element('p','settings-help','Forgot your current password? Ask the Cosmic owner. The owner must enter the admin password below before resetting the account password; this signs out all sessions.'));
+    const recoveryUser=field('Username to recover',input('text',state.boot?.user||'','Cosmic username'));
+    const adminPassword=field('Owner/admin password',input('password','','Admin password'));
+    const recoveryPass=field('New password',input('password','','At least 8 characters'));
+    content.appendChild(button('Recover account password','modal-button',async()=>{
+      if(recoveryPass.value.length<8){banner('New password must be at least 8 characters.',true,6000);return;}
+      try{
+        const response=await fetch(API+'/api/accounts/password-recovery',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({username:recoveryUser.value,new_password:recoveryPass.value,admin_password:adminPassword.value})});
+        const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'recovery-failed');
+        banner('Password reset completed. The account must log in again.',false,6000);adminPassword.value=recoveryPass.value='';
+      }catch(error){banner(error.message==='invalid-admin-password'?'Admin password was not accepted.':error.message==='account-not-found'?'That account was not found.':'Password recovery failed; ask the owner to check the admin password.',true,8000);}
+    }));
+    section('Backup codes');
+    content.appendChild(element('p','settings-help','Generate ten single-use backup codes and store them somewhere safe.'));
+    content.appendChild(button('Generate new backup codes','modal-button',async()=>{
+      try{
+        const result=await request('backup-codes-generate'),pre=element('pre','backup-code-list',result.codes.join('\n'));pre.style.whiteSpace='pre-wrap';content.appendChild(pre);
+        content.appendChild(button('Copy backup codes','modal-button',async()=>{try{await navigator.clipboard.writeText(result.codes.join('\n'));banner('Backup codes copied.');}catch(_){banner('Select and copy the codes manually.',true,5000);}}));
+      }catch(error){showRequestError(error);}
+    }));
+    section('Blocked users');
+    const blockedWrap=element('div','blocked-list');content.appendChild(blockedWrap);
+    request('blocked-list').then(result=>{
+      blockedWrap.replaceChildren();
+      if(!(result.blocked||[]).length){blockedWrap.appendChild(element('p','settings-help','You have no blocked users.'));return;}
+      result.blocked.forEach(row=>{const item=element('div','friend-row');item.appendChild(element('span','',row.username));item.appendChild(button('Unblock','modal-button',async()=>{try{await request('unblock-user',{username:row.username});item.remove();}catch(error){showRequestError(error);}}));blockedWrap.appendChild(item);});
+    }).catch(error=>blockedWrap.appendChild(element('p','settings-help',messageFor(error))));
+    section('Delete account');
+    content.appendChild(element('p','settings-help','This permanently deletes your Cosmic account and associated account data. This action cannot be undone.'));
+    const deletePassword=field('Confirm with your password',input('password','','Current account password'));
+    content.appendChild(button('Delete my account','modal-button danger',async()=>{
+      if(!confirm('Permanently delete account @'+state.boot.user+'? This cannot be undone.'))return;
+      try{
+        const response=await fetch(API+'/api/accounts/delete',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({username:state.account.username,account_token:state.account.account_token,confirm_username:state.account.username,password:deletePassword.value})});
+        const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'delete-failed');
+        try{localStorage.removeItem(ACCOUNT_KEY)}catch(_){}closeModal();location.reload();
+      }catch(error){banner(error.message==='invalid-credentials'?'Account password was not accepted.':'Could not delete account. Confirm your current password and retry.',true,8000);}
     }));
   }
-  function showMentions(){
-    const content=openModal('Mentions','Mentions in the messages currently loaded in this channel. @everyone mentions are included when visible.');
-    const own=(state.boot?.profile?.display_name||state.boot?.user||state.account?.username||'').toLowerCase();
-    const matches=(state.messages||[]).filter(m=>m.username!==(state.boot?.user)&&((m.content||'').toLowerCase().includes('@everyone')||(m.content||'').toLowerCase().includes('@'+own)));
-    if(!matches.length)content.appendChild(element('p','placeholder','No mentions in the currently loaded messages.'));
-    matches.forEach(m=>content.appendChild(element('p','console-row','@'+m.username+' · '+m.content)));
+    async function showMentions(){
+    const content=openModal('Mentions','Messages that mention your username/display name or @everyone.');content.appendChild(element('p','placeholder','Loading mentions…'));
+    try{
+      const result=await request('mentions');content.replaceChildren();
+      if(!(result.mentions||[]).length){content.appendChild(element('p','placeholder','No mentions found.'));return;}
+      result.mentions.forEach(item=>{const row=button('@'+item.username+' · #'+item.channel+'\n'+item.content,'console-row',()=>{closeModal();setActiveChannel(item.channel);});row.style.whiteSpace='pre-wrap';row.appendChild(element('small','settings-help',fmtDate(item.created_at)));content.appendChild(row);});
+    }catch(error){content.replaceChildren(element('p','placeholder',messageFor(error)));}
   }
-  $('chat-compose').addEventListener('submit',sendMessage);
+  async function showNotifications(){
+    const content=openModal('Notifications','Warnings, friend requests, and other Cosmic updates.');content.appendChild(element('p','placeholder','Loading notifications…'));
+    try{
+      const result=await request('notifications');content.replaceChildren();
+      if(!(result.notifications||[]).length){content.appendChild(element('p','placeholder','You are all caught up.'));return;}
+      result.notifications.forEach(note=>{
+        const row=element('article','notification-row'+(note.read?' read':''));
+        row.appendChild(element('strong','',note.title||note.type||'Notification'));row.appendChild(element('p','',note.body||''));row.appendChild(element('small','settings-help',fmtDate(note.created_at)));
+        if(!note.read)row.appendChild(button('Mark read','modal-button',async()=>{try{await request('notification-read',{notification_id:note.id});row.classList.add('read');}catch(error){showRequestError(error);}}));
+        if(note.href)row.appendChild(button('Open','modal-button',()=>{closeModal();if(note.href!=='chat.html')location.href=note.href;}));
+        content.appendChild(row);
+      });
+    }catch(error){content.replaceChildren(element('p','placeholder',messageFor(error)));}
+  }
+    $('chat-compose').addEventListener('submit',sendMessage);
   $('chat-image-button').addEventListener('click',()=>{if(!$('chat-image-button').disabled)$('chat-image-input').click();});
   $('chat-image-input').addEventListener('change',async()=>{
     const fileInput=$('chat-image-input'),file=fileInput.files?.[0];fileInput.value='';if(!file)return;
@@ -1102,7 +1283,15 @@
     banner(enabled?'Fast mode enabled: animations and expensive effects are reduced.':'Fast mode disabled.',false,3000);
     try{localStorage.setItem('cosmicChatFastModeV1',enabled?'1':'0');}catch(_){}
   });
-  $('chat-open-mentions').addEventListener('click',showMentions);
+  const savedMute=localStorage.getItem('cosmicChatMutedV1')==='1';
+  document.body.classList.toggle('chat-muted',savedMute);
+  $('chat-toggle-mute').textContent=savedMute?'🔇':'🔊';
+  const savedFastMode=localStorage.getItem('cosmicChatFastModeV1')==='1';
+  document.body.classList.toggle('chat-fast-mode',savedFastMode);
+  $('chat-fast-mode').setAttribute('aria-pressed',String(savedFastMode));
+  $('chat-open-mentions').addEventListener('click',()=>showMentions().catch(showRequestError));
+  $('chat-open-notifications').addEventListener('click',()=>showNotifications().catch(showRequestError));
+  $('chat-user').addEventListener('click',()=>showProfile(state.boot?.user||state.account?.username).catch(showRequestError));
   $('chat-refresh').addEventListener('click',()=>activateAccount());
   $('chat-help').addEventListener('click',showHelp);
   $('chat-tour-start').addEventListener('click',startChatTour);

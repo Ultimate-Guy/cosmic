@@ -33,6 +33,42 @@
   let mounted = false;
   let authGeneration = 0;
   let entryReady = false;
+  let siteBanPromise = null;
+
+  function showPermanentSiteBan(data) {
+    if(document.getElementById('cosmic-permanent-site-ban'))return;
+    window.__COSMIC_SITE_BANNED__=true;
+    const panel=document.createElement('section');
+    panel.id='cosmic-permanent-site-ban';
+    panel.setAttribute('role','alertdialog');
+    panel.setAttribute('aria-modal','true');
+    panel.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;padding:20px;background:#070912;color:#f5f6ff;font-family:system-ui,sans-serif';
+    const card=document.createElement('div');
+    card.style.cssText='box-sizing:border-box;width:min(560px,100%);padding:28px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b';
+    const eyebrow=document.createElement('p');eyebrow.textContent='COSMIC ACCESS RESTRICTED';eyebrow.style.cssText='color:#ff839b;font-weight:800;font-size:12px;letter-spacing:.12em';
+    const title=document.createElement('h1');title.textContent='Access to Cosmic has been blocked';title.style.cssText='font-size:clamp(24px,4vw,34px);line-height:1.15';
+    const reason=document.createElement('p');reason.textContent='Reason: '+(data?.reason||'No reason was supplied.');reason.style.cssText='line-height:1.65;overflow-wrap:anywhere';
+    const explanation=document.createElement('p');explanation.textContent='This account or a known exclusive network identifier has been permanently blocked. If you believe this was a mistake, contact the Cosmic owner.';
+    explanation.style.cssText='line-height:1.65;color:#c3c5d7;font-size:14px';
+    card.append(eyebrow,title,reason,explanation);panel.appendChild(card);
+    (document.body||document.documentElement).appendChild(panel);
+  }
+
+  async function enforcePermanentSiteBan() {
+    const account=read(ACCOUNT_KEY,{});
+    const username=String(account?.username||'').trim();
+    const query=username?'?username='+encodeURIComponent(username):'';
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),3000);
+    try{
+      const response=await fetch(API+'/api/site-ban-check'+query,{method:'GET',cache:'no-store',credentials:'omit',signal:controller.signal});
+      if(!response.ok)return false;
+      const data=await response.json();
+      if(data?.banned){showPermanentSiteBan(data);return true;}
+      return false;
+    }catch(_){return false;}
+    finally{clearTimeout(timer);}
+  }
 
   async function request(path, body) {
     let response;
@@ -184,6 +220,8 @@
         <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
         <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" required placeholder="Choose a password"></label>
         <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required placeholder="Enter it again"></label>
+        <label data-backup-label hidden>Backup code<input name="backup_code" type="text" autocomplete="one-time-code" placeholder="Single-use backup code"></label>
+        <button type="button" data-backup-toggle hidden>Use a backup code instead</button>
         <p data-message role="status" aria-live="polite"></p>
         <button class="cra-primary" type="submit">Create account and continue</button>
       </form>
@@ -195,6 +233,9 @@
     const modeButtons = [...overlay.querySelectorAll('[data-mode]')];
     const password = form.elements.password;
     const confirm = form.elements.confirm;
+    const backupCodeInput = form.elements.backup_code;
+    const backupToggle = overlay.querySelector('[data-backup-toggle]');
+    let useBackupCode = false;
     const submit = form.querySelector('[type=submit]');
     const message = overlay.querySelector('[data-message]');
     const guestButton = overlay.querySelector('[data-guest]');
@@ -218,10 +259,29 @@
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
       overlay.querySelector('[data-confirm-label]').hidden = mode !== 'create';
       confirm.required = mode === 'create';
+      useBackupCode = false;
+      overlay.querySelector('[data-password-label]').hidden = false;
+      overlay.querySelector('[data-confirm-label]').hidden = mode !== 'create';
+      backupCodeInput.closest('[data-backup-label]').hidden = true;
+      backupCodeInput.required = false;
+      password.required = true;
+      backupToggle.hidden = mode !== 'login';
+      backupToggle.textContent = 'Use a backup code instead';
       password.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
       submit.textContent = mode === 'create' ? 'Create account and continue' : 'Log in and continue';
       message.textContent = '';
     }));
+    backupToggle.addEventListener('click',()=>{
+      if(mode!=='login')return;
+      useBackupCode=!useBackupCode;
+      overlay.querySelector('[data-password-label]').hidden=useBackupCode;
+      backupCodeInput.closest('[data-backup-label]').hidden=!useBackupCode;
+      backupCodeInput.required=useBackupCode;
+      password.required=!useBackupCode;
+      backupToggle.textContent=useBackupCode?'Use password instead':'Use a backup code instead';
+      submit.textContent=useBackupCode?'Log in with backup code':'Log in and continue';
+      message.textContent='';
+    });
     modeButtons.find(button => button.dataset.mode === mode)?.click();
     form.addEventListener('submit', async event => {
       event.preventDefault();
@@ -231,7 +291,8 @@
         message.textContent = 'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.';
         return;
       }
-      if (!pass) { message.textContent = 'Choose a password.'; return; }
+      if (useBackupCode && !backupCodeInput.value.trim()) { message.textContent = 'Enter a backup code.'; return; }
+      if (!useBackupCode && !pass) { message.textContent = 'Enter your password.'; return; }
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
       message.textContent = mode === 'create' ? 'Creating your account…' : 'Checking your login…';
@@ -257,9 +318,10 @@
           write(LOCAL_ACCOUNTS_KEY, accounts);
         } else {
           try {
-            const data = await request('/api/accounts/login', {username, password:pass});
+            const data = await request('/api/accounts/login', useBackupCode?{username,backup_code:backupCodeInput.value.trim()}:{username,password:pass});
             account = {username:data.username || username, account_token:data.account_token};
           } catch (cloudError) {
+            if(useBackupCode)throw cloudError;
             // Keep same-device legacy accounts usable if they already have a cloud token.
             const accountCache = read(LOCAL_ACCOUNTS_KEY, {});
             const accountKey = username.toLowerCase();
@@ -278,6 +340,8 @@
         const errors = {
           taken:'That username is already taken.',
           'invalid-credentials':'Username or password is incorrect.',
+          'invalid-backup-code':'That backup code is invalid or has already been used.',
+          'site-banned':'This account or known network has been permanently blocked from Cosmic. Reason: '+(error.payload?.reason||'not provided')+'.',
           'cloud-login-not-enabled':'This older account has no Cloud password yet. Log in on the device where it was created, then set a Cloud password in account settings.',
           'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
           'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
@@ -301,6 +365,8 @@
   async function start(options = {}) {
     const generation = ++authGeneration;
     const forceEntry = options.forceEntry === true || entryReady;
+    const siteBanned=await (siteBanPromise || (siteBanPromise=enforcePermanentSiteBan()));
+    if(siteBanned||generation!==authGeneration)return;
     // Guest browsing is a page-scoped choice. It never creates an account
     // token, and the APIs continue to enforce authorization for account features.
     if (hasGuestMode()) { dismissOverlay(); return; }
@@ -350,6 +416,7 @@
 
   window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
   window.addEventListener('cosmic-entry-ready', handleEntryReady);
+  siteBanPromise=enforcePermanentSiteBan();
   if (!isEntryPage || hasEntry()) start();
   window.addEventListener('storage', event => {
     if ((event.key === ACCOUNT_KEY && !event.newValue) || event.key === null) {

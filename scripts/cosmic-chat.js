@@ -97,7 +97,7 @@
         method:'POST',
         headers:{'Content-Type':'application/json'},
         cache:'no-store',
-        body:JSON.stringify({action,username:account.username,account_token:account.account_token,...extra})
+        body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})
       });
       data=await response.json();
     } catch (_) {
@@ -1060,9 +1060,9 @@
     const actions=element('div','modal-actions profile-actions');
     if(!p.is_self){
       actions.appendChild(button(p.liked?'♥ Liked':'♡ Like profile','modal-button',async()=>{try{await request('profile-like',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
-      if(p.request_received)actions.appendChild(button('Accept friend request','modal-button primary',async()=>{try{await request('friend-accept',{username:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
-      else if(p.friends)actions.appendChild(button('Unfriend','modal-button',async()=>{try{await request('friend-remove',{username:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
-      else if(!p.request_sent)actions.appendChild(button('＋ Add friend','modal-button primary',async()=>{try{await request('friend-request',{username:p.username});banner('Friend request sent to @'+p.username+'.');closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      if(p.request_received)actions.appendChild(button('Accept friend request','modal-button primary',async()=>{try{await request('friend-accept',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      else if(p.friends)actions.appendChild(button('Unfriend','modal-button',async()=>{try{await request('friend-remove',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
+      else if(!p.request_sent)actions.appendChild(button('＋ Add friend','modal-button primary',async()=>{try{await request('friend-request',{target:p.username});banner('Friend request sent to @'+p.username+'.');closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
       else actions.appendChild(element('span','profile-pending','Friend request sent'));
       actions.appendChild(button('✉ DM','modal-button',()=>{closeModal();openDM(p.username).catch(showRequestError);}));
       actions.appendChild(button('⊘ Block','modal-button danger',async()=>{if(!confirm('Block @'+p.username+' from DMs?'))return;try{await request('block',{peer:p.username});closeModal();banner('@'+p.username+' is blocked.');}catch(e){showRequestError(e);}}));
@@ -1115,22 +1115,22 @@
       friends.forEach(name=>addPersonRow(friendSection,name,[
         ['✉ DM',()=>{closeModal();openDM(name).catch(showRequestError);}],
         ['View profile',()=>showProfile(name)],
-        ['Unfriend',async()=>{try{await request('friend-remove',{username:name});data.friends=data.friends.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}},'modal-button danger']
+        ['Unfriend',async()=>{try{await request('friend-remove',{target:name});data.friends=data.friends.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}},'modal-button danger']
       ]));
       const inSection=section('Incoming requests · '+incoming.length);
       if(!incoming.length)inSection.appendChild(element('p','placeholder','No new friend requests.'));
       incoming.forEach(name=>addPersonRow(inSection,name,[
-        ['Accept',async()=>{try{await request('friend-accept',{username:name});data.incoming=data.incoming.filter(n=>n!==name);if(!data.friends.includes(name))data.friends.push(name);draw();}catch(e){showRequestError(e);}},'modal-button primary'],
-        ['Decline',async()=>{try{await request('friend-decline',{username:name});data.incoming=data.incoming.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]
+        ['Accept',async()=>{try{await request('friend-accept',{target:name});data.incoming=data.incoming.filter(n=>n!==name);if(!data.friends.includes(name))data.friends.push(name);draw();}catch(e){showRequestError(e);}},'modal-button primary'],
+        ['Decline',async()=>{try{await request('friend-decline',{target:name});data.incoming=data.incoming.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]
       ]));
       const outSection=section('Sent requests · '+outgoing.length);
       if(!outgoing.length)outSection.appendChild(element('p','placeholder','No pending sent requests.'));
-      outgoing.forEach(name=>addPersonRow(outSection,name,[['Cancel request',async()=>{try{await request('friend-cancel',{username:name});data.outgoing=data.outgoing.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]]));
+      outgoing.forEach(name=>addPersonRow(outSection,name,[['Cancel request',async()=>{try{await request('friend-cancel',{target:name});data.outgoing=data.outgoing.filter(n=>n!==name);draw();}catch(e){showRequestError(e);}}]]));
       const allSection=section('Find people');
       const all=(state.boot?.members||[]).filter(p=>p.username!==state.boot.user&&!friends.includes(p.username)&&!incoming.includes(p.username)&&!outgoing.includes(p.username)&&(p.username+' '+(p.display_name||'')).toLowerCase().includes(q)).slice(0,80);
       if(!all.length)allSection.appendChild(element('p','placeholder','No other matching members.'));
       all.forEach(p=>addPersonRow(allSection,p.username,[
-        ['＋ Add',async()=>{try{await request('friend-request',{username:p.username});data.outgoing.push(p.username);draw();}catch(e){showRequestError(e);}}],
+        ['＋ Add',async()=>{try{await request('friend-request',{target:p.username});data.outgoing.push(p.username);draw();}catch(e){showRequestError(e);}}],
         ['✉ DM',()=>{closeModal();openDM(p.username).catch(showRequestError);}]
       ]));
     };
@@ -1209,7 +1209,7 @@
     request('blocked-list').then(result=>{
       blockedWrap.replaceChildren();
       if(!(result.blocked||[]).length){blockedWrap.appendChild(element('p','settings-help','You have no blocked users.'));return;}
-      result.blocked.forEach(row=>{const item=element('div','friend-row');item.appendChild(element('span','',row.username));item.appendChild(button('Unblock','modal-button',async()=>{try{await request('unblock-user',{username:row.username});item.remove();}catch(error){showRequestError(error);}}));blockedWrap.appendChild(item);});
+      result.blocked.forEach(row=>{const item=element('div','friend-row');item.appendChild(element('span','',row.username));item.appendChild(button('Unblock','modal-button',async()=>{try{await request('unblock-user',{target:row.username});item.remove();}catch(error){showRequestError(error);}}));blockedWrap.appendChild(item);});
     }).catch(error=>blockedWrap.appendChild(element('p','settings-help',messageFor(error))));
     section('Delete account');
     content.appendChild(element('p','settings-help','This permanently deletes your Cosmic account and associated account data. This action cannot be undone.'));

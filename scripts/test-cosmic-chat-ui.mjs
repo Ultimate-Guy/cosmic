@@ -3,15 +3,17 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [html, css, js, worker] = await Promise.all([
+const [html, css, js, worker, renovationCss] = await Promise.all([
   read('../chat.html'),
   read('../css/cosmic-chat.css'),
   read('./cosmic-chat.js'),
-  read('../worker.js')
+  read('../worker.js'),
+  read('../css/cosmic-chat-renovation.css')
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-orbit-v10-complete'), 'chat must load the matching image-enabled script cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v11'), 'chat must load the authenticated friend-action fix with a fresh script cache version');
+assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v2-float-panels'), 'chat must load the refreshed floating-panel renovation stylesheet');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
   ['href="chat.html"', 'Cosmic Chat'],
@@ -36,6 +38,20 @@ for (const selector of [
   '@media (max-width: 1180px)', '@media (max-width: 760px)',
   '@media (prefers-reduced-motion: reduce)'
 ]) assert.ok(css.includes(selector), 'Discord-inspired theme must include '+selector);
+
+
+assert.ok(renovationCss.includes('grid-template-columns: 58px clamp(224px,20vw,292px) minmax(0,1fr) clamp(222px,19vw,286px)'),
+  'the refreshed theme must keep a distinct icon rail, channel sidebar, conversation, and member panel');
+assert.ok(renovationCss.includes('gap: 10px;\n  padding: 12px;'),
+  'desktop panels must be visibly separated instead of a single flat strip');
+assert.ok(renovationCss.includes('#cosmic-chat-app::before') && renovationCss.includes('radial-gradient(ellipse at 12% -8%'),
+  'Cosmic Chat must use subtle custom starfield and nebula ambient layers');
+assert.ok(renovationCss.includes('.chat-topbar') && renovationCss.includes('border-radius: 17px;'),
+  'the top bar must be a distinct raised surface');
+assert.ok(renovationCss.includes('grid-template-rows: 39px 96px minmax(0,1fr)'),
+  'the new mobile navigation and channel strip must remain responsive');
+assert.ok(renovationCss.includes('body[data-chat-theme="light"]'),
+  'the refreshed visual system must explicitly support light mode');
 
 for (const hook of [
   "function renderSidebar()", "function renderMessages(forceScroll=false)",

@@ -19,7 +19,7 @@ assert.ok(index.includes('cc-entry-tour-scroll-v4'),'Command Center must load th
 assert.ok(tour.includes("const VERSION='cosmicSiteTourV6'"),'opt-in Platform tour has a fresh state namespace');
 assert.ok(tour.includes("if(!state.active&&!state.awaitingEntry){state.mode=null;saveState(state);removeTour();return;}"),'inactive persisted weekly-tour state must not reopen the general tour');
 assert.ok(tour.includes("if(!state.active&&!state.awaitingEntry){removeTour();return;}"),'Entry/auth events cannot display a tooltip unless the tour is active or awaiting Entry');
-assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested){"),'an active tour from a previous browser session must not unexpectedly resume');
+assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested&&!platformTourResumeRequested){"),'an active tour from a previous browser session must not unexpectedly resume unless this is the explicit Studio return');
 assert.ok(!tour.includes('if(isNewSession() && !isGameReportEntry && !platformTourIntentRequested && !isFeatures && state.opens<MAX_OPENS)'), 'general Platform tour never auto-starts for a new session');
 assert.ok(!tour.includes('if(isCommandCenter && !isCloakShell && !isGameReportEntry && !weeklyAlreadyShown && !state.active && state.opens>=MAX_OPENS)'), 'weekly Platform tour never auto-starts when opening Command Center');
 assert.ok(tour.includes('addWeeklyLauncher();\\n  start();')||tour.includes('addWeeklyLauncher();\n  start();'), 'tour script starts without opening the tour automatically');

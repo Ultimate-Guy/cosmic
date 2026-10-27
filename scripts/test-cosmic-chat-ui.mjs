@@ -64,7 +64,7 @@ assert.ok(js.includes("const preview=$('chat-attachment-preview')"), 'selected i
 assert.ok(worker.includes("ALTER TABLE cosmic_chat_messages ADD COLUMN attachment TEXT"), 'existing chat databases migrate to support image attachments');
 assert.ok(worker.includes("if(action==='attachment')"), 'chat provides an authenticated image retrieval action');
 assert.ok(worker.includes("attachment:row.attachment")&&worker.includes('has_attachment:!!row.has_attachment'), 'message lists expose attachment presence without returning all image bytes');
-assert.ok(worker.includes("if(action!=='send'&&parsed.byteLength>16*1024)"), 'large payloads are only accepted for the message-send action');
+assert.ok(worker.includes("if(!['send','profile-save'].includes(action)&&parsed.byteLength>16*1024)"), 'large payloads are only accepted for message sends and profile-picture uploads');
 assert.ok(worker.includes("CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment"), 'message polling avoids downloading image payloads');
 assert.ok(worker.includes("SET deleted_at=?,attachment=NULL"), 'deleting a message also releases its stored image');
 

@@ -1555,3 +1555,11 @@ body { min-height: 0; }
  .message-attachment{max-width:100%;min-width:120px}
  .message-attachment img{max-height:320px}
 }
+
+/* Compact toolbar inspired by the supplied chat reference. */
+.chat-quick-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.chat-quick-actions button{width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--chat-border);border-radius:10px;background:var(--chat-panel);color:var(--chat-text);font-size:16px;cursor:pointer;transition:transform .14s ease,border-color .14s ease}
+.chat-quick-actions button:hover{transform:translateY(-1px);border-color:var(--chat-accent)}
+.chat-quick-actions button:focus-visible{outline:2px solid var(--chat-accent);outline-offset:2px}
+body.chat-fast-mode *,body.chat-fast-mode *::before,body.chat-fast-mode *::after{animation:none!important;transition:none!important;box-shadow:none!important;backdrop-filter:none!important}
+@media(max-width:900px){.chat-quick-actions{gap:3px}.chat-quick-actions button{width:30px;height:30px}}

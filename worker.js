@@ -642,6 +642,15 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_roles (username TEXT PRIMARY KEY, role TEXT NOT NULL, expires_at INTEGER, assigned_by TEXT NOT NULL, updated_at INTEGER NOT NULL)"
       );
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_profiles (username TEXT PRIMARY KEY, display_name TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', avatar_data TEXT NOT NULL DEFAULT '', name_color TEXT NOT NULL DEFAULT '#c52ac5', title TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL DEFAULT 'light', font_family TEXT NOT NULL DEFAULT 'system', message_size TEXT NOT NULL DEFAULT 'medium', dm_policy TEXT NOT NULL DEFAULT 'everyone', friend_policy TEXT NOT NULL DEFAULT 'everyone', xp INTEGER NOT NULL DEFAULT 0, messages_sent INTEGER NOT NULL DEFAULT 0, streak_days INTEGER NOT NULL DEFAULT 0, last_message_day TEXT NOT NULL DEFAULT '', profile_views INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friends (user_a TEXT NOT NULL, user_b TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(user_a,user_b))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friend_requests (sender TEXT NOT NULL, recipient TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(sender,recipient))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_profile_likes (username TEXT NOT NULL, liked_username TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username,liked_username))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_role_suspensions (username TEXT PRIMARY KEY, expires_at INTEGER NOT NULL, suspended_by TEXT NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_site_bans (username TEXT PRIMARY KEY, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_visitor_sessions (username TEXT NOT NULL, visitor_key TEXT NOT NULL, last_seen_at INTEGER NOT NULL, PRIMARY KEY(username,visitor_key))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_backup_codes (username TEXT NOT NULL, code_hash TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER, PRIMARY KEY(username,code_hash))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_mention_reads (username TEXT NOT NULL, message_id TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY(username,message_id))");
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_badges (username TEXT NOT NULL, badge_id TEXT NOT NULL, awarded_by TEXT NOT NULL, awarded_at INTEGER NOT NULL, PRIMARY KEY(username, badge_id))"
       );
@@ -2122,6 +2131,9 @@ class UsernameRegistry {
       'SELECT role, expires_at FROM cosmic_chat_roles WHERE username = ?',key
     ).toArray()[0];
     if(!row)return 'member';
+    const suspension=await this.state.storage.sql.exec('SELECT expires_at FROM cosmic_chat_role_suspensions WHERE username=?',key).toArray()[0];
+    if(suspension&&Number(suspension.expires_at)>Date.now())return 'member';
+    if(suspension)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_role_suspensions WHERE username=?',key);
     if(row.expires_at&&Number(row.expires_at)<=Date.now()){
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',key);
       return 'member';
@@ -2671,6 +2683,11 @@ class UsernameRegistry {
       const id=crypto.randomUUID();
       const replyTo=String(body.reply_to||'').slice(0,80);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,reply_to,attachment) VALUES (?,?,?,?,?,?,?,?)',id,channel,user,peer,content,now,replyTo,attachment||null);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_profiles (username,display_name,joined_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO NOTHING',user,user,now,now);
+      const profileStats=await this.state.storage.sql.exec('SELECT last_message_day,streak_days FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0]||{last_message_day:'',streak_days:0};
+      const day=new Date(now).toISOString().slice(0,10),yesterday=new Date(now-86400000).toISOString().slice(0,10);
+      const streak=profileStats.last_message_day===day?Number(profileStats.streak_days)||1:profileStats.last_message_day===yesterday?(Number(profileStats.streak_days)||0)+1:1;
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET xp=xp+1,messages_sent=messages_sent+1,streak_days=?,last_message_day=?,updated_at=? WHERE username=?',streak,day,now,user);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
       let newlyUnlocked=await this.featureCounter(user,'chat_message',1,false);
       if(peer){

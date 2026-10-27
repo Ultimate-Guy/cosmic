@@ -82,10 +82,22 @@
   function applyCrosshair(){
     const body=document.body;if(!body)return;
     const selected=get('cosmic-crosshair','none');
+    const style=CROSSHAIRS[selected];
     let el=document.getElementById('cosmic-crosshair');
-    if(selected==='none'){if(el)el.remove();return;}
-    if(!el){el=document.createElement('div');el.id='cosmic-crosshair';body.appendChild(el);Object.assign(el.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:'2147483646',pointerEvents:'none',font:'700 24px/1 system-ui,sans-serif',textAlign:'center'});}
-    const [symbol,color]=CROSSHAIRS[selected]||CROSSHAIRS.original;el.textContent=symbol;el.style.color=color;el.style.textShadow=`0 0 7px ${color}`;
+    // Unknown values fail closed too: never leave an unwanted marker at screen center.
+    if(selected==='none'||!style){if(el)el.remove();return;}
+    if(!el){
+      el=document.createElement('div');
+      el.id='cosmic-crosshair';
+      el.setAttribute('aria-hidden','true');
+      el.dataset.cosmicCrosshair='true';
+      body.appendChild(el);
+      Object.assign(el.style,{position:'fixed',left:'50%',top:'50%',transform:'translate(-50%,-50%)',zIndex:'2147482999',pointerEvents:'none',userSelect:'none',font:'700 24px/1 system-ui,sans-serif',textAlign:'center'});
+    }
+    const [symbol,color]=style;
+    el.textContent=symbol;
+    el.style.color=color;
+    el.style.textShadow=`0 0 7px ${color}`;
   }
 
   function ensureMusicElement(){

@@ -2126,7 +2126,7 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',key);
       return 'member';
     }
-    return ['mod','temp_mod'].includes(row.role)?row.role:'member';
+    return ['admin','mod','temp_mod'].includes(row.role)?row.role:'member';
   }
 
   async chatBlocked(a,b) {
@@ -2360,7 +2360,7 @@ class UsernameRegistry {
     };
     const log=async(action,target,reason='',details='')=>this.chatModerationLog(actor,action,target,reason,details);
     if(command==='help'||command==='commands'){
-      return reply('Cosmic Chat commands\nEveryone: /commands, /whois [@username], /warnings [@username], /badges, /block @username, /unblock @username, /dm @username\nAll staff: /warn @username reason, /mute @username [10m] reason, /unmute @username\nMod/Owner: /ban @username reason, /unban @username, /purge [1-50], /pin message-id, /unpin message-id, /slowmode 10s|1m|off, /lock [channel], /unlock [channel], /topic text, /announce text, /modlog [count], /resolve report-id [note]\nOwner only: /role @username mod|temp_mod duration|member, /badge @username badge_id, /unbadge @username badge_id, /clearwarnings @username\nTemp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d; minimum 1 minute.');
+      return reply('Cosmic Chat commands\nEveryone: /commands, /whois [@username], /warnings [@username], /badges, /block @username, /unblock @username, /dm @username\nAll staff: /warn @username reason, /mute @username [10m] reason, /unmute @username\nAdmin/Mod/Owner: /ban @username reason, /unban @username, /purge [1-50], /pin message-id, /unpin message-id, /slowmode 10s|1m|off, /lock [channel], /unlock [channel], /topic text, /announce text, /modlog [count], /resolve report-id [note]\nOwner only: /role @username admin|mod|temp_mod duration|member, /badge @username badge_id, /unbadge @username badge_id, /title @username title, /clearwarnings @username\nAdmins may assign/remove Temp Mod only. Messages earn XP in the chat profile.\nTemp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d; minimum 1 minute.');
     }
     if(command==='dm'){
       const target=targetKey(args[0]);
@@ -2400,8 +2400,9 @@ class UsernameRegistry {
     }
     if(['warn','mute','unmute','ban','unban','role','badge','unbadge','clearwarnings','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)){
       if(!isStaff)return reply('That command is reserved for chat moderators.');
-      if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)&&!canMod)return reply('That command requires Mod or Owner.');
-      if(['role','badge','unbadge','clearwarnings'].includes(command)&&!isOwner)return reply('Only the owner can use that command.');
+      if(['ban','unban','purge','pin','unpin','slowmode','lock','unlock','topic','announce','modlog','resolve'].includes(command)&&!canMod)return reply('That command requires Admin, Mod, or Owner.');
+      if(['role','badge','unbadge','clearwarnings','title'].includes(command)&&!isOwner&&!isAdmin)return reply('Only the owner or admin can use that command.');
+      if(isAdmin&&['badge','unbadge','clearwarnings','title'].includes(command))return reply('Only the owner can award badges or custom titles and clear warnings.');
     }
     if(command==='warn'){
       if(!args[0])return reply('Usage: /warn @username reason');
@@ -2410,6 +2411,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_warnings (id,username,moderator,reason,created_at) VALUES (?,?,?,?,?)',crypto.randomUUID(),target.key,actor,reason,Date.now());
       const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_warnings WHERE username = ?',target.key).toArray()[0]?.count)||0);
       await log('warn',target.key,reason,'warning_count='+count);
+      await this.featureNotify(target.key,'chat_warning','Cosmic Chat warning','You received a warning from @'+actor+'. Reason: '+reason,'chat.html',{moderator:actor,reason,warning_count:count});
+      await this.chatAppendSystem('general','⚠️ @'+target.key+' was warned by @'+actor+'. Reason: '+reason);
       if(count>=3){
         const expiry=Date.now()+10*60*1000;
         await this.state.storage.sql.exec('INSERT INTO cosmic_chat_mutes (username,muted_by,reason,created_at,expires_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET muted_by=excluded.muted_by,reason=excluded.reason,created_at=excluded.created_at,expires_at=excluded.expires_at',target.key,actor,'Automatic 10-minute mute after three warnings',Date.now(),expiry);
@@ -2441,9 +2444,12 @@ class UsernameRegistry {
       if(target.key===actor)return reply('You cannot '+command+' yourself.');
       if(command==='ban'){
         const reason=args.slice(1).join(' ').trim()||'No reason supplied.';
-        await this.state.storage.sql.exec('INSERT INTO cosmic_chat_bans (username,banned_by,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET banned_by=excluded.banned_by,reason=excluded.reason,created_at=excluded.created_at',target.key,actor,reason,Date.now());
+        const bannedAt=Date.now();
+        await this.state.storage.sql.exec('INSERT INTO cosmic_chat_bans (username,banned_by,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET banned_by=excluded.banned_by,reason=excluded.reason,created_at=excluded.created_at',target.key,actor,reason,bannedAt);
+        await this.featureNotify(target.key,'chat_ban','Cosmic Chat ban','Your Cosmic Chat account was banned by @'+actor+'. Reason: '+reason,'chat.html',{moderator:actor,reason,permanent:true});
+        await this.chatAppendSystem('general','⛔ @'+target.key+' was banned from Cosmic Chat by @'+actor+'. Reason: '+reason);
         await log('ban',target.key,reason);
-        return reply('@'+target.key+' was banned from Cosmic Chat. This does not disable their Cosmic account.');
+        return reply('@'+target.key+' was banned from Cosmic Chat and notified. The public notice was posted in #general.');
       }
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bans WHERE username = ?',target.key);
       await log('unban',target.key);
@@ -2452,8 +2458,11 @@ class UsernameRegistry {
     if(command==='role'){
       const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
       const newRole=String(args[1]||'').toLowerCase().replace(/-/g,'_');
-      if(!['member','mod','temp_mod'].includes(newRole))return reply('Usage: /role @username mod|temp_mod|member [2d]');
+      if(!['member','admin','mod','temp_mod'].includes(newRole))return reply('Usage: /role @username admin|mod|temp_mod|member [2d]');
       if(target.key===COSMIC_CHAT_OWNER)return reply('The owner role is permanent.');
+      if(isAdmin&&(newRole==='admin'||newRole==='mod'||(newRole==='member'&&target.role!=='temp_mod')))return reply('Admins may assign Temp Mod or remove Temp Mod only. The owner manages Admin and Mod roles.');
+      if(newRole==='admin'&&!isOwner)return reply('Only the owner can assign Admin.');
+      if(newRole==='mod'&&!isOwner)return reply('Only the owner can assign Mod.');
       if(newRole==='member'){
         await this.state.storage.sql.exec('DELETE FROM cosmic_chat_roles WHERE username = ?',target.key);
         await log('role-remove',target.key,'member');
@@ -2467,7 +2476,17 @@ class UsernameRegistry {
       }
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET role=excluded.role,expires_at=excluded.expires_at,assigned_by=excluded.assigned_by,updated_at=excluded.updated_at',target.key,newRole,expiresAt,actor,Date.now());
       await log('role-set',target.key,newRole,expiresAt?'expires_at='+expiresAt:'permanent');
-      return reply('@'+target.key+' is now '+(newRole==='temp_mod'?'Temp Mod until '+new Date(expiresAt).toLocaleString():'Mod')+'.');
+      return reply('@'+target.key+' is now '+(newRole==='temp_mod'?'Temp Mod until '+new Date(expiresAt).toLocaleString():newRole==='admin'?'Admin':'Mod')+'.');
+    }
+    if(command==='title'){
+      if(!isOwner)return reply('Only the owner can award custom titles.');
+      const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
+      const title=args.slice(1).join(' ').trim();
+      if(!title)return reply('Usage: /title @username title text, or /title @username clear');
+      const next=title.toLowerCase()==='clear'?'':title.slice(0,32);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_profiles (username,display_name,title,joined_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET title=excluded.title,updated_at=excluded.updated_at',target.key,target.key,next,Date.now(),Date.now());
+      await log('title-set',target.key,next||'cleared');
+      return reply(next?'Custom title awarded to @'+target.key+'.':'Custom title removed from @'+target.key+'.');
     }
     if(command==='badge'||command==='unbadge'){
       const target=await this.chatAccountExists(args[0]&&targetKey(args[0]));
@@ -2619,7 +2638,7 @@ class UsernameRegistry {
       const channelResult=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
       if(!channelResult.ok)return this.json(channelResult,400);
       const channel=channelResult.channel,peer=channelResult.peer||'';
-      if(channel==='announcements'&&!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
+      if(channel==='announcements'&&!['owner','admin'].includes(role))return this.json({ok:false,error:'staff-channel-required',message:'Only the owner and admins can post in announcements.'},403);
       if(channel==='mod-chat'&&!cosmicChatStaff(role))return this.json({ok:false,error:'staff-channel-required'},403);
       const locked=(await this.state.storage.sql.exec('SELECT value FROM cosmic_chat_settings WHERE key=?','locked:'+channel).toArray()[0]?.value)==='1';
       if(locked&&!cosmicChatStaff(role))return this.json({ok:false,error:'channel-locked'},403);

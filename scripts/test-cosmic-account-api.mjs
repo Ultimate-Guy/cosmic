@@ -129,11 +129,11 @@ assert.ok(wrapper.includes("document.querySelector('iframe')"), 'frame selection
 assert.ok(!wrapper.includes('else if (document.documentElement.requestFullscreen)'), 'fullscreen must never fall back to the full document');
 assert.ok(wrapper.includes("const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';"), 'pop-out must only open a dedicated game iframe');
 assert.ok(!wrapper.includes(': location.href;'), 'pop-out must never fall back to the whole host page');
-assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v7'), 'game shell must fetch the updated wrapper controls');
+assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v8-unified-bar'), 'game shell must fetch the unified draggable toolbar controls');
 assert.ok(wrapper.includes('function makeControlIndividuallyDraggable(control, key)') &&
-  wrapper.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)") &&
+  !wrapper.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)") &&
   wrapper.includes("makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle')"),
-  'each top-right toolbar button and the touch-controls toggle must be independently draggable');
+  'only standalone controls remain individually draggable; the four top-right buttons move as one toolbar');
 assert.ok(!wrapper.includes("CONTROL_POSITION_PREFIX = 'cosmicGameControlPositionV1:'") &&
   !wrapper.includes('localStorage.setItem(storageKey') && !wrapper.includes('localStorage.getItem(storageKey') &&
   wrapper.includes('event.stopImmediatePropagation()'),

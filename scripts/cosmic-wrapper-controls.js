@@ -22,8 +22,8 @@
     document.querySelector('iframe') ||
     document.querySelector('#unity-canvas,canvas');
 
-  const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
-  const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:grab;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
+  const buttonStyle = 'width:34px;height:32px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45);touch-action:none';
+  const warningStyle = 'width:34px;height:32px;border:1px solid #ffb454;border-radius:8px;background:#241b0e;color:#ffc66d;font:700 15px system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);touch-action:none';
 
   function makeControlIndividuallyDraggable(control, key) {
     if (!control || control.__cosmicIndividualDrag) return;
@@ -211,7 +211,9 @@
 
     const wrap = document.createElement('div');
     wrap.id = 'cosmic-wrapper-controls';
-    wrap.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;display:flex;gap:5px;align-items:center;padding:5px;border:1px solid rgba(45,204,255,.24);border-radius:11px;background:rgba(5,14,21,.92);backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:grab;user-select:none;touch-action:none';
+    wrap.setAttribute('role', 'toolbar');
+    wrap.setAttribute('aria-label', 'Game controls. Drag the black background to move all four buttons together.');
+    wrap.style.cssText = 'position:fixed;top:12px;right:12px;z-index:2147483647;display:flex;gap:5px;align-items:center;padding:8px;border:1px solid rgba(45,204,255,.24);border-radius:11px;background:rgba(5,14,21,.92);backdrop-filter:blur(8px);box-shadow:0 6px 22px rgba(0,0,0,.5);cursor:grab;user-select:none;touch-action:none';
 
     const add = (label, title, fn, style = buttonStyle) => {
       const b = document.createElement('button');
@@ -221,16 +223,8 @@
       b.setAttribute('aria-label', title);
       b.style.cssText = style;
       b.dataset.cosmicControl = '1';
-      b.addEventListener('click', e => {
-        if (b.dataset.dragged === '1') {
-          b.dataset.dragged = '0';
-          return;
-        }
-        fn(e);
-      });
+      b.addEventListener('click', fn);
       wrap.appendChild(b);
-      const controlKey = String(title || label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey);
       return b;
     };
 

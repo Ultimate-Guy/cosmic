@@ -329,7 +329,7 @@
     "featured": false
   },
   {
-    "name": "Arthur\u2019s Nightmare",
+    "name": "Arthur’s Nightmare",
     "path": "pages/lessons/Arthur%E2%80%99s%20Nightmare/index.html",
     "category": "Arcade",
     "tags": [],
@@ -420,14 +420,14 @@
     "featured": false
   },
   {
-    "name": "Baldi\u2019S Basics",
+    "name": "Baldi’S Basics",
     "path": "pages/lessons/Baldi%E2%80%99s%20Basics/index.html",
     "category": "Arcade",
     "tags": [],
     "featured": false
   },
   {
-    "name": "Baldi\u2019S Basics Remastered",
+    "name": "Baldi’S Basics Remastered",
     "path": "pages/lessons/Baldi%E2%80%99s%20Basics%20Remastered/index.html",
     "category": "Arcade",
     "tags": [],
@@ -663,13 +663,6 @@
     "name": "Github Search",
     "path": "pages/lessons/Github%20Search/index.html",
     "category": "Utility",
-    "tags": [],
-    "featured": false
-  },
-  {
-    "name": "Hollow Knight Silksong(Takes 5 Mins To Load First Time But Works)",
-    "path": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html",
-    "category": "Arcade",
     "tags": [],
     "featured": false
   },

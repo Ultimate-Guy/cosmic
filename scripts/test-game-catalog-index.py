@@ -50,6 +50,21 @@ def main():
         for field in ('entry','image'):
             if source.get(field) not in (None,''):
                 assert indexed.get(field)==str(source[field]), f'{field} launch/display reference changed for {source.get("name")}'
+    # The Silksong WebGL wrapper assembles a roughly 1.99 GB ZIP in memory.
+    # It must stay out of the searchable catalog until a low-memory build exists.
+    silksong_disabled_name='Hollow Knight Silksong(Takes 5 Mins To Load First Time But Works)'
+    assert not any(str(game.get('name','')).casefold()==silksong_disabled_name.casefold() or
+                   str(game.get('path','')).casefold().startswith('pages/lessons/hollow%20knight%20silksong%28takes%205%20mins')
+                   for game in local), 'the memory-heavy Silksong build must not be launchable from the games catalog'
+    assert any(str(game.get('name','')).casefold()=='hollow knight working' for game in local), 'the separate Hollow Knight Working game must remain available'
+    safety_page=ROOT/'pages'/'lessons'/'Hollow Knight Silksong(takes 5 mins to load first time but works)'/'index.html'
+    assert safety_page.is_file(), 'old Silksong links must land on a memory-safety notice'
+    safety_html=safety_page.read_text(encoding='utf-8').casefold()
+    assert 'temporarily disabled for memory safety' in safety_html, 'the disabled game page must explain the memory safety decision'
+    assert '../lessons.html' in safety_html, 'the safety notice must provide a working return to the games catalog'
+    for dangerous_marker in ('jszip.loadasync','1986.64','streamingassets/aa/webgl.zip','createunityinstance','hollow-knight-silksong@'):
+        assert dangerous_marker not in safety_html, f'the disabled page must not trigger the heavy build: {dangerous_marker}'
+    assert '<script' not in safety_html and '<iframe' not in safety_html, 'the safety page must not start a game or external runtime'
     # IDs are derived from stable upstream paths, not mutable source revisions.
     first={'name':'Sample','path':'https://games.example/a.html','source':'UGS','source_path':'UGS-Files/a.html','revision':'a'}
     second={**first,'revision':'b'}

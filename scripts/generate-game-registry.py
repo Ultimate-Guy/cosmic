@@ -9,6 +9,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 LESSONS_DIR=ROOT/'pages'/'lessons'; OUTPUT=LESSONS_DIR/'games.json'; UGS_OUTPUT=LESSONS_DIR/'ugs-games.json'; INDEX_OUTPUT=LESSONS_DIR/'games-search-index.json'; LESSONS_PAGE=LESSONS_DIR/'lessons.html'; APPS_PAGE=ROOT/'apps'/'apps.html'
 IMAGE_EXTENSIONS={'.gif','.jpeg','.jpg','.png','.svg','.webp'}; EXCLUDED_FOLDERS={'img','apps'}
+# This Unity build stages a ~1.99 GB ZIP in memory and can spike browser memory over 2.8 GB.
+# Keep it out of every generated catalog until a genuinely low-memory build is available.
+DISABLED_MEMORY_HEAVY_FOLDERS={'hollow knight silksong(takes 5 mins to load first time but works)'}
 LESSONS_LOADERS={'cosmic-dev-tools.js':'../../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../../scripts/cosmic-hub.js?build=flex-accounts-v4','cosmic-admin-guard.js':'../../scripts/cosmic-admin-guard.js?v=3','cosmic-launch-fix.js':'../../scripts/cosmic-launch-fix.js?v=3','cosmic-feedback.js':'../../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../../scripts/cosmic-profile-widget.js?v=2'}
 APPS_LOADERS={'cosmic-dev-tools.js':'../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../scripts/cosmic-hub.js?build=flex-accounts-v4','cosmic-admin-guard.js':'../scripts/cosmic-admin-guard.js?v=3','cosmic-pwa.js':'../scripts/cosmic-pwa.js?v=3','cosmic-feedback.js':'../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../scripts/cosmic-profile-widget.js?v=2'}
 def display_name(folder_name):
@@ -161,7 +164,7 @@ def main():
     fix_updates_flow(); games=[]
     if LESSONS_DIR.is_dir():
         for folder in sorted(p for p in LESSONS_DIR.iterdir() if p.is_dir()):
-            if folder.name.lower() in EXCLUDED_FOLDERS: continue
+            if folder.name.lower() in EXCLUDED_FOLDERS or folder.name.lower() in DISABLED_MEMORY_HEAVY_FOLDERS: continue
             metadata=read_metadata(folder); games.append(build_game(folder,metadata))
     if not UGS_OUTPUT.is_file():
         raise FileNotFoundError(f'Required imported game registry is missing: {UGS_OUTPUT}')

@@ -79,4 +79,13 @@ for(const [title,selector] of featureSteps){
  assert.ok(featurePage.includes('id="'+selector.slice(1)+'"'),'Feature Center renders '+selector);
 }
 assert.ok(workflow.includes('node scripts/test-cosmic-platform-tour-flow.mjs'),'CI runs the tour and scroll regression checks');
+assert.ok(tour.includes("if(s?.mode==='weekly')"),'weekly tour saves synchronize the Feature Center state');
+assert.ok(tour.includes("stored.step=Math.max(0,Number(s.step)||0);"),'the latest weekly step is persisted for Feature Center');
+assert.ok(tour.includes('function bindFeatureCenterTourReturn()'),'Feature Center has a dedicated Games-return handler');
+assert.ok(tour.includes("const link=document.getElementById('back-games')"),'the Feature Center Games link is intercepted during a resumable tour');
+assert.ok(tour.includes('function isPlatformTourResumeable()'),'Studio and Feature Center share one resumable-tour guard');
+assert.ok(tour.includes('stored.resumePending=true;')&&tour.includes("stored.resumeOrigin='features';"),'replacing a platform step with Feature Center guide preserves a return intent');
+assert.ok(tour.includes("function resumePlatformTourFromSurface(source)"),'Studio and Feature Center return through one shared resume routine');
+assert.ok(tour.includes("resumePlatformTourFromSurface('studio')"),'Studio Games action resumes through the shared handoff');
+assert.ok(tour.includes("resumePlatformTourFromSurface('features')"),'Feature Center Games action resumes through the shared handoff');
 console.log('Cosmic Platform Entry-to-tour handoff and Command Center scroll tests passed.');

@@ -22,9 +22,10 @@ assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.g
 assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features')"), 'Studio Home advances to the Feature Center bridge');
 assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');
 assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
-assert.ok(tour.includes('stored.active=true;\n        stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
-assert.ok(tour.includes("if(state.mode!=='weekly'||!state.active)return;"), 'only a running Platform tour intercepts Studio Home');
-assert.ok(tour.includes('event.preventDefault();\n      state.step=bridgeIndex;'), 'Studio Home saves the next tour step before navigating back to Games');
+assert.ok(tour.includes('stored.active=true;\\n      stored.awaitingEntry=false;\\n      stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
+assert.ok(tour.includes('if(!isPlatformTourResumeable())return;'), 'Studio Home intercepts when the shared tour is active or has a valid pending return');
+assert.ok(tour.includes('function isPlatformTourResumeable()'), 'Studio and Feature Center share one tour-resume guard');
+assert.ok(tour.includes("resumePlatformTourFromSurface('studio')"), 'Studio Home advances the tour and resumes through the shared routine');
 assert.ok(tour.includes("function start(){\n    bindStudioTourReturn();"), 'the Studio Home handoff is bound before tour startup checks');
 assert.ok(header.includes('aria-label="Return to Cosmic Games"') && header.includes('>← Games</a>'), 'Studio Home must clearly identify the Games destination');
 assert.ok(header.indexOf('id="studio-home-link"') < header.indexOf('id="refresh"'), 'Home link should be in the visible header toolbar before Refresh');
@@ -37,4 +38,5 @@ assert.ok(wrapperControls.includes("location.href = cosmicRoot() + 'pages/lesson
 assert.ok(chat.includes('href="pages/lessons/lessons.html"'), 'Chat Home must return to Games');
 assert.ok(featureClient.includes("'pages/lessons/lessons.html';"), 'Feature Center Back/Home must return to Games');
 assert.ok(devCommands.includes("case '/home': return location.href=location.origin+(location.hostname.endsWith('.github.io')?'/cosmic/pages/lessons/lessons.html':'/pages/lessons/lessons.html');"), 'developer /home command must return to Games');
+assert.ok(tour.includes("function bindFeatureCenterTourReturn()"), 'the Platform tour installs a Feature Center Games handoff too');
 console.log('All Cosmic Home destinations point to the Games library.');

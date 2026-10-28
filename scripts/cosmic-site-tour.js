@@ -9,7 +9,22 @@
   const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 
   const loadState=()=>{try{return JSON.parse(localStorage.getItem(STATE_KEY)||'null')}catch(_){return null}};
-  const saveState=s=>{try{localStorage.setItem(STATE_KEY,JSON.stringify(s))}catch(_){}};
+  const saveState=s=>{
+    try{localStorage.setItem(STATE_KEY,JSON.stringify(s))}catch(_){}
+    if(s?.mode==='weekly'){
+      try{
+        const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'{}');
+        stored.active=!!s.active;
+        stored.awaitingEntry=!!s.awaitingEntry;
+        stored.step=Math.max(0,Number(s.step)||0);
+        stored.version=WEEKLY_VERSION;
+        stored.currentVersion=WEEKLY_VERSION;
+        stored.week=stored.week||weekKey;
+        stored.progressUpdatedAt=Date.now();
+        localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
+      }catch(_){}
+    }
+  };
   const isNewSession=()=>{try{return !sessionStorage.getItem(SESSION_KEY)}catch(_){return true}};
   const markSession=()=>{try{sessionStorage.setItem(SESSION_KEY,'1')}catch(_){}};
   const path=location.pathname||'';
@@ -417,6 +432,10 @@
         stored.active=true;stored.step=resumeIndex;stored.version=WEEKLY_VERSION;
         stored.currentVersion=WEEKLY_VERSION;stored.week=weekKey;
         stored.returnedFromStudioAt=stored.returnedFromStudioAt||Date.now();
+        stored.resumePending=false;
+        delete stored.resumePendingAt;
+        delete stored.resumeStep;
+        delete stored.resumeOrigin;
         localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
       }catch(_){}
       try{
@@ -529,45 +548,79 @@
   }
   window.CosmicStartFeatureCenterTour=startFeatureCenterTour;
 
+  function isPlatformTourResumeable(){
+    const current=loadState()||state;
+    if(current.mode==='weekly'&&(current.active||current.awaitingEntry))return true;
+    try{
+      const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null')||{};
+      if(stored.active===true)return true;
+      return stored.resumePending===true&&Date.now()-Number(stored.resumePendingAt||0)<30*60*1000;
+    }catch(_){return false}
+  }
+
+  function resumePlatformTourFromSurface(source){
+    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
+    if(bridgeIndex<0)return false;
+    state.step=bridgeIndex;
+    state.active=true;
+    state.awaitingEntry=false;
+    state.mode='weekly';
+    lastScrollTarget=null;
+    saveState(state);
+    markSession();
+    try{
+      const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'{}');
+      stored.active=true;
+      stored.awaitingEntry=false;
+      stored.step=bridgeIndex;
+      stored.version=WEEKLY_VERSION;
+      stored.currentVersion=WEEKLY_VERSION;
+      stored.week=weekKey;
+      stored.returnedFromSurface=source;
+      stored.returnedFromSurfaceAt=Date.now();
+      stored.resumePending=false;
+      delete stored.resumePendingAt;
+      delete stored.resumeStep;
+      delete stored.resumeOrigin;
+      if(source==='studio')stored.returnedFromStudioAt=Date.now();
+      localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
+    }catch(_){}
+    try{sessionStorage.removeItem('cosmicPlatformTourIntentV1')}catch(_){}
+    const target=new URL(base+'pages/lessons/lessons.html',location.origin);
+    target.searchParams.set('cosmicResumePlatformTour','1');
+    try{window.top.location.assign(target.href)}catch(_){location.assign(target.href)}
+    return true;
+  }
+
   function bindStudioTourReturn(){
     if(!isStudio)return;
     const link=document.getElementById('studio-home-link');
     if(!link || link.dataset.cosmicTourReturnBound==='1')return;
     link.dataset.cosmicTourReturnBound='1';
     link.addEventListener('click',event=>{
-      // Only redirect the parent page when the Platform tour is genuinely running.
-      if(state.mode!=='weekly'||!state.active)return;
-      const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
-      if(bridgeIndex<0)return;
+      if(!isPlatformTourResumeable())return;
       event.preventDefault();
-      state.step=bridgeIndex;
-      state.active=true;
-      state.awaitingEntry=false;
-      state.mode='weekly';
-      lastScrollTarget=null;
-      saveState(state);
-      markSession();
-      try{
-        const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'{}');
-        stored.active=true;
-        stored.step=bridgeIndex;
-        stored.version=WEEKLY_VERSION;
-        stored.currentVersion=WEEKLY_VERSION;
-        stored.week=weekKey;
-        stored.returnedFromStudioAt=Date.now();
-        localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
-      }catch(_){}
-      // Studio usually lives in a Cosmic Spaces iframe; the tour overlay belongs
-      // to the main Games page, so resume there rather than inside the iframe.
-      try{sessionStorage.removeItem('cosmicPlatformTourIntentV1')}catch(_){}
-      const target=new URL(base+'pages/lessons/lessons.html',location.origin);
-      target.searchParams.set('cosmicResumePlatformTour','1');
-      try{window.top.location.assign(target.href)}catch(_){location.assign(target.href)}
+      resumePlatformTourFromSurface('studio');
+    });
+  }
+
+  function bindFeatureCenterTourReturn(){
+    if(!isFeatures)return;
+    const link=document.getElementById('back-games');
+    if(!link || link.dataset.cosmicTourReturnBound==='1')return;
+    link.dataset.cosmicTourReturnBound='1';
+    link.addEventListener('click',event=>{
+      // The dedicated Feature Center guide can temporarily replace the platform
+      // overlay. Its resume marker keeps the larger tour recoverable from Games.
+      if(!isPlatformTourResumeable())return;
+      event.preventDefault();
+      resumePlatformTourFromSurface('features');
     });
   }
 
   function start(){
     bindStudioTourReturn();
+    bindFeatureCenterTourReturn();
     // Feature Center has its own ten-step guide; suppress the unrelated global
     // onboarding overlay there, while allowing a running weekly tour to continue.
     if(isFeatures&&state.mode!=='weekly')return;
@@ -633,10 +686,21 @@
     startWeeklyTour(true,index>=0?index:0);
   });
   window.addEventListener('cosmic-feature-guide-start',()=>{
+    const wasWeeklyFeatureStep=isFeatures&&state.mode==='weekly'&&state.active&&weeklySteps[state.step]?.page==='features';
+    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
     state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();
     try{
       const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null');
-      if(stored&&typeof stored==='object'){stored.active=false;stored.exitedAt=Date.now();localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));}
+      if(stored&&typeof stored==='object'){
+        stored.active=false;stored.exitedAt=Date.now();
+        if(wasWeeklyFeatureStep&&bridgeIndex>=0){
+          stored.resumePending=true;
+          stored.resumeStep=bridgeIndex;
+          stored.resumeOrigin='features';
+          stored.resumePendingAt=Date.now();
+        }
+        localStorage.setItem(WEEKLY_STATE_KEY,JSON.stringify(stored));
+      }
     }catch(_){}
   });
   addWeeklyLauncher();

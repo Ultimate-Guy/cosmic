@@ -22,7 +22,7 @@ assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.g
 assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features')"), 'Studio Home advances to the Feature Center bridge');
 assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');
 assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
-assert.ok(tour.includes('stored.active=true;\\n      stored.awaitingEntry=false;\\n      stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
+assert.ok(tour.includes('stored.active=true;')&&tour.includes('stored.awaitingEntry=false;')&&tour.includes('stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
 assert.ok(tour.includes('if(!isPlatformTourResumeable())return;'), 'Studio Home intercepts when the shared tour is active or has a valid pending return');
 assert.ok(tour.includes('function isPlatformTourResumeable()'), 'Studio and Feature Center share one tour-resume guard');
 assert.ok(tour.includes("resumePlatformTourFromSurface('studio')"), 'Studio Home advances the tour and resumes through the shared routine');

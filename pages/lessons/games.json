@@ -667,6 +667,13 @@
     "featured": false
   },
   {
+    "name": "Hollow Knight Working",
+    "path": "pages/lessons/Hollow%20Knight%20Working/index.html",
+    "category": "Arcade",
+    "tags": [],
+    "featured": false
+  },
+  {
     "name": "Ninja Obby",
     "path": "pages/lessons/Ninja%20Obby/index.html",
     "category": "Arcade",

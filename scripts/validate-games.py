@@ -16,6 +16,11 @@ ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "pages" / "lessons"
 REGISTRY = LESSONS / "games.json"
 EXCLUDED_DIRS = {"img", "apps"}
+# This page is a static memory-safety notice, not an executable game. The
+# original Unity build assembled a ~1.99 GB archive in memory and is disabled.
+DISABLED_MEMORY_HEAVY_DIRS = {
+    "hollow knight silksong(takes 5 mins to load first time but works)",
+}
 GAME_FILE_NAMES = {"index.html", "index.htm"}
 LOCAL_RESOURCE_EXTENSIONS = {
     ".html", ".htm", ".js", ".mjs", ".css", ".json", ".map",
@@ -92,7 +97,7 @@ def discover_games() -> dict[str, Path]:
     if not LESSONS.is_dir():
         return discovered
     for folder in sorted(p for p in LESSONS.iterdir() if p.is_dir()):
-        if folder.name.lower() in EXCLUDED_DIRS:
+        if folder.name.lower() in EXCLUDED_DIRS or folder.name.casefold() in DISABLED_MEMORY_HEAVY_DIRS:
             continue
         candidates = [p for p in folder.iterdir() if p.name.lower() in GAME_FILE_NAMES]
         if candidates:
@@ -332,6 +337,36 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
         if path.resolve() not in registry_paths:
             add_issue(issues, "warning", folder, "game file exists but is not in games.json")
 
+def validate_disabled_memory_pages(registry: list[dict], issues: list[dict]) -> None:
+    """Guard the intentionally disabled multi-gigabyte game page against regressions."""
+    folder_name = "Hollow Knight Silksong(takes 5 mins to load first time but works)"
+    page = LESSONS / folder_name / "index.html"
+    label = "Hollow Knight Silksong (memory safety)"
+    if not page.is_file():
+        add_issue(issues, "error", label, "memory-safety notice page is missing")
+        return
+    try:
+        text = page.read_text(encoding="utf-8").casefold()
+    except Exception as exc:
+        add_issue(issues, "error", label, f"could not read memory-safety notice: {exc}")
+        return
+    if "temporarily disabled for memory safety" not in text:
+        add_issue(issues, "error", label, "the disabled page must explain why the build is blocked")
+    if "<script" in text or "<iframe" in text:
+        add_issue(issues, "error", label, "disabled page must not execute or embed game code")
+    for marker in ("jszip.loadasync", "1986.64", "streamingassets/aa/webgl.zip", "createunityinstance", "hollow-knight-silksong@"):
+        if marker in text:
+            add_issue(issues, "error", label, f"disabled page contains a memory-heavy runtime marker: {marker}")
+            break
+    folder_prefix = ("pages/lessons/" + folder_name).casefold()
+    for item in registry:
+        item_name = str(item.get("name", "")).strip().casefold()
+        item_path = unquote(str(item.get("path", "")).strip().replace("\\\\", "/")).casefold()
+        if item_name == "hollow knight silksong(takes 5 mins to load first time but works)" or item_path.startswith(folder_prefix):
+            add_issue(issues, "error", label, "the memory-heavy build must remain outside the generated games catalog")
+            break
+
+
 def main() -> int:
     arg_parser = argparse.ArgumentParser()
     arg_parser.add_argument("--strict-warnings", action="store_true", help="fail when warnings exist too")
@@ -341,6 +376,7 @@ def main() -> int:
     issues: list[dict] = []
     discovered = discover_games()
     registry = load_registry(issues)
+    validate_disabled_memory_pages(registry, issues)
 
     if not discovered:
         add_issue(issues, "error", "<catalog>", "no game entry files were discovered")

@@ -361,7 +361,7 @@ def validate_disabled_memory_pages(registry: list[dict], issues: list[dict]) -> 
     folder_prefix = ("pages/lessons/" + folder_name).casefold()
     for item in registry:
         item_name = str(item.get("name", "")).strip().casefold()
-        item_path = unquote(str(item.get("path", "")).strip().replace("\\\\", "/")).casefold()
+        item_path = unquote(str(item.get("path", "")).strip().replace("\\", "/")).casefold()
         if item_name == "hollow knight silksong(takes 5 mins to load first time but works)" or item_path.startswith(folder_prefix):
             add_issue(issues, "error", label, "the memory-heavy build must remain outside the generated games catalog")
             break

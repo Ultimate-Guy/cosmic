@@ -1,0 +1,6513 @@
+{
+  "schemaVersion": 1,
+  "batchSize": 100,
+  "selection": {
+    "basis": "unranked-catalog-order",
+    "ranked_by_frequency": false,
+    "play_frequency_available": false,
+    "note": "Aggregate play counts are not available as auditable data in this repository. This is a 100-entry metadata bootstrap, not a popularity ranking."
+  },
+  "unknownPolicy": "Unknown values stay null with zero confidence until supporting evidence is reviewed.",
+  "records": [
+    {
+      "id": "g_b98115982f3f074792ca",
+      "selection_order": 1,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "10 Minutes Till Dawn",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/10%20Minutes%20Till%20Dawn/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0fec6a8d6356bfeccf81",
+      "selection_order": 2,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "10 103 Null Kevin",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/10-103%20Null%20Kevin/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f979f1eb42afd85289bb",
+      "selection_order": 3,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "12 Mini Battles",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/12%20Mini%20Battles/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_18d50f4764b75d6dc6fc",
+      "selection_order": 4,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "1V1.Lol",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/1v1.lol/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0f9ef253fdb17ff07850",
+      "selection_order": 5,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "2048",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Puzzle",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/2048/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_c030238a924cf007a1d8",
+      "selection_order": 6,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "2D Shooting",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/2D%20Shooting/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_8377ef977043fc36e76a",
+      "selection_order": 7,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "2Doom",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/2Doom/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_135ff364e59eaf2e969f",
+      "selection_order": 8,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "3D Pinball Space Cadet",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/3D%20Pinball%20Space%20Cadet/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f570c385e41265179966",
+      "selection_order": 9,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "3Dash",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/3Dash/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_dc00c7e09030dd0ce966",
+      "selection_order": 10,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "4Th And Goal",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/4th%20And%20Goal/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_26cb79264a0ab8b6c119",
+      "selection_order": 11,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "8 Ball Classic",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/8%20Ball%20Classic/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_faa69479d4ec4763f2c2",
+      "selection_order": 12,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "99 Balls",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/99%20Balls/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_33a351469e7b07f704b7",
+      "selection_order": 13,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "99 Nights In The Forest",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/99%20Nights%20In%20The%20Forest/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_ca643875316f3941b243",
+      "selection_order": 14,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "A Dance Of Fire And Ice",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/A%20Dance%20of%20Fire%20and%20Ice/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_886907e4d56cc4defd18",
+      "selection_order": 15,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "A Dark Room",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/A%20Dark%20Room/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_d9f2921ed4d50ba86814",
+      "selection_order": 16,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "A Date With Death",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/A%20Date%20With%20Death/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_1f93cbc8de1e6d66e13c",
+      "selection_order": 17,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "A Day In The Office",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/A%20Day%20In%20The%20Office/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_99a2b1634dad7b62904f",
+      "selection_order": 18,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "A Small World Cup",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/A%20Small%20World%20Cup/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_a2863911dabd8e7882dd",
+      "selection_order": 19,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ai",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Utility",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/AI/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_fe955834acb8dc0ebec1",
+      "selection_order": 20,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Advent Neon",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Advent%20Neon/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_3cae5500ce02806243f6",
+      "selection_order": 21,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Adventure Capitalist",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Adventure%20Capitalist/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_92089aaae289a7e25b5a",
+      "selection_order": 22,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Agar.Io Lite",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Agar.io%20Lite/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_2d3e66cfecb7c754a1b6",
+      "selection_order": 23,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ages Of Conflict",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ages%20of%20Conflict/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_2c0478bdcc51b18211a1",
+      "selection_order": 24,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ahoy Survival",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ahoy%20Survival/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_a0c5349210a9c3235fe0",
+      "selection_order": 25,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Airline Tycoon Idle",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Utility",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Airline%20Tycoon%20Idle/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_d1b002b238b7b260b295",
+      "selection_order": 26,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Alien Sky Invasion",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Alien%20Sky%20Invasion/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_aca57f4601ae82c39c4f",
+      "selection_order": 27,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Allocation",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Allocation/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_8148801377230430cfd9",
+      "selection_order": 28,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Amazing Strange Rope Police",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Amazing%20Strange%20Rope%20Police/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_25317dbab2e4455b2c01",
+      "selection_order": 29,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Amidst The Sky",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Amidst%20The%20Sky/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_81a9bce37c9c825ecc1c",
+      "selection_order": 30,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Among Us",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Among%20Us/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_a43627bca18842950919",
+      "selection_order": 31,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Amorphous",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Amorphous/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_93f54a10c7c2893488af",
+      "selection_order": 32,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ancient Sins",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ancient%20Sins/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_b5b8863a73517d5a6c40",
+      "selection_order": 33,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Angry Birds",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Angry%20Birds/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_c6181a3aa8722bd23d0b",
+      "selection_order": 34,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Angry Birds 2",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Angry%20Birds%202/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_bb1cb1b5c404c44fc345",
+      "selection_order": 35,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Angry Birds Online",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Angry%20Birds%20Online/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_bbbcab244c65c8fe5059",
+      "selection_order": 36,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Angry Birds Showdown",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Angry%20Birds%20Showdown/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_9ab1c197172d70670351",
+      "selection_order": 37,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Angry Birds Slingshot Frenzy:",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Angry%20Birds%20Slingshot%20Frenzy%3A/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0b84bd00664341d63b52",
+      "selection_order": 38,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Animal Crossing",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Animal%20Crossing/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_3395d34cb905b7ed8b94",
+      "selection_order": 39,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ant Art Tycoon",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ant%20Art%20Tycoon/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_6d342c1b2369818477c8",
+      "selection_order": 40,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Antimatter Dimensions",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Antimatter%20Dimensions/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_e81828d85251908b5d19",
+      "selection_order": 41,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Apes vs. Helium",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Apes%20vs.%20Helium/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_da578ea30603bbba2a5c",
+      "selection_order": 42,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Aquapark.Io",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Aquapark.io/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_656de97e878e1c012dea",
+      "selection_order": 43,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Arcade Volley",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Arcade%20Volley/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_cbd34f6c30d4f45635dd",
+      "selection_order": 44,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Archery World Tour",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Archery%20World%20Tour/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_89211d3b796a58167550",
+      "selection_order": 45,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Archesspelago",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Puzzle",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Archesspelago/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_18c580efaf0470790b0f",
+      "selection_order": 46,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Are We There Yet",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Are%20We%20There%20Yet/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_849d044b406d9d41d97f",
+      "selection_order": 47,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Arsonate",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Arsonate/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_38feaa1a2557461d6de7",
+      "selection_order": 48,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Arthur’s Nightmare",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Arthur%E2%80%99s%20Nightmare/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_7b7f258dcf98b09085a9",
+      "selection_order": 49,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "As Duty Demands",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/As%20Duty%20Demands/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_a48c0e1611f7904337a7",
+      "selection_order": 50,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ascent",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ascent/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_bedebbe0d16c29289c5a",
+      "selection_order": 51,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Assessment Examination",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Assessment%20Examination/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_5c0cfd220ce5b9cdedf6",
+      "selection_order": 52,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Asteroids",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Asteroids/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0d4fb53af355a5ecf970",
+      "selection_order": 53,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Aviamasters",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Aviamasters/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_bd888742d535c3caefe3",
+      "selection_order": 54,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Babel Tower",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Babel%20Tower/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f67f0b001a6adc6fc72b",
+      "selection_order": 55,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Backrooms",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Backrooms/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f67d703925d8745e6211",
+      "selection_order": 56,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Backrooms 2D",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Backrooms%202D/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_090e9c861d8bd90048ff",
+      "selection_order": 57,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bacon May Die",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bacon%20May%20Die/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f408790de48e4d80ac61",
+      "selection_order": 58,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bad Piggies",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bad%20Piggies/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_94dbd03ee30e2095df9f",
+      "selection_order": 59,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bad Time Simulator",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bad%20Time%20Simulator/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_196e5a5cad69a7ccb7b7",
+      "selection_order": 60,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Baldi'S Basics The Ultra Decompile",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Baldi%27s%20Basics%20The%20Ultra%20Decompile/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_1d658dbf4ed8182334d9",
+      "selection_order": 61,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Baldi’S Basics",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Baldi%E2%80%99s%20Basics/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_113c8e6cb149b1fea1ad",
+      "selection_order": 62,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Baldi’S Basics Remastered",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Baldi%E2%80%99s%20Basics%20Remastered/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_2014f586393f4427ea5d",
+      "selection_order": 63,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bank Robbery 1",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bank%20Robbery%201/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_443ab8c7d007b1ab76d7",
+      "selection_order": 64,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bank Robbery 2",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bank%20Robbery%202/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_1dc14abb42052c9cd28b",
+      "selection_order": 65,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Baseball Bros",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Baseball%20Bros/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_6ef1f7944f09a9d9d399",
+      "selection_order": 66,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Basket Battle",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Basket%20Battle/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_e0d415ae0f05a4e995b8",
+      "selection_order": 67,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Basket Random",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Basket%20Random/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_5f4b74b1e8566f7ba1ee",
+      "selection_order": 68,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Battle Karts",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Battle%20Karts/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_056a5d5de1e1e6f37c89",
+      "selection_order": 69,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Battle Simulator",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Battle%20Simulator/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_c092d7c62fbab4567f78",
+      "selection_order": 70,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Beach Boxing Simulator",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Beach%20Boxing%20Simulator/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_1914bbad5cada720dd94",
+      "selection_order": 71,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bit Planes",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bit%20Planes/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_8a0e797d500fc8930d06",
+      "selection_order": 72,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Blaze Drifter",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Blaze%20Drifter/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0577540e679595069628",
+      "selection_order": 73,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Block Blast",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Block%20Blast/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f759d9bad3f8b931c036",
+      "selection_order": 74,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Blocky Demolition Derby",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Blocky%20Demolition%20Derby/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_88f0b67e4e29354a942a",
+      "selection_order": 75,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Blumgi Racers",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Blumgi%20Racers/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_da850fbb7f397dd5d458",
+      "selection_order": 76,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Blumgi Rocket",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Blumgi%20Rocket/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_7727ae7d939ee23fd6e7",
+      "selection_order": 77,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Bob The Robber 2",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Bob%20the%20Robber%202/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_831dc863f5ab13eb1d5b",
+      "selection_order": 78,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Boxing Random",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Boxing%20Random/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_cdc18575f0ae2986f703",
+      "selection_order": 79,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Brawl Simulator 3D",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Brawl%20Simulator%203D/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_95b31a5060e3375cfaad",
+      "selection_order": 80,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Brawl Stars (Remake)",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Brawl%20Stars%20%28REMAKE%29/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_3c920d7d115b662293af",
+      "selection_order": 81,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Brotato",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Brotato/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_777f7ac9549ac3291ba2",
+      "selection_order": 82,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Car Crash 3",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Car%20Crash%203/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0f3b3a10592bb7ef3c0c",
+      "selection_order": 83,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Car King Arena",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Car%20King%20Arena/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_20713ea456d508ac3163",
+      "selection_order": 84,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Car Ramp Vs Police Chase",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Car%20Ramp%20Vs%20Police%20Chase/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_91489de900444cf53ee1",
+      "selection_order": 85,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Clash Of Vikings",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Clash%20Of%20Vikings/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_e60b50b0ffdf1509a9f5",
+      "selection_order": 86,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Count Masters: Stickman Games",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Count%20Masters%3A%20Stickman%20Games/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_2396a14b0f1c34d821a6",
+      "selection_order": 87,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Crazy Cars",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Crazy%20Cars/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_4b880e6b3be86f661ee2",
+      "selection_order": 88,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Crazy Cattle 3D",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Crazy%20Cattle%203D/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_32127a9c65760c7d9c9b",
+      "selection_order": 89,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Crazy Chicken 3D",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Crazy%20Chicken%203D/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_05045f83a0de9d566c1b",
+      "selection_order": 90,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Crazy Crash Landing",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Crazy%20Crash%20Landing/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_3fb6d83b5fa817bf2144",
+      "selection_order": 91,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Crazy Motorcycle",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Crazy%20Motorcycle/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_a783b668d9cef199c393",
+      "selection_order": 92,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Demolition Derby Crash Racing",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Demolition%20Derby%20Crash%20Racing/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_870b477689d89b614c02",
+      "selection_order": 93,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Drive Mad",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Drive%20Mad/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_2aa4b0d3e8ae0dd144df",
+      "selection_order": 94,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Getaway Shootout",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Getaway%20Shootout/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_478c25f2d7bbc2d0d9af",
+      "selection_order": 95,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Github Search",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Utility",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Github%20Search/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_025e1e8737a7566f3341",
+      "selection_order": 96,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Hollow Knight Working",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Hollow%20Knight%20Working/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_c147dbd24c3aaeb5bbc2",
+      "selection_order": 97,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ninja Obby",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ninja%20Obby/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_0ebec88c1a16dd55d9d8",
+      "selection_order": 98,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ragdoll Archers",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ragdoll%20Archers/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_f895c5d06882941b40b8",
+      "selection_order": 99,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ragdoll Drop",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ragdoll%20Drop/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_4387a2f3943a6423a17a",
+      "selection_order": 100,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Ragdoll Hit",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Ragdoll%20Hit/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    }
+  ]
+}

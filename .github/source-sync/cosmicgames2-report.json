@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-29T01:05:28.681073+00:00",
+  "generatedAt": "2026-10-29T01:13:38.594040+00:00",
   "sources": {
     "schemaVersion": 1,
-    "importer_sha": "f6a7017026c90817e3ec9a6560deb2f3f532df3d6c8f39c335b9e9a722f688e7",
+    "importer_sha": "0ac4c2e401c9a79826d6c867beac01a000c0a806f6dcc8e71dc868bb197cfe4c",
     "cosmicgames2": {
       "repository": "Ultimate-Guy/cosmicgames2",
       "branch": "main",
@@ -22,18 +22,12 @@
     }
   },
   "sourceHtmlFiles": 943,
-  "newCosmicgames2Games": 272,
-  "addedCount": 273,
-  "duplicateCount": 506,
-  "unresolvedCount": 144,
+  "newCosmicgames2Games": 265,
+  "addedCount": 266,
+  "duplicateCount": 508,
+  "unresolvedCount": 149,
   "blockedCount": 21,
   "newGames": [
-    {
-      "name": "App New Gm",
-      "source_path": "cosmicgames2/102-fix.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "https://cdn.jsdelivr.net/gh/234sd4w5w45wers5tr-645758574456456/435345345346@main/js/app-new-gm.js"
-    },
     {
       "name": "The World's Hardest Game",
       "source_path": "cosmicgames2/103-fix.html",
@@ -101,18 +95,6 @@
       "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets/174/worldbox.swf"
     },
     {
-      "name": "Lekug.github.io",
-      "source_path": "cosmicgames2/177-fix.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "https://cdn.jsdelivr.net/gh/lekug/lekug.github.io@main/tn6pS9dCf37xAhkJv/"
-    },
-    {
-      "name": "Game will launch in 5 ...",
-      "source_path": "cosmicgames2/181-fix.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "h2"
-    },
-    {
       "name": "FNaF World",
       "source_path": "cosmicgames2/190-fix2.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
@@ -131,7 +113,7 @@
       "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/ucn/"
     },
     {
-      "name": "Donottakethiscathome",
+      "name": "Do Not Take This Cat Home",
       "source_path": "cosmicgames2/193-fix2.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"
@@ -479,12 +461,6 @@
       "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets@main/yandex-sdk.js?lol"
     },
     {
-      "name": "Five Nights at Freddy's",
-      "source_path": "cosmicgames2/38-fix2.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/1/"
-    },
-    {
       "name": "Andys Apple Farm",
       "source_path": "cosmicgames2/426-fix2.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
@@ -633,12 +609,6 @@
       "source_path": "cosmicgames2/495-fix.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/groongroon/"
-    },
-    {
-      "name": "Waycrosspublicmedia.github.io",
-      "source_path": "cosmicgames2/497-fix.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/bop/"
     },
     {
       "name": "17 Bucks",
@@ -1319,12 +1289,6 @@
       "name_evidence": "inline-config"
     },
     {
-      "name": "Web Dashers.github.io",
-      "source_path": "cosmicgames2/785-upd3.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "https://cdn.jsdelivr.net/gh/web-dashers/web-dashers.github.io@9f086b9cd3297b9ab9625cf49ccb602a547ecae6/"
-    },
-    {
       "name": "Blockblast Port",
       "source_path": "cosmicgames2/787-fix.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
@@ -1597,12 +1561,6 @@
     {
       "name": "Gang Beasts",
       "source_path": "cosmicgames2/867.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "name_evidence": "inline-config"
-    },
-    {
-      "name": "Five Nights at Freddy",
-      "source_path": "cosmicgames2/869.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
       "name_evidence": "inline-config"
     },
@@ -2647,6 +2605,11 @@
       "file": "379-fix.html",
       "name": "Car Survival 3D",
       "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "38-fix2.html",
+      "name": "Five Nights at Freddy's",
+      "reason": "duplicate of an existing Cosmic game"
     },
     {
       "file": "380-fix.html",
@@ -4159,6 +4122,11 @@
       "reason": "duplicate of an existing Cosmic game"
     },
     {
+      "file": "869.html",
+      "name": "Five Nights at Freddy's",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
       "file": "874.html",
       "name": "Wolfenstein",
       "reason": "same game CDN source as existing cosmicgames file clwolfenstein.html"
@@ -4205,6 +4173,10 @@
       "reason": "no reliable title evidence"
     },
     {
+      "file": "102-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
       "file": "103-fix2.html",
       "reason": "no reliable title evidence"
     },
@@ -4245,11 +4217,19 @@
       "reason": "no reliable title evidence"
     },
     {
+      "file": "177-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
       "file": "178-fix.html",
       "reason": "no reliable title evidence"
     },
     {
       "file": "181-f.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "181-fix.html",
       "reason": "no reliable title evidence"
     },
     {
@@ -4505,6 +4485,10 @@
       "reason": "no reliable title evidence"
     },
     {
+      "file": "497-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
       "file": "505-fix.html",
       "reason": "no reliable title evidence"
     },
@@ -4718,6 +4702,10 @@
     },
     {
       "file": "782-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "785-upd3.html",
       "reason": "no reliable title evidence"
     },
     {

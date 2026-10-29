@@ -198,7 +198,7 @@ async function inspectBrowserGame(browser, game) {
   const page = await browser.newPage({viewport:{width:1365,height:768}});
   const errors = [];
   const failed = [];
-  const isUgs = /cosmicgames@main\/UGS-Files\//i.test(String(game.path || ''));
+  const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || String(game.source || '').toUpperCase() === 'UGS2';
 
   page.on('pageerror', e => {
     if (errors.length < 5) errors.push('pageerror: ' + e.message);

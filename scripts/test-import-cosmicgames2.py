@@ -62,7 +62,7 @@ def main():
     assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
     worker=(ROOT/"worker.js").read_text(encoding="utf-8")
     assert "\\.html?(?:-[a-z0-9]+)?$/i" in worker, "Worker must return text/html for GN-Math's .html-a extension"
-        old_fnaf_aliases=MODULE.aliases_for_row    old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
+    old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None
     broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'

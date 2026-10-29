@@ -20,8 +20,8 @@ STATE_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-state.json"
 REPORT_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-report.json"
 GENERIC = {"game","games","index","home","main","app","application","google","untitled","loading","loader","welcome","play","html5 game","unblocked games","best unblocked games","error","not found","pick a name"}
 GENERIC_PATH = {"","assets","asset","static","public","dist","build","src","source","www","site","app","apps","game","games","web","main","master","gh-pages","latest","index","js","css","img","images","media","files","file","lib","libs","vendor","bundle","chunks","fonts","font","data","streamingassets","level2"}
-GENERIC_REPOS = {"games","html5games","unblockedgames","googleclass","youtubeplayables","flashgames","gamefiles","webgames","gfiles","gamesnacks","classroom6x","website","sites","common","framework","project"}
-COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird","window","api","ga","js1","appnewgm"}
+GENERIC_REPOS = {"games","html5games","unblockedgames","googleclass","youtubeplayables","flashgames","gamefiles","webgames","gfiles","gamesnacks","classroom6x","website","sites","common","framework","project","lacysflashgames"}
+COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird","window","api","ga","sdk","js1","appnewgm"}
 KNOWN = {
 "2048":"2048","adofai":"A Dance of Fire and Ice","amongus":"Among Us","b3313":"B3313",
 "brawlstars":"Brawl Stars","bowmasters":"Bowmasters","crazycattle3d":"Crazy Cattle 3D","cc3dmobile":"Crazy Cattle 3D Mobile",
@@ -38,7 +38,8 @@ KNOWN = {
 "jsab":"Just Shapes & Beats","roam0120":"Roam 0120","17bucks":"17 Bucks",
 "fpaworld3":"FPA World 3","tta3secure":"TTA3 Secure","tboiwotl":"The Binding of Isaac: Wrath of the Lamb",
 "tboiwotlv1666":"The Binding of Isaac: Wrath of the Lamb v1.666",
-"gnmath":"GN-Math"
+"gnmath":"GN-Math","sm64":"Super Mario 64","angrybirdschromesourcehtml5":"Angry Birds Chrome",
+"googlefeudmain":"Google Feud","bobtherobber2":"Bob the Robber 2"
 }
 
 def norm(value):
@@ -52,6 +53,10 @@ def generic_title(value):
     return (not value or value.casefold() in GENERIC or len(value)>100 or len(key)<3
             or not re.search(r"[A-Za-z0-9]",value)
             or bool(re.search(r"\b(?:this|the)\s+\w+\s+version\s+is\s+broken\b",value,re.I))
+            or bool(re.search(r"\.(?:min\.)?(?:m?js|cjs|css|json|xml|wasm|data|swf|svg|png|jpe?g|webp|ico|woff2?|ttf|zip)$",value,re.I))
+            or bool(re.search(r"\b(?:sdk|loader)\s*(?:\.(?:m?js|cjs))?$",value,re.I))
+            or key in {norm("keyboard controls"),norm("sandboxels introduction controls")}
+            or (len(value)>72 and len(value.split())>9)
             or bool(re.match(r"^(?:this file is from\b|pick a name\b|click to (?:play|start)\b|last updated\b|uploaded on\b|game will launch in\b|launching game in\b)",value,re.I))
             or bool(re.search(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b",value) and "file" in value.casefold())
             or (len(key)>=9 and sum(ch.isdigit() for ch in key)>=3 and sum(ch.isdigit() for ch in key)/len(key)>=0.22)
@@ -155,6 +160,8 @@ def url_candidates(raw):
         }
     elif repo_key=="cuttheropegames" and tail=="og":
         contextual={"og":"Cut the Rope"}
+    elif repo_key=="vex" and tail in {"4","5"}:
+        contextual={tail:"Vex "+tail}
     elif repo_key=="slendytubbies" and tail=="2d":
         contextual={"2d":"Slendytubbies 2D"}
     if tail in contextual:
@@ -184,8 +191,37 @@ def clean_title(value):
         return KNOWN[key]
     return value[:100].strip()
 
-def extract_name(document,parser):
+def structured_game_titles(document):
+    """Prefer a source page's explicit VideoGame name over unrelated headings."""
     choices=[]
+    pattern=r"""<script\b[^>]*\btype\s*=\s*["']application/ld\+json["'][^>]*>([\s\S]*?)</script\s*>"""
+    for match in re.finditer(pattern,document[:2_000_000],re.I):
+        try:
+            payload=json.loads(html.unescape(match.group(1)).strip())
+        except (TypeError,ValueError):
+            continue
+        pending=[payload]; visited=0
+        while pending and visited<2500:
+            node=pending.pop()
+            if isinstance(node,list):
+                pending.extend(node[:200])
+                continue
+            if not isinstance(node,dict):
+                continue
+            visited+=1
+            types=node.get("@type",[])
+            if isinstance(types,str): types=[types]
+            if any(isinstance(value,str) and norm(value) in {"videogame","game"} for value in types):
+                title=clean_title(node.get("name"))
+                if not generic_title(title):
+                    choices.append((120,title,"jsonld:VideoGame"))
+            for field in ("@graph","mainEntity","subjectOf","hasPart","itemListElement","@included"):
+                child=node.get(field)
+                if isinstance(child,(dict,list)): pending.append(child)
+    return choices
+
+def extract_name(document,parser):
+    choices=structured_game_titles(document)
     for key,value in parser.meta:
         if key in {"og:title","twitter:title","title","application-name","apple-mobile-web-app-title"}:
             title=clean_title(value)
@@ -233,6 +269,39 @@ def fingerprints(parser):
         parts=[norm(part) for part in d["rest"] if part]
         if not parts: continue
         found.add("/".join([d["owner"].casefold(),norm(d["repo"]),*parts]))
+    return found
+
+def local_html_fingerprints(rows, root=ROOT):
+    """Index source identities from existing local game HTML to avoid re-importing copies."""
+    root=Path(root).resolve()
+    found={}
+    for row in rows:
+        raw=str(row.get("path") or "").strip()
+        raw=re.split(r"[?#]",raw,maxsplit=1)[0]
+        if not raw or re.match(r"^https?://",raw,re.I):
+            continue
+        relative=PurePosixPath(unquote(raw.lstrip("/")))
+        if not relative.parts or any(part in {"",".",".."} for part in relative.parts):
+            continue
+        file=(root/Path(*relative.parts)).resolve()
+        try:
+            file.relative_to(root)
+        except ValueError:
+            continue
+        if not file.is_file() or file.suffix.casefold() not in {".html",".htm"}:
+            continue
+        try:
+            doc=file.read_text(encoding="utf-8",errors="replace")
+        except OSError:
+            continue
+        parser=PageParser()
+        try:
+            parser.feed(doc); parser.close()
+        except Exception:
+            pass
+        label=f"{str(row.get('name') or relative.name)} ({relative.as_posix()})"
+        for fp in fingerprints(parser):
+            found.setdefault(fp,label)
     return found
 
 def should_skip_runtime(document,parser):
@@ -399,7 +468,7 @@ def main():
         retained_title_owner[key]=str(row.get("source_path") or row.get("path") or row.get("name"))
     aliases=set()
     for row in local+retained: aliases.update(aliases_for_row(row))
-    existing_fingerprints={}
+    existing_fingerprints=local_html_fingerprints(local)
     old_root=old_source/"UGS-Files" if (old_source/"UGS-Files").is_dir() else old_source
     for file in sorted(p for p in old_root.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"}):
         try: doc=file.read_text(encoding="utf-8",errors="replace")
@@ -439,7 +508,7 @@ def main():
         fps=fingerprints(parser); key=norm(name)
         collision=next((fp for fp in sorted(fps) if fp in existing_fingerprints),None)
         if collision:
-            duplicate_rows.append({"file":relative,"name":name,"reason":"same game CDN source as existing cosmicgames file "+existing_fingerprints[collision]}); continue
+            duplicate_rows.append({"file":relative,"name":name,"reason":"same game CDN source as existing Cosmic game/source "+existing_fingerprints[collision]}); continue
         collision=next((fp for fp in sorted(fps) if fp in seen_fingerprints),None)
         if collision:
             duplicate_rows.append({"file":relative,"name":name,"reason":"same CDN source as "+seen_fingerprints[collision]}); continue

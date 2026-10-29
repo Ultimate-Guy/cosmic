@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the automated Cosmic Games 2 importer."""
 import importlib.util
+import tempfile
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -24,6 +25,13 @@ def main():
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/Replku/Ovo@2b17271c24535b96a49c4d1b9f64cd998aa2d060/"></head><body><canvas></canvas></body></html>',"OvO")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/taskmaster773/google-class/temple-run-2/"></head><body><script src="bundle.js"></script></body></html>',"Temple Run 2")
     assert_name('<html><body><h1 class="title">2048</h1><script>startGame()</script></body></html>',"2048")
+    sandboxels='<html><head><title>Sandboxels — Introduction &amp; Controls</title><script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","MobileApplication","WebApplication"],"name":"Sandboxels"}</script></head><body><h2>Sandboxels Introduction Controls</h2><canvas></canvas></body></html>'
+    assert_name(sandboxels,"Sandboxels")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/ArkShocer/sm64@main/"></head><body><h1>Keyboard Controls</h1><canvas id="canvas"></canvas></body></html>',"Super Mario 64")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/bubblfan/vex/4/"></head><body><div id="content"></div><script>var gameName = "vex-4.min.js";</script></body></html>',"Vex 4")
+    sdk='<html><body><canvas></canvas><script src="https://cdn.jsdelivr.net/gh/freebuisness/assets@main/307/poki-sdk.js"></script></body></html>'
+    assert MODULE.extract_name(sdk,parse(sdk))[0] is None, "SDK filenames must not be imported as game names"
+    assert MODULE.generic_title("DON’T YOU LECTURE ME WITH YOUR THIRTY DOLLAR WEBSITE Sounds Loading Actions Stop Play Clear Sequence"), "long UI headings must not become catalog names"
     assert_name('<html><head><title>Google</title><meta property="og:title" content="GN-Math"></head><body><script src="main.js"></script></body></html>',"GN-Math")
     assert_name('<html><head><title>Drive Mad</title><script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@1/ruffle.min.js"></script></head><body><script src="main.js"></script></body></html>',"Drive Mad")
     assert MODULE.norm("Brawl Stars")==MODULE.norm("Brawlstars")
@@ -83,6 +91,16 @@ def main():
     one=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@main/">')
     two=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@aabbcc/">')
     assert MODULE.fingerprints(one)==MODULE.fingerprints(two), "dedupe fingerprints should ignore source ref"
+    silksong_base="https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/"
+    with tempfile.TemporaryDirectory(prefix="cosmic-local-source-test-") as temp:
+        root=Path(temp)
+        local_path=Path("pages/lessons/Hollow Knight Silksong/index.html")
+        destination=root/local_path
+        destination.parent.mkdir(parents=True)
+        destination.write_text('<html><head><base href="'+silksong_base+'"></head><body><canvas id="unity-canvas"></canvas></body></html>',encoding="utf-8")
+        local_fps=MODULE.local_html_fingerprints([{"name":"Hollow Knight Silksong","path":local_path.as_posix()}],root)
+        upstream=parse('<html><head><base href="'+silksong_base+'"></head><body><canvas id="unity-canvas"></canvas></body></html>')
+        assert set(MODULE.fingerprints(upstream)) & set(local_fps), "an imported copy must match an existing local game's pinned source identity"
     print("Cosmic Games 2 and GN-Math importer naming, Worker MIME, Silksong caching compatibility, and deduplication tests passed.")
 
 if __name__=="__main__": main()

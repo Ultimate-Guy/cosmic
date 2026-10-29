@@ -5,6 +5,13 @@ root=Path(sys.argv[1] if len(sys.argv)>1 else "_site")
 required=["index.html","pages/lessons/lessons.html","pages/lessons/game-shell.html","apps/apps.html","youtube/youtube.html","settings/settings.html","scripts/cosmic-runtime.js","scripts/cosmic-spaces.js","scripts/cosmic-cloud-profile.js","scripts/cosmic-foundry.js","scripts/cosmic-compatibility.js","scripts/cosmic-deployment-shield.js","scripts/cosmic-events.js","scripts/cosmic-rooms.js","scripts/cosmic-runtime-manifest.js","scripts/cosmic-platform.js","worker.js"]
 missing=[p for p in required if not (root/p).is_file()]
 if missing: raise SystemExit("Deployment Shield FAIL: missing "+", ".join(missing))
+forbidden_artifacts=sorted(
+    p.relative_to(root).as_posix()
+    for p in root.rglob("*")
+    if p.is_file() and ("__pycache__" in p.parts or p.suffix.casefold()==".pyc")
+)
+if forbidden_artifacts:
+    raise SystemExit("Deployment Shield FAIL: build-only Python bytecode found: "+", ".join(forbidden_artifacts[:20]))
 def load(p):
     try:
         x=json.loads((root/p).read_text(encoding="utf-8"))

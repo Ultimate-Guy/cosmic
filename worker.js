@@ -3916,7 +3916,7 @@ function rewriteUgsTextAsset(text, origin) {
     /https:\/\/raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\/(main|[a-f0-9]{40})\/([^"'()<>\s]+)/gi,
     (original, revision, assetPath) => {
       const pathname = assetPath.split(/[?#]/, 1)[0];
-      if (/\.(?:apng|avif|bmp|gif|ico|jpe?g|png|svg|webp|mp3|ogg|wav|m4a|flac|mp4|webm|woff2?|ttf|otf|eot|wasm|unityweb|data|bin|dat|pak|zip)$/i.test(pathname)) {
+      if (/\.(?:apng|avif|bmp|gif|ico|jpe?g|png|svg|webp|mp3|ogg|wav|m4a|flac|mp4|webm|woff2?|ttf|otf|eot|wasm|unityweb|data|bin|dat|pak|swf|zip)$/i.test(pathname)) {
         return 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames@' + revision + '/' + assetPath;
       }
       return origin + '/ugs-repo/' + revision + '/' + assetPath;

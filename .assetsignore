@@ -8,6 +8,8 @@ node_modules/
 /wrangler.jsonc
 
 # Build/validation tooling is not needed by the public site.
+__pycache__/
+*.pyc
 /scripts/*.py
 /scripts/test-*.mjs
 /scripts/validate-*.mjs

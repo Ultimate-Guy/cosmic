@@ -176,6 +176,18 @@ def fingerprints(parser):
             found.add("/".join([d["owner"].casefold(),repo_norm,*rest]))
     return found
 
+def should_skip_runtime(document,parser):
+    lower=document[:2_000_000].casefold()
+    if "this minecraft version is broken" in lower or "use either 1.8 or 1.12 sorry" in lower:
+        return "known broken placeholder page"
+    if "streamingassets/aa/webgl.zip" in lower and any(x in lower for x in ("1986.64","jszip.loadasync","unzipandstore","mergefiles")):
+        return "multi-gigabyte Unity memory-risk loader"
+    if not parser.has_game_surface and not parser.base_href and not any(
+        x in lower for x in ("requestanimationframe","createunityinstance","ruffle-player","game-loop","gameloop","new phaser")
+    ) and not re.search(r"<canvas\b|<iframe\b|<object\b|<embed\b",document,re.I):
+        return "no credible game surface"
+    return None
+
 def aliases_for_row(row):
     out=set(); key=norm(row.get("name"))
     if key: out.add(key)
@@ -245,11 +257,7 @@ def main():
         except Exception: pass
         relative=file.relative_to(source).as_posix()
         lower=doc[:2_000_000].casefold()
-        reason=None
-        if "this minecraft version is broken" in lower or "use either 1.8 or 1.12 sorry" in lower:
-            reason="known broken placeholder page"
-        elif "streamingassets/aa/webgl.zip" in lower and any(x in lower for x in ("1986.64","jszip.loadasync","unzipandstore","mergefiles")):
-            reason="multi-gigabyte Unity memory-risk loader"
+        reason=should_skip_runtime(doc,parser)
         if reason:
             blocked.append({"file":relative,"reason":reason}); continue
         name,evidence=extract_name(doc,parser)

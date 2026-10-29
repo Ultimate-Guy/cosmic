@@ -249,11 +249,14 @@ def main():
     for row in previous:
         if owned(row): continue
         key=norm(row.get("name"))
-        if key and key in retained_title_owner:
+        if not key:
+            legacy_duplicates.append({"name":row.get("name"),"source_path":row.get("source_path"),"reason":"title contains no searchable letters or numbers"})
+            continue
+        if key in retained_title_owner:
             legacy_duplicates.append({"name":row.get("name"),"source_path":row.get("source_path"),"reason":"normalized title duplicates "+retained_title_owner[key]})
             continue
         retained.append(row)
-        if key: retained_title_owner[key]=str(row.get("source_path") or row.get("path") or row.get("name"))
+        retained_title_owner[key]=str(row.get("source_path") or row.get("path") or row.get("name"))
     aliases=set()
     for row in local+retained: aliases.update(aliases_for_row(row))
     existing_fingerprints={}

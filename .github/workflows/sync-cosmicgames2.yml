@@ -1,0 +1,146 @@
+name: Sync Cosmic Games import 2
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: ["master"]
+    paths:
+      - "scripts/import-cosmicgames2.py"
+      - "scripts/test-import-cosmicgames2.py"
+      - ".github/workflows/sync-cosmicgames2.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: cosmicgames2-catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Check upstream revisions
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          cosmicgames2_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames2.git refs/heads/main | awk 'NR==1 {print $1}')"
+          cosmicgames_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames.git refs/heads/main | awk 'NR==1 {print $1}')"
+          stockable_sha="$(git ls-remote https://github.com/Stockable/sites.git refs/heads/main | awk 'NR==1 {print $1}')"
+          for item in "$cosmicgames2_sha" "$cosmicgames_sha" "$stockable_sha"; do
+            if [[ ! "$item" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Unable to resolve a full upstream commit SHA." >&2
+              exit 1
+            fi
+          done
+          previous_cosmicgames2="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames2",{}).get("commit","") if p.exists() else "")')"
+          previous_cosmicgames="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames",{}).get("commit","") if p.exists() else "")')"
+          previous_stockable="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("commit","") if p.exists() else "")')"
+          changed=false
+          if [[ "$cosmicgames2_sha" != "$previous_cosmicgames2" || "$cosmicgames_sha" != "$previous_cosmicgames" || "$stockable_sha" != "$previous_stockable" ]]; then
+            changed=true
+          fi
+          {
+            echo "cosmicgames2_sha=$cosmicgames2_sha"
+            echo "cosmicgames_sha=$cosmicgames_sha"
+            echo "stockable_sha=$stockable_sha"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+          echo "cosmicgames2: $previous_cosmicgames2 -> $cosmicgames2_sha"
+          echo "cosmicgames: $previous_cosmicgames -> $cosmicgames_sha"
+          echo "Stockable/sites: $previous_stockable -> $stockable_sha"
+          echo "Catalog refresh needed: $changed"
+
+      - name: Checkout cosmicgames2 source
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/cosmicgames2
+          ref: ${{ steps.upstream.outputs.cosmicgames2_sha }}
+          path: _imports/cosmicgames2
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout current cosmicgames source for duplicate detection
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/cosmicgames
+          ref: ${{ steps.upstream.outputs.cosmicgames_sha }}
+          path: _imports/cosmicgames
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Test importer, derive correct titles, and deduplicate
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-cosmicgames2.py
+          python3 scripts/import-cosmicgames2.py \
+            --source _imports/cosmicgames2 \
+            --source-commit "${{ steps.upstream.outputs.cosmicgames2_sha }}" \
+            --cosmicgames-commit "${{ steps.upstream.outputs.cosmicgames_sha }}" \
+            --stockable-commit "${{ steps.upstream.outputs.stockable_sha }}"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('.github/source-sync/cosmicgames2-report.json').read_text(encoding='utf-8'))
+          print(json.dumps({
+            'sourceHtmlFiles':report['sourceHtmlFiles'],
+            'newCosmicgames2Games':report['newCosmicgames2Games'],
+            'totalAddedIncludingGNMath':report['addedCount'],
+            'duplicatesSkipped':report['duplicateCount'],
+            'unresolvedTitles':report['unresolvedCount'],
+            'blockedBrokenOrHeavyPages':report['blockedCount'],
+          },indent=2))
+          PY
+
+      - name: Commit updated source registry
+        if: steps.upstream.outputs.changed == 'true'
+        id: commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pages/lessons/games.json \
+            pages/lessons/ugs-games.json \
+            pages/lessons/games-search-index.json \
+            .github/source-sync/cosmicgames2-state.json \
+            .github/source-sync/cosmicgames2-report.json
+          if git diff --cached --quiet; then
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            echo "Upstream revisions changed but the deduplicated catalog is identical; no commit required."
+            exit 0
+          fi
+          git commit -m "Sync Cosmic Games import 2 catalog from upstream"
+          git push origin HEAD:master
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy changed catalog
+        if: steps.upstream.outputs.changed == 'true' && steps.commit.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref master
+
+      - name: Report no-op
+        if: steps.upstream.outputs.changed != 'true'
+        run: echo "All three upstream revisions are unchanged. No full repository checkout or redeploy needed."

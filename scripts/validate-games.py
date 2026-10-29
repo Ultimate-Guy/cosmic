@@ -220,7 +220,7 @@ def validate_game(game: str, game_file: Path, issues: list[dict]) -> None:
 
         check_parser_quality(game, parser, issues)
 
-        if re.search(r"<script\b|onload\s*=|onclick\s*=|javascript:", document, re.I):
+        if re.search(r"<script\b|<iframe\b|onload\s*=|onclick\s*=|javascript:", document, re.I):
             any_executable = True
 
         for base in parser.base_tags:

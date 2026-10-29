@@ -95,7 +95,7 @@ class PageParser(HTMLParser):
 
     def _finish_active(self):
         if self.active in self.titles:
-            value=re.sub(r"\\s+"," "," ".join(self.active_text)).strip()
+            value=re.sub(r"\s+"," "," ".join(self.active_text)).strip()
             if value:
                 self.titles[self.active].append(value)
         self.active=None
@@ -111,7 +111,7 @@ class PageParser(HTMLParser):
             self.active=t; self.active_tag=t; self.active_text=[]
         elif self.active is None:
             class_or_id=(a.get("class","")+" "+a.get("id","")).casefold()
-            if t in {"div","span","p","strong"} and re.search(r"(?:^|[\\s_-])(?:loading-title|game-title|product-title|game-name|gametitle|game-title-text)(?:$|[\\s_-])",class_or_id):
+            if t in {"div","span","p","strong"} and re.search(r"(?:^|[\s_-])(?:loading-title|game-title|product-title|game-name|gametitle|game-title-text)(?:$|[\s_-])",class_or_id):
                 self.active="custom"; self.active_tag=t; self.active_text=[]
         if t=="meta":
             key=a.get("property") or a.get("name") or a.get("itemprop") or ""

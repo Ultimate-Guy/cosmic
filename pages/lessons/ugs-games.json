@@ -32532,7 +32532,7 @@
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Window",
+    "name": "App New Gm",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/102-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32542,7 +32542,7 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/102-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/234sd4w5w45wers5tr-645758574456456/435345345346@main/js/window.js"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/234sd4w5w45wers5tr-645758574456456/435345345346@main/js/app-new-gm.js"
   },
   {
     "name": "The World's Hardest Game",
@@ -32571,20 +32571,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/jackilyna/framework@edf481486f0511f8bf64cfb7eeee777433da6495/src/eclipse/worlds4.swf"
   },
   {
-    "name": "Level2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/107-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/107-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@2dde7aa109c52cea0eb59d4de44708c2746d262d/level2.swf"
-  },
-  {
-    "name": "Tombofthemask",
+    "name": "Tomb of the Mask",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/109-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32662,7 +32649,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "Cc3d Mobile",
+    "name": "Crazy Cattle 3D Mobile",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/164-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32688,20 +32675,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "Api",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/171-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/171-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"
-  },
-  {
-    "name": "Worldbox",
+    "name": "WorldBox",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/174-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32714,7 +32688,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets/174/worldbox.swf"
   },
   {
-    "name": "Tn6p S9d Cf37x Ahk Jv",
+    "name": "Lekug.github.io",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/177-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32727,20 +32701,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/lekug/lekug.github.io@main/tn6pS9dCf37xAhkJv/"
   },
   {
-    "name": "B398dl2h74v",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/178-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/178-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/AndreajnRcm4/b398dl2h74v@9a23fbb2373d743a564873251cbb57736ebc1f73/style.css"
-  },
-  {
-    "name": "This file is from 04/20/2024",
+    "name": "Game will launch in 5 ...",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/181-fix.html",
     "category": "Arcade",
     "tags": [
@@ -32750,36 +32711,10 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/181-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "h1"
+    "name_evidence": "h2"
   },
   {
-    "name": "Eaglercraft 1.12.2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/182-f.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/182-f.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/XxFluffyAsherxX/Eaglercraft-1.12.2@main/Web/"
-  },
-  {
-    "name": "Sl",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/185-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/185-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@main/sl/"
-  },
-  {
-    "name": "W",
+    "name": "FNaF World",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/190-fix2.html",
     "category": "Arcade",
     "tags": [
@@ -32792,7 +32727,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/w/"
   },
   {
-    "name": "Ps",
+    "name": "Freddy Fazbear's Pizzeria Simulator",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/191-fix2.html",
     "category": "Arcade",
     "tags": [
@@ -32805,7 +32740,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@f9b32ba6486504f1f6a2117c3201590fcbb132c5/ps/"
   },
   {
-    "name": "Ucn",
+    "name": "Ultimate Custom Night",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/192-fix2.html",
     "category": "Arcade",
     "tags": [
@@ -32935,19 +32870,6 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/death-run-3d/"
   },
   {
-    "name": "Og",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/212-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/212-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/og/"
-  },
-  {
     "name": "Time Travel",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/213-fix2.html",
     "category": "Arcade",
@@ -33065,7 +32987,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "Ga",
+    "name": "Kb.loader",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/284-fix.html",
     "category": "Arcade",
     "tags": [
@@ -33075,7 +32997,7 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/284-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/st39/sdk@main/ga.js"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/Sharon-Eva/home@0e6a3e7b393557c56f318855343173b63eac8c21/publ/js/kb.loader.js"
   },
   {
     "name": "Basketbros Io",
@@ -33169,7 +33091,7 @@
     "name_evidence": "h1"
   },
   {
-    "name": "Angrybirdschrome Source Html5",
+    "name": "Angrybirdschrome Source Html 5",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/316-fix.html",
     "category": "Arcade",
     "tags": [
@@ -33325,7 +33247,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "593275 FPAWorld3",
+    "name": "FPA World 3",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/335-fix.html",
     "category": "Arcade",
     "tags": [
@@ -33336,32 +33258,6 @@
     "source_path": "cosmicgames2/335-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://rawcdn.githack.com/bubbls/ugss/0ee58e0c98781c822a21217f33b7f3f74c5ebe32/593275_FPAWorld3.swf"
-  },
-  {
-    "name": "Gs",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/338-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/338-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/galaxyking16/d@main/gs/"
-  },
-  {
-    "name": "Learn2fly2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/341-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/341-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/supaub/interstellar-3@8a13c735e7df6d86602b354e45c090405f21f45a/play/flash/swf/learn2fly2.swf"
   },
   {
     "name": "Secure Learn To Fly Idle",
@@ -33377,7 +33273,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@06fda9100fefe4f32cf5b5d5ba022b61a7fa74f6/secure_LearnToFlyIdle.swf"
   },
   {
-    "name": "Tboiwotl V1.666",
+    "name": "The Binding of Isaac: Wrath of the Lamb v1.666",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/350-fix.html",
     "category": "Arcade",
     "tags": [
@@ -33442,7 +33338,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/dadish-3/"
   },
   {
-    "name": "Dadish3d",
+    "name": "Dadish 3D",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/358-fix.html",
     "category": "Arcade",
     "tags": [
@@ -33598,9 +33494,9 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@4e2ced5ad916836e4d6bc31dab3b9c660b51d678/stickman-golf/"
   },
   {
-    "name": "2048 Merge Run",
+    "name": "Yandex Sdk",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/375-fix2.html",
-    "category": "Puzzle",
+    "category": "Arcade",
     "tags": [
       "UGS2"
     ],
@@ -33608,33 +33504,20 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/375-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/axo323lotl-bit/elitecomposite@main/2048-merge-run/"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets@main/yandex-sdk.js?lol"
   },
   {
-    "name": "3",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/40-fix2.html",
+    "name": "Five Nights at Freddy's",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/38-fix2.html",
     "category": "Arcade",
     "tags": [
       "UGS2"
     ],
     "featured": false,
     "source": "UGS2",
-    "source_path": "cosmicgames2/40-fix2.html",
+    "source_path": "cosmicgames2/38-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/3/"
-  },
-  {
-    "name": "4",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/41-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/41-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/4/"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/1/"
   },
   {
     "name": "Andys Apple Farm",
@@ -33663,7 +33546,7 @@
     "name_evidence": "https://rawcdn.githack.com/genizy/web-port/4e018d7f2ca2b3d77ecfd0123d2926421e2b26a5/omori-fixed/"
   },
   {
-    "name": "4 Halloween",
+    "name": "Five Nights at Freddy's 4: Halloween Edition",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/428-fix2.html",
     "category": "Arcade",
     "tags": [
@@ -33765,19 +33648,6 @@
     "source_path": "cosmicgames2/451-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/slender/"
-  },
-  {
-    "name": "Bergentruck",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/455-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/455-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/bergentruck/"
   },
   {
     "name": "Raft",
@@ -33923,19 +33793,6 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf/legacy/"
   },
   {
-    "name": "Mcm",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/488-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/488-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf/mcm/"
-  },
-  {
     "name": "vex-4.min.js",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/49-fix2.html",
     "category": "Arcade",
@@ -33988,7 +33845,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/groongroon/"
   },
   {
-    "name": "Bop",
+    "name": "Waycrosspublicmedia.github.io",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/497-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34001,7 +33858,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/bop/"
   },
   {
-    "name": "17bucks",
+    "name": "17 Bucks",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/498-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34103,19 +33960,6 @@
     "source_path": "cosmicgames2/518-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/luminous-strike/"
-  },
-  {
-    "name": "Running from local file ⚠️ WebGL not supported ⚠️",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/520-fix4.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/520-fix4.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "h1"
   },
   {
     "name": "LD47",
@@ -34248,7 +34092,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/krabbykatch/"
   },
   {
-    "name": "Jumpjousts2",
+    "name": "Jumpjousts 2",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/535-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34326,7 +34170,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/teardrop/play/"
   },
   {
-    "name": "Sonic2",
+    "name": "Sonic 2",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/549-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34339,7 +34183,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/assets/sonic2/"
   },
   {
-    "name": "Sonic3",
+    "name": "Sonic 3",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/550-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34456,9 +34300,9 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "Man Runner 2048",
+    "name": "Cg Rip",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/573-fix2.html",
-    "category": "Puzzle",
+    "category": "Arcade",
     "tags": [
       "UGS2"
     ],
@@ -34466,7 +34310,7 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/573-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "inline-config"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/cg-rip@main/man-runner-2048/"
   },
   {
     "name": "Pottery Master",
@@ -34560,19 +34404,6 @@
     "name_evidence": "h1"
   },
   {
-    "name": "Js1",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/589-fix3.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/589-fix3.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/UGBONTOP/ugs-soniccd@main/js1/index.js"
-  },
-  {
     "name": "Slime Ranchers",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/591-fix2.html",
     "category": "Arcade",
@@ -34612,19 +34443,6 @@
     "name_evidence": "h2"
   },
   {
-    "name": "Sonic.exe",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/606-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/606-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@latest/sonic.exe/"
-  },
-  {
     "name": "Tattletail",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/607-fix2.html",
     "category": "Arcade",
@@ -34651,7 +34469,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@72c8d4c250ac08d604f1c928274e52373d998fad/sunday-hd/"
   },
   {
-    "name": "Carol V2",
+    "name": "Carol V 2",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/610-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34742,7 +34560,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/scoutdingo@main/"
   },
   {
-    "name": "Off",
+    "name": "UGS Assets",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/629-fix.html",
     "category": "Arcade",
     "tags": [
@@ -34859,7 +34677,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/rio-rex/"
   },
   {
-    "name": "Ssf1",
+    "name": "Super Smash Flash 1",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/647-fix2.html",
     "category": "Arcade",
     "tags": [
@@ -34935,19 +34753,6 @@
     "source_path": "cosmicgames2/658-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ports@main/midnight-shift/"
-  },
-  {
-    "name": "596354 Roulette",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/659-fix.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/659-fix.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@main/596354_roulette.swf"
   },
   {
     "name": "Please Dont Touch",
@@ -35119,7 +34924,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-destruction/"
   },
   {
-    "name": "H5 Sdk",
+    "name": "H 5 Sdk",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/7-fix3.html",
     "category": "Arcade",
     "tags": [
@@ -35156,19 +34961,6 @@
     "source_path": "cosmicgames2/704-fix2.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fnaf-world-refreshed@52b7014293d2da62edae40a0287779e049321f60/"
-  },
-  {
-    "name": "Iron Lung",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/705-fix2.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/705-fix2.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "inline-config"
   },
   {
     "name": "Fear And Hunger",
@@ -35262,7 +35054,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/a-game-black-hole/"
   },
   {
-    "name": "Endoparasitic2",
+    "name": "Endoparasitic 2",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/724-fix.html",
     "category": "Arcade",
     "tags": [
@@ -35496,7 +35288,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/laingame/"
   },
   {
-    "name": "485863 Tta3 Secure",
+    "name": "TTA3 Secure",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/780-fix.html",
     "category": "Arcade",
     "tags": [
@@ -35717,7 +35509,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "2d",
+    "name": "Slendytubbies 2D",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/807-fix.html",
     "category": "Arcade",
     "tags": [
@@ -35834,7 +35626,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/cruelty-squad@main/"
   },
   {
-    "name": "Jsab",
+    "name": "Just Shapes & Beats",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/826-f.html",
     "category": "Arcade",
     "tags": [
@@ -35925,6 +35717,19 @@
     "name_evidence": "inline-config"
   },
   {
+    "name": "OneShot: World Machine Edition",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/846.html",
+    "category": "Arcade",
+    "tags": [
+      "UGS2"
+    ],
+    "featured": false,
+    "source": "UGS2",
+    "source_path": "cosmicgames2/846.html",
+    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "name_evidence": "custom"
+  },
+  {
     "name": "PEAK",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/847.html",
     "category": "Arcade",
@@ -35964,7 +35769,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@latest/files/Azahar/"
   },
   {
-    "name": "Unity Loader",
+    "name": "LOBOTOMY CORPORATION",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/850.html",
     "category": "Arcade",
     "tags": [
@@ -35974,10 +35779,10 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/850.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/Reeyuki/lobcorp@main/Build/UnityLoader.js"
+    "name_evidence": "custom"
   },
   {
-    "name": "Hello World Script Basic Function CSharp Is Cool",
+    "name": "Hello World Script Basic Function C Sharp Is Cool",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/851.html",
     "category": "Arcade",
     "tags": [
@@ -35988,19 +35793,6 @@
     "source_path": "cosmicgames2/851.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/HelloWorldScriptBasicFunctionCSharpIsCool@main/"
-  },
-  {
-    "name": "Q8j",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/853.html",
-    "category": "Arcade",
-    "tags": [
-      "UGS2"
-    ],
-    "featured": false,
-    "source": "UGS2",
-    "source_path": "cosmicgames2/853.html",
-    "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/q8j@main/"
   },
   {
     "name": "RavenfieldSteam",
@@ -36120,7 +35912,7 @@
     "name_evidence": "inline-config"
   },
   {
-    "name": "Pick a name",
+    "name": "Tf 2 Build",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/866.html",
     "category": "Arcade",
     "tags": [
@@ -36130,7 +35922,7 @@
     "source": "UGS2",
     "source_path": "cosmicgames2/866.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-    "name_evidence": "h2"
+    "name_evidence": "https://cdn.jsdelivr.net/gh/ytsodacan/tf2-build@main/"
   },
   {
     "name": "Gang Beasts",
@@ -36211,7 +36003,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/Camzzz-vrgt/chain-chillas-web@main/game/"
   },
   {
-    "name": "Roam0120",
+    "name": "Roam 0120",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/875.html",
     "category": "Arcade",
     "tags": [

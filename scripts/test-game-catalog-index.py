@@ -22,6 +22,10 @@ def load_array(path):
 def main():
     local=load_array(ROOT/'pages'/'lessons'/'games.json')
     imported=load_array(ROOT/'pages'/'lessons'/'ugs-games.json')
+    apps=load_array(ROOT/'apps'/'apps.json')
+    app_names=[str(app.get('name','')).strip().casefold() for app in apps]
+    assert all(app_names), 'apps/apps.json contains an item without a name'
+    assert len(app_names)==len(set(app_names)), 'apps/apps.json contains duplicate names'
     index_path=ROOT/'pages'/'lessons'/'games-search-index.json'
     assert index_path.is_file(), 'generator must emit games-search-index.json'
     with index_path.open(encoding='utf-8') as fh:

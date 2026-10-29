@@ -88,17 +88,31 @@ def slug_title(value):
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.titles={"title":[],"h1":[],"h2":[],"custom":[]}; self.active=None; self.active_tag=None
+        self.titles={"title":[],"h1":[],"h2":[],"custom":[]}
+        self.active=None; self.active_tag=None; self.active_text=[]
         self.meta=[]; self.urls=[]; self.base_href=""
         self.has_game_surface=False
+
+    def _finish_active(self):
+        if self.active in self.titles:
+            value=re.sub(r"\\s+"," "," ".join(self.active_text)).strip()
+            if value:
+                self.titles[self.active].append(value)
+        self.active=None
+        self.active_tag=None
+        self.active_text=[]
+
     def handle_starttag(self,tag,attrs):
         t=tag.casefold(); a={str(k).casefold():(v or "") for k,v in attrs}
         if t in {"title","h1","h2"}:
-            self.active=t; self.active_tag=t
-        else:
+            # Keep separate elements separate: a page can contain several h1s,
+            # and merging them creates fake game names from menus and UI labels.
+            self._finish_active()
+            self.active=t; self.active_tag=t; self.active_text=[]
+        elif self.active is None:
             class_or_id=(a.get("class","")+" "+a.get("id","")).casefold()
-            if t in {"div","span","p","strong"} and re.search(r"(?:^|[\s_-])(?:loading-title|game-title|product-title|game-name|gametitle|game-title-text)(?:$|[\s_-])",class_or_id):
-                self.active="custom"; self.active_tag=t
+            if t in {"div","span","p","strong"} and re.search(r"(?:^|[\\s_-])(?:loading-title|game-title|product-title|game-name|gametitle|game-title-text)(?:$|[\\s_-])",class_or_id):
+                self.active="custom"; self.active_tag=t; self.active_text=[]
         if t=="meta":
             key=a.get("property") or a.get("name") or a.get("itemprop") or ""
             if key and a.get("content"): self.meta.append((key.casefold(),html.unescape(a["content"].strip())))
@@ -110,13 +124,19 @@ class PageParser(HTMLParser):
         if t in {"iframe","canvas","object","embed","audio","video"}: self.has_game_surface=True
         for attr in ("id","class"):
             if re.search(r"(?:game|canvas|player|unity|ruffle)",a.get(attr,""),re.I): self.has_game_surface=True
+
     def handle_endtag(self,tag):
         if tag.casefold()==self.active_tag:
-            self.active=None
-            self.active_tag=None
+            self._finish_active()
+
     def handle_data(self,data):
         val=data.strip()
-        if val and self.active in self.titles: self.titles[self.active].append(val)
+        if val and self.active in self.titles:
+            self.active_text.append(val)
+
+    def close(self):
+        super().close()
+        self._finish_active()
 
 def cdn_details(raw):
     try: parsed=urlsplit(html.unescape(raw.strip()))
@@ -228,8 +248,9 @@ def extract_name(document,parser):
             if not generic_title(title):
                 choices.append((110 if key=="og:title" else 108 if key in {"title","application-name","apple-mobile-web-app-title"} else 106,title,"meta:"+key))
     for tag,priority in (("title",104),("custom",102),("h1",100),("h2",88)):
-        title=clean_title(" ".join(parser.titles[tag]))
-        if not generic_title(title): choices.append((priority,title,tag))
+        for raw_title in parser.titles[tag]:
+            title=clean_title(raw_title)
+            if not generic_title(title): choices.append((priority,title,tag))
     patterns=(r"""(?:productName|gameName|gameTitle|game_name|game_title|appName|appTitle)\s*[:=]\s*["']([^"'<>\r\n]{2,100})["']""",r"""document\.title\s*=\s*["']([^"'<>\r\n]{2,100})["']""")
     for pattern in patterns:
         for match in re.finditer(pattern,document[:2_000_000],re.I):

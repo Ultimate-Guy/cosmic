@@ -25,6 +25,7 @@ def main():
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/Replku/Ovo@2b17271c24535b96a49c4d1b9f64cd998aa2d060/"></head><body><canvas></canvas></body></html>',"OvO")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/taskmaster773/google-class/temple-run-2/"></head><body><script src="bundle.js"></script></body></html>',"Temple Run 2")
     assert_name('<html><body><h1 class="title">2048</h1><script>startGame()</script></body></html>',"2048")
+    assert_name('<html><body><h1>Crazy Cars</h1><h1>Play now</h1><h1>Popular games</h1><canvas></canvas></body></html>',"Crazy Cars")
     sandboxels='<html><head><title>Sandboxels — Introduction &amp; Controls</title><script type="application/ld+json">{"@context":"https://schema.org","@type":["VideoGame","MobileApplication","WebApplication"],"name":"Sandboxels"}</script></head><body><h2>Sandboxels Introduction Controls</h2><canvas></canvas></body></html>'
     assert_name(sandboxels,"Sandboxels")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/ArkShocer/sm64@main/"></head><body><h1>Keyboard Controls</h1><canvas id="canvas"></canvas></body></html>',"Super Mario 64")

@@ -29,6 +29,17 @@ def main():
     assert MODULE.norm("Brawl Stars")==MODULE.norm("Brawlstars")
     assert MODULE.slug_title("motox3m4")=="Moto X3M 4"
     assert MODULE.safe_slug("youtube-playables")=="" and MODULE.safe_slug("google-class")==""
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@abc123/"></head><body><embed src="https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@abc123/level2.swf"></body></html>',"This Is the Only Level 2")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/blazerida/fnaf@main/sl/"></head><body><canvas id="MMFCanvas"></canvas></body></html>',"Five Nights at Freddy's: Sister Location")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/og/"></head><body><canvas id="c"></canvas></body></html>',"Cut the Rope")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/UGBONTOP/ugs-soniccd@main/js1/"></head><body><div class="loading-title">Sonic CD (html by crunch arcade)</div><canvas></canvas><script src="index.js"></script></body></html>',"Sonic CD")
+    assert MODULE.slug_title("593275_FPAWorld3.swf")=="FPA World 3"
+    assert MODULE.slug_title("tombofthemask")=="Tomb of the Mask"
+    assert MODULE.slug_title("worldbox")=="WorldBox"
+    assert MODULE.generic_title("This file is from 04/20/2024")
+    assert MODULE.generic_title("Pick a name")
+    assert MODULE.safe_slug("tn6pS9dCf37xAhkJv")=="" and MODULE.safe_slug("B398dl2h74v")==""
+    assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None
     broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'
     assert "broken placeholder" in MODULE.should_skip_runtime(broken,parse(broken))
     memory='<script>const x="StreamingAssets/aa/WebGL.zip"; const n="1986.64"; JSZip.loadAsync(blob); unzipAndStore(blob);</script>'

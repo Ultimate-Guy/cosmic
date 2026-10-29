@@ -3,12 +3,15 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient, hub] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
   read('./cosmic-chat.js'),
-  read('./cosmic-hub.js')
+  read('./cosmic-hub.js'),
+  read('./cosmic-command-center.js'),
+  read('../apps/app.html'),
+  read('../apps/apps.html')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
@@ -94,4 +97,7 @@ assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v1
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');
 
-console.log('Cosmic Entry account gate, More-button guard, and chat account wiring tests passed.');
+assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
+assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');
+assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v4-entry-guard')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
+console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

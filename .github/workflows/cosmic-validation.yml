@@ -20,11 +20,15 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 3
     steps:
-      - name: Checkout exact deployed commit
+      - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          # static.yml regenerates the catalogs and commits those generated files
+          # before deployment. workflow_run.head_sha still names the pre-generation
+          # source commit, which can contain a stale catalog. Validate the committed
+          # master tree that matches the generated catalog that was deployed.
+          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
 
       - name: Validate registries and full compact index
         timeout-minutes: 1

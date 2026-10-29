@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "importer_sha": "0ac4c2e401c9a79826d6c867beac01a000c0a806f6dcc8e71dc868bb197cfe4c",
+  "importer_sha": "240771b04b9f54f12e3d080cfa62af7ca582cf821a425cd564f129224119c767",
   "cosmicgames2": {
     "repository": "Ultimate-Guy/cosmicgames2",
     "branch": "main",
@@ -15,6 +15,8 @@
     "repository": "Stockable/sites",
     "branch": "main",
     "file": "gnmath.svg",
-    "commit": "895c730df38514237e15d4f9a7895294b2ba907a"
+    "commit": "895c730df38514237e15d4f9a7895294b2ba907a",
+    "catalogStatus": "excluded",
+    "reason": "external multi-game portal is not a standalone game entry"
   }
 }

@@ -35939,7 +35939,7 @@
   },
   {
     "name": "Pet The Cat",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/877.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/877.html",
     "category": "Arcade",
     "tags": [
       "UGS2"
@@ -35975,20 +35975,5 @@
     "source_path": "cosmicgames2/95-fix.html",
     "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "name_evidence": "https://cdn.jsdelivr.net/gh/Aydeniguess/Collegegrounds@5ecd84f45d20a5f5f2f5e708d8c8da132be8751c/games/Line_Rider_2.swf"
-  },
-  {
-    "name": "GN-Math",
-    "path": "https://cdn.jsdelivr.net/gh/Stockable/sites@895c730df38514237e15d4f9a7895294b2ba907a/gnmath.svg",
-    "category": "Utility",
-    "tags": [
-      "Math",
-      "Education",
-      "GN-Math"
-    ],
-    "featured": false,
-    "source": "Stockable",
-    "source_path": "Stockable/sites/gnmath.svg",
-    "revision": "895c730df38514237e15d4f9a7895294b2ba907a",
-    "name_evidence": "Stockable/sites/gnmath.svg meta og:title"
   }
 ]

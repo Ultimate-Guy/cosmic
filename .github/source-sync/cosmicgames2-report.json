@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-29T01:13:38.594040+00:00",
+  "generatedAt": "2026-10-29T01:57:17.693445+00:00",
   "sources": {
     "schemaVersion": 1,
-    "importer_sha": "0ac4c2e401c9a79826d6c867beac01a000c0a806f6dcc8e71dc868bb197cfe4c",
+    "importer_sha": "240771b04b9f54f12e3d080cfa62af7ca582cf821a425cd564f129224119c767",
     "cosmicgames2": {
       "repository": "Ultimate-Guy/cosmicgames2",
       "branch": "main",
@@ -18,15 +18,17 @@
       "repository": "Stockable/sites",
       "branch": "main",
       "file": "gnmath.svg",
-      "commit": "895c730df38514237e15d4f9a7895294b2ba907a"
+      "commit": "895c730df38514237e15d4f9a7895294b2ba907a",
+      "catalogStatus": "excluded",
+      "reason": "external multi-game portal is not a standalone game entry"
     }
   },
   "sourceHtmlFiles": 943,
   "newCosmicgames2Games": 265,
-  "addedCount": 266,
+  "addedCount": 265,
   "duplicateCount": 508,
   "unresolvedCount": 149,
-  "blockedCount": 21,
+  "blockedCount": 22,
   "newGames": [
     {
       "name": "The World's Hardest Game",
@@ -1617,12 +1619,6 @@
       "source_path": "cosmicgames2/95-fix.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
       "name_evidence": "https://cdn.jsdelivr.net/gh/Aydeniguess/Collegegrounds@5ecd84f45d20a5f5f2f5e708d8c8da132be8751c/games/Line_Rider_2.swf"
-    },
-    {
-      "name": "GN-Math",
-      "source_path": "Stockable/sites/gnmath.svg",
-      "revision": "895c730df38514237e15d4f9a7895294b2ba907a",
-      "name_evidence": "Stockable/sites/gnmath.svg meta og:title"
     }
   ],
   "duplicates": [
@@ -4849,6 +4845,11 @@
     {
       "file": "99-fix.html",
       "reason": "no credible game surface"
+    },
+    {
+      "file": "Stockable/sites/gnmath.svg",
+      "name": "GN-Math",
+      "reason": "external multi-game portal is not a standalone game entry"
     }
   ]
 }

@@ -667,6 +667,16 @@
     "featured": false
   },
   {
+    "name": "Hollow Knight: Silksong (Official Page)",
+    "path": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html",
+    "category": "Adventure",
+    "tags": [
+      "Official Site",
+      "Adventure"
+    ],
+    "featured": false
+  },
+  {
     "name": "Hollow Knight Working",
     "path": "pages/lessons/Hollow%20Knight%20Working/index.html",
     "category": "Arcade",
@@ -706,6 +716,13 @@
     "name": "Ragdoll Soccer",
     "path": "pages/lessons/Ragdoll%20Soccer/index.html",
     "category": "Multiplayer",
+    "tags": [],
+    "featured": false
+  },
+  {
+    "name": "Scratch",
+    "path": "pages/lessons/Scratch/index.html",
+    "category": "Arcade",
     "tags": [],
     "featured": false
   },

@@ -74,7 +74,7 @@ assert.ok(createBranch.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__')&&cre
   'new users must pass admin password before the Cloud signup request can run');
 assert.ok(lessons.includes("if(isUnlocked())beginAccountGate();else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}")&&!lessons.includes('returningFromGame'),
   'returning to Games cannot manufacture the Entry-unlocked flag');
-assert.ok(lessons.includes("if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;")&&lessons.includes("function renderNextBatch(){\n            if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;"),
+assert.ok(lessons.includes("if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;")&&lessons.includes("function renderNextBatch(){\n            if(!gamesRevealed||!isAccessGranted()||!isUnlocked()){loadMoreButton.hidden=true;return;}"),
   'Search, catalog loading and More remain locked until account/guest continuation');
 assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenticated'))"),
   'verified account login remains the only path that dispatches authentication');

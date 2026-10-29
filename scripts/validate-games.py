@@ -16,11 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "pages" / "lessons"
 REGISTRY = LESSONS / "games.json"
 EXCLUDED_DIRS = {"img", "apps"}
-# This page is a static memory-safety notice, not an executable game. The
-# original Unity build assembled a ~1.99 GB archive in memory and is disabled.
-DISABLED_MEMORY_HEAVY_DIRS = {
-    "hollow knight silksong(takes 5 mins to load first time but works)",
-}
+# Silksong now has a lightweight official-information entry instead of the old bundled runtime.
 GAME_FILE_NAMES = {"index.html", "index.htm"}
 LOCAL_RESOURCE_EXTENSIONS = {
     ".html", ".htm", ".js", ".mjs", ".css", ".json", ".map",
@@ -97,7 +93,7 @@ def discover_games() -> dict[str, Path]:
     if not LESSONS.is_dir():
         return discovered
     for folder in sorted(p for p in LESSONS.iterdir() if p.is_dir()):
-        if folder.name.lower() in EXCLUDED_DIRS or folder.name.casefold() in DISABLED_MEMORY_HEAVY_DIRS:
+        if folder.name.lower() in EXCLUDED_DIRS:
             continue
         candidates = [p for p in folder.iterdir() if p.name.lower() in GAME_FILE_NAMES]
         if candidates:
@@ -337,34 +333,35 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
         if path.resolve() not in registry_paths:
             add_issue(issues, "warning", folder, "game file exists but is not in games.json")
 
-def validate_disabled_memory_pages(registry: list[dict], issues: list[dict]) -> None:
-    """Guard the intentionally disabled multi-gigabyte game page against regressions."""
+def validate_silksong_official_page(registry: list[dict], issues: list[dict]) -> None:
+    """Ensure Silksong is discoverable but never runs the old multi-GB third-party loader."""
     folder_name = "Hollow Knight Silksong(takes 5 mins to load first time but works)"
     page = LESSONS / folder_name / "index.html"
-    label = "Hollow Knight Silksong (memory safety)"
+    label = "Hollow Knight Silksong (official information page)"
     if not page.is_file():
-        add_issue(issues, "error", label, "memory-safety notice page is missing")
+        add_issue(issues, "error", label, "official information page is missing")
         return
     try:
         text = page.read_text(encoding="utf-8").casefold()
     except Exception as exc:
-        add_issue(issues, "error", label, f"could not read memory-safety notice: {exc}")
+        add_issue(issues, "error", label, f"could not read the official information page: {exc}")
         return
-    if "temporarily disabled for memory safety" not in text:
-        add_issue(issues, "error", label, "the disabled page must explain why the build is blocked")
-    if "<script" in text or "<iframe" in text:
-        add_issue(issues, "error", label, "disabled page must not execute or embed game code")
+    if "cosmicgamesaccessgrantedv1" not in text or "location.replace" not in text:
+        add_issue(issues, "error", label, "direct links must return through Cosmic Entry when no access grant exists")
+    if "https://hollowknightsilksong.com/" not in text:
+        add_issue(issues, "error", label, "official Team Cherry website link is missing")
     for marker in ("jszip.loadasync", "1986.64", "streamingassets/aa/webgl.zip", "createunityinstance", "hollow-knight-silksong@"):
         if marker in text:
-            add_issue(issues, "error", label, f"disabled page contains a memory-heavy runtime marker: {marker}")
+            add_issue(issues, "error", label, f"old third-party memory-heavy runtime is still present: {marker}")
             break
     folder_prefix = ("pages/lessons/" + folder_name).casefold()
-    for item in registry:
-        item_name = str(item.get("name", "")).strip().casefold()
-        item_path = unquote(str(item.get("path", "")).strip().replace("\\", "/")).casefold()
-        if item_name == "hollow knight silksong(takes 5 mins to load first time but works)" or item_path.startswith(folder_prefix):
-            add_issue(issues, "error", label, "the memory-heavy build must remain outside the generated games catalog")
-            break
+    matches = [
+        item for item in registry
+        if str(item.get("name", "")).strip().casefold() == "hollow knight: silksong (official page)"
+        and unquote(str(item.get("path", "")).strip().replace("\\", "/")).casefold().startswith(folder_prefix)
+    ]
+    if len(matches) != 1:
+        add_issue(issues, "error", label, "the official-information entry must appear exactly once in the searchable games catalog")
 
 
 def main() -> int:
@@ -376,7 +373,7 @@ def main() -> int:
     issues: list[dict] = []
     discovered = discover_games()
     registry = load_registry(issues)
-    validate_disabled_memory_pages(registry, issues)
+    validate_silksong_official_page(registry, issues)
 
     if not discovered:
         add_issue(issues, "error", "<catalog>", "no game entry files were discovered")

@@ -64,7 +64,7 @@ def main():
     assert silksong_meta.get('title')=='Hollow Knight: Silksong (Official Page)' and silksong_meta.get('category')=='Adventure', 'Silksong metadata must identify the official-page entry'
     assert any(str(game.get('name','')).casefold()=='hollow knight working' for game in local), 'the separate Hollow Knight Working game must remain available'
     silksong_html=(silksong_folder/'index.html').read_text(encoding='utf-8').casefold()
-    assert 'cosmicgamesaccessgrantedv1' in silksong_html and 'cosmicpendingcommandcenterlaunchv1' in silksong_html, 'direct Silksong links must return through the Entry flow'
+    assert 'cosmicgamesaccessgrantedv1' in silksong_html and 'location.replace' in silksong_html, 'direct Silksong links must return through the strict Entry access gate'
     assert 'https://hollowknightsilksong.com/' in silksong_html and 'open official silksong site' in silksong_html, 'Silksong must direct users to the official game site'
     for dangerous_marker in ('jszip.loadasync','1986.64','streamingassets/aa/webgl.zip','createunityinstance','hollow-knight-silksong@'):
         assert dangerous_marker not in silksong_html, f'Silksong page must not execute the old third-party runtime: {dangerous_marker}'

@@ -12,6 +12,8 @@ const quickLaunch=fs.readFileSync('scripts/cosmic-launch-fix.js','utf8');
 const repair=fs.readFileSync('scripts/cosmic-hub-repair.js','utf8');
 const devTools=fs.readFileSync('scripts/cosmic-dev-tools.js','utf8');
 assert.ok(shell.includes("const home=defaultHome;"),'Home must always target the Games page');
+assert.ok(shell.includes("entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),'direct game-shell URLs require an Entry access grant');
+assert.ok(!shell.includes("sessionStorage.setItem('cosmicGamesUnlocked','1')")&&!shell.includes("localStorage.setItem('cosmicGamesUnlocked','1')"),'Home cannot create unlock state');
 assert.ok(!shell.includes('cosmicGameHomeButtonPositionV2'),'Home position must not persist between game sessions');
 assert.ok(!shell.includes('cosmic-dev-tools.js'),'Developer commands must not be injected over an individual game');
 assert.ok(shell.includes('cosmic-game-bridge.js'),'Optional game bridge must be loaded by the game shell');
@@ -32,7 +34,7 @@ assert.ok(shell.includes('prefers-reduced-motion:reduce'),'the loading animation
 assert.ok(shell.includes("progress.setAttribute('aria-valuenow','100')"),'the progress indicator reports completion when the frame loads');
 assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 2 seconds even when the game loads instantly');
 assert.ok(shell.includes('window.setTimeout(revealGameReady,remaining);'),'the ready transition waits out the minimum splash duration before starting its fade');
-assert.ok(lessons.includes('&shell=cosmic-loader-v3-min-dwell-2s&name='),'the Games catalog cache-busts the new loading screen');
+assert.ok(lessons.includes('&shell=cosmic-loader-v4-entry-guard&name='),'the Games catalog cache-busts the new loading screen');
 assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v3-min-dwell-2s')"),'the Hub launcher requests the current loading screen');
 assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v3-min-dwell-2s')"),'the shared quick launcher requests the current loading screen');
 assert.ok(repair.includes('&shell=cosmic-loader-v3-min-dwell-2s'),'the Hub repair launcher requests the current loading screen');

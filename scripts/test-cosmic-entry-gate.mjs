@@ -25,12 +25,12 @@ assert.ok(begin.includes("document.getElementById('site-content').style.display=
   'the catalog stays hidden until Entry has succeeded and the user chooses account or guest access');
 assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("new Event('cosmic-entry-ready')"),
   'Entry resets catalog state and announces the accepted Entry event');
-assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes('showGames();loadRegistry();'),
-  'verified account login retains the existing idempotent catalog reveal');
+assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&loginReveal.includes('showGames();loadRegistry();'),
+  'verified account login grants session access and reveals the catalog');
 assert.ok(guestReveal.includes('!accountGatePending')&&guestReveal.includes('!isUnlocked()')&&guestReveal.includes('gamesRevealed'),
   'guest reveal is also session-gated and idempotent');
-assert.ok(guestReveal.includes('showGames();loadRegistry();')&&guestReveal.includes('__COSMIC_ACCOUNT_GUEST__=true'),
-  'guest access shows the full catalog without marking the user as authenticated');
+assert.ok(guestReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&guestReveal.includes('showGames();loadRegistry();')&&guestReveal.includes('__COSMIC_ACCOUNT_GUEST__=true'),
+  'explicit guest continuation grants session access without authenticating an account');
 assert.ok(lessons.includes("window.addEventListener('cosmic-account-guest-continued',revealGamesAsGuest)"),
   'the account form guest action releases the catalog gate');
 assert.ok(gate.includes("const GUEST_KEY = 'cosmicGuestModeV1'")&&gate.includes("new Event('cosmic-account-guest-continued')"),
@@ -69,9 +69,10 @@ assert.ok(gate.includes("let mode = firstAccountSetup ? 'create' : 'login';")&&
 const createBranch=gate.slice(gate.indexOf("if (mode === 'create') {"),gate.indexOf("const data = await request('/api/usernames/reserve'"));
 assert.ok(createBranch.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__')&&createBranch.includes('await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()'),
   'new users must pass admin password before the Cloud signup request can run');
-const initial=lessons.slice(lessons.indexOf('const returningFromGame='),lessons.indexOf('searchInput.addEventListener',lessons.indexOf('const returningFromGame=')));
-assert.ok(initial.includes('beginAccountGate()'),
-  'returning or refreshing still passes through the Entry gate');
+assert.ok(lessons.includes("if(isUnlocked())beginAccountGate();else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}")&&!lessons.includes('returningFromGame'),
+  'returning to Games cannot manufacture the Entry-unlocked flag');
+assert.ok(lessons.includes("if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;")&&lessons.includes("function renderNextBatch(){\n            if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;"),
+  'Search, catalog loading and More remain locked until account/guest continuation');
 assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenticated'))"),
   'verified account login remains the only path that dispatches authentication');
 assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('cosmic-account-authenticated')"),
@@ -93,4 +94,4 @@ assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v1
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');
 
-console.log('Cosmic Entry account gate, verified login handoff, and chat account wiring tests passed.');
+console.log('Cosmic Entry account gate, More-button guard, and chat account wiring tests passed.');

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "importer_sha": "e53ed0ea75296d51446a2d73e625f347413748b856833ab6ebf41d3ad570efd6",
+  "importer_sha": "a6812a4bd4fa57dbaffb031b8b055172683dadbf052ee1ca19c48c644300d0cd",
   "cosmicgames2": {
     "repository": "Ultimate-Guy/cosmicgames2",
     "branch": "main",
@@ -23,8 +23,8 @@
     "htmlCommit": "5639f84d67456355a3c807a0f52b41c346b3385d",
     "sourceGameCount": 850,
     "importedGameCount": 79,
-    "duplicateGameCount": 765,
-    "blockedGameCount": 5,
+    "duplicateGameCount": 766,
+    "blockedGameCount": 4,
     "catalogStatus": "individual games imported"
   }
 }

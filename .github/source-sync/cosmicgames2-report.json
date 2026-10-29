@@ -1,0 +1,4992 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-29T00:57:50.265163+00:00",
+  "sources": {
+    "schemaVersion": 1,
+    "importer_sha": "c80ef0bc270ccf294737598169f9bedfd587d68a5ec1bd9da08277fdf8ca6400",
+    "cosmicgames2": {
+      "repository": "Ultimate-Guy/cosmicgames2",
+      "branch": "main",
+      "commit": "5639f84d67456355a3c807a0f52b41c346b3385d"
+    },
+    "cosmicgames": {
+      "repository": "Ultimate-Guy/cosmicgames",
+      "branch": "main",
+      "commit": "fd1917d39c5ed7b03669994b5434cf3a40f9dbcd"
+    },
+    "gnmath": {
+      "repository": "Stockable/sites",
+      "branch": "main",
+      "file": "gnmath.svg",
+      "commit": "895c730df38514237e15d4f9a7895294b2ba907a"
+    }
+  },
+  "sourceHtmlFiles": 943,
+  "newCosmicgames2Games": 288,
+  "addedCount": 289,
+  "duplicateCount": 520,
+  "unresolvedCount": 134,
+  "blockedCount": 21,
+  "newGames": [
+    {
+      "name": "Window",
+      "source_path": "cosmicgames2/102-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/234sd4w5w45wers5tr-645758574456456/435345345346@main/js/window.js"
+    },
+    {
+      "name": "The World's Hardest Game",
+      "source_path": "cosmicgames2/103-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@c4afbfe9dd12f23ef93e19d7f3d298105448f349/games/The%20World's%20Hardest%20Game.swf"
+    },
+    {
+      "name": "The World's Hardest Game 4",
+      "source_path": "cosmicgames2/105-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/jackilyna/framework@edf481486f0511f8bf64cfb7eeee777433da6495/src/eclipse/worlds4.swf"
+    },
+    {
+      "name": "Level2",
+      "source_path": "cosmicgames2/107-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@2dde7aa109c52cea0eb59d4de44708c2746d262d/level2.swf"
+    },
+    {
+      "name": "Tombofthemask",
+      "source_path": "cosmicgames2/109-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/rcmcom/tombofthemask@main/"
+    },
+    {
+      "name": "MX OffRoad Mountain Bike",
+      "source_path": "cosmicgames2/116-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Fortzone Battle Royale",
+      "source_path": "cosmicgames2/120-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Flappy Bird Multiplayer",
+      "source_path": "cosmicgames2/129-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Flappy Dunk",
+      "source_path": "cosmicgames2/153-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Hide",
+      "source_path": "cosmicgames2/16-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Cc3d Mobile",
+      "source_path": "cosmicgames2/164-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/genizy/cc3d-mobile/main/"
+    },
+    {
+      "name": "Bad Parenting 1",
+      "source_path": "cosmicgames2/166-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Api",
+      "source_path": "cosmicgames2/171-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"
+    },
+    {
+      "name": "Worldbox",
+      "source_path": "cosmicgames2/174-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets/174/worldbox.swf"
+    },
+    {
+      "name": "Tn6p S9d Cf37x Ahk Jv",
+      "source_path": "cosmicgames2/177-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/lekug/lekug.github.io@main/tn6pS9dCf37xAhkJv/"
+    },
+    {
+      "name": "B398dl2h74v",
+      "source_path": "cosmicgames2/178-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/AndreajnRcm4/b398dl2h74v@9a23fbb2373d743a564873251cbb57736ebc1f73/style.css"
+    },
+    {
+      "name": "This file is from 04/20/2024",
+      "source_path": "cosmicgames2/181-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Eaglercraft 1.12.2",
+      "source_path": "cosmicgames2/182-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/XxFluffyAsherxX/Eaglercraft-1.12.2@main/Web/"
+    },
+    {
+      "name": "Sl",
+      "source_path": "cosmicgames2/185-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@main/sl/"
+    },
+    {
+      "name": "W",
+      "source_path": "cosmicgames2/190-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/w/"
+    },
+    {
+      "name": "Ps",
+      "source_path": "cosmicgames2/191-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@f9b32ba6486504f1f6a2117c3201590fcbb132c5/ps/"
+    },
+    {
+      "name": "Ucn",
+      "source_path": "cosmicgames2/192-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/ucn/"
+    },
+    {
+      "name": "Donottakethiscathome",
+      "source_path": "cosmicgames2/193-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"
+    },
+    {
+      "name": "R.E.P.O",
+      "source_path": "cosmicgames2/195-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Time Shooter",
+      "source_path": "cosmicgames2/199-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Time Shooter SWAT",
+      "source_path": "cosmicgames2/201-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Carrom Clash",
+      "source_path": "cosmicgames2/202-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/carrom-clash/"
+    },
+    {
+      "name": "Snowbattle",
+      "source_path": "cosmicgames2/207-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/snowbattle/"
+    },
+    {
+      "name": "Draw The Hill",
+      "source_path": "cosmicgames2/209-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/draw-the-hill/"
+    },
+    {
+      "name": "Dragon Vs Bricks",
+      "source_path": "cosmicgames2/210-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/dragon-vs-bricks/"
+    },
+    {
+      "name": "Death Run 3D",
+      "source_path": "cosmicgames2/211-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/death-run-3d/"
+    },
+    {
+      "name": "Og",
+      "source_path": "cosmicgames2/212-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/og/"
+    },
+    {
+      "name": "Time Travel",
+      "source_path": "cosmicgames2/213-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/time-travel/"
+    },
+    {
+      "name": "Bendy",
+      "source_path": "cosmicgames2/215-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/bendy/"
+    },
+    {
+      "name": "Thats Not My Neighbor",
+      "source_path": "cosmicgames2/216-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@de75523557e46f375fc9173a9a0c0d34d8ed34f9/thats-not-my-neighbor/"
+    },
+    {
+      "name": "Hotline Miami",
+      "source_path": "cosmicgames2/217-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@latest/hotline-miami/"
+    },
+    {
+      "name": "Papasburgeria",
+      "source_path": "cosmicgames2/219-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bagel-man/eggyolkers@638d286c58b7952af5ee59af75587db454f3b798/games/swf/papasburgeria.swf"
+    },
+    {
+      "name": "Circlo",
+      "source_path": "cosmicgames2/274-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/circlo/"
+    },
+    {
+      "name": "Madalin Stunt Cars 3",
+      "source_path": "cosmicgames2/279-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/genizy/assets/main/madalin-stunt-cars-3/"
+    },
+    {
+      "name": "Papery Planes",
+      "source_path": "cosmicgames2/280-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/genizy/assets/main/papery-planes/"
+    },
+    {
+      "name": "Pixel Gun Survival",
+      "source_path": "cosmicgames2/281-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Ga",
+      "source_path": "cosmicgames2/284-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/st39/sdk@main/ga.js"
+    },
+    {
+      "name": "Basketbros Io",
+      "source_path": "cosmicgames2/285-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/basketbros-io/"
+    },
+    {
+      "name": "Play!.js",
+      "source_path": "cosmicgames2/296-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "\"Service Pack #1\" for Eaglercraft b1.3 (23w49a)",
+      "source_path": "cosmicgames2/299-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "Bottle Jump 3D",
+      "source_path": "cosmicgames2/30-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bottle-jump-3d/"
+    },
+    {
+      "name": "Poki Sdk",
+      "source_path": "cosmicgames2/307-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets@main/poki-sdk.js"
+    },
+    {
+      "name": "Sandboxels Introduction Controls",
+      "source_path": "cosmicgames2/309-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "play black Jack",
+      "source_path": "cosmicgames2/312-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Angrybirdschrome Source Html5",
+      "source_path": "cosmicgames2/316-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/angrybirds-s4uk/angrybirdschrome-source-html5@main/"
+    },
+    {
+      "name": "Roulette",
+      "source_path": "cosmicgames2/318-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Build A Queen",
+      "source_path": "cosmicgames2/319-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "3D Bowling",
+      "source_path": "cosmicgames2/320-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/3d-bowling/"
+    },
+    {
+      "name": "RoomSort",
+      "source_path": "cosmicgames2/321-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Sushi Roll",
+      "source_path": "cosmicgames2/322-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/sushi-roll/"
+    },
+    {
+      "name": "Maze Speedrun",
+      "source_path": "cosmicgames2/324-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/maze-speedrun/"
+    },
+    {
+      "name": "Kitchen Bazar",
+      "source_path": "cosmicgames2/325-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/kitchen-bazar/"
+    },
+    {
+      "name": "Pokey Ball",
+      "source_path": "cosmicgames2/326-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/pokey-ball/"
+    },
+    {
+      "name": "Slime Io",
+      "source_path": "cosmicgames2/327-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/slime-io/"
+    },
+    {
+      "name": "Om Nom Run",
+      "source_path": "cosmicgames2/328-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/om-nom-run/"
+    },
+    {
+      "name": "Tiletopia",
+      "source_path": "cosmicgames2/329-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "593275 FPAWorld3",
+      "source_path": "cosmicgames2/335-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/bubbls/ugss/0ee58e0c98781c822a21217f33b7f3f74c5ebe32/593275_FPAWorld3.swf"
+    },
+    {
+      "name": "Gs",
+      "source_path": "cosmicgames2/338-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/galaxyking16/d@main/gs/"
+    },
+    {
+      "name": "Learn2fly2",
+      "source_path": "cosmicgames2/341-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/supaub/interstellar-3@8a13c735e7df6d86602b354e45c090405f21f45a/play/flash/swf/learn2fly2.swf"
+    },
+    {
+      "name": "Secure Learn To Fly Idle",
+      "source_path": "cosmicgames2/343-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@06fda9100fefe4f32cf5b5d5ba022b61a7fa74f6/secure_LearnToFlyIdle.swf"
+    },
+    {
+      "name": "Tboiwotl V1.666",
+      "source_path": "cosmicgames2/350-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/bubbls/ugss/3eb957d7d5b10de8e9cba751f6a792ca2c355322/tboiwotl-v1.666.swf"
+    },
+    {
+      "name": "DON'T YOU LECTURE ME WITH YOUR THIRTY DOLLAR WEBSITE Sounds Loading... Actions Stop Play Clear Seque",
+      "source_path": "cosmicgames2/352-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Blumgi Rocket Main",
+      "source_path": "cosmicgames2/353-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/blumgi-rocket-main/blumgi-rocket-main/"
+    },
+    {
+      "name": "Dadish 2",
+      "source_path": "cosmicgames2/355-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/dadish-2/"
+    },
+    {
+      "name": "Dadish 3",
+      "source_path": "cosmicgames2/356-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/dadish-3/"
+    },
+    {
+      "name": "Dadish3d",
+      "source_path": "cosmicgames2/358-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/dadish3d/"
+    },
+    {
+      "name": "Daily Dadish",
+      "source_path": "cosmicgames2/359-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/daily-dadish/"
+    },
+    {
+      "name": "Google Feud Main",
+      "source_path": "cosmicgames2/361-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/google-feud-main/google-feud-main/"
+    },
+    {
+      "name": "Idle Lumber Inc Main",
+      "source_path": "cosmicgames2/363-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/idle-lumber-inc-main/idle-lumber-inc-main/"
+    },
+    {
+      "name": "Idle Mining Empire Main",
+      "source_path": "cosmicgames2/364-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/idle-mining-empire-main/idle-mining-empire-main/"
+    },
+    {
+      "name": "Merge Harvest",
+      "source_path": "cosmicgames2/366-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Parking Fury 3D",
+      "source_path": "cosmicgames2/367-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Smash Karts Main",
+      "source_path": "cosmicgames2/370-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/smash-karts-main/smash-karts-main/"
+    },
+    {
+      "name": "Stickman Fighto",
+      "source_path": "cosmicgames2/371-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-fighto/"
+    },
+    {
+      "name": "Stickmanboost",
+      "source_path": "cosmicgames2/372-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/stickmanboost/"
+    },
+    {
+      "name": "Stickmanclimb",
+      "source_path": "cosmicgames2/373-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/stickmanclimb/"
+    },
+    {
+      "name": "Stickman Golf",
+      "source_path": "cosmicgames2/374-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@4e2ced5ad916836e4d6bc31dab3b9c660b51d678/stickman-golf/"
+    },
+    {
+      "name": "2048 Merge Run",
+      "source_path": "cosmicgames2/375-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/axo323lotl-bit/elitecomposite@main/2048-merge-run/"
+    },
+    {
+      "name": "3",
+      "source_path": "cosmicgames2/40-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/3/"
+    },
+    {
+      "name": "4",
+      "source_path": "cosmicgames2/41-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/4/"
+    },
+    {
+      "name": "Andys Apple Farm",
+      "source_path": "cosmicgames2/426-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/andys-apple-farm/"
+    },
+    {
+      "name": "Omori Fixed",
+      "source_path": "cosmicgames2/427-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://rawcdn.githack.com/genizy/web-port/4e018d7f2ca2b3d77ecfd0123d2926421e2b26a5/omori-fixed/"
+    },
+    {
+      "name": "4 Halloween",
+      "source_path": "cosmicgames2/428-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/4-halloween/"
+    },
+    {
+      "name": "gn code editor",
+      "source_path": "cosmicgames2/429-ff.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Adventure Drivers",
+      "source_path": "cosmicgames2/443-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/adventure-drivers/"
+    },
+    {
+      "name": "Kindergarten",
+      "source_path": "cosmicgames2/445-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Kindergarten2",
+      "source_path": "cosmicgames2/446-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "City Smash",
+      "source_path": "cosmicgames2/449-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Amanda The Adventurer",
+      "source_path": "cosmicgames2/450-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Slender",
+      "source_path": "cosmicgames2/451-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/slender/"
+    },
+    {
+      "name": "Bergentruck",
+      "source_path": "cosmicgames2/455-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/bergentruck/"
+    },
+    {
+      "name": "Raft",
+      "source_path": "cosmicgames2/457-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/raft/"
+    },
+    {
+      "name": "TheManFromTheWindow",
+      "source_path": "cosmicgames2/459-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Fears To Fathom",
+      "source_path": "cosmicgames2/460-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Lacysflashgames",
+      "source_path": "cosmicgames2/463-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/lacysflashgames/"
+    },
+    {
+      "name": "Cuphead",
+      "source_path": "cosmicgames2/465-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/cuphead@c9ff1b6b16f9d402b78a42fc2200e1c076c0ab6e/"
+    },
+    {
+      "name": "Options",
+      "source_path": "cosmicgames2/469-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "doodle jump game over!",
+      "source_path": "cosmicgames2/470-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Monkey Boomer Mom Gen Z Kid Keyboard Upgrade Angry Influencer MOBA Gamer Homemade Pressing Robot Las",
+      "source_path": "cosmicgames2/473-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Miku",
+      "source_path": "cosmicgames2/477-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/miku/"
+    },
+    {
+      "name": "Yokai",
+      "source_path": "cosmicgames2/484-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf@00d21c48bb912e5b6b3373ca21c793c135aae5d8/yokai/"
+    },
+    {
+      "name": "Legacy",
+      "source_path": "cosmicgames2/486-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf/legacy/"
+    },
+    {
+      "name": "Mcm",
+      "source_path": "cosmicgames2/488-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf/mcm/"
+    },
+    {
+      "name": "vex-4.min.js",
+      "source_path": "cosmicgames2/49-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Nextyou",
+      "source_path": "cosmicgames2/491-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/nextyou/"
+    },
+    {
+      "name": "Underwheels",
+      "source_path": "cosmicgames2/492-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/underwheels/"
+    },
+    {
+      "name": "Groongroon",
+      "source_path": "cosmicgames2/495-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/groongroon/"
+    },
+    {
+      "name": "Bop",
+      "source_path": "cosmicgames2/497-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/bop/"
+    },
+    {
+      "name": "17bucks",
+      "source_path": "cosmicgames2/498-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/17bucks/"
+    },
+    {
+      "name": "Lobotomy",
+      "source_path": "cosmicgames2/499-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/lobotomy/"
+    },
+    {
+      "name": "vex-5.min.js",
+      "source_path": "cosmicgames2/50-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Kindergarten3",
+      "source_path": "cosmicgames2/501-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Portaboy",
+      "source_path": "cosmicgames2/514-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/portaboy/"
+    },
+    {
+      "name": "Pac Man Horror",
+      "source_path": "cosmicgames2/515-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/pac-man-horror/"
+    },
+    {
+      "name": "OshiOshiPunch",
+      "source_path": "cosmicgames2/516-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Luminous Strike",
+      "source_path": "cosmicgames2/518-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/luminous-strike/"
+    },
+    {
+      "name": "Running from local file ⚠️ WebGL not supported ⚠️",
+      "source_path": "cosmicgames2/520-fix4.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "LD47",
+      "source_path": "cosmicgames2/521-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Touhou Mother",
+      "source_path": "cosmicgames2/523-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/aukak/gameports@main/touhou%20mother/"
+    },
+    {
+      "name": "Darkness Takeover",
+      "source_path": "cosmicgames2/525-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/livediesmos/darkness-takeover/"
+    },
+    {
+      "name": "Spongebob Landho",
+      "source_path": "cosmicgames2/526-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-landho/"
+    },
+    {
+      "name": "Spongebob Run",
+      "source_path": "cosmicgames2/527-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-run/"
+    },
+    {
+      "name": "Spongebob Sizzle",
+      "source_path": "cosmicgames2/528-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-sizzle/"
+    },
+    {
+      "name": "Spongebob Stacker",
+      "source_path": "cosmicgames2/529-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-stacker/"
+    },
+    {
+      "name": "Spongebob Tasty",
+      "source_path": "cosmicgames2/530-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-tasty/"
+    },
+    {
+      "name": "Spongebob Weresquirrel",
+      "source_path": "cosmicgames2/532-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-weresquirrel/"
+    },
+    {
+      "name": "Krabbykatch",
+      "source_path": "cosmicgames2/533-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/krabbykatch/"
+    },
+    {
+      "name": "Jumpjousts2",
+      "source_path": "cosmicgames2/535-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/jumpjousts2/"
+    },
+    {
+      "name": "Catconnection",
+      "source_path": "cosmicgames2/536-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/catconnection/"
+    },
+    {
+      "name": "Catgunner",
+      "source_path": "cosmicgames2/537-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/catgunner/"
+    },
+    {
+      "name": "Love Letters",
+      "source_path": "cosmicgames2/538-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/love-letters/"
+    },
+    {
+      "name": "Chiipuz",
+      "source_path": "cosmicgames2/539-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/chiipuz/"
+    },
+    {
+      "name": "Teardrop",
+      "source_path": "cosmicgames2/540-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/teardrop/play/"
+    },
+    {
+      "name": "Sonic2",
+      "source_path": "cosmicgames2/549-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/assets/sonic2/"
+    },
+    {
+      "name": "Sonic3",
+      "source_path": "cosmicgames2/550-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/assets/sonic3/"
+    },
+    {
+      "name": "Bit Gun.io",
+      "source_path": "cosmicgames2/561-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "CG FC 25",
+      "source_path": "cosmicgames2/563-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Dalgona Candy Honeycomb Cookie",
+      "source_path": "cosmicgames2/565-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Highway Racer",
+      "source_path": "cosmicgames2/567-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Hula Hoop Race",
+      "source_path": "cosmicgames2/569-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Jelly Restaurant",
+      "source_path": "cosmicgames2/570-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Layers Roll",
+      "source_path": "cosmicgames2/571-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Lazy Jumper",
+      "source_path": "cosmicgames2/572-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Man Runner 2048",
+      "source_path": "cosmicgames2/573-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Pottery Master",
+      "source_path": "cosmicgames2/574-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Shovel 3D",
+      "source_path": "cosmicgames2/575-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Super Star Car",
+      "source_path": "cosmicgames2/579-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Traffic Rider",
+      "source_path": "cosmicgames2/580-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Lullaby",
+      "source_path": "cosmicgames2/583-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/lullaby/"
+    },
+    {
+      "name": "Ngr",
+      "source_path": "cosmicgames2/587-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/ngr.swf"
+    },
+    {
+      "name": "Keyboard Controls",
+      "source_path": "cosmicgames2/588-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Js1",
+      "source_path": "cosmicgames2/589-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/UGBONTOP/ugs-soniccd@main/js1/index.js"
+    },
+    {
+      "name": "Slime Ranchers",
+      "source_path": "cosmicgames2/591-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/slime-ranchers@f0c5856ac43cf0cfbab4c58139282fc75f9b1861/"
+    },
+    {
+      "name": "Shapezio",
+      "source_path": "cosmicgames2/595-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/shapezio/"
+    },
+    {
+      "name": "Warning!",
+      "source_path": "cosmicgames2/596-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "Sonic.exe",
+      "source_path": "cosmicgames2/606-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@latest/sonic.exe/"
+    },
+    {
+      "name": "Tattletail",
+      "source_path": "cosmicgames2/607-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Sunday Hd",
+      "source_path": "cosmicgames2/609-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@72c8d4c250ac08d604f1c928274e52373d998fad/sunday-hd/"
+    },
+    {
+      "name": "Carol V2",
+      "source_path": "cosmicgames2/610-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/carol-v2/"
+    },
+    {
+      "name": "Toy Rider",
+      "source_path": "cosmicgames2/614-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Fnf Bob.s Onslaught",
+      "source_path": "cosmicgames2/618-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/FirePlayz132/Fnf_Bob.s_onslaught/"
+    },
+    {
+      "name": "Gumballs",
+      "source_path": "cosmicgames2/621-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/images@9ef355430f540158e43461a9aba4908bb1a78d8e/gumballs/"
+    },
+    {
+      "name": "Open Wheels",
+      "source_path": "cosmicgames2/624-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/jargdev/openWheels@main/"
+    },
+    {
+      "name": "Doom 3",
+      "source_path": "cosmicgames2/626-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/doom-3@master/"
+    },
+    {
+      "name": "Scoutdingo",
+      "source_path": "cosmicgames2/628-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/scoutdingo@main/"
+    },
+    {
+      "name": "Off",
+      "source_path": "cosmicgames2/629-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/off/"
+    },
+    {
+      "name": "Space Funeral",
+      "source_path": "cosmicgames2/630-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/space-funeral/"
+    },
+    {
+      "name": "ENDROLL",
+      "source_path": "cosmicgames2/631-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Paracks342/ENDROLL@master/"
+    },
+    {
+      "name": "Alternated",
+      "source_path": "cosmicgames2/633-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/alternated/"
+    },
+    {
+      "name": "Mawilite",
+      "source_path": "cosmicgames2/638-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/5bshi@main/mawilite/"
+    },
+    {
+      "name": "Imposter Bside",
+      "source_path": "cosmicgames2/639-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/imposter-bside/"
+    },
+    {
+      "name": "Idkgodzila",
+      "source_path": "cosmicgames2/641-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ugss@main/idkgodzila/"
+    },
+    {
+      "name": "Sunday Rookie",
+      "source_path": "cosmicgames2/642-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/sunday-rookie/"
+    },
+    {
+      "name": "Rio Rex",
+      "source_path": "cosmicgames2/643-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/rio-rex/"
+    },
+    {
+      "name": "Ssf1",
+      "source_path": "cosmicgames2/647-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/super-smash-flash@main/ssf1.swf"
+    },
+    {
+      "name": "Look Outside",
+      "source_path": "cosmicgames2/649-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/look-outside@main/"
+    },
+    {
+      "name": "Inside",
+      "source_path": "cosmicgames2/650-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/milk-bag-games@main/inside/"
+    },
+    {
+      "name": "Outside",
+      "source_path": "cosmicgames2/651-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/milk-bag-games@main/outside/"
+    },
+    {
+      "name": "1 Date Danger",
+      "source_path": "cosmicgames2/653-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@latest/1-date-danger/"
+    },
+    {
+      "name": "Midnight Shift",
+      "source_path": "cosmicgames2/658-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ports@main/midnight-shift/"
+    },
+    {
+      "name": "596354 Roulette",
+      "source_path": "cosmicgames2/659-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@main/596354_roulette.swf"
+    },
+    {
+      "name": "Please Dont Touch",
+      "source_path": "cosmicgames2/660-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/please-dont-touch/"
+    },
+    {
+      "name": "Pin Match 3D",
+      "source_path": "cosmicgames2/663-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Match Triple 3D",
+      "source_path": "cosmicgames2/665-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Stick War: Legacy",
+      "source_path": "cosmicgames2/666-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "In Stars And Time",
+      "source_path": "cosmicgames2/667-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/in-stars-and-time@27e9333ba913797a32bd6c4c630e532aff97e967/"
+    },
+    {
+      "name": "Terraria",
+      "source_path": "cosmicgames2/669-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/terraria@main/"
+    },
+    {
+      "name": "Wbwwb",
+      "source_path": "cosmicgames2/671-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/wbwwb@main/"
+    },
+    {
+      "name": "A Difficult Game About Climbing",
+      "source_path": "cosmicgames2/672-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Game Options",
+      "source_path": "cosmicgames2/693-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Duck 8",
+      "source_path": "cosmicgames2/695-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/duck-8@main/"
+    },
+    {
+      "name": "Pokemon HeartGold",
+      "source_path": "cosmicgames2/696-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Bank Robbery 3",
+      "source_path": "cosmicgames2/698-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Stickman Destruction",
+      "source_path": "cosmicgames2/699-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-destruction/"
+    },
+    {
+      "name": "H5 Sdk",
+      "source_path": "cosmicgames2/7-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/3dcrazycattle/jride2@main/h5Sdk.js"
+    },
+    {
+      "name": "Pibby",
+      "source_path": "cosmicgames2/700-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnfmods@main/pibby/"
+    },
+    {
+      "name": "Fnaf World Refreshed",
+      "source_path": "cosmicgames2/704-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fnaf-world-refreshed@52b7014293d2da62edae40a0287779e049321f60/"
+    },
+    {
+      "name": "Iron Lung",
+      "source_path": "cosmicgames2/705-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Fear And Hunger",
+      "source_path": "cosmicgames2/706-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger@491156e1a00da0992cea9f9985a72f04874b8b79/"
+    },
+    {
+      "name": "Traffic Racer",
+      "source_path": "cosmicgames2/707-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Windose",
+      "source_path": "cosmicgames2/708-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Antonblast",
+      "source_path": "cosmicgames2/711-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/antonblast@main/"
+    },
+    {
+      "name": "CloverPit",
+      "source_path": "cosmicgames2/716-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Peaks Of Yore",
+      "source_path": "cosmicgames2/717-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/peaks-of-yore@main/"
+    },
+    {
+      "name": "A Game Black Hole",
+      "source_path": "cosmicgames2/719-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/a-game-black-hole/"
+    },
+    {
+      "name": "Endoparasitic2",
+      "source_path": "cosmicgames2/724-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/MISC/endoparasitic2/"
+    },
+    {
+      "name": "Dimension incident",
+      "source_path": "cosmicgames2/727-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Game Inside a Game",
+      "source_path": "cosmicgames2/729-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Christmas Massacre",
+      "source_path": "cosmicgames2/734-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/christmas-massacre@main/"
+    },
+    {
+      "name": "Power Hover",
+      "source_path": "cosmicgames2/743-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/power-hover@main/"
+    },
+    {
+      "name": "Fpn FULLY RECRAFTED Web",
+      "source_path": "cosmicgames2/746-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ports@main/fpn-FULLY_RECRAFTED-web/"
+    },
+    {
+      "name": "Breaklock",
+      "source_path": "cosmicgames2/753-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/breaklock/"
+    },
+    {
+      "name": "Witch Heart",
+      "source_path": "cosmicgames2/756-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/witch-heart/"
+    },
+    {
+      "name": "Ultrapoolwebport Nothreads",
+      "source_path": "cosmicgames2/757-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/"
+    },
+    {
+      "name": "Diceamillion",
+      "source_path": "cosmicgames2/759-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/NotRexed/Unblocked-Games@latest/diceamillion/"
+    },
+    {
+      "name": "bob-the-robber-2.min.f.js",
+      "source_path": "cosmicgames2/76-fix3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "FISH",
+      "source_path": "cosmicgames2/761-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Flying Gorilla",
+      "source_path": "cosmicgames2/763-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Boxwasm",
+      "source_path": "cosmicgames2/77-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ruffle@25f6152ab54ec5409c832c904ed3e5e482600d6a/boxwasm.js"
+    },
+    {
+      "name": "Sonic Robo Blast 2 Error",
+      "source_path": "cosmicgames2/770-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "Stupidbartbash",
+      "source_path": "cosmicgames2/775-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/stupidbartbash/"
+    },
+    {
+      "name": "Yomi Hustle",
+      "source_path": "cosmicgames2/776-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/yomi-hustle@main/"
+    },
+    {
+      "name": "Laingame",
+      "source_path": "cosmicgames2/778-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/laingame/"
+    },
+    {
+      "name": "485863 Tta3 Secure",
+      "source_path": "cosmicgames2/780-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@main/485863_tta3_secure.swf"
+    },
+    {
+      "name": "Scratch Inc",
+      "source_path": "cosmicgames2/781-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/scratch-inc/"
+    },
+    {
+      "name": "Gabriel",
+      "source_path": "cosmicgames2/784-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Web Dashers.github.io",
+      "source_path": "cosmicgames2/785-upd3.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-dashers/web-dashers.github.io@9f086b9cd3297b9ab9625cf49ccb602a547ecae6/"
+    },
+    {
+      "name": "Blockblast Port",
+      "source_path": "cosmicgames2/787-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/SomeRandomFella/portsandrips@master/blockblast-port/play/"
+    },
+    {
+      "name": "Stardew Wasm",
+      "source_path": "cosmicgames2/789-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/degloved-net/stardew-wasm@master/"
+    },
+    {
+      "name": "Cannon Basketball",
+      "source_path": "cosmicgames2/79-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/jackilyna/lightspark@a0ef15891c7ae753c5d5117af8c919d9af994b1c/resources/cannon-basketball.swf"
+    },
+    {
+      "name": "WhosYourDaddy",
+      "source_path": "cosmicgames2/791-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "LETHAL APE",
+      "source_path": "cosmicgames2/793-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Fear And Hunger 2",
+      "source_path": "cosmicgames2/794-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@latest/"
+    },
+    {
+      "name": "Port",
+      "source_path": "cosmicgames2/797-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/InsayneBoko/fih-port@latest/port/"
+    },
+    {
+      "name": "Fridayfunk",
+      "source_path": "cosmicgames2/8-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Entraptadoeztechnology/fridayfunk@09fdd5f1fa4ddb304dff7bae6f6af49eda664e8f/"
+    },
+    {
+      "name": "Cannon Basketball 2",
+      "source_path": "cosmicgames2/80-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/StarRepo444/ClassroomPlayV2@c28ef0cfdccbbfc61a42d9954f14af3115c7398a/games/flash/swf/cannon-basketball-2.swf"
+    },
+    {
+      "name": "RocketGoal",
+      "source_path": "cosmicgames2/800-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Bendy and the Ink Machine",
+      "source_path": "cosmicgames2/803-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Idkwhatthisis",
+      "source_path": "cosmicgames2/804-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/idkwhatthisis/"
+    },
+    {
+      "name": "Plague Inc",
+      "source_path": "cosmicgames2/805-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "2d",
+      "source_path": "cosmicgames2/807-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/slendytubbies@latest/2d/"
+    },
+    {
+      "name": "Spaceflight Simulator",
+      "source_path": "cosmicgames2/808-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Need For Speed: Most Wanted",
+      "source_path": "cosmicgames2/811-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Need For Speed: Underground 2",
+      "source_path": "cosmicgames2/812-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "MiSide",
+      "source_path": "cosmicgames2/814.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "MinutesTillDawn",
+      "source_path": "cosmicgames2/819-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Phoenix Wright - Ace Attorney - Justice for All",
+      "source_path": "cosmicgames2/822-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Phoenix Wright - Ace Attorney - Trials and Tribulations",
+      "source_path": "cosmicgames2/824-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Cruelty Squad",
+      "source_path": "cosmicgames2/825.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/cruelty-squad@main/"
+    },
+    {
+      "name": "Jsab",
+      "source_path": "cosmicgames2/826-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/jsab@main/"
+    },
+    {
+      "name": "Tabs",
+      "source_path": "cosmicgames2/827-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/tabs@main/"
+    },
+    {
+      "name": "S.p.l.i.t",
+      "source_path": "cosmicgames2/839.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/degloved-net/s.p.l.i.t@main/s.p.l.i.t/"
+    },
+    {
+      "name": "Cubefield",
+      "source_path": "cosmicgames2/84-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/StarRepo444/ClassroomPlayV2@c28ef0cfdccbbfc61a42d9954f14af3115c7398a/games/flash/swf/cubefield.swf"
+    },
+    {
+      "name": "Talking Hippo",
+      "source_path": "cosmicgames2/840-fix2.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "La Madriguera",
+      "source_path": "cosmicgames2/843.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Hammer 2",
+      "source_path": "cosmicgames2/844-f.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "PEAK",
+      "source_path": "cosmicgames2/847.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Clustertruck",
+      "source_path": "cosmicgames2/848.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Azahar",
+      "source_path": "cosmicgames2/849.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@latest/files/Azahar/"
+    },
+    {
+      "name": "Unity Loader",
+      "source_path": "cosmicgames2/850.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Reeyuki/lobcorp@main/Build/UnityLoader.js"
+    },
+    {
+      "name": "Hello World Script Basic Function CSharp Is Cool",
+      "source_path": "cosmicgames2/851.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/HelloWorldScriptBasicFunctionCSharpIsCool@main/"
+    },
+    {
+      "name": "Q8j",
+      "source_path": "cosmicgames2/853.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/q8j@main/"
+    },
+    {
+      "name": "RavenfieldSteam",
+      "source_path": "cosmicgames2/854.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Tchamp",
+      "source_path": "cosmicgames2/855.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@main/files/tchamp/"
+    },
+    {
+      "name": "Pikuniku",
+      "source_path": "cosmicgames2/856.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/pikuniku@main/"
+    },
+    {
+      "name": "Inscryption",
+      "source_path": "cosmicgames2/857.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "60 Seconds",
+      "source_path": "cosmicgames2/858.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Mario",
+      "source_path": "cosmicgames2/861.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/genizymath/fnfm@main/mario/"
+    },
+    {
+      "name": "Henry Stickman",
+      "source_path": "cosmicgames2/862.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/genizymath/fnfm@main/henry-stickman/"
+    },
+    {
+      "name": "Vs. Seek's Cool Deltarune Mod",
+      "source_path": "cosmicgames2/864-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@main/Vs.%20Seek's%20Cool%20Deltarune%20Mod/"
+    },
+    {
+      "name": "Lethal Company",
+      "source_path": "cosmicgames2/865.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Pick a name",
+      "source_path": "cosmicgames2/866.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h2"
+    },
+    {
+      "name": "Gang Beasts",
+      "source_path": "cosmicgames2/867.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Five Nights at Freddy",
+      "source_path": "cosmicgames2/869.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Sally Face",
+      "source_path": "cosmicgames2/870.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Gamble With Your Friends",
+      "source_path": "cosmicgames2/871.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "The One Fish",
+      "source_path": "cosmicgames2/872.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Chain Chillas Web",
+      "source_path": "cosmicgames2/873.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Camzzz-vrgt/chain-chillas-web@main/game/"
+    },
+    {
+      "name": "Roam0120",
+      "source_path": "cosmicgames2/875.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/roam0120@main/"
+    },
+    {
+      "name": "Sugary Spire Pizzano",
+      "source_path": "cosmicgames2/876.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/sugary-spire-pizzano@main/"
+    },
+    {
+      "name": "Pet The Cat",
+      "source_path": "cosmicgames2/877.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"
+    },
+    {
+      "name": "Crazy Drifter",
+      "source_path": "cosmicgames2/92-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "inline-config"
+    },
+    {
+      "name": "Line Rider 2",
+      "source_path": "cosmicgames2/95-fix.html",
+      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+      "name_evidence": "https://cdn.jsdelivr.net/gh/Aydeniguess/Collegegrounds@5ecd84f45d20a5f5f2f5e708d8c8da132be8751c/games/Line_Rider_2.swf"
+    },
+    {
+      "name": "GN-Math",
+      "source_path": "Stockable/sites/gnmath.svg",
+      "revision": "895c730df38514237e15d4f9a7895294b2ba907a",
+      "name_evidence": "Stockable/sites/gnmath.svg meta og:title"
+    }
+  ],
+  "duplicates": [
+    {
+      "name": "angrybirds-space",
+      "source_path": "UGS-Files/clangrybirds-space.html",
+      "reason": "normalized title duplicates UGS-Files/clangry-birdsspace.html"
+    },
+    {
+      "name": "angrybirdsspace",
+      "source_path": "UGS-Files/clangrybirdsspace.html",
+      "reason": "normalized title duplicates UGS-Files/clangry-birdsspace.html"
+    },
+    {
+      "name": "boxinglive2",
+      "source_path": "UGS-Files/clboxinglive2.html",
+      "reason": "normalized title duplicates UGS-Files/clboxinglive-2.html"
+    },
+    {
+      "name": "cookieclicker",
+      "source_path": "UGS-Files/clcookieclicker.html",
+      "reason": "normalized title duplicates UGS-Files/clcookie-clicker.html"
+    },
+    {
+      "name": "crankit",
+      "source_path": "UGS-Files/clcrankit.html",
+      "reason": "normalized title duplicates UGS-Files/clcrankit!.html"
+    },
+    {
+      "name": "Eaglercraft-Beta-13-Offline",
+      "source_path": "UGS-Files/clEaglercraft-Beta-13-Offline.html",
+      "reason": "normalized title duplicates UGS-Files/clEaglercraft-Beta-1.3-Offline.html"
+    },
+    {
+      "name": "Eaglercraft-Indev-Offline(1)",
+      "source_path": "UGS-Files/clEaglercraft-Indev-Offline(1).html",
+      "reason": "normalized title duplicates UGS-Files/clEaglercraft-Indev-Offline (1).html"
+    },
+    {
+      "name": "fnfshucksv2",
+      "source_path": "UGS-Files/clfnfshucksv2.html",
+      "reason": "normalized title duplicates UGS-Files/clfnfshucks-v2.html"
+    },
+    {
+      "name": "handsofwar(1)",
+      "source_path": "UGS-Files/clhandsofwar(1).html",
+      "reason": "normalized title duplicates UGS-Files/clhandsofwar (1).html"
+    },
+    {
+      "name": "heartandsoul121",
+      "source_path": "UGS-Files/clheartandsoul121.html",
+      "reason": "normalized title duplicates UGS-Files/clheartandsoul1.2.1.html"
+    },
+    {
+      "name": "madnessretaliation",
+      "source_path": "UGS-Files/clmadnessretaliation.html",
+      "reason": "normalized title duplicates UGS-Files/clmadness-retaliation.html"
+    },
+    {
+      "name": "mspacman(1)",
+      "source_path": "UGS-Files/clmspacman(1).html",
+      "reason": "normalized title duplicates UGS-Files/clmspacman (1).html"
+    },
+    {
+      "name": "pokemonperfectemerald55",
+      "source_path": "UGS-Files/clpokemonperfectemerald55.html",
+      "reason": "normalized title duplicates UGS-Files/clpokemonperfectemerald5.5.html"
+    },
+    {
+      "name": "rocketknight2(1)",
+      "source_path": "UGS-Files/clrocketknight2(1).html",
+      "reason": "normalized title duplicates UGS-Files/clrocketknight2 (1).html"
+    },
+    {
+      "name": "run2",
+      "source_path": "UGS-Files/clrun2.html",
+      "reason": "normalized title duplicates UGS-Files/clrun-2.html"
+    },
+    {
+      "name": "smashremix201",
+      "source_path": "UGS-Files/clsmashremix201.html",
+      "reason": "normalized title duplicates UGS-Files/clsmashremix2.0.1.html"
+    },
+    {
+      "name": "snowbros(1)",
+      "source_path": "UGS-Files/clsnowbros(1).html",
+      "reason": "normalized title duplicates UGS-Files/clsnowbros (1).html"
+    },
+    {
+      "name": "subwaysurferssanfrancisco(1)",
+      "source_path": "UGS-Files/clsubwaysurferssanfrancisco(1).html",
+      "reason": "normalized title duplicates UGS-Files/clsubwaysurferssanfrancisco (1).html"
+    },
+    {
+      "name": "twinshot(1)",
+      "source_path": "UGS-Files/cltwinshot(1).html",
+      "reason": "normalized title duplicates UGS-Files/cltwinshot (1).html"
+    },
+    {
+      "name": "ʘ",
+      "source_path": "UGS-Files/clʘ.html",
+      "reason": "title contains no searchable letters or numbers"
+    },
+    {
+      "file": "0-fix2.html",
+      "name": "Bowmasters",
+      "reason": "same game CDN source as existing cosmicgames file clbowmaster.html"
+    },
+    {
+      "file": "1-fix2.html",
+      "name": "OvO",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "10-fix2.html",
+      "name": "Temple Run 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "104-fix.html",
+      "name": "The World's Hardest Game 3",
+      "reason": "same game CDN source as existing cosmicgames file clworldshardestgame3.html"
+    },
+    {
+      "file": "106-fix.html",
+      "name": "This Is The Only Level",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "11-fix2.html",
+      "name": "Stickman Hook",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "110-fix2.html",
+      "name": "Tosstheturtle",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "111-fix2.html",
+      "name": "Template Data",
+      "reason": "same game CDN source as existing cosmicgames file clbitlifeencrypted.html"
+    },
+    {
+      "file": "114-fix.html",
+      "name": "2048",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "114-fix2.html",
+      "name": "2048",
+      "reason": "same game CDN source as existing cosmicgames file cl2048.html"
+    },
+    {
+      "file": "115-fix.html",
+      "name": "8 Ball Pool",
+      "reason": "same game CDN source as existing cosmicgames file cl8ballpool.html"
+    },
+    {
+      "file": "117-fix2.html",
+      "name": "Space Waves",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "118-fix2.html",
+      "name": "Live - Solar Smash YouTube",
+      "reason": "same game CDN source as existing cosmicgames file clsolarsmash.html"
+    },
+    {
+      "file": "119-fix2.html",
+      "name": "Template Data",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "121-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "122-fix.html",
+      "name": "Survival Race",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "122-fix2.html",
+      "name": "Survival Race",
+      "reason": "same game CDN source as existing cosmicgames file clcarkingarena.html"
+    },
+    {
+      "file": "123-fix2.html",
+      "name": "Polytrack",
+      "reason": "same game CDN source as existing cosmicgames file clpolytrackbutnotflagged(1).html"
+    },
+    {
+      "file": "125-fix2.html",
+      "name": "Granny 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "126-fix.html",
+      "name": "Granny 3",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "127-fix2.html",
+      "name": "Fashion Battle",
+      "reason": "same game CDN source as existing cosmicgames file clfashionbattle.html"
+    },
+    {
+      "file": "128-fix2.html",
+      "name": "Slice It All",
+      "reason": "same game CDN source as existing cosmicgames file clsliceitall.html"
+    },
+    {
+      "file": "13-fix2.html",
+      "name": "Attack Hole",
+      "reason": "same game CDN source as existing cosmicgames file clattackhole.html"
+    },
+    {
+      "file": "130-fix2.html",
+      "name": "Osu",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "14-fix2.html",
+      "name": "Bridge Race",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "146-fix2.html",
+      "name": "8 Ball Classic",
+      "reason": "same game CDN source as existing cosmicgames file cl8ballclassic.html"
+    },
+    {
+      "file": "147-fix2.html",
+      "name": "Angry Birds Showdown",
+      "reason": "same game CDN source as existing cosmicgames file clangrybirdsshowdown.html"
+    },
+    {
+      "file": "148-fix2.html",
+      "name": "Archery World Tour",
+      "reason": "same game CDN source as existing cosmicgames file clarcheryworldtour.html"
+    },
+    {
+      "file": "149-fix2.html",
+      "name": "Ball Blast",
+      "reason": "same game CDN source as existing cosmicgames file clballblast.html"
+    },
+    {
+      "file": "15-fix2.html",
+      "name": "Color Water Sort 3D",
+      "reason": "same game CDN source as existing cosmicgames file clcolorwatersort3d.html"
+    },
+    {
+      "file": "150-fix2.html",
+      "name": "Cannon Balls 3D",
+      "reason": "same game CDN source as existing cosmicgames file clcannonballs3d.html"
+    },
+    {
+      "file": "151-fix2.html",
+      "name": "Chess Classic",
+      "reason": "same game CDN source as existing cosmicgames file clchessclassic.html"
+    },
+    {
+      "file": "152-fix2.html",
+      "name": "Draw The Line 3D",
+      "reason": "same game CDN source as existing cosmicgames file cldrawtheline.html"
+    },
+    {
+      "file": "154-fix2.html",
+      "name": "ForkNSausage",
+      "reason": "same game CDN source as existing cosmicgames file clforknsausage.html"
+    },
+    {
+      "file": "155-fix2.html",
+      "name": "Guess Their Answer",
+      "reason": "same game CDN source as existing cosmicgames file clguesstheiranswer.html"
+    },
+    {
+      "file": "156-fix2.html",
+      "name": "Harvest Io",
+      "reason": "same game CDN source as existing cosmicgames file clharvestio.html"
+    },
+    {
+      "file": "157-fix2.html",
+      "name": "Hill Climb Racing Lite",
+      "reason": "same game CDN source as existing cosmicgames file clhillclimbracinglite.html"
+    },
+    {
+      "file": "158-fix2.html",
+      "name": "Pac Man Superfast",
+      "reason": "same game CDN source as existing cosmicgames file clpacmansuperfast.html"
+    },
+    {
+      "file": "159-fix2.html",
+      "name": "Parking Rush",
+      "reason": "same game CDN source as existing cosmicgames file clparkingrush.html"
+    },
+    {
+      "file": "160-fix2.html",
+      "name": "Race Master",
+      "reason": "same game CDN source as existing cosmicgames file clracemaster3d.html"
+    },
+    {
+      "file": "161-fix2.html",
+      "name": "State Io",
+      "reason": "same game CDN source as existing cosmicgames file clstateio.html"
+    },
+    {
+      "file": "162-fix2.html",
+      "name": "Tower Crash 3D",
+      "reason": "same game CDN source as existing cosmicgames file cltowercrash3d.html"
+    },
+    {
+      "file": "163-fix2.html",
+      "name": "Trivia Crack",
+      "reason": "same game CDN source as existing cosmicgames file cltriviacrack.html"
+    },
+    {
+      "file": "164-fix2.html",
+      "name": "Cc3d Mobile",
+      "reason": "same CDN source as 164-fix.html"
+    },
+    {
+      "file": "164-fix3.html",
+      "name": "Cc3d Mobile",
+      "reason": "same CDN source as 164-fix.html"
+    },
+    {
+      "file": "165-fix2.html",
+      "name": "CheeseChompers 3D",
+      "reason": "same game CDN source as existing cosmicgames file clcheesechompers3d.html"
+    },
+    {
+      "file": "168-fix.html",
+      "name": "Style",
+      "reason": "same game CDN source as existing cosmicgames file clblockysnakes.html"
+    },
+    {
+      "file": "168-fix2.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file clblockysnakes.html"
+    },
+    {
+      "file": "17-fix2.html",
+      "name": "Magic Tiles 3",
+      "reason": "same game CDN source as existing cosmicgames file clmagictiles3.html"
+    },
+    {
+      "file": "170-fix2.html",
+      "name": "Btts22",
+      "reason": "same game CDN source as existing cosmicgames file clbtts2.html"
+    },
+    {
+      "file": "172-fix2.html",
+      "name": "Melon Playground",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "173-fix2.html",
+      "name": "Drift Hunters",
+      "reason": "same game CDN source as existing cosmicgames file cldrifthuntersmerge.html"
+    },
+    {
+      "file": "175-fix.html",
+      "name": "Run",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "176-fix.html",
+      "name": "Run2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "179-a3.html",
+      "name": "Soundboard",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "18-fix2.html",
+      "name": "StackyDash",
+      "reason": "same game CDN source as existing cosmicgames file clstackydash.html"
+    },
+    {
+      "file": "180-fix.html",
+      "name": "N Gon",
+      "reason": "same game CDN source as existing cosmicgames file clngon(1).html"
+    },
+    {
+      "file": "180-fix2.html",
+      "name": "N Gon",
+      "reason": "same game CDN source as existing cosmicgames file clngon.html"
+    },
+    {
+      "file": "186-fix.html",
+      "name": "Ragdoll Archers",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "187-fix.html",
+      "name": "B398dl2h74v",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "188-fix2.html",
+      "name": "Scrap Metal",
+      "reason": "same game CDN source as existing cosmicgames file clscrapmetal3.html"
+    },
+    {
+      "file": "19-fix2.html",
+      "name": "Supreme Duelist",
+      "reason": "same game CDN source as existing cosmicgames file clsupremeduelist.html"
+    },
+    {
+      "file": "194-fix2.html",
+      "name": "People Playground",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "196-fix2.html",
+      "name": "ULTRAKILL",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "197-fix.html",
+      "name": "Elasticman",
+      "reason": "same game CDN source as existing cosmicgames file clelasticface.html"
+    },
+    {
+      "file": "198-fix.html",
+      "name": "Slope Plus",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "198-fix2.html",
+      "name": "Slope Plus",
+      "reason": "same game CDN source as existing cosmicgames file clslopeplus.html"
+    },
+    {
+      "file": "2-fix3.html",
+      "name": "Icons",
+      "reason": "same game CDN source as existing cosmicgames file clovo2.html"
+    },
+    {
+      "file": "20-fix3.html",
+      "name": "Tall Man Run",
+      "reason": "same game CDN source as existing cosmicgames file cltallmanrun.html"
+    },
+    {
+      "file": "20-fix4.html",
+      "name": "Tall Man Run",
+      "reason": "same game CDN source as existing cosmicgames file cltallmanrun.html"
+    },
+    {
+      "file": "200-fix.html",
+      "name": "Time Shooter 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "201-fix2.html",
+      "name": "Time Shooter SWAT",
+      "reason": "same game CDN source as existing cosmicgames file cltimeshooter3.html"
+    },
+    {
+      "file": "203-fix2.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "204-fix2.html",
+      "name": "Play Five Nights at Winston's Mobile browser detected! You'll have to tap this button to allow sound",
+      "reason": "same game CDN source as existing cosmicgames file clfnaw.html"
+    },
+    {
+      "file": "205-fix2.html",
+      "name": "Buckshot Roulette",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "206-fix2.html",
+      "name": "Tunnel Rush",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "208-fix2.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "21-fix2.html",
+      "name": "Turbo Stars",
+      "reason": "same game CDN source as existing cosmicgames file clturbostars.html"
+    },
+    {
+      "file": "214-fix2.html",
+      "name": "Holiday",
+      "reason": "same game CDN source as existing cosmicgames file clcuttheropeholiday.html"
+    },
+    {
+      "file": "218-fix.html",
+      "name": "Papas Bakeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapabakeria.html"
+    },
+    {
+      "file": "22-fix2.html",
+      "name": "Mob Control Html5",
+      "reason": "same game CDN source as existing cosmicgames file clmobcontrolhtml5.html"
+    },
+    {
+      "file": "220-fix.html",
+      "name": "Papa's Cheeseria",
+      "reason": "same game CDN source as existing cosmicgames file clpapascheeseria.html"
+    },
+    {
+      "file": "221-fix.html",
+      "name": "Papa's Cupcakeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapascupcakeria.html"
+    },
+    {
+      "file": "222-fix.html",
+      "name": "Papasdonuteria",
+      "reason": "same game CDN source as existing cosmicgames file clpapadonut.html"
+    },
+    {
+      "file": "223-fix.html",
+      "name": "Papa S Freezeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapasfreezeria.html"
+    },
+    {
+      "file": "224-fix.html",
+      "name": "Papa's Hot Doggeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapashotdoggeria.html"
+    },
+    {
+      "file": "225-fix.html",
+      "name": "Papas Pancakeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapaspancakeria.html"
+    },
+    {
+      "file": "226-fix.html",
+      "name": "Papas Pasteria",
+      "reason": "same game CDN source as existing cosmicgames file clpapaspastaria.html"
+    },
+    {
+      "file": "227-fix.html",
+      "name": "Papaspizzeria V2",
+      "reason": "same game CDN source as existing cosmicgames file clpizzapapa.html"
+    },
+    {
+      "file": "228-fix.html",
+      "name": "Papa's Scooperia",
+      "reason": "same game CDN source as existing cosmicgames file clpapasscooperia.html"
+    },
+    {
+      "file": "229-fix.html",
+      "name": "Papa's Sushiria",
+      "reason": "same game CDN source as existing cosmicgames file clpapassushiria.html"
+    },
+    {
+      "file": "23-fix2.html",
+      "name": "Pou",
+      "reason": "same game CDN source as existing cosmicgames file clpou(1).html"
+    },
+    {
+      "file": "230-fix.html",
+      "name": "Papastacomia",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "231-fix.html",
+      "name": "Papa's Wingeria",
+      "reason": "same game CDN source as existing cosmicgames file clpapaswingeria.html"
+    },
+    {
+      "file": "232-fix.html",
+      "name": "Pvz 9 15",
+      "reason": "same game CDN source as existing cosmicgames file clpvz.html"
+    },
+    {
+      "file": "233-fix.html",
+      "name": "Superhot",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "234-fix.html",
+      "name": "Duck Life",
+      "reason": "same game CDN source as existing cosmicgames file clducklife.html"
+    },
+    {
+      "file": "235-fix.html",
+      "name": "Ducklife2worldchampion",
+      "reason": "same game CDN source as existing cosmicgames file clducklife2.html"
+    },
+    {
+      "file": "236-fix.html",
+      "name": "Ducklife3game",
+      "reason": "same game CDN source as existing cosmicgames file clducklife3.html"
+    },
+    {
+      "file": "237-fix.html",
+      "name": "Ducklife4",
+      "reason": "same game CDN source as existing cosmicgames file clducklife4.html"
+    },
+    {
+      "file": "238-fix.html",
+      "name": "Dlife",
+      "reason": "same game CDN source as existing cosmicgames file clducklfe5.html"
+    },
+    {
+      "file": "239-fix.html",
+      "name": "Red Ball Definitive Edition",
+      "reason": "same game CDN source as existing cosmicgames file clredball.html"
+    },
+    {
+      "file": "24-fix2.html",
+      "name": "Crossy Road",
+      "reason": "same game CDN source as existing cosmicgames file clbridgerace.html"
+    },
+    {
+      "file": "240-fix.html",
+      "name": "Red Ball 2 Definitive Edition",
+      "reason": "same game CDN source as existing cosmicgames file clredball2.html"
+    },
+    {
+      "file": "241-fix.html",
+      "name": "Red Ball 3",
+      "reason": "same game CDN source as existing cosmicgames file clredball3.html"
+    },
+    {
+      "file": "242-fix2.html",
+      "name": "Red Ball 4",
+      "reason": "same game CDN source as existing cosmicgames file clredball4.html"
+    },
+    {
+      "file": "243-fix.html",
+      "name": "Red Ball 4 Vol.2 Definitive Edition",
+      "reason": "same game CDN source as existing cosmicgames file clredball4vol2.html"
+    },
+    {
+      "file": "244-fix.html",
+      "name": "Red Ball 4 Vol.3 Definitive Edition",
+      "reason": "same game CDN source as existing cosmicgames file clredball4vol3.html"
+    },
+    {
+      "file": "245-fix.html",
+      "name": "Wheely",
+      "reason": "same game CDN source as existing cosmicgames file clwheely.html"
+    },
+    {
+      "file": "246-fix.html",
+      "name": "Wheely2",
+      "reason": "same game CDN source as existing cosmicgames file clwheely2.html"
+    },
+    {
+      "file": "247-fix.html",
+      "name": "Wheely3",
+      "reason": "same game CDN source as existing cosmicgames file clwheely3.html"
+    },
+    {
+      "file": "248-fix.html",
+      "name": "Wheely4",
+      "reason": "same game CDN source as existing cosmicgames file clwheely4.html"
+    },
+    {
+      "file": "249-fix.html",
+      "name": "Wheely 5",
+      "reason": "same game CDN source as existing cosmicgames file clwheely5.html"
+    },
+    {
+      "file": "25-fix2.html",
+      "name": "Basket Battle",
+      "reason": "same game CDN source as existing cosmicgames file clbasketbattle.html"
+    },
+    {
+      "file": "250-fix.html",
+      "name": "Wheely 6",
+      "reason": "same game CDN source as existing cosmicgames file clwheely6.html"
+    },
+    {
+      "file": "251-fix.html",
+      "name": "Wheely 7",
+      "reason": "same game CDN source as existing cosmicgames file clwheely7.html"
+    },
+    {
+      "file": "252-fix.html",
+      "name": "Wheely 8",
+      "reason": "same game CDN source as existing cosmicgames file clwheely8.html"
+    },
+    {
+      "file": "257-fix2.html",
+      "name": "Baseball",
+      "reason": "same game CDN source as existing cosmicgames file clgooglebaseball.html"
+    },
+    {
+      "file": "259-fix2.html",
+      "name": "Class Of 09",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "26-fix2.html",
+      "name": "Amaze",
+      "reason": "same game CDN source as existing cosmicgames file clamaze.html"
+    },
+    {
+      "file": "261-fix.html",
+      "name": "Fruit Ninja",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "262-fix.html",
+      "name": "Xash",
+      "reason": "same game CDN source as existing cosmicgames file clhalflife.html"
+    },
+    {
+      "file": "263-fix2.html",
+      "name": "Quake3",
+      "reason": "same game CDN source as existing cosmicgames file clquake3.html"
+    },
+    {
+      "file": "263-fix3.html",
+      "name": "Quake3",
+      "reason": "same game CDN source as existing cosmicgames file clquake3.html"
+    },
+    {
+      "file": "264-fix.html",
+      "name": "Escape Road",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "265-fix3.html",
+      "name": "Escape Road",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "265-fix4.html",
+      "name": "Escape Road",
+      "reason": "same CDN source as 171-fix.html"
+    },
+    {
+      "file": "266-fix.html",
+      "name": "Speed Stars",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "266-fix2.html",
+      "name": "Speed Stars",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "267-fix2.html",
+      "name": "Pizza Tower",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "268-fix2.html",
+      "name": "Bacon May Die",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "269-fix2.html",
+      "name": "Bad Ice Cream",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "27-fix2.html",
+      "name": "Gdlite",
+      "reason": "same game CDN source as existing cosmicgames file clgdlite.html"
+    },
+    {
+      "file": "270-fix2.html",
+      "name": "Bad Ice Cream 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "271-fix2.html",
+      "name": "Bad Ice Cream 3",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "273-fix.html",
+      "name": "Blockpost",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "275-fix.html",
+      "name": "Circlo02",
+      "reason": "same game CDN source as existing cosmicgames file clCircloO2.html"
+    },
+    {
+      "file": "276-fix2.html",
+      "name": "Drift Boss",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "277-fix2.html",
+      "name": "Evil Glitch",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "278-fix.html",
+      "name": "Madalin Stunt Cars 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "28-fix2.html",
+      "name": "Basketball Frvr",
+      "reason": "same game CDN source as existing cosmicgames file clbasketballfrvr.html"
+    },
+    {
+      "file": "282-fix2.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "283-fix2.html",
+      "name": "Rooftop Snipers",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "284-fix2.html",
+      "name": "War The Knights Battle Arena Swords 3D",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "287-fix.html",
+      "name": "Riddle School",
+      "reason": "same game CDN source as existing cosmicgames file clriddleschool.html"
+    },
+    {
+      "file": "288-fix.html",
+      "name": "Riddle School 2",
+      "reason": "same game CDN source as existing cosmicgames file clriddleschool2.html"
+    },
+    {
+      "file": "289-fix.html",
+      "name": "Riddle School 3",
+      "reason": "same game CDN source as existing cosmicgames file clriddleschool3.html"
+    },
+    {
+      "file": "29-fix2.html",
+      "name": "Bazooka Boy",
+      "reason": "same game CDN source as existing cosmicgames file clbazookaboy.html"
+    },
+    {
+      "file": "290-fix.html",
+      "name": "Riddle School 4",
+      "reason": "same game CDN source as existing cosmicgames file clriddleschool445544444$$444$444.html"
+    },
+    {
+      "file": "291-fix.html",
+      "name": "Riddle School 5",
+      "reason": "same game CDN source as existing cosmicgames file clicantbelievegoogleflaggedmeforthenameofthefilelol.html"
+    },
+    {
+      "file": "292-fix.html",
+      "name": "Riddle Transfer",
+      "reason": "same game CDN source as existing cosmicgames file clriddletransfer.html"
+    },
+    {
+      "file": "293-fix.html",
+      "name": "Riddletransfer2",
+      "reason": "same game CDN source as existing cosmicgames file clriddletransfer2.html"
+    },
+    {
+      "file": "295-fix.html",
+      "name": "Ga",
+      "reason": "same game CDN source as existing cosmicgames file cl12minibattles.html"
+    },
+    {
+      "file": "297-f.html",
+      "name": "Eaglercraft1.5.2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "3-fix3.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clovodimensions.html"
+    },
+    {
+      "file": "304-fix.html",
+      "name": "Alien Hominid",
+      "reason": "same game CDN source as existing cosmicgames file clalienhominid.html"
+    },
+    {
+      "file": "305-fix2.html",
+      "name": "Tanuki Sunset",
+      "reason": "same game CDN source as existing cosmicgames file cltanukisunset.html"
+    },
+    {
+      "file": "31-fix2.html",
+      "name": "Coloring Match",
+      "reason": "same game CDN source as existing cosmicgames file clcolormatch.html"
+    },
+    {
+      "file": "310-fix.html",
+      "name": "This content requires JavaScript",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "311-fix.html",
+      "name": "SANDTRIS",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "313-fix.html",
+      "name": "Img 480",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "314-fix.html",
+      "name": "Supermario63",
+      "reason": "same game CDN source as existing cosmicgames file clsupermario63.html"
+    },
+    {
+      "file": "32-fix2.html",
+      "name": "Dig Deep",
+      "reason": "same game CDN source as existing cosmicgames file cldigdeep.html"
+    },
+    {
+      "file": "323-fix2.html",
+      "name": "Find The Alien",
+      "reason": "same game CDN source as existing cosmicgames file clfindthealien.html"
+    },
+    {
+      "file": "33-fix2.html",
+      "name": "Retro Bowl",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "330-fix2.html",
+      "name": "Bit Planes",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "331-fix.html",
+      "name": "Crazy Cars",
+      "reason": "same game CDN source as existing cosmicgames file clcrazycars.html"
+    },
+    {
+      "file": "332-fix.html",
+      "name": "Going Balls",
+      "reason": "same game CDN source as existing cosmicgames file clgoingballs.html"
+    },
+    {
+      "file": "333-fix.html",
+      "name": "Fancypantsadventure",
+      "reason": "same game CDN source as existing cosmicgames file clfancypantsadventure.html"
+    },
+    {
+      "file": "334-fix.html",
+      "name": "Fancy Pants Adventure 2",
+      "reason": "same game CDN source as existing cosmicgames file clfancypantsadventure2.html"
+    },
+    {
+      "file": "336-fix.html",
+      "name": "B398dl2h74v",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "337-fix.html",
+      "name": "752737 Fpaworld4p2",
+      "reason": "same game CDN source as existing cosmicgames file clfpa4p2.html"
+    },
+    {
+      "file": "338-fix.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file clahoysurvival.html"
+    },
+    {
+      "file": "339-fix2.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file clhouseofhazards.html"
+    },
+    {
+      "file": "34-fix2.html",
+      "name": "Retro Bowl",
+      "reason": "same game CDN source as existing cosmicgames file clretrobowlcollege.html"
+    },
+    {
+      "file": "340-fix.html",
+      "name": "Learn To Fly",
+      "reason": "same game CDN source as existing cosmicgames file cllearntofly.html"
+    },
+    {
+      "file": "342-fix.html",
+      "name": "Learn To Fly 3",
+      "reason": "same game CDN source as existing cosmicgames file cllearntofly3.html"
+    },
+    {
+      "file": "344-fix.html",
+      "name": "Raftwars",
+      "reason": "same game CDN source as existing cosmicgames file clraftwars.html"
+    },
+    {
+      "file": "345-fix.html",
+      "name": "Raft Wars 2 14853",
+      "reason": "same game CDN source as existing cosmicgames file clraftwars2.html"
+    },
+    {
+      "file": "347-fix.html",
+      "name": "SpiderDoll",
+      "reason": "same CDN source as 318-fix.html"
+    },
+    {
+      "file": "348-fix.html",
+      "name": "They Are Coming",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "348-fix2.html",
+      "name": "They Are Coming",
+      "reason": "same game CDN source as existing cosmicgames file cltheyarecoming.html"
+    },
+    {
+      "file": "353-fix2.html",
+      "name": "Blumgi Rocket",
+      "reason": "same game CDN source as existing cosmicgames file clblumgirocket.html"
+    },
+    {
+      "file": "354-fix2.html",
+      "name": "Adventure Capitalist",
+      "reason": "same game CDN source as existing cosmicgames file clAdventureCapatalist.html"
+    },
+    {
+      "file": "357-fix.html",
+      "name": "Dadish",
+      "reason": "same game CDN source as existing cosmicgames file cldadish.html"
+    },
+    {
+      "file": "36-fix3.html",
+      "name": "Webapp",
+      "reason": "same game CDN source as existing cosmicgames file clmonstertracks.html"
+    },
+    {
+      "file": "360-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "362-fix.html",
+      "name": "Idle Breakout",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "365-fix.html",
+      "name": "Justfalllol",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "368-fix.html",
+      "name": "Slope 2 Player",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "369-fix.html",
+      "name": "Slow Roads Main",
+      "reason": "same game CDN source as existing cosmicgames file clslowroads.html"
+    },
+    {
+      "file": "37-fix3.html",
+      "name": "Gobble",
+      "reason": "same game CDN source as existing cosmicgames file clgobble.html"
+    },
+    {
+      "file": "376-fix.html",
+      "name": "Build a Big Army!",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "377-fix.html",
+      "name": "Plane Evolution",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "378-fix.html",
+      "name": "CamoSniper",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "379-fix.html",
+      "name": "Car Survival 3D",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "38-fix2.html",
+      "name": "1",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "380-fix.html",
+      "name": "countrydefense3d",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "381-fix2.html",
+      "name": "ClothingShop",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "382-fix.html",
+      "name": "Runner Template",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "383-fix.html",
+      "name": "Smash Car",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "384-fix.html",
+      "name": "Runner Template",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "385-fix2.html",
+      "name": "FuryCars",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "386-fix.html",
+      "name": "Diamond-Digger",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "387-fix2.html",
+      "name": "DrawJoust",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "388-fix2.html",
+      "name": "Evolving Bomb",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "389-fix2.html",
+      "name": "ElementalMasters",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "39-fix2.html",
+      "name": "2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "390-fix2.html",
+      "name": "My Fitness Club",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "391-fix.html",
+      "name": "Dodge Asteroids",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "392-fix.html",
+      "name": "Flip Master",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "393-fix.html",
+      "name": "GaintWanted",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "394-fix.html",
+      "name": "Gun Clone",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "395-fix2.html",
+      "name": "GunBuild",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "396-fix2.html",
+      "name": "Koji Run",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "397-fix.html",
+      "name": "Boat Evolution URP",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "398-fix.html",
+      "name": "MakeOverRun",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "399-fix.html",
+      "name": "Mega Ramp",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "4-fix3.html",
+      "name": "Gladihoppper",
+      "reason": "same game CDN source as existing cosmicgames file clgladdihoppers.html"
+    },
+    {
+      "file": "400-fix3.html",
+      "name": "Money Roller",
+      "reason": "same game CDN source as existing cosmicgames file clmoneyrush.html"
+    },
+    {
+      "file": "401-fix.html",
+      "name": "Monster-Box",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "402-fix2.html",
+      "name": "Office Scuffle",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "403-fix.html",
+      "name": "HitMaster3D",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "404-fix.html",
+      "name": "Runner Template",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "405-fix.html",
+      "name": "Weapon Upgrade",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "406-fix2.html",
+      "name": "Supermarket 3D",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "407-fix2.html",
+      "name": "Who Dies Last",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "408-fix2.html",
+      "name": "Telekinesis Master",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "409-fix.html",
+      "name": "Telekinesis Quest",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "410-fix.html",
+      "name": "Telekinesis Car 3D",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "411-fix.html",
+      "name": "Force Race",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "412-fix.html",
+      "name": "Tripple Match 3D",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "413-fix.html",
+      "name": "Tug of War",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "414-fix.html",
+      "name": "Runner Template",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "415-fix.html",
+      "name": "Twisted-Rope-Proj",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "416-fix2.html",
+      "name": "Wall Crawler",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "417-fix.html",
+      "name": "Runner Template",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "418-fix.html",
+      "name": "Weapon-Craft-Run",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "419-fix2.html",
+      "name": "Weapon Upgrade Rush",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "420-fix.html",
+      "name": "wheel-scale",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "421-fix2.html",
+      "name": "RunRich",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "422-fix2.html",
+      "name": "HighHeels",
+      "reason": "same CDN source as 375-fix2.html"
+    },
+    {
+      "file": "423-fix2.html",
+      "name": "Web Fishing",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "43-fix2.html",
+      "name": "Driven Wild",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "430-fix2.html",
+      "name": "10minutestilldawn",
+      "reason": "same game CDN source as existing cosmicgames file cl10minutestildawn.html"
+    },
+    {
+      "file": "431-fix2.html",
+      "name": "99balls",
+      "reason": "same game CDN source as existing cosmicgames file cl99balls.html"
+    },
+    {
+      "file": "433-fix2.html",
+      "name": "Yume Nikki",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "435-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clasmallworldcup.html"
+    },
+    {
+      "file": "437-fix2.html",
+      "name": "Bouncemasters",
+      "reason": "same game CDN source as existing cosmicgames file clbouncemasters.html"
+    },
+    {
+      "file": "439-fix.html",
+      "name": "BankRobbery2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "44-fix2.html",
+      "name": "Ragdoll Hit",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "444-fix.html",
+      "name": "Ages of Conflict",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "447-fix2.html",
+      "name": "This content requires JavaScript",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "448-fix2.html",
+      "name": "Aquapark Io",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "45-fix2.html",
+      "name": "Vex",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "452-fix.html",
+      "name": "Station 141",
+      "reason": "same game CDN source as existing cosmicgames file clstation141.html"
+    },
+    {
+      "file": "453-fix2.html",
+      "name": "Station Saturn",
+      "reason": "same game CDN source as existing cosmicgames file clstationsaturn.html"
+    },
+    {
+      "file": "454-fix2.html",
+      "name": "Bloodmoney",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "456-fix2.html",
+      "name": "Undertale Yellow",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "458-fix2.html",
+      "name": "Deadseat",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "46-fix2.html",
+      "name": "Vex2",
+      "reason": "same game CDN source as existing cosmicgames file clvex2.html"
+    },
+    {
+      "file": "461-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "461-fix2.html",
+      "name": "Slither Io",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "462-fix2.html",
+      "name": "Dead Plate",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "464-fix.html",
+      "name": "Choppy Orc",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "466-fix2.html",
+      "name": "Baldi",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "467-fix2.html",
+      "name": "Baldi",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "468-fix2.html",
+      "name": "Hollow Knight",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "47-fix2.html",
+      "name": "vex-3.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvex3.html"
+    },
+    {
+      "file": "472-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clbadtimesim.html"
+    },
+    {
+      "file": "472-fix2.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clbadtimesim.html"
+    },
+    {
+      "file": "474-fix.html",
+      "name": "Whitty",
+      "reason": "same game CDN source as existing cosmicgames file clfnfwhitty.html"
+    },
+    {
+      "file": "475-fix.html",
+      "name": "Bside",
+      "reason": "same game CDN source as existing cosmicgames file clfnfbside.html"
+    },
+    {
+      "file": "476-fix.html",
+      "name": "Hex",
+      "reason": "same game CDN source as existing cosmicgames file clfnfhex.html"
+    },
+    {
+      "file": "478-fix.html",
+      "name": "Neo",
+      "reason": "same game CDN source as existing cosmicgames file clfnfneo.html"
+    },
+    {
+      "file": "479-fix.html",
+      "name": "BikeOfHell",
+      "reason": "same game CDN source as existing cosmicgames file clsupitdept.html"
+    },
+    {
+      "file": "48-fix2.html",
+      "name": "vex3xmas.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvex3xmas.html"
+    },
+    {
+      "file": "480-fix.html",
+      "name": "Sarventes",
+      "reason": "same game CDN source as existing cosmicgames file clfnfmidfight.html"
+    },
+    {
+      "file": "481-fix.html",
+      "name": "Tricky",
+      "reason": "same game CDN source as existing cosmicgames file clfnftricky.html"
+    },
+    {
+      "file": "482-fix2.html",
+      "name": "Human Expenditure Program",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "483-fix.html",
+      "name": "Hits",
+      "reason": "same game CDN source as existing cosmicgames file clhitsinglereal.html"
+    },
+    {
+      "file": "485-fix.html",
+      "name": "Garcello",
+      "reason": "same game CDN source as existing cosmicgames file clgarcello.html"
+    },
+    {
+      "file": "487-fix.html",
+      "name": "Qt",
+      "reason": "same game CDN source as existing cosmicgames file clfnfqt.html"
+    },
+    {
+      "file": "489-fix.html",
+      "name": "Indie",
+      "reason": "same game CDN source as existing cosmicgames file clfnfindiecross.html"
+    },
+    {
+      "file": "490-fix.html",
+      "name": "Roof Snipe 2",
+      "reason": "same game CDN source as existing cosmicgames file clrooftopsnipers2.html"
+    },
+    {
+      "file": "493-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "494-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "496-fix.html",
+      "name": "Aethos",
+      "reason": "same game CDN source as existing cosmicgames file clfnfaethos.html"
+    },
+    {
+      "file": "5-fix2.html",
+      "name": "Search map name New maps sneak-peek More by Onionfist Studio How to Support Us Welcome Map Made by",
+      "reason": "same game CDN source as existing cosmicgames file clicedodo.html"
+    },
+    {
+      "file": "500-fix.html",
+      "name": "Twiddlefinger",
+      "reason": "same game CDN source as existing cosmicgames file clfnfTWIDDLEFINGER.html"
+    },
+    {
+      "file": "502-fix2.html",
+      "name": "Stick With It",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "503-fix.html",
+      "name": "1",
+      "reason": "same game CDN source as existing cosmicgames file clfnac1.html"
+    },
+    {
+      "file": "504-fix.html",
+      "name": "2",
+      "reason": "same game CDN source as existing cosmicgames file clfnac2.html"
+    },
+    {
+      "file": "506-fix2.html",
+      "name": "pokemonemerald",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "507-fix2.html",
+      "name": "Impossiblequiz",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "509-fix.html",
+      "name": "Soft",
+      "reason": "same game CDN source as existing cosmicgames file clfnfsoft.html"
+    },
+    {
+      "file": "51-fix2.html",
+      "name": "vex6.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvex6.html"
+    },
+    {
+      "file": "512-fix.html",
+      "name": "Final Earth 2",
+      "reason": "same game CDN source as existing cosmicgames file clfinalearth2.html"
+    },
+    {
+      "file": "513-fix2.html",
+      "name": "Swordfight",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "517-fix2.html",
+      "name": "Nubbys Number Factory",
+      "reason": "same game CDN source as existing cosmicgames file clnubbysnumberfactory.html"
+    },
+    {
+      "file": "519-fix2.html",
+      "name": "Generic Fighter Maybe",
+      "reason": "same game CDN source as existing cosmicgames file clgenericfightermaybe.html"
+    },
+    {
+      "file": "52-fix2.html",
+      "name": "vex7.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvex7.html"
+    },
+    {
+      "file": "522-fix2.html",
+      "name": "Bad Monday Simulator",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "53-fix2.html",
+      "name": "vex8.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvex8.html"
+    },
+    {
+      "file": "531-fix.html",
+      "name": "Spongebob Thekahrahtaysquid",
+      "reason": "same CDN source as 527-fix.html"
+    },
+    {
+      "file": "534-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "54-fix2.html",
+      "name": "vex_challenges.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvexchallenges.html"
+    },
+    {
+      "file": "541-fix.html",
+      "name": "Pibby2",
+      "reason": "same game CDN source as existing cosmicgames file clpibbyapocalypse.html"
+    },
+    {
+      "file": "542-fix2.html",
+      "name": "Karlson",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "543-fix2.html",
+      "name": "Jelly Drift",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "544-fix.html",
+      "name": "Plinko",
+      "reason": "same game CDN source as existing cosmicgames file clplinko.html"
+    },
+    {
+      "file": "545-fix.html",
+      "name": "Clashofvikings",
+      "reason": "same game CDN source as existing cosmicgames file clclashofvikings.html"
+    },
+    {
+      "file": "546-fix.html",
+      "name": "Recoil",
+      "reason": "same game CDN source as existing cosmicgames file clrecoil.html"
+    },
+    {
+      "file": "547-fix.html",
+      "name": "Baseball Bros",
+      "reason": "same game CDN source as existing cosmicgames file clbaseballbros.html"
+    },
+    {
+      "file": "548-fix.html",
+      "name": "Football Bros",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "55-fix2.html",
+      "name": "vex-x3m.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvexx3m.html"
+    },
+    {
+      "file": "551-fix.html",
+      "name": "Hype",
+      "reason": "same game CDN source as existing cosmicgames file clhyppersandbox.html"
+    },
+    {
+      "file": "552-fix2.html",
+      "name": "Aviamaster",
+      "reason": "same game CDN source as existing cosmicgames file claviamasters.html"
+    },
+    {
+      "file": "553-fix2.html",
+      "name": "Rolling Sky",
+      "reason": "same game CDN source as existing cosmicgames file clrollingsky.html"
+    },
+    {
+      "file": "554-fix2.html",
+      "name": "YandereSimulator",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "555-fix.html",
+      "name": "Kapi",
+      "reason": "same game CDN source as existing cosmicgames file clkapi.html"
+    },
+    {
+      "file": "556-fix.html",
+      "name": "Sky",
+      "reason": "same game CDN source as existing cosmicgames file clfnfsky.html"
+    },
+    {
+      "file": "557-fix2.html",
+      "name": "Getting Over It",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "558-fix.html",
+      "name": "Cyber",
+      "reason": "same game CDN source as existing cosmicgames file clcybersensation.html"
+    },
+    {
+      "file": "559-fix.html",
+      "name": "Shaggy",
+      "reason": "same game CDN source as existing cosmicgames file clshaggy.html"
+    },
+    {
+      "file": "56-fix2.html",
+      "name": "vex-x3m-2.min.js",
+      "reason": "same game CDN source as existing cosmicgames file clvexx3m2.html"
+    },
+    {
+      "file": "560-fix2.html",
+      "name": "DELTATRAVELER",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "562-fix2.html",
+      "name": "Boom Slingers ReBoom",
+      "reason": "same game CDN source as existing cosmicgames file clboomslingers.html"
+    },
+    {
+      "file": "564-fix2.html",
+      "name": "Count Masters: Stickman Games",
+      "reason": "same game CDN source as existing cosmicgames file clcountmastersstickmangames.html"
+    },
+    {
+      "file": "568-fix2.html",
+      "name": "Highway Racer 2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "576-fix2.html",
+      "name": "Sky Riders",
+      "reason": "same game CDN source as existing cosmicgames file clSkyRiders.html"
+    },
+    {
+      "file": "577-fix2.html",
+      "name": "Steal Brainrot Online",
+      "reason": "same game CDN source as existing cosmicgames file clstealbrainrotonline.html"
+    },
+    {
+      "file": "578-fix2.html",
+      "name": "Stickman and Guns",
+      "reason": "same game CDN source as existing cosmicgames file clstickmanandguns.html"
+    },
+    {
+      "file": "58-fix.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file cl1v1lol.html"
+    },
+    {
+      "file": "58-fix2.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file cl1v1lol.html"
+    },
+    {
+      "file": "581-fix2.html",
+      "name": "BuildNow GG",
+      "reason": "same game CDN source as existing cosmicgames file clbuildnowgg.html"
+    },
+    {
+      "file": "582-fix.html",
+      "name": "MM",
+      "reason": "same game CDN source as existing cosmicgames file clmariomadness.html"
+    },
+    {
+      "file": "584-fix.html",
+      "name": "Stone Grass: Mowing Simulator",
+      "reason": "same game CDN source as existing cosmicgames file clgrassmowing.html"
+    },
+    {
+      "file": "585-fix.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "586-fix.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "59-fix2.html",
+      "name": "Template Data",
+      "reason": "same game CDN source as existing cosmicgames file clADOFAI.html"
+    },
+    {
+      "file": "590-fix2.html",
+      "name": "RSDKv5 U",
+      "reason": "same game CDN source as existing cosmicgames file clsonicmaniaplus.html"
+    },
+    {
+      "file": "590-fix3.html",
+      "name": "RSDKv5 U",
+      "reason": "same game CDN source as existing cosmicgames file clsonicmaniaplus.html"
+    },
+    {
+      "file": "592-fix3.html",
+      "name": "i-forgot",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "594-fix2.html",
+      "name": "Waterworks",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "597-fix2.html",
+      "name": "Gardenless",
+      "reason": "same game CDN source as existing cosmicgames file clpvz2gardenless.html"
+    },
+    {
+      "file": "598-fix2.html",
+      "name": "Sonic.exe",
+      "reason": "same game CDN source as existing cosmicgames file clsoniceexeog.html"
+    },
+    {
+      "file": "6-fix3.html",
+      "name": "Block Blast Puzzle",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "60-fix.html",
+      "name": "Achievement Unlocked",
+      "reason": "same game CDN source as existing cosmicgames file clachievementunlocked.html"
+    },
+    {
+      "file": "600-fix.html",
+      "name": "Hypno V2",
+      "reason": "same game CDN source as existing cosmicgames file clfnfhypnoslullaby.html"
+    },
+    {
+      "file": "601-fix.html",
+      "name": "Sonic Exe 4",
+      "reason": "same game CDN source as existing cosmicgames file clfnfsonicexe4.html"
+    },
+    {
+      "file": "602-fix.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "603-fix2.html",
+      "name": "Grow a Garden in Growden.io — Free Online Garden Game and Farming Simulator",
+      "reason": "same game CDN source as existing cosmicgames file clgrowdenio.html"
+    },
+    {
+      "file": "604-fix2.html",
+      "name": "Minesweeper Plus 2.1",
+      "reason": "same game CDN source as existing cosmicgames file clminesweeperplus.html"
+    },
+    {
+      "file": "605-fix2.html",
+      "name": "SchoolBoy Runaway",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "608-fix.html",
+      "name": "Imposter V4 Copy",
+      "reason": "same game CDN source as existing cosmicgames file clfnfimposterv4.html"
+    },
+    {
+      "file": "61-fix.html",
+      "name": "Achievement Unlocked 2",
+      "reason": "same game CDN source as existing cosmicgames file clachievmentunlocked2.html"
+    },
+    {
+      "file": "613-fix.html",
+      "name": "Drop And Roll",
+      "reason": "same game CDN source as existing cosmicgames file clfnfdropandroll.html"
+    },
+    {
+      "file": "616-fix.html",
+      "name": "Wednesday Infedility",
+      "reason": "same game CDN source as existing cosmicgames file clfnfwednesday-infedility.html"
+    },
+    {
+      "file": "617-fix2.html",
+      "name": "Postal",
+      "reason": "same game CDN source as existing cosmicgames file clpostal.html"
+    },
+    {
+      "file": "619-fix.html",
+      "name": "Rev Mixed",
+      "reason": "same game CDN source as existing cosmicgames file clfnfrevmixed.html"
+    },
+    {
+      "file": "62-fix.html",
+      "name": "Achievement Unlocked 3",
+      "reason": "same game CDN source as existing cosmicgames file clachievmentunlocked3.html"
+    },
+    {
+      "file": "622-fix.html",
+      "name": "Oneshotthing",
+      "reason": "same game CDN source as existing cosmicgames file cloneshotold.html"
+    },
+    {
+      "file": "623-fix2.html",
+      "name": "Celeste",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "625-fix.html",
+      "name": "Get Yoked",
+      "reason": "same game CDN source as existing cosmicgames file clgetyoked.html"
+    },
+    {
+      "file": "627-fix3.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file cltag-.html"
+    },
+    {
+      "file": "63-fix.html",
+      "name": "Template Data",
+      "reason": "same game CDN source as existing cosmicgames file clangrybirds.html"
+    },
+    {
+      "file": "63-fix2.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file clahoysurvival.html"
+    },
+    {
+      "file": "632-fix2.html",
+      "name": "Cave Story",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "634-fix.html",
+      "name": "Fleetway",
+      "reason": "same game CDN source as existing cosmicgames file clfnffleetway.html"
+    },
+    {
+      "file": "635-fix.html",
+      "name": "Spelunky",
+      "reason": "same game CDN source as existing cosmicgames file clspelunky.html"
+    },
+    {
+      "file": "636-fix.html",
+      "name": "D Sides",
+      "reason": "same game CDN source as existing cosmicgames file clfnfdsides.html"
+    },
+    {
+      "file": "637-fix3.html",
+      "name": "HTML5b",
+      "reason": "same game CDN source as existing cosmicgames file clbfdia5b.html"
+    },
+    {
+      "file": "64-fix4.html",
+      "name": "Template Data",
+      "reason": "same game CDN source as existing cosmicgames file clbackrooms.html"
+    },
+    {
+      "file": "644-fix.html",
+      "name": "Nonsence",
+      "reason": "same game CDN source as existing cosmicgames file clvsnonsense.html"
+    },
+    {
+      "file": "645-fix2.html",
+      "name": "Arthurs Nightmare",
+      "reason": "same game CDN source as existing cosmicgames file clarthursnightmare.html"
+    },
+    {
+      "file": "646-fix2.html",
+      "name": "Buster Jam",
+      "reason": "same game CDN source as existing cosmicgames file clBusterJam.html"
+    },
+    {
+      "file": "648-fix2.html",
+      "name": "Mindwave",
+      "reason": "same game CDN source as existing cosmicgames file clmindwave.html"
+    },
+    {
+      "file": "65-fix2.html",
+      "name": "Baldis Basics",
+      "reason": "same game CDN source as existing cosmicgames file clbaldisbasics.html"
+    },
+    {
+      "file": "655-fix.html",
+      "name": "Goblin Goopmaxxing",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "656-fix.html",
+      "name": "Rogue Sergeant The Final Operation",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "66-fix2.html",
+      "name": "Box2d",
+      "reason": "same game CDN source as existing cosmicgames file clbasketrandom.html"
+    },
+    {
+      "file": "661-fix2.html",
+      "name": "Running from local file ⚠️ WebGL not supported ⚠️",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "662-fix2.html",
+      "name": "Going Balls",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "664-fix2.html",
+      "name": "Tall.io",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "668-fix3.html",
+      "name": "gorilla tag web",
+      "reason": "same game CDN source as existing cosmicgames file clgorillatag.html"
+    },
+    {
+      "file": "67-fix2.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clbigtowertinysquare.html"
+    },
+    {
+      "file": "670-fix.html",
+      "name": "BALDI",
+      "reason": "same game CDN source as existing cosmicgames file clraldiscrackhouse.html"
+    },
+    {
+      "file": "673-fix.html",
+      "name": "Hobo",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "674-fix.html",
+      "name": "Hobo2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "675-fix.html",
+      "name": "Hobo3",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "676-fix.html",
+      "name": "Hobo4",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "677-fix.html",
+      "name": "Hobo5",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "678-fix.html",
+      "name": "Hobo6",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "679-fix.html",
+      "name": "Hobo7",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "680-fix3.html",
+      "name": "Kirby Super Star Ultra",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "687-fix.html",
+      "name": "310349 Pico 2006",
+      "reason": "same game CDN source as existing cosmicgames file clpicosschool.html"
+    },
+    {
+      "file": "688-fix.html",
+      "name": "Peggle",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "689-fix.html",
+      "name": "463241 Meat Boy Easier",
+      "reason": "same game CDN source as existing cosmicgames file clmeatboyflash.html"
+    },
+    {
+      "file": "69-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "690-fix.html",
+      "name": "Akage",
+      "reason": "same game CDN source as existing cosmicgames file clfnfakage.html"
+    },
+    {
+      "file": "691-fix.html",
+      "name": "Redux",
+      "reason": "same game CDN source as existing cosmicgames file clfnfheartbreakhavoc.html"
+    },
+    {
+      "file": "692-fix.html",
+      "name": "Soft And Wet",
+      "reason": "same game CDN source as existing cosmicgames file clkirbysoftandwet.html"
+    },
+    {
+      "file": "697-fix2.html",
+      "name": "Bank Robbery",
+      "reason": "same game CDN source as existing cosmicgames file clBank Robbery.html"
+    },
+    {
+      "file": "7-fix2.html",
+      "name": "H5 Sdk",
+      "reason": "same game CDN source as existing cosmicgames file cljetpackjoyride.html"
+    },
+    {
+      "file": "70-fix2.html",
+      "name": "Unity Progress",
+      "reason": "same game CDN source as existing cosmicgames file clbitlife.html"
+    },
+    {
+      "file": "701-fix.html",
+      "name": "Flight Sim",
+      "reason": "same game CDN source as existing cosmicgames file clrealflightsim.html"
+    },
+    {
+      "file": "703-fix.html",
+      "name": "Rewritev22",
+      "reason": "same game CDN source as existing cosmicgames file clrewrite2.html"
+    },
+    {
+      "file": "709-fix2.html",
+      "name": "Survivor.io",
+      "reason": "same game CDN source as existing cosmicgames file clsurvivorio.html"
+    },
+    {
+      "file": "71-fix.html",
+      "name": "Bloonstd1",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "710-fix2.html",
+      "name": "fnae",
+      "reason": "same game CDN source as existing cosmicgames file clfivenightsatepsteins.html"
+    },
+    {
+      "file": "712-fix2.html",
+      "name": "Jumbo Mario",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "714-fix.html",
+      "name": "Tabi",
+      "reason": "same game CDN source as existing cosmicgames file clfnfvstabi.html"
+    },
+    {
+      "file": "715-fix.html",
+      "name": "Zardy",
+      "reason": "same game CDN source as existing cosmicgames file clfnfzardy.html"
+    },
+    {
+      "file": "718-fix.html",
+      "name": "Untitled Goose Game",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "72-fix.html",
+      "name": "Bloons Tower Defense 2",
+      "reason": "same game CDN source as existing cosmicgames file clbloonsTD2.html"
+    },
+    {
+      "file": "720-fix.html",
+      "name": "Roulette Hero",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "721-fix.html",
+      "name": "ShiftAtMidnight",
+      "reason": "same game CDN source as existing cosmicgames file clshiftatmidnight.html"
+    },
+    {
+      "file": "722-fix2.html",
+      "name": "Fused 240",
+      "reason": "same game CDN source as existing cosmicgames file clfused240.html"
+    },
+    {
+      "file": "723-fix.html",
+      "name": "Brotato",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "725-fix2.html",
+      "name": "Shredsauce",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "728-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "73-fix.html",
+      "name": "Bloonstd3",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "730-fix2.html",
+      "name": "Template Data",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "731-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "same game CDN source as existing cosmicgames file clundertalelb.html"
+    },
+    {
+      "file": "736-fix.html",
+      "name": "Smb Remastered",
+      "reason": "same game CDN source as existing cosmicgames file clsmbremastered.html"
+    },
+    {
+      "file": "737-fix.html",
+      "name": "Saihate Station",
+      "reason": "same game CDN source as existing cosmicgames file clsaihatestation.html"
+    },
+    {
+      "file": "738-fix3.html",
+      "name": "Dumb Ways To Die",
+      "reason": "same game CDN source as existing cosmicgames file cldumbwaystodie.html"
+    },
+    {
+      "file": "74-fix.html",
+      "name": "Bloons Tower Defense 4",
+      "reason": "same game CDN source as existing cosmicgames file clbloonsTD4.html"
+    },
+    {
+      "file": "740-fix2.html",
+      "name": "Bart Blast",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "744-fix.html",
+      "name": "Tung Sahur Horror",
+      "reason": "same game CDN source as existing cosmicgames file clescaperoadcity2.html"
+    },
+    {
+      "file": "744-fix2.html",
+      "name": "Tung Sahur Horror",
+      "reason": "same game CDN source as existing cosmicgames file clescaperoadcity2.html"
+    },
+    {
+      "file": "747-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "748-fix.html",
+      "name": "Your browser does not appear to support HTML5. Try upgrading your browser to the latest version. Wha",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "749-fix.html",
+      "name": "Super Monkey Ball Singleplayer Course Play Level Select Replays Online Multiplayer Match Menu Settin",
+      "reason": "same game CDN source as existing cosmicgames file clsmb12.html"
+    },
+    {
+      "file": "75-fix3.html",
+      "name": "Btd5",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "750-fix2.html",
+      "name": "Five Nights at Last Breath",
+      "reason": "same game CDN source as existing cosmicgames file cl234playergame.html"
+    },
+    {
+      "file": "751-fix.html",
+      "name": "Baldiisland",
+      "reason": "same game CDN source as existing cosmicgames file clbaldiepstein.html"
+    },
+    {
+      "file": "752-fix.html",
+      "name": "Badpiggies",
+      "reason": "same game CDN source as existing cosmicgames file clbadpiggieslatest.html"
+    },
+    {
+      "file": "754-fix2.html",
+      "name": "Mcpeweb",
+      "reason": "same game CDN source as existing cosmicgames file clminecraftpocketedition.html"
+    },
+    {
+      "file": "755-fix2.html",
+      "name": "Brawl 2018",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "758-fix2.html",
+      "name": "Baldi Caseoh",
+      "reason": "same game CDN source as existing cosmicgames file clbaldicaseoh.html"
+    },
+    {
+      "file": "762-fix.html",
+      "name": "Loading 🧀🧀🧀🧀🧀",
+      "reason": "same game CDN source as existing cosmicgames file clcheeserolling.html"
+    },
+    {
+      "file": "764-fix.html",
+      "name": "Five Nights at Shreks Hotel",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "765-fix.html",
+      "name": "ScaryShawarma3D",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "766-fix.html",
+      "name": "Http",
+      "reason": "same game CDN source as existing cosmicgames file clsuika.html"
+    },
+    {
+      "file": "766-fix2.html",
+      "name": "Http",
+      "reason": "same game CDN source as existing cosmicgames file clsuika.html"
+    },
+    {
+      "file": "767-fix.html",
+      "name": "Stick Slasher",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "768-fix2.html",
+      "name": "Stickkombat",
+      "reason": "same game CDN source as existing cosmicgames file clstickmankombat2d.html"
+    },
+    {
+      "file": "769-fix.html",
+      "name": "Logic",
+      "reason": "same game CDN source as existing cosmicgames file clstickmanduel.html"
+    },
+    {
+      "file": "769-fix2.html",
+      "name": "Logic",
+      "reason": "same game CDN source as existing cosmicgames file clstickmanduel.html"
+    },
+    {
+      "file": "772-fix.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "773-fix.html",
+      "name": "DOS",
+      "reason": "same game CDN source as existing cosmicgames file clblood.html"
+    },
+    {
+      "file": "779-fix.html",
+      "name": "Dosbox",
+      "reason": "same game CDN source as existing cosmicgames file clarena.html"
+    },
+    {
+      "file": "78-fix2.html",
+      "name": "Burrito Bison Main",
+      "reason": "same game CDN source as existing cosmicgames file clburritobisonlaunchalibre.html"
+    },
+    {
+      "file": "783-fix.html",
+      "name": "Apesvshelium",
+      "reason": "same game CDN source as existing cosmicgames file clapesvshelium.html"
+    },
+    {
+      "file": "790-fix.html",
+      "name": "Helltaker",
+      "reason": "same game CDN source as existing cosmicgames file clHelltaker.html"
+    },
+    {
+      "file": "792-fix2.html",
+      "name": "Escape Road 3",
+      "reason": "same game CDN source as existing cosmicgames file clescaperoad3.html"
+    },
+    {
+      "file": "795-fix.html",
+      "name": "UvuvwevwevweOnyetenvewv",
+      "reason": "same game CDN source as existing cosmicgames file clUvuvwevwevweOnyetenvewveUgwemubwemOssas.html"
+    },
+    {
+      "file": "796-fix.html",
+      "name": "1",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "798-fix2.html",
+      "name": "Hungry Lamu",
+      "reason": "same game CDN source as existing cosmicgames file clhungrylamu.html"
+    },
+    {
+      "file": "799-fix3.html",
+      "name": "Hungry Lamu 2",
+      "reason": "same game CDN source as existing cosmicgames file clhungrylamu2.html"
+    },
+    {
+      "file": "801-fix3.html",
+      "name": "Treeshateyou",
+      "reason": "same game CDN source as existing cosmicgames file cltreeshateyou.html"
+    },
+    {
+      "file": "806-fix.html",
+      "name": "2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "809-f.html",
+      "name": "Rhythm Heaven",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "81-fix.html",
+      "name": "Clusterarchive",
+      "reason": "same game CDN source as existing cosmicgames file clclusterrush.html"
+    },
+    {
+      "file": "813-f3.html",
+      "name": "Runner",
+      "reason": "same game CDN source as existing cosmicgames file clfivenightsatfrickbears3.html"
+    },
+    {
+      "file": "815.html",
+      "name": "Kindergarten2",
+      "reason": "same game CDN source as existing cosmicgames file clbaldidecomp.html"
+    },
+    {
+      "file": "816.html",
+      "name": "3",
+      "reason": "same game CDN source as existing cosmicgames file clbaldi-3.html"
+    },
+    {
+      "file": "817-f.html",
+      "name": "B",
+      "reason": "same game CDN source as existing cosmicgames file clbaldi-b.html"
+    },
+    {
+      "file": "818.html",
+      "name": "T3",
+      "reason": "same game CDN source as existing cosmicgames file cltungtungbasics.html"
+    },
+    {
+      "file": "82-a.html",
+      "name": "Cookieclicker",
+      "reason": "same game CDN source as existing cosmicgames file clcookieclicker.html"
+    },
+    {
+      "file": "828.html",
+      "name": "Slider – A Web Port of Animal Crossing (GameCube)",
+      "reason": "same game CDN source as existing cosmicgames file clanimalcrossing.html"
+    },
+    {
+      "file": "829.html",
+      "name": "Dosboxxem Demo",
+      "reason": "same game CDN source as existing cosmicgames file cltouhou.html"
+    },
+    {
+      "file": "83-fix2.html",
+      "name": "Coreball",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "830.html",
+      "name": "Dosboxxem Demo",
+      "reason": "same game CDN source as existing cosmicgames file cltouhou.html"
+    },
+    {
+      "file": "831.html",
+      "name": "Dosboxxem Demo",
+      "reason": "same game CDN source as existing cosmicgames file cltouhou.html"
+    },
+    {
+      "file": "832.html",
+      "name": "Dosboxxem Demo",
+      "reason": "same game CDN source as existing cosmicgames file cltouhou.html"
+    },
+    {
+      "file": "833.html",
+      "name": "Dosboxxem Demo",
+      "reason": "same game CDN source as existing cosmicgames file cltouhou.html"
+    },
+    {
+      "file": "834.html",
+      "name": "Iwbtg",
+      "reason": "same game CDN source as existing cosmicgames file cliwbtg.html"
+    },
+    {
+      "file": "835-fix.html",
+      "name": "YoHoHo.io",
+      "reason": "same game CDN source as existing cosmicgames file clyohohoio.html"
+    },
+    {
+      "file": "835.html",
+      "name": "YoHoHo.io",
+      "reason": "same game CDN source as existing cosmicgames file clyohohoio.html"
+    },
+    {
+      "file": "836.html",
+      "name": "Shucks V2",
+      "reason": "same game CDN source as existing cosmicgames file clfnfshucks-v2.html"
+    },
+    {
+      "file": "837-fix2.html",
+      "name": "Intospace2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "842.html",
+      "name": "Plants vs. Zombies",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "845-fix2.html",
+      "name": "Swordsandsandals2",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "85-fix2.html",
+      "name": "Og",
+      "reason": "same CDN source as 212-fix2.html"
+    },
+    {
+      "file": "852.html",
+      "name": "Granny 3",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "860.html",
+      "name": "Endacopia",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "863.html",
+      "name": "Smb Game Over",
+      "reason": "same game CDN source as existing cosmicgames file clsmbgameover.html"
+    },
+    {
+      "file": "864.html",
+      "name": "Vs. Seek's Cool Deltarune Mod",
+      "reason": "same CDN source as 864-fix.html"
+    },
+    {
+      "file": "868-F3.html",
+      "name": "Geometry Dash",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "874.html",
+      "name": "Wolfenstein",
+      "reason": "same game CDN source as existing cosmicgames file clwolfenstein.html"
+    },
+    {
+      "file": "9-fix2.html",
+      "name": "Sprunki",
+      "reason": "same game CDN source as existing cosmicgames file clsprunki.html"
+    },
+    {
+      "file": "90-fix3.html",
+      "name": "Granny",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "91-fix2.html",
+      "name": "Gunspin",
+      "reason": "same game CDN source as existing cosmicgames file clgun-spin.html"
+    },
+    {
+      "file": "93-fix.html",
+      "name": "Adsdk",
+      "reason": "same game CDN source as existing cosmicgames file cljohnnytrigger.html"
+    },
+    {
+      "file": "93-fix2.html",
+      "name": "Adsdk",
+      "reason": "same game CDN source as existing cosmicgames file cljohnnytrigger.html"
+    },
+    {
+      "file": "94-fix2.html",
+      "name": "Style",
+      "reason": "same game CDN source as existing cosmicgames file cljourneydownhill.html"
+    },
+    {
+      "file": "97-fix2.html",
+      "name": "Moto2",
+      "reason": "same game CDN source as existing cosmicgames file clmotox3m2.html"
+    }
+  ],
+  "unresolved": [
+    {
+      "file": "101-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "103-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "104-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "107-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "108-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "113-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "124-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "167-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "169-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "181-f.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "219-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "220-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "221-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "224-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "225-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "226-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "228-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "229-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "230-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "231-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "232-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "234-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "235-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "236-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "237-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "239-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "240-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "253-update2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "255-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "256-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "258-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "260-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "286-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "287-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "288-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "289-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "290-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "291-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "292-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "293-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "294-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "298-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "300-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "301-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "302-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "303-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "306-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "308-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "314-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "315-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "317-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "333-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "336-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "341-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "344-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "346-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "351-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "42-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "432-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "434-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "436-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "438-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "440-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "441-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "442-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "471-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "505-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "505-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "508-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "510-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "524-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "524-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "592-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "593-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "598-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "599-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "599-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "611-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "612-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "620-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "620-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "640-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "654-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "654-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "657-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "680-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "681-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "681-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "682-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "682-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "683-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "684-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "684-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "685-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "686-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "694-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "694-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "696-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "702-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "71-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "713-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "713-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "726-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "73-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "732-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "733-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "733-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "735-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "735-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "741-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "741-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "742-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "742-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "745-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "745-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "760-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "777-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "777-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "782-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "782-fix3.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "788-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "802-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "810-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "820-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "821-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "822-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "823-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "824-fix.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "838.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "841-f.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "846.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "859-f.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "86-fix2.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "86-fix3.html",
+      "reason": "no reliable title evidence"
+    }
+  ],
+  "blocked": [
+    {
+      "file": "100-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "112-fix3.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "183.html",
+      "reason": "known broken placeholder page"
+    },
+    {
+      "file": "254-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "272-ff.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "300.html",
+      "reason": "known broken placeholder page"
+    },
+    {
+      "file": "349-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "511-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "66-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "68-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "739-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "77-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "771-fix2.html",
+      "reason": "multi-gigabyte Unity memory-risk loader"
+    },
+    {
+      "file": "774-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "786-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "87-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "88-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "89-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "96-fix.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "98-fix2.html",
+      "reason": "no credible game surface"
+    },
+    {
+      "file": "99-fix.html",
+      "reason": "no credible game surface"
+    }
+  ]
+}

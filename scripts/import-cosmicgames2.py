@@ -284,14 +284,12 @@ def external_source_exclusion(source_path):
     return None
 
 def needs_worker_html_mime_proxy(relative, parser=None):
-    """Proxy the known Pet The Cat HTML MIME exception and GN-Math's .html-a suffix only."""
+    """Use the Worker for HTML documents so text/plain upstreams still launch as pages."""
     suffix=PurePosixPath(str(relative or "")).suffix.casefold()
-    if suffix==".html-a":
-        return True
-    base=str(getattr(parser,"base_href","") or "").strip().casefold()
-    return suffix in {".html",".htm"} and base.startswith(
-        "https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"
-    )
+    # Imported games can be served from repositories with inconsistent MIME
+    # metadata. Proxy the one document per launch; nested JS/WASM/images stay
+    # direct to their upstream CDNs and no longer generate extra Worker hits.
+    return suffix in {".html",".htm",".html-a"}
 
 def catalog_url(relative, source_commit, parser=None, repository="Ultimate-Guy/cosmicgames2"):
     """Build a revision-pinned URL; use the Worker only for HTML with a known MIME problem."""

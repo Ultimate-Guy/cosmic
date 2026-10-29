@@ -50,7 +50,7 @@ def main():
     pet_url=MODULE.catalog_url("877.html",pin,pet)
     assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "the known Pet The Cat MIME exception must use the Worker proxy"
     other_url=MODULE.catalog_url("103-fix.html",pin,ordinary,"vjspranav/FlashGames")
-    assert other_url==f"https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@{pin}/103-fix.html", "normal game documents must bypass Worker requests"
+    assert other_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/vjspranav/FlashGames@{pin}/103-fix.html", "all imported HTML documents must receive a browser-safe text/html response"
     html_a_url=MODULE.catalog_url("615.html-a",pin,repository="freebuisness/html")
     assert html_a_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/615.html-a", "the GN-Math .html-a MIME exception must use the Worker proxy"
     assert MODULE.gnmath_html_filename({"url":"{HTML_URL}/615.html-a"})=="615.html-a", "GN-Math's .html-a source filename must be preserved"
@@ -59,7 +59,7 @@ def main():
     zone={"id":0,"name":"Bowmasters","url":"{HTML_URL}/0-fix2.html","special":["port"]}
     entry=MODULE.gnmath_catalog_entry(zone,pin,pin)
     assert entry and entry["name"]=="Bowmasters" and entry["gnmath_id"]==0, "GN-Math zone metadata must become an individual game entry"
-    assert entry["path"]==f"https://cdn.jsdelivr.net/gh/freebuisness/html@{pin}/0-fix2.html", "normal GN-Math HTML must be pinned directly on jsDelivr"
+    assert entry["path"]==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/0-fix2.html", "GN-Math HTML must receive text/html from the proxy"
     assert entry["tags"]==["GN-Math","port"], "GN-Math special tags must be preserved"
     assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
     worker=(ROOT/"worker.js").read_text(encoding="utf-8")

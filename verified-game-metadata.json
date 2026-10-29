@@ -6185,8 +6185,73 @@
       "confidence": 0
     },
     {
-      "id": "g_025e1e8737a7566f3341",
+      "id": "g_6c3ca2dfd5d3408ae18d",
       "selection_order": 96,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Hollow Knight: Silksong (Official Page)",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Adventure",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_025e1e8737a7566f3341",
+      "selection_order": 97,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -6251,7 +6316,7 @@
     },
     {
       "id": "g_c147dbd24c3aaeb5bbc2",
-      "selection_order": 97,
+      "selection_order": 98,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -6316,7 +6381,7 @@
     },
     {
       "id": "g_0ebec88c1a16dd55d9d8",
-      "selection_order": 98,
+      "selection_order": 99,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -6381,7 +6446,7 @@
     },
     {
       "id": "g_f895c5d06882941b40b8",
-      "selection_order": 99,
+      "selection_order": 100,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -6406,71 +6471,6 @@
         },
         "launch_reference": {
           "value": "pages/lessons/Ragdoll%20Drop/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_4387a2f3943a6423a17a",
-      "selection_order": 100,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Ragdoll Hit",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Ragdoll%20Hit/index.html",
           "verification_status": "catalog-declared",
           "evidence": [
             {

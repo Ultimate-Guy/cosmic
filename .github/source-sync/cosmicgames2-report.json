@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-29T23:07:20.428984+00:00",
+  "generatedAt": "2026-10-29T23:24:07.519911+00:00",
   "sources": {
     "schemaVersion": 2,
-    "importer_sha": "1843361ea19a88a891b77c2a4351c404c99f3af014be69822b73f3240cade2df",
+    "importer_sha": "8a3e5f9f4ddf00757b74a394db41b98246eb6c6187cc4c1f0e0a16913c218b62",
     "cosmicgames2": {
       "repository": "Ultimate-Guy/cosmicgames2",
       "branch": "main",
@@ -40,8 +40,8 @@
   "newGnMathGames": 73,
   "gnMathDuplicatesSkipped": 772,
   "addedCount": 336,
-  "duplicateCount": 1271,
-  "unresolvedCount": 161,
+  "duplicateCount": 1273,
+  "unresolvedCount": 159,
   "blockedCount": 25,
   "newGames": [
     {
@@ -733,9 +733,9 @@
       "name_evidence": "h2"
     },
     {
-      "name": "doodle jump game over!",
+      "name": "Monkey",
       "source": "UGS2",
-      "source_path": "cosmicgames2/470-fix.html",
+      "source_path": "cosmicgames2/473-fix.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
       "html_revision": null,
       "name_evidence": "h1"
@@ -1653,7 +1653,7 @@
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ruffle@25f6152ab54ec5409c832c904ed3e5e482600d6a/boxwasm.js"
     },
     {
-      "name": "Sonic Robo Blast 2 Error",
+      "name": "Sonic Robo Blast 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/770-fix2.html",
       "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
@@ -3096,7 +3096,7 @@
     },
     {
       "file": "204-fix2.html",
-      "name": "FNAW Main",
+      "name": "Play Five Nights at Winston's",
       "reason": "same game CDN source as existing Cosmic game/source clfnaw.html"
     },
     {
@@ -3640,6 +3640,11 @@
       "reason": "same game CDN source as existing Cosmic game/source cltheyarecoming.html"
     },
     {
+      "file": "352-fix.html",
+      "name": "DON'T YOU LECTURE ME WITH YOUR THIRTY DOLLAR WEBSITE",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
       "file": "353-fix2.html",
       "name": "Blumgi Rocket",
       "reason": "same game CDN source as existing Cosmic game/source Blumgi Rocket (pages/lessons/Blumgi Rocket/index.html)"
@@ -4075,6 +4080,11 @@
       "reason": "same game CDN source as existing Cosmic game/source Hollow Knight Working (pages/lessons/Hollow Knight Working/index.html)"
     },
     {
+      "file": "470-fix.html",
+      "name": "doodle jump",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
       "file": "472-fix.html",
       "name": "Bts Sans",
       "reason": "same game CDN source as existing Cosmic game/source Bad Time Simulator (pages/lessons/Bad Time Simulator/index.html)"
@@ -4161,7 +4171,7 @@
     },
     {
       "file": "5-fix2.html",
-      "name": "Skins",
+      "name": "Search map name",
       "reason": "same game CDN source as existing Cosmic game/source clicedodo.html"
     },
     {
@@ -4226,7 +4236,7 @@
     },
     {
       "file": "520-fix4.html",
-      "name": "Running from local file ⚠️ WebGL not supported ⚠️",
+      "name": "Running from local file ⚠️",
       "reason": "duplicate of an existing Cosmic game"
     },
     {
@@ -4636,7 +4646,7 @@
     },
     {
       "file": "661-fix2.html",
-      "name": "Running from local file ⚠️ WebGL not supported ⚠️",
+      "name": "Running from local file ⚠️",
       "reason": "duplicate of an existing Cosmic game"
     },
     {
@@ -4886,7 +4896,7 @@
     },
     {
       "file": "749-fix.html",
-      "name": "Web Monkey Ball",
+      "name": "Super Monkey Ball",
       "reason": "same game CDN source as existing Cosmic game/source clsmb12.html"
     },
     {
@@ -9289,7 +9299,7 @@
       "source": "GN-Math",
       "file": "770-fix2.html",
       "name": "Sonic Robo Blast 2",
-      "reason": "same CDN source as 770-fix2.html"
+      "reason": "duplicate of an existing Cosmic or imported game"
     },
     {
       "source": "GN-Math",
@@ -10148,10 +10158,6 @@
       "reason": "no reliable title evidence"
     },
     {
-      "file": "352-fix.html",
-      "reason": "no reliable title evidence"
-    },
-    {
       "file": "42-fix2.html",
       "reason": "no reliable title evidence"
     },
@@ -10193,10 +10199,6 @@
     },
     {
       "file": "471-fix.html",
-      "reason": "no reliable title evidence"
-    },
-    {
-      "file": "473-fix.html",
       "reason": "no reliable title evidence"
     },
     {

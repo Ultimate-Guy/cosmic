@@ -16,7 +16,7 @@ permissions:
   actions: write
 
 concurrency:
-  group: cosmicgames2-catalog-sync
+  group: cosmicgames2-catalog-sync-v2
   cancel-in-progress: true
 
 jobs:

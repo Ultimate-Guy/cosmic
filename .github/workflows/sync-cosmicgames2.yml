@@ -89,6 +89,7 @@ jobs:
           python3 scripts/test-import-cosmicgames2.py
           python3 scripts/import-cosmicgames2.py \
             --source _imports/cosmicgames2 \
+            --existing-source _imports/cosmicgames/UGS-Files \
             --source-commit "${{ steps.upstream.outputs.cosmicgames2_sha }}" \
             --cosmicgames-commit "${{ steps.upstream.outputs.cosmicgames_sha }}" \
             --stockable-commit "${{ steps.upstream.outputs.stockable_sha }}"

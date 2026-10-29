@@ -46,7 +46,8 @@ def main():
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"></head><body><canvas></canvas></body></html>',"Do Not Take This Cat Home")
     pet=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"></head><body><canvas></canvas></body></html>')
     assert MODULE.needs_worker_html_mime_proxy("877.html",pet), "Pet The Cat's HTML MIME repair must use the existing Worker CDN proxy"
-    assert not MODULE.needs_worker_html_mime_proxy("103-fix.html",pet), "unrelated game sources must keep their pinned jsDelivr URLs"
+    ordinary=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@c4afbfe9dd12f23ef93e19d7f3d298105448f349/"></head><body><canvas></canvas></body></html>')
+    assert not MODULE.needs_worker_html_mime_proxy("103-fix.html",ordinary), "unrelated game sources must keep their pinned jsDelivr URLs"
     pin="a"*40
     pet_url=MODULE.catalog_url("877.html",pin,pet)
     assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "MIME repair URL must preserve the full source SHA"

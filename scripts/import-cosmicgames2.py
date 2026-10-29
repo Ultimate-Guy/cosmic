@@ -21,11 +21,12 @@ REPORT_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-report.json"
 GENERIC = {"game","games","index","home","main","app","application","google","untitled","loading","loader","welcome","play","html5 game","unblocked games","best unblocked games","error","not found","pick a name"}
 GENERIC_PATH = {"","assets","asset","static","public","dist","build","src","source","www","site","app","apps","game","games","web","main","master","gh-pages","latest","index","js","css","img","images","media","files","file","lib","libs","vendor","bundle","chunks","fonts","font","data","streamingassets","level2"}
 GENERIC_REPOS = {"games","html5games","unblockedgames","googleclass","youtubeplayables","flashgames","gamefiles","webgames","gfiles","gamesnacks","classroom6x","website","sites","common","framework","project"}
-COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird","window","api","ga","js1"}
+COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird","window","api","ga","js1","appnewgm"}
 KNOWN = {
 "2048":"2048","adofai":"A Dance of Fire and Ice","amongus":"Among Us","b3313":"B3313",
 "brawlstars":"Brawl Stars","bowmasters":"Bowmasters","crazycattle3d":"Crazy Cattle 3D","cc3dmobile":"Crazy Cattle 3D Mobile",
-"drivemad":"Drive Mad","fnaf":"Five Nights at Freddy's","fivenightsatfreddy":"Five Nights at Freddy's","fivenightsatfreddys":"Five Nights at Freddy's",
+"drivemad":"Drive Mad","fnaf":"Five Nights at Freddy's","fnaf1":"Five Nights at Freddy's","fivenightsatfreddy":"Five Nights at Freddy's","fivenightsatfreddys":"Five Nights at Freddy's",
+"fnaf2":"Five Nights at Freddy's 2","fnaf3":"Five Nights at Freddy's 3","fnaf4":"Five Nights at Freddy's 4","donottakethiscathome":"Do Not Take This Cat Home",
 "geometrydash":"Geometry Dash","gunmayhem":"Gun Mayhem","motox3m":"Moto X3M","motox3m2":"Moto X3M 2",
 "motox3m3":"Moto X3M 3","motox3m4":"Moto X3M 4","motox3mpoolparty":"Moto X3M Pool Party",
 "ovo":"OvO","pvz":"Plants vs. Zombies","retrobowl":"Retro Bowl","subwaysurfers":"Subway Surfers",
@@ -51,7 +52,7 @@ def generic_title(value):
     return (not value or value.casefold() in GENERIC or len(value)>100 or len(key)<3
             or not re.search(r"[A-Za-z0-9]",value)
             or bool(re.search(r"\b(?:this|the)\s+\w+\s+version\s+is\s+broken\b",value,re.I))
-            or bool(re.match(r"^(?:this file is from\b|pick a name\b|click to (?:play|start)\b|last updated\b|uploaded on\b)",value,re.I))
+            or bool(re.match(r"^(?:this file is from\b|pick a name\b|click to (?:play|start)\b|last updated\b|uploaded on\b|game will launch in\b|launching game in\b)",value,re.I))
             or bool(re.search(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b",value) and "file" in value.casefold())
             or (len(key)>=9 and sum(ch.isdigit() for ch in key)>=3 and sum(ch.isdigit() for ch in key)/len(key)>=0.22)
             or (len(key)>=12 and sum(ch.isdigit() for ch in key)>=2 and sum(ch in "aeiou" for ch in key)/len(key)<0.22))
@@ -128,7 +129,7 @@ def safe_slug(value):
     value=re.sub(r"^\d{3,}[_\s]+(?=[A-Za-z])","",value)
     key=norm(value)
     if key in KNOWN: return KNOWN[key]
-    if not value or len(key)<=3 or key in {norm(x) for x in GENERIC_PATH | GENERIC | GENERIC_REPOS | COMMON_ASSETS}: return ""
+    if not value or ".github.io" in value.casefold() or len(key)<=3 or key in {norm(x) for x in GENERIC_PATH | GENERIC | GENERIC_REPOS | COMMON_ASSETS}: return ""
     if re.fullmatch(r"\d{3,}",value) or re.fullmatch(r"[a-f0-9]{18,}",value,re.I): return ""
     if value.casefold().endswith((".css",".json",".xml",".png",".jpg",".jpeg",".gif",".svg",".ico",".woff",".woff2",".ttf",".map")): return ""
     result=slug_title(value)
@@ -178,6 +179,9 @@ def clean_title(value):
     value=re.sub(r"\s+"," ",value).strip(" \t\r\n-_|•:")
     value=re.sub(r"\s+(?:\||—|–)\s+(?:unblocked|html5 game|online game|free game).*$","",value,flags=re.I)
     value=re.sub(r"\s*\((?:html\s+by|game\s+by|by)\s+[^)]+\)\s*$","",value,flags=re.I)
+    key=norm(value)
+    if key in KNOWN:
+        return KNOWN[key]
     return value[:100].strip()
 
 def extract_name(document,parser):
@@ -244,15 +248,20 @@ def should_skip_runtime(document,parser):
     return None
 
 def aliases_for_row(row):
-    out=set(); key=norm(row.get("name"))
-    if key: out.add(key)
+    out=set()
+    def add(value):
+        key=norm(value)
+        if not key: return
+        out.add(key)
+        if key in KNOWN:
+            out.add(norm(KNOWN[key]))
+    add(row.get("name"))
     source_path=str(row.get("source_path") or "").replace("\\","/")
     if source_path:
         stem=PurePosixPath(source_path).stem
-        key=norm(stem)
-        if key: out.add(key)
+        add(stem)
         if source_path.casefold().startswith("ugs-files/") and stem.casefold().startswith("cl") and len(stem)>2:
-            out.add(norm(stem[2:]))
+            add(stem[2:])
     raw=str(row.get("path") or "")
     if not raw.startswith("http"):
         parent=PurePosixPath(unquote(raw)).parent.name
@@ -312,9 +321,9 @@ def main():
         try: parser.feed(doc); parser.close()
         except Exception: pass
         name,_=extract_name(doc,parser)
-        if name: aliases.add(norm(name))
+        if name: aliases.update(aliases_for_row({"name":name}))
         stem=file.stem.casefold()
-        if stem.startswith("cl") and len(stem)>2: aliases.add(norm(stem[2:]))
+        if stem.startswith("cl") and len(stem)>2: aliases.update(aliases_for_row({"name":stem[2:]}))
         for fp in fingerprints(parser): existing_fingerprints.setdefault(fp,file.name)
     candidates=sorted(p for p in source.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"} and ".git" not in p.parts)
     added=[]; duplicate_rows=list(legacy_duplicates); unresolved=[]; blocked=[]

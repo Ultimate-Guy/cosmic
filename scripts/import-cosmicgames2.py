@@ -52,7 +52,7 @@ def slug_title(value):
     raw=re.sub(r"\.(?:min|bundle)$","",raw,flags=re.I)
     key=norm(raw)
     if key in KNOWN: return KNOWN[key]
-    if key in {norm(x) for x in GENERIC_PATH | GENERIC}: return ""
+    if key in {norm(x) for x in GENERIC_PATH | GENERIC} or key in {norm(x) for x in GENERIC_REPOS}: return ""
     if re.fullmatch(r"\d{3,}",raw) or re.fullmatch(r"[a-f0-9]{18,}",raw,re.I): return ""
     value=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",raw)
     value=re.sub(r"[_\-]+"," ",value)
@@ -206,9 +206,10 @@ def main():
     cli.add_argument("--source",required=True,type=Path)
     cli.add_argument("--source-commit",required=True)
     cli.add_argument("--stockable-commit",required=True)
+    cli.add_argument("--cosmicgames-commit",required=True)
     cli.add_argument("--existing-source",required=True,type=Path)
     args=cli.parse_args()
-    if not re.fullmatch(r"[0-9a-f]{40}",args.source_commit,re.I) or not re.fullmatch(r"[0-9a-f]{40}",args.stockable_commit,re.I):
+    if not all(re.fullmatch(r"[0-9a-f]{40}",value,re.I) for value in (args.source_commit,args.stockable_commit,args.cosmicgames_commit)):
         raise SystemExit("All upstream sources must be pinned to full commit SHAs.")
     source=args.source.resolve(); old_source=args.existing_source.resolve()
     if not source.is_dir() or not old_source.is_dir(): raise SystemExit("Both source repository checkouts are required.")
@@ -294,7 +295,7 @@ def main():
     IMPORTED_REGISTRY.write_text(json.dumps(merged,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
     state={"schemaVersion":1,"cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
-           "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":""},
+           "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":args.cosmicgames_commit},
            "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit}}
     STATE_PATH.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
     report={"schemaVersion":1,"generatedAt":datetime.now(timezone.utc).isoformat(),"sources":state,"sourceHtmlFiles":len(candidates),

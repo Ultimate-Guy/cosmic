@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogCount": 3165,
-  "sourceCommit": "7c22d051110d860761fe61367c88666425a6fcd4",
+  "catalogCount": 3156,
+  "sourceCommit": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
   "rightsPolicy": "Unknown rights remain unknown unless reviewable license evidence is added.",
   "records": [
     {
@@ -13,9 +13,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/10%2520Minutes%2520Till%2520Dawn/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/10%2520Minutes%2520Till%2520Dawn/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/10%20Minutes%20Till%20Dawn/index.html"
@@ -43,9 +43,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/10-103%2520Null%2520Kevin/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/10-103%2520Null%2520Kevin/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/10-103%20Null%20Kevin/index.html"
@@ -73,9 +73,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/12%2520Mini%2520Battles/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/12%2520Mini%2520Battles/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/12%20Mini%20Battles/index.html"
@@ -103,9 +103,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/1v1.lol/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/1v1.lol/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/1v1.lol/index.html"
@@ -133,9 +133,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/2048/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/2048/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2048/index.html"
@@ -163,9 +163,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/2D%2520Shooting/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/2D%2520Shooting/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2D%20Shooting/index.html"
@@ -193,9 +193,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/2Doom/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/2Doom/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2Doom/index.html"
@@ -223,9 +223,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/3D%2520Pinball%2520Space%2520Cadet/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/3D%2520Pinball%2520Space%2520Cadet/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/3D%20Pinball%20Space%20Cadet/index.html"
@@ -253,9 +253,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/3Dash/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/3Dash/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/3Dash/index.html"
@@ -283,9 +283,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/4th%2520And%2520Goal/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/4th%2520And%2520Goal/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/4th%20And%20Goal/index.html"
@@ -313,9 +313,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/8%2520Ball%2520Classic/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/8%2520Ball%2520Classic/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/8%20Ball%20Classic/index.html"
@@ -343,9 +343,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/99%2520Balls/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/99%2520Balls/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/99%20Balls/index.html"
@@ -373,9 +373,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/99%2520Nights%2520In%2520The%2520Forest/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/99%2520Nights%2520In%2520The%2520Forest/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/99%20Nights%20In%20The%20Forest/index.html"
@@ -403,9 +403,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/A%2520Dance%2520of%2520Fire%2520and%2520Ice/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/A%2520Dance%2520of%2520Fire%2520and%2520Ice/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Dance%20of%20Fire%20and%20Ice/index.html"
@@ -433,9 +433,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/A%2520Dark%2520Room/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/A%2520Dark%2520Room/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Dark%20Room/index.html"
@@ -463,9 +463,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/A%2520Date%2520With%2520Death/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/A%2520Date%2520With%2520Death/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Date%20With%20Death/index.html"
@@ -493,9 +493,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/A%2520Day%2520In%2520The%2520Office/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/A%2520Day%2520In%2520The%2520Office/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Day%20In%20The%20Office/index.html"
@@ -523,9 +523,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/A%2520Small%2520World%2520Cup/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/A%2520Small%2520World%2520Cup/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Small%20World%20Cup/index.html"
@@ -553,9 +553,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/AI/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/AI/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/AI/index.html"
@@ -583,9 +583,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Advent%2520Neon/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Advent%2520Neon/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Advent%20Neon/index.html"
@@ -613,9 +613,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Adventure%2520Capitalist/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Adventure%2520Capitalist/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Adventure%20Capitalist/index.html"
@@ -643,9 +643,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Agar.io%2520Lite/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Agar.io%2520Lite/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Agar.io%20Lite/index.html"
@@ -673,9 +673,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ages%2520of%2520Conflict/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ages%2520of%2520Conflict/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ages%20of%20Conflict/index.html"
@@ -703,9 +703,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ahoy%2520Survival/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ahoy%2520Survival/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ahoy%20Survival/index.html"
@@ -733,9 +733,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Airline%2520Tycoon%2520Idle/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Airline%2520Tycoon%2520Idle/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Airline%20Tycoon%20Idle/index.html"
@@ -763,9 +763,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Alien%2520Sky%2520Invasion/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Alien%2520Sky%2520Invasion/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Alien%20Sky%20Invasion/index.html"
@@ -793,9 +793,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Allocation/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Allocation/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Allocation/index.html"
@@ -823,9 +823,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Amazing%2520Strange%2520Rope%2520Police/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Amazing%2520Strange%2520Rope%2520Police/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amazing%20Strange%20Rope%20Police/index.html"
@@ -853,9 +853,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Amidst%2520The%2520Sky/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Amidst%2520The%2520Sky/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amidst%20The%20Sky/index.html"
@@ -883,9 +883,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Among%2520Us/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Among%2520Us/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Among%20Us/index.html"
@@ -913,9 +913,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Amorphous/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Amorphous/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amorphous/index.html"
@@ -943,9 +943,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ancient%2520Sins/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ancient%2520Sins/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ancient%20Sins/index.html"
@@ -973,9 +973,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Angry%2520Birds/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Angry%2520Birds/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds/index.html"
@@ -1003,9 +1003,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Angry%2520Birds%25202/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Angry%2520Birds%25202/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%202/index.html"
@@ -1033,9 +1033,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Angry%2520Birds%2520Online/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Angry%2520Birds%2520Online/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Online/index.html"
@@ -1063,9 +1063,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Angry%2520Birds%2520Showdown/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Angry%2520Birds%2520Showdown/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Showdown/index.html"
@@ -1093,9 +1093,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Angry%2520Birds%2520Slingshot%2520Frenzy%253A/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Angry%2520Birds%2520Slingshot%2520Frenzy%253A/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Slingshot%20Frenzy%3A/index.html"
@@ -1123,9 +1123,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Animal%2520Crossing/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Animal%2520Crossing/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Animal%20Crossing/index.html"
@@ -1153,9 +1153,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ant%2520Art%2520Tycoon/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ant%2520Art%2520Tycoon/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ant%20Art%20Tycoon/index.html"
@@ -1183,9 +1183,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Antimatter%2520Dimensions/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Antimatter%2520Dimensions/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Antimatter%20Dimensions/index.html"
@@ -1213,9 +1213,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Apes%2520vs.%2520Helium/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Apes%2520vs.%2520Helium/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Apes%20vs.%20Helium/index.html"
@@ -1243,9 +1243,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Aquapark.io/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Aquapark.io/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Aquapark.io/index.html"
@@ -1273,9 +1273,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Arcade%2520Volley/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Arcade%2520Volley/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arcade%20Volley/index.html"
@@ -1303,9 +1303,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Archery%2520World%2520Tour/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Archery%2520World%2520Tour/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Archery%20World%20Tour/index.html"
@@ -1333,9 +1333,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Archesspelago/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Archesspelago/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Archesspelago/index.html"
@@ -1363,9 +1363,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Are%2520We%2520There%2520Yet/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Are%2520We%2520There%2520Yet/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Are%20We%20There%20Yet/index.html"
@@ -1393,9 +1393,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Arsonate/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Arsonate/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arsonate/index.html"
@@ -1423,9 +1423,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Arthur%25E2%2580%2599s%2520Nightmare/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Arthur%25E2%2580%2599s%2520Nightmare/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arthur%E2%80%99s%20Nightmare/index.html"
@@ -1453,9 +1453,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/As%2520Duty%2520Demands/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/As%2520Duty%2520Demands/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/As%20Duty%20Demands/index.html"
@@ -1483,9 +1483,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ascent/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ascent/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ascent/index.html"
@@ -1513,9 +1513,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Assessment%2520Examination/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Assessment%2520Examination/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Assessment%20Examination/index.html"
@@ -1543,9 +1543,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Asteroids/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Asteroids/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Asteroids/index.html"
@@ -1573,9 +1573,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Aviamasters/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Aviamasters/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Aviamasters/index.html"
@@ -1603,9 +1603,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Babel%2520Tower/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Babel%2520Tower/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Babel%20Tower/index.html"
@@ -1633,9 +1633,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Backrooms/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Backrooms/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Backrooms/index.html"
@@ -1663,9 +1663,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Backrooms%25202D/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Backrooms%25202D/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Backrooms%202D/index.html"
@@ -1693,9 +1693,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bacon%2520May%2520Die/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bacon%2520May%2520Die/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bacon%20May%20Die/index.html"
@@ -1723,9 +1723,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bad%2520Piggies/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bad%2520Piggies/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bad%20Piggies/index.html"
@@ -1753,9 +1753,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bad%2520Time%2520Simulator/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bad%2520Time%2520Simulator/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bad%20Time%20Simulator/index.html"
@@ -1783,9 +1783,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Baldi%2527s%2520Basics%2520The%2520Ultra%2520Decompile/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Baldi%2527s%2520Basics%2520The%2520Ultra%2520Decompile/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%27s%20Basics%20The%20Ultra%20Decompile/index.html"
@@ -1813,9 +1813,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Baldi%25E2%2580%2599s%2520Basics/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Baldi%25E2%2580%2599s%2520Basics/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%E2%80%99s%20Basics/index.html"
@@ -1843,9 +1843,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Baldi%25E2%2580%2599s%2520Basics%2520Remastered/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Baldi%25E2%2580%2599s%2520Basics%2520Remastered/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%E2%80%99s%20Basics%20Remastered/index.html"
@@ -1873,9 +1873,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bank%2520Robbery%25201/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bank%2520Robbery%25201/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bank%20Robbery%201/index.html"
@@ -1903,9 +1903,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bank%2520Robbery%25202/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bank%2520Robbery%25202/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bank%20Robbery%202/index.html"
@@ -1933,9 +1933,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Baseball%2520Bros/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Baseball%2520Bros/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baseball%20Bros/index.html"
@@ -1963,9 +1963,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Basket%2520Battle/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Basket%2520Battle/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Basket%20Battle/index.html"
@@ -1993,9 +1993,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Basket%2520Random/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Basket%2520Random/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Basket%20Random/index.html"
@@ -2023,9 +2023,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Battle%2520Karts/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Battle%2520Karts/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Battle%20Karts/index.html"
@@ -2053,9 +2053,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Battle%2520Simulator/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Battle%2520Simulator/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Battle%20Simulator/index.html"
@@ -2083,9 +2083,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Beach%2520Boxing%2520Simulator/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Beach%2520Boxing%2520Simulator/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Beach%20Boxing%20Simulator/index.html"
@@ -2113,9 +2113,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bit%2520Planes/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bit%2520Planes/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bit%20Planes/index.html"
@@ -2143,9 +2143,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Blaze%2520Drifter/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Blaze%2520Drifter/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blaze%20Drifter/index.html"
@@ -2173,9 +2173,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Block%2520Blast/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Block%2520Blast/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Block%20Blast/index.html"
@@ -2203,9 +2203,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Blocky%2520Demolition%2520Derby/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Blocky%2520Demolition%2520Derby/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blocky%20Demolition%20Derby/index.html"
@@ -2233,9 +2233,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Blumgi%2520Racers/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Blumgi%2520Racers/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blumgi%20Racers/index.html"
@@ -2263,9 +2263,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Blumgi%2520Rocket/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Blumgi%2520Rocket/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blumgi%20Rocket/index.html"
@@ -2293,9 +2293,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Bob%2520the%2520Robber%25202/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Bob%2520the%2520Robber%25202/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bob%20the%20Robber%202/index.html"
@@ -2323,9 +2323,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Boxing%2520Random/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Boxing%2520Random/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Boxing%20Random/index.html"
@@ -2353,9 +2353,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Brawl%2520Simulator%25203D/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Brawl%2520Simulator%25203D/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brawl%20Simulator%203D/index.html"
@@ -2383,9 +2383,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Brawl%2520Stars%2520%2528REMAKE%2529/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Brawl%2520Stars%2520%2528REMAKE%2529/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brawl%20Stars%20%28REMAKE%29/index.html"
@@ -2413,9 +2413,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Brotato/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Brotato/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brotato/index.html"
@@ -2443,9 +2443,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Car%2520Crash%25203/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Car%2520Crash%25203/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20Crash%203/index.html"
@@ -2473,9 +2473,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Car%2520King%2520Arena/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Car%2520King%2520Arena/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20King%20Arena/index.html"
@@ -2503,9 +2503,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Car%2520Ramp%2520Vs%2520Police%2520Chase/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Car%2520Ramp%2520Vs%2520Police%2520Chase/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20Ramp%20Vs%20Police%20Chase/index.html"
@@ -2533,9 +2533,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Clash%2520Of%2520Vikings/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Clash%2520Of%2520Vikings/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Clash%20Of%20Vikings/index.html"
@@ -2563,9 +2563,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Count%2520Masters%253A%2520Stickman%2520Games/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Count%2520Masters%253A%2520Stickman%2520Games/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Count%20Masters%3A%20Stickman%20Games/index.html"
@@ -2593,9 +2593,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Crazy%2520Cars/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Crazy%2520Cars/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Cars/index.html"
@@ -2623,9 +2623,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Crazy%2520Cattle%25203D/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Crazy%2520Cattle%25203D/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Cattle%203D/index.html"
@@ -2653,9 +2653,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Crazy%2520Chicken%25203D/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Crazy%2520Chicken%25203D/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Chicken%203D/index.html"
@@ -2683,9 +2683,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Crazy%2520Crash%2520Landing/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Crazy%2520Crash%2520Landing/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Crash%20Landing/index.html"
@@ -2713,9 +2713,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Crazy%2520Motorcycle/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Crazy%2520Motorcycle/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Motorcycle/index.html"
@@ -2743,9 +2743,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Demolition%2520Derby%2520Crash%2520Racing/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Demolition%2520Derby%2520Crash%2520Racing/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Demolition%20Derby%20Crash%20Racing/index.html"
@@ -2773,9 +2773,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Drive%2520Mad/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Drive%2520Mad/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Drive%20Mad/index.html"
@@ -2803,9 +2803,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Getaway%2520Shootout/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Getaway%2520Shootout/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Getaway%20Shootout/index.html"
@@ -2833,9 +2833,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Github%2520Search/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Github%2520Search/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Github%20Search/index.html"
@@ -2863,9 +2863,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Hollow%2520Knight%2520Silksong%2528takes%25205%2520mins%2520to%2520load%2520first%2520time%2520but%2520works%2529/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Hollow%2520Knight%2520Silksong%2528takes%25205%2520mins%2520to%2520load%2520first%2520time%2520but%2520works%2529/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html"
@@ -2893,9 +2893,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Hollow%2520Knight%2520Working/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Hollow%2520Knight%2520Working/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Hollow%20Knight%20Working/index.html"
@@ -2923,9 +2923,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ninja%2520Obby/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ninja%2520Obby/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ninja%20Obby/index.html"
@@ -2953,9 +2953,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ragdoll%2520Archers/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ragdoll%2520Archers/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Archers/index.html"
@@ -2983,9 +2983,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ragdoll%2520Drop/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ragdoll%2520Drop/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Drop/index.html"
@@ -3013,9 +3013,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ragdoll%2520Hit/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ragdoll%2520Hit/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Hit/index.html"
@@ -3043,9 +3043,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ragdoll%2520Soccer/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ragdoll%2520Soccer/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Soccer/index.html"
@@ -3073,9 +3073,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Scratch/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Scratch/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Scratch/index.html"
@@ -3103,9 +3103,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Smash%2520Karts%2520%2528May%2520not%2520work%2520at%2520school%2529/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Smash%2520Karts%2520%2528May%2520not%2520work%2520at%2520school%2529/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Smash%20Karts%20%28May%20not%20work%20at%20school%29/index.html"
@@ -3133,9 +3133,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Snow%2520Rider%25203D/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Snow%2520Rider%25203D/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Snow%20Rider%203D/index.html"
@@ -3163,9 +3163,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Super%2520Liquid%2520Soccer/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Super%2520Liquid%2520Soccer/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Super%20Liquid%20Soccer/index.html"
@@ -3193,9 +3193,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Teenage%2520Mutant%2520Ninja%2520Turtles%2520-%2520Turtles%2520in%2520Time/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Teenage%2520Mutant%2520Ninja%2520Turtles%2520-%2520Turtles%2520in%2520Time/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Teenage%20Mutant%20Ninja%20Turtles%20-%20Turtles%20in%20Time/index.html"
@@ -3223,9 +3223,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/The%2520Legend%2520of%2520Zelda%2520a%2520Link%2520to%2520the%2520Past/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/The%2520Legend%2520of%2520Zelda%2520a%2520Link%2520to%2520the%2520Past/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/The%20Legend%20of%20Zelda%20a%20Link%20to%20the%20Past/index.html"
@@ -3253,9 +3253,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/7c22d051110d860761fe61367c88666425a6fcd4/pages/lessons/Ultrakill/index.html",
-        "reference": "7c22d051110d860761fe61367c88666425a6fcd4",
-        "revision": "7c22d051110d860761fe61367c88666425a6fcd4",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6/pages/lessons/Ultrakill/index.html",
+        "reference": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
+        "revision": "b57fb95f0d5492468f9ae49e36b6d4d4835ff3d6",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ultrakill/index.html"
@@ -85565,8 +85565,38 @@
       ]
     },
     {
+      "id": "g_84c02b0c84c0a1614357",
+      "name": "Protektor",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/282-fix2.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/282-fix2.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
       "id": "g_b9cb4669fe7d0cc92917",
-      "name": "Kb.loader",
+      "name": "Publ",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -85609,36 +85639,6 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/285-fix2.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_9bcde0bed92f8d47e6cb",
-      "name": "Play!.js",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/296-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/296-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -85715,66 +85715,6 @@
       ]
     },
     {
-      "id": "g_9a51166ba06dcf7e9dee",
-      "name": "Poki Sdk",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/307-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/307-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_405456fd09afe991c7e4",
-      "name": "Sandboxels Introduction Controls",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/309-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/309-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_66d2744a84aacca8fa59",
       "name": "play black Jack",
       "origin": "imported-ugs",
@@ -85806,7 +85746,7 @@
     },
     {
       "id": "g_eaddb5589927edecc03b",
-      "name": "Angrybirdschrome Source Html 5",
+      "name": "Angry Birds Chrome",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -86255,36 +86195,6 @@
       ]
     },
     {
-      "id": "g_6d78e6d476554cdb12c8",
-      "name": "DON'T YOU LECTURE ME WITH YOUR THIRTY DOLLAR WEBSITE Sounds Loading... Actions Stop Play Clear Seque",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/352-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/352-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_1776a2def537eff124da",
       "name": "Blumgi Rocket Main",
       "origin": "imported-ugs",
@@ -86435,8 +86345,38 @@
       ]
     },
     {
+      "id": "g_49c3fb4c74048574e084",
+      "name": "Evowars",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/360-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/360-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
       "id": "g_26614fcd6906b8a46dc2",
-      "name": "Google Feud Main",
+      "name": "Google Feud",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -86736,7 +86676,7 @@
     },
     {
       "id": "g_82192d7319f0fe65fbf7",
-      "name": "Yandex Sdk",
+      "name": "Elitecomposite",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -87156,7 +87096,7 @@
     },
     {
       "id": "g_c347c4c404c4c1fbba12",
-      "name": "Lacysflashgames",
+      "name": "Game Webports Onawebsite",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -87275,36 +87215,6 @@
       ]
     },
     {
-      "id": "g_df7af51c9841056732c4",
-      "name": "Monkey Boomer Mom Gen Z Kid Keyboard Upgrade Angry Influencer MOBA Gamer Homemade Pressing Robot Las",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/473-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/473-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_0858be45e717216ff692",
       "name": "Miku",
       "origin": "imported-ugs",
@@ -87395,36 +87305,6 @@
       ]
     },
     {
-      "id": "g_b7e6f4c8b1bbeb49dcc4",
-      "name": "vex-4.min.js",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/49-fix2.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/49-fix2.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_466ad5483a1bc17a4220",
       "name": "Nextyou",
       "origin": "imported-ugs",
@@ -87469,6 +87349,66 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/492-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_ae8ff57d52aba560253b",
+      "name": "Rigbmx",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/493-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/493-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_e28a07896d09c6bb8fb9",
+      "name": "Rigbmx 2",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/494-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/494-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -87559,36 +87499,6 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/499-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_4e4e373c1c1a7781dd82",
-      "name": "vex-5.min.js",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/50-fix2.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/50-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -88039,6 +87949,36 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/533-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_99494fc42b34ba2d8086",
+      "name": "Jumpjousts",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/534-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/534-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -88729,36 +88669,6 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/587-fix2.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_2247177ca2a374c976e9",
-      "name": "Keyboard Controls",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/588-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/588-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -89976,7 +89886,7 @@
     },
     {
       "id": "g_9c0936101a47819c7f10",
-      "name": "H 5 Sdk",
+      "name": "Game 3",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
@@ -90455,6 +90365,66 @@
       ]
     },
     {
+      "id": "g_504031d482bf2d8942d5",
+      "name": "Worst Time Sim",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/747-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/747-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_cd3a110fd775b7a737a9",
+      "name": "Undertale Last Breath Remake Bad Time Simulator",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/748-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/748-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
       "id": "g_92ee5a773a642cbafef3",
       "name": "Breaklock",
       "origin": "imported-ugs",
@@ -90575,36 +90545,6 @@
       ]
     },
     {
-      "id": "g_cf91fb9558298e3032c1",
-      "name": "bob-the-robber-2.min.f.js",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/76-fix3.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/76-fix3.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_c8b6fc55b94b2064ad22",
       "name": "FISH",
       "origin": "imported-ugs",
@@ -90709,36 +90649,6 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/770-fix2.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_ff4d6e777b1ea0e8ba02",
-      "name": "Hollow Knight SilkSong",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/771-fix2.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/771-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -93035,66 +92945,6 @@
       ]
     },
     {
-      "id": "g_44141c28e004241a2ed9",
-      "name": "Escape Road 2",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/265-fix4.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/265-fix4.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_d30ffe82221133a5ddd1",
-      "name": "Protektor",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/282-fix2.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/282-fix2.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_855cbf39481dbe067e07",
       "name": "War The Knights",
       "origin": "imported-ugs",
@@ -93365,6 +93215,36 @@
       ]
     },
     {
+      "id": "g_724d3a9087b5cd26417b",
+      "name": "Rainbow Obby",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/307-fix.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/307-fix.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
       "id": "g_d9905be655169eb5f398",
       "name": "Nazi Zombies: Portable",
       "origin": "imported-ugs",
@@ -93515,20 +93395,20 @@
       ]
     },
     {
-      "id": "g_c63a28aceff49bf62f4a",
-      "name": "EvoWars.io",
+      "id": "g_bbe4e1d4d07103f7942a",
+      "name": "DON'T YOU LECTURE ME",
       "origin": "imported-ugs",
       "registry": "pages/lessons/ugs-games.json",
       "source": {
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/360-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/352-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/360-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/352-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93845,66 +93725,6 @@
       ]
     },
     {
-      "id": "g_6fe8b23a7a7326b0a8dc",
-      "name": "RigBMX",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/493-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/493-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_519087c5b22d3f3172e6",
-      "name": "RigBMX 2",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/494-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/494-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_c5325fd70ea15d63bfc9",
       "name": "Friday Night Funkin': vs. BOPCITY",
       "origin": "imported-ugs",
@@ -94009,36 +93829,6 @@
         "revision_mode": "unknown",
         "revision_pinned": false,
         "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/520-fix4.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_f2885ce03264dc2ff3e2",
-      "name": "Teen Titans GO!: Jump Jousts",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/534-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/534-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94505,66 +94295,6 @@
       ]
     },
     {
-      "id": "g_1bfeec6c959553a797ed",
-      "name": "Worst Time Simulator",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/747-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/747-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
-      "id": "g_d213efbf7f0a3266abba",
-      "name": "Undertale Last Breath PHASE THREE",
-      "origin": "imported-ugs",
-      "registry": "pages/lessons/ugs-games.json",
-      "source": {
-        "status": "recorded",
-        "repository": null,
-        "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/748-fix.html",
-        "reference": null,
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/748-fix.html"
-      },
-      "rights": {
-        "status": "unknown",
-        "license": null,
-        "evidence": [],
-        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
-      },
-      "catalog_evidence": [
-        {
-          "source": "pages/lessons/ugs-games.json",
-          "method": "copied-from-current-registry",
-          "status": "source-declared"
-        }
-      ]
-    },
-    {
       "id": "g_7895b5c790510fd7f244",
       "name": "Scary Shawarma Kiosk: the ANOMALY",
       "origin": "imported-ugs",
@@ -94956,10 +94686,10 @@
     }
   ],
   "summary": {
-    "total": 3165,
+    "total": 3156,
     "local": 109,
-    "imported": 3056,
-    "rightsUnknown": 3165,
+    "imported": 3047,
+    "rightsUnknown": 3156,
     "invalidSources": 0,
     "pinnedSources": 109,
     "mutableSources": 0

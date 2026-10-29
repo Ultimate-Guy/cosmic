@@ -326,7 +326,6 @@ def main():
         title_owner[key]=str(row.get("source_path") or row.get("path") or row["name"])
     IMPORTED_REGISTRY.write_text(json.dumps(merged,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
-    import hashlib
     importer_sha=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     state={"schemaVersion":1,"importer_sha":importer_sha,
            "cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},

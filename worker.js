@@ -3990,7 +3990,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
   const contentType = headers.get('Content-Type') || '';
   if (upstream.ok && /(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType)) {
     let body = rewriteUgsTextAsset(await upstream.text(), url.origin);
-    if (/text\/html/i.test(contentType) || /\.html?$/i.test(url.pathname)) {
+    if (/text\/html/i.test(contentType) || /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname)) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');

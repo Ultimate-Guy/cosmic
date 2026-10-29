@@ -38,7 +38,9 @@ jobs:
           cosmicgames2_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames2.git refs/heads/main | awk 'NR==1 {print $1}')"
           cosmicgames_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames.git refs/heads/main | awk 'NR==1 {print $1}')"
           stockable_sha="$(git ls-remote https://github.com/Stockable/sites.git refs/heads/main | awk 'NR==1 {print $1}')"
-          for item in "$cosmicgames2_sha" "$cosmicgames_sha" "$stockable_sha"; do
+          gnmath_assets_sha="$(git ls-remote https://github.com/gn-math/assets.git refs/heads/main | awk 'NR==1 {print $1}')"
+          gnmath_html_sha="$(git ls-remote https://github.com/freebuisness/html.git refs/heads/main | awk 'NR==1 {print $1}')"
+          for item in "$cosmicgames2_sha" "$cosmicgames_sha" "$stockable_sha" "$gnmath_assets_sha" "$gnmath_html_sha"; do
             if [[ ! "$item" =~ ^[0-9a-f]{40}$ ]]; then
               echo "Unable to resolve a full upstream commit SHA." >&2
               exit 1
@@ -47,22 +49,28 @@ jobs:
           previous_cosmicgames2="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames2",{}).get("commit","") if p.exists() else "")')"
           previous_cosmicgames="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames",{}).get("commit","") if p.exists() else "")')"
           previous_stockable="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("commit","") if p.exists() else "")')"
+          previous_gnmath_assets="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("assetsCommit","") if p.exists() else "")')"
+          previous_gnmath_html="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("htmlCommit","") if p.exists() else "")')"
           previous_importer_sha="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("importer_sha","") if p.exists() else "")')"
           importer_sha="$(sha256sum scripts/import-cosmicgames2.py | awk '{print $1}')"
           changed=false
-          if [[ "$cosmicgames2_sha" != "$previous_cosmicgames2" || "$cosmicgames_sha" != "$previous_cosmicgames" || "$stockable_sha" != "$previous_stockable" || "$importer_sha" != "$previous_importer_sha" ]]; then
+          if [[ "$cosmicgames2_sha" != "$previous_cosmicgames2" || "$cosmicgames_sha" != "$previous_cosmicgames" || "$stockable_sha" != "$previous_stockable" || "$gnmath_assets_sha" != "$previous_gnmath_assets" || "$gnmath_html_sha" != "$previous_gnmath_html" || "$importer_sha" != "$previous_importer_sha" ]]; then
             changed=true
           fi
           {
             echo "cosmicgames2_sha=$cosmicgames2_sha"
             echo "cosmicgames_sha=$cosmicgames_sha"
             echo "stockable_sha=$stockable_sha"
+            echo "gnmath_assets_sha=$gnmath_assets_sha"
+            echo "gnmath_html_sha=$gnmath_html_sha"
             echo "importer_sha=$importer_sha"
             echo "changed=$changed"
           } >> "$GITHUB_OUTPUT"
           echo "cosmicgames2: $previous_cosmicgames2 -> $cosmicgames2_sha"
           echo "cosmicgames: $previous_cosmicgames -> $cosmicgames_sha"
           echo "Stockable/sites: $previous_stockable -> $stockable_sha"
+          echo "GN-Math assets: $previous_gnmath_assets -> $gnmath_assets_sha"
+          echo "GN-Math HTML: $previous_gnmath_html -> $gnmath_html_sha"
           echo "Importer source fingerprint: $importer_sha (previous: $previous_importer_sha)"
           echo "Catalog refresh needed: $changed"
 
@@ -86,6 +94,26 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Checkout GN-Math public game metadata
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: gn-math/assets
+          ref: ${{ steps.upstream.outputs.gnmath_assets_sha }}
+          path: _imports/gnmath-assets
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout GN-Math individual HTML sources
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: freebuisness/html
+          ref: ${{ steps.upstream.outputs.gnmath_html_sha }}
+          path: _imports/gnmath-html
+          fetch-depth: 1
+          persist-credentials: false
+
       - name: Test importer, derive correct titles, and deduplicate
         if: steps.upstream.outputs.changed == 'true'
         run: |
@@ -96,7 +124,11 @@ jobs:
             --existing-source _imports/cosmicgames/UGS-Files \
             --source-commit "${{ steps.upstream.outputs.cosmicgames2_sha }}" \
             --cosmicgames-commit "${{ steps.upstream.outputs.cosmicgames_sha }}" \
-            --stockable-commit "${{ steps.upstream.outputs.stockable_sha }}"
+            --stockable-commit "${{ steps.upstream.outputs.stockable_sha }}" \
+            --gnmath-assets _imports/gnmath-assets \
+            --gnmath-html _imports/gnmath-html \
+            --gnmath-assets-commit "${{ steps.upstream.outputs.gnmath_assets_sha }}" \
+            --gnmath-html-commit "${{ steps.upstream.outputs.gnmath_html_sha }}"
           python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
           python3 scripts/build-catalog-provenance.py
@@ -110,7 +142,9 @@ jobs:
           report=json.loads(Path('.github/source-sync/cosmicgames2-report.json').read_text(encoding='utf-8'))
           print(json.dumps({
             'sourceHtmlFiles':report['sourceHtmlFiles'],
+            'gnMathSourceRecords':report['gnMathSourceRecords'],
             'newCosmicgames2Games':report['newCosmicgames2Games'],
+            'newGnMathGames':report['newGnMathGames'],
             'totalAddedIncludingGNMath':report['addedCount'],
             'duplicatesSkipped':report['duplicateCount'],
             'unresolvedTitles':report['unresolvedCount'],

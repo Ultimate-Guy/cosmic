@@ -285,17 +285,68 @@ def external_source_exclusion(source_path):
         return "external multi-game portal is not a standalone game entry"
     return None
 
-def needs_worker_html_mime_proxy(relative, parser):
-    """The Pet The Cat HTML file is served as text/plain by jsDelivr; repair its MIME via Cosmic's existing CDN proxy."""
-    suffix=PurePosixPath(str(relative)).suffix.casefold()
-    base=str(getattr(parser,"base_href","") or "").strip().casefold()
-    return suffix in {".html",".htm"} and base.startswith("https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/")
+def catalog_url(relative, source_commit, parser=None, repository="Ultimate-Guy/cosmicgames2"):
+    """Build a pinned HTML URL served through Cosmic's MIME-correcting CDN proxy."""
+    cleaned=str(relative or "").replace(chr(92),"/").lstrip("/")
+    parts=PurePosixPath(cleaned).parts
+    if not cleaned or any(part in {"",".",".."} for part in parts):
+        raise ValueError("Unsafe catalog source path: "+repr(relative))
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+",str(repository)):
+        raise ValueError("Unsafe catalog source repository: "+repr(repository))
+    if not re.fullmatch(r"[0-9a-f]{40}",str(source_commit),re.I):
+        raise ValueError("Catalog source must be pinned to a full commit SHA.")
+    encoded=quote(cleaned,safe="/")
+    return f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/{repository}@{source_commit}/{encoded}"
 
-def catalog_url(relative, source_commit, parser):
-    encoded=quote(relative,safe="/")
-    if needs_worker_html_mime_proxy(relative,parser):
-        return f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{source_commit}/{encoded}"
-    return f"https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@{source_commit}/{encoded}"
+def gnmath_html_filename(zone):
+    """Resolve a GN-Math zones record to one HTML file in the pinned source checkout."""
+    if not isinstance(zone,dict):
+        return None
+    raw=str(zone.get("url") or "").strip()
+    marker="{HTML_URL}/"
+    if not raw.startswith(marker):
+        return None
+    filename=raw[len(marker):]
+    # The public source catalog includes one name ending in .html-a.
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.() -]*\.html(?:-[a-z0-9]+)?",filename,re.I):
+        return None
+    if PurePosixPath(filename).name!=filename or filename in {".",".."}:
+        return None
+    return filename
+
+def gnmath_catalog_entry(zone, assets_commit, html_commit):
+    """Build an individual game record from GN-Math's public zones metadata."""
+    filename=gnmath_html_filename(zone)
+    if not filename:
+        return None
+    try:
+        game_id=int(zone.get("id"))
+    except (TypeError,ValueError):
+        return None
+    if game_id<0:
+        return None
+    name=str(zone.get("name") or "").strip()
+    if not name or not norm(name):
+        return None
+    special=zone.get("special",[])
+    if not isinstance(special,list):
+        special=[special]
+    special=[str(value).strip() for value in special if str(value).strip()]
+    key=norm(name)
+    category="Multiplayer" if any(x in key for x in ("multiplayer","soccer","basketball","football","brawl","party","racing")) else "Puzzle" if any(x in key for x in ("puzzle","2048","chess","wordle","sudoku","mahjong","tetris")) else "Arcade"
+    return {
+        "name":name,
+        "path":catalog_url(filename,html_commit,repository="freebuisness/html"),
+        "category":category,
+        "tags":["GN-Math",*special],
+        "featured":False,
+        "source":"GN-Math",
+        "source_path":f"gn-math/assets/zones.json#{game_id}",
+        "revision":assets_commit,
+        "html_revision":html_commit,
+        "gnmath_id":game_id,
+        "name_evidence":"gn-math/assets/zones.json name"
+    }
 
 def main():
     cli=argparse.ArgumentParser()
@@ -304,14 +355,22 @@ def main():
     cli.add_argument("--stockable-commit",required=True)
     cli.add_argument("--cosmicgames-commit",required=True)
     cli.add_argument("--existing-source",required=True,type=Path)
+    cli.add_argument("--gnmath-assets",required=True,type=Path)
+    cli.add_argument("--gnmath-html",required=True,type=Path)
+    cli.add_argument("--gnmath-assets-commit",required=True)
+    cli.add_argument("--gnmath-html-commit",required=True)
     args=cli.parse_args()
-    if not all(re.fullmatch(r"[0-9a-f]{40}",value,re.I) for value in (args.source_commit,args.stockable_commit,args.cosmicgames_commit)):
+    commits=(args.source_commit,args.stockable_commit,args.cosmicgames_commit,args.gnmath_assets_commit,args.gnmath_html_commit)
+    if not all(re.fullmatch(r"[0-9a-f]{40}",value,re.I) for value in commits):
         raise SystemExit("All upstream sources must be pinned to full commit SHAs.")
     source=args.source.resolve(); old_source=args.existing_source.resolve()
-    if not source.is_dir() or not old_source.is_dir(): raise SystemExit("Both source repository checkouts are required.")
+    gnmath_assets=args.gnmath_assets.resolve(); gnmath_html=args.gnmath_html.resolve()
+    if not source.is_dir() or not old_source.is_dir() or not gnmath_assets.is_dir() or not gnmath_html.is_dir():
+        raise SystemExit("All four source repository checkouts are required.")
     local=read_array(LOCAL_REGISTRY); previous=read_array(IMPORTED_REGISTRY)
     owned=lambda row: (
         (str(row.get("source","")).casefold()=="ugs2" and str(row.get("source_path","")).casefold().startswith("cosmicgames2/"))
+        or (str(row.get("source","")).casefold()=="gn-math" and str(row.get("source_path","")).casefold().startswith("gn-math/"))
         or (str(row.get("source","")).casefold()=="stockable" and str(row.get("source_path","")).casefold()=="stockable/sites/gnmath.svg")
     )
     # Keep one entry per normalized title across the pre-existing catalogs.
@@ -346,6 +405,7 @@ def main():
         if stem.startswith("cl") and len(stem)>2: aliases.update(aliases_for_row({"name":stem[2:]}))
         for fp in fingerprints(parser): existing_fingerprints.setdefault(fp,file.name)
     candidates=sorted(p for p in source.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"} and ".git" not in p.parts)
+    zones=read_array(gnmath_assets/"zones.json")
     added=[]; duplicate_rows=list(legacy_duplicates); unresolved=[]; blocked=[]
     seen_titles={}; seen_fingerprints={}; seen_content={}
     for file in candidates:
@@ -388,13 +448,81 @@ def main():
         added.append(entry); seen_titles[key]=relative; seen_content[blob]=relative
         for fp in fps: seen_fingerprints[fp]=relative
         aliases.add(key)
-    # The supplied SVG is an embedded multi-game portal, not a standalone game.
-    # Keep tracking the upstream revision for accurate state/reporting, but do not
-    # publish the portal as a playable game entry.
-    gnmath_source="Stockable/sites/gnmath.svg"
-    gnmath_reason=external_source_exclusion(gnmath_source)
+    # Import the public GN-Math game list as individual, pinned HTML entries.
+    gnmath_added=[]
+    gnmath_blocked=[]
+    gnmath_duplicates=0
+    gnmath_skipped_ids=[]
+    for zone in zones:
+        try:
+            zone_id=int(zone.get("id"))
+        except (TypeError,ValueError):
+            blocked.append({"source":"GN-Math","file":str(zone.get("url") or ""),"name":zone.get("name"),"reason":"invalid or missing numeric game ID"})
+            gnmath_blocked.append(zone)
+            continue
+        if zone_id<0:
+            gnmath_skipped_ids.append(zone_id)
+            continue
+        filename=gnmath_html_filename(zone)
+        entry=gnmath_catalog_entry(zone,args.gnmath_assets_commit,args.gnmath_html_commit)
+        if not filename or not entry:
+            blocked.append({"source":"GN-Math","file":str(zone.get("url") or ""),"name":zone.get("name"),"reason":"unsupported GN-Math URL or missing game metadata"})
+            gnmath_blocked.append(zone)
+            continue
+        source_file=gnmath_html/filename
+        if not source_file.is_file():
+            blocked.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":"pinned HTML source file is missing"})
+            gnmath_blocked.append(zone)
+            continue
+        key=norm(entry["name"])
+        if not key:
+            unresolved.append({"source":"GN-Math","file":filename,"reason":"empty searchable game title"})
+            continue
+        if key in aliases or key in seen_titles:
+            duplicate_rows.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":"duplicate of an existing Cosmic or imported game"})
+            gnmath_duplicates+=1
+            continue
+        raw=source_file.read_bytes()
+        blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
+        doc=raw.decode("utf-8",errors="replace")
+        parser=PageParser()
+        try:
+            parser.feed(doc); parser.close()
+        except Exception:
+            pass
+        skip_reason=should_skip_runtime(doc,parser)
+        if skip_reason:
+            blocked.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":skip_reason})
+            gnmath_blocked.append(zone)
+            continue
+        fps=fingerprints(parser)
+        collision=next((fp for fp in sorted(fps) if fp in existing_fingerprints),None)
+        if collision:
+            duplicate_rows.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":"same CDN source as existing cosmicgames file "+existing_fingerprints[collision]})
+            gnmath_duplicates+=1
+            continue
+        collision=next((fp for fp in sorted(fps) if fp in seen_fingerprints),None)
+        if collision:
+            duplicate_rows.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":"same CDN source as "+seen_fingerprints[collision]})
+            gnmath_duplicates+=1
+            continue
+        if blob in seen_content:
+            duplicate_rows.append({"source":"GN-Math","file":filename,"name":entry["name"],"reason":"identical HTML to "+seen_content[blob]})
+            gnmath_duplicates+=1
+            continue
+        added.append(entry)
+        gnmath_added.append(entry)
+        seen_titles[key]="GN-Math/"+filename
+        aliases.add(key)
+        seen_content[blob]="GN-Math/"+filename
+        for fp in fps:
+            seen_fingerprints[fp]="GN-Math/"+filename
+
+    # The legacy SVG is tracked for provenance but is not a standalone game row.
+    gnmath_reason=external_source_exclusion("Stockable/sites/gnmath.svg")
     if gnmath_reason:
-        blocked.append({"file":gnmath_source,"name":"GN-Math","reason":gnmath_reason})
+        blocked.append({"source":"GN-Math","file":"Stockable/sites/gnmath.svg","name":"GN-Math","reason":gnmath_reason})
+    merged=retained+added
     merged=retained+added
     title_owner={}
     for row in merged:
@@ -405,18 +533,29 @@ def main():
     IMPORTED_REGISTRY.write_text(json.dumps(merged,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
     importer_sha=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
-    state={"schemaVersion":1,"importer_sha":importer_sha,
+    state={"schemaVersion":2,"importer_sha":importer_sha,
            "cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
            "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":args.cosmicgames_commit},
-           "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit,"catalogStatus":"excluded","reason":"external multi-game portal is not a standalone game entry"}}
+           "gnmath":{"repository":"Stockable/sites","branch":"main","commit":args.stockable_commit,
+                     "assetsRepository":"gn-math/assets","assetsBranch":"main","assetsCommit":args.gnmath_assets_commit,
+                     "htmlRepository":"freebuisness/html","htmlBranch":"main","htmlCommit":args.gnmath_html_commit,
+                     "sourceGameCount":len(zones),"importedGameCount":len(gnmath_added),
+                     "duplicateGameCount":gnmath_duplicates,"blockedGameCount":len(gnmath_blocked),
+                     "catalogStatus":"individual games imported"}}
+    STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
     STATE_PATH.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
-    report={"schemaVersion":1,"generatedAt":datetime.now(timezone.utc).isoformat(),"sources":state,"sourceHtmlFiles":len(candidates),
-            "newCosmicgames2Games":sum(1 for x in added if x.get("source")=="UGS2"),"addedCount":len(added),
-            "duplicateCount":len(duplicate_rows),"unresolvedCount":len(unresolved),"blockedCount":len(blocked),
-            "newGames":[{"name":x["name"],"source_path":x["source_path"],"revision":x["revision"],"name_evidence":x.get("name_evidence")} for x in added],
+    report={"schemaVersion":2,"generatedAt":datetime.now(timezone.utc).isoformat(),"sources":state,"sourceHtmlFiles":len(candidates),
+            "gnMathSourceRecords":len(zones),"gnMathSkippedNonGameIds":gnmath_skipped_ids,
+            "newCosmicgames2Games":sum(1 for x in added if x.get("source")=="UGS2"),
+            "newGnMathGames":len(gnmath_added),"gnMathDuplicatesSkipped":gnmath_duplicates,
+            "addedCount":len(added),"duplicateCount":len(duplicate_rows),
+            "unresolvedCount":len(unresolved),"blockedCount":len(blocked),
+            "newGames":[{"name":x["name"],"source":x.get("source"),"source_path":x["source_path"],
+                         "revision":x["revision"],"html_revision":x.get("html_revision"),
+                         "name_evidence":x.get("name_evidence")} for x in added],
             "duplicates":duplicate_rows,"unresolved":unresolved,"blocked":blocked}
     REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
     REPORT_PATH.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print(json.dumps({k:report[k] for k in ("sourceHtmlFiles","newCosmicgames2Games","addedCount","duplicateCount","unresolvedCount","blockedCount")},indent=2))
+    print(json.dumps({k:report[k] for k in ("sourceHtmlFiles","gnMathSourceRecords","newCosmicgames2Games","newGnMathGames","gnMathDuplicatesSkipped","addedCount","duplicateCount","unresolvedCount","blockedCount")},indent=2))
 
 if __name__=="__main__": main()

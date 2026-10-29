@@ -45,16 +45,24 @@ def main():
     assert_name('<html><head><title>Five Nights at Freddy</title><script>startGame()</script></head><body><canvas></canvas></body></html>',"Five Nights at Freddy's")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"></head><body><canvas></canvas></body></html>',"Do Not Take This Cat Home")
     pet=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"></head><body><canvas></canvas></body></html>')
-    assert MODULE.needs_worker_html_mime_proxy("877.html",pet), "Pet The Cat's HTML MIME repair must use the existing Worker CDN proxy"
     ordinary=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@c4afbfe9dd12f23ef93e19d7f3d298105448f349/"></head><body><canvas></canvas></body></html>')
-    assert not MODULE.needs_worker_html_mime_proxy("103-fix.html",ordinary), "unrelated game sources must keep their pinned jsDelivr URLs"
     pin="a"*40
     pet_url=MODULE.catalog_url("877.html",pin,pet)
-    assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "MIME repair URL must preserve the full source SHA"
-    assert MODULE.external_source_exclusion("Stockable/sites/gnmath.svg"), "external portal source must not be published as a standalone game"
-    assert MODULE.external_source_exclusion("Stockable/sites/gnmath.svg").startswith("external multi-game portal")
-    assert MODULE.external_source_exclusion("Stockable/sites/other.svg") is None, "exclusion must not apply to unrelated sources"
-    old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
+    assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "all Cosmic Games 2 HTML must use the source-pinned Worker proxy"
+    other_url=MODULE.catalog_url("103-fix.html",pin,ordinary,"vjspranav/FlashGames")
+    assert other_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/vjspranav/FlashGames@{pin}/103-fix.html", "external sources must preserve their revision through the Worker proxy"
+    assert MODULE.gnmath_html_filename({"url":"{HTML_URL}/615.html-a"})=="615.html-a", "GN-Math's .html-a source filename must be preserved"
+    assert MODULE.gnmath_html_filename({"url":"https://discord.gg/example"}) is None, "promotional external URLs must not become game entries"
+    assert MODULE.gnmath_html_filename({"url":"{HTML_URL}/../private.html"}) is None, "path traversal must not become a game entry"
+    zone={"id":0,"name":"Bowmasters","url":"{HTML_URL}/0-fix2.html","special":["port"]}
+    entry=MODULE.gnmath_catalog_entry(zone,pin,pin)
+    assert entry and entry["name"]=="Bowmasters" and entry["gnmath_id"]==0, "GN-Math zone metadata must become an individual game entry"
+    assert entry["path"]==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/0-fix2.html", "GN-Math files must be pinned and proxied"
+    assert entry["tags"]==["GN-Math","port"], "GN-Math special tags must be preserved"
+    assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
+    worker=(ROOT/"worker.js").read_text(encoding="utf-8")
+    assert "\\.html?(?:-[a-z0-9]+)?$/i" in worker, "Worker must return text/html for GN-Math's .html-a extension"
+        old_fnaf_aliases=MODULE.aliases_for_row    old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None
     broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'
@@ -66,6 +74,6 @@ def main():
     one=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@main/">')
     two=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@aabbcc/">')
     assert MODULE.fingerprints(one)==MODULE.fingerprints(two), "dedupe fingerprints should ignore source ref"
-    print("Cosmic Games 2 importer naming, CDN extraction, memory guard, and deduplication tests passed.")
+    print("Cosmic Games 2 and GN-Math importer naming, Worker MIME, memory guard, and deduplication tests passed.")
 
 if __name__=="__main__": main()

@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Regression tests for the automated Cosmic Games 2 importer."""
+import importlib.util
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parents[1]
+SPEC=importlib.util.spec_from_file_location("cosmicgames2_importer",ROOT/"scripts"/"import-cosmicgames2.py")
+MODULE=importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(MODULE)
+
+def parse(markup):
+    parser=MODULE.PageParser()
+    parser.feed(markup)
+    parser.close()
+    return parser
+
+def assert_name(markup,expected):
+    name,source=MODULE.extract_name(markup,parse(markup))
+    assert name==expected, f"expected {expected!r}, got {name!r} using {source}"
+
+def main():
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bowmasters/"></head><body><script src="game.js"></script></body></html>',"Bowmasters")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/Replku/Ovo@2b17271c24535b96a49c4d1b9f64cd998aa2d060/"></head><body><canvas></canvas></body></html>',"OvO")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/taskmaster773/google-class/temple-run-2/"></head><body><script src="bundle.js"></script></body></html>',"Temple Run 2")
+    assert_name('<html><body><h1 class="title">2048</h1><script>startGame()</script></body></html>',"2048")
+    assert_name('<html><head><title>Google</title><meta property="og:title" content="GN-Math"></head><body><script src="main.js"></script></body></html>',"GN-Math")
+    assert_name('<html><head><title>Drive Mad</title><script src="https://cdn.jsdelivr.net/npm/@ruffle-rs/ruffle@1/ruffle.min.js"></script></head><body><script src="main.js"></script></body></html>',"Drive Mad")
+    assert MODULE.norm("Brawl Stars")==MODULE.norm("Brawlstars")
+    assert MODULE.slug_title("motox3m4")=="Moto X3M 4"
+    assert MODULE.safe_slug("youtube-playables")=="" and MODULE.safe_slug("google-class")==""
+    broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'
+    assert "broken placeholder" in MODULE.should_skip_runtime(broken,parse(broken))
+    memory='<script>const x="StreamingAssets/aa/WebGL.zip"; const n="1986.64"; JSZip.loadAsync(blob); unzipAndStore(blob);</script>'
+    assert "memory-risk" in MODULE.should_skip_runtime(memory,parse(memory))
+    unknown='<html><body><h1>Welcome</h1><script>doSomething()</script></body></html>'
+    assert MODULE.extract_name(unknown,parse(unknown))[0] is None
+    one=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@main/">')
+    two=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@aabbcc/">')
+    assert MODULE.fingerprints(one)==MODULE.fingerprints(two), "dedupe fingerprints should ignore source ref"
+    print("Cosmic Games 2 importer naming, CDN extraction, memory guard, and deduplication tests passed.")
+
+if __name__=="__main__": main()

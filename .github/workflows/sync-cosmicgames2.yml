@@ -157,11 +157,11 @@ jobs:
         id: commit
         shell: bash
         env:
-          COSMICGAMES2_SHA: \${{ steps.upstream.outputs.cosmicgames2_sha }}
-          COSMICGAMES_SHA: \${{ steps.upstream.outputs.cosmicgames_sha }}
-          STOCKABLE_SHA: \${{ steps.upstream.outputs.stockable_sha }}
-          GN_MATH_ASSETS_SHA: \${{ steps.upstream.outputs.gnmath_assets_sha }}
-          GN_MATH_HTML_SHA: \${{ steps.upstream.outputs.gnmath_html_sha }}
+          COSMICGAMES2_SHA: ${{ steps.upstream.outputs.cosmicgames2_sha }}
+          COSMICGAMES_SHA: ${{ steps.upstream.outputs.cosmicgames_sha }}
+          STOCKABLE_SHA: ${{ steps.upstream.outputs.stockable_sha }}
+          GN_MATH_ASSETS_SHA: ${{ steps.upstream.outputs.gnmath_assets_sha }}
+          GN_MATH_HTML_SHA: ${{ steps.upstream.outputs.gnmath_html_sha }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"

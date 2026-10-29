@@ -62,18 +62,23 @@ def main():
     assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
     worker=(ROOT/"worker.js").read_text(encoding="utf-8")
     assert "\\.html?(?:-[a-z0-9]+)?$/i" in worker, "Worker must return text/html for GN-Math's .html-a extension"
+    rewrite_start=worker.index("function rewriteUgsTextAsset")
+    rewrite_end=worker.index("function encodeUgsPathPart",rewrite_start)
+    rewrite_body=worker[rewrite_start:rewrite_end]
+    assert "jsdelivr.net" not in rewrite_body, "nested game assets must not be sent back through the daily Worker request quota"
+    assert "raw\\.githubusercontent\\.com/Ultimate-Guy/cosmicgames" in rewrite_body, "the own-repository proxy must still rewrite pinned Cosmic UGS asset links"
     old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None
     broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'
     assert "broken placeholder" in MODULE.should_skip_runtime(broken,parse(broken))
-    memory='<script>const x="StreamingAssets/aa/WebGL.zip"; const n="1986.64"; JSZip.loadAsync(blob); unzipAndStore(blob);</script>'
-    assert "memory-risk" in MODULE.should_skip_runtime(memory,parse(memory))
+    memory='<html><head><base href="https://cdn.jsdelivr.net/gh/web-ports/hollow-knight-silksong@master/"></head><body><canvas id="unity-canvas"></canvas><script>const x="StreamingAssets/aa/WebGL.zip"; const n="1986.64"; JSZip.loadAsync(blob); unzipAndStore(blob); createUnityInstance(canvas,config);</script></body></html>'
+    assert MODULE.should_skip_runtime(memory,parse(memory)) is None, "the original one-time Silksong archive/caching loader must not be blocked"
     unknown='<html><body><h1>Welcome</h1><script>doSomething()</script></body></html>'
     assert MODULE.extract_name(unknown,parse(unknown))[0] is None
     one=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@main/">')
     two=parse('<base href="https://cdn.jsdelivr.net/gh/user/game@aabbcc/">')
     assert MODULE.fingerprints(one)==MODULE.fingerprints(two), "dedupe fingerprints should ignore source ref"
-    print("Cosmic Games 2 and GN-Math importer naming, Worker MIME, memory guard, and deduplication tests passed.")
+    print("Cosmic Games 2 and GN-Math importer naming, Worker MIME, Silksong caching compatibility, and deduplication tests passed.")
 
 if __name__=="__main__": main()

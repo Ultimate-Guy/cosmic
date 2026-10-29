@@ -3907,10 +3907,14 @@ function decodeSafeUgsPath(encodedPath, allowedRoot) {
 }
 
 function rewriteUgsTextAsset(text, origin) {
-  return text
-    .replace(/(?:https?:)?\/\/(?:cdn|fastly|gcore)\.jsdelivr\.net\//gi, origin + '/ugs-cdn/')
-    .replace(/https:\/\/raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\/(main|[a-f0-9]{40})\//gi,
-      (_, revision) => origin + '/ugs-repo/' + revision + '/');
+  // Do NOT route every nested jsDelivr asset through this Worker. That turns a
+  // single game launch into dozens/hundreds of billable inbound Worker requests.
+  // Imported HTML itself still uses /ugs-cdn/ to fix its document MIME type;
+  // its pinned JS, WASM, images, audio, and data files should load from jsDelivr.
+  // Keep rewriting raw.githubusercontent.com URLs for Cosmic's own UGS assets,
+  // whose HTML MIME and relative-file paths require this repository proxy.
+  return text.replace(/https:\/\/raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\/(main|[a-f0-9]{40})\//gi,
+    (_, revision) => origin + '/ugs-repo/' + revision + '/');
 }
 
 function encodeUgsPathPart(value) {
@@ -3993,7 +3997,12 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
     if (/text\/html/i.test(contentType) || /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname)) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
-      headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+      const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\/|$)/i.test(url.pathname);
+      // Sources imported with a full commit SHA are immutable. Let browsers
+      // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
+      headers.set('Cache-Control', pinnedSourceHtml
+        ? 'public, max-age=3600, s-maxage=86400'
+        : 'public, max-age=60, s-maxage=300');
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');

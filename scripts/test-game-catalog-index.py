@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
 ROOT=Path(__file__).resolve().parents[1]
 GENERATOR=ROOT/'scripts'/'generate-game-registry.py'
@@ -54,20 +55,20 @@ def main():
         for field in ('entry','image'):
             if source.get(field) not in (None,''):
                 assert indexed.get(field)==str(source[field]), f'{field} launch/display reference changed for {source.get("name")}'
-    # The old third-party multi-GB runtime is no longer embedded. The folder now
-    # provides a safe, searchable entry to the official Silksong information page.
-    silksong_folder=ROOT/'pages'/'lessons'/'Hollow Knight Silksong(takes 5 mins to load first time but works)'
-    silksong_meta=json.loads((silksong_folder/'game.json').read_text(encoding='utf-8'))
-    silksong=[game for game in local if str(game.get('name','')).casefold()=='hollow knight: silksong (official page)']
-    assert len(silksong)==1, 'Silksong must appear exactly once in the local searchable catalog'
-    assert silksong[0]['path'].casefold().startswith('pages/lessons/hollow%20knight%20silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html'), 'Silksong must point to the preserved folder'
-    assert silksong_meta.get('title')=='Hollow Knight: Silksong (Official Page)' and silksong_meta.get('category')=='Adventure', 'Silksong metadata must identify the official-page entry'
-    assert any(str(game.get('name','')).casefold()=='hollow knight working' for game in local), 'the separate Hollow Knight Working game must remain available'
-    silksong_html=(silksong_folder/'index.html').read_text(encoding='utf-8').casefold()
-    assert 'cosmicgamesaccessgrantedv1' in silksong_html and 'location.replace' in silksong_html, 'direct Silksong links must return through the strict Entry access gate'
-    assert 'https://hollowknightsilksong.com/' in silksong_html and 'open official silksong site' in silksong_html, 'Silksong must direct users to the official game site'
-    for dangerous_marker in ('jszip.loadasync','1986.64','streamingassets/aa/webgl.zip','createunityinstance','hollow-knight-silksong@'):
-        assert dangerous_marker not in silksong_html, f'Silksong page must not execute the old third-party runtime: {dangerous_marker}'
+    # Keep the original playable Silksong folder and its original first-run caching behavior.
+    silksong_folder=ROOT/'pages'/'lessons'/'Hollow Knight Silksong(takes 5 mins to load the first time but works)'
+    silksong_page=silksong_folder/'index.html'
+    assert silksong_page.is_file(), 'the original playable Silksong index.html must remain present'
+    expected_silksong_path='pages/lessons/Hollow Knight Silksong(takes 5 mins to load the first time but works)/index.html'
+    def normalized_path(value):
+        return unquote(str(value or '').strip().replace('\\\\','/')).casefold()
+    silksong=[game for game in local if normalized_path(game.get('path'))==normalized_path(expected_silksong_path)]
+    assert len(silksong)==1, 'the original Silksong folder must appear exactly once in the local games catalog'
+    silksong_html=silksong_page.read_text(encoding='utf-8').casefold()
+    for required in ('jszip.loadasync','mergefiles(','getparts("streamingassets/aa/webgl.zip", 1, 100)','cache_complete','createunityinstance','@master/'):
+        assert required in silksong_html, f'the original Silksong loader is missing {required!r}'
+    for anti_marker in ('cosmicgamesaccessgrantedv1','hollowknightsilksong.com','temporarily disabled for memory safety','zip.splitdatareader'):
+        assert anti_marker not in silksong_html, f'Silksong was changed by the former anti-Silksong setup: {anti_marker}'
     # IDs are derived from stable upstream paths, not mutable source revisions.
     first={'name':'Sample','path':'https://games.example/a.html','source':'UGS','source_path':'UGS-Files/a.html','revision':'a'}
     second={**first,'revision':'b'}

@@ -239,8 +239,6 @@ def should_skip_runtime(document,parser):
     lower=document[:2_000_000].casefold()
     if "this minecraft version is broken" in lower or "use either 1.8 or 1.12 sorry" in lower:
         return "known broken placeholder page"
-    if "streamingassets/aa/webgl.zip" in lower and any(x in lower for x in ("1986.64","jszip.loadasync","unzipandstore","mergefiles")):
-        return "multi-gigabyte Unity memory-risk loader"
     if not parser.has_game_surface and not parser.base_href and not any(
         x in lower for x in ("requestanimationframe","createunityinstance","ruffle-player","game-loop","gameloop","new phaser")
     ) and not re.search(r"<canvas\b|<iframe\b|<object\b|<embed\b",document,re.I):

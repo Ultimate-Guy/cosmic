@@ -667,13 +667,17 @@
     "featured": false
   },
   {
+    "name": "Hollow Knght Silksong",
+    "path": "pages/lessons/Hollow%20Knght%20Silksong/index.html",
+    "category": "Arcade",
+    "tags": [],
+    "featured": false
+  },
+  {
     "name": "Hollow Knight: Silksong (Official Page)",
     "path": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html",
     "category": "Adventure",
-    "tags": [
-      "Official Site",
-      "Adventure"
-    ],
+    "tags": [],
     "featured": false
   },
   {

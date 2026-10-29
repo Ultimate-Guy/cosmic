@@ -162,18 +162,29 @@ def extract_name(document,parser):
     return None,"only generic title evidence"
 
 def fingerprints(parser):
+    """Return identity fingerprints for game roots and runtime assets, not shared styling."""
     found=set()
-    urls=([parser.base_href] if parser.base_href else [])+[url for _tag,url in parser.urls[:300]]
-    for url in urls:
-        d=cdn_details(url)
+    if parser.base_href:
+        d=cdn_details(parser.base_href)
+        if d:
+            rest=[norm(part) for part in d["rest"] if part]
+            repo_norm=norm(d["repo"])
+            if rest or repo_norm not in {norm(x) for x in GENERIC_REPOS}:
+                found.add("/".join([d["owner"].casefold(),repo_norm,*rest]))
+    # Ignore CSS, images, fonts, analytics, and other common support assets.
+    # Those are often shared by different games and are not safe duplicate IDs.
+    for tag,raw in parser.urls[:300]:
+        if tag not in {"script","object","embed","param"}: continue
+        d=cdn_details(raw)
         if not d: continue
-        rest=[norm(part) for part in d["rest"] if part]
-        repo_norm=norm(d["repo"])
-        # Only treat a bare repository root as identity when it looks like a
-        # single-game repository, not a general bundle of games.
-        if not rest and repo_norm in {norm(x) for x in GENERIC_REPOS}: continue
-        if rest or repo_norm:
-            found.add("/".join([d["owner"].casefold(),repo_norm,*rest]))
+        parsed=urlsplit(raw)
+        filename=PurePosixPath(unquote(parsed.path)).name
+        suffix=PurePosixPath(filename).suffix.casefold()
+        if suffix not in {".swf",".wasm",".unityweb",".data",".js",".mjs",".html",".htm"}: continue
+        if norm(PurePosixPath(filename).stem) in {norm(x) for x in COMMON_ASSETS}: continue
+        parts=[norm(part) for part in d["rest"] if part]
+        if not parts: continue
+        found.add("/".join([d["owner"].casefold(),norm(d["repo"]),*parts]))
     return found
 
 def should_skip_runtime(document,parser):
@@ -226,10 +237,23 @@ def main():
     source=args.source.resolve(); old_source=args.existing_source.resolve()
     if not source.is_dir() or not old_source.is_dir(): raise SystemExit("Both source repository checkouts are required.")
     local=read_array(LOCAL_REGISTRY); previous=read_array(IMPORTED_REGISTRY)
-    retained=[row for row in previous if not (
+    owned=lambda row: (
         (str(row.get("source","")).casefold()=="ugs2" and str(row.get("source_path","")).casefold().startswith("cosmicgames2/"))
         or (str(row.get("source","")).casefold()=="stockable" and str(row.get("source_path","")).casefold()=="stockable/sites/gnmath.svg")
-    )]
+    )
+    # Keep one entry per normalized title across the pre-existing catalogs.
+    # Prefer local games, then the first legacy UGS entry; report removed legacy
+    # duplicates rather than letting them block the new source import.
+    retained=[]; legacy_duplicates=[]
+    retained_title_owner={norm(row.get("name")):str(row.get("source_path") or row.get("path") or row.get("name")) for row in local if norm(row.get("name"))}
+    for row in previous:
+        if owned(row): continue
+        key=norm(row.get("name"))
+        if key and key in retained_title_owner:
+            legacy_duplicates.append({"name":row.get("name"),"source_path":row.get("source_path"),"reason":"normalized title duplicates "+retained_title_owner[key]})
+            continue
+        retained.append(row)
+        if key: retained_title_owner[key]=str(row.get("source_path") or row.get("path") or row.get("name"))
     aliases=set()
     for row in local+retained: aliases.update(aliases_for_row(row))
     existing_fingerprints={}
@@ -246,7 +270,7 @@ def main():
         if stem.startswith("cl") and len(stem)>2: aliases.add(norm(stem[2:]))
         for fp in fingerprints(parser): existing_fingerprints.setdefault(fp,file.name)
     candidates=sorted(p for p in source.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"} and ".git" not in p.parts)
-    added=[]; duplicate_rows=[]; unresolved=[]; blocked=[]
+    added=[]; duplicate_rows=list(legacy_duplicates); unresolved=[]; blocked=[]
     seen_titles={}; seen_fingerprints={}; seen_content={}
     for file in candidates:
         raw=file.read_bytes()
@@ -302,7 +326,10 @@ def main():
         title_owner[key]=str(row.get("source_path") or row.get("path") or row["name"])
     IMPORTED_REGISTRY.write_text(json.dumps(merged,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
-    state={"schemaVersion":1,"cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
+    import hashlib
+    importer_sha=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    state={"schemaVersion":1,"importer_sha":importer_sha,
+           "cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
            "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":args.cosmicgames_commit},
            "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit}}
     STATE_PATH.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")

@@ -18,20 +18,25 @@ LOCAL_REGISTRY = LESSONS / "games.json"
 IMPORTED_REGISTRY = LESSONS / "ugs-games.json"
 STATE_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-state.json"
 REPORT_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-report.json"
-GENERIC = {"game","games","index","home","main","app","application","google","untitled","loading","loader","welcome","play","html5 game","unblocked games","best unblocked games","error","not found"}
-GENERIC_PATH = {"","assets","asset","static","public","dist","build","src","source","www","site","app","apps","game","games","web","main","master","gh-pages","latest","index","js","css","img","images","media","files","file","lib","libs","vendor","bundle","chunks","fonts","font","data","streamingassets"}
+GENERIC = {"game","games","index","home","main","app","application","google","untitled","loading","loader","welcome","play","html5 game","unblocked games","best unblocked games","error","not found","pick a name"}
+GENERIC_PATH = {"","assets","asset","static","public","dist","build","src","source","www","site","app","apps","game","games","web","main","master","gh-pages","latest","index","js","css","img","images","media","files","file","lib","libs","vendor","bundle","chunks","fonts","font","data","streamingassets","level2"}
 GENERIC_REPOS = {"games","html5games","unblockedgames","googleclass","youtubeplayables","flashgames","gamefiles","webgames","gfiles","gamesnacks","classroom6x","website","sites","common","framework","project"}
-COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird"}
+COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird","window","api","ga","js1"}
 KNOWN = {
 "2048":"2048","adofai":"A Dance of Fire and Ice","amongus":"Among Us","b3313":"B3313",
-"brawlstars":"Brawl Stars","bowmasters":"Bowmasters","crazycattle3d":"Crazy Cattle 3D",
-"drivemad":"Drive Mad","fnaf":"Five Nights at Freddy's","geometrydash":"Geometry Dash",
-"gunmayhem":"Gun Mayhem","motox3m":"Moto X3M","motox3m2":"Moto X3M 2",
+"brawlstars":"Brawl Stars","bowmasters":"Bowmasters","crazycattle3d":"Crazy Cattle 3D","cc3dmobile":"Crazy Cattle 3D Mobile",
+"drivemad":"Drive Mad","fnaf":"Five Nights at Freddy's","fivenightsatfreddy":"Five Nights at Freddy's","fivenightsatfreddys":"Five Nights at Freddy's",
+"geometrydash":"Geometry Dash","gunmayhem":"Gun Mayhem","motox3m":"Moto X3M","motox3m2":"Moto X3M 2",
 "motox3m3":"Moto X3M 3","motox3m4":"Moto X3M 4","motox3mpoolparty":"Moto X3M Pool Party",
 "ovo":"OvO","pvz":"Plants vs. Zombies","retrobowl":"Retro Bowl","subwaysurfers":"Subway Surfers",
 "templerun2":"Temple Run 2","theworldshardestgame":"The World's Hardest Game",
 "theworldshardestgame4":"The World's Hardest Game 4","worlds4":"The World's Hardest Game 4",
 "1v1lol":"1v1.LOL","1v1tennis":"1v1 Tennis","100in1nes":"100-in-1 NES","soundboard":"Soundboard",
+"worldbox":"WorldBox","tombofthemask":"Tomb of the Mask","learn2fly2":"Learn to Fly 2",
+"endoparasitic2":"Endoparasitic 2","ss f1":"Super Smash Flash 1","ssf1":"Super Smash Flash 1",
+"jsab":"Just Shapes & Beats","roam0120":"Roam 0120","17bucks":"17 Bucks",
+"fpaworld3":"FPA World 3","tta3secure":"TTA3 Secure","tboiwotl":"The Binding of Isaac: Wrath of the Lamb",
+"tboiwotlv1666":"The Binding of Isaac: Wrath of the Lamb v1.666",
 "gnmath":"GN-Math"
 }
 
@@ -42,19 +47,29 @@ def norm(value):
 
 def generic_title(value):
     value=re.sub(r"\s+"," ",html.unescape(str(value or ""))).strip(" \t\r\n-_|•:")
-    return (not value or value.casefold() in GENERIC or len(value)>100
+    key=norm(value)
+    return (not value or value.casefold() in GENERIC or len(value)>100 or len(key)<3
             or not re.search(r"[A-Za-z0-9]",value)
-            or bool(re.search(r"\b(?:this|the)\s+\w+\s+version\s+is\s+broken\b",value,re.I)))
+            or bool(re.search(r"\b(?:this|the)\s+\w+\s+version\s+is\s+broken\b",value,re.I))
+            or bool(re.match(r"^(?:this file is from\b|pick a name\b|click to (?:play|start)\b|last updated\b|uploaded on\b)",value,re.I))
+            or bool(re.search(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b",value) and "file" in value.casefold())
+            or (len(key)>=9 and sum(ch.isdigit() for ch in key)>=3 and sum(ch.isdigit() for ch in key)/len(key)>=0.22)
+            or (len(key)>=12 and sum(ch.isdigit() for ch in key)>=2 and sum(ch in "aeiou" for ch in key)/len(key)<0.22))
 
 def slug_title(value):
     raw=unquote(value or "").strip().strip("/")
     raw=re.sub(r"\.(?:min\.)?(?:html?|mjs|cjs|js|swf|wasm|data|json|xml|css|png|jpe?g|svg|webp|ico|zip)(?:\.[a-z0-9]+)?$","",raw,flags=re.I)
     raw=re.sub(r"\.(?:min|bundle)$","",raw,flags=re.I)
+    # UGS encrypted asset filenames sometimes prefix the actual game slug with a numeric ID.
+    raw=re.sub(r"^\d{3,}[_\s]+(?=[A-Za-z])","",raw)
     key=norm(raw)
     if key in KNOWN: return KNOWN[key]
-    if key in {norm(x) for x in GENERIC_PATH | GENERIC} or key in {norm(x) for x in GENERIC_REPOS}: return ""
-    if re.fullmatch(r"\d{3,}",raw) or re.fullmatch(r"[a-f0-9]{18,}",raw,re.I): return ""
-    value=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",raw)
+    if key in {norm(x) for x in GENERIC_PATH | GENERIC} or key in {norm(x) for x in GENERIC_REPOS} or key in {norm(x) for x in COMMON_ASSETS}: return ""
+    if len(key)<3 or re.fullmatch(r"\d{3,}",raw) or re.fullmatch(r"[a-f0-9]{18,}",raw,re.I): return ""
+    if (len(key)>=9 and sum(ch.isdigit() for ch in key)>=3 and sum(ch.isdigit() for ch in key)/len(key)>=0.22) or (len(key)>=12 and sum(ch.isdigit() for ch in key)>=2 and sum(ch in "aeiou" for ch in key)/len(key)<0.22): return ""
+    value=re.sub(r"([A-Z]+)([A-Z][a-z])",r"\1 \2",raw)
+    value=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",value)
+    value=re.sub(r"(?<=[A-Za-z])(?=\d)"," ",value)
     value=re.sub(r"[_\-]+"," ",value)
     value=re.sub(r"\s+"," ",value).strip()
     value=re.sub(r"\bmotox3m\b","Moto X3M",value,flags=re.I)
@@ -103,10 +118,11 @@ def cdn_details(raw):
 
 def safe_slug(value):
     value=unquote(value or "").strip().strip("/")
+    value=re.sub(r"^\d{3,}[_\s]+(?=[A-Za-z])","",value)
     key=norm(value)
-    if not value or key in {norm(x) for x in GENERIC_PATH | GENERIC}: return ""
+    if key in KNOWN: return KNOWN[key]
+    if not value or len(key)<=3 or key in {norm(x) for x in GENERIC_PATH | GENERIC | GENERIC_REPOS | COMMON_ASSETS}: return ""
     if re.fullmatch(r"\d{3,}",value) or re.fullmatch(r"[a-f0-9]{18,}",value,re.I): return ""
-    if key in {norm(x) for x in GENERIC_REPOS}: return ""
     if value.casefold().endswith((".css",".json",".xml",".png",".jpg",".jpeg",".gif",".svg",".ico",".woff",".woff2",".ttf",".map")): return ""
     result=slug_title(value)
     return "" if generic_title(result) else result
@@ -115,6 +131,26 @@ def url_candidates(raw):
     details=cdn_details(raw)
     if not details: return []
     rest=details["rest"]; choices=[]
+    repo_key=norm(details["repo"])
+    tail=norm(rest[-1]) if rest else ""
+    # These short folders are version names within known game repositories, not titles themselves.
+    contextual={}
+    if repo_key=="fnaf":
+        contextual={
+            "sl":"Five Nights at Freddy's: Sister Location",
+            "w":"FNaF World",
+            "ps":"Freddy Fazbear's Pizzeria Simulator",
+            "ucn":"Ultimate Custom Night",
+            "3":"Five Nights at Freddy's 3",
+            "4":"Five Nights at Freddy's 4",
+            "4halloween":"Five Nights at Freddy's 4: Halloween Edition",
+        }
+    elif repo_key=="cuttheropegames" and tail=="og":
+        contextual={"og":"Cut the Rope"}
+    elif repo_key=="slendytubbies" and tail=="2d":
+        contextual={"2d":"Slendytubbies 2D"}
+    if tail in contextual:
+        choices.append((103,contextual[tail],raw))
     meaningful=[part for part in rest if norm(part) not in {norm(x) for x in GENERIC_PATH}]
     for part in reversed(meaningful):
         cand=safe_slug(PurePosixPath(part).name)
@@ -134,6 +170,7 @@ def clean_title(value):
     value=re.sub(r"<[^>]*>"," ",value)
     value=re.sub(r"\s+"," ",value).strip(" \t\r\n-_|•:")
     value=re.sub(r"\s+(?:\||—|–)\s+(?:unblocked|html5 game|online game|free game).*$","",value,flags=re.I)
+    value=re.sub(r"\s*\((?:html\s+by|game\s+by|by)\s+[^)]+\)\s*$","",value,flags=re.I)
     return value[:100].strip()
 
 def extract_name(document,parser):
@@ -143,7 +180,7 @@ def extract_name(document,parser):
             title=clean_title(value)
             if not generic_title(title):
                 choices.append((110 if key=="og:title" else 108 if key in {"title","application-name","apple-mobile-web-app-title"} else 106,title,"meta:"+key))
-    for tag,priority in (("title",104),("h1",100),("h2",88)):
+    for tag,priority in (("title",104),("custom",102),("h1",100),("h2",88)):
         title=clean_title(" ".join(parser.titles[tag]))
         if not generic_title(title): choices.append((priority,title,tag))
     patterns=(r"""(?:productName|gameName|gameTitle|game_name|game_title|appName|appTitle)\s*[:=]\s*["']([^"'<>\r\n]{2,100})["']""",r"""document\.title\s*=\s*["']([^"'<>\r\n]{2,100})["']""")

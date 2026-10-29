@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""Import deduplicated Cosmic Games 2 entries from their pinned source files.
+
+Filenames in this repository are usually internal IDs/revisions. Display names
+come from page metadata, visible headings, inline game configuration, or actual
+CDN project paths. Unidentified files are reported, never named after IDs.
+"""
+from __future__ import annotations
+import argparse, hashlib, html, json, re, unicodedata
+from datetime import datetime, timezone
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote, urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+LESSONS = ROOT / "pages" / "lessons"
+LOCAL_REGISTRY = LESSONS / "games.json"
+IMPORTED_REGISTRY = LESSONS / "ugs-games.json"
+STATE_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-state.json"
+REPORT_PATH = ROOT / ".github" / "source-sync" / "cosmicgames2-report.json"
+GENERIC = {"game","games","index","home","main","app","application","google","untitled","loading","loader","welcome","play","html5 game","unblocked games","best unblocked games","error","not found"}
+GENERIC_PATH = {"","assets","asset","static","public","dist","build","src","source","www","site","app","apps","game","games","web","main","master","gh-pages","latest","index","js","css","img","images","media","files","file","lib","libs","vendor","bundle","chunks","fonts","font","data","streamingassets"}
+GENERIC_REPOS = {"games","html5games","unblockedgames","googleclass","youtubeplayables","flashgames","gamefiles","webgames","gfiles","gamesnacks","classroom6x","website","sites","common","framework","project"}
+COMMON_ASSETS = {"main","index","app","game","script","bundle","loader","engine","vendor","runtime","framework","manifest","service-worker","worker","ruffle","gamesnacks","analytics","google-analytics","gtag","jquery","phaser","pixi","createjs","three","babylon","playcanvas","style","styles","global","config","settings","utils","helpers","favicon","logo","icon","font","fonts","common","shared","nape","bluebird"}
+KNOWN = {
+"2048":"2048","adofai":"A Dance of Fire and Ice","amongus":"Among Us","b3313":"B3313",
+"brawlstars":"Brawl Stars","bowmasters":"Bowmasters","crazycattle3d":"Crazy Cattle 3D",
+"drivemad":"Drive Mad","fnaf":"Five Nights at Freddy's","geometrydash":"Geometry Dash",
+"gunmayhem":"Gun Mayhem","motox3m":"Moto X3M","motox3m2":"Moto X3M 2",
+"motox3m3":"Moto X3M 3","motox3m4":"Moto X3M 4","motox3mpoolparty":"Moto X3M Pool Party",
+"ovo":"OvO","pvz":"Plants vs. Zombies","retrobowl":"Retro Bowl","subwaysurfers":"Subway Surfers",
+"templerun2":"Temple Run 2","theworldshardestgame":"The World's Hardest Game",
+"theworldshardestgame4":"The World's Hardest Game 4","worlds4":"The World's Hardest Game 4",
+"1v1lol":"1v1.LOL","1v1tennis":"1v1 Tennis","100in1nes":"100-in-1 NES","soundboard":"Soundboard",
+"gnmath":"GN-Math"
+}
+
+def norm(value):
+    text=unicodedata.normalize("NFKD",str(value or ""))
+    text="".join(c for c in text if not unicodedata.combining(c)).casefold()
+    return re.sub(r"[^a-z0-9]+","",text)
+
+def generic_title(value):
+    value=re.sub(r"\s+"," ",html.unescape(str(value or ""))).strip(" \t\r\n-_|•:")
+    return (not value or value.casefold() in GENERIC or len(value)>100
+            or not re.search(r"[A-Za-z0-9]",value)
+            or bool(re.search(r"\b(?:this|the)\s+\w+\s+version\s+is\s+broken\b",value,re.I)))
+
+def slug_title(value):
+    raw=unquote(value or "").strip().strip("/")
+    raw=re.sub(r"\.(?:min\.)?(?:html?|mjs|cjs|js|swf|wasm|data|json|xml|css|png|jpe?g|svg|webp|ico|zip)(?:\.[a-z0-9]+)?$","",raw,flags=re.I)
+    raw=re.sub(r"\.(?:min|bundle)$","",raw,flags=re.I)
+    key=norm(raw)
+    if key in KNOWN: return KNOWN[key]
+    if key in {norm(x) for x in GENERIC_PATH | GENERIC}: return ""
+    if re.fullmatch(r"\d{3,}",raw) or re.fullmatch(r"[a-f0-9]{18,}",raw,re.I): return ""
+    value=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",raw)
+    value=re.sub(r"[_\-]+"," ",value)
+    value=re.sub(r"\s+"," ",value).strip()
+    value=re.sub(r"\bmotox3m\b","Moto X3M",value,flags=re.I)
+    value=re.sub(r"\badofai\b","A Dance of Fire and Ice",value,flags=re.I)
+    value=re.sub(r"\b1v1lol\b","1v1.LOL",value,flags=re.I)
+    value=re.sub(r"\b3d\b","3D",value,flags=re.I)
+    value=re.sub(r"\bnes\b","NES",value,flags=re.I)
+    return " ".join(w[:1].upper()+w[1:] if w.islower() else w for w in value.split())
+
+class PageParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.titles={"title":[],"h1":[],"h2":[]}; self.active=None
+        self.meta=[]; self.urls=[]; self.base_href=""
+        self.has_game_surface=False
+    def handle_starttag(self,tag,attrs):
+        t=tag.casefold(); a={str(k).casefold():(v or "") for k,v in attrs}
+        if t in self.titles: self.active=t
+        if t=="meta":
+            key=a.get("property") or a.get("name") or a.get("itemprop") or ""
+            if key and a.get("content"): self.meta.append((key.casefold(),html.unescape(a["content"].strip())))
+        if t=="base" and a.get("href") and not self.base_href: self.base_href=a["href"].strip()
+        if t in {"script","iframe","embed","source","audio","video","img","link","object","param"}:
+            for attr in ("src","href","data","value"):
+                val=a.get(attr,"").strip()
+                if val: self.urls.append((t,val))
+        if t in {"iframe","canvas","object","embed","audio","video"}: self.has_game_surface=True
+        for attr in ("id","class"):
+            if re.search(r"(?:game|canvas|player|unity|ruffle)",a.get(attr,""),re.I): self.has_game_surface=True
+    def handle_endtag(self,tag):
+        if tag.casefold()==self.active: self.active=None
+    def handle_data(self,data):
+        val=data.strip()
+        if val and self.active in self.titles: self.titles[self.active].append(val)
+
+def cdn_details(raw):
+    try: parsed=urlsplit(html.unescape(raw.strip()))
+    except ValueError: return None
+    host=(parsed.hostname or "").casefold(); parts=[unquote(p) for p in parsed.path.split("/") if p]
+    if host=="cdn.jsdelivr.net" and len(parts)>=3 and parts[0].casefold()=="gh":
+        repo,_,ref=parts[2].partition("@")
+        return {"owner":parts[1],"repo":repo,"ref":ref,"rest":parts[3:]} if repo else None
+    if host in {"rawcdn.githack.com","raw.githack.com","raw.githubusercontent.com"} and len(parts)>=3:
+        return {"owner":parts[0],"repo":parts[1],"ref":parts[2],"rest":parts[3:]}
+    return None
+
+def safe_slug(value):
+    value=unquote(value or "").strip().strip("/")
+    key=norm(value)
+    if not value or key in {norm(x) for x in GENERIC_PATH | GENERIC}: return ""
+    if re.fullmatch(r"\d{3,}",value) or re.fullmatch(r"[a-f0-9]{18,}",value,re.I): return ""
+    if key in {norm(x) for x in GENERIC_REPOS}: return ""
+    if value.casefold().endswith((".css",".json",".xml",".png",".jpg",".jpeg",".gif",".svg",".ico",".woff",".woff2",".ttf",".map")): return ""
+    result=slug_title(value)
+    return "" if generic_title(result) else result
+
+def url_candidates(raw):
+    details=cdn_details(raw)
+    if not details: return []
+    rest=details["rest"]; choices=[]
+    meaningful=[part for part in rest if norm(part) not in {norm(x) for x in GENERIC_PATH}]
+    for part in reversed(meaningful):
+        cand=safe_slug(PurePosixPath(part).name)
+        if cand:
+            choices.append((84 if re.search(r"\.[a-z0-9]{1,8}$",part,re.I) else 92,cand,raw)); break
+    for part in reversed(rest):
+        stem=PurePosixPath(part).name; cand=safe_slug(stem)
+        if cand and (stem.casefold().endswith((".swf",".wasm",".unityweb",".data")) or
+                     (stem.casefold().endswith((".js",".mjs")) and norm(stem) not in {norm(x) for x in COMMON_ASSETS})):
+            choices.append((89,cand,raw)); break
+    repo=safe_slug(details["repo"])
+    if repo: choices.append((65,repo,raw))
+    return choices
+
+def clean_title(value):
+    value=html.unescape(str(value or ""))
+    value=re.sub(r"<[^>]*>"," ",value)
+    value=re.sub(r"\s+"," ",value).strip(" \t\r\n-_|•:")
+    value=re.sub(r"\s+(?:\||—|–)\s+(?:unblocked|html5 game|online game|free game).*$","",value,flags=re.I)
+    return value[:100].strip()
+
+def extract_name(document,parser):
+    choices=[]
+    for key,value in parser.meta:
+        if key in {"og:title","twitter:title","title","application-name","apple-mobile-web-app-title"}:
+            title=clean_title(value)
+            if not generic_title(title):
+                choices.append((110 if key=="og:title" else 108 if key in {"title","application-name","apple-mobile-web-app-title"} else 106,title,"meta:"+key))
+    for tag,priority in (("title",104),("h1",100),("h2",88)):
+        title=clean_title(" ".join(parser.titles[tag]))
+        if not generic_title(title): choices.append((priority,title,tag))
+    patterns=(r"""(?:productName|gameName|gameTitle|game_name|game_title|appName|appTitle)\s*[:=]\s*["']([^"'<>\r\n]{2,100})["']""",r"""document\.title\s*=\s*["']([^"'<>\r\n]{2,100})["']""")
+    for pattern in patterns:
+        for match in re.finditer(pattern,document[:2_000_000],re.I):
+            title=clean_title(match.group(1))
+            if not generic_title(title): choices.append((95,title,"inline-config")); break
+    if parser.base_href: choices.extend(url_candidates(parser.base_href))
+    for _tag,url in parser.urls[:300]:
+        if any(x in url.casefold() for x in ("googletagmanager","google-analytics","googlesyndication","pagead","ruffle-rs","gamesnacks.js","jquery","fontawesome")): continue
+        choices.extend(url_candidates(url))
+    if not choices: return None,"no reliable title evidence"
+    choices.sort(key=lambda x:x[0],reverse=True)
+    for _score,title,source in choices:
+        if not generic_title(title): return clean_title(title),source
+    return None,"only generic title evidence"
+
+def fingerprints(parser):
+    found=set()
+    urls=([parser.base_href] if parser.base_href else [])+[url for _tag,url in parser.urls[:300]]
+    for url in urls:
+        d=cdn_details(url)
+        if not d: continue
+        rest=[norm(part) for part in d["rest"] if part]
+        repo_norm=norm(d["repo"])
+        # Only treat a bare repository root as identity when it looks like a
+        # single-game repository, not a general bundle of games.
+        if not rest and repo_norm in {norm(x) for x in GENERIC_REPOS}: continue
+        if rest or repo_norm:
+            found.add("/".join([d["owner"].casefold(),repo_norm,*rest]))
+    return found
+
+def aliases_for_row(row):
+    out=set(); key=norm(row.get("name"))
+    if key: out.add(key)
+    source_path=str(row.get("source_path") or "").replace("\\","/")
+    if source_path:
+        stem=PurePosixPath(source_path).stem
+        key=norm(stem)
+        if key: out.add(key)
+        if source_path.casefold().startswith("ugs-files/") and stem.casefold().startswith("cl") and len(stem)>2:
+            out.add(norm(stem[2:]))
+    raw=str(row.get("path") or "")
+    if not raw.startswith("http"):
+        parent=PurePosixPath(unquote(raw)).parent.name
+        if parent: out.add(norm(parent))
+    else:
+        # Local catalog entries can carry a relative path in an absolute CDN or worker URL.
+        match=re.search(r"pages/lessons/([^/?]+)/",raw,re.I)
+        if match: out.add(norm(unquote(match.group(1))))
+    return out
+
+def read_array(path):
+    value=json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value,list) or any(not isinstance(x,dict) for x in value): raise ValueError(str(path)+" must be an array of objects")
+    return value
+
+def main():
+    cli=argparse.ArgumentParser()
+    cli.add_argument("--source",required=True,type=Path)
+    cli.add_argument("--source-commit",required=True)
+    cli.add_argument("--stockable-commit",required=True)
+    cli.add_argument("--existing-source",required=True,type=Path)
+    args=cli.parse_args()
+    if not re.fullmatch(r"[0-9a-f]{40}",args.source_commit,re.I) or not re.fullmatch(r"[0-9a-f]{40}",args.stockable_commit,re.I):
+        raise SystemExit("All upstream sources must be pinned to full commit SHAs.")
+    source=args.source.resolve(); old_source=args.existing_source.resolve()
+    if not source.is_dir() or not old_source.is_dir(): raise SystemExit("Both source repository checkouts are required.")
+    local=read_array(LOCAL_REGISTRY); previous=read_array(IMPORTED_REGISTRY)
+    retained=[row for row in previous if not (
+        (str(row.get("source","")).casefold()=="ugs2" and str(row.get("source_path","")).casefold().startswith("cosmicgames2/"))
+        or (str(row.get("source","")).casefold()=="stockable" and str(row.get("source_path","")).casefold()=="stockable/sites/gnmath.svg")
+    )]
+    aliases=set()
+    for row in local+retained: aliases.update(aliases_for_row(row))
+    existing_fingerprints={}
+    old_root=old_source/"UGS-Files" if (old_source/"UGS-Files").is_dir() else old_source
+    for file in sorted(p for p in old_root.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"}):
+        try: doc=file.read_text(encoding="utf-8",errors="replace")
+        except OSError: continue
+        parser=PageParser()
+        try: parser.feed(doc); parser.close()
+        except Exception: pass
+        name,_=extract_name(doc,parser)
+        if name: aliases.add(norm(name))
+        stem=file.stem.casefold()
+        if stem.startswith("cl") and len(stem)>2: aliases.add(norm(stem[2:]))
+        for fp in fingerprints(parser): existing_fingerprints.setdefault(fp,file.name)
+    candidates=sorted(p for p in source.rglob("*") if p.is_file() and p.suffix.casefold() in {".html",".htm"} and ".git" not in p.parts)
+    added=[]; duplicate_rows=[]; unresolved=[]; blocked=[]
+    seen_titles={}; seen_fingerprints={}; seen_content={}
+    for file in candidates:
+        raw=file.read_bytes()
+        blob=hashlib.sha1(b"blob "+str(len(raw)).encode("ascii")+b"\0"+raw).hexdigest()
+        doc=raw.decode("utf-8",errors="replace")
+        parser=PageParser()
+        try: parser.feed(doc); parser.close()
+        except Exception: pass
+        relative=file.relative_to(source).as_posix()
+        lower=doc[:2_000_000].casefold()
+        reason=None
+        if "this minecraft version is broken" in lower or "use either 1.8 or 1.12 sorry" in lower:
+            reason="known broken placeholder page"
+        elif "streamingassets/aa/webgl.zip" in lower and any(x in lower for x in ("1986.64","jszip.loadasync","unzipandstore","mergefiles")):
+            reason="multi-gigabyte Unity memory-risk loader"
+        if reason:
+            blocked.append({"file":relative,"reason":reason}); continue
+        name,evidence=extract_name(doc,parser)
+        if not name:
+            unresolved.append({"file":relative,"reason":evidence}); continue
+        if not parser.has_game_surface and not parser.base_href and not any(x in lower for x in ("requestanimationframe","createunityinstance","ruffle-player","game-loop","gameloop","new phaser")):
+            # Allow inline games with substantial game-specific runtime code, but
+            # don't catalog plain notice pages that only happen to have a script.
+            if not re.search(r"<canvas\b|<iframe\b|<object\b|<embed\b",doc,re.I):
+                blocked.append({"file":relative,"name":name,"reason":"no credible game surface"}); continue
+        fps=fingerprints(parser); key=norm(name)
+        collision=next((fp for fp in sorted(fps) if fp in existing_fingerprints),None)
+        if collision:
+            duplicate_rows.append({"file":relative,"name":name,"reason":"same game CDN source as existing cosmicgames file "+existing_fingerprints[collision]}); continue
+        collision=next((fp for fp in sorted(fps) if fp in seen_fingerprints),None)
+        if collision:
+            duplicate_rows.append({"file":relative,"name":name,"reason":"same CDN source as "+seen_fingerprints[collision]}); continue
+        if blob in seen_content:
+            duplicate_rows.append({"file":relative,"name":name,"reason":"identical HTML to "+seen_content[blob]}); continue
+        if key in aliases:
+            duplicate_rows.append({"file":relative,"name":name,"reason":"duplicate of an existing Cosmic game"}); continue
+        if key in seen_titles:
+            duplicate_rows.append({"file":relative,"name":name,"reason":"duplicate title of "+seen_titles[key]}); continue
+        entry={"name":name,"path":f"https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@{args.source_commit}/{quote(relative,safe='/')}",
+               "category":"Utility" if any(x in key for x in ("math","soundboard","calculator","typing","education")) else "Puzzle" if any(x in key for x in ("puzzle","2048","chess","wordle","sudoku","mahjong")) else "Multiplayer" if any(x in key for x in ("multiplayer","soccer","basketball","football","brawl","party","racing")) else "Arcade",
+               "tags":["UGS2"],"featured":False,"source":"UGS2","source_path":"cosmicgames2/"+relative,
+               "revision":args.source_commit,"name_evidence":evidence}
+        added.append(entry); seen_titles[key]=relative; seen_content[blob]=relative
+        for fp in fps: seen_fingerprints[fp]=relative
+        aliases.add(key)
+    gnmath={"name":"GN-Math","path":f"https://cdn.jsdelivr.net/gh/Stockable/sites@{args.stockable_commit}/gnmath.svg",
+            "category":"Utility","tags":["Math","Education","GN-Math"],"featured":False,"source":"Stockable",
+            "source_path":"Stockable/sites/gnmath.svg","revision":args.stockable_commit,"name_evidence":"Stockable/sites/gnmath.svg meta og:title"}
+    if norm(gnmath["name"]) not in aliases: added.append(gnmath)
+    else: duplicate_rows.append({"file":"Stockable/sites/gnmath.svg","name":"GN-Math","reason":"duplicate of an existing Cosmic game"})
+    merged=retained+added
+    title_owner={}
+    for row in merged:
+        key=norm(row.get("name"))
+        if not key: raise SystemExit("Empty imported title at "+str(row.get("source_path")))
+        if key in title_owner: raise SystemExit(f"duplicate imported title {row.get('name')!r}: {title_owner[key]} and {row.get('source_path')}")
+        title_owner[key]=str(row.get("source_path") or row.get("path") or row["name"])
+    IMPORTED_REGISTRY.write_text(json.dumps(merged,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    STATE_PATH.parent.mkdir(parents=True,exist_ok=True)
+    state={"schemaVersion":1,"cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
+           "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":""},
+           "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit}}
+    STATE_PATH.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
+    report={"schemaVersion":1,"generatedAt":datetime.now(timezone.utc).isoformat(),"sources":state,"sourceHtmlFiles":len(candidates),
+            "newCosmicgames2Games":sum(1 for x in added if x.get("source")=="UGS2"),"addedCount":len(added),
+            "duplicateCount":len(duplicate_rows),"unresolvedCount":len(unresolved),"blockedCount":len(blocked),
+            "newGames":[{"name":x["name"],"source_path":x["source_path"],"revision":x["revision"],"name_evidence":x.get("name_evidence")} for x in added],
+            "duplicates":duplicate_rows,"unresolved":unresolved,"blocked":blocked}
+    REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
+    REPORT_PATH.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+    print(json.dumps({k:report[k] for k in ("sourceHtmlFiles","newCosmicgames2Games","addedCount","duplicateCount","unresolvedCount","blockedCount")},indent=2))
+
+if __name__=="__main__": main()

@@ -82,12 +82,17 @@ def slug_title(value):
 class PageParser(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.titles={"title":[],"h1":[],"h2":[]}; self.active=None
+        self.titles={"title":[],"h1":[],"h2":[],"custom":[]}; self.active=None; self.active_tag=None
         self.meta=[]; self.urls=[]; self.base_href=""
         self.has_game_surface=False
     def handle_starttag(self,tag,attrs):
         t=tag.casefold(); a={str(k).casefold():(v or "") for k,v in attrs}
-        if t in self.titles: self.active=t
+        if t in {"title","h1","h2"}:
+            self.active=t; self.active_tag=t
+        else:
+            class_or_id=(a.get("class","")+" "+a.get("id","")).casefold()
+            if t in {"div","span","p","strong"} and re.search(r"(?:^|[\s_-])(?:loading-title|game-title|product-title|game-name|gametitle|game-title-text)(?:$|[\s_-])",class_or_id):
+                self.active="custom"; self.active_tag=t
         if t=="meta":
             key=a.get("property") or a.get("name") or a.get("itemprop") or ""
             if key and a.get("content"): self.meta.append((key.casefold(),html.unescape(a["content"].strip())))
@@ -100,7 +105,9 @@ class PageParser(HTMLParser):
         for attr in ("id","class"):
             if re.search(r"(?:game|canvas|player|unity|ruffle)",a.get(attr,""),re.I): self.has_game_surface=True
     def handle_endtag(self,tag):
-        if tag.casefold()==self.active: self.active=None
+        if tag.casefold()==self.active_tag:
+            self.active=None
+            self.active_tag=None
     def handle_data(self,data):
         val=data.strip()
         if val and self.active in self.titles: self.titles[self.active].append(val)

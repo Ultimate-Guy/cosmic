@@ -156,36 +156,65 @@ jobs:
         if: steps.upstream.outputs.changed == 'true'
         id: commit
         shell: bash
+        env:
+          COSMICGAMES2_SHA: \${{ steps.upstream.outputs.cosmicgames2_sha }}
+          COSMICGAMES_SHA: \${{ steps.upstream.outputs.cosmicgames_sha }}
+          STOCKABLE_SHA: \${{ steps.upstream.outputs.stockable_sha }}
+          GN_MATH_ASSETS_SHA: \${{ steps.upstream.outputs.gnmath_assets_sha }}
+          GN_MATH_HTML_SHA: \${{ steps.upstream.outputs.gnmath_html_sha }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add pages/lessons/ apps/apps.html \
-            catalog-provenance.json verified-game-metadata.json \
-            .github/source-sync/cosmicgames2-state.json \
-            .github/source-sync/cosmicgames2-report.json
-          if git diff --cached --quiet; then
-            echo "created=false" >> "$GITHUB_OUTPUT"
-            echo "Upstream revisions changed but the deduplicated catalog is identical; no commit required."
-            exit 0
-          fi
-          git commit -m "Sync Cosmic Games import 2 catalog from upstream"
-          # Another workflow or direct commit may advance master while the full
-          # duplicate scan runs. Rebase the generated catalog commit and retry
-          # the push rather than dropping the new catalog update.
+
+          # Another deploy can commit regenerated games.json/search-index while this
+          # long upstream scan runs. Rebase of the generated index is not reliable:
+          # it is a derived artifact and often conflicts. Refresh master, regenerate
+          # from the same pinned source revisions, test again, then push the result.
           for attempt in 1 2 3; do
-            git fetch --deepen=50 origin master
-            git rebase origin/master
+            echo "Preparing source-sync commit (attempt $attempt/3)"
+            git fetch origin master
+            git reset --hard origin/master
+
+            python3 scripts/import-cosmicgames2.py \
+              --source _imports/cosmicgames2 \
+              --existing-source _imports/cosmicgames/UGS-Files \
+              --source-commit "$COSMICGAMES2_SHA" \
+              --cosmicgames-commit "$COSMICGAMES_SHA" \
+              --stockable-commit "$STOCKABLE_SHA" \
+              --gnmath-assets _imports/gnmath-assets \
+              --gnmath-html _imports/gnmath-html \
+              --gnmath-assets-commit "$GN_MATH_ASSETS_SHA" \
+              --gnmath-html-commit "$GN_MATH_HTML_SHA"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/build-verified-game-metadata.py
+            python3 scripts/test-verified-game-metadata.py
+            python3 scripts/validate-games.py
+
+            git add pages/lessons/ apps/apps.html \
+              catalog-provenance.json verified-game-metadata.json \
+              .github/source-sync/cosmicgames2-state.json \
+              .github/source-sync/cosmicgames2-report.json
+            if git diff --cached --quiet; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+              echo "Upstream revisions are recorded; no generated changes remain."
+              exit 0
+            fi
+
+            git commit -m "Sync Cosmic Games import 2 catalog from upstream"
             if git push origin HEAD:master; then
               echo "created=true" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            echo "Master advanced during catalog sync (attempt $attempt/3); retrying."
+            echo "Master advanced during source sync; regenerating on the newest master."
             sleep 2
           done
-          echo "Could not publish the catalog update after three push attempts." >&2
-          exit 1
 
+          echo "Could not publish the catalog update after three regenerated push attempts." >&2
+          exit 1
       - name: Deploy changed catalog
         if: steps.upstream.outputs.changed == 'true' && steps.commit.outputs.created == 'true'
         env:

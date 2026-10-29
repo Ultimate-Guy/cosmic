@@ -3907,14 +3907,20 @@ function decodeSafeUgsPath(encodedPath, allowedRoot) {
 }
 
 function rewriteUgsTextAsset(text, origin) {
-  // Do NOT route every nested jsDelivr asset through this Worker. That turns a
-  // single game launch into dozens/hundreds of billable inbound Worker requests.
-  // Imported HTML itself still uses /ugs-cdn/ to fix its document MIME type;
-  // its pinned JS, WASM, images, audio, and data files should load from jsDelivr.
-  // Keep rewriting raw.githubusercontent.com URLs for Cosmic's own UGS assets,
-  // whose HTML MIME and relative-file paths require this repository proxy.
-  return text.replace(/https:\/\/raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\/(main|[a-f0-9]{40})\//gi,
-    (_, revision) => origin + '/ugs-repo/' + revision + '/');
+  // Nested jsDelivr URLs must remain direct to avoid turning one launch into
+  // dozens or hundreds of billable inbound Worker requests.
+  // For legacy raw GitHub UGS URLs, keep text files on this proxy because they
+  // can contain more URLs that must be rewritten. Static media/binary assets
+  // can go straight to the pinned jsDelivr CDN with no Worker hop.
+  return text.replace(
+    /https:\/\/raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\/(main|[a-f0-9]{40})\/([^"'()<>\s]+)/gi,
+    (original, revision, assetPath) => {
+      const pathname = assetPath.split(/[?#]/, 1)[0];
+      if (/\.(?:apng|avif|bmp|gif|ico|jpe?g|png|svg|webp|mp3|ogg|wav|m4a|flac|mp4|webm|woff2?|ttf|otf|eot|wasm|unityweb|data|bin|dat|pak|zip)$/i.test(pathname)) {
+        return 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames@' + revision + '/' + assetPath;
+      }
+      return origin + '/ugs-repo/' + revision + '/' + assetPath;
+    });
 }
 
 function encodeUgsPathPart(value) {

@@ -67,8 +67,10 @@ def main():
     rewrite_start=worker.index("function rewriteUgsTextAsset")
     rewrite_end=worker.index("function encodeUgsPathPart",rewrite_start)
     rewrite_body=worker[rewrite_start:rewrite_end]
-    assert "jsdelivr.net" not in rewrite_body, "nested game assets must not be sent back through the daily Worker request quota"
-    assert r"raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames" in rewrite_body, "the own-repository proxy must still rewrite pinned Cosmic UGS asset links"
+    assert "jsdelivr.net" not in rewrite_body.split("return text.replace(",1)[0], "nested jsDelivr assets must not be proxied back through the Worker"
+    assert "https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames@" in rewrite_body, "binary/media assets from Cosmic Games must use the direct pinned CDN"
+    assert "origin + '/ugs-repo/'" in rewrite_body, "text assets that need URL rewriting must remain on the Worker"
+    assert r"raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames" in rewrite_body, "the own-repository URL recognizer must remain pinned"
     old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None

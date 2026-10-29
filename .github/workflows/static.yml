@@ -30,6 +30,7 @@ jobs:
       - name: Generate and test full game catalog index
         run: |
           set -euo pipefail
+          python3 scripts/test-import-cosmicgames2.py
           python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
           python3 scripts/build-catalog-provenance.py

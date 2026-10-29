@@ -39,6 +39,13 @@ def main():
     assert MODULE.generic_title("This file is from 04/20/2024")
     assert MODULE.generic_title("Pick a name")
     assert MODULE.safe_slug("tn6pS9dCf37xAhkJv")=="" and MODULE.safe_slug("B398dl2h74v")==""
+    assert MODULE.safe_slug("Lekug.github.io")==""
+    assert MODULE.safe_slug("app-new-gm.js")==""
+    assert MODULE.generic_title("Game will launch in 5 ...")
+    assert_name('<html><head><title>Five Nights at Freddy</title><script>startGame()</script></head><body><canvas></canvas></body></html>',"Five Nights at Freddy's")
+    assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"></head><body><canvas></canvas></body></html>',"Do Not Take This Cat Home")
+    old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
+    assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None
     broken='<html><body><h1>This minecraft version is broken, use either 1.8 or 1.12 sorry</h1></body></html>'
     assert "broken placeholder" in MODULE.should_skip_runtime(broken,parse(broken))

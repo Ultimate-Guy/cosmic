@@ -196,6 +196,12 @@ async function inspectBrowserGame(browser, game) {
   const url = shellUrl(game);
   const target = browserTargetUrl(game);
   const page = await browser.newPage({viewport:{width:1365,height:768}});
+  // The smoke harness jumps straight to the shell, whereas real users arrive
+  // after the Games Entry + account/guest flow. Simulate only that session grant
+  // so this test measures game startup rather than intentionally testing the gate.
+  await page.addInitScript(() => {
+    try { sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1'); } catch (_) {}
+  });
   const errors = [];
   const failed = [];
   const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || String(game.source || '').toUpperCase() === 'UGS2';

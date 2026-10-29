@@ -19,4 +19,14 @@
     "tags": ["pr-xy", "by-pass", "utility"],
     "featured": true
   }
+    {
+    "name": "Coolmath Pr-xy",
+    "description": "A pr-xy",
+    "path": "https://coolmath.dila.cl/",
+    "entry": "",
+    "icon": "",
+    "category": "Pr-xy",
+    "tags": ["pr-xy", "by-pass", "utility"],
+    "featured": true
+  }
 ]

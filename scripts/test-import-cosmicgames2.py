@@ -44,6 +44,15 @@ def main():
     assert MODULE.generic_title("Game will launch in 5 ...")
     assert_name('<html><head><title>Five Nights at Freddy</title><script>startGame()</script></head><body><canvas></canvas></body></html>',"Five Nights at Freddy's")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"></head><body><canvas></canvas></body></html>',"Do Not Take This Cat Home")
+    pet=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"></head><body><canvas></canvas></body></html>')
+    assert MODULE.needs_worker_html_mime_proxy("877.html",pet), "Pet The Cat's HTML MIME repair must use the existing Worker CDN proxy"
+    assert not MODULE.needs_worker_html_mime_proxy("103-fix.html",pet), "unrelated game sources must keep their pinned jsDelivr URLs"
+    pin="a"*40
+    pet_url=MODULE.catalog_url("877.html",pin,pet)
+    assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "MIME repair URL must preserve the full source SHA"
+    assert MODULE.external_source_exclusion("Stockable/sites/gnmath.svg"), "external portal source must not be published as a standalone game"
+    assert MODULE.external_source_exclusion("Stockable/sites/gnmath.svg").startswith("external multi-game portal")
+    assert MODULE.external_source_exclusion("Stockable/sites/other.svg") is None, "exclusion must not apply to unrelated sources"
     old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None

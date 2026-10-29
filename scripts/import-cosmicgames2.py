@@ -277,6 +277,26 @@ def read_array(path):
     if not isinstance(value,list) or any(not isinstance(x,dict) for x in value): raise ValueError(str(path)+" must be an array of objects")
     return value
 
+
+def external_source_exclusion(source_path):
+    """Return a reason for catalog inputs that are not standalone games."""
+    normalized=str(source_path or "").replace(chr(92),"/").strip("/").casefold()
+    if normalized=="stockable/sites/gnmath.svg":
+        return "external multi-game portal is not a standalone game entry"
+    return None
+
+def needs_worker_html_mime_proxy(relative, parser):
+    """The Pet The Cat HTML file is served as text/plain by jsDelivr; repair its MIME via Cosmic's existing CDN proxy."""
+    suffix=PurePosixPath(str(relative)).suffix.casefold()
+    base=str(getattr(parser,"base_href","") or "").strip().casefold()
+    return suffix in {".html",".htm"} and base.startswith("https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/")
+
+def catalog_url(relative, source_commit, parser):
+    encoded=quote(relative,safe="/")
+    if needs_worker_html_mime_proxy(relative,parser):
+        return f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{source_commit}/{encoded}"
+    return f"https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@{source_commit}/{encoded}"
+
 def main():
     cli=argparse.ArgumentParser()
     cli.add_argument("--source",required=True,type=Path)
@@ -361,18 +381,20 @@ def main():
             duplicate_rows.append({"file":relative,"name":name,"reason":"duplicate of an existing Cosmic game"}); continue
         if key in seen_titles:
             duplicate_rows.append({"file":relative,"name":name,"reason":"duplicate title of "+seen_titles[key]}); continue
-        entry={"name":name,"path":f"https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames2@{args.source_commit}/{quote(relative,safe='/')}",
+        entry={"name":name,"path":catalog_url(relative,args.source_commit,parser),
                "category":"Utility" if any(x in key for x in ("math","soundboard","calculator","typing","education")) else "Puzzle" if any(x in key for x in ("puzzle","2048","chess","wordle","sudoku","mahjong")) else "Multiplayer" if any(x in key for x in ("multiplayer","soccer","basketball","football","brawl","party","racing")) else "Arcade",
                "tags":["UGS2"],"featured":False,"source":"UGS2","source_path":"cosmicgames2/"+relative,
                "revision":args.source_commit,"name_evidence":evidence}
         added.append(entry); seen_titles[key]=relative; seen_content[blob]=relative
         for fp in fps: seen_fingerprints[fp]=relative
         aliases.add(key)
-    gnmath={"name":"GN-Math","path":f"https://cdn.jsdelivr.net/gh/Stockable/sites@{args.stockable_commit}/gnmath.svg",
-            "category":"Utility","tags":["Math","Education","GN-Math"],"featured":False,"source":"Stockable",
-            "source_path":"Stockable/sites/gnmath.svg","revision":args.stockable_commit,"name_evidence":"Stockable/sites/gnmath.svg meta og:title"}
-    if norm(gnmath["name"]) not in aliases: added.append(gnmath)
-    else: duplicate_rows.append({"file":"Stockable/sites/gnmath.svg","name":"GN-Math","reason":"duplicate of an existing Cosmic game"})
+    # The supplied SVG is an embedded multi-game portal, not a standalone game.
+    # Keep tracking the upstream revision for accurate state/reporting, but do not
+    # publish the portal as a playable game entry.
+    gnmath_source="Stockable/sites/gnmath.svg"
+    gnmath_reason=external_source_exclusion(gnmath_source)
+    if gnmath_reason:
+        blocked.append({"file":gnmath_source,"name":"GN-Math","reason":gnmath_reason})
     merged=retained+added
     title_owner={}
     for row in merged:
@@ -386,7 +408,7 @@ def main():
     state={"schemaVersion":1,"importer_sha":importer_sha,
            "cosmicgames2":{"repository":"Ultimate-Guy/cosmicgames2","branch":"main","commit":args.source_commit},
            "cosmicgames":{"repository":"Ultimate-Guy/cosmicgames","branch":"main","commit":args.cosmicgames_commit},
-           "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit}}
+           "gnmath":{"repository":"Stockable/sites","branch":"main","file":"gnmath.svg","commit":args.stockable_commit,"catalogStatus":"excluded","reason":"external multi-game portal is not a standalone game entry"}}
     STATE_PATH.write_text(json.dumps(state,indent=2)+"\n",encoding="utf-8")
     report={"schemaVersion":1,"generatedAt":datetime.now(timezone.utc).isoformat(),"sources":state,"sourceHtmlFiles":len(candidates),
             "newCosmicgames2Games":sum(1 for x in added if x.get("source")=="UGS2"),"addedCount":len(added),

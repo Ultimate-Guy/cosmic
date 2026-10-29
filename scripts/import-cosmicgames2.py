@@ -283,8 +283,18 @@ def external_source_exclusion(source_path):
         return "external multi-game portal is not a standalone game entry"
     return None
 
+def needs_worker_html_mime_proxy(relative, parser=None):
+    """Proxy the known Pet The Cat HTML MIME exception and GN-Math's .html-a suffix only."""
+    suffix=PurePosixPath(str(relative or "")).suffix.casefold()
+    if suffix==".html-a":
+        return True
+    base=str(getattr(parser,"base_href","") or "").strip().casefold()
+    return suffix in {".html",".htm"} and base.startswith(
+        "https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"
+    )
+
 def catalog_url(relative, source_commit, parser=None, repository="Ultimate-Guy/cosmicgames2"):
-    """Build a pinned HTML URL served through Cosmic's MIME-correcting CDN proxy."""
+    """Build a revision-pinned URL; use the Worker only for HTML with a known MIME problem."""
     cleaned=str(relative or "").replace(chr(92),"/").lstrip("/")
     parts=PurePosixPath(cleaned).parts
     if not cleaned or any(part in {"",".",".."} for part in parts):
@@ -294,7 +304,9 @@ def catalog_url(relative, source_commit, parser=None, repository="Ultimate-Guy/c
     if not re.fullmatch(r"[0-9a-f]{40}",str(source_commit),re.I):
         raise ValueError("Catalog source must be pinned to a full commit SHA.")
     encoded=quote(cleaned,safe="/")
-    return f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/{repository}@{source_commit}/{encoded}"
+    if needs_worker_html_mime_proxy(cleaned,parser):
+        return f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/{repository}@{source_commit}/{encoded}"
+    return f"https://cdn.jsdelivr.net/gh/{repository}@{source_commit}/{encoded}"
 
 def gnmath_html_filename(zone):
     """Resolve a GN-Math zones record to one HTML file in the pinned source checkout."""

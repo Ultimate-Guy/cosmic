@@ -48,16 +48,18 @@ def main():
     ordinary=parse('<html><head><base href="https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@c4afbfe9dd12f23ef93e19d7f3d298105448f349/"></head><body><canvas></canvas></body></html>')
     pin="a"*40
     pet_url=MODULE.catalog_url("877.html",pin,pet)
-    assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "all Cosmic Games 2 HTML must use the source-pinned Worker proxy"
+    assert pet_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{pin}/877.html", "the known Pet The Cat MIME exception must use the Worker proxy"
     other_url=MODULE.catalog_url("103-fix.html",pin,ordinary,"vjspranav/FlashGames")
-    assert other_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/vjspranav/FlashGames@{pin}/103-fix.html", "external sources must preserve their revision through the Worker proxy"
+    assert other_url==f"https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@{pin}/103-fix.html", "normal game documents must bypass Worker requests"
+    html_a_url=MODULE.catalog_url("615.html-a",pin,repository="freebuisness/html")
+    assert html_a_url==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/615.html-a", "the GN-Math .html-a MIME exception must use the Worker proxy"
     assert MODULE.gnmath_html_filename({"url":"{HTML_URL}/615.html-a"})=="615.html-a", "GN-Math's .html-a source filename must be preserved"
     assert MODULE.gnmath_html_filename({"url":"https://discord.gg/example"}) is None, "promotional external URLs must not become game entries"
     assert MODULE.gnmath_html_filename({"url":"{HTML_URL}/../private.html"}) is None, "path traversal must not become a game entry"
     zone={"id":0,"name":"Bowmasters","url":"{HTML_URL}/0-fix2.html","special":["port"]}
     entry=MODULE.gnmath_catalog_entry(zone,pin,pin)
     assert entry and entry["name"]=="Bowmasters" and entry["gnmath_id"]==0, "GN-Math zone metadata must become an individual game entry"
-    assert entry["path"]==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/0-fix2.html", "GN-Math files must be pinned and proxied"
+    assert entry["path"]==f"https://cdn.jsdelivr.net/gh/freebuisness/html@{pin}/0-fix2.html", "normal GN-Math HTML must be pinned directly on jsDelivr"
     assert entry["tags"]==["GN-Math","port"], "GN-Math special tags must be preserved"
     assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
     worker=(ROOT/"worker.js").read_text(encoding="utf-8")
@@ -66,7 +68,7 @@ def main():
     rewrite_end=worker.index("function encodeUgsPathPart",rewrite_start)
     rewrite_body=worker[rewrite_start:rewrite_end]
     assert "jsdelivr.net" not in rewrite_body, "nested game assets must not be sent back through the daily Worker request quota"
-    assert "raw\\.githubusercontent\\.com/Ultimate-Guy/cosmicgames" in rewrite_body, "the own-repository proxy must still rewrite pinned Cosmic UGS asset links"
+    assert r"raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames" in rewrite_body, "the own-repository proxy must still rewrite pinned Cosmic UGS asset links"
     old_fnaf_aliases=MODULE.aliases_for_row({"name":"FNAF","source_path":"UGS-Files/clFNAF.html"})
     assert MODULE.norm("Five Nights at Freddy's") in old_fnaf_aliases, "short legacy FNAF alias must match canonical title to prevent duplicates"
     assert MODULE.extract_name('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>',parse('<html><body><script src="https://cdn.jsdelivr.net/gh/st39/sdk@main/api.js"></script></body></html>'))[0] is None

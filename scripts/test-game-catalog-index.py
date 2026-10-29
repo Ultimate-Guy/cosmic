@@ -56,12 +56,12 @@ def main():
             if source.get(field) not in (None,''):
                 assert indexed.get(field)==str(source[field]), f'{field} launch/display reference changed for {source.get("name")}'
     # Keep the original playable Silksong folder and its original first-run caching behavior.
-    silksong_folder=ROOT/'pages'/'lessons'/'Hollow Knight Silksong(takes 5 mins to load the first time but works)'
+    silksong_folder=ROOT/'pages'/'lessons'/'Hollow Knight Silksong(takes 5 mins to load first time but works)'
     silksong_page=silksong_folder/'index.html'
     assert silksong_page.is_file(), 'the original playable Silksong index.html must remain present'
-    expected_silksong_path='pages/lessons/Hollow Knight Silksong(takes 5 mins to load the first time but works)/index.html'
+    expected_silksong_path='pages/lessons/Hollow Knight Silksong(takes 5 mins to load first time but works)/index.html'
     def normalized_path(value):
-        return unquote(str(value or '').strip().replace('\\\\','/')).casefold()
+        return unquote(str(value or '').strip().replace(chr(92),'/')).casefold()
     silksong=[game for game in local if normalized_path(game.get('path'))==normalized_path(expected_silksong_path)]
     assert len(silksong)==1, 'the original Silksong folder must appear exactly once in the local games catalog'
     silksong_html=silksong_page.read_text(encoding='utf-8').casefold()

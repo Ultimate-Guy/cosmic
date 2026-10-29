@@ -35,10 +35,10 @@ assert.ok(shell.includes("progress.setAttribute('aria-valuenow','100')"),'the pr
 assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 2 seconds even when the game loads instantly');
 assert.ok(shell.includes('window.setTimeout(revealGameReady,remaining);'),'the ready transition waits out the minimum splash duration before starting its fade');
 assert.ok(lessons.includes('&shell=cosmic-loader-v4-entry-guard&name='),'the Games catalog cache-busts the new loading screen');
-assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v3-min-dwell-2s')"),'the Hub launcher requests the current loading screen');
-assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v3-min-dwell-2s')"),'the shared quick launcher requests the current loading screen');
-assert.ok(repair.includes('&shell=cosmic-loader-v3-min-dwell-2s'),'the Hub repair launcher requests the current loading screen');
-assert.ok(devTools.includes('&shell=cosmic-loader-v3-min-dwell-2s'),'the developer launcher requests the current loading screen');
+assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v4-entry-guard')"),'the Hub launcher requests the current loading screen');
+assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v4-entry-guard')"),'the shared quick launcher requests the current loading screen');
+assert.ok(repair.includes('&shell=cosmic-loader-v4-entry-guard'),'the Hub repair launcher requests the current loading screen');
+assert.ok(devTools.includes('&shell=cosmic-loader-v4-entry-guard'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');

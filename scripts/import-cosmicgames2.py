@@ -32,7 +32,7 @@ KNOWN = {
 "templerun2":"Temple Run 2","theworldshardestgame":"The World's Hardest Game",
 "theworldshardestgame4":"The World's Hardest Game 4","worlds4":"The World's Hardest Game 4",
 "1v1lol":"1v1.LOL","1v1tennis":"1v1 Tennis","100in1nes":"100-in-1 NES","soundboard":"Soundboard",
-"worldbox":"WorldBox","tombofthemask":"Tomb of the Mask","learn2fly2":"Learn to Fly 2",
+"thisistheonlylevel2":"This Is the Only Level 2","worldbox":"WorldBox","tombofthemask":"Tomb of the Mask","learn2fly2":"Learn to Fly 2",
 "endoparasitic2":"Endoparasitic 2","ss f1":"Super Smash Flash 1","ssf1":"Super Smash Flash 1",
 "jsab":"Just Shapes & Beats","roam0120":"Roam 0120","17bucks":"17 Bucks",
 "fpaworld3":"FPA World 3","tta3secure":"TTA3 Secure","tboiwotl":"The Binding of Isaac: Wrath of the Lamb",

@@ -107,7 +107,7 @@ TITLE_SMALL_WORDS = {
 }
 TITLE_ACRONYMS = {
     "3d": "3D", "4k": "4K", "ai": "AI", "api": "API", "bopcity": "BOPCITY",
-    "cg": "CG", "fps": "FPS", "fnf": "FNF", "fpn": "FPN", "goty": "GOTY",
+    "cg": "CG", "fps": "FPS", "fnf": "FNF", "fpn": "FPN", "fc": "FC", "goty": "GOTY",
     "gn": "GN", "html5": "HTML5", "ld47": "LD47", "mmo": "MMO", "mx": "MX",
     "nds": "NDS", "nes": "NES", "ps1": "PS1", "rpg": "RPG", "swat": "SWAT",
     "vr": "VR", "usa": "USA", "uk": "UK", "pico": "PICO",
@@ -119,10 +119,10 @@ def format_display_title(value):
     text=html.unescape(str(value or ""))
     text=re.sub(r"<[^>]*>"," ",text)
     text=text.replace("_"," ")
-    text=re.sub(r"\\s+"," ",text).strip(" \\t\\r\\n-_|•:")
-    text=re.sub(r"\\s+([,.;:!?])",r"\\1",text)
-    text=re.sub(r"([,;!?])(?=\\S)",r"\\1 ",text)
-    text=re.sub(r":(?=\\S)",": ",text)
+    text=re.sub(r"\s+"," ",text).strip(" \t\r\n-_|•:")
+    text=re.sub(r"\s+([,.;:!?])",r"\1",text)
+    text=re.sub(r"([,;!?])(?=\S)",r"\1 ",text)
+    text=re.sub(r":(?=\S)",": ",text)
     if not text:
         return ""
     key=norm(text)
@@ -133,7 +133,7 @@ def format_display_title(value):
     # explicit canonical brand style matched above.
     text=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",text)
     text=re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])"," ",text)
-    text=re.sub(r"\\s+"," ",text).strip()
+    text=re.sub(r"\s+"," ",text).strip()
     matches=list(TITLE_WORD_RE.finditer(text))
     if not matches:
         return text
@@ -150,10 +150,10 @@ def format_display_title(value):
             fixed=TITLE_ACRONYMS[lowered]
         elif have_word and not after_colon and lowered in TITLE_SMALL_WORDS:
             fixed=lowered
-        elif re.fullmatch(r"[vV]\\d+(?:[.-]\\d+)*",word):
+        elif re.fullmatch(r"[vV]\d+(?:[.-]\d+)*",word):
             # Preserve version markers such as v1.666 and v3.
             fixed=word
-        elif re.fullmatch(r"[A-Za-z]+\\d+[A-Za-z0-9]*",word):
+        elif re.fullmatch(r"[A-Za-z]+\d+[A-Za-z0-9]*",word):
             # Keep source spelling for mixed alpha/numeric build labels such as b1.3.
             fixed=word
         else:

@@ -33,8 +33,8 @@ assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account c
   'owner signup-request toast includes Allow and Block actions');
 assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'"),
   'toast actions invoke the protected account-approval endpoint for signup requests');
-assert.ok(features.includes('data-account-request-decision')&&features.includes('Allow account creation'),
-  'the Feature Center notification list exposes owner approval and block buttons');
+assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation'),
+  'the Feature Center notification renderer exposes owner approval and block buttons');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes('setInterval(()=>pollAll()') || toast.includes('setInterval(() => { pollAll()'), 'polls for notifications while Cosmic stays open');

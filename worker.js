@@ -3943,23 +3943,31 @@ function encodeUgsPathPart(value) {
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
   const version='cosmic-notification-toasts-v4-adaptive-unread';
-  const existingScript=/((?:\\.\\.\\/)*scripts\\/cosmic-notification-toasts\\.js)(?:\\?[^'\\"]*)?(?=['\\"])/ig;
-  if (existingScript.test(html)) {
-    existingScript.lastIndex=0;
-    return html.replace(existingScript,'$1?v='+version);
+  const asset='scripts/cosmic-notification-toasts.js';
+  let cursor=0,updated=html;
+  while ((cursor=updated.indexOf(asset,cursor))!==-1) {
+    let end=cursor+asset.length;
+    if (updated[end]==='?') {
+      end++;
+      while (end<updated.length && updated[end]!=='\"' && updated[end]!=="'") end++;
+    }
+    const replacement=asset+'?v='+version;
+    updated=updated.slice(0,cursor)+replacement+updated.slice(end);
+    cursor+=replacement.length;
   }
-  if (/data-cosmic-notification-toasts-loader/i.test(html)) return html;
+  if (updated!==html) return updated;
+  if (updated.includes('data-cosmic-notification-toasts-loader')) return updated;
   let origin;
   try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
   const src = origin + '/scripts/cosmic-notification-toasts.js?v=' + version;
-  const tag = '<script defer data-cosmic-notification-toasts-loader src="' + src + '"></script>';
-  const head = /<head\\b[^>]*>/i;
-  if (head.test(html)) return html.replace(head, openHead => openHead + '\\n' + tag + '\\n');
-  const openHtml = /<html\\b[^>]*>/i;
-  if (openHtml.test(html)) return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
-  const firstScriptOrBody = /<(?:script|body)\\b/i.exec(html);
-  if (firstScriptOrBody) return html.slice(0, firstScriptOrBody.index) + tag + html.slice(firstScriptOrBody.index);
-  return html;
+  const tag = '<script defer data-cosmic-notification-toasts-loader src=\"' + src + '\"></script>';
+  const headStart=html.toLowerCase().indexOf('<head');
+  if (headStart>=0) { const headEnd=html.indexOf('>',headStart); if(headEnd>=0)return html.slice(0,headEnd+1)+'\\n'+tag+'\\n'+html.slice(headEnd+1); }
+  const htmlStart=html.toLowerCase().indexOf('<html');
+  if (htmlStart>=0) { const htmlEnd=html.indexOf('>',htmlStart); if(htmlEnd>=0)return html.slice(0,htmlEnd+1)+'<head>'+tag+'</head>'+html.slice(htmlEnd+1); }
+  const bodyStart=html.toLowerCase().indexOf('<body');
+  if (bodyStart>=0)return html.slice(0,bodyStart)+tag+html.slice(bodyStart);
+  return tag+html;
 }
 
 function injectCosmicAdSuppressor(html, pageUrl) {

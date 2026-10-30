@@ -38,7 +38,8 @@ assert.ok(toast.includes('cosmic-site-toast-host') && toast.includes('cosmic-sit
 assert.ok(toast.includes('window.top !== window.self'), 'prevents iframe game pages from duplicating top-level toasts');
 
 assert.ok(worker.includes('function injectCosmicNotificationToasts(html, pageUrl)'), 'Worker has a shared HTML injection helper');
-assert.ok(worker.includes('return html.replace(existingScript,\'$1?v=\'+version)'), 'Worker upgrades an existing cached notification-loader URL to the current runtime version');
+assert.ok(worker.includes("const asset='scripts/cosmic-notification-toasts.js'"), 'Worker identifies existing notification script URLs');
+assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker upgrades an existing cached notification-loader URL to the current runtime version');
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');

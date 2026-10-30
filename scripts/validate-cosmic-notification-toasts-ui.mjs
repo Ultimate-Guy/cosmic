@@ -64,6 +64,9 @@ try{
   });
   await page.addInitScript(()=>{
    try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_notification_ui_test__',account_token:'__cosmic_notification_ui_test_token__'}))}catch(_){}
+   let visibility='visible';
+   try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility})}catch(_){}
+   window.__setToastVisibility=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'))};
   });
   const firstList=page.waitForResponse(r=>listAction(r)&&listCalls===1,{timeout:15000});
   const firstPublic=page.waitForResponse(r=>publicSitePoll(r)&&publicCalls===1,{timeout:15000});
@@ -80,7 +83,14 @@ try{
   assert.ok(toastText.some(text=>text.includes('New direct message')),'new direct message produces a visible popup');
   const achievementCard=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
   assert.equal(await achievementCard.count(),1,'achievement popup is unique');
-  await achievementCard.locator('button.cosmic-site-toast-close').click();
+  await page.evaluate(()=>window.__setToastVisibility('hidden'));
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===0,{timeout:3000});
+  assert.equal(readIds.length,0,'hiding/cloaking the tab does not mark the notifications as read');
+  await page.evaluate(()=>window.__setToastVisibility('visible'));
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:8000});
+  const restoredAchievement=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
+  await restoredAchievement.locator('button.cosmic-site-toast-close').click();
+  assert.equal(readIds.length,0,'explicit Dismiss does not send the server-side read action');
   await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:3000});
   assert.equal(await page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'}).count(),0,'Dismiss removes the visible popup');
   const dmCard=page.locator('.cosmic-site-toast').filter({hasText:'New direct message'});

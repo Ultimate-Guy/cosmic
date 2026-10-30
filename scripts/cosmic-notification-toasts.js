@@ -13,6 +13,8 @@
   const pageStarted = Date.now();
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0;
   const active = () => document.visibilityState === 'visible';
+  const tabId = 'toast-tab-' + (window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
+  const activeToasts = new Map();
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } };
   const writeStore = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); } catch (_) {} };
   function account() {
@@ -54,13 +56,39 @@
   }
   function markRead(id,a) {
     if(!id||!a)return;
-    fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'notification_read',username:a.username,account_token:a.account_token,id})}).catch(()=>{});
+    fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',keepalive:true,body:JSON.stringify({action:'notification_read',username:a.username,account_token:a.account_token,id})}).catch(()=>{});
+  }
+  const seenKey=username=>seenPrefix+encodeURIComponent(String(username||'').toLowerCase());
+  function claimShared(storeKey,claimId) {
+    const now=Date.now(),store=readStore(storeKey)||{},claims={...(store.claims||{})};
+    for(const [id,claim] of Object.entries(claims))if(Number(claim?.expires_at||0)<=now)delete claims[id];
+    const existing=claims[claimId];
+    if(existing&&existing.owner!==tabId&&Number(existing.expires_at)>now){writeStore(storeKey,{...store,claims});return false;}
+    claims[claimId]={owner:tabId,expires_at:now+120000};
+    writeStore(storeKey,{...store,claims});
+    return true;
+  }
+  function releaseShared(storeKey,claimId) {
+    if(!storeKey||!claimId)return;
+    const store=readStore(storeKey)||{},claims={...(store.claims||{})};
+    if(claims[claimId]?.owner!==tabId)return;
+    delete claims[claimId];writeStore(storeKey,{...store,claims});
+  }
+  function finishToast(key,card) {
+    const entry=activeToasts.get(key);
+    if(entry&&entry.card===card){releaseShared(entry.storeKey,entry.claimId);activeToasts.delete(key);}
+    card.remove();
+  }
+  function clearTransientToasts() {
+    for(const [key,entry] of activeToasts){releaseShared(entry.storeKey,entry.claimId);entry.card.remove();activeToasts.delete(key);}
   }
   function show(options) {
-    if(!active()) return null;
+    if(!active())return null;
+    const key=String(options.key||options.id||('toast-'+Date.now()));
+    if(activeToasts.has(key))return activeToasts.get(key).card;
     const container=buildHost();
-    while(container.children.length>=4) container.firstElementChild.remove();
-    const card=document.createElement('section');card.className='cosmic-site-toast';card.setAttribute('role','status');
+    if(container.children.length>=4)return null;
+    const card=document.createElement('section');card.className='cosmic-site-toast';card.setAttribute('role','status');card.dataset.notificationKey=key;
     const glyph=document.createElement('span');glyph.className='cosmic-site-toast-icon';glyph.setAttribute('aria-hidden','true');glyph.textContent=options.icon||icon(options.kind);
     const copy=document.createElement('div');copy.className='cosmic-site-toast-copy';
     const kicker=document.createElement('div');kicker.className='cosmic-site-toast-kicker';kicker.textContent=options.label||label(options.kind);
@@ -69,43 +97,67 @@
     copy.append(kicker,title);if(body.textContent)copy.appendChild(body);
     const actions=document.createElement('div');actions.className='cosmic-site-toast-actions';
     const open=document.createElement('a');open.className='cosmic-site-toast-open';open.href=localHref(options.href,options.fallback);open.textContent='Open';
-    open.addEventListener('click',()=>markRead(options.id,options.account));actions.appendChild(open);copy.appendChild(actions);
+    open.addEventListener('click',()=>{
+      try{options.onOpen?.();}finally{if(options.id&&options.account)markRead(options.id,options.account);finishToast(key,card);}
+    });
+    actions.appendChild(open);copy.appendChild(actions);
     const close=document.createElement('button');close.className='cosmic-site-toast-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');
-    const timer=setTimeout(()=>card.remove(),9000);close.addEventListener('click',()=>{clearTimeout(timer);card.remove();});
+    close.addEventListener('click',()=>{try{options.onDismiss?.();}finally{finishToast(key,card);}});
     card.append(glyph,copy,close);container.appendChild(card);
+    activeToasts.set(key,{card,storeKey:options.claimStoreKey||'',claimId:options.claimId||''});
     return card;
   }
-  const seenKey=username=>seenPrefix+encodeURIComponent(String(username||'').toLowerCase());
+  function handleAccountNotification(id,a) {
+    if(!id||!a)return;
+    const key=seenKey(a.username),store=readStore(key)||{},handled=new Set((store.handledIds||[]).map(String));
+    handled.add(String(id));
+    writeStore(key,{...store,handledIds:Array.from(handled).slice(-300),username:a.username});
+  }
+  function handlePublicGlobal(item) {
+    const store=readStore(publicSeenKey)||{};
+    writeStore(publicSeenKey,{...store,global:{...(store.global||{}),[item.key]:item.signature}});
+  }
+  function handlePublicUpdate(item) {
+    const store=readStore(publicSeenKey)||{},updates=new Set(store.updates||[]);
+    updates.add(item.id);writeStore(publicSeenKey,{...store,updates:Array.from(updates).slice(0,220)});
+  }
   async function pollAccount() {
     if(accountBusy||!active())return;
     const a=account();if(!a)return;accountBusy=true;
+    const key=seenKey(a.username);
     try{
       const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'notifications_list',username:a.username,account_token:a.account_token})});
       if(!response.ok)return;
       const result=await response.json();if(result?.ok===false)return;
       const items=Array.isArray(result.notifications)?result.notifications:[];
-      const key=seenKey(a.username),previous=readStore(key),ids=items.map(n=>String(n.id||'')).filter(Boolean);
-      if(document.visibilityState!=='visible')return;
-      if(!previous||!Array.isArray(previous.seenIds)){
-        const recent=items.filter(n=>n.id&&Number(n.created_at||0)>=pageStarted-5000);
-        const recentIds=new Set(recent.map(n=>String(n.id)));
-        const displayed=[];
-        recent.slice(0,3).reverse().forEach(n=>{
-          if(show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}))displayed.push(String(n.id));
-        });
-        writeStore(key,{seenIds:ids.filter(id=>!recentIds.has(id)||displayed.includes(id)).slice(0,180),username:a.username});
-        return;
+      let store=readStore(key);
+      if(!store||!Array.isArray(store.baselineIds)){
+        // Old builds wrote seenIds when a toast was merely rendered. Do not trust
+        // that field: an unread event may have been hidden behind a cloak.
+        const baselineIds=store?[]:items.filter(n=>n.id&&Number(n.created_at||0)<pageStarted-5000).map(n=>String(n.id));
+        store={...(store||{}),baselineIds,handledIds:Array.isArray(store?.handledIds)?store.handledIds:[],claims:store?.claims||{},username:a.username};
+        writeStore(key,store);
       }
-      const seen=new Set(previous.seenIds.map(String)),fresh=items.filter(n=>n.id&&!seen.has(String(n.id)));
-      if(!active())return;
-      const freshIds=new Set(fresh.map(n=>String(n.id))),displayed=[];
-      fresh.slice(0,3).reverse().forEach(n=>{
-        if(show({kind:n.type,title:n.title,body:n.body,href:n.href,id:n.id,account:a,fallback:'cosmic-features.html#notifications'}))displayed.push(String(n.id));
-      });
-      const summaryShown=fresh.length>3&&!!show({kind:'notifications',title:(fresh.length-3)+' more new notifications',body:'Open Cosmic Feature Center to see the rest.',href:'cosmic-features.html#notifications'});
-      const consumed=summaryShown?freshIds:new Set(displayed);
-      const remembered=ids.filter(id=>!freshIds.has(id)||consumed.has(id));
-      writeStore(key,{seenIds:Array.from(new Set(remembered.concat(previous.seenIds))).slice(0,180),username:a.username});
+      const baseline=new Set((store.baselineIds||[]).map(String)),handled=new Set((store.handledIds||[]).map(String));
+      const fresh=items.filter(n=>n.id&&!Number(n.read_at||0)&&!baseline.has(String(n.id))&&!handled.has(String(n.id)));
+      const display=item=>{
+        const id=String(item.id),claimId=id,toastKey='account:'+a.username+':'+id;
+        if(activeToasts.has(toastKey)){claimShared(key,claimId);return;}
+        if(!claimShared(key,claimId))return;
+        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body:item.body,href:item.href,fallback:'cosmic-features.html#notifications',onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
+        if(!card)releaseShared(key,claimId);
+      };
+      fresh.slice(0,3).reverse().forEach(display);
+      const overflow=fresh.slice(3);
+      if(overflow.length){
+        const overflowIds=overflow.map(item=>String(item.id)),claimId='overflow:'+overflowIds.slice(0,12).join(','),toastKey='account:'+a.username+':'+claimId;
+        if(activeToasts.has(toastKey))claimShared(key,claimId);
+        else if(claimShared(key,claimId)){
+          const handleOverflow=()=>{const latest=readStore(key)||{},done=new Set((latest.handledIds||[]).map(String));overflowIds.forEach(id=>done.add(id));writeStore(key,{...latest,handledIds:Array.from(done).slice(-300),username:a.username});};
+          const card=show({key:toastKey,claimStoreKey:key,claimId,kind:'notifications',title:overflow.length+' more new notifications',body:'Open the Feature Center to review the remaining notifications.',href:'cosmic-features.html#notifications',onOpen:handleOverflow,onDismiss:handleOverflow});
+          if(!card)releaseShared(key,claimId);
+        }
+      }
     }catch(_){}finally{accountBusy=false;}
   }
   function globals(site) {
@@ -144,13 +196,36 @@
       const currentGlobal=Object.fromEntries(globals(site).map(n=>[n.key,n.signature]));
       const currentUpdates=news.map(n=>n.id),previous=readStore(publicSeenKey);
       if(!previous||!previous.global||!Array.isArray(previous.updates)){
-        writeStore(publicSeenKey,{global:currentGlobal,updates:currentUpdates.slice(0,220)});return;
+        writeStore(publicSeenKey,{global:currentGlobal,updates:currentUpdates.slice(0,220),claims:previous?.claims||{}});
+        return;
       }
       const old=previous.global||{};
-      globals(site).forEach(n=>{if(old[n.key]!==n.signature)show({kind:'global_notice',title:n.title,body:n.body,href:'cosmic-features.html#notifications'});});
-      const oldUpdates=new Set(previous.updates);
-      news.filter(n=>!oldUpdates.has(n.id)).slice(0,3).reverse().forEach(n=>show({kind:'update_news',title:n.title,body:[n.date,n.body].filter(Boolean).join(' · '),href:'pages/lessons/updates.html'}));
-      writeStore(publicSeenKey,{global:currentGlobal,updates:Array.from(new Set(currentUpdates.concat(previous.updates))).slice(0,220)});
+      globals(site).forEach(item=>{
+        if(old[item.key]===item.signature)return;
+        const claimId='global:'+item.key+':'+item.signature,toastKey='public:'+claimId;
+        if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
+        if(!claimShared(publicSeenKey,claimId))return;
+        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',title:item.title,body:item.body,href:'cosmic-features.html#notifications',onOpen:()=>handlePublicGlobal(item),onDismiss:()=>handlePublicGlobal(item)});
+        if(!card)releaseShared(publicSeenKey,claimId);
+      });
+      const oldUpdates=new Set(previous.updates||{}),fresh=news.filter(item=>!oldUpdates.has(item.id));
+      fresh.slice(0,3).reverse().forEach(item=>{
+        const claimId='update:'+item.id,toastKey='public:'+claimId;
+        if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
+        if(!claimShared(publicSeenKey,claimId))return;
+        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:item.title,body:[item.date,item.body].filter(Boolean).join(' · '),href:'pages/lessons/updates.html',onOpen:()=>handlePublicUpdate(item),onDismiss:()=>handlePublicUpdate(item)});
+        if(!card)releaseShared(publicSeenKey,claimId);
+      });
+      const overflow=fresh.slice(3);
+      if(overflow.length){
+        const ids=overflow.map(item=>item.id),claimId='updates-overflow:'+ids.slice(0,12).join(','),toastKey='public:'+claimId;
+        if(activeToasts.has(toastKey))claimShared(publicSeenKey,claimId);
+        else if(claimShared(publicSeenKey,claimId)){
+          const handleOverflow=()=>{const latest=readStore(publicSeenKey)||{},remembered=new Set(latest.updates||[]);ids.forEach(id=>remembered.add(id));writeStore(publicSeenKey,{...latest,updates:Array.from(remembered).slice(0,220)});};
+          const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:overflow.length+' more Cosmic updates',body:'Open Updates to review the rest.',href:'pages/lessons/updates.html',onOpen:handleOverflow,onDismiss:handleOverflow});
+          if(!card)releaseShared(publicSeenKey,claimId);
+        }
+      }
     }catch(_){}finally{publicBusy=false;}
   }
   async function pollAll() {
@@ -165,7 +240,11 @@
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
-    document.addEventListener('visibilitychange',()=>{if(active())pollAll().catch(()=>{});});
+    document.addEventListener('visibilitychange',()=>{
+      if(active()){lastPublicPoll=0;pollAll().catch(()=>{});}
+      else clearTransientToasts();
+    });
+    window.addEventListener('pagehide',clearTransientToasts);
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();

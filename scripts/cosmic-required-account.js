@@ -6,7 +6,7 @@
     if (document.querySelector('script[data-cosmic-notification-toasts-loader]')) return;
     const script = document.createElement('script');
     const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
-    script.src = base + 'scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v3';
+    script.src = base + 'scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v4-adaptive-unread';
     script.async = true;
     script.setAttribute('data-cosmic-notification-toasts-loader', '');
     (document.head || document.documentElement).appendChild(script);

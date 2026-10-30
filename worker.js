@@ -792,7 +792,7 @@ class UsernameRegistry {
     if(typeof password!=='string'||!password)return this.json({ok:false,error:'missing-fields'},400);
     if(password.length>256)return this.json({ok:false,error:'invalid-password'},400);
     if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
-    if(Array.from(message).length>280||/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(message))return this.json({ok:false,error:'invalid-request-message'},400);
+    if(Array.from(message).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(message))return this.json({ok:false,error:'invalid-request-message'},400);
     const findAccount=()=>this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',key).toArray()[0]||null;
     const findPending=()=>this.state.storage.sql.exec("SELECT id FROM cosmic_account_requests WHERE username=? AND status IN ('pending','approving')",key).toArray()[0]||null;
     try{if(findAccount())return this.json({ok:false,error:'taken'},409);if(findPending())return this.json({ok:false,error:'request-pending'},409);}
@@ -2478,9 +2478,9 @@ class UsernameRegistry {
     const resolveTargetArgs=async(tokens)=>{
       const values=Array.isArray(tokens)?tokens.map(String):[];
       if(!values.length)return {error:'I could not find that Cosmic account.'};
-      const joined=values.join(' '),quoted=/^"([^"]+)"(?:\\s+|$)/.exec(joined);
+      const joined=values.join(' '),quoted=/^"([^"]+)"(?:\s+|$)/.exec(joined);
       if(quoted){
-        const consumed=quoted[0].trim().split(/\\s+/).length;
+        const consumed=quoted[0].trim().split(/\s+/).length;
         const row=this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',targetKey(quoted[1])).toArray()[0];
         if(row)return authorizeTarget(row.username,consumed);
       }
@@ -3038,7 +3038,7 @@ class UsernameRegistry {
         return this.json({ok:true,deleted:true,target});
       }
       const nickname=typeof body.nickname==='string'?body.nickname.normalize('NFC').trim():'';
-      if(!nickname||Array.from(nickname).length>32||/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(nickname))return this.json({ok:false,error:'invalid-nickname'},400);
+      if(!nickname||Array.from(nickname).length>32||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(nickname))return this.json({ok:false,error:'invalid-nickname'},400);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_nicknames(owner_username,target_username,nickname,updated_at) VALUES (?,?,?,?) ON CONFLICT(owner_username,target_username) DO UPDATE SET nickname=excluded.nickname,updated_at=excluded.updated_at',user,target,nickname,Date.now());
       return this.json({ok:true,target,nickname});
     }
@@ -3606,7 +3606,7 @@ class UsernameRegistry {
       const privateName=normalizeCosmicPrivateName(body?.private_name);
       if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
       const requestMessage=typeof body?.request_message==='string'?body.request_message:'';
-      if(Array.from(requestMessage).length>280||/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(requestMessage))return this.json({ok:false,error:'invalid-request-message'},400);
+      if(Array.from(requestMessage).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(requestMessage))return this.json({ok:false,error:'invalid-request-message'},400);
       if(deviceKey&&!(await this.consumeRateLimit('signup-device:'+deviceKey,4,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       if(ip){const signupIpKey=await this.hashSessionToken('cosmic-ip:'+ip);if(!(await this.consumeRateLimit('signup-ip:'+signupIpKey,12,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);}
       return this.reserve(username,password,privateName,privateNameProvided,requestMessage);

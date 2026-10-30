@@ -284,8 +284,9 @@ assert.ok(hub.includes('favorites:Array.isArray(p.favorites)?p.favorites:[]') &&
 assert.ok(hub.includes("renderers.forEach(([name,render])=>{try{render();}catch(error)"),
   'one broken Hub widget must not suppress the other top cards');
 
-assert.ok(platform.includes('id="cp-pass"') && platform.includes('reserve(name,password)'),
-  'Cloud Profile Connect must collect and submit a password');
+assert.ok(platform.includes('id="cp-pass"') && platform.includes('reserve(name,password,requestMessage)') &&
+  cloudProfile.includes('request_message:requestMessage')&&cloudProfile.includes('return {pending:true,...pending}'),
+  'Cloud Profile Connect must send the password and optional owner note as an approval request, not create a session immediately');
 assert.ok(platform.includes("account=await window.CosmicCloudProfile.login(name,password)"),
   'Connect must allow logging in to a username that is already registered');
 assert.ok(platform.includes("await window.CosmicCloudProfile.sync()") &&

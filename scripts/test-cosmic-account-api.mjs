@@ -304,9 +304,12 @@ assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfil
   'Cloud sync must use account-scoped metadata and must not overwrite Cloud with an empty local snapshot');
 assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') && worker.includes('profile:existing,syncConflict:true'),
   'Cloud sync must detect newer server snapshots and return them instead of accepting stale uploads');
-assert.ok(cloudProfile.includes('function saveAuthenticated(account)') &&
-  (cloudProfile.match(/return saveAuthenticated\(p\)/g)||[]).length===2,
-  'Cloud create/login must persist the username and broadcast authenticated account events');
+const cloudReserveStart=cloudProfile.indexOf('async function reserve('),cloudLoginStart=cloudProfile.indexOf('async function login(');
+assert.ok(cloudProfile.includes('function saveAuthenticated(account)')&&cloudReserveStart>=0&&cloudLoginStart>cloudReserveStart&&
+  cloudProfile.slice(cloudLoginStart).includes('return saveAuthenticated(p)')&&
+  !cloudProfile.slice(cloudReserveStart,cloudLoginStart).includes('return saveAuthenticated(p)')&&
+  cloudProfile.includes('return {pending:true,...pending}'),
+  'Cloud login persists an authenticated session, while signup only stores a pending approval request');
 
 
 assert.ok(devTools.includes('.cosmic-dev-adblock [data-ad]') &&

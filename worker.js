@@ -2300,9 +2300,14 @@ class UsernameRegistry {
     return true;
   }
 
-  async chatMemberSummaries(currentUser) {
+  async chatMemberSummaries(currentUser,limit=250,search='') {
     const now=Date.now();
-    const users=await this.state.storage.sql.exec('SELECT username FROM accounts ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username=accounts.username),0) DESC,username ASC LIMIT 250').toArray();
+    const boundedLimit=Math.max(1,Math.min(5000,Math.floor(Number(limit)||250)));
+    const query=String(search||'').trim().toLowerCase().slice(0,80);
+    const users=await this.state.storage.sql.exec(
+      "SELECT a.username FROM accounts a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE (?='' OR instr(lower(a.username),?)>0 OR instr(lower(COALESCE(p.display_name,'')),?)>0) ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username=a.username),0) DESC,a.username ASC LIMIT ?",
+      query,query,query,boundedLimit
+    ).toArray();
     const roles=await this.state.storage.sql.exec('SELECT username,role,expires_at FROM cosmic_chat_roles').toArray(),roleMap=new Map(roles.map(row=>[row.username,row]));
     const suspensionRows=await this.state.storage.sql.exec('SELECT username,expires_at FROM cosmic_chat_role_suspensions').toArray(),suspensions=new Map(suspensionRows.map(row=>[row.username,Number(row.expires_at)]));
     const badgeRows=await this.state.storage.sql.exec('SELECT username,badge_id FROM cosmic_chat_badges ORDER BY awarded_at DESC').toArray(),badgeMap=new Map();
@@ -2559,6 +2564,7 @@ class UsernameRegistry {
       return reply('@'+target.key+' is muted for '+Math.round(duration/60000)+' minute(s).');
     }
     if(command==='unmute'){
+      if(!args[0])return reply('Usage: /unmute @username');
       const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_mutes WHERE username = ?',target.key);
       await log('unmute',target.key);
@@ -2680,6 +2686,7 @@ class UsernameRegistry {
       return reply('Warnings cleared for @'+target.key+'.');
     }
     if(command==='purge'){
+      if(args[0]&&(!/^\d{1,2}$/.test(args[0])||Number(args[0])<1||Number(args[0])>50))return reply('Usage: /purge [1–50]. Omit the count to remove up to 10 recent messages.');
       const amount=Math.max(1,Math.min(50,Number(args[0])||10));
       if(channel.startsWith('dm:'))return reply('Bulk delete is not available in DMs.');
       const rows=await this.state.storage.sql.exec('SELECT id,username FROM cosmic_chat_messages WHERE channel = ? AND is_system = 0 AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ?',channel,amount).toArray();
@@ -2715,7 +2722,8 @@ class UsernameRegistry {
       return reply('Slowmode for #'+channel+': '+(seconds?seconds+' seconds':'off')+'.');
     }
     if(command==='lock'||command==='unlock'){
-      const chosen=COSMIC_CHAT_CHANNELS.some(item=>item.id===args[0])?args[0]:channel;
+      if(args[0]&&!COSMIC_CHAT_CHANNELS.some(item=>item.id===args[0]))return reply('Unknown channel. Use a valid channel ID or omit it for the current channel.');
+      const chosen=args[0]||channel;
       if(chosen.startsWith('dm:'))return reply('DMs cannot be locked.');
       if(chosen==='mod-chat'&&role==='temp_mod')return reply('Only Mod or Owner can change staff-chat settings.');
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_settings (key,value) VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value','locked:'+chosen,command==='lock'?'1':'0');
@@ -2731,6 +2739,7 @@ class UsernameRegistry {
       return reply('Updated #'+channel+' topic.');
     }
     if(command==='announce'){
+      if(!isOwner&&!isAdmin)return reply('Only the Owner or Admin can post announcements.');
       const text=cosmicChatFilter(remainder.trim());
       if(!text)return reply('Usage: /announce announcement text');
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_messages (id,channel,username,recipient,content,created_at,is_system) VALUES (?,?,?,?,?,?,0)',crypto.randomUUID(),'announcements',actor,'',text,Date.now());
@@ -2747,6 +2756,7 @@ class UsernameRegistry {
       return reply('Report '+id+' marked resolved.');
     }
     if(command==='modlog'){
+      if(args[0]&&(!/^\d{1,2}$/.test(args[0])||Number(args[0])<1||Number(args[0])>30))return reply('Usage: /modlog [1–30]. Omit the count to show the latest 15 actions.');
       const count=Math.max(1,Math.min(30,Number(args[0])||15));
       const rows=await this.state.storage.sql.exec('SELECT actor,action,target,reason,created_at FROM cosmic_chat_mod_log ORDER BY created_at DESC LIMIT ?',count).toArray();
       return reply(rows.map(row=>new Date(Number(row.created_at)).toLocaleString()+' · '+row.actor+' '+row.action+' '+row.target+' '+row.reason).join('\n')||'No moderation actions yet.');
@@ -2783,7 +2793,13 @@ class UsernameRegistry {
     }
     if(action==='messages'){
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
-      return this.json(await this.chatReadMessages(auth,role,body.channel||'general',body.peer||''));
+      const result=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
+      if(!result.ok)return this.json(result,400);
+      const deleted=await this.state.storage.sql.exec(
+        'SELECT id FROM cosmic_chat_messages WHERE channel=? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT 1000',
+        result.channel
+      ).toArray();
+      return this.json({...result,deleted_ids:deleted.map(row=>row.id)});
     }
     if(action==='history'){
       const result=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'',body.before||null);
@@ -2872,8 +2888,10 @@ class UsernameRegistry {
       const id=String(body.message_id||'').slice(0,80);
       const content=cosmicChatFilter(body.content);
       if(!id||!content.trim())return this.json({ok:false,error:'empty-message'},400);
-      const message=await this.state.storage.sql.exec('SELECT id,username,created_at FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      const message=await this.state.storage.sql.exec('SELECT id,username,created_at,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
       if(!message)return this.json({ok:false,error:'message-not-found'},404);
+      const visible=await this.chatReadMessages(auth,role,message.channel,body.peer||'');
+      if(!visible.ok||visible.channel!==message.channel)return this.json({ok:false,error:'forbidden'},403);
       if(message.username!==user)return this.json({ok:false,error:'forbidden'},403);
       if(now-Number(message.created_at)>15*60*1000)return this.json({ok:false,error:'edit-window-expired'},403);
       await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET content=?,edited_at=? WHERE id=?',content,now,id);
@@ -2909,6 +2927,8 @@ class UsernameRegistry {
       const message=await this.state.storage.sql.exec('SELECT id,channel,username,is_system FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
       if(!message)return this.json({ok:false,error:'message-not-found'},404);
       if(message.is_system)return this.json({ok:false,error:'protected-message'},403);
+      const visible=await this.chatReadMessages(auth,role,message.channel,body.peer||'');
+      if(!visible.ok||visible.channel!==message.channel)return this.json({ok:false,error:'forbidden'},403);
       if(message.username!==user){
         if(!cosmicChatStaff(role))return this.json({ok:false,error:'forbidden'},403);
         const targetRole=await this.chatRole(message.username);
@@ -2932,26 +2952,6 @@ class UsernameRegistry {
       if(action==='block')await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_chat_blocks (username,blocked_username,created_at) VALUES (?,?,?)',user,peer,now);
       else await this.state.storage.sql.exec('DELETE FROM cosmic_chat_blocks WHERE username=? AND blocked_username=?',user,peer);
       return this.json({ok:true});
-    }
-    if(action==='member-search'){
-      const query=String(body.query||'').trim().toLowerCase().slice(0,24);
-      if(query&&!/^[a-z0-9_]+$/.test(query))return this.json({ok:false,error:'invalid-query'},400);
-      const users=await this.state.storage.sql.exec(
-        query
-          ? 'SELECT username FROM accounts WHERE substr(username,1,?) = ? ORDER BY username LIMIT 30'
-          : 'SELECT username FROM accounts ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username = accounts.username),0) DESC, username LIMIT 30',
-        ...(query?[query.length,query]:[])
-      ).toArray();
-      const nowForMembers=Date.now();
-      const members=[];
-      for(const row of users){
-        const username=String(row.username||'').toLowerCase();
-        const role=await this.chatRole(username);
-        const badgeRows=await this.state.storage.sql.exec('SELECT badge_id FROM cosmic_chat_badges WHERE username = ? ORDER BY awarded_at DESC LIMIT 12',username).toArray();
-        const presence=await this.state.storage.sql.exec('SELECT last_seen_at FROM cosmic_chat_presence WHERE username = ?',username).toArray()[0];
-        members.push({username,role,badges:[...(cosmicChatRoleBadge(role)?[cosmicChatRoleBadge(role).id]:[]),...badgeRows.map(item=>item.badge_id)],online:!!presence&&nowForMembers-Number(presence.last_seen_at)<120000});
-      }
-      return this.json({ok:true,members});
     }
     if(action==='profile'){
       const target=String(body.target||body.username_to_view||user).trim().toLowerCase(),result=await this.chatProfileView(user,target);
@@ -3010,9 +3010,8 @@ class UsernameRegistry {
     }
     if(action==='member-search'){
       const query=String(body.query||'').trim().toLowerCase().slice(0,80);
-      const members=await this.chatMemberSummaries(user);
-      const filtered=query?members.filter(member=>(member.username+' '+(member.display_name||'')).toLowerCase().includes(query)):members;
-      return this.json({ok:true,members:filtered.filter(member=>member.username!==user).slice(0,80)});
+      const members=await this.chatMemberSummaries(user,80,query);
+      return this.json({ok:true,members:members.filter(member=>member.username!==user)});
     }
     if(action==='leaderboard'){
       const rows=await this.state.storage.sql.exec("SELECT p.username,p.display_name,p.xp,p.messages_sent,p.streak_days,COALESCE(a.achievement_xp,0) AS achievement_xp FROM cosmic_chat_profiles p LEFT JOIN (SELECT username,SUM(xp_awarded) AS achievement_xp FROM cosmic_user_achievements GROUP BY username) a ON a.username=p.username ORDER BY (p.xp+COALESCE(a.achievement_xp,0)) DESC LIMIT 300").toArray();

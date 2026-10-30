@@ -228,4 +228,17 @@ assert.ok(worker.includes("if(action==='friend-remove'){\n      const target=Str
 assert.ok(worker.includes("if(action==='unblock-user'){\n      const target=String(body.target||'').trim().toLowerCase();"),
   'Worker must read the account-to-unblock as a separate target');
 
-console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, profanity filtering, roles, owner badges, duration bounds, authenticated/rate-limited APIs, staff hierarchy, message reports/edits, direct messages, safe text rendering, and responsive layout.');
+const workerChatStart=worker.indexOf('async chat(request)');
+const workerChatEnd=worker.indexOf('async featureProgress(',workerChatStart);
+const workerChatBody=worker.slice(workerChatStart,workerChatEnd);
+assert.equal((workerChatBody.match(/if\(action==='member-search'\)/g)||[]).length,1,'member search must have one reachable Worker implementation');
+assert.ok(worker.includes("async chatMemberSummaries(currentUser,limit=250,search='')"),'member summaries support bounded server-side search');
+assert.ok(worker.includes("if(!isOwner&&!isAdmin)return reply('Only the Owner or Admin can post announcements.')"),'/announce enforces Owner/Admin permission server-side');
+assert.ok(worker.includes("if(!args[0])return reply('Usage: /unmute @username')"),'/unmute without a target returns usage guidance');
+assert.ok(worker.includes('Unknown channel. Use a valid channel ID or omit it for the current channel.'),'/lock and /unlock reject invalid channel IDs rather than silently targeting the current channel');
+assert.ok(worker.includes("if(args[0]&&(!/^\\d{1,2}$/.test(args[0])||Number(args[0])<1||Number(args[0])>50))"),'/purge validates an explicit count between 1 and 50');
+assert.ok(worker.includes("if(args[0]&&(!/^\\d{1,2}$/.test(args[0])||Number(args[0])<1||Number(args[0])>30))"),'/modlog validates an explicit count between 1 and 30');
+assert.ok(worker.includes("deleted_ids:deleted.map(row=>row.id)"),'message polls identify recently soft-deleted messages');
+assert.ok(worker.includes("SELECT id,username,created_at,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL"),'message edit lookup includes channel access');
+assert.ok(worker.includes("const visible=await this.chatReadMessages(auth,role,message.channel,body.peer||'');"),'editing and deleting validate actual channel or DM access');
+console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, roles, hierarchy, channel-safe edits/deletes, member search, commands, and responsive layout.');

@@ -1478,3 +1478,93 @@ button, .server-rail-item, .channel-button, .dm-button, .message-action, .modal-
 @media (prefers-reduced-motion: reduce) {
   .profile-stat:hover { transform: none; }
 }
+
+/* Chat interaction polish: message actions are inline and touch-friendly. */
+.message-actions {
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  right: auto !important;
+  z-index: auto !important;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  margin: 8px 0 1px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+.message-action {
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.message-action.danger {
+  border-color: rgba(225,87,111,.36);
+  background: rgba(225,87,111,.06);
+  color: var(--cc-red);
+}
+.message-action:focus-visible,
+.chat-emoji-choice:focus-visible {
+  outline: 2px solid var(--cc-accent);
+  outline-offset: 2px;
+}
+.chat-emoji-picker {
+  position: absolute;
+  z-index: 12002;
+  left: 7px;
+  bottom: calc(100% + 8px);
+  display: grid;
+  grid-template-columns: repeat(8,minmax(32px,1fr));
+  gap: 4px;
+  width: min(328px,calc(100vw - 30px));
+  max-height: min(260px,45vh);
+  overflow: auto;
+  padding: 9px;
+  border: 1px solid var(--cc-border);
+  border-radius: 13px;
+  background: var(--cc-panel);
+  color: var(--cc-text);
+  box-shadow: 0 16px 48px rgba(0,0,0,.32);
+}
+.chat-emoji-choice {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+.chat-emoji-choice:hover {
+  border-color: var(--cc-accent);
+  background: var(--cc-soft);
+}
+.message-action:disabled,
+.modal-button:disabled,
+.chat-emoji-choice:disabled {
+  opacity: .55;
+  cursor: wait;
+}
+@media(max-width:600px) {
+  .chat-emoji-picker { grid-template-columns: repeat(6,minmax(32px,1fr)); }
+  .message-actions { gap: 5px; }
+  .message-action { min-height: 34px; padding: 7px 10px; }
+}

@@ -12,7 +12,9 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v11'), 'chat must load the authenticated friend-action fix with a fresh script cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-v12'), 'chat must load the repaired chat interactions with a fresh cache version');
+assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v3-message-actions'), 'chat must load the touch-friendly message action layout');
+assert.ok(html.includes('aria-haspopup="true"')&&html.includes('aria-controls="chat-emoji-picker"'), 'emoji control must expose an accessible picker state');
 assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v2-float-panels'), 'chat must load the refreshed floating-panel renovation stylesheet');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
 for (const [href, label] of [
@@ -74,6 +76,8 @@ assert.ok(js.includes('The Home button beside the Cosmic logo takes you back to 
 assert.ok(css.includes('Keep the space-switcher discoverable on touch screens, not hidden away.'), 'space switcher must remain visible on mobile');
 assert.ok(css.includes('grid-template-rows: 42px 100px minmax(0, 1fr)') && css.includes('grid-template-rows: 40px 98px minmax(0, 1fr)'), 'mobile layout must reserve space for the navigation rail');
 assert.ok(css.includes('.message-attachment')&&css.includes('.chat-attachment-preview')&&css.includes('.compose-tools'), 'image previews and in-chat attachments must be styled responsively');
+assert.ok(renovationCss.includes('position: static !important;')&&renovationCss.includes('pointer-events: auto;'), 'message action buttons must be inline and accessible without hover on touch devices');
+assert.ok(renovationCss.includes('.chat-emoji-picker')&&renovationCss.includes('.chat-emoji-choice'), 'the emoji picker must be visibly styled and interactive');
 assert.ok(js.includes('async function prepareChatImage(file)')&&js.includes('MAX_CHAT_IMAGE_DATA_URL'), 'browser compresses and bounds uploaded images');
 assert.ok(js.includes("request('attachment',{message_id:messageId,peer})"), 'images load lazily through the authenticated attachment API');
 assert.ok(js.includes("attachment:attachment?.data_url||''"), 'the shared message-send action carries an optional image in any channel');
@@ -85,4 +89,17 @@ assert.ok(worker.includes("if(!['send','profile-save'].includes(action)&&parsed.
 assert.ok(worker.includes("CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment"), 'message polling avoids downloading image payloads');
 assert.ok(worker.includes("SET deleted_at=?,attachment=NULL"), 'deleting a message also releases its stored image');
 
-console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits and existing behavior checks passed.');
+assert.ok(js.includes('Promise.resolve(result).catch(showRequestError)'), 'async button actions must surface failures and avoid double submissions');
+assert.ok(js.includes("CHAT_ROLE_RANK={member:0,temp_mod:1,mod:2,admin:3,owner:4}")&&js.includes('function canDeleteMessage(message)'), 'delete controls must follow the server staff hierarchy');
+assert.ok(js.includes("if(['owner','admin','mod'].includes(state.role))"), 'admins and moderators must see message pin actions they can perform');
+assert.ok(js.includes("request('edit',{message_id:message.id,content:updated,peer:state.peer})"), 'DM edits must include peer context');
+assert.ok(js.includes('const channelGeneration=state.channelGeneration;')&&js.includes('sequence!==state.messageLoadSequence'), 'stale polling responses must not replace a newly selected channel');
+assert.ok(js.includes('const deletedIds=new Set(response.deleted_ids||[])'), 'loaded history must reconcile deleted messages');
+assert.ok(js.includes('function insertEmojiAtCursor(emoji)')&&js.includes('function removeEmojiPicker()')&&js.includes('chat-emoji-choice'), 'emoji control opens a selectable emoji picker');
+assert.ok(!js.includes('Math.floor(Math.random()*QUICK_REACTIONS.length)'), 'emoji insertion must not choose a random emoji');
+assert.ok(js.includes('backupCodesOutput.replaceChildren()'), 'new backup codes replace the old displayed list');
+assert.ok(js.includes("request('member-search',{query:q})"), 'Friends finder searches the server-side member directory');
+assert.ok(js.includes("request('member-search',{query})"), 'the member sidebar searches the complete server directory');
+assert.ok(js.includes("const older=first?retained.filter")&&js.includes(":retained;"), 'empty newest message batches preserve remaining older history');
+assert.ok(js.includes("const requestGeneration=++state.channelGeneration;")&&js.includes("if(requestGeneration!==state.channelGeneration)return;"), 'slow DM-opening requests cannot override a newer channel selection');
+console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits, touch actions, emoji picker, and async UI checks passed.');

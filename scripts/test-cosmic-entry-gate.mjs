@@ -100,7 +100,7 @@ assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:
   'the account button must be restored at the upper-left of the game page');
 assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v5-private-nickname'),
   'chat must request the current account gate script');
-assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v11'),
+assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-v12'),
   'chat should use the current authenticated-friend-action client build');
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');

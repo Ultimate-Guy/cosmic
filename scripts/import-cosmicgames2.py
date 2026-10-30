@@ -51,6 +51,8 @@ def norm(value):
 # Keys are normalized so punctuation/case changes in upstream metadata still match.
 TITLE_OVERRIDES = {
     "soniccd": "Sonic CD",
+    "oneshot": "OneShot",
+    "oneshotworldmachineedition": "OneShot: World Machine Edition",
     "mxoffroadmountainbike": "MX Offroad Mountain Bike",
     "playblackjack": "Play Blackjack",
     "gncodeeditor": "GN Code Editor",

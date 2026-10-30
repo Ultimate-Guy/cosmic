@@ -61,6 +61,7 @@ def main():
         "Five Nights at Freddy's: Into The Pit": "Five Nights at Freddy's: Into the Pit",
         "WorldBox": "WorldBox",
         "MiSide": "MiSide",
+        "OneShot": "OneShot",
         "OneShot: World Machine Edition": "OneShot: World Machine Edition",
         "Time Shooter SWAT": "Time Shooter SWAT",
         "Sonic CD": "Sonic CD",

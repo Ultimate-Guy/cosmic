@@ -18,6 +18,24 @@
   const CURRENT_USER_KEY = 'cosmicCurrentUserV1';
   const GUEST_KEY = 'cosmicGuestModeV1';
   const API = 'https://cosmicv2.v75ultimate.workers.dev';
+  const DEVICE_KEY='cosmicDeviceIdV1';
+  function getCosmicDeviceId(){
+    try{
+      let id=String(localStorage.getItem(DEVICE_KEY)||'').trim().toLowerCase();
+      if(!/^[a-f0-9]{32}$/.test(id)){
+        id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem(DEVICE_KEY,id);
+      }
+      return id;
+    }catch(_){return '';}
+  }
+  const COSMIC_DEVICE_ID=getCosmicDeviceId();
+  window.__COSMIC_DEVICE_ID__=COSMIC_DEVICE_ID;
+  function cosmicDeviceHeaders(extra){
+    const headers=new Headers(extra||{});
+    if(COSMIC_DEVICE_ID)headers.set('X-Cosmic-Device',COSMIC_DEVICE_ID);
+    return headers;
+  }
   const isEntryPage = /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname);
   const hasEntry = () => {
     try { return sessionStorage.getItem('cosmicGamesUnlocked') === '1'; } catch (_) { return false; }
@@ -48,11 +66,13 @@
     const eyebrow=document.createElement('p');eyebrow.textContent='COSMIC ACCESS RESTRICTED';eyebrow.style.cssText='color:#ff839b;font-weight:800;font-size:12px;letter-spacing:.12em';
     const title=document.createElement('h1');title.textContent='Access to Cosmic has been blocked';title.style.cssText='font-size:clamp(24px,4vw,34px);line-height:1.15';
     const reason=document.createElement('p');reason.textContent='Reason: '+(data?.reason||'No reason was supplied.');reason.style.cssText='line-height:1.65;overflow-wrap:anywhere';
-    const explanation=document.createElement('p');explanation.textContent='This account or a known exclusive network identifier has been permanently blocked. If you believe this was a mistake, contact the Cosmic owner.';
+    const explanation=document.createElement('p');explanation.textContent='This account, known browser profile, or exclusive network identifier has been permanently blocked. No other Cosmic pages, account actions, or site features are available.';
     explanation.style.cssText='line-height:1.65;color:#c3c5d7;font-size:14px';
     card.append(eyebrow,title,reason,explanation);panel.appendChild(card);
-    (document.body||document.documentElement).appendChild(panel);
+    document.documentElement.style.overflow='hidden';
+    if(document.body)document.body.replaceChildren(panel);else document.documentElement.appendChild(panel);
   }
+  window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan;
 
   async function enforcePermanentSiteBan() {
     const account=read(ACCOUNT_KEY,{});
@@ -61,7 +81,7 @@
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),3000);
     try{
-      const response=await fetch(API+'/api/site-ban-check'+query,{method:'GET',cache:'no-store',credentials:'omit',signal:controller.signal});
+      const response=await fetch(API+'/api/site-ban-check'+query,{method:'GET',headers:cosmicDeviceHeaders(),cache:'no-store',credentials:'include',signal:controller.signal});
       if(!response.ok)return false;
       const data=await response.json();
       if(data?.banned){showPermanentSiteBan(data);return true;}
@@ -77,9 +97,10 @@
     try {
       response = await fetch(API + path, {
         method: body ? 'POST' : 'GET',
-        headers: body ? {'Content-Type':'application/json'} : {},
+        headers: cosmicDeviceHeaders(body ? {'Content-Type':'application/json'} : {}),
         body: body ? JSON.stringify(body) : undefined,
         cache: 'no-store',
+        credentials:'include',
         signal: controller.signal
       });
     } catch (cause) {
@@ -105,6 +126,7 @@
       throw error;
     }
     if (!response.ok || data.ok === false) {
+      if(data.error==='site-banned'||data.banned===true)showPermanentSiteBan(data);
       const error = new Error(data.error || 'account-service-unavailable');
       error.status = response.status;
       throw error;

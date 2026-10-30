@@ -49,8 +49,8 @@ assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')
 const checkPassStart=lessons.indexOf('function checkPass()');
 const checkPassEnd=lessons.indexOf("document.getElementById('pass-field').addEventListener",checkPassStart);
 const checkPass=lessons.slice(checkPassStart,checkPassEnd);
-assert.ok(checkPass.includes('hasCompletedAdminGate()')&&!checkPass.includes('hasKnownCosmicAccount()')&&checkPass.includes("openAdminGate('entry')"),
-  'the admin password appears for anyone who has not completed it; returning users who have completed it go straight to Cosmic Accounts');
+assert.ok(checkPass.includes("__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount()")&&checkPass.includes('finishEntry()')&&!checkPass.includes("openAdminGate('entry')"),
+  'the account form appears immediately after Entry; first-time users default to Create Account before admin verification');
 assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>openAdminGate(context||'signup')")&&
   lessons.includes("if(context==='entry'){window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();await finishEntry();return;}"),
   'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');
@@ -61,9 +61,11 @@ assert.ok(lessons.includes("if(adminGateContext==='entry')")&&
   'cancelling the first-time Entry admin gate returns to the Entry form instead of leaving a blank screen');
 assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
   gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
-  'new first-time users are offered account creation after admin verification; returning users see login first');
+  'new first-time users see Create Account immediately after Entry; returning users see login first');
 assert.ok(gate.includes("await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()"),
-  'new users must pass admin password before the Cloud signup request can run');
+  'new users must pass admin password after the Create Account form is shown and before the Cloud signup request can run');
+assert.ok(gate.includes("credentials:'include'")&&gate.includes("headers: cosmicDeviceHeaders("),
+  'account requests send the persistent first-party device identifier and credentials');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
   'admin password appears above the accounts dialog and can be cancelled back to account login');
 assert.ok(gate.includes("let mode = firstAccountSetup ? 'create' : 'login';")&&

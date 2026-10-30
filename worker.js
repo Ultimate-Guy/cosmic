@@ -653,6 +653,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_site_bans (username TEXT PRIMARY KEY, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_ip_bans (visitor_key TEXT PRIMARY KEY, username TEXT NOT NULL, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_visitor_sessions (username TEXT NOT NULL, visitor_key TEXT NOT NULL, last_seen_at INTEGER NOT NULL, PRIMARY KEY(username,visitor_key))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_device_sessions (username TEXT NOT NULL, device_key TEXT NOT NULL, last_seen_at INTEGER NOT NULL, PRIMARY KEY(username,device_key))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_device_sessions_key ON cosmic_chat_device_sessions(device_key,last_seen_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_device_bans (device_key TEXT PRIMARY KEY, username TEXT NOT NULL, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_backup_codes (username TEXT NOT NULL, code_hash TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER, PRIMARY KEY(username,code_hash))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_mention_reads (username TEXT NOT NULL, message_id TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY(username,message_id))");
       await this.state.storage.sql.exec(
@@ -728,40 +731,44 @@ class UsernameRegistry {
     return {id, device_label:String(label).slice(0,80), user_agent:userAgent, created_at:now, last_seen_at:now, revoked_at:null};
   }
 
+  async cosmicDeviceKey(request) {
+    const id=cosmicDeviceIdFromRequest(request);
+    return id?await this.hashSessionToken('cosmic-device:'+id):'';
+  }
+  async rememberCosmicDevice(username,deviceKey,now=Date.now()) {
+    if(!deviceKey)return;
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+      username,deviceKey,now
+    );
+  }
   async accountForToken(username, token, request=null) {
     const key = cosmicUsernameKey(username);
     if (!isValidCosmicUsername(key) || !token) return null;
     if(await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0])return null;
+    const deviceKey=await this.cosmicDeviceKey(request);
+    if(deviceKey&&await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0])return null;
     const ip=String(request?.headers?.get('CF-Connecting-IP')||'').trim();
-    if(ip){
-      const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
-      if(await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0])return null;
-      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,Date.now());
+    const visitorKey=ip?await this.hashSessionToken('cosmic-ip:'+ip):'';
+    if(visitorKey&&await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0])return null;
+    const account=await this.state.storage.sql.exec('SELECT username,account_token,password_salt,password_hash,created_at FROM accounts WHERE username=?',key).toArray()[0];
+    if(!account)return null;
+    const hash=await this.hashSessionToken(token);
+    let session=await this.state.storage.sql.exec('SELECT id,username,device_label,user_agent,created_at,last_seen_at,revoked_at FROM account_sessions WHERE username=? AND token_hash=?',key,hash).toArray()[0];
+    if(session?.revoked_at)return null;
+    if(!session){
+      if(account.account_token!==token)return null;
+      session=await this.createAccountSession(key,token,request,'Migrated Cosmic session');
+    }else{
+      const now=Date.now();
+      await this.state.storage.sql.exec('UPDATE account_sessions SET last_seen_at=? WHERE id=?',now,session.id);
+      session.last_seen_at=now;
     }
-    const account = await this.state.storage.sql.exec(
-      'SELECT username, account_token, password_salt, password_hash, created_at FROM accounts WHERE username = ?', key
-    ).toArray()[0];
-    if (!account) return null;
-    const hash = await this.hashSessionToken(token);
-    let session = await this.state.storage.sql.exec(
-      'SELECT id, username, device_label, user_agent, created_at, last_seen_at, revoked_at FROM account_sessions WHERE username = ? AND token_hash = ?',
-      key, hash
-    ).toArray()[0];
-    if (session?.revoked_at) return null;
-    if (!session) {
-      // Migrate existing pre-session accounts on first authenticated use.
-      // A previously revoked token has a persistent row and therefore cannot
-      // be re-created through this legacy migration path.
-      if (account.account_token !== token) return null;
-      session = await this.createAccountSession(key, token, request, 'Migrated Cosmic session');
-    } else {
-      const now = Date.now();
-      await this.state.storage.sql.exec('UPDATE account_sessions SET last_seen_at = ? WHERE id = ?', now, session.id);
-      session.last_seen_at = now;
-    }
-    return {key, account, session};
-  }
-  async reserve(username, password='') {
+    const now=Date.now();
+    if(visitorKey)await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);
+    if(deviceKey)await this.rememberCosmicDevice(key,deviceKey,now);
+    return {key,account,session};
+  }  async reserve(username, password='') {
     const normalized = normalizeCosmicUsername(username);
     const key = cosmicUsernameKey(normalized);
     if (!isValidCosmicUsername(normalized)) return this.json({ok:false,error:'invalid-username'},400);
@@ -836,6 +843,8 @@ class UsernameRegistry {
     if(!isValidCosmicUsername(username)||(!password&&!backupCode))return this.json({ok:false,error:'missing-fields'},400);
     const key=cosmicUsernameKey(username),siteBan=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0];
     if(siteBan)return this.json({ok:false,error:'site-banned',reason:siteBan.reason,banned_by:siteBan.banned_by,created_at:Number(siteBan.created_at)||0},403);
+    const deviceKey=await this.cosmicDeviceKey(request);
+    if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
     const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
     if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip),ipBan=await this.state.storage.sql.exec('SELECT reason FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];if(ipBan)return this.json({ok:false,error:'site-banned',reason:ipBan.reason||'This network is blocked from Cosmic.',banned_by:'Cosmic moderation'},403);}
     const account=await this.state.storage.sql.exec('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username = ?',key).toArray()[0];
@@ -850,6 +859,9 @@ class UsernameRegistry {
     }
     const sessionToken=crypto.randomUUID();
     const session=await this.createAccountSession(key,sessionToken,request,'Login session');
+    const now=Date.now();
+    if(deviceKey)await this.rememberCosmicDevice(key,deviceKey,now);
+    if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);}
     return this.json({ok:true,username:account.username,account_token:sessionToken,session:{id:session.id,device_label:session.device_label,created_at:session.created_at,last_seen_at:session.last_seen_at}});
   }
   async accountPassword(request) {
@@ -2545,6 +2557,7 @@ class UsernameRegistry {
       return reply('@'+target.key+' has been unmuted.');
     }
     if(command==='ban'||command==='unban'){
+      if(!args[0])return reply('Usage: /'+command+' @username'+(command==='ban'?' reason':'')+'.');
       const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
       if(target.key===actor)return reply('You cannot '+command+' yourself.');
       if(command==='ban'){
@@ -2552,24 +2565,34 @@ class UsernameRegistry {
         const bannedAt=Date.now();
         await this.state.storage.sql.exec('INSERT INTO cosmic_chat_bans (username,banned_by,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET banned_by=excluded.banned_by,reason=excluded.reason,created_at=excluded.created_at',target.key,actor,reason,bannedAt);
         await this.state.storage.sql.exec('INSERT INTO cosmic_chat_site_bans(username,banned_by,reason,created_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET banned_by=excluded.banned_by,reason=excluded.reason,created_at=excluded.created_at',target.key,actor,reason,bannedAt);
-        const visited=await this.state.storage.sql.exec('SELECT visitor_key FROM cosmic_chat_visitor_sessions WHERE username=? AND last_seen_at>?',target.key,bannedAt-30*24*60*60*1000).toArray();
+        await this.state.storage.sql.exec('UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL',bannedAt,target.key);
+        const visited=await this.state.storage.sql.exec('SELECT visitor_key FROM cosmic_chat_visitor_sessions WHERE username=?',target.key).toArray();
         let networkKeysBlocked=0;
         for(const item of visited){
-          const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? AND last_seen_at>? LIMIT 1',item.visitor_key,target.key,bannedAt-30*24*60*60*1000).toArray()[0];
+          const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? LIMIT 1',item.visitor_key,target.key).toArray()[0];
           if(shared)continue;
           await this.state.storage.sql.exec('INSERT OR REPLACE INTO cosmic_chat_ip_bans(visitor_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',item.visitor_key,target.key,actor,reason,bannedAt);
           networkKeysBlocked++;
         }
-        await this.featureNotify(target.key,'site_ban','Cosmic site ban','Your Cosmic account was permanently banned from Cosmic. Reason: '+reason,'chat.html',{moderator:actor,reason,permanent:true});
+        const devices=await this.state.storage.sql.exec('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?',target.key).toArray();
+        let deviceKeysBlocked=0;
+        for(const item of devices){
+          const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',item.device_key,target.key).toArray()[0];
+          if(shared)continue;
+          await this.state.storage.sql.exec('INSERT OR REPLACE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',item.device_key,target.key,actor,reason,bannedAt);
+          deviceKeysBlocked++;
+        }
+        await this.featureNotify(target.key,'site_ban','Cosmic site ban','Your Cosmic account and known exclusive browser profiles/networks have been permanently banned from Cosmic. Reason: '+reason,'chat.html',{moderator:actor,reason,permanent:true,device_profiles_blocked:deviceKeysBlocked,network_keys_blocked:networkKeysBlocked});
         await this.chatAppendSystem('general','⛔ @'+target.key+' was permanently site-banned by @'+actor+'. Reason: '+reason);
-        await log('site-ban',target.key,reason,'exclusive_network_keys_blocked='+networkKeysBlocked);
-        return reply('@'+target.key+' was permanently banned from Cosmic. The account and '+networkKeysBlocked+' exclusive previously observed network identifiers are blocked; shared networks are skipped.');
+        await log('site-ban',target.key,reason,'exclusive_network_keys_blocked='+networkKeysBlocked+';exclusive_device_profiles_blocked='+deviceKeysBlocked);
+        return reply('@'+target.key+' was permanently banned from Cosmic. The account, '+deviceKeysBlocked+' exclusive browser profile(s), and '+networkKeysBlocked+' exclusive previously observed network identifier(s) are blocked. Shared browser profiles and networks are skipped to avoid blocking unrelated users. Use /unban @username to reverse the ban.');
       }
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bans WHERE username = ?',target.key);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_site_bans WHERE username = ?',target.key);
       await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ip_bans WHERE username = ?',target.key);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_device_bans WHERE username = ?',target.key);
       await log('unban',target.key);
-      return reply('@'+target.key+' was unbanned from Cosmic and known network checks.');
+      return reply('@'+target.key+' was unbanned from Cosmic. The account, known browser-profile, and network bans are removed; previously revoked login sessions must sign in again.');
     }
     if(command==='suspendmod'){
       const target=await resolveTarget(args[0]);if(target.error)return reply(target.error);
@@ -3488,6 +3511,8 @@ class UsernameRegistry {
       const password = typeof body?.password === 'string' ? body.password : '';
       if (!isValidCosmicUsername(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
       if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);
+      const deviceKey=await this.cosmicDeviceKey(request);
+      if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip),ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This network is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
       return this.reserve(username, password);
@@ -3495,13 +3520,16 @@ class UsernameRegistry {
     if (url.pathname === '/site-ban-check' && request.method === 'GET') {
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       const username=cosmicUsernameKey(String(url.searchParams.get('username')||''));
-      let banned=null;
-      if(username&&isValidCosmicUsername(username))banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',username).toArray()[0]||null;
+      let banned=null,scope='';
+      if(username&&isValidCosmicUsername(username)){banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',username).toArray()[0]||null;if(banned)scope='account';}
+      const deviceKey=await this.cosmicDeviceKey(request);
+      if(!banned&&deviceKey){banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0]||null;if(banned)scope='device';}
       if(!banned&&ip){
         const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
         banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0]||null;
+        if(banned)scope='network';
       }
-      return this.json({ok:true,banned:!!banned,reason:banned?.reason||'',banned_by:banned?.banned_by||'',created_at:Number(banned?.created_at)||0});
+      return this.json({ok:true,banned:!!banned,scope,reason:banned?.reason||'',banned_by:banned?.banned_by||'',created_at:Number(banned?.created_at)||0});
     }
     if (url.pathname === '/login' && request.method === 'POST') return this.accountLogin(request);
     if (url.pathname === '/password' && request.method === 'POST') return this.accountPassword(request);
@@ -3553,16 +3581,53 @@ function corsHeaders(request) {
   const origin = request.headers.get('Origin');
   const h = new Headers({
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Cosmic-Username',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Cosmic-Username, X-Cosmic-Device',
     'Cache-Control': 'no-store'
   });
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     h.set('Access-Control-Allow-Origin', origin);
+    h.set('Access-Control-Allow-Credentials','true');
     h.set('Vary', 'Origin');
   }
   return h;
 }
 
+function cosmicDeviceIdFromRequest(request) {
+  const cookie=String(request?.headers?.get('Cookie')||'');
+  const item=cookie.split(';').map(value=>value.trim()).find(value=>value.startsWith('cosmic_device_id='));
+  const cookieId=item?item.slice('cosmic_device_id='.length).toLowerCase():'';
+  if(/^[a-f0-9]{32}$/.test(cookieId))return cookieId;
+  const header=String(request?.headers?.get('X-Cosmic-Device')||'').trim().toLowerCase();
+  return /^[a-f0-9]{32}$/.test(header)?header:'';
+}
+function cosmicWithDeviceCookie(response,request) {
+  const cookie=String(request?.headers?.get('Cookie')||'');
+  if(!response||request?.method==='OPTIONS'||cookie.split(';').some(value=>value.trim().startsWith('cosmic_device_id='))||response.status>=500)return response;
+  const id=cosmicDeviceIdFromRequest(request)||crypto.randomUUID().replace(/-/g,'');
+  const headers=new Headers(response.headers);
+  headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=Lax');
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
+}
+async function cosmicLookupSiteBan(request,env) {
+  try{
+    const registry=env?.USERNAME_REGISTRY;
+    if(!registry)return null;
+    const headers=new Headers();
+    for(const name of ['Cookie','CF-Connecting-IP','X-Cosmic-Device']){const value=request.headers.get(name);if(value)headers.set(name,value);}
+    const target=new URL('/site-ban-check',request.url);
+    const internal=await registry.get(registry.idFromName('global')).fetch(new Request(target,{method:'GET',headers}));
+    if(!internal.ok)return null;
+    const result=await internal.json();
+    return result?.banned?result:null;
+  }catch(_){return null;}
+}
+function cosmicSiteBanResponse(request,ban) {
+  const reason=String(ban?.reason||'No reason was supplied.').slice(0,500);
+  if(new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
+  const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p></main></body></html>';
+  return new Response(html,{status:403,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','X-Robots-Tag':'noindex, nofollow'}});
+}
 function jsonResponse(request, body, status = 200) {
   const h = corsHeaders(request);
   h.set('Content-Type', 'application/json; charset=utf-8');
@@ -4328,6 +4393,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
+    const isSiteBanCheck=url.pathname==='/api/site-ban-check';
+    const isApiRequest=url.pathname.startsWith('/api/')&&!isSiteBanCheck;
+    const acceptsHtml=String(request.headers.get('Accept')||'').toLowerCase().includes('text/html');
+    const isDocumentRequest=request.method==='GET'&&(acceptsHtml||url.pathname==='/'||url.pathname.toLowerCase().endsWith('.html'));
+    if(isApiRequest||isDocumentRequest){
+      const siteBan=await cosmicLookupSiteBan(request,env);
+      if(siteBan)return cosmicSiteBanResponse(request,siteBan);
+    }
     if (url.pathname === '/api/admin/session') return handleAdminSession(request, env);
     if (url.pathname === '/api/community/submissions') return forwardRegistryPath(request, env, '/community/submissions');
     if (url.pathname === '/api/extensions/source-audit') {
@@ -4384,7 +4457,8 @@ export default {
     if (url.pathname === '/api/ai') return handleAI(request, env);
     if (url.pathname === '/api/admin/auth' || url.pathname === '/api/admin-auth') return handleAdminAuth(request, env);
     if (url.pathname === '/api/site-ban-check' && request.method === 'GET') {
-      return forwardRegistryPath(request, env, '/site-ban-check');
+      const response=await forwardRegistryPath(request, env, '/site-ban-check');
+      return cosmicWithDeviceCookie(response,request);
     }
     if (url.pathname === '/api/accounts/login' && request.method === 'POST') {
       return forwardRegistryPath(request, env, '/login');
@@ -4454,27 +4528,27 @@ export default {
       }
       if (url.pathname.startsWith('/gfiles/')) {
         const gfiles = await serveGfiles(request, env);
-        if (gfiles) return gfiles;
+        if (gfiles) return cosmicWithDeviceCookie(gfiles,request);
       }
       if (url.pathname.startsWith('/ugs-cdn/')) {
         const asset = await serveUgsCdn(request);
-        if (asset) return asset;
+        if (asset) return cosmicWithDeviceCookie(asset,request);
       }
       if (url.pathname.startsWith('/ugs-repo/')) {
         const asset = await serveUgsRepoAsset(request);
-        if (asset) return asset;
+        if (asset) return cosmicWithDeviceCookie(asset,request);
       }
       if (url.pathname.startsWith('/ugs/')) {
         const ugs = await serveUgs(request, env);
-        if (ugs) return ugs;
+        if (ugs) return cosmicWithDeviceCookie(ugs,request);
       }
       const hub = await serveHub(request, env);
-      if (hub) return hub;
+      if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);
-      if (gameHtml) return gameHtml;
-      return fetchAsset(request, env);
+      if (gameHtml) return cosmicWithDeviceCookie(gameHtml,request);
+      return cosmicWithDeviceCookie(await fetchAsset(request, env),request);
     }
-    return fetchAsset(request, env);
+    return cosmicWithDeviceCookie(await fetchAsset(request, env),request);
   }
 };
 export { UsernameRegistry };

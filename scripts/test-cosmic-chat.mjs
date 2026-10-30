@@ -44,10 +44,21 @@ assert.ok(worker.includes("url.pathname === '/api/site-ban-check'"),'site access
 assert.ok(worker.includes("if(command==='suspendmod')"),'staff roles can be temporarily suspended');
 assert.ok(worker.includes("if(command==='unsuspendmod')"),'temporary staff suspensions can be lifted');
 assert.ok(worker.includes("exclusive_network_keys_blocked"),'site bans record and report exclusive known-network blocks');
+assert.ok(worker.includes("cosmicDeviceIdFromRequest(request)"),'moderation uses a random first-party device identifier rather than browser hardware fingerprinting');
+assert.ok(worker.includes("INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at)"),'verified requests register each known browser profile for an account');
+assert.ok(worker.includes("SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?"),'/ban finds the target’s known browser profiles');
+assert.ok(worker.includes("INSERT OR REPLACE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at)"),'/ban permanently blocks exclusive browser profiles');
+assert.ok(worker.includes("DELETE FROM cosmic_chat_device_bans WHERE username = ?"),'/unban removes the target’s browser-profile bans');
+assert.ok(worker.includes("if(isApiRequest||isDocumentRequest)"),'the Worker blocks site navigations and API requests from banned devices/networks');
+assert.ok(worker.includes("You are banned from Cosmic"),'banned visitors receive a standalone no-controls page');
+assert.ok(gate.includes("window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan"),'the account gate can replace its current page with the permanent ban state');
+assert.ok(worker.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL"),'/ban revokes all active account sessions');
 assert.ok(client.includes('async function showProfile('),'member names open a profile popup');
 assert.ok(client.includes('Save profile and preferences'),'profile and preferences have an explicit save action');
 assert.ok(client.includes('Recent conversations'),'the DM toolbar opens an inbox as well as member search');
 assert.ok(client.includes("request('notifications')"),'notifications can be listed and marked read');
+assert.ok(client.includes("credentials:'include'")&&client.includes("X-Cosmic-Device"),'chat requests include the same persistent device identifier');
+assert.ok(client.includes("window.__COSMIC_SHOW_SITE_BAN__?.(data)"),'an active chat page switches to the permanent ban screen when the Worker blocks it');
 assert.ok(client.includes("request('mentions')"),'mentions are loaded from the server');
 assert.ok(client.includes("request('backup-codes-generate')"),'settings can generate backup login codes');
 assert.ok(client.includes('/api/accounts/password-recovery'),'settings include privileged account password recovery');
@@ -99,7 +110,8 @@ assert.ok(worker.includes('Temp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d'),'
 for(const table of [
   'cosmic_chat_messages','cosmic_chat_roles','cosmic_chat_badges','cosmic_chat_reactions',
   'cosmic_chat_warnings','cosmic_chat_bans','cosmic_chat_mutes','cosmic_chat_mod_log',
-  'cosmic_chat_presence','cosmic_chat_blocks','cosmic_chat_settings','cosmic_chat_reports'
+  'cosmic_chat_presence','cosmic_chat_blocks','cosmic_chat_settings','cosmic_chat_reports',
+  'cosmic_chat_device_sessions','cosmic_chat_device_bans'
 ]){
   assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS '+table),'missing persistent schema: '+table);
 }

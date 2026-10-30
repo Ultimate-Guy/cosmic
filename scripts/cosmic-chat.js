@@ -5,6 +5,7 @@
 
   const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
+  const DEVICE_KEY='cosmicDeviceIdV1';
   const TOUR_KEY = 'cosmicChatTourCompletedV1';
   const TOUR_AUTO_OPEN_KEY = 'cosmicChatTourAutoOpenCountV1:';
   const TOUR_AUTO_OPEN_LIMIT = 2;
@@ -95,7 +96,8 @@
     try {
       response=await fetch(API,{
         method:'POST',
-        headers:{'Content-Type':'application/json'},
+        headers:(()=>{const h=new Headers({'Content-Type':'application/json'});const id=String(window.__COSMIC_DEVICE_ID__||localStorage.getItem(DEVICE_KEY)||'').trim();if(/^[a-f0-9]{32}$/i.test(id))h.set('X-Cosmic-Device',id);return h;})(),
+        credentials:'include',
         cache:'no-store',
         body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})
       });
@@ -104,6 +106,7 @@
       throw Object.assign(new Error('account-service-unavailable'),{payload:{error:'account-service-unavailable'}});
     }
     if(!response.ok||data?.ok===false){
+      if(data?.error==='site-banned'||data?.banned===true)window.__COSMIC_SHOW_SITE_BAN__?.(data);
       const error=new Error(data?.error||'chat-request-failed');
       error.payload=data;
       error.status=response.status;

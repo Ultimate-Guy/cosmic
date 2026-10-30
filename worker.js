@@ -66,7 +66,7 @@ function cosmicChatRoleBadge(role) {
 }
 function cosmicChatStaff(role){return ['owner','admin','mod','temp_mod'].includes(role);}
 function cosmicChatAdmin(role){return role==='owner'||role==='admin';}
-function cosmicChatLevel(xp){const total=Math.max(0,Math.floor(Number(xp)||0));return {level:Math.floor(total/100)+1,xp:total,xp_into_level:total%100,xp_to_next:100-(total%100)};}
+function cosmicChatLevel(xp){const progress=cosmicLevelForXp(xp);return {...progress,xp_into_level:progress.level_xp,xp_to_next:Math.max(0,progress.level_required-progress.level_xp)};}
 function cosmicChatDuration(raw, fallbackMs=10*60*1000, maxMs=30*24*60*60*1000) {
   if(!raw)return fallbackMs;
   const match=String(raw).trim().match(/^(\d{1,5})(s|m|h|d)$/i);
@@ -2253,8 +2253,8 @@ class UsernameRegistry {
     const liked=!!(await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_profile_likes WHERE username=? AND liked_username=?',target,viewer).toArray()[0]);
     const friends=await this.chatIsFriend(viewer,target);
     const requests=await this.state.storage.sql.exec('SELECT sender,recipient FROM cosmic_chat_friend_requests WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',viewer,target,target,viewer).toArray();
-    const role=await this.chatRole(target),account=await this.state.storage.sql.exec('SELECT created_at FROM accounts WHERE username=?',target).toArray()[0],level=cosmicChatLevel(p?.xp||0);
-    return {ok:true,profile:{username:target,display_name:p?.display_name||target,bio:p?.bio||'',avatar_data:p?.avatar_data||'',name_color:p?.name_color||'#c52ac5',title:p?.title||'',role,role_badge:cosmicChatRoleBadge(role),xp:level.xp,level:level.level,xp_into_level:level.xp_into_level,xp_to_next:level.xp_to_next,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,profile_views:Number(p?.profile_views)||0,likes,liked,joined_at:Number(p?.joined_at||account?.created_at||0),is_self:viewer===target,friends,request_sent:requests.some(r=>r.sender===viewer&&r.recipient===target),request_received:requests.some(r=>r.sender===target&&r.recipient===viewer)}};
+    const role=await this.chatRole(target),account=await this.state.storage.sql.exec('SELECT created_at FROM accounts WHERE username=?',target).toArray()[0],level=await this.featureProgress(target);
+    return {ok:true,profile:{username:target,display_name:p?.display_name||target,bio:p?.bio||'',avatar_data:p?.avatar_data||'',name_color:p?.name_color||'#c52ac5',title:p?.title||'',role,role_badge:cosmicChatRoleBadge(role),xp:level.xp,level:level.level,xp_into_level:level.level_xp,xp_to_next:Math.max(0,level.level_required-level.level_xp),level_required:level.level_required,progress:level.progress,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,profile_views:Number(p?.profile_views)||0,likes,liked,joined_at:Number(p?.joined_at||account?.created_at||0),is_self:viewer===target,friends,request_sent:requests.some(r=>r.sender===viewer&&r.recipient===target),request_received:requests.some(r=>r.sender===target&&r.recipient===viewer)}};
   }
   async chatSaveProfile(username,body) {
     const old=await this.ensureChatProfile(username);
@@ -2290,13 +2290,15 @@ class UsernameRegistry {
     const presenceRows=await this.state.storage.sql.exec('SELECT username,last_seen_at FROM cosmic_chat_presence').toArray(),presence=new Map(presenceRows.map(row=>[row.username,Number(row.last_seen_at)]));
     const warningRows=await this.state.storage.sql.exec('SELECT username,COUNT(*) AS count FROM cosmic_chat_warnings GROUP BY username').toArray(),warnings=new Map(warningRows.map(row=>[row.username,Number(row.count)]));
     const profileRows=await this.state.storage.sql.exec("SELECT username,display_name,name_color,title,xp,messages_sent,streak_days,CASE WHEN avatar_data<>'' THEN 1 ELSE 0 END AS has_avatar FROM cosmic_chat_profiles").toArray(),profiles=new Map(profileRows.map(row=>[row.username,row]));
+    const achievementXpRows=await this.state.storage.sql.exec("SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements GROUP BY username").toArray();
+    const achievementXp=new Map(achievementXpRows.map(row=>[row.username,Number(row.xp)||0]));
     const publicRows=await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1').toArray(),publicNames=new Map(publicRows.map(row=>[row.username,row.display_name]));
     return users.map(row=>{
       const username=String(row.username||'').toLowerCase(),p=profiles.get(username),rr=roleMap.get(username);
       const role=username===COSMIC_CHAT_OWNER?'owner':(suspensions.get(username)||0)>now?'member':rr&&(!rr.expires_at||Number(rr.expires_at)>now)&&['admin','mod','temp_mod'].includes(rr.role)?rr.role:'member';
       const ids=[...(badgeMap.get(username)||[])],roleBadge=cosmicChatRoleBadge(role);if(roleBadge)ids.unshift(roleBadge.id);
-      const xp=Number(p?.xp)||0;
-      return {username,display_name:p?.display_name||publicNames.get(username)||username,name_color:p?.name_color||'#c52ac5',title:p?.title||'',has_avatar:!!p?.has_avatar,role,badges:ids,level:cosmicChatLevel(xp).level,xp,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,online:!!presence.get(username)&&now-presence.get(username)<120000,warnings:warnings.get(username)||0};
+      const xp=(Number(p?.xp)||0)+(Number(achievementXp.get(username))||0),level=cosmicChatLevel(xp);
+      return {username,display_name:p?.display_name||publicNames.get(username)||username,name_color:p?.name_color||'#c52ac5',title:p?.title||'',has_avatar:!!p?.has_avatar,role,badges:ids,level:level.level,xp,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,online:!!presence.get(username)&&now-presence.get(username)<120000,warnings:warnings.get(username)||0};
     });
   }
 
@@ -2337,12 +2339,13 @@ class UsernameRegistry {
       const peer=String(row.channel||'').split(':').slice(1).find(name=>name!==user)||'';
       if(peer&&await this.chatAccountExists(peer)&&!(await this.chatBlocked(user,peer)))conversations.push({peer,last_message:Number(row.last_message)||0});
     }
+    const progress=await this.featureProgress(user);
     const members=await this.chatMemberSummaries(user);
     return {
       ok:true,
       user,role,role_badge:cosmicChatRoleBadge(role),
-      profile:myProfile?{username:user,display_name:myProfile.display_name||user,bio:myProfile.bio||'',has_avatar:!!myProfile.avatar_data,name_color:myProfile.name_color||'#c52ac5',title:myProfile.title||'',theme:myProfile.theme||'light',font_family:myProfile.font_family||'system',message_size:myProfile.message_size||'medium',dm_policy:myProfile.dm_policy||'everyone',friend_policy:myProfile.friend_policy||'everyone',xp:Number(myProfile.xp)||0,level:cosmicChatLevel(myProfile.xp||0).level,messages_sent:Number(myProfile.messages_sent)||0,streak_days:Number(myProfile.streak_days)||0,profile_views:Number(myProfile.profile_views)||0,joined_at:Number(myProfile.joined_at)||now}:null,
-      progress:await this.featureProgress(user),achievement_admin:user==='thedevilangel',
+      profile:myProfile?{username:user,display_name:myProfile.display_name||user,bio:myProfile.bio||'',has_avatar:!!myProfile.avatar_data,name_color:myProfile.name_color||'#c52ac5',title:myProfile.title||'',theme:myProfile.theme||'light',font_family:myProfile.font_family||'system',message_size:myProfile.message_size||'medium',dm_policy:myProfile.dm_policy||'everyone',friend_policy:myProfile.friend_policy||'everyone',xp:progress.xp,level:progress.level,xp_into_level:progress.level_xp,xp_to_next:Math.max(0,progress.level_required-progress.level_xp),level_required:progress.level_required,progress:progress.progress,messages_sent:Number(myProfile.messages_sent)||0,streak_days:Number(myProfile.streak_days)||0,profile_views:Number(myProfile.profile_views)||0,joined_at:Number(myProfile.joined_at)||now}:null,
+      progress,achievement_admin:user==='thedevilangel',
       badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
       badge_catalog:COSMIC_CHAT_BADGES,
       channels,members,warnings,conversations,
@@ -2408,7 +2411,12 @@ class UsernameRegistry {
     for(const item of badgeRows){if(!badgeMap.has(item.username))badgeMap.set(item.username,[]);badgeMap.get(item.username).push(item.badge_id);}
     const profileRows=messageUsers.length?await this.state.storage.sql.exec("SELECT username,display_name,name_color,title,CASE WHEN avatar_data<>'' THEN 1 ELSE 0 END AS has_avatar,xp FROM cosmic_chat_profiles WHERE username IN ("+messageUsers.map(()=>'?').join(',')+")",...messageUsers).toArray():[];
     const profileMap=new Map(profileRows.map(row=>[row.username,row]));
-    const levelMap=new Map(profileRows.map(row=>[row.username,Number(row.xp)||0]));
+    const achievementXpRows=messageUsers.length?await this.state.storage.sql.exec(
+      'SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements WHERE username IN ('+messageUsers.map(()=>'?').join(',')+') GROUP BY username',
+      ...messageUsers
+    ).toArray():[];
+    const achievementXpMap=new Map(achievementXpRows.map(row=>[row.username,Number(row.xp)||0]));
+    const levelMap=new Map(messageUsers.map(name=>[name,(Number(profileMap.get(name)?.xp)||0)+(Number(achievementXpMap.get(name))||0)]));
     const publicRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1 AND username IN ('+messageUsers.map(()=>'?').join(',')+')',...messageUsers).toArray():[];
     const publicMap=new Map(publicRows.map(row=>[row.username,row.display_name]));
     const messages=rows.map(row=>{
@@ -2976,8 +2984,8 @@ class UsernameRegistry {
       return this.json({ok:true,members:filtered.filter(member=>member.username!==user).slice(0,80)});
     }
     if(action==='leaderboard'){
-      const rows=await this.state.storage.sql.exec('SELECT username,display_name,xp,messages_sent,streak_days FROM cosmic_chat_profiles ORDER BY xp DESC LIMIT 300').toArray();
-      const normalized=rows.map(row=>({username:row.username,display_name:row.display_name||row.username,xp:Number(row.xp)||0,level:cosmicChatLevel(row.xp||0).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0}));
+      const rows=await this.state.storage.sql.exec("SELECT p.username,p.display_name,p.xp,p.messages_sent,p.streak_days,COALESCE(a.achievement_xp,0) AS achievement_xp FROM cosmic_chat_profiles p LEFT JOIN (SELECT username,SUM(xp_awarded) AS achievement_xp FROM cosmic_user_achievements GROUP BY username) a ON a.username=p.username ORDER BY (p.xp+COALESCE(a.achievement_xp,0)) DESC LIMIT 300").toArray();
+      const normalized=rows.map(row=>{const xp=(Number(row.xp)||0)+(Number(row.achievement_xp)||0);return {username:row.username,display_name:row.display_name||row.username,xp,level:cosmicChatLevel(xp).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0};});
       return this.json({ok:true,levels:[...normalized].sort((a,b)=>b.xp-a.xp).slice(0,50),messages:[...normalized].sort((a,b)=>b.messages_sent-a.messages_sent).slice(0,50),streaks:[...normalized].sort((a,b)=>b.streak_days-a.streak_days).slice(0,50)});
     }
     if(action==='friend-list'){
@@ -3048,7 +3056,10 @@ class UsernameRegistry {
 
 
   async featureProgress(username) {
-    const row=await this.state.storage.sql.exec('SELECT COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements WHERE username=?',username).toArray()[0];
+    const row=await this.state.storage.sql.exec(
+      'SELECT COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) + COALESCE((SELECT xp FROM cosmic_chat_profiles WHERE username=?),0) AS xp',
+      username,username
+    ).toArray()[0];
     return cosmicLevelForXp(Number(row?.xp||0));
   }
   async featureNotify(username,type,title,body,href='',details={}) {

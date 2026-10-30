@@ -1052,8 +1052,8 @@
     if(p.title)head.appendChild(element('div','custom-title-chip',p.title));
     head.appendChild(element('p','profile-bio',p.bio||'No description added yet.'));
     card.appendChild(head);content.appendChild(card);
-    const xp=Number(p.xp_into_level)||0,bar=element('div','profile-xp-track'),fill=element('div','profile-xp-fill');fill.style.width=Math.min(100,Math.max(0,xp))+'%';bar.appendChild(fill);
-    content.appendChild(element('p','profile-xp-copy',(p.xp||0)+' total XP · '+xp+'/100 XP this level · '+(p.xp_to_next||100)+' XP to next level'));content.appendChild(bar);
+    const xp=Number(p.xp_into_level)||0,required=Math.max(1,Number(p.level_required)||100),progress=Math.max(0,Math.min(1,Number(p.progress)||0)),bar=element('div','profile-xp-track'),fill=element('div','profile-xp-fill');fill.style.width=(progress*100)+'%';bar.appendChild(fill);
+    content.appendChild(element('p','profile-xp-copy',(p.xp||0)+' total XP · '+xp+'/'+required+' XP this level · '+(p.xp_to_next??required)+' XP to next level'));content.appendChild(bar);
     const stats=element('div','profile-stats');
     [[p.profile_views||0,'Views'],[p.likes||0,'Likes'],[p.messages_sent||0,'Messages'],[p.streak_days||0,'Day streak']].forEach(([num,label])=>{const item=element('div','profile-stat');item.appendChild(element('strong','',String(num)));item.appendChild(element('span','',label));stats.appendChild(item);});
     content.appendChild(stats);content.appendChild(element('p','profile-joined','Joined '+(p.joined_at?new Date(p.joined_at).toLocaleDateString():'date unavailable')));

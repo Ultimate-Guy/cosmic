@@ -150,7 +150,8 @@ const roleHandlerEnd=worker.indexOf(String.fromCharCode(10)+'    if(command===',
 assert.ok(roleHandlerStart>=0&&roleHandlerEnd>roleHandlerStart,'owner role command handler must exist');
 const roleHandler=worker.slice(roleHandlerStart,roleHandlerEnd);
 assert.ok(roleHandler.includes("if(target.key===COSMIC_CHAT_OWNER)return reply('The owner role is permanent.')"),'owner role must never be overwritten');
-assert.ok(roleHandler.includes("cosmicChatDuration(args[2]||'1d',24*60*60*1000)"),'Temp Mod must parse the owner-selected duration with a clear default');
+assert.ok(roleHandler.includes("cosmicChatDuration(args[target.consumed+1]||'1d',24*60*60*1000)"),'Temp Mod must parse the owner-selected duration after the resolved username, with a clear default');
+assert.ok(worker.includes('const resolveTargetArgs=async(tokens)=>')&&worker.includes('return authorizeTarget(row.username,count)'),'moderation must consume multi-word usernames before reading role options');
 assert.ok(roleHandler.includes('expiresAt=Date.now()+duration'),'Temp Mod role must store a concrete expiration timestamp');
 assert.ok(roleHandler.includes('DELETE FROM cosmic_chat_roles WHERE username = ?'),'owner must be able to demote staff back to member');
 assert.ok(roleHandler.includes('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at)'),'role and expiry must persist in Worker-backed storage');

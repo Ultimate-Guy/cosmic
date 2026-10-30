@@ -242,7 +242,7 @@ assert.ok(exportStart>=0&&exportEnd>exportStart&&!worker.slice(exportStart,expor
 assert.ok(worker.includes("'cosmic_private_identity'"),'account deletion removes private identity data');
 assert.ok(!worker.includes("password.length < 6")&&!worker.includes("password.length<6"),
   'Worker must not enforce a minimum password length on account creation or updates');
-assert.ok(accountGate.includes('Object.defineProperty(accounts, username.toLowerCase()'),
+assert.ok(accountGate.includes('Object.defineProperty(accounts,key'),
   'account gate must persist arbitrary usernames such as __proto__ without object-prototype collisions');
 assert.ok(hub.includes('Object.defineProperty(accounts,key'),
   'Hub must persist arbitrary usernames without object-prototype collisions');

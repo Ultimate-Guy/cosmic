@@ -189,8 +189,10 @@
     try {
       const accounts = read(LOCAL_ACCOUNTS_KEY, {});
       const key = account.username.toLowerCase();
-      accounts[key] = {...(accounts[key] || {}), username:account.username,
-        accountToken:account.account_token, account_token:account.account_token};
+      const previous=Object.prototype.hasOwnProperty.call(accounts,key)?accounts[key]:{};
+      Object.defineProperty(accounts,key,{value:{...previous,username:account.username,
+        accountToken:account.account_token,account_token:account.account_token},
+        configurable:true,enumerable:true,writable:true});
       write(LOCAL_ACCOUNTS_KEY, accounts);
     } catch (_) {}
     try { window.dispatchEvent(new Event('cosmic-account-changed')); } catch (_) {}

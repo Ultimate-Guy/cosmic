@@ -6,7 +6,7 @@
     if (document.querySelector('script[data-cosmic-notification-toasts-loader]')) return;
     const script = document.createElement('script');
     const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
-    script.src = base + 'scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v4-adaptive-unread';
+    script.src = base + 'scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v5-account-approval-actions';
     script.async = true;
     script.setAttribute('data-cosmic-notification-toasts-loader', '');
     (document.head || document.documentElement).appendChild(script);
@@ -284,6 +284,9 @@
           <input name="private_name" type="text" maxlength="60" autocomplete="nickname" placeholder="A name you are comfortable sharing">
           <small style="display:block;margin-top:6px;color:#91aeba;line-height:1.45">Only the Cosmic owner can view this in private developer Accounts. It is not shown on your profile or to other users. A nickname or first name is enough; please do not enter your full legal name.</small>
         </label>
+        <label data-request-message-label hidden>Optional message to the Cosmic owner
+          <textarea name="request_message" rows="3" maxlength="280" placeholder="Add a short note with your account request (280 characters max)." style="display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:11px;border:1px solid #234654;border-radius:10px;background:#02070b;color:#fff;font:inherit;resize:vertical"></textarea>
+        </label>
         <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" required placeholder="Choose a password"></label>
         <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required placeholder="Enter it again"></label>
         <label data-backup-label hidden>Backup code<input name="backup_code" type="text" autocomplete="one-time-code" placeholder="Single-use backup code"></label>
@@ -300,12 +303,40 @@
     const password = form.elements.password;
     const privateNameInput=form.elements.private_name;
     const privateNameLabel=overlay.querySelector('[data-private-name-label]');
+    const requestMessageInput=form.elements.request_message;
+    const requestMessageLabel=overlay.querySelector('[data-request-message-label]');
     const confirm = form.elements.confirm;
     const backupCodeInput = form.elements.backup_code;
     const backupToggle = overlay.querySelector('[data-backup-toggle]');
     let useBackupCode = false;
     const submit = form.querySelector('[type=submit]');
     const message = overlay.querySelector('[data-message]');
+    const PENDING_SIGNUP_KEY='cosmicAccountSignupPendingV1';
+    let pendingRequest=null,pendingPollTimer=0,pendingPollBusy=false;
+    const savePendingRequest=value=>{
+      pendingRequest=value;
+      try{if(value)sessionStorage.setItem(PENDING_SIGNUP_KEY,JSON.stringify(value));else sessionStorage.removeItem(PENDING_SIGNUP_KEY);}catch(_){}
+      if(!value&&pendingPollTimer){clearInterval(pendingPollTimer);pendingPollTimer=0;}
+      submit.disabled=mode==='create'&&!!pendingRequest;
+      if(mode==='create')submit.textContent=pendingRequest?'Request pending':'Send request for approval';
+    };
+    const pollPendingRequest=async()=>{
+      if(!pendingRequest||pendingPollBusy)return;
+      pendingPollBusy=true;
+      try{
+        const result=await request('/api/cosmic-features',{action:'account_request_status',request_id:pendingRequest.request_id,request_token:pendingRequest.request_token});
+        if(result.status==='approved'){
+          const approvedUsername=result.username||pendingRequest.username;
+          savePendingRequest(null);form.elements.username.value=approvedUsername;password.value='';confirm.value='';
+          modeButtons.find(button=>button.dataset.mode==='login')?.click();
+          message.textContent='Your account request was approved. Enter your password and log in.';
+        }else if(result.status==='blocked'){
+          savePendingRequest(null);password.value='';confirm.value='';
+          message.textContent='The owner did not approve this account request. You may send a new request if needed.';
+        }else if(result.status==='approving')message.textContent='The owner is processing your account request…';
+      }catch(error){if(error?.message==='invalid-request'){savePendingRequest(null);message.textContent='This account request could not be found. You can submit a new request.';}}
+      finally{pendingPollBusy=false;if(pendingRequest&&mode==='create'){submit.disabled=true;submit.textContent='Request pending';}}
+    };
     const guestButton = overlay.querySelector('[data-guest]');
     const guestNote = overlay.querySelector('[data-guest-note]');
     if (guestButton) {
@@ -327,6 +358,7 @@
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
       overlay.querySelector('[data-confirm-label]').hidden = mode !== 'create';
       privateNameLabel.hidden = mode !== 'create';
+      requestMessageLabel.hidden = mode !== 'create';
       confirm.required = mode === 'create';
       useBackupCode = false;
       overlay.querySelector('[data-password-label]').hidden = false;
@@ -337,8 +369,9 @@
       backupToggle.hidden = mode !== 'login';
       backupToggle.textContent = 'Use a backup code instead';
       password.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
-      submit.textContent = mode === 'create' ? 'Create account and continue' : 'Log in and continue';
-      message.textContent = '';
+      submit.textContent = mode === 'create' ? (pendingRequest?'Request pending':'Send request for approval') : 'Log in and continue';
+      submit.disabled=mode==='create'&&!!pendingRequest;
+      message.textContent = pendingRequest?'Your account request is waiting for the Cosmic owner.': '';
     }));
     backupToggle.addEventListener('click',()=>{
       if(mode!=='login')return;
@@ -352,11 +385,18 @@
       message.textContent='';
     });
     modeButtons.find(button => button.dataset.mode === mode)?.click();
+    if(pendingRequest){
+      message.textContent='Your account request is waiting for the Cosmic owner.';
+      void pollPendingRequest();
+      pendingPollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingRequest();},6000);
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const username = form.elements.username.value.normalize('NFC').trim();
       const pass = password.value;
       const privateName=mode==='create'?privateNameInput.value.normalize('NFC').trim():'';
+      const requestMessage=mode==='create'?requestMessageInput.value.normalize('NFC').trim():'';
+      if(requestMessage&&(Array.from(requestMessage).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(requestMessage))){message.textContent='Use up to 280 characters without control characters for your optional message.';return;}
       if(privateName&&(Array.from(privateName).length>60||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(privateName))){
         message.textContent='Use up to 60 characters without control characters for the optional private name.';
         return;
@@ -369,28 +409,20 @@
       if (!useBackupCode && !pass) { message.textContent = 'Enter your password.'; return; }
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
-      message.textContent = mode === 'create' ? 'Creating your account…' : 'Checking your login…';
+      message.textContent = mode === 'create' ? 'Sending your request…' : 'Checking your login…';
       try {
-        let account,privateNameSaved=true;
+        let account;
         if (mode === 'create') {
           if (isEntryPage && typeof window.__COSMIC_REQUIRE_ADMIN_PASSWORD__ === 'function') {
             const allowed = await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__();
-            if (!allowed) {
-              message.textContent = 'Account creation was cancelled. You can log in to an existing account instead.';
-              return;
-            }
+            if (!allowed) {message.textContent='Account request cancelled. You can log in to an existing account instead.';return;}
           }
-          const data = await request('/api/usernames/reserve', {username, password:pass, private_name:privateName});
-          privateNameSaved=data.private_name_saved!==false;
-          account = {username:data.username || username, account_token:data.account_token};
-          const accounts = read(LOCAL_ACCOUNTS_KEY, {});
-          const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
-          const hash = await passwordHash(pass, salt);
-          Object.defineProperty(accounts, username.toLowerCase(), {
-            value:{username, salt, hash, accountToken:account.account_token, account_token:account.account_token, createdAt:Date.now()},
-            configurable:true, enumerable:true, writable:true
-          });
-          write(LOCAL_ACCOUNTS_KEY, accounts);
+          const data=await request('/api/usernames/reserve',{username,password:pass,private_name:privateName,request_message:requestMessage});
+          if(!data.pending||!data.request_id||!data.request_token)throw new Error('invalid-api-response');
+          savePendingRequest({username:data.username||username,request_id:data.request_id,request_token:data.request_token});
+          password.value='';confirm.value='';requestMessageInput.value='';
+          message.textContent='Your request was sent to the Cosmic owner. The account is created only after approval.';
+          void pollPendingRequest();return;
         } else {
           try {
             const data = await request('/api/accounts/login', useBackupCode?{username,backup_code:backupCodeInput.value.trim()}:{username,password:pass});
@@ -412,10 +444,12 @@
         window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
         try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
         if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account);
-        if(mode==='create'&&privateName&&!privateNameSaved)void maybePromptPrivateIdentity(account);
       } catch (error) {
         const errors = {
           taken:'That username is already taken.',
+          'request-pending':'A request for that username is already waiting for the owner to review.',
+          'invalid-request-message':'Keep your optional message under 280 characters and remove control characters.',
+          'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
           'invalid-credentials':'Username or password is incorrect.',
           'invalid-backup-code':'That backup code is invalid or has already been used.',
           'site-banned':'This account or known network has been permanently blocked from Cosmic. Reason: '+(error.payload?.reason||'not provided')+'.',
@@ -432,10 +466,10 @@
           'account-crypto-unavailable':'Cosmic Cloud could not process the password securely. Please retry in a moment.',
           'cosmic-cloud-unavailable':'Cosmic Cloud hit a temporary server/storage error. Please retry; if account creation may have completed, try logging in with the same details first.',
           'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again; if account creation may have completed, try logging in first.',
-          'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if account creation may have completed, try logging in first.'
+          'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if a signup request may have been sent, wait for owner review before resubmitting.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
-      } finally { submit.disabled = false; }
+      } finally {submit.disabled=mode==='create'&&!!pendingRequest;if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
     });
     password.focus();
   }

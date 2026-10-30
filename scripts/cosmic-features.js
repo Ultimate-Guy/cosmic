@@ -172,7 +172,12 @@ async function loadNotifications(){
  output+='<h3>Your account notifications</h3>';
  if(accountData){
   output+='<p class="muted">'+Number(accountData.unread_count||0)+' unread · signed in as '+safe(account?.username||'your account')+'</p>';
-  output+=(accountData.notifications||[]).map(n=>item((n.read_at?'':'● ')+n.title,n.body+' · '+new Date(n.created_at).toLocaleString(),n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')).join('')||'<p class="muted">No account notifications yet.</p>';
+  output+=(accountData.notifications||[]).map(n=>{
+   const requestId=n.type==='account_signup_request'&&isOwner()?String(n.details?.request_id||''):'';
+   const actionButtons=requestId&&!n.read_at?'<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block</button></div>':(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>');
+   const note=requestId&&n.details?.request_message?' · Message: '+String(n.details.request_message):'';
+   return item((n.read_at?'':'● ')+n.title,n.body+note+' · '+new Date(n.created_at).toLocaleString(),actionButtons);
+  }).join('')||'<p class="muted">No account notifications yet.</p>';
  }else{
   output+='<p class="muted">'+(account?'Account notifications could not be loaded.':'Sign in to Cosmic Account to see private account notifications.')+'</p>';
  }
@@ -180,6 +185,14 @@ async function loadNotifications(){
  if(!Array.isArray(updatesResult))output+='<p class="muted">Update News could not be reached. It will retry on the next refresh.</p>';
  host.innerHTML=output;
  host.querySelectorAll('[data-notify-read]').forEach(button=>button.addEventListener('click',()=>run('notification_read',{id:button.dataset.notifyRead},loadNotifications)));
+ host.querySelectorAll('[data-account-request-decision]').forEach(button=>button.addEventListener('click',async()=>{
+  const decision=button.dataset.accountRequestDecision,requestId=button.dataset.requestId,notificationId=button.dataset.notificationId;
+  const siblings=[...host.querySelectorAll('[data-account-request-decision]')].filter(node=>node.dataset.requestId===requestId);
+  siblings.forEach(node=>node.disabled=true);
+  const result=await run('account_request_decide',{request_id:requestId,notification_id:notificationId,decision},loadNotifications);
+  if(!result)siblings.forEach(node=>node.disabled=false);
+  else status(decision==='allow'?'Account creation approved.':'Account creation blocked.');
+ }));
 }
 async function loadAdmin(){
  if(!isOwner()){$('dev-gate').textContent='Owner account required; administrative APIs enforce this server-side.';return;}

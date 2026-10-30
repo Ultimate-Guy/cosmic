@@ -163,6 +163,9 @@
     const code=error?.message||'';
     const messages={
       taken:'That username is already taken. Choose another one.',
+      'request-pending':'A request for that username is already waiting for the owner to review.',
+      'invalid-request-message':'Keep the optional message under 280 characters and remove control characters.',
+      'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
       'invalid-credentials':'Username or password is incorrect.',
       'cloud-login-not-enabled':'This older account needs a Cloud password. Log in on the device where it was created and set a Cloud password in account settings.',
       'invalid-username':'Please choose a non-empty username without control characters.',
@@ -212,24 +215,34 @@
     };
   }
   function createForm(){
-    const m=openModal('cosmic-account-modal','Create account',`<label>Username<input id="cc-user" autocomplete="username" placeholder="Choose any username" required></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password" required></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password" required></label><p id="cc-msg" role="status" aria-live="polite">Usernames may contain spaces, symbols, and non-English characters.</p><button class="cosmic-primary" id="cc-go" type="button">Create account</button>`);
+    const m=openModal('cosmic-account-modal','Create account',`<label>Username<input id="cc-user" autocomplete="username" placeholder="Choose any username" required></label><label>Password<input id="cc-pass" type="password" autocomplete="new-password" required></label><label>Confirm password<input id="cc-pass2" type="password" autocomplete="new-password" required></label><label>Optional message to the Cosmic owner<textarea id="cc-request-message" rows="3" maxlength="280" placeholder="Add a short note with your account request (280 characters max)."></textarea></label><p id="cc-msg" role="status" aria-live="polite">New accounts are created only after the Cosmic owner approves the request.</p><button class="cosmic-primary" id="cc-go" type="button">Send request for approval</button>`);
     const go=m.querySelector('#cc-go'),msg=m.querySelector('#cc-msg');
     go.onclick=async()=>{
-      const u=normalizeUsername(m.querySelector('#cc-user').value),p=m.querySelector('#cc-pass').value,p2=m.querySelector('#cc-pass2').value;
+      const u=normalizeUsername(m.querySelector('#cc-user').value),p=m.querySelector('#cc-pass').value,p2=m.querySelector('#cc-pass2').value,requestMessage=m.querySelector('#cc-request-message').value.normalize('NFC').trim();
       if(!validUsername(u)){msg.textContent='Enter a username. Spaces, symbols, and non-English characters are allowed.';return;}
       if(!p){msg.textContent='Choose a password.';return;}
       if(p!==p2){msg.textContent='Passwords do not match.';return;}
-      go.disabled=true;msg.textContent='Creating your account…';
+      if(Array.from(requestMessage).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(requestMessage)){msg.textContent='Keep your optional message under 280 characters and remove control characters.';return;}
+      go.disabled=true;msg.textContent='Sending your request…';
       try{
-        // The password must be sent to the Worker: reserving without it creates
-        // an account that cannot use the normal Cloud login endpoint.
-        const data=await accountApi('/api/usernames/reserve',{username:u,password:p});
-        const account={username:data.username||u,account_token:data.account_token};
-        if(!account.account_token)throw new Error('account-verification-failed');
-        await saveAccountSession(account,p);
-        location.reload();
-      }catch(error){msg.textContent=accountErrorText(error);}
-      finally{go.disabled=false;}
+        const data=await accountApi('/api/usernames/reserve',{username:u,password:p,request_message:requestMessage});
+        if(!data.pending||!data.request_id||!data.request_token)throw new Error('invalid-api-response');
+        const pending={username:data.username||u,request_id:data.request_id,request_token:data.request_token};
+        try{sessionStorage.setItem('cosmicAccountSignupPendingV1',JSON.stringify(pending));}catch(_){}
+        m.querySelector('#cc-pass').value='';m.querySelector('#cc-pass2').value='';m.querySelector('#cc-request-message').value='';
+        msg.textContent='Your request was sent. The owner must approve it before your account is created.';
+        go.textContent='Request sent';go.disabled=true;
+        const poll=async()=>{
+          if(!m.isConnected){clearInterval(pollTimer);return;}
+          try{
+            const state=await accountApi('/api/cosmic-features',{action:'account_request_status',request_id:pending.request_id,request_token:pending.request_token});
+            if(state.status==='approved'){clearInterval(pollTimer);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='Approved! Your account is ready. Close this window and log in with your username and password.';}
+            else if(state.status==='blocked'){clearInterval(pollTimer);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='The owner did not approve this request.';}
+            else if(state.status==='approving')msg.textContent='The owner is processing your request…';
+          }catch(_){}
+        };
+        const pollTimer=setInterval(poll,6000);void poll();
+      }catch(error){msg.textContent=accountErrorText(error);go.disabled=false;}
     };
   }
   function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}

@@ -12,7 +12,13 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-v12'), 'chat must load the repaired chat interactions with a fresh cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-v13-private-nicknames'), 'chat must load the repaired chat interactions with a fresh cache version');
+assert.ok(js.includes('function chatDisplayName(')&&js.includes("request('nickname-save'")&&js.includes("request('nickname-delete'"),
+  'chat must offer viewer-private personal nicknames and allow removing them');
+assert.ok(js.includes('personal_nicknames')&&worker.includes('cosmic_chat_nicknames'),
+  'private nicknames must be fetched only for their viewer and stored separately from public profiles');
+assert.ok(js.includes('chatDisplayName(message.username')&&js.includes('chatDisplayName(member.username'),
+  'private nicknames must appear in chat messages and member rows');
 assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v3-message-actions'), 'chat must load the touch-friendly message action layout');
 assert.ok(html.includes('aria-haspopup="true"')&&html.includes('aria-controls="chat-emoji-picker"'), 'emoji control must expose an accessible picker state');
 assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v2-float-panels'), 'chat must load the refreshed floating-panel renovation stylesheet');

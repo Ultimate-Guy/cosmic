@@ -29,6 +29,12 @@ assert.ok(toast.includes('if (window.top !== window.self || window.__COSMIC_NOTI
 assert.ok(toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;'), 'runtime actually sets the V2 singleton guard');
 assert.ok(!toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;'), 'runtime does not set a different version flag from the one it checks');
 assert.ok(toast.includes('return card;'), 'popup rendering reports success so failed displays are not marked seen');
+assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block'),
+  'owner signup-request toast includes Allow and Block actions');
+assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'"),
+  'toast actions invoke the protected account-approval endpoint for signup requests');
+assert.ok(features.includes('data-account-request-decision')&&features.includes('Allow account creation'),
+  'the Feature Center notification list exposes owner approval and block buttons');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes('setInterval(()=>pollAll()') || toast.includes('setInterval(() => { pollAll()'), 'polls for notifications while Cosmic stays open');
@@ -43,8 +49,8 @@ assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker u
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v4-adaptive-unread'), 'shared account gate loads the adaptive notification runtime on static pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v5-account-approval-actions'), 'shared account gate loads the adaptive notification runtime on static pages');
 for (const [name,source] of [['Chat',chat],['Studio',studio],['Feature Center',features],['Hub',hub],['Command Center',home],['Updates',updates],['Games',lessons]]) {
-  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v4-adaptive-unread') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
+  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v5-account-approval-actions') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
 }
 console.log('Cosmic site-wide notification toast integration checks passed.');

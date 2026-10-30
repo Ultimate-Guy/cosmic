@@ -181,7 +181,7 @@
   function ensureRuntimeCompanions() {
     const root = cosmicRoot();
     const files = [
-      'scripts/cosmic-wrapper-controls.js?v=wrapper-v8-unified-bar',
+      'scripts/cosmic-wrapper-controls.js?v=wrapper-v9-stable-drag-size',
       'scripts/cosmic-global-state.js?v=global-state',
       'scripts/cosmic-dev-tools.js?build=dev-commands'
     ];

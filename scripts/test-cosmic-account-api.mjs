@@ -132,7 +132,19 @@ assert.ok(wrapper.includes("document.querySelector('iframe')"), 'frame selection
 assert.ok(!wrapper.includes('else if (document.documentElement.requestFullscreen)'), 'fullscreen must never fall back to the full document');
 assert.ok(wrapper.includes("const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';"), 'pop-out must only open a dedicated game iframe');
 assert.ok(!wrapper.includes(': location.href;'), 'pop-out must never fall back to the whole host page');
-assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v8-unified-bar'), 'game shell must fetch the unified draggable toolbar controls');
+assert.ok(shell.includes('cosmic-wrapper-controls.js?build=wrapper-v9-stable-drag-size'), 'game shell must fetch the stable-size draggable toolbar controls');
+assert.ok(wrapper.includes("wrap.style.width = Math.round(r.width) + 'px'")&&wrapper.includes("wrap.style.height = Math.round(r.height) + 'px'"),
+  'toolbar drag must lock the measured outer dimensions before it changes fixed-position anchors');
+assert.ok(worker.includes("async reserve(username")&&worker.includes("pending:true,request_id:requestId")&&!worker.slice(worker.indexOf("async reserve(username"),worker.indexOf("async accountLogin(request)")).includes('INSERT INTO accounts'),
+  'signup request must not create an account before owner approval');
+assert.ok(worker.includes("if(action==='account_request_decide')")&&worker.includes("user!=='thedevilangel'")&&worker.includes("INSERT INTO accounts"),
+  'only the owner may approve a request and create the account');
+assert.ok(worker.includes('account_request_status')&&worker.includes('request_token_hash'),
+  'pending signup uses a private request token to check approval status');
+assert.ok(worker.includes('cosmic_chat_nicknames')&&worker.includes('nickname-save')&&accountGate.includes('request_message'),
+  'Worker and account form support private chat nicknames and a signup request note');
+assert.ok(worker.includes('NOT EXISTS (SELECT 1 FROM cosmic_chat_site_bans')&&worker.includes('resolveTargetArgs'),
+  'chat directory excludes banned accounts and moderation resolves full usernames');
 assert.ok(wrapper.includes('function makeControlIndividuallyDraggable(control, key)') &&
   !wrapper.includes("makeControlIndividuallyDraggable(b, 'toolbar-' + controlKey)") &&
   wrapper.includes("makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle')"),

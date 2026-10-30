@@ -100,6 +100,15 @@
     open.addEventListener('click',()=>{
       try{options.onOpen?.();}finally{if(options.id&&options.account)markRead(options.id,options.account);finishToast(key,card);}
     });
+    for(const action of (options.actions||[])){
+      const control=document.createElement('button');control.className='cosmic-site-toast-open';control.type='button';control.textContent=String(action.label||'Continue').slice(0,48);
+      control.addEventListener('click',async()=>{
+        control.disabled=true;
+        try{const result=await action.onClick?.();if(result===false){control.disabled=false;return;}options.onActionComplete?.();finishToast(key,card);}
+        catch(error){body.textContent=String(error?.message||'The action could not be completed.').slice(0,360);control.disabled=false;}
+      });
+      actions.appendChild(control);
+    }
     actions.appendChild(open);copy.appendChild(actions);
     const close=document.createElement('button');close.className='cosmic-site-toast-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');
     close.addEventListener('click',()=>{try{options.onDismiss?.();}finally{finishToast(key,card);}});
@@ -112,6 +121,14 @@
     const key=seenKey(a.username),store=readStore(key)||{},handled=new Set((store.handledIds||[]).map(String));
     handled.add(String(id));
     writeStore(key,{...store,handledIds:Array.from(handled).slice(-300),username:a.username});
+  }
+  async function decideAccountRequest(item,a,decision){
+    const requestId=String(item?.details?.request_id||'');
+    if(!requestId)throw new Error('This account request is missing its request ID.');
+    const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'account_request_decide',request_id:requestId,notification_id:item.id,decision,username:a.username,account_token:a.account_token})});
+    let result;try{result=await response.json()}catch(_){throw new Error('Cosmic Cloud returned an invalid response.')}
+    if(!response.ok||result?.ok===false)throw new Error(result?.error||'The account request could not be reviewed.');
+    handleAccountNotification(String(item.id),a);return true;
   }
   function handlePublicGlobal(item) {
     const store=readStore(publicSeenKey)||{};
@@ -144,7 +161,13 @@
         const id=String(item.id),claimId=id,toastKey='account:'+a.username+':'+id;
         if(activeToasts.has(toastKey)){claimShared(key,claimId);return;}
         if(!claimShared(key,claimId))return;
-        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body:item.body,href:item.href,fallback:'cosmic-features.html#notifications',onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
+        const isOwner=String(a.username||'').toLowerCase()==='thedevilangel';
+        const isRequest=isOwner&&item.type==='account_signup_request'&&item.details?.request_id;
+        const actions=isRequest?[
+          {label:'Allow account creation',onClick:()=>decideAccountRequest(item,a,'allow')},
+          {label:'Block',onClick:()=>decideAccountRequest(item,a,'block')}
+        ]:[];
+        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body:item.body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
         if(!card)releaseShared(key,claimId);
       };
       fresh.slice(0,3).reverse().forEach(display);

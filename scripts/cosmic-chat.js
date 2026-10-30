@@ -191,6 +191,10 @@
   function memberRoleLabel(role) {
     return role==='owner'?'Owner':role==='admin'?'Admin':role==='mod'?'Mod':role==='temp_mod'?'Temp Mod':'Member';
   }
+  function chatDisplayName(username,fallback='') {
+    const key=String(username||'').normalize('NFC').trim().toLowerCase();
+    return state.boot?.personal_nicknames?.[key]||fallback||username||'Cosmic member';
+  }
   function renderIdentity() {
     if(!state.boot)return;
     $('chat-current-user').textContent=state.boot.profile?.display_name||state.boot.user||state.account?.username||'Cosmic member';
@@ -238,8 +242,9 @@
       const node=button('', 'dm-button'+(state.channel==='dm'&&state.peer===item.peer?' active':''),()=>{
         openDM(item.peer).catch(showRequestError);
       });
-      node.appendChild(element('span','dm-avatar',(item.peer||'?').slice(0,2).toUpperCase()));
-      node.appendChild(element('span','dm-name',item.peer));
+      const peerName=chatDisplayName(item.peer,item.peer);
+      node.appendChild(element('span','dm-avatar',peerName.slice(0,2).toUpperCase()));
+      node.appendChild(element('span','dm-name',peerName));
       list.appendChild(node);
     });
     const count=(state.boot.members||[]).length;
@@ -261,12 +266,13 @@
       if(!sorted.length){list.appendChild(element('p','placeholder','No matching members.'));return;}
       sorted.forEach(member=>{
         const row=element('div','member-row');
-        const avatar=button((member.display_name||member.username).slice(0,2).toUpperCase(),'member-pip',()=>showProfile(member.username),'View @'+member.username+' profile');
+        const displayName=chatDisplayName(member.username,member.display_name||member.username);
+        const avatar=button(displayName.slice(0,2).toUpperCase(),'member-pip',()=>showProfile(member.username),'View @'+member.username+' profile');
         avatar.style.setProperty('--profile-name-color',member.name_color||'#c52ac5');
         if(member.has_avatar)loadProfileAvatar(member.username,avatar);
         const pip=element('span','online-pip'+(member.online?' online':''));avatar.appendChild(pip);
         const data=element('div','member-data');
-        data.appendChild(button(member.display_name||member.username,'member-name chat-profile-link',()=>showProfile(member.username),'View profile'));
+        data.appendChild(button(displayName,'member-name chat-profile-link',()=>showProfile(member.username),'View profile'));
         const sub=element('div','member-sub',memberRoleLabel(member.role)+' · Level '+(member.level||1)+(member.title?' · '+member.title:'')+(member.warnings?' · '+member.warnings+' warning(s)':''));
         if(member.name_color)sub.style.color=member.name_color;
         data.appendChild(sub);data.appendChild(shortBadgeNodes(member.badges,4));row.append(avatar,data);
@@ -494,14 +500,15 @@
         if(message.is_system){
           avatarNode=element('div','message-avatar','☄');
         } else {
-          avatarNode=button((message.display_name||message.username).slice(0,2).toUpperCase(),'message-avatar',()=>showProfile(message.username),'View @'+message.username+' profile');
+          const displayName=chatDisplayName(message.username,message.display_name||message.username);
+          avatarNode=button(displayName.slice(0,2).toUpperCase(),'message-avatar',()=>showProfile(message.username),'View @'+message.username+' profile');
           avatarNode.style.setProperty('--profile-name-color',message.name_color||'#c52ac5');
           if(message.has_avatar)loadProfileAvatar(message.username,avatarNode);
         }
         item.appendChild(avatarNode);
         const body=element('div','message-body');
         const meta=element('div','message-meta');
-        const name=message.is_system?element('span','message-name','Cosmic System'):button(message.display_name||message.username,'message-name chat-profile-link',()=>showProfile(message.username),'View profile');
+        const name=message.is_system?element('span','message-name','Cosmic System'):button(chatDisplayName(message.username,message.display_name||message.username),'message-name chat-profile-link',()=>showProfile(message.username),'View profile');
         if(!message.is_system)name.style.color=message.name_color||'';
         meta.appendChild(name);
         if(!message.is_system)meta.appendChild(element('span','level-chip','Level '+(message.level||1)));
@@ -518,7 +525,7 @@
         body.appendChild(meta);
         if(message.reply_to){
           const original=byId.get(message.reply_to);
-          body.appendChild(element('div','reply-preview',original?'↳ '+original.username+': '+(original.content?original.content.slice(0,160):(original.has_attachment?'📷 Image attachment':'replied to a message')):'↳ replied to a message'));
+          body.appendChild(element('div','reply-preview',original?'↳ '+chatDisplayName(original.username,original.username)+': '+(original.content?original.content.slice(0,160):(original.has_attachment?'📷 Image attachment':'replied to a message')):'↳ replied to a message'));
         }
         if(message.content)body.appendChild(element('div','message-content',message.content));
         if(message.has_attachment){
@@ -1119,12 +1126,12 @@
   async function showProfile(username){
     if(!username)return;
     let data;try{data=await request('profile',{target:username});}catch(error){showRequestError(error);return;}
-    const p=data.profile||{},content=openModal(p.display_name||p.username,'Member profile and Cosmic Chat activity');
-    const card=element('div','profile-card'),avatar=element('div','profile-avatar',(p.display_name||p.username||'?').slice(0,2).toUpperCase());
+    const p=data.profile||{},shownName=chatDisplayName(p.username,p.display_name||p.username),content=openModal(shownName,'Member profile and Cosmic Chat activity');
+    const card=element('div','profile-card'),avatar=element('div','profile-avatar',shownName.slice(0,2).toUpperCase());
     avatar.style.setProperty('--profile-name-color',p.name_color||'#c52ac5');
-    if(p.avatar_data&&/^data:image\/(?:png|jpeg|webp);base64,/.test(p.avatar_data)){const img=element('img','');img.src=p.avatar_data;img.alt=(p.display_name||p.username)+' profile picture';avatar.replaceChildren(img);}
+    if(p.avatar_data&&/^data:image\/(?:png|jpeg|webp);base64,/.test(p.avatar_data)){const img=element('img','');img.src=p.avatar_data;img.alt=shownName+' profile picture';avatar.replaceChildren(img);}
     card.appendChild(avatar);
-    const head=element('div','profile-main'),title=element('h3','profile-display-name',p.display_name||p.username);title.style.color=p.name_color||'';head.appendChild(title);
+    const head=element('div','profile-main'),title=element('h3','profile-display-name',shownName);title.style.color=p.name_color||'';head.appendChild(title);
     head.appendChild(element('p','profile-username','@'+p.username+' · Level '+(p.level||1)));
     if(p.role_badge)head.appendChild(element('span','role-badge',p.role_badge.icon+' '+p.role_badge.name));
     if(p.title)head.appendChild(element('div','custom-title-chip',p.title));
@@ -1137,6 +1144,20 @@
     content.appendChild(stats);content.appendChild(element('p','profile-joined','Joined '+(p.joined_at?new Date(p.joined_at).toLocaleDateString():'date unavailable')));
     const actions=element('div','modal-actions profile-actions');
     if(!p.is_self){
+      const nicknameLabel=element('label','settings-field personal-nickname-field');
+      nicknameLabel.appendChild(element('span','','Your personal nickname for this member · visible only to you'));
+      const nicknameInput=element('input','modal-input');nicknameInput.type='text';nicknameInput.maxLength=32;nicknameInput.placeholder='Add a private nickname';
+      nicknameInput.value=state.boot?.personal_nicknames?.[String(p.username||'').toLowerCase()]||'';
+      nicknameLabel.appendChild(nicknameInput);content.appendChild(nicknameLabel);
+      content.appendChild(button('Save personal nickname','modal-button primary',async()=>{
+        const value=nicknameInput.value.normalize('NFC').trim(),target=String(p.username||'').toLowerCase();
+        try{
+          if(value){const saved=await request('nickname-save',{target:p.username,nickname:value});state.boot.personal_nicknames={...(state.boot.personal_nicknames||{}),[target]:saved.nickname||value};}
+          else{await request('nickname-delete',{target:p.username});const next={...(state.boot.personal_nicknames||{})};delete next[target];state.boot.personal_nicknames=next;}
+          title.textContent=chatDisplayName(p.username,p.display_name||p.username);renderMembers();renderSidebar();renderMessages();
+          banner(value?'Personal nickname saved. Only you can see it.':"Personal nickname removed. The member's regular name is shown again.");
+        }catch(error){showRequestError(error);}
+      }));
       actions.appendChild(button(p.liked?'♥ Liked':'♡ Like profile','modal-button',async()=>{try{await request('profile-like',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
       if(p.request_received)actions.appendChild(button('Accept friend request','modal-button primary',async()=>{try{await request('friend-accept',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
       else if(p.friends)actions.appendChild(button('Unfriend','modal-button',async()=>{try{await request('friend-remove',{target:p.username});closeModal();showProfile(p.username);}catch(e){showRequestError(e);}}));
@@ -1179,7 +1200,7 @@
     const member=name=>namesMap.get(name)||{username:name,display_name:name,role:'member',level:1,online:false};
     const section=title=>{const wrap=element('section','friends-section');wrap.appendChild(element('h3','settings-section-title',title));groups.appendChild(wrap);return wrap};
     const addPersonRow=(wrap,name,actions,prefetched=null)=>{
-      const p=prefetched||member(name),row=element('div','friend-row'),identity=button(p.display_name||p.username,'friend-identity',()=>showProfile(name));
+      const p=prefetched||member(name),row=element('div','friend-row'),identity=button(chatDisplayName(name,p.display_name||p.username),'friend-identity',()=>showProfile(name));
       identity.style.color=p.name_color||'';row.appendChild(identity);row.appendChild(element('span','friend-handle','@'+name));
       if(p.online)row.appendChild(element('span','online-pip online'));
       actions.forEach(([label,handler,klass])=>row.appendChild(button(label,klass||'modal-button',handler)));wrap.appendChild(row);
@@ -1189,9 +1210,9 @@
       const generation=++drawGeneration;
       const q=search.value.trim().toLowerCase();
       groups.replaceChildren();
-      const friends=(data.friends||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
-      const incoming=(data.incoming||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
-      const outgoing=(data.outgoing||[]).filter(name=>(name+' '+(member(name).display_name||'')).toLowerCase().includes(q));
+      const friends=(data.friends||[]).filter(name=>(name+' '+(member(name).display_name||'')+' '+chatDisplayName(name,'')).toLowerCase().includes(q));
+      const incoming=(data.incoming||[]).filter(name=>(name+' '+(member(name).display_name||'')+' '+chatDisplayName(name,'')).toLowerCase().includes(q));
+      const outgoing=(data.outgoing||[]).filter(name=>(name+' '+(member(name).display_name||'')+' '+chatDisplayName(name,'')).toLowerCase().includes(q));
       const friendSection=section('Friends · '+friends.length);
       if(!friends.length)friendSection.appendChild(element('p','placeholder','Your friend list is empty. Add members below.'));
       friends.forEach(name=>addPersonRow(friendSection,name,[

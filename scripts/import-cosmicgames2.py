@@ -47,6 +47,123 @@ def norm(value):
     text="".join(c for c in text if not unicodedata.combining(c)).casefold()
     return re.sub(r"[^a-z0-9]+","",text)
 
+# Canonical display names for well-known games and observed source-title variants.
+# Keys are normalized so punctuation/case changes in upstream metadata still match.
+TITLE_OVERRIDES = {
+    "mxoffroadmountainbike": "MX Offroad Mountain Bike",
+    "playblackjack": "Play Blackjack",
+    "gncodeeditor": "GN Code Editor",
+    "themanfromthewindow": "The Man from the Window",
+    "oshioshipunch": "Oshi Oshi Punch",
+    "roomsort": "Room Sort",
+    "fnafworld": "FNaF World",
+    "rereun": "RE:RUN",
+    "repo": "R.E.P.O.",
+    "pokemonheartgold": "Pokémon HeartGold",
+    "pokemonred": "Pokémon Red",
+    "dimensionincident": "Dimension Incident",
+    "fpnfullyrecraftedweb": "FPN Fully Recrafted Web",
+    "whosyourdaddy": "Who's Your Daddy",
+    "lethalape": "Lethal Ape",
+    "rocketgoal": "Rocket Goal",
+    "miside": "MiSide",
+    "cloverpit": "CloverPit",
+    "minutestilldawn": "Minutes Till Dawn",
+    "lobotomycorporation": "Lobotomy Corporation",
+    "ravenfieldsteam": "Ravenfield Steam",
+    "dontyoulectureme": "Don't You Lecture Me",
+    "highwayracer2remastered": "Highway Racer 2 Remastered",
+    "sonicexeoriginal": "Sonic.EXE (Original)",
+    "javascriptps1": "JavaScript PS1",
+    "scaryshawarmakiosktheanomaly": "Scary Shawarma Kiosk: The Anomaly",
+    "plantsvszombiesgotyedition": "Plants vs. Zombies GOTY Edition",
+    "chatbotai aigpt": "Chat Bot AI (A.I. GPT)",
+    "celestepico": "Celeste PICO",
+    "ninjavsevilcorp": "Ninja vs. EvilCorp",
+    "gettingoveritwithbennettfoddy": "Getting Over It with Bennett Foddy",
+    "thelegendofzeldaocarinaoftime": "The Legend of Zelda: Ocarina of Time",
+    "thelegendofzeldamajoras mask": "The Legend of Zelda: Majora's Mask",
+    "fridaynightfunkinvsdaveandbambiv3": "Friday Night Funkin': Vs. Dave and Bambi v3",
+    "fridaynightfunkinvsundertale": "Friday Night Funkin': Vs. Undertale",
+    "needforspeedcarbon": "Need for Speed: Carbon",
+    "pacmanworld": "Pac-Man World",
+    "pacmanworld2": "Pac-Man World 2",
+    "dantheman": "Dan the Man",
+    "mutilateadoll2": "Mutilate a Doll 2",
+    "fivenightsatfreddysintothepit": "Five Nights at Freddy's: Into the Pit",
+    "breathofthewildnds": "Breath of the Wild NDS",
+    "scampton the great": "Scampton the Great",
+    "peak": "PEAK",
+    "endroll": "ENDROLL",
+    "fish": "FISH",
+}
+CANONICAL_TITLES = {norm(key): value for key, value in KNOWN.items()}
+CANONICAL_TITLES.update({norm(key): value for key, value in TITLE_OVERRIDES.items()})
+
+TITLE_SMALL_WORDS = {
+    "a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into",
+    "nor", "of", "off", "on", "onto", "or", "over", "per", "the", "to", "up",
+    "via", "vs", "with", "without",
+}
+TITLE_ACRONYMS = {
+    "3d": "3D", "4k": "4K", "ai": "AI", "api": "API", "bopcity": "BOPCITY",
+    "cg": "CG", "fps": "FPS", "fnf": "FNF", "fpn": "FPN", "goty": "GOTY",
+    "gn": "GN", "html5": "HTML5", "ld47": "LD47", "mmo": "MMO", "mx": "MX",
+    "nds": "NDS", "nes": "NES", "ps1": "PS1", "rpg": "RPG", "swat": "SWAT",
+    "vr": "VR", "usa": "USA", "uk": "UK", "pico": "PICO",
+}
+TITLE_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*")
+
+def format_display_title(value):
+    """Normalize imported names to readable title case without flattening known branding."""
+    text=html.unescape(str(value or ""))
+    text=re.sub(r"<[^>]*>"," ",text)
+    text=text.replace("_"," ")
+    text=re.sub(r"\\s+"," ",text).strip(" \\t\\r\\n-_|•:")
+    text=re.sub(r"\\s+([,.;:!?])",r"\\1",text)
+    text=re.sub(r"([,;!?])(?=\\S)",r"\\1 ",text)
+    text=re.sub(r":(?=\\S)",": ",text)
+    if not text:
+        return ""
+    key=norm(text)
+    if key in CANONICAL_TITLES:
+        return CANONICAL_TITLES[key]
+
+    # Most upstream IDs/title fields use CamelCase; add spaces only when no
+    # explicit canonical brand style matched above.
+    text=re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",text)
+    text=re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])"," ",text)
+    text=re.sub(r"\\s+"," ",text).strip()
+    matches=list(TITLE_WORD_RE.finditer(text))
+    if not matches:
+        return text
+    out=[]
+    cursor=0
+    have_word=False
+    for match in matches:
+        separator=text[cursor:match.start()]
+        out.append(separator)
+        word=match.group(0)
+        lowered=word.casefold()
+        after_colon=":" in separator
+        if lowered in TITLE_ACRONYMS:
+            fixed=TITLE_ACRONYMS[lowered]
+        elif have_word and not after_colon and lowered in TITLE_SMALL_WORDS:
+            fixed=lowered
+        elif re.fullmatch(r"[vV]\\d+(?:[.-]\\d+)*",word):
+            # Preserve version markers such as v1.666 and v3.
+            fixed=word
+        elif re.fullmatch(r"[A-Za-z]+\\d+[A-Za-z0-9]*",word):
+            # Keep source spelling for mixed alpha/numeric build labels such as b1.3.
+            fixed=word
+        else:
+            fixed=lowered[:1].upper()+lowered[1:]
+        out.append(fixed)
+        cursor=match.end()
+        have_word=True
+    out.append(text[cursor:])
+    return "".join(out).strip()
+
 def generic_title(value):
     value=re.sub(r"\s+"," ",html.unescape(str(value or ""))).strip(" \t\r\n-_|•:")
     key=norm(value)
@@ -69,7 +186,7 @@ def slug_title(value):
     # UGS encrypted asset filenames sometimes prefix the actual game slug with a numeric ID.
     raw=re.sub(r"^\d{3,}[_\s]+(?=[A-Za-z])","",raw)
     key=norm(raw)
-    if key in KNOWN: return KNOWN[key]
+    if key in CANONICAL_TITLES: return CANONICAL_TITLES[key]
     if key in {norm(x) for x in GENERIC_PATH | GENERIC} or key in {norm(x) for x in GENERIC_REPOS} or key in {norm(x) for x in COMMON_ASSETS}: return ""
     if len(key)<3 or re.fullmatch(r"\d{3,}",raw) or re.fullmatch(r"[a-f0-9]{18,}",raw,re.I): return ""
     if (len(key)>=9 and sum(ch.isdigit() for ch in key)>=3 and sum(ch.isdigit() for ch in key)/len(key)>=0.22) or (len(key)>=12 and sum(ch.isdigit() for ch in key)>=2 and sum(ch in "aeiou" for ch in key)/len(key)<0.22): return ""
@@ -83,7 +200,7 @@ def slug_title(value):
     value=re.sub(r"\b1v1lol\b","1v1.LOL",value,flags=re.I)
     value=re.sub(r"\b3d\b","3D",value,flags=re.I)
     value=re.sub(r"\bnes\b","NES",value,flags=re.I)
-    return " ".join(w[:1].upper()+w[1:] if w.islower() else w for w in value.split())
+    return format_display_title(value)
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -206,10 +323,7 @@ def clean_title(value):
     value=re.sub(r"\s+"," ",value).strip(" \t\r\n-_|•:")
     value=re.sub(r"\s+(?:\||—|–)\s+(?:unblocked|html5 game|online game|free game).*$","",value,flags=re.I)
     value=re.sub(r"\s*\((?:html\s+by|game\s+by|by)\s+[^)]+\)\s*$","",value,flags=re.I)
-    key=norm(value)
-    if key in KNOWN:
-        return KNOWN[key]
-    return value[:100].strip()
+    return format_display_title(value)[:100]
 
 def structured_game_titles(document):
     """Prefer a source page's explicit VideoGame name over unrelated headings."""
@@ -341,8 +455,8 @@ def aliases_for_row(row):
         key=norm(value)
         if not key: return
         out.add(key)
-        if key in KNOWN:
-            out.add(norm(KNOWN[key]))
+        if key in CANONICAL_TITLES:
+            out.add(norm(CANONICAL_TITLES[key]))
     add(row.get("name"))
     source_path=str(row.get("source_path") or "").replace("\\","/")
     if source_path:
@@ -423,7 +537,7 @@ def gnmath_catalog_entry(zone, assets_commit, html_commit):
         return None
     if game_id<0:
         return None
-    name=str(zone.get("name") or "").strip()
+    name=format_display_title(zone.get("name") or "")
     if not name or not norm(name):
         return None
     special=zone.get("special",[])

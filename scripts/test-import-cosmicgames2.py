@@ -45,6 +45,33 @@ def main():
     assert MODULE.slug_title("593275_FPAWorld3.swf")=="FPA World 3"
     assert MODULE.slug_title("tombofthemask")=="Tomb of the Mask"
     assert MODULE.slug_title("worldbox")=="WorldBox"
+    # Shared title normalization must handle both imported sources and keep known branding.
+    title_cases = {
+        "MX OffRoad Mountain Bike": "MX Offroad Mountain Bike",
+        "play black Jack": "Play Blackjack",
+        "TheManFromTheWindow": "The Man from the Window",
+        "OshiOshiPunch": "Oshi Oshi Punch",
+        "RoomSort": "Room Sort",
+        "LOBOTOMY CORPORATION": "Lobotomy Corporation",
+        "DON'T YOU LECTURE ME": "Don't You Lecture Me",
+        "Highway Racer 2 REMASTERED": "Highway Racer 2 Remastered",
+        "Sonic.EXE (ORIGINAL)": "Sonic.EXE (Original)",
+        "JavascriptPS1": "JavaScript PS1",
+        "Scary Shawarma Kiosk: the ANOMALY": "Scary Shawarma Kiosk: The Anomaly",
+        "Five Nights at Freddy's: Into The Pit": "Five Nights at Freddy's: Into the Pit",
+        "WorldBox": "WorldBox",
+        "MiSide": "MiSide",
+        "OneShot: World Machine Edition": "OneShot: World Machine Edition",
+        "Time Shooter SWAT": "Time Shooter SWAT",
+        "The Legend of Zelda Ocarina of Time": "The Legend of Zelda: Ocarina of Time",
+        "Dan The Man": "Dan the Man",
+        "Pokémon HeartGold": "Pokémon HeartGold",
+        "R.E.P.O": "R.E.P.O.",
+    }
+    for raw_title, formatted_title in title_cases.items():
+        actual = MODULE.format_display_title(raw_title)
+        assert actual == formatted_title, f"title normalization for {raw_title!r}: expected {formatted_title!r}, got {actual!r}"
+
     assert MODULE.generic_title("This file is from 04/20/2024")
     assert MODULE.generic_title("Pick a name")
     assert MODULE.safe_slug("tn6pS9dCf37xAhkJv")=="" and MODULE.safe_slug("B398dl2h74v")==""
@@ -70,6 +97,10 @@ def main():
     assert entry and entry["name"]=="Bowmasters" and entry["gnmath_id"]==0, "GN-Math zone metadata must become an individual game entry"
     assert entry["path"]==f"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@{pin}/0-fix2.html", "GN-Math HTML must receive text/html from the proxy"
     assert entry["tags"]==["GN-Math","port"], "GN-Math special tags must be preserved"
+    formatted_zone=MODULE.gnmath_catalog_entry({"id":352,"name":"DON'T YOU LECTURE ME","url":"{HTML_URL}/352-fix.html"},pin,pin)
+    assert formatted_zone and formatted_zone["name"]=="Don't You Lecture Me", "GN-Math metadata must use the shared title formatter"
+    formatted_zone=MODULE.gnmath_catalog_entry({"id":702,"name":"JavascriptPS1","url":"{HTML_URL}/702-fix.html"},pin,pin)
+    assert formatted_zone and formatted_zone["name"]=="JavaScript PS1", "GN-Math CamelCase names must receive correct spacing"
     assert MODULE.gnmath_catalog_entry({"id":-1,"name":"Promo","url":"{HTML_URL}/dc.html"},pin,pin) is None, "negative promo IDs must not be imported as games"
     worker=(ROOT/"worker.js").read_text(encoding="utf-8")
     assert "\\.html?(?:-[a-z0-9]+)?$/i" in worker, "Worker must return text/html for GN-Math's .html-a extension"

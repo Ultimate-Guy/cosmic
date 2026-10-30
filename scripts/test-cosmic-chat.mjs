@@ -49,10 +49,21 @@ assert.ok(worker.includes("INSERT INTO cosmic_chat_device_sessions(username,devi
 assert.ok(worker.includes("SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?"),'/ban finds the target’s known browser profiles');
 assert.ok(worker.includes("INSERT OR REPLACE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at)"),'/ban permanently blocks exclusive browser profiles');
 assert.ok(worker.includes("DELETE FROM cosmic_chat_device_bans WHERE username = ?"),'/unban removes the target’s browser-profile bans');
-assert.ok(worker.includes("if(isApiRequest||isDocumentRequest)"),'the Worker blocks site navigations and API requests from banned devices/networks');
+assert.ok(worker.includes("if(!isSiteBanCheck&&request.method!=='OPTIONS')"),'the Worker blocks every route except the dedicated ban-status check and CORS preflight, including assets');
 assert.ok(worker.includes("You are banned from Cosmic"),'banned visitors receive a standalone no-controls page');
-assert.ok(gate.includes("window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan"),'the account gate can replace its current page with the permanent ban state');
+assert.ok(account.includes("window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan"),'the account gate can replace its current page with the permanent ban state');
 assert.ok(worker.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL"),'/ban revokes all active account sessions');
+const banStart=worker.indexOf("if(command==='ban'||command==='unban'){"),banEnd=worker.indexOf("    if(command==='suspendmod'){",banStart);
+assert.ok(banStart>=0&&banEnd>banStart,'server /ban and /unban command handlers exist');
+const banHandler=worker.slice(banStart,banEnd);
+for(const marker of ["if(target.key===actor)","cosmic_chat_site_bans","cosmic_chat_device_sessions","cosmic_chat_ip_bans","cosmic_chat_device_bans","exclusive_device_profiles_blocked","exclusive_network_keys_blocked","UPDATE account_sessions SET revoked_at"]){
+ assert.ok(banHandler.includes(marker),'/ban must include '+marker);
+}
+assert.ok(banHandler.includes("DELETE FROM cosmic_chat_device_bans WHERE username = ?"),'/unban removes browser-profile bans');
+const accountStart=worker.indexOf('async accountForToken(username, token, request=null)');
+const accountEnd=worker.indexOf("async reserve(username, password",accountStart);
+const accountCheck=worker.slice(accountStart,accountEnd);
+assert.ok(accountCheck.includes('cosmic_chat_device_bans')&&accountCheck.includes('rememberCosmicDevice'),'account authentication both enforces device bans and remembers successful device profiles');
 assert.ok(client.includes('async function showProfile('),'member names open a profile popup');
 assert.ok(client.includes('Save profile and preferences'),'profile and preferences have an explicit save action');
 assert.ok(client.includes('Recent conversations'),'the DM toolbar opens an inbox as well as member search');

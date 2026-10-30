@@ -4393,11 +4393,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
-    const isSiteBanCheck=url.pathname==='/api/site-ban-check';
-    const isApiRequest=url.pathname.startsWith('/api/')&&!isSiteBanCheck;
-    const acceptsHtml=String(request.headers.get('Accept')||'').toLowerCase().includes('text/html');
-    const isDocumentRequest=request.method==='GET'&&(acceptsHtml||url.pathname==='/'||url.pathname.toLowerCase().endsWith('.html'));
-    if(isApiRequest||isDocumentRequest){
+    const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
+    if(!isSiteBanCheck&&request.method!=='OPTIONS'){
       const siteBan=await cosmicLookupSiteBan(request,env);
       if(siteBan)return cosmicSiteBanResponse(request,siteBan);
     }

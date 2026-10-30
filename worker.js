@@ -3942,17 +3942,22 @@ function encodeUgsPathPart(value) {
 
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
-  if (/data-cosmic-notification-toasts-loader/i.test(html) ||
-      /\/scripts\/cosmic-notification-toasts\.js(?:[?'\"]|$)/i.test(html)) return html;
+  const version='cosmic-notification-toasts-v4-adaptive-unread';
+  const existingScript=/((?:\\.\\.\\/)*scripts\\/cosmic-notification-toasts\\.js)(?:\\?[^'\\"]*)?(?=['\\"])/ig;
+  if (existingScript.test(html)) {
+    existingScript.lastIndex=0;
+    return html.replace(existingScript,'$1?v='+version);
+  }
+  if (/data-cosmic-notification-toasts-loader/i.test(html)) return html;
   let origin;
   try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
-  const src = origin + '/scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v4-adaptive-unread';
+  const src = origin + '/scripts/cosmic-notification-toasts.js?v=' + version;
   const tag = '<script defer data-cosmic-notification-toasts-loader src="' + src + '"></script>';
-  const head = /<head\b[^>]*>/i;
-  if (head.test(html)) return html.replace(head, openHead => openHead + '\n' + tag + '\n');
-  const openHtml = /<html\b[^>]*>/i;
+  const head = /<head\\b[^>]*>/i;
+  if (head.test(html)) return html.replace(head, openHead => openHead + '\\n' + tag + '\\n');
+  const openHtml = /<html\\b[^>]*>/i;
   if (openHtml.test(html)) return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
-  const firstScriptOrBody = /<(?:script|body)\b/i.exec(html);
+  const firstScriptOrBody = /<(?:script|body)\\b/i.exec(html);
   if (firstScriptOrBody) return html.slice(0, firstScriptOrBody.index) + tag + html.slice(firstScriptOrBody.index);
   return html;
 }

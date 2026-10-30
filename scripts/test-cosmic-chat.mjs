@@ -21,7 +21,7 @@ const expose = [
   '  admin: cosmicChatAdmin,',
   '  level: cosmicChatLevel,',
   '  sharedLevel: cosmicLevelForXp,',
-  '  duration: cosmicChatDuration,
+  '  duration: cosmicChatDuration,',
   '  channels: COSMIC_CHAT_CHANNELS,',
   '  badges: COSMIC_CHAT_BADGES',
   '};'

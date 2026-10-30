@@ -208,7 +208,7 @@
         const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',title:item.title,body:item.body,href:'cosmic-features.html#notifications',onOpen:()=>handlePublicGlobal(item),onDismiss:()=>handlePublicGlobal(item)});
         if(!card)releaseShared(publicSeenKey,claimId);
       });
-      const oldUpdates=new Set(previous.updates||{}),fresh=news.filter(item=>!oldUpdates.has(item.id));
+      const oldUpdates=new Set(previous.updates||[]),fresh=news.filter(item=>!oldUpdates.has(item.id));
       fresh.slice(0,3).reverse().forEach(item=>{
         const claimId='update:'+item.id,toastKey='public:'+claimId;
         if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}

@@ -73,6 +73,12 @@ def main():
         actual = MODULE.format_display_title(raw_title)
         assert actual == formatted_title, f"title normalization for {raw_title!r}: expected {formatted_title!r}, got {actual!r}"
 
+    legacy_row, legacy_changed = MODULE.normalize_imported_entry({"name":"ROCKETGOAL","source":"UGS","source_path":"UGS-Files/rocketgoal.html"})
+    assert legacy_changed and legacy_row["name"]=="Rocket Goal", "retained legacy UGS entries must receive the shared formatter"
+    legacy_row, legacy_changed = MODULE.normalize_imported_entry({"name":"FNAF WORLD","source":"UGS"})
+    assert legacy_changed and legacy_row["name"]=="FNaF World", "legacy acronym/branding variants must use canonical names"
+    legacy_row, legacy_changed = MODULE.normalize_imported_entry({"name":"WorldBox","source":"UGS"})
+    assert not legacy_changed and legacy_row["name"]=="WorldBox", "already canonical stylized names must remain unchanged"
     assert MODULE.generic_title("This file is from 04/20/2024")
     assert MODULE.generic_title("Pick a name")
     assert MODULE.safe_slug("tn6pS9dCf37xAhkJv")=="" and MODULE.safe_slug("B398dl2h74v")==""
@@ -134,6 +140,6 @@ def main():
         local_fps=MODULE.local_html_fingerprints([{"name":"Hollow Knight Silksong","path":local_path.as_posix()}],root)
         upstream=parse('<html><head><base href="'+silksong_base+'"></head><body><canvas id="unity-canvas"></canvas></body></html>')
         assert set(MODULE.fingerprints(upstream)) & set(local_fps), "an imported copy must match an existing local game's pinned source identity"
-    print("Cosmic Games 2 and GN-Math importer naming, Worker MIME, Silksong caching compatibility, and deduplication tests passed.")
+    print("Cosmic Games 2 and GN-Math importer title formatting, legacy-name normalization, Worker MIME, Silksong caching compatibility, and deduplication tests passed.")
 
 if __name__=="__main__": main()

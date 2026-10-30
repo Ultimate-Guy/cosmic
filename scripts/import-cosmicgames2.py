@@ -164,6 +164,16 @@ def format_display_title(value):
     out.append(text[cursor:])
     return "".join(out).strip()
 
+def normalize_imported_entry(row):
+    """Return an imported catalog row with a consistently formatted display name."""
+    normalized=dict(row)
+    original=str(normalized.get("name") or "")
+    formatted=format_display_title(original)
+    if formatted:
+        normalized["name"]=formatted
+    return normalized, (original != normalized.get("name",original))
+
+
 def generic_title(value):
     value=re.sub(r"\s+"," ",html.unescape(str(value or ""))).strip(" \t\r\n-_|•:")
     key=norm(value)
@@ -579,7 +589,20 @@ def main():
     gnmath_assets=args.gnmath_assets.resolve(); gnmath_html=args.gnmath_html.resolve()
     if not source.is_dir() or not old_source.is_dir() or not gnmath_assets.is_dir() or not gnmath_html.is_dir():
         raise SystemExit("All four source repository checkouts are required.")
-    local=read_array(LOCAL_REGISTRY); previous=read_array(IMPORTED_REGISTRY)
+    local=read_array(LOCAL_REGISTRY)
+    raw_previous=read_array(IMPORTED_REGISTRY)
+    previous=[]
+    title_normalizations=[]
+    for row in raw_previous:
+        normalized,changed=normalize_imported_entry(row)
+        previous.append(normalized)
+        if changed:
+            title_normalizations.append({
+                "source":str(row.get("source") or ""),
+                "source_path":str(row.get("source_path") or row.get("path") or ""),
+                "original_name":str(row.get("name") or ""),
+                "normalized_name":str(normalized.get("name") or "")
+            })
     owned=lambda row: (
         (str(row.get("source","")).casefold()=="ugs2" and str(row.get("source_path","")).casefold().startswith("cosmicgames2/"))
         or (str(row.get("source","")).casefold()=="gn-math" and str(row.get("source_path","")).casefold().startswith("gn-math/"))
@@ -762,6 +785,8 @@ def main():
             "newGnMathGames":len(gnmath_added),"gnMathDuplicatesSkipped":gnmath_duplicates,
             "addedCount":len(added),"duplicateCount":len(duplicate_rows),
             "unresolvedCount":len(unresolved),"blockedCount":len(blocked),
+            "titleNormalizationCount":len(title_normalizations),
+            "titleNormalizations":title_normalizations,
             "newGames":[{"name":x["name"],"source":x.get("source"),"source_path":x["source_path"],
                          "revision":x["revision"],"html_revision":x.get("html_revision"),
                          "name_evidence":x.get("name_evidence")} for x in added],

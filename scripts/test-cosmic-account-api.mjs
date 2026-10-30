@@ -252,8 +252,11 @@ assert.ok(hub.includes("document.getElementById('cosmic-login').onclick=loginFor
   hub.includes("document.getElementById('cosmic-create').onclick=createForm;")&&
   hub.includes("addEventListener('click',logoutAccount)"),
   'Hub Log in, Create account, and Log out buttons must all be wired');
-assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&accountGate.includes("submit.disabled = false;"),
-  'account form mode buttons must switch modes and all submit buttons must re-enable on error');
+assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&
+  accountGate.includes("submit.disabled=mode==='create'&&!!pendingRequest")&&
+  accountGate.includes("finally {submit.disabled=mode==='create'&&!!pendingRequest")&&
+  accountGate.includes("finally {submit.disabled=mode==='create'&&!!pendingRequest"),
+  'account form mode buttons must switch modes, keep pending requests disabled, and re-enable after recoverable errors');
 assert.ok((accountGate.includes("if (!pass) { message.textContent = 'Choose a password.'; return; }") ||
   accountGate.includes("if (!useBackupCode && !pass) { message.textContent = 'Enter your password.'; return; }")) &&
   !accountGate.includes("pass.length < 6") && !accountGate.includes("Password must be at least 6 characters.") &&

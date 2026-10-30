@@ -114,8 +114,10 @@ assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io')
   'Hub account operations must call the Cloud Worker from GitHub Pages');
 assert.ok(accountGate.includes('name="private_name"')&&accountGate.includes('Only the Cosmic owner can view this in private developer Accounts'),'signup form offers optional owner-only nickname');
 assert.ok(devTools.includes("account.preferred_name||'Not provided'")&&devTools.includes('Private name: '),'developer Accounts list and details display the private name');
-assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p})"),
-  'Hub signup must send the password to Cloud, otherwise the account is created without a Cloud password');
+assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p,request_message:requestMessage})")&&
+  hub.includes("if(!data.pending||!data.request_id||!data.request_token)")&&
+  hub.includes("sessionStorage.setItem('cosmicAccountSignupPendingV1'"),
+  'Hub signup must send the password and optional message as a pending request, without creating a local session before owner approval');
 assert.ok(hub.includes("accountApi('/api/accounts/login',{username,password})"),
   'Hub login must use the same Cloud account-login endpoint as the main account gate');
 assert.ok(hub.includes("data.account_token")&&hub.includes("localStorage.setItem('cosmicCloudAccountV1'"),

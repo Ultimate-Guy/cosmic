@@ -50,6 +50,7 @@ def norm(value):
 # Canonical display names for well-known games and observed source-title variants.
 # Keys are normalized so punctuation/case changes in upstream metadata still match.
 TITLE_OVERRIDES = {
+    "soniccd": "Sonic CD",
     "mxoffroadmountainbike": "MX Offroad Mountain Bike",
     "playblackjack": "Play Blackjack",
     "gncodeeditor": "GN Code Editor",
@@ -111,6 +112,9 @@ TITLE_ACRONYMS = {
     "gn": "GN", "html5": "HTML5", "ld47": "LD47", "mmo": "MMO", "mx": "MX",
     "nds": "NDS", "nes": "NES", "ps1": "PS1", "rpg": "RPG", "swat": "SWAT",
     "vr": "VR", "usa": "USA", "uk": "UK", "pico": "PICO",
+    "cd": "CD", "cpu": "CPU", "dlc": "DLC", "ds": "DS", "dsi": "DSi",
+    "gba": "GBA", "gbc": "GBC", "gta": "GTA", "html": "HTML", "js": "JS",
+    "ps2": "PS2", "ps3": "PS3", "ps4": "PS4", "ps5": "PS5", "snes": "SNES",
 }
 TITLE_WORD_RE = re.compile(r"[A-Za-z0-9]+(?:['’][A-Za-z0-9]+)*")
 

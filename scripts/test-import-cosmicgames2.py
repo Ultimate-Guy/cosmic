@@ -63,6 +63,7 @@ def main():
         "MiSide": "MiSide",
         "OneShot: World Machine Edition": "OneShot: World Machine Edition",
         "Time Shooter SWAT": "Time Shooter SWAT",
+        "Sonic CD": "Sonic CD",
         "CG FC 25": "CG FC 25",
         "The Legend of Zelda Ocarina of Time": "The Legend of Zelda: Ocarina of Time",
         "Dan The Man": "Dan the Man",

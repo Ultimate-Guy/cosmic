@@ -789,18 +789,30 @@ class UsernameRegistry {
     const findAccount=()=>this.state.storage.sql.exec('SELECT username,account_token FROM accounts WHERE username=?',key).toArray()[0]||null;
     try{if(findAccount())return this.json({ok:false,error:'taken'},409);}
     catch(error){console.error('Cosmic account lookup failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-read-unavailable'},503);}
-    const token=crypto.randomUUID(),now=Date.now(),salt=crypto.randomUUID();
+    const token = crypto.randomUUID();
+    const now = Date.now();
+    const salt = crypto.randomUUID();
     let passwordHash;
-    try{passwordHash=await this.passwordHash(password,salt);}
-    catch(error){console.error('Cosmic account password hash failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-crypto-unavailable'},503);}
-    try{
-      const concurrent=findAccount();if(concurrent)return this.json({ok:false,error:'taken'},409);
-      this.state.storage.sql.exec('INSERT OR IGNORE INTO usernames (username,created_at) VALUES (?,?)',key,now);
-      if(findAccount())return this.json({ok:false,error:'taken'},409);
-      this.state.storage.sql.exec('INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)',key,now,token,salt,passwordHash);
-    }catch(error){
-      try{if(findAccount())return this.json({ok:false,error:'taken'},409);}catch(_){}
-      console.error('Cosmic account database write failed:',String(error?.name||'Error'));
+    try {
+      passwordHash = await this.passwordHash(password, salt);
+    } catch (error) {
+      console.error('Cosmic account password hash failed:', String(error?.name || 'Error'));
+      return this.json({ok:false,error:'account-crypto-unavailable'},503);
+    }
+    try {
+      const concurrent = findAccount();
+      if (concurrent) return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)', key, now
+      );
+      if (findAccount()) return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec(
+        'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',
+        key, now, token, salt, passwordHash
+      );
+    } catch (error) {
+      try { if (findAccount()) return this.json({ok:false,error:'taken'},409); } catch (_) {}
+      console.error('Cosmic account database write failed:', String(error?.name || 'Error'));
       return this.json({ok:false,error:'account-storage-write-unavailable'},503);
     }
     let privateNameSaved=true;

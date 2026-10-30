@@ -55,8 +55,8 @@ assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
   worker.includes("return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);"),
   'Durable Object failures must return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
 const reserveStart=worker.indexOf('async reserve(username');
-const hashBeforeWrites=worker.indexOf('passwordHash = await this.passwordHash(password, salt);',reserveStart);
-const firstReservationWrite=worker.indexOf("'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)'",reserveStart);
+const hashBeforeWrites=worker.indexOf('passwordHash=await this.passwordHash(password,salt);',reserveStart);
+const firstReservationWrite=worker.indexOf('INSERT INTO cosmic_account_requests',reserveStart);
 assert.ok(worker.includes("iterations:100000,hash:'SHA-256'") &&
   !worker.includes("iterations:120000,hash:'SHA-256'") &&
   accountGate.includes("iterations:100000,hash:'SHA-256'") &&

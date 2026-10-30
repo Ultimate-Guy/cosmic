@@ -560,6 +560,15 @@ function cosmicLevelForXp(rawXp) {
   return {level,xp,level_xp:0,level_required:0,progress:1};
 }
 
+function normalizeCosmicPrivateName(value) {
+  if(value===undefined||value===null||value==='')return '';
+  if(typeof value!=='string')return null;
+  const name=value.normalize('NFC').trim();
+  if(!name)return '';
+  if(Array.from(name).length>60||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(name))return null;
+  return name;
+}
+
 class UsernameRegistry {
   constructor(state) {
     this.state = state;
@@ -569,6 +578,9 @@ class UsernameRegistry {
       );
       await this.state.storage.sql.exec(
         'CREATE TABLE IF NOT EXISTS accounts (username TEXT PRIMARY KEY, created_at INTEGER NOT NULL, account_token TEXT NOT NULL)'
+      );
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_private_identity (username TEXT PRIMARY KEY, preferred_name TEXT NOT NULL DEFAULT '', dismissed_at INTEGER, updated_at INTEGER NOT NULL)"
       );
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS account_sessions (id TEXT PRIMARY KEY, username TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, device_label TEXT NOT NULL DEFAULT 'Web browser', user_agent TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, revoked_at INTEGER)"
@@ -768,72 +780,41 @@ class UsernameRegistry {
     if(visitorKey)await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);
     if(deviceKey)await this.rememberCosmicDevice(key,deviceKey,now);
     return {key,account,session};
-  }  async reserve(username, password='') {
-    const normalized = normalizeCosmicUsername(username);
-    const key = cosmicUsernameKey(normalized);
-    if (!isValidCosmicUsername(normalized)) return this.json({ok:false,error:'invalid-username'},400);
-    if (typeof password !== 'string' || !password) return this.json({ok:false,error:'missing-fields'},400);
-
-    // Durable Object SQL exec is synchronous. Keep the critical read/write
-    // section free of await points so another request cannot pass the same
-    // "available" check between our final check and the unique insert.
-    const findAccount = () => this.state.storage.sql.exec(
-      'SELECT username, account_token FROM accounts WHERE username = ?', key
-    ).toArray()[0] || null;
-
-    try {
-      if (findAccount()) return this.json({ok:false,error:'taken'},409);
-    } catch (error) {
-      console.error('Cosmic account lookup failed:', String(error?.name || 'Error'));
-      return this.json({ok:false,error:'account-storage-read-unavailable'},503);
-    }
-
-    // Hash before any writes. A crypto error must not strand the username.
-    const token = crypto.randomUUID();
-    const now = Date.now();
-    const salt = crypto.randomUUID();
+  }  async reserve(username, password='', preferredName='', privateNamePrompted=false) {
+    const normalized=normalizeCosmicUsername(username),key=cosmicUsernameKey(normalized);
+    const privateName=normalizeCosmicPrivateName(preferredName);
+    if(!isValidCosmicUsername(normalized))return this.json({ok:false,error:'invalid-username'},400);
+    if(typeof password!=='string'||!password)return this.json({ok:false,error:'missing-fields'},400);
+    if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
+    const findAccount=()=>this.state.storage.sql.exec('SELECT username,account_token FROM accounts WHERE username=?',key).toArray()[0]||null;
+    try{if(findAccount())return this.json({ok:false,error:'taken'},409);}
+    catch(error){console.error('Cosmic account lookup failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-read-unavailable'},503);}
+    const token=crypto.randomUUID(),now=Date.now(),salt=crypto.randomUUID();
     let passwordHash;
-    try {
-      passwordHash = await this.passwordHash(password, salt);
-    } catch (error) {
-      console.error('Cosmic account password hash failed:', String(error?.name || 'Error'));
-      return this.json({ok:false,error:'account-crypto-unavailable'},503);
-    }
-
-    try {
-      // Keep the unique check, stale-reservation repair and account insert
-      // synchronous with no await. INSERT OR IGNORE also recovers username
-      // rows left behind by older interrupted signup attempts.
-      const concurrent = findAccount();
-      if (concurrent) return this.json({ok:false,error:'taken'},409);
-      this.state.storage.sql.exec(
-        'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)', key, now
-      );
-      const afterReservation = findAccount();
-      if (afterReservation) return this.json({ok:false,error:'taken'},409);
-      this.state.storage.sql.exec(
-        'INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',
-        key, now, token, salt, passwordHash
-      );
-    } catch (error) {
-      // Recheck without awaiting so a uniqueness race gets a clean 409,
-      // while genuine storage trouble still gets a stable JSON 503.
-      try {
-        if (findAccount()) return this.json({ok:false,error:'taken'},409);
-      } catch (__) {}
-      console.error('Cosmic account database write failed:', String(error?.name || 'Error'));
+    try{passwordHash=await this.passwordHash(password,salt);}
+    catch(error){console.error('Cosmic account password hash failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-crypto-unavailable'},503);}
+    try{
+      const concurrent=findAccount();if(concurrent)return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec('INSERT OR IGNORE INTO usernames (username,created_at) VALUES (?,?)',key,now);
+      if(findAccount())return this.json({ok:false,error:'taken'},409);
+      this.state.storage.sql.exec('INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)',key,now,token,salt,passwordHash);
+    }catch(error){
+      try{if(findAccount())return this.json({ok:false,error:'taken'},409);}catch(_){}
+      console.error('Cosmic account database write failed:',String(error?.name||'Error'));
       return this.json({ok:false,error:'account-storage-write-unavailable'},503);
     }
-
-    // The account row is durable before initial session creation. If session
-    // creation has a transient issue, the original token can establish the
-    // first session through accountForToken on the next authenticated request.
-    try {
-      await this.createAccountSession(key, token, null, 'Account created');
-    } catch (_) {
-      console.error('Cosmic account bootstrap session creation failed; first-use recovery will be attempted.');
+    let privateNameSaved=true;
+    if(privateName||privateNamePrompted){
+      try{
+        await this.state.storage.sql.exec(
+          'INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at',
+          key,privateName,privateName?null:now,now
+        );
+      }catch(error){privateNameSaved=false;console.error('Cosmic private identity save failed:',String(error?.name||'Error'));}
     }
-    return this.json({ok:true,username:normalized,account_token:token});
+    try{await this.createAccountSession(key,token,null,'Account created');}
+    catch(_){console.error('Cosmic account bootstrap session creation failed; first-use recovery will be attempted.');}
+    return this.json({ok:true,username:normalized,account_token:token,private_name_saved:privateNameSaved});
   }
 
   async accountLogin(request) {
@@ -891,6 +872,46 @@ class UsernameRegistry {
     await this.state.storage.sql.exec('DELETE FROM cosmic_chat_backup_codes WHERE username=?',username);
     return this.json({ok:true,sessions_revoked:true});
   }
+  async privateIdentity(request) {
+    let username='',token='',body={};
+    if(request.method==='GET'){
+      const url=new URL(request.url);
+      username=String(url.searchParams.get('username')||'').trim();
+      token=String(url.searchParams.get('account_token')||'').trim();
+    }else{
+      try{body=await request.json()}catch{return this.json({ok:false,error:'invalid-json'},400)}
+      username=String(body.username||'').trim();
+      token=String(body.account_token||'').trim();
+    }
+    if(!username||!token)return this.json({ok:false,error:'missing-fields'},400);
+    const auth=await this.accountForToken(username,token,request);
+    if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    const now=Date.now();
+    if(request.method==='GET'){
+      const row=await this.state.storage.sql.exec('SELECT preferred_name,dismissed_at,updated_at FROM cosmic_private_identity WHERE username=?',auth.key).toArray()[0]||null;
+      return this.json({ok:true,preferred_name:String(row?.preferred_name||''),prompt_dismissed:!!row?.dismissed_at,updated_at:Number(row?.updated_at)||null});
+    }
+    const action=String(body.action||'save');
+    if(action==='dismiss'){
+      await this.state.storage.sql.exec(
+        "INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,'',?,?) ON CONFLICT(username) DO UPDATE SET dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at",
+        auth.key,now,now
+      );
+      return this.json({ok:true,prompt_dismissed:true});
+    }
+    if(action==='save'){
+      const privateName=normalizeCosmicPrivateName(body.preferred_name);
+      if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
+      if(!privateName)return this.json({ok:false,error:'missing-private-name'},400);
+      await this.state.storage.sql.exec(
+        'INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,NULL,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=NULL,updated_at=excluded.updated_at',
+        auth.key,privateName,now
+      );
+      return this.json({ok:true,preferred_name:privateName,prompt_dismissed:false,updated_at:now});
+    }
+    return this.json({ok:false,error:'invalid-action'},400);
+  }
+
   async cloudProfile(request) {
     let username='', token='';
     if (request.method === 'GET') {
@@ -1465,7 +1486,7 @@ class UsernameRegistry {
         return this.json({ok:false,error:'invalid-credentials'},401);
       }
     }
-    for(const table of ['activity','profiles','community_submissions','community_reviews','source_lockfiles','account_sessions','cosmic_user_counters','cosmic_user_achievements','cosmic_notifications','cosmic_chat_bookmarks','cosmic_profile_public','cosmic_feature_favorites','cosmic_spaces_workspaces','cosmic_accessibility_profiles','cosmic_sync_preferences','cosmic_youtube_playlists','cosmic_youtube_items','cosmic_support_tickets']) {
+    for(const table of ['activity','profiles','community_submissions','community_reviews','source_lockfiles','account_sessions','cosmic_user_counters','cosmic_user_achievements','cosmic_notifications','cosmic_chat_bookmarks','cosmic_profile_public','cosmic_feature_favorites','cosmic_spaces_workspaces','cosmic_accessibility_profiles','cosmic_sync_preferences','cosmic_youtube_playlists','cosmic_youtube_items','cosmic_support_tickets','cosmic_private_identity']) {
       await this.state.storage.sql.exec('DELETE FROM '+table+' WHERE username = ?',auth.key);
     }
     for(const statement of [
@@ -1663,26 +1684,15 @@ class UsernameRegistry {
   }
 
   async adminList() {
-    const rows = await this.state.storage.sql.exec(
-      'SELECT username, created_at FROM accounts ORDER BY created_at DESC'
+    const rows=await this.state.storage.sql.exec(
+      "SELECT a.username,a.created_at,COALESCE(p.preferred_name,'') AS preferred_name FROM accounts a LEFT JOIN cosmic_private_identity p ON p.username=a.username ORDER BY a.created_at DESC"
     ).toArray();
-    const counts = await this.state.storage.sql.exec(
-      'SELECT username, COALESCE(SUM(opens), 0) AS total_opens, MAX(last_opened) AS last_opened FROM activity GROUP BY username'
-    ).toArray();
-    const byUser = new Map(counts.map(row => [row.username, row]));
-    return this.json({
-      ok: true,
-      account_count: rows.length,
-      accounts: rows.map(row => {
-        const stat = byUser.get(row.username);
-        return {
-          username: row.username,
-          created_at: row.created_at,
-          total_opens: Number(stat?.total_opens || 0),
-          last_opened: stat?.last_opened ? Number(stat.last_opened) : null
-        };
-      })
-    });
+    const counts=await this.state.storage.sql.exec('SELECT username,COALESCE(SUM(opens),0) AS total_opens,MAX(last_opened) AS last_opened FROM activity GROUP BY username').toArray();
+    const byUser=new Map(counts.map(row=>[row.username,row]));
+    return this.json({ok:true,account_count:rows.length,accounts:rows.map(row=>{
+      const stat=byUser.get(row.username);
+      return {username:row.username,preferred_name:String(row.preferred_name||''),created_at:row.created_at,total_opens:Number(stat?.total_opens||0),last_opened:stat?.last_opened?Number(stat.last_opened):null};
+    })});
   }
 
   async analytics(filters = {}) {
@@ -1713,27 +1723,13 @@ class UsernameRegistry {
   }
 
   async adminDetail(username) {
-    const key = username.toLowerCase();
-    const account = await this.state.storage.sql.exec(
-      'SELECT username, created_at FROM accounts WHERE username = ?', key
+    const key=cosmicUsernameKey(username);
+    const account=await this.state.storage.sql.exec(
+      "SELECT a.username,a.created_at,COALESCE(p.preferred_name,'') AS preferred_name FROM accounts a LEFT JOIN cosmic_private_identity p ON p.username=a.username WHERE a.username=?",key
     ).toArray()[0];
-    if (!account) return this.json({ ok: false, error: 'not-found' }, 404);
-    const games = await this.state.storage.sql.exec(
-      'SELECT game_name, opens, last_opened FROM activity WHERE username = ? ORDER BY last_opened DESC',
-      key
-    ).toArray();
-    return this.json({
-      ok: true,
-      account: {
-        username: account.username,
-        created_at: account.created_at,
-        games: games.map(game => ({
-          game_name: game.game_name,
-          opens: Number(game.opens),
-          last_opened: Number(game.last_opened)
-        }))
-      }
-    });
+    if(!account)return this.json({ok:false,error:'not-found'},404);
+    const games=await this.state.storage.sql.exec('SELECT game_name,opens,last_opened FROM activity WHERE username=? ORDER BY last_opened DESC',key).toArray();
+    return this.json({ok:true,account:{username:account.username,preferred_name:String(account.preferred_name||''),created_at:account.created_at,games:games.map(game=>({game_name:game.game_name,opens:Number(game.opens),last_opened:Number(game.last_opened)}))}});
   }
 
   async sharedStateRead() {
@@ -3515,7 +3511,10 @@ class UsernameRegistry {
       if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip),ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This network is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
-      return this.reserve(username, password);
+      const privateNameProvided=Object.prototype.hasOwnProperty.call(body||{},'private_name');
+      const privateName=normalizeCosmicPrivateName(body?.private_name);
+      if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
+      return this.reserve(username,password,privateName,privateNameProvided);
     }
     if (url.pathname === '/site-ban-check' && request.method === 'GET') {
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
@@ -3547,6 +3546,7 @@ class UsernameRegistry {
     if (url.pathname === '/revoke-sessions' && request.method === 'POST') return this.revokeAccountSessions(request);
     if (url.pathname === '/delete-account' && request.method === 'POST') return this.deleteAccount(request);
     if (url.pathname === '/admin/community' && ['GET','POST'].includes(request.method)) return this.adminCommunity(request);
+    if (url.pathname === '/private-identity' && ['GET','POST'].includes(request.method)) return this.privateIdentity(request);
     if (url.pathname === '/profile' && request.method === 'GET') return this.cloudProfile(request);
     if (url.pathname === '/profile' && request.method === 'POST') return this.cloudProfileWrite(request);
     if (url.pathname === '/events' && request.method === 'GET') return this.eventState(request);
@@ -4412,6 +4412,9 @@ export default {
     if (url.pathname === '/api/cosmic-features') {
       if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       return forwardRegistryPath(request,env,'/features');
+    }
+    if (url.pathname === '/api/private-identity' && ['GET','POST'].includes(request.method)) {
+      return forwardRegistryPath(request,env,'/private-identity');
     }
     if (url.pathname === '/api/source-lockfiles') return forwardRegistryPath(request, env, '/source-lockfiles');
     if (url.pathname === '/api/source-lockfiles/active-revision') {

@@ -52,6 +52,8 @@
   let authGeneration = 0;
   let entryReady = false;
   let siteBanPromise = null;
+  let privateIdentityPromptOpen = false;
+  let privateIdentityCheckPending = false;
 
   function showPermanentSiteBan(data) {
     if(document.getElementById('cosmic-permanent-site-ban'))return;
@@ -141,6 +143,44 @@
         '&account_token=' + encodeURIComponent(account.account_token));
       return true;
     } catch (_) { return false; }
+  }
+
+  async function maybePromptPrivateIdentity(account) {
+    if(!isEntryPage||!hasEntry()||!account?.username||!account?.account_token||privateIdentityPromptOpen||privateIdentityCheckPending||document.getElementById('cosmic-private-identity-prompt'))return;
+    privateIdentityCheckPending=true;
+    try{
+      const query='?username='+encodeURIComponent(account.username)+'&account_token='+encodeURIComponent(account.account_token);
+      const response=await fetch(API+'/api/private-identity'+query,{method:'GET',headers:cosmicDeviceHeaders(),credentials:'include',cache:'no-store'});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!data.ok||data.preferred_name||data.prompt_dismissed)return;
+      privateIdentityPromptOpen=true;
+      const overlay=document.createElement('section');
+      overlay.id='cosmic-private-identity-prompt';
+      overlay.setAttribute('role','dialog');
+      overlay.setAttribute('aria-modal','true');
+      overlay.setAttribute('aria-labelledby','cosmic-private-identity-title');
+      overlay.style.cssText='position:fixed;inset:0;z-index:2147483500;display:grid;place-items:center;padding:18px;background:rgba(2,7,12,.94);font-family:system-ui,sans-serif;color:#edfaff';
+      overlay.innerHTML='<div style="box-sizing:border-box;width:min(480px,96vw);max-height:90vh;overflow:auto;padding:26px;border:1px solid rgba(45,204,255,.55);border-radius:20px;background:linear-gradient(145deg,#0c1b25,#050b11);box-shadow:0 28px 100px #000b"><div style="font-size:11px;letter-spacing:3px;color:#2dccff;font-weight:900">OPTIONAL · PRIVATE TO THE OWNER</div><h2 id="cosmic-private-identity-title" style="margin:12px 0 8px;font-size:25px">What name or nickname should the owner know you by?</h2><p style="color:#b7cbd5;line-height:1.55">Only the Cosmic owner can view this in the private developer Accounts area. It will not appear on your profile, in chat, or to other users. A nickname or first name is enough; please do not enter your full legal name.</p><label style="display:block;margin:16px 0 8px;color:#d7e8ee;font-size:13px">Name or nickname<input data-private-name maxlength="60" autocomplete="nickname" placeholder="A name you are comfortable sharing" style="display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #234654;border-radius:10px;background:#02070b;color:#fff;font:inherit"></label><p data-private-message role="status" aria-live="polite" style="min-height:20px;color:#ffbf8d;font-size:13px"></p><div style="display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap"><button type="button" data-private-skip style="padding:10px 14px;border:1px solid #36515e;border-radius:10px;background:transparent;color:#c2d8e2;font-weight:700;cursor:pointer">Not now</button><button type="button" data-private-save style="padding:10px 15px;border:1px solid #2dccff;border-radius:10px;background:#2dccff;color:#031721;font-weight:800;cursor:pointer">Save privately</button></div></div>';
+      document.body.appendChild(overlay);
+      const input=overlay.querySelector('[data-private-name]'),message=overlay.querySelector('[data-private-message]');
+      const save=overlay.querySelector('[data-private-save]'),skip=overlay.querySelector('[data-private-skip]');
+      const finish=()=>{overlay.remove();privateIdentityPromptOpen=false;};
+      save.addEventListener('click',async()=>{
+        const preferredName=input.value.normalize('NFC').trim();
+        if(!preferredName){message.textContent='Enter a name or nickname, or choose Not now.';return;}
+        if(Array.from(preferredName).length>60||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(preferredName)){message.textContent='Use up to 60 characters without control characters.';return;}
+        save.disabled=skip.disabled=true;message.textContent='Saving privately…';
+        try{await request('/api/private-identity',{action:'save',username:account.username,account_token:account.account_token,preferred_name:preferredName});finish();}
+        catch(_){message.textContent='Could not save that right now. Please try again.';save.disabled=skip.disabled=false;}
+      });
+      skip.addEventListener('click',async()=>{
+        save.disabled=skip.disabled=true;message.textContent='Saving your choice…';
+        try{await request('/api/private-identity',{action:'dismiss',username:account.username,account_token:account.account_token});finish();}
+        catch(_){message.textContent='Could not save your choice. Please try again.';save.disabled=skip.disabled=false;}
+      });
+      input.focus();
+    }catch(_){}
+    finally{privateIdentityCheckPending=false;}
   }
 
   function setActive(account) {
@@ -240,6 +280,10 @@
       <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="false">Create account</button><button type="button" data-mode="login" aria-pressed="true">Log in</button></div>
       <form novalidate>
         <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
+        <label data-private-name-label>Optional private name or nickname
+          <input name="private_name" type="text" maxlength="60" autocomplete="nickname" placeholder="A name you are comfortable sharing">
+          <small style="display:block;margin-top:6px;color:#91aeba;line-height:1.45">Only the Cosmic owner can view this in private developer Accounts. It is not shown on your profile or to other users. A nickname or first name is enough; please do not enter your full legal name.</small>
+        </label>
         <label data-password-label>Password<input name="password" type="password" autocomplete="new-password" required placeholder="Choose a password"></label>
         <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required placeholder="Enter it again"></label>
         <label data-backup-label hidden>Backup code<input name="backup_code" type="text" autocomplete="one-time-code" placeholder="Single-use backup code"></label>
@@ -254,6 +298,8 @@
     const form = overlay.querySelector('form');
     const modeButtons = [...overlay.querySelectorAll('[data-mode]')];
     const password = form.elements.password;
+    const privateNameInput=form.elements.private_name;
+    const privateNameLabel=overlay.querySelector('[data-private-name-label]');
     const confirm = form.elements.confirm;
     const backupCodeInput = form.elements.backup_code;
     const backupToggle = overlay.querySelector('[data-backup-toggle]');
@@ -280,6 +326,7 @@
       mode = button.dataset.mode;
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
       overlay.querySelector('[data-confirm-label]').hidden = mode !== 'create';
+      privateNameLabel.hidden = mode !== 'create';
       confirm.required = mode === 'create';
       useBackupCode = false;
       overlay.querySelector('[data-password-label]').hidden = false;
@@ -309,6 +356,11 @@
       event.preventDefault();
       const username = form.elements.username.value.normalize('NFC').trim();
       const pass = password.value;
+      const privateName=mode==='create'?privateNameInput.value.normalize('NFC').trim():'';
+      if(privateName&&(Array.from(privateName).length>60||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(privateName))){
+        message.textContent='Use up to 60 characters without control characters for the optional private name.';
+        return;
+      }
       if (!username || Array.from(username).length > 128 || /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username)) {
         message.textContent = 'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.';
         return;
@@ -319,7 +371,7 @@
       submit.disabled = true;
       message.textContent = mode === 'create' ? 'Creating your account…' : 'Checking your login…';
       try {
-        let account;
+        let account,privateNameSaved=true;
         if (mode === 'create') {
           if (isEntryPage && typeof window.__COSMIC_REQUIRE_ADMIN_PASSWORD__ === 'function') {
             const allowed = await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__();
@@ -328,7 +380,8 @@
               return;
             }
           }
-          const data = await request('/api/usernames/reserve', {username, password:pass});
+          const data = await request('/api/usernames/reserve', {username, password:pass, private_name:privateName});
+          privateNameSaved=data.private_name_saved!==false;
           account = {username:data.username || username, account_token:data.account_token};
           const accounts = read(LOCAL_ACCOUNTS_KEY, {});
           const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
@@ -358,6 +411,8 @@
         dismissOverlay(overlay);
         window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
         try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
+        if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account);
+        if(mode==='create'&&privateName&&!privateNameSaved)void maybePromptPrivateIdentity(account);
       } catch (error) {
         const errors = {
           taken:'That username is already taken.',
@@ -368,6 +423,7 @@
           'account-verification-failed':'Cosmic Cloud could not verify the new account. Please try again.',
           'invalid-api-response':'Cosmic Cloud returned an unexpected response. Please try again.',
           'invalid-username':'Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.',
+      'invalid-private-name':'Use a nickname or first name up to 60 characters without control characters.',
           'weak-password':'Choose a password.',
           'cosmic-profile-worker-error':'Cosmic Cloud could not verify the account right now. Please try again.',
           'account-storage-unavailable':'Cosmic Cloud could not save this account yet. Please retry; if the create request already completed, try logging in with the same details.',
@@ -408,7 +464,8 @@
       setActive(existing);
       dismissOverlay();
       window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
-        try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
+      try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
+      if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(existing);
       return;
     }
     if (generation === authGeneration) mount();
@@ -436,6 +493,10 @@
     mount();
   }
 
+  window.addEventListener('cosmic-account-authenticated',()=>{
+    const account=read(ACCOUNT_KEY,{});
+    if(isEntryPage&&hasEntry()&&account?.username&&account?.account_token)void maybePromptPrivateIdentity(account);
+  });
   window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
   window.addEventListener('cosmic-entry-ready', handleEntryReady);
   siteBanPromise=enforcePermanentSiteBan();

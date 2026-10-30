@@ -62,6 +62,12 @@ assert.ok(lessons.includes("if(adminGateContext==='entry')")&&
 assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
   gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
   'new first-time users see Create Account immediately after Entry; returning users see login first');
+assert.ok(gate.includes('name="private_name"')&&gate.includes('Only the Cosmic owner can view this in private developer Accounts'),'signup form offers optional private nickname');
+assert.ok(gate.includes('async function maybePromptPrivateIdentity(account)')&&gate.includes("action:'dismiss'")&&gate.includes("action:'save'"),'existing users receive a skippable prompt after Entry');
+assert.ok(gate.includes("if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(existing)"),'signed-in users are prompted on the Games page after Entry');
+assert.ok(gate.includes("if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account)"),'manual existing-account login also triggers prompt');
+assert.ok(gate.includes('private_name:privateName'),'signup transmits optional private name');
+assert.ok(gate.includes('please do not enter your full legal name'),'privacy copy recommends a nickname or first name');
 assert.ok(gate.includes("await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()"),
   'new users must pass admin password after the Create Account form is shown and before the Cloud signup request can run');
 assert.ok(gate.includes("credentials:'include'")&&gate.includes("headers: cosmicDeviceHeaders("),
@@ -86,13 +92,13 @@ assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEnt
   'the account gate mounts immediately after successful Entry and checks saved accounts');
 assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
   'Entry restores page scrolling');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-account-admin-v9")&&
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-private-identity-v1")&&
   /scripts\/cosmic-hub\.js\?build=[^"']+/.test(lessons),
   'Games page requests the current account gate and a versioned Hub script (the deploy workflow may rewrite its build tag)');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
   hub.includes("function addAccountButton()"),
   'the account button must be restored at the upper-left of the game page');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v4'),
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v5-private-nickname'),
   'chat must request the current account gate script');
 assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-authfix-v11'),
   'chat should use the current authenticated-friend-action client build');

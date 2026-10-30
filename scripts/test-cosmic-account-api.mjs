@@ -25,6 +25,7 @@ const routeChecks = [
   {needle: "if (url.pathname === '/api/cosmic-events'", expected: "return forwardRegistryPath(request, env, '/events');"},
   {needle: "if (url.pathname === '/api/admin/cosmic-event'", expected: "return forwardRegistryPath(request, env, '/events');"},
   {needle: "if ((url.pathname === '/api/usernames/reserve'", expected: "return forwardRegistryPath(request, env, target);"},
+  {needle: "if (url.pathname === '/api/private-identity'", expected: "return forwardRegistryPath(request,env,'/private-identity');"},
   {needle: "if (url.pathname.startsWith('/api/rooms/')", expected: "return forwardRegistryPath(request, env, '/rooms/'+code);"}
 ];
 for (const {needle, expected} of routeChecks) {
@@ -111,6 +112,8 @@ assert.ok(!accountGate.includes('minlength="6"')&&!accountGate.includes('At leas
   'account gate must accept any non-empty password without HTML minimum-length restrictions');
 assert.ok(hub.includes("const apiBase = location.hostname.endsWith('.github.io') ? GAME_ORIGIN : location.origin;"),
   'Hub account operations must call the Cloud Worker from GitHub Pages');
+assert.ok(accountGate.includes('name="private_name"')&&accountGate.includes('Only the Cosmic owner can view this in private developer Accounts'),'signup form offers optional owner-only nickname');
+assert.ok(devTools.includes("account.preferred_name||'Not provided'")&&devTools.includes('Private name: '),'developer Accounts list and details display the private name');
 assert.ok(hub.includes("accountApi('/api/usernames/reserve',{username:u,password:p})"),
   'Hub signup must send the password to Cloud, otherwise the account is created without a Cloud password');
 assert.ok(hub.includes("accountApi('/api/accounts/login',{username,password})"),
@@ -215,6 +218,14 @@ for (const username of ['', '   ', 'line\nbreak', 'control\u0000character', 'x'.
 }
 assert.ok(worker.includes("if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);"),
   'signup must require a non-empty password but allow user-chosen lengths');
+assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_private_identity'),'private nicknames are stored separately');
+assert.ok(worker.includes('async privateIdentity(request)')&&worker.includes('this.accountForToken(username,token,request)'),'private identity endpoint authenticates account ownership');
+assert.ok(worker.includes("COALESCE(p.preferred_name,'') AS preferred_name FROM accounts a LEFT JOIN cosmic_private_identity p"),'only admin Accounts queries join private identity');
+const adminStart=worker.indexOf('async function handleAdminAccounts(request, env)'),adminEnd=worker.indexOf('async function handleAdminGlobal(',adminStart);
+assert.ok(adminStart>=0&&adminEnd>adminStart&&worker.slice(adminStart,adminEnd).includes('verifyAdminSession(request, env)'),'Accounts API remains owner-authenticated');
+const exportStart=worker.indexOf('async accountDataExport(request)'),exportEnd=worker.indexOf('async deleteAccount(request)',exportStart);
+assert.ok(exportStart>=0&&exportEnd>exportStart&&!worker.slice(exportStart,exportEnd).includes('cosmic_private_identity'),'private names are excluded from ordinary exports');
+assert.ok(worker.includes("'cosmic_private_identity'"),'account deletion removes private identity data');
 assert.ok(!worker.includes("password.length < 6")&&!worker.includes("password.length<6"),
   'Worker must not enforce a minimum password length on account creation or updates');
 assert.ok(accountGate.includes('Object.defineProperty(accounts, username.toLowerCase()'),

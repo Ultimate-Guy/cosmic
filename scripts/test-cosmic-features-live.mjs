@@ -40,8 +40,7 @@ try{
  if(!token){
   const unauth=await request('/api/cosmic-features',{method:'POST',body:{action:'achievement_list'}});
   check(unauth.response.status===401&&unauth.data.error==='unauthorized','account-scoped features reject anonymous visitors');
-  const publicCheck=await request('/api/cosmic-features',{method:'POST',body:{action:'public_profile_get',username:username}});
-  check(publicCheck.response.ok&&publicCheck.data.ok===true,'public profile lookup remains available without a private account session');
+   report.publicProfileLiveCheck='skipped: no opted-in test profile exists without a dedicated pre-approved CI account';
   report.outcome='passed';
   report.accountScopedChecks='skipped: configure COSMIC_FEATURES_TEST_USERNAME and COSMIC_FEATURES_TEST_TOKEN with a dedicated pre-approved CI account to run the account-scoped feature tests';
   report.finishedAt=new Date().toISOString();

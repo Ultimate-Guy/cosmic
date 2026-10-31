@@ -58,10 +58,12 @@ jobs:
       - name: Test and build catalog
         if: steps.source.outputs.changed == 'true'
         shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
         run: |
           set -euo pipefail
           python3 scripts/test-import-petezah-games.py
-          python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "${sha}"
+          python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "$SOURCE_SHA"
           python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
           python3 scripts/build-catalog-provenance.py

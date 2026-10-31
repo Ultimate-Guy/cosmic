@@ -49,7 +49,8 @@ assert.ok(worker.includes("INSERT INTO cosmic_chat_device_sessions(username,devi
 assert.ok(worker.includes("SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?"),'/ban finds the target’s known browser profiles');
 assert.ok(worker.includes("INSERT OR REPLACE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at)"),'/ban permanently blocks exclusive browser profiles');
 assert.ok(worker.includes("DELETE FROM cosmic_chat_device_bans WHERE username = ?"),'/unban removes the target’s browser-profile bans');
-assert.ok(worker.includes("if(!isSiteBanCheck&&request.method!=='OPTIONS')"),'the Worker blocks every route except the dedicated ban-status check and CORS preflight, including assets');
+assert.ok(worker.includes("if(!isSiteBanCheck&&!isSiteBanAppeal&&request.method!=='OPTIONS')"),'the Worker blocks every route except the dedicated ban-status check, the narrow appeals endpoint, and CORS preflight, including assets');
+assert.ok(worker.includes("const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));"),'only the dedicated site-ban appeal endpoint bypasses the site-ban response gate');
 assert.ok(worker.includes("You are banned from Cosmic"),'banned visitors receive a standalone no-controls page');
 assert.ok(account.includes("window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan"),'the account gate can replace its current page with the permanent ban state');
 assert.ok(worker.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL"),'/ban revokes all active account sessions');

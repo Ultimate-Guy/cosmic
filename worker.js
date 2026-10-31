@@ -3434,6 +3434,7 @@ class UsernameRegistry {
       if(!requestRow||requestRow.request_token_hash!==await this.hashSessionToken(requestToken))return this.json({ok:false,error:'invalid-request'},403);
       if(requestRow.status!=='pending')return this.json({ok:false,error:'request-not-cancellable',status:requestRow.status},409);
       await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='cancelled',password_salt='',password_hash='' WHERE id=? AND status='pending'",requestId);
+      await this.state.storage.sql.exec("DELETE FROM cosmic_notifications WHERE username='thedevilangel' AND type='account_signup_request' AND details LIKE ?",'%'+requestId+'%');
       return this.json({ok:true,status:'cancelled'});
     }
     const auth=await this.authenticatedAccount(request,body);

@@ -22,12 +22,14 @@ def main():
         previous=[{"name":"Existing Imported","source":"UGS2","source_path":"cosmicgames2/existing.html"}]
         merged,report=MODULE.build(source,sha,local,previous)
         names=[x["name"] for x in merged]
-        assert "New Puzzle" in names and "Already In Cosmic" in names and "Existing Imported" in names
+        assert "New Puzzle" in names and "Existing Imported" in names
+        assert "Already In Cosmic" not in names
+        assert local == [{"name": "Already In Cosmic", "path": "pages/lessons/Already In Cosmic/index.html"}]
         assert sum(x.get("source")=="PeteZahGames" for x in merged)==2
         assert report["duplicatesSkipped"]==2 and report["unresolvedTitles"]==1
         assert all(x["revision"]==sha and "@"+sha+"/" in x["path"] for x in merged if x.get("source")=="PeteZahGames")
         try:MODULE.build(source,"main",local,previous)
         except ValueError:pass
         else:raise AssertionError("mutable source refs must be rejected")
-    print("PeteZah importer tests passed: SHA pinning, name/path deduplication, payload fingerprints, unresolved-title reporting, and preservation of existing imports.")
+    print("PeteZah importer tests passed: SHA pinning, name/path deduplication, payload fingerprints, unresolved-title reporting, and preservation of local and prior imported catalogs.")
 if __name__=="__main__":main()

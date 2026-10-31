@@ -1,0 +1,111 @@
+name: Sync PeteZah Games catalog
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["master"]
+    paths:
+      - "scripts/import-petezah-games.py"
+      - "scripts/test-import-petezah-games.py"
+      - ".github/workflows/sync-petezah-games.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: petezah-games-catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+      - name: Resolve pinned Games-lib revision
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git ls-remote https://github.com/Ultimate-Guy/Games-lib.git refs/heads/main | awk 'NR==1 {print $1}')"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not resolve Games-lib main to a full SHA." >&2; exit 1; }
+          previous="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/petezah-games-state.json"); print(json.loads(p.read_text()).get("commit","") if p.exists() else "")')"
+          old_importer="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/petezah-games-state.json"); print(json.loads(p.read_text()).get("importer_sha256","") if p.exists() else "")')"
+          current_importer="$(sha256sum scripts/import-petezah-games.py | awk '{print $1}')"
+          changed=false
+          [[ "$sha" == "$previous" && "$old_importer" == "$current_importer" ]] || changed=true
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Games-lib main revision: previous=$previous current=$sha"
+          echo "Importer SHA-256: $current_importer"
+      - name: Checkout pinned Games-lib source
+        if: steps.source.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/Games-lib
+          ref: ${{ steps.source.outputs.sha }}
+          path: _imports/Games-lib
+          fetch-depth: 1
+          lfs: true
+          persist-credentials: false
+      - name: Test and build catalog
+        if: steps.source.outputs.changed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-petezah-games.py
+          python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "${sha}"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
+          python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool .github/source-sync/petezah-games-report.json >/dev/null
+      - name: Publish catalog and reports
+        if: steps.source.outputs.changed == 'true'
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin master
+            git reset --hard origin/master
+            python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "$SOURCE_SHA"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/validate-games.py
+            git add pages/lessons/ugs-games.json pages/lessons/games-search-index.json \
+              catalog-provenance.json .github/source-sync/petezah-games-state.json \
+              .github/source-sync/petezah-games-report.json
+            if git diff --cached --quiet; then
+              echo "No generated changes after refresh."
+              exit 0
+            fi
+            git commit -m "Import deduplicated PeteZah Games catalog"
+            if git push origin HEAD:master; then
+              echo "Published pinned Games-lib revision $SOURCE_SHA"
+              exit 0
+            fi
+            echo "Master advanced during import; rebuilding on latest master."
+          done
+          echo "Could not publish PeteZah catalog after three refresh attempts." >&2
+          exit 1
+      - name: No-op
+        if: steps.source.outputs.changed != 'true'
+        run: echo "Games-lib and importer are unchanged; no catalog rebuild is needed."

@@ -4637,17 +4637,31 @@ function injectCosmicAdSuppressor(html, pageUrl) {
   return html;
 }
 
-async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
+async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
   const parts = decodeSafeUgsPath(url.pathname.slice(prefix.length), allowedRoot);
   if (!parts) return ugsError('Invalid UGS asset path.');
   const upstreamUrl = new URL(upstreamBase + parts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
-  const upstream = await fetch(upstreamUrl.href, {
+  let upstream = await fetch(upstreamUrl.href, {
     headers: {'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'*/*'},
     cf: {cacheTtl:3600, cacheEverything:true}
   });
+  // jsDelivr sometimes rejects larger pinned files even though the exact
+  // commit is available from GitHub's raw endpoint. Fallback is allowed only
+  // for a fully pinned GitHub source path validated by serveUgsCdn below.
+  if(!upstream.ok&&fallback&&[403,404,429,500,502,503,504].includes(upstream.status)){
+    try{
+      const fallbackUrl=new URL(fallback.base+fallback.parts.map(encodeUgsPathPart).join('/'));
+      fallbackUrl.search=url.search;
+      const alternative=await fetch(fallbackUrl.href,{
+        headers:{'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'*/*'},
+        cf:{cacheTtl:3600,cacheEverything:true}
+      });
+      if(alternative.ok)upstream=alternative;
+    }catch(_){}
+  }
   const headers = new Headers(upstream.headers);
   headers.set('Cache-Control', upstream.ok ? 'public, max-age=3600, s-maxage=86400' : 'no-store');
   headers.delete('Set-Cookie');
@@ -4656,9 +4670,10 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
   headers.delete('Content-Security-Policy-Report-Only');
 
   const contentType = headers.get('Content-Type') || '';
-  if (upstream.ok && /(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType)) {
+  const htmlPath=/\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+  if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
     let body = rewriteUgsTextAsset(await upstream.text(), url.origin);
-    if (/text\/html/i.test(contentType) || /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname)) {
+    if (/text\/html/i.test(contentType) || htmlPath) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\/|$)/i.test(url.pathname);
@@ -4678,7 +4693,19 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot) {
 }
 
 async function serveUgsCdn(request) {
-  return proxyUgsAsset(request, '/ugs-cdn/', 'https://cdn.jsdelivr.net/', null);
+  const prefix='/ugs-cdn/',url=new URL(request.url);
+  if(!url.pathname.startsWith(prefix))return null;
+  const parts=decodeSafeUgsPath(url.pathname.slice(prefix.length),null);
+  let fallback=null;
+  // Only accept a raw-GitHub fallback when the CDN path has owner/repo plus
+  // an immutable 40-character Git SHA. Mutable branches never get this route.
+  if(parts&&parts[0]==='gh'&&parts.length>=4){
+    const owner=parts[1],match=/^([A-Za-z0-9_.-]+)@([a-f0-9]{40})$/i.exec(parts[2]);
+    if(/^[A-Za-z0-9_.-]{1,39}$/.test(owner)&&match){
+      fallback={base:'https://raw.githubusercontent.com/'+owner+'/'+match[1]+'/'+match[2]+'/',parts:parts.slice(3)};
+    }
+  }
+  return proxyUgsAsset(request,prefix,'https://cdn.jsdelivr.net/',null,fallback);
 }
 
 async function serveUgsRepoAsset(request) {

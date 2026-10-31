@@ -610,6 +610,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_sync_preferences (username TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_quiz_packs (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, questions TEXT NOT NULL, created_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'draft', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, reviewed_by TEXT, reviewed_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_quiz_packs_status_updated ON cosmic_quiz_packs(status, updated_at)");
+      try { await this.state.storage.sql.exec("ALTER TABLE cosmic_quiz_packs ADD COLUMN difficulty TEXT NOT NULL DEFAULT 'normal'"); } catch (_) {}
+      try { await this.state.storage.sql.exec("ALTER TABLE cosmic_quiz_packs ADD COLUMN category TEXT NOT NULL DEFAULT 'General'"); } catch (_) {}
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_support_tickets (id TEXT PRIMARY KEY, username TEXT NOT NULL, type TEXT NOT NULL, subject TEXT NOT NULL, body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', messages TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, assigned_to TEXT)");
 
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
@@ -3707,7 +3709,7 @@ class UsernameRegistry {
       if(!gameName||!gameKey||!title||content.length<20)return this.json({ok:false,error:'invalid-guide'},400);
       if(/<\s*\/?\s*(?:script|iframe|object|embed|style)\b/i.test(content))return this.json({ok:false,error:'guide-html-not-allowed'},400);
       const id=String(body.id||'').trim().slice(0,100)||('guide_'+crypto.randomUUID()),now=Date.now();
-      const existing=await this.state.storage.sql.exec('SELECT id,revision,status,title,body,spoiler FROM cosmic_game_guides WHERE id=? AND username=?',id,user).toArray()[0];
+      const existing=await this.state.storage.sql.exec('SELECT id,revision,status,title,body,spoiler,created_at FROM cosmic_game_guides WHERE id=? AND username=?',id,user).toArray()[0];
       if(existing&& !['draft','rejected'].includes(existing.status))return this.json({ok:false,error:'guide-not-editable'},409);
       const revision=Number(existing?.revision||0)+1;
       if(existing)await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_game_guide_revisions(guide_id,revision,title,body,spoiler,updated_at) VALUES (?,?,?,?,?,?)',id,Number(existing.revision)||1,existing.title,existing.body,Number(existing.spoiler)||0,now);
@@ -3817,7 +3819,7 @@ class UsernameRegistry {
       const encoded=JSON.stringify(safeReport);
       if(encoded.length>7000)return this.json({ok:false,error:'preflight-report-too-large'},413);
       const id='preflight_'+crypto.randomUUID(),now=Date.now();
-      await this.state.storage.sql.exec('INSERT INTO cosmic_submission_preflight(id,submission_id,username,source_url,report,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(submission_id,username) DO UPDATE SET source_url=excluded.source_url,report=excluded.report,created_at=excluded.created_at',id,submissionId,user,sourceUrl,encoded,now);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_submission_preflight(id,submission_id,username,source_url,report,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(submission_id,username) DO UPDATE SET id=excluded.id,source_url=excluded.source_url,report=excluded.report,created_at=excluded.created_at',id,submissionId,user,sourceUrl,encoded,now);
       return this.json({ok:true,id,submission_id:submissionId,report:safeReport,created_at:now});
     }
     if(action==='submission_preflight_list'){
@@ -3853,9 +3855,9 @@ class UsernameRegistry {
     }
     if(action==='quiz_pack_list'){
       const rows=user==='thedevilangel'
-        ? await this.state.storage.sql.exec("SELECT id,title,description,status,created_by,created_at,updated_at FROM cosmic_quiz_packs WHERE status IN ('approved','pending') OR created_by=? ORDER BY updated_at DESC LIMIT 100",user).toArray()
-        : await this.state.storage.sql.exec("SELECT id,title,description,status,created_by,created_at,updated_at FROM cosmic_quiz_packs WHERE status='approved' OR created_by=? ORDER BY updated_at DESC LIMIT 100",user).toArray();
-      return this.json({ok:true,packs:rows.map(row=>({...row,created_at:Number(row.created_at),updated_at:Number(row.updated_at),mine:row.created_by===user}))});
+        ? await this.state.storage.sql.exec("SELECT id,title,description,status,created_by,created_at,updated_at,difficulty,category,questions FROM cosmic_quiz_packs WHERE status IN ('approved','pending') OR created_by=? ORDER BY updated_at DESC LIMIT 100",user).toArray()
+        : await this.state.storage.sql.exec("SELECT id,title,description,status,created_by,created_at,updated_at,difficulty,category,questions FROM cosmic_quiz_packs WHERE status='approved' OR created_by=? ORDER BY updated_at DESC LIMIT 100",user).toArray();
+      return this.json({ok:true,packs:rows.map(row=>({...row,question_count:(()=>{try{return JSON.parse(row.questions||'[]').length}catch(_){return 0}})(),created_at:Number(row.created_at),updated_at:Number(row.updated_at),mine:row.created_by===user,questions:undefined}))});
     }
     if(action==='quiz_pack_create'){
       const title=String(body.title||'').trim().slice(0,100),description=String(body.description||'').trim().slice(0,500);
@@ -3894,7 +3896,7 @@ class UsernameRegistry {
     }
     if(action==='quiz_pack_get'){
       const id=String(body.id||'').slice(0,100);
-      const row=await this.state.storage.sql.exec('SELECT id,title,description,questions,created_by,status,created_at,updated_at FROM cosmic_quiz_packs WHERE id=?',id).toArray()[0];
+      const row=await this.state.storage.sql.exec('SELECT id,title,description,questions,created_by,status,created_at,updated_at,difficulty,category FROM cosmic_quiz_packs WHERE id=?',id).toArray()[0];
       if(!row)return this.json({ok:false,error:'quiz-pack-not-found'},404);
       const mine=row.created_by===user,admin=user==='thedevilangel';
       if(row.status!=='approved'&&!mine&&!admin)return this.json({ok:false,error:'quiz-pack-not-published'},403);
@@ -4472,17 +4474,34 @@ async function handleAI(request, env) {
   let body;
   try { body = await request.json(); } catch { return jsonResponse(request, { error: 'Invalid JSON request.' }, 400); }
   try {
-    const messages = Array.isArray(body?.messages) ? body.messages : [];
-    const system = { role: 'system', content: 'You are Cosmic AI, a polished general-purpose AI assistant. Answer directly, naturally, and helpfully. Do not output private chain-of-thought, hidden reasoning, tool-call syntax, fake execution logs, or JSON pretending to be tool output.' };
+    const isGameCoach=body?.mode==='game_coach';
+    let messages=Array.isArray(body?.messages)?body.messages.slice(0,12):[];
+    let outbound;
+    if(isGameCoach){
+      const username=String(body?.username||''),accountToken=String(body?.account_token||body?.accountToken||'');
+      const game=String(body?.game||'').trim().slice(0,120),question=String(body?.question||'').trim().slice(0,1200);
+      if(!username||!accountToken||!game||question.length<5)return jsonResponse(request,{error:'A signed-in Cosmic account, game title, and question are required.'},400);
+      const registry=env?.USERNAME_REGISTRY;
+      if(!registry)return jsonResponse(request,{error:'Cosmic account service is unavailable.'},503);
+      const internalBody={action:'ai_coach_authorize',username,account_token:accountToken};
+      const internal=await registry.get(registry.idFromName('global')).fetch(new Request(new URL('/features',request.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(internalBody)}));
+      const gate=await internal.json().catch(()=>({ok:false,error:'authorization-failed'}));
+      if(!internal.ok||!gate.ok)return jsonResponse(request,{error:gate.error||'AI coach request was not authorized.'},internal.status||429);
+      messages=[{role:'user',content:'Game title: '+game+'\nPlayer question: '+question+'\nGive practical, age-appropriate game guidance. Do not claim you can see the game screen, read its private page content, or control the game.'}];
+      outbound={model:'openrouter/free',temperature:0.4,max_tokens:500,messages};
+    }else{
+      outbound={...body,messages};
+    }
+    const system = { role: 'system', content: isGameCoach ? 'You are Cosmic AI Game Coach. Help with game rules, strategy, controls, and puzzle hints using only the game title and the player question supplied. You cannot see the game screen, inspect the game page, or control gameplay. Do not give cheating, exploit, account theft, malware, or real-world dangerous instructions. Keep guidance clear, friendly, and age-appropriate.' : 'You are Cosmic AI, a polished general-purpose AI assistant. Answer directly, naturally, and helpfully. Do not output private chain-of-thought, hidden reasoning, tool-call syntax, fake execution logs, or JSON pretending to be tool output.' };
     const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+        Authorization: 'Bearer ' + env.OPENROUTER_API_KEY,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://ultimate-guy.github.io/goated-ai/',
-        'X-Title': 'Cosmic AI'
+        'X-Title': isGameCoach ? 'Cosmic AI Game Coach' : 'Cosmic AI'
       },
-      body: JSON.stringify({ ...body, messages: [system, ...messages] })
+      body: JSON.stringify({ ...outbound, messages: [system, ...messages] })
     });
     const text = await response.text();
     const h = corsHeaders(request);

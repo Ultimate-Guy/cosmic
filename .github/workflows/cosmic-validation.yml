@@ -139,6 +139,8 @@ jobs:
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+          COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
+          COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
         run: node scripts/test-cosmic-features-live.mjs
 
       - name: Verify Cosmic Chat authentication and database initialization

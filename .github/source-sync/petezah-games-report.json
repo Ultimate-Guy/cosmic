@@ -1,0 +1,1824 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-31T20:06:43.972532+00:00",
+  "repository": "Ultimate-Guy/Games-lib",
+  "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+  "sourceFolders": 326,
+  "newGames": 176,
+  "duplicatesSkipped": 148,
+  "unresolvedTitles": 0,
+  "blocked": 2,
+  "games": [
+    {
+      "name": "0.5.2",
+      "source_path": "0.5.2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "10 Mins Till Dawn",
+      "source_path": "10minutestilldawn/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "5B",
+      "source_path": "5b/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Resent 1.8",
+      "source_path": "ResentCli/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "A Dance of Fire And Ice | 3kh0",
+      "source_path": "adofai/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "BrunysIXL | Games | Age Of War",
+      "source_path": "age-of-war/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Angry Sharks | 3kh0",
+      "source_path": "angry-sharks/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "CoolGames",
+      "source_path": "angrybirds/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Animal Arena",
+      "source_path": "animal-arena/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Animals Volleyball",
+      "source_path": "animals-volleyball/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "ArmedForces io - FreezeNova.Games",
+      "source_path": "armed-forces-io/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "facebook",
+      "source_path": "arras/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "BrunysIXL | Games | Astray",
+      "source_path": "astray/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bad Ice Cream | 3kh0",
+      "source_path": "bad-ice-cream/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bad Ice Cream 2 | 3kh0",
+      "source_path": "bad-ice-cream-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bad Ice Cream 3 | 3kh0",
+      "source_path": "bad-ice-cream-3/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "The application cannot be run...",
+      "source_path": "ball-dodge/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "h1"
+    },
+    {
+      "name": "Basketball Stars | 3kh0",
+      "source_path": "basketball-stars/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "BitLife | 3kh0",
+      "source_path": "bite/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Block Blast Puzzle",
+      "source_path": "blockblast/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Blocky Snakes",
+      "source_path": "blocky-snakes/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Bloons TD | 3kh0",
+      "source_path": "bloonstd/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "BloonsTD 2 | 3kh0",
+      "source_path": "bloonstd2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bloons Tower Defence 3 | Seraph",
+      "source_path": "bloonstd3/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bloons Tower Defence 4 | Seraph",
+      "source_path": "bloonstd4/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Bobble",
+      "source_path": "bobble/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Bowmasters",
+      "source_path": "bowmasters/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Breaking The Bank",
+      "source_path": "breaking-the-bank/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Btd6",
+      "source_path": "btd6/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "source_path": "buenos-aires/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Play bulletz.io",
+      "source_path": "bulletzio/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "call of duty",
+      "source_path": "callofduty/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Chickens Merge",
+      "source_path": "chicken-merge/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Chickens Merge 2",
+      "source_path": "chicken-merge-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Unity WebGL Player | Cluster Rush",
+      "source_path": "cluster-rush/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Core Ball",
+      "source_path": "core-ball/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "cowbay",
+      "source_path": "cow-bay/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Crazy Bikes",
+      "source_path": "crazy-bikes/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Space Waves",
+      "source_path": "crazygames/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Crossy Road | nate-games",
+      "source_path": "crossy-road/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Crushed Adventures",
+      "source_path": "crushed-adventures/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "chatgpt",
+      "source_path": "crusherclicker/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Dadish 3D - Poki",
+      "source_path": "dadish-3d/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "daymeat 1.0 / Играть на igroutka.ru",
+      "source_path": "day-of-meat-castle/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Day Of Meat",
+      "source_path": "day-of-meat-radiation/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Death Run 3D",
+      "source_path": "death-run-3d/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Deepest Sword",
+      "source_path": "deepest-sword/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Diggy",
+      "source_path": "diggy/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Unity WebGL Player | Doors and Rooms",
+      "source_path": "doors-online/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Double Panda",
+      "source_path": "double-panda/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Drift Boss",
+      "source_path": "drift-boss/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Ducklings",
+      "source_path": "ducklings-io/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Dune",
+      "source_path": "dune/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Eclicker",
+      "source_path": "eclicker/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Economical",
+      "source_path": "economical/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Economical 2",
+      "source_path": "economical-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Emulatorjs",
+      "source_path": "emulatorjs/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Escaping The Prison",
+      "source_path": "escaping-the-prison/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "roblox",
+      "source_path": "fc/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Flappy Bird | 3kh0",
+      "source_path": "flappy-bird/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Fleeing The Complex",
+      "source_path": "fleeing-the-complex/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Four Colors",
+      "source_path": "four-colors/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Funny Shooter 2",
+      "source_path": "funny-shooter-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Funny Shooter",
+      "source_path": "funnyshooter/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Geometry Dash | platformer.io",
+      "source_path": "geometry-dash/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "android",
+      "source_path": "geometrydash2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "SWF Runner",
+      "source_path": "getawayshootout/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Gladihoppers",
+      "source_path": "gladihoppers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Gobattle",
+      "source_path": "gobattle/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Gold Digger FRVR - Deep Mining",
+      "source_path": "gold-digger-fr-vr/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Goober World",
+      "source_path": "goober-world/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Google Snake | 3kh0",
+      "source_path": "google-snake/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Gravity Soccer | 3kh0",
+      "source_path": "gravity-soccer/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Line Rider | Seraph",
+      "source_path": "guymayhem/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Happy Wheels",
+      "source_path": "happy-wheels/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Hexanaut",
+      "source_path": "hexa/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Highway Racer 2",
+      "source_path": "highway-race2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "3kh0.github.io",
+      "source_path": "idle-breakout/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Idle Farming Business / Играть на igroutka.ru",
+      "source_path": "idle-farming-business/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Idle Gang",
+      "source_path": "idle-gang/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Idle Light City Unblocked - ubg235 Poki",
+      "source_path": "idle-light-city/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Idle Mining Empire",
+      "source_path": "idle-mining-empire/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Idle Startup Tycoon",
+      "source_path": "idle-startup-tycoon/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Infiltrating The Airship",
+      "source_path": "infiltrating-the-airship/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Iron Snout by SnoutUp",
+      "source_path": "iron-snout/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Krunker",
+      "source_path": "krunker/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "FPS_Shooter",
+      "source_path": "ks-2-teams/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "Level Devil",
+      "source_path": "level-devil/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Little Alchemy",
+      "source_path": "littlealchemy/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "lb",
+      "source_path": "lolbeans/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Madness Accelerant",
+      "source_path": "ma/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Master Checkers",
+      "source_path": "master-checkers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Master Chess",
+      "source_path": "master-chess/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Merge The Numbers",
+      "source_path": "merge-the-numbers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Tiny Miners",
+      "source_path": "mine-line/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Miniblox",
+      "source_path": "miniblox/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Monkeytype Lite",
+      "source_path": "monkeytype-lite/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Monster Tracks",
+      "source_path": "monster-tracks/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Motox3M",
+      "source_path": "motox3m/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Motox3M Winter",
+      "source_path": "motox3m-winter/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Motox3M2",
+      "source_path": "motox3m2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Motox3M3",
+      "source_path": "motox3m3/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "N Gon",
+      "source_path": "n-gon/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Not Not - Poki",
+      "source_path": "not-not/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "One Chance",
+      "source_path": "one-chance/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Orbiter",
+      "source_path": "orbiter/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "OvO Dimensions / Играть на igroutka.ru",
+      "source_path": "ovo-dimensions/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Papas Bakeria",
+      "source_path": "papas-bakeria/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Papas Pizeria",
+      "source_path": "papas-pizeria/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Papas Wingeria",
+      "source_path": "papas-wingeria/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Paper.io 2 | 3kh0",
+      "source_path": "paperio2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Physibox",
+      "source_path": "physibox/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Poly Track",
+      "source_path": "poly-track/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Polytrack",
+      "source_path": "polytrack/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Poor Bunny",
+      "source_path": "poor-bunny/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Push Your Luck | 3kh0",
+      "source_path": "push-your-luck/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Supercar Battle Royale",
+      "source_path": "race-survival-arena-king/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "Retro Highway",
+      "source_path": "retro-highway/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Rocket League",
+      "source_path": "rocket-soccer-derby/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Rooftop Snipers",
+      "source_path": "rooftop-snipers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Rooftop Snipers 2 - Play on Poki",
+      "source_path": "rooftop-snipers-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Run 3",
+      "source_path": "run-3/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Shadow Trick",
+      "source_path": "shadow-trick/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "ss",
+      "source_path": "shellshockers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Skiddy Taxi",
+      "source_path": "skiddy-taxi/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Skribbl",
+      "source_path": "skribbl/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Slope 2 | Seraph",
+      "source_path": "slope2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "s l o w r o a d s",
+      "source_path": "slow-roads/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Escape Road City",
+      "source_path": "smashy-roads/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Soccer Random - Twoplayergames.org",
+      "source_path": "soccer-random/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Soccer Skills Game - Champions League",
+      "source_path": "soccer-skills-champions-league/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Soccer Skills - Eurocup Edition",
+      "source_path": "soccer-skills-euro-cup/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Soccer Skills World Cup",
+      "source_path": "soccer-skills-world-cup/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Raw2022",
+      "source_path": "space-major-miner/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Space Thing / Играть на igroutka.ru",
+      "source_path": "space-thing/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Unity WebGL Player | Space Wars Battleground",
+      "source_path": "space-wars-battleground/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Space Huggers",
+      "source_path": "spacehuggers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Speed King",
+      "source_path": "speed-king/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "smvv",
+      "source_path": "spidermanvenomsvengence/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "UBG100",
+      "source_path": "stack/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Stealing The Diamond",
+      "source_path": "stealing-the-diamond/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Stick Merge | 3kh0",
+      "source_path": "stick-merge/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Stickman Hook",
+      "source_path": "stickman-hook/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Stickman Hook Halloween Skins / Играть на igroutka.ru",
+      "source_path": "stickman-hook-halloween/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Stumble Guys",
+      "source_path": "stumbleguys/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Subway Surfers Web",
+      "source_path": "subway-surfers/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Super Fowlst POKI",
+      "source_path": "super-fowlst/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "SUPER FOWLST 2 POKI",
+      "source_path": "super-fowlst-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Super Tunnel Rush / Играть на igroutka.ru",
+      "source_path": "super-tunnel-rush/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Table Tennis World Tour",
+      "source_path": "table-tennis-world-tour/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "table tennis | html5games.com",
+      "source_path": "tabletennis/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Tanuki Sunset",
+      "source_path": "tanuki-sunset/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "The Impossible Quiz 2",
+      "source_path": "the-impossible-quiz-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Tightrope Theatre",
+      "source_path": "tightrope-theatre/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Time Shooter 2",
+      "source_path": "time-shooter-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Tiny Fishing",
+      "source_path": "tiny-fishing/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Tunnel Rush 2",
+      "source_path": "tunnel-rush-2/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Turbo Moto Racer",
+      "source_path": "turbo-moto-racer/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Under the Red Sky Parkour",
+      "source_path": "under-the-red-sky/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Unicycle Hero / Играть на igroutka.ru",
+      "source_path": "unicycle-hero/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Unicycle Legend",
+      "source_path": "unicycle-legend/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Venge",
+      "source_path": "venge/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Play Venge.io!",
+      "source_path": "venge-io/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title"
+    },
+    {
+      "name": "Vex 3 Unblocked",
+      "source_path": "vex-3/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Vex 4 Unblocked",
+      "source_path": "vex-4/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Vex 5 Unblocked",
+      "source_path": "vex-5/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "vex6.min.js",
+      "source_path": "vex-6/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "vex7.min.js",
+      "source_path": "vex-7/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "Vex 8 Unblocked - ubg235 GameDistribution",
+      "source_path": "vex-8/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "vex-x3m.min.js",
+      "source_path": "vex-x3m/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "Watermelon2D",
+      "source_path": "watermelon-game/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "inline-game-name"
+    },
+    {
+      "name": "Yohoho",
+      "source_path": "yohoho/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "YokaiDungeon",
+      "source_path": "yokai-dungeon/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    },
+    {
+      "name": "Zombie Rush",
+      "source_path": "zombie-rush/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "Zombocalypse",
+      "source_path": "zombocalypse/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback"
+    },
+    {
+      "name": "zombs royale",
+      "source_path": "zombsroyale/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title"
+    }
+  ],
+  "duplicates": [
+    {
+      "file": "1v1lol/index.html",
+      "name": "1v1.LOL",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "2048/index.html",
+      "name": "2048 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "DogeMiner/index.html",
+      "name": "Dogeminer: The Dogecoin Mining Simulator",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "agar/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "asmallworldcup/index.html",
+      "name": "A Small World Cup",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "awesometanks2/index.html",
+      "name": "Awesome Tanks",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bacon-may-die/index.html",
+      "name": "Bacon May Die",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bank-robbery/index.html",
+      "name": "BankRobbery",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bank-robbery-2/index.html",
+      "name": "BankRobbery2",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bank-robbery-3/index.html",
+      "name": "BankRobbery3",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "basket-random/index.html",
+      "name": "Basket Random-TWO-NEW",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "basketbros-io/index.html",
+      "name": "Basket Bros",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "basketrandom/index.html",
+      "name": "Basket Random",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "battle-wheels/index.html",
+      "name": "BattleWheels",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "bitlife/index.html",
+      "name": "BitLife Life Simulator",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bloxorz/index.html",
+      "name": "Bloxors | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "blumgi-ball/index.html",
+      "name": "BlumgiMagicBall_v00.01",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-bloom/index.html",
+      "name": "BlumgiBloom",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-castle/index.html",
+      "name": "BlumgiCastle",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-dragon/index.html",
+      "name": "BumgiBoom / Играть на igroutka.ru",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-paintball/index.html",
+      "name": "BlumgiPaintball",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-racers/index.html",
+      "name": "Blumgi Racers",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "blumgi-rocket/index.html",
+      "name": "Blumgi Rocket",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "blumgi-slime/index.html",
+      "name": "Blumgi Slime Unblocked",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "blumgi-soccer/index.html",
+      "name": "BlumgiFootFinal",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "bounceback/index.html",
+      "name": "Bounce Back",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "boxing-random/index.html",
+      "name": "Boxing Random | 3kh0",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "brawlstars/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "breakingthebank/index.html",
+      "name": "Breaking The Bank | 3kh0",
+      "reason": "identical game payload to age-of-war/index.html"
+    },
+    {
+      "file": "btd5/index.html",
+      "name": "Bloons Tower Defense 5",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "buildnowgg/index.html",
+      "name": "BuildNow GG",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bullet-bros/index.html",
+      "name": "Bullet Bros",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "candy-crush/index.html",
+      "name": "Candy Crush",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "catpad/index.html",
+      "name": "Catpad",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "chicago/index.html",
+      "name": "Subway Surfers Chicago",
+      "reason": "identical game payload to buenos-aires/index.html"
+    },
+    {
+      "file": "choppy-orc/index.html",
+      "name": "ChoppyOrc",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "clash-royale/index.html",
+      "name": "Clash Of Vikings",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "cookie-clicker/index.html",
+      "name": "Cookie Clicker",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "cookieclicker/index.html",
+      "name": "Cookie Clicker",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "crazy-cars/index.html",
+      "name": "Crazy Cars",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "crazy-cattle-3d/index.html",
+      "name": "Crazy Cattle 3D",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "creativekillchamber/index.html",
+      "name": "Creative Kill Chamber | 3kh0",
+      "reason": "identical game payload to age-of-war/index.html"
+    },
+    {
+      "file": "csgo-clicker/index.html",
+      "name": "CSGOClicker",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "csgoclicker/index.html",
+      "name": "SETTINGS",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "dadish/index.html",
+      "name": "Dadish POKI",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "dadish-2/index.html",
+      "name": "Dadish 2 Poki",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "dadish-3/index.html",
+      "name": "Dadish 3",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "dieeeeeep/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "dreadhead-parkour/index.html",
+      "name": "Dreadhead Parkour / Играть на igroutka.ru",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "drive-mad/index.html",
+      "name": "Drive Mad",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ducklife/index.html",
+      "name": "Duck Life | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ducklife2/index.html",
+      "name": "Duck Life 2 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ducklife3/index.html",
+      "name": "Duck Life 3 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ducklife4/index.html",
+      "name": "Duck Life 4 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "eggycar/index.html",
+      "name": "Eggy Car",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "fallenlondon/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "fantasy-fest/index.html",
+      "name": "Subway Surfers Fantasy Fest",
+      "reason": "identical game payload to buenos-aires/index.html"
+    },
+    {
+      "file": "fc-25/index.html",
+      "name": "CG FC 25",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "flip-bros/index.html",
+      "name": "Flip Bros",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "fortnight/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "geofs/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "geometrydash/index.html",
+      "name": "Geometry Dash",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "gladi/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "gobble/index.html",
+      "name": "Gobble",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "greece-love-odyssey/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "gta/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "gunmayhem2/index.html",
+      "name": "Gun Mayhem 2 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "gunmayhemredux/index.html",
+      "name": "Gun Mayhem Redux | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "hawaii/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "hextris/index.html",
+      "name": "Hextris",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "highway-racer/index.html",
+      "name": "Highway Racer",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "holeio/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "houseofhazards/index.html",
+      "name": "House of Hazards",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "infinitecraft/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "jacksmith/index.html",
+      "name": "Jacksmith",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "jelly-drift/index.html",
+      "name": "android",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "jump-only/index.html",
+      "name": "Jump Only",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "justfalllol/index.html",
+      "name": "Just Fall",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "kartwars/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "kour/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "littlealchemy2/index.html",
+      "name": "little alchemy 2",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "london/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "melonplayground/index.html",
+      "name": "roblox",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "merge-tycoon/index.html",
+      "name": "Merge Tycoon",
+      "reason": "identical game payload to crazy-bikes/index.html"
+    },
+    {
+      "file": "monkey-mart/index.html",
+      "name": "MonkeyMart",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "motox3m-pool/index.html",
+      "name": "Moto X3M Pool Party",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "new-york/index.html",
+      "name": "Subway Surfers New York",
+      "reason": "identical game payload to buenos-aires/index.html"
+    },
+    {
+      "file": "ovo/index.html",
+      "name": "OvO | platformer.io",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "paperio/index.html",
+      "name": "Paper Io Online",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "papery-planes/index.html",
+      "name": "Papery Planes",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "paperyplanes1/index.html",
+      "name": "papery planes",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "poor-eddie/index.html",
+      "name": "Poor Eddie",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "racesurvival/index.html",
+      "name": "Supercar Battle Royale",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ragdoll-archers/index.html",
+      "name": "Ragdoll Archers - Play Ragdoll Archers on GameComets",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ragdoll-archers-crazygames/index.html",
+      "name": "Ragdoll Archers",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ragdoll-hit/index.html",
+      "name": "Ragdoll Hit - Poki",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "recoil/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "resent/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "retro-bowl/index.html",
+      "name": "Retro Bowl | 3kh0",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "rio/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "roblox/index.html",
+      "name": "Roblox",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "rooftopsnipers/index.html",
+      "name": "Rooftop Snipers",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "rooftopsnipers2/index.html",
+      "name": "Rooftop Snipers 2",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "run3/index.html",
+      "name": "1 on 1 Soccer | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "sausage-flip/index.html",
+      "name": "Sausage Flip",
+      "reason": "identical game payload to crazy-bikes/index.html"
+    },
+    {
+      "file": "seoul/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "shellshockersio/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "sky-riders/index.html",
+      "name": "Sky Riders",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "slither/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "slope/index.html",
+      "name": "Slope",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "slowroads/index.html",
+      "name": "slow roads",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "smashkarts/index.html",
+      "name": "smash karts",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "smashy-roads-2/index.html",
+      "name": "10 Mins Till Dawn",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "smashyroad/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "snow-rider-3d/index.html",
+      "name": "Snow Rider 3D",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "snowbattle/index.html",
+      "name": "SnowBattle.io",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "snowrider3d/index.html",
+      "name": "Snow Rider 3D",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "soccerrandom/index.html",
+      "name": "Soccer Random",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "spacewaves/index.html",
+      "name": "Space Waves",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "stickman-bike/index.html",
+      "name": "Bike / Играть на igroutka.ru",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "stickslasher/index.html",
+      "name": "Stick Slasher",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "stuntparadise/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "super-liquid-soccer/index.html",
+      "name": "SuperLiquidSoccer",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "superautopets/index.html",
+      "name": "chatgpt",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "superhot/index.html",
+      "name": "Superhot | Hypackel",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "superstarcar/index.html",
+      "name": "Super Star Car",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "swingo/index.html",
+      "name": "Swingo / Играть на igroutka.ru",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "tag/index.html",
+      "name": "Tag",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tag-2/index.html",
+      "name": "TAG",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "territorial/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tetris/index.html",
+      "name": "Cool Tetris",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "time-shooter-3/index.html",
+      "name": "Time Shooter SWAT",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tinyfishing/index.html",
+      "name": "Tiny Fishing",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tokyo/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tomb-of-the-mask/index.html",
+      "name": "Document",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "totm/index.html",
+      "name": "Totm",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "tower-defense-mingling/index.html",
+      "name": "Tower Defense Merger (Deferger)",
+      "reason": "identical game payload to crazy-bikes/index.html"
+    },
+    {
+      "file": "tunnelrush/index.html",
+      "name": "Tunnel Rush",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "ultrakill/index.html",
+      "name": "Unity WebGL Player | ULTRAKILL",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "underwater/index.html",
+      "name": "Subway Surfers Web",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "vegas-queens/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "vex6/index.html",
+      "name": "Vex 6 - Vex 6 Unblocked - Vex 6 Unblocked Games World - Games235",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "volley-random/index.html",
+      "name": "Volley Random",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "water-polo-ragdoll/index.html",
+      "name": "Water Polo Ragdoll",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    },
+    {
+      "file": "wordle/index.html",
+      "name": "Wordle",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "worldg/index.html",
+      "name": "facebook",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "yohoho-io/index.html",
+      "name": "Yohoho",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "zooplop/index.html",
+      "name": "Zooplop",
+      "reason": "identical game payload to animals-volleyball/index.html"
+    }
+  ],
+  "unresolved": [],
+  "blockedEntries": [
+    {
+      "file": "buckshot-roullete/index.html",
+      "name": "Buckshot Roulette",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "mario/index.html",
+      "name": "ePog123",
+      "reason": "no credible game surface"
+    }
+  ]
+}

@@ -24732,7 +24732,7 @@
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Skyrace-3D",
+    "name": "Skyrace-3 D",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/clskyrace-3d.html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -35928,7 +35928,7 @@
   },
   {
     "name": "Vex 1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/45-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/45-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -35937,14 +35937,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#45",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 45,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Bloons Td",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/71-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/71-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -35953,14 +35953,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#71",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 71,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Ninja vs. EvilCorp",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/101-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/101-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -35968,14 +35968,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#101",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 101,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Paper.Io 2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/102-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/102-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -35983,14 +35983,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#102",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 102,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "The World's Hardest Game 3",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/104-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/104-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -35999,14 +35999,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#104",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 104,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Brawl Guys.Io",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/121-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/121-fix.html",
     "category": "Multiplayer",
     "tags": [
       "GN-Math"
@@ -36014,14 +36014,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#121",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 121,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Blade Ball",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/167-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/167-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36029,14 +36029,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#167",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 167,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Candy Crush",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/171-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/171-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36044,14 +36044,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#171",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 171,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Run 1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/175-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/175-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36060,14 +36060,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#175",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 175,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minecraft 1.12.2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/182-f.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/182-f.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36075,14 +36075,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#182",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 182,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Papers, Please",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/187-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/187-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36091,14 +36091,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#187",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 187,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Chat Bot AI (A.I. GPT)",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/253-update2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/253-update2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36107,14 +36107,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#253",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 253,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Crazy Kitty 3 D",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/256-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/256-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36122,14 +36122,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#256",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 256,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "A Bite at Freddy's",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/258-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/258-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36138,14 +36138,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#258",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 258,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Re: Run",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/260-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/260-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36154,14 +36154,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#260",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 260,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "War the Knights",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/284-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/284-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36169,14 +36169,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#284",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 284,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Endoparasitic",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/286-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/286-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36185,14 +36185,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#286",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 286,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Riddle School 4",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/290-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/290-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36201,14 +36201,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#290",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 290,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Riddle School 5",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/291-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/291-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36217,14 +36217,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#291",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 291,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minecraft 1.5.2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/297-f.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/297-f.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36232,14 +36232,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#297",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 297,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minecraft Alpha 1.2.6",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/298-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/298-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36247,14 +36247,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#298",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 298,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minecraft Beta 1.7.3",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/300-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/300-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36262,14 +36262,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#300",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 300,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minecraft Indev",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/301-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/301-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36277,14 +36277,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#301",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 301,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Shipo.Io",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/306-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/306-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36292,14 +36292,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#306",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 306,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Rainbow Obby",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/307-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/307-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36307,14 +36307,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#307",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 307,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Nazi Zombies: Portable",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/308-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/308-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36322,14 +36322,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#308",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 308,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Minesweeper Mania",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/313-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/313-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36337,14 +36337,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#313",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 313,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Sandspiel",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/317-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/317-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36352,14 +36352,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#317",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 317,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Fancy Pants Adventure 4 Part 1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/336-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/336-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36368,14 +36368,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#336",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 336,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Happy Sheepies",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/351-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/351-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36383,14 +36383,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#351",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 351,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Don't You Lecture Me",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/352-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/352-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36399,14 +36399,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#352",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 352,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Slope 2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/368-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/368-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36414,14 +36414,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#368",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 368,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "God's Flesh",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/434-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/434-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36429,14 +36429,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#434",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 434,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Celeste PICO",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/440-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/440-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36444,14 +36444,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#440",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 440,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Kitty Toy",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/441-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/441-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36459,14 +36459,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#441",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 441,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Infinimoes",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/442-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/442-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36474,14 +36474,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#442",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 442,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Nijika's Ahoge",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/447-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/447-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36489,14 +36489,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#447",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 447,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Baldi's Basics Classic Remastered",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/466-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/466-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36505,14 +36505,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#466",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 466,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Baldi's Basics Plus",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/467-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/467-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36521,14 +36521,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#467",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 467,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Madness Combat: Project Nexus (Classic)",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/471-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/471-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36537,14 +36537,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#471",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 471,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Friday Night Funkin': Mistful Crimson Morning Reboot",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/488-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/488-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36552,14 +36552,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#488",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 488,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Friday Night Funkin': Vs. BOPCITY",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/497-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/497-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36567,14 +36567,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#497",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 497,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Pokémon Red",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/505-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/505-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36583,14 +36583,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#505",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 505,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "The Impossible Quiz",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/507-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/507-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36599,14 +36599,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#507",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 507,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Dan the Man",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/520-fix4.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/520-fix4.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36614,14 +36614,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#520",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 520,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Getting Over It with Bennett Foddy",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/557-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/557-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36630,14 +36630,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#557",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 557,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Highway Racer 2 Remastered",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/568-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/568-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36645,14 +36645,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#568",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 568,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Pac-Man World",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/592-fix3.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/592-fix3.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36661,14 +36661,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#592",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 592,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Pac-Man World 2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/593-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/593-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36677,14 +36677,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#593",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 593,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Sonic.EXE (Original)",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/606-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/606-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36693,14 +36693,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#606",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 606,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "The Legend of Zelda: Ocarina of Time",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/611-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/611-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36710,14 +36710,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#611",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 611,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "The Legend of Zelda: Majora's Mask",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/612-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/612-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36727,14 +36727,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#612",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 612,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Friday Night Funkin': Vs. Dave and Bambi v3",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/615.html-a",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/615.html-a",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36743,14 +36743,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#615",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 615,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Mutilate a Doll 2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/640-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/640-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36759,14 +36759,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#640",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 640,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Friday Night Funkin': Vs. Undertale",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/657-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/657-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36774,14 +36774,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#657",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 657,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Royal Towers: Medieval Td",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/661-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/661-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36789,14 +36789,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#661",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 661,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Hobo 1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/673-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/673-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36805,14 +36805,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#673",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 673,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "JavaScript PS1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/702-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/702-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36820,14 +36820,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#702",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 702,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Breath of the Wild NDS",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/726-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/726-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36837,14 +36837,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#726",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 726,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Cell Machine",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/730-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/730-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36852,14 +36852,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#730",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 730,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Scary Shawarma Kiosk: The Anomaly",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/765-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/765-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36867,14 +36867,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#765",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 765,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Slendytubbies 1",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/796-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/796-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36883,14 +36883,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#796",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 796,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Scampton the Great",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/802-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/802-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36899,14 +36899,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#802",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 802,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Slendytubbies 2",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/806-fix.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/806-fix.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36915,14 +36915,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#806",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 806,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Need for Speed: Carbon",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/810-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/810-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36932,14 +36932,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#810",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 810,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Phoenix Wright - Ace Attorney",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/820-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/820-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36949,14 +36949,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#820",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 820,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Apollo Justice - Ace Attorney",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/821-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/821-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36966,14 +36966,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#821",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 821,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Ace Attorney Investigations - Miles Edgeworth",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/823-fix2.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/823-fix2.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -36983,14 +36983,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#823",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 823,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Vena",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/838.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/838.html",
     "category": "Arcade",
     "tags": [
       "GN-Math"
@@ -36998,14 +36998,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#838",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 838,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Plants vs. Zombies GOTY Edition",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/842.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/842.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -37014,14 +37014,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#842",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 842,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Scp: Containment Breach",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/853.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/853.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -37030,14 +37030,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#853",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 853,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Jo Jo's Bizarre Adventure: Heritage for the Future",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/859-f.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/859-f.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -37047,14 +37047,14 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#859",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 859,
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
     "name": "Five Nights at Freddy's: Into the Pit",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@5639f84d67456355a3c807a0f52b41c346b3385d/869.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@492109ea15b93deacbb59de1904cb1eb5645eff1/869.html",
     "category": "Arcade",
     "tags": [
       "GN-Math",
@@ -37063,8 +37063,8 @@
     "featured": false,
     "source": "GN-Math",
     "source_path": "gn-math/assets/zones.json#869",
-    "revision": "0723b1b0d9f3baf5c277ad1e1f9b369889f7f66e",
-    "html_revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
+    "revision": "03f194bc3db312093247a6fe19578c3e932e2913",
+    "html_revision": "492109ea15b93deacbb59de1904cb1eb5645eff1",
     "gnmath_id": 869,
     "name_evidence": "gn-math/assets/zones.json name"
   }

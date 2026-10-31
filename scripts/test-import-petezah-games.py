@@ -17,7 +17,7 @@ def main():
         write_game(source,"existing-copy","Already In Cosmic")
         write_game(source,"payload-one","Payload One",b"same payload"*7000)
         write_game(source,"payload-two","Payload Two",b"same payload"*7000)
-        (source/"empty-title").mkdir();(source/"empty-title"/"index.html").write_text("<html><body>loading</body></html>",encoding="utf-8")
+        (source/"game").mkdir();(source/"game"/"index.html").write_text("<html><body>loading</body></html>",encoding="utf-8")
         local=[{"name":"Already In Cosmic","path":"pages/lessons/Already In Cosmic/index.html"}]
         previous=[{"name":"Existing Imported","source":"UGS2","source_path":"cosmicgames2/existing.html"}]
         merged,report=MODULE.build(source,sha,local,previous)

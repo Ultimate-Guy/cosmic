@@ -2,6 +2,11 @@ name: Cosmic full game audit
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["master"]
+    paths:
+      - "scripts/validate-game-iframes.mjs"
+      - ".github/workflows/cosmic-full-game-audit.yml"
   schedule:
     - cron: "17 7 * * *"
 
@@ -36,7 +41,7 @@ jobs:
           COSMIC_GAME_NAV_TIMEOUT: "5000"
           COSMIC_GAME_FRAME_WAIT: "4000"
           COSMIC_GAME_LOAD_WAIT: "400"
-          COSMIC_BROWSER_SAMPLE: "8"
+          COSMIC_BROWSER_SAMPLE: "12"
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

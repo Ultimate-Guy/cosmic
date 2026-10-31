@@ -60,10 +60,7 @@ function readGames() {
 
 function targetUrl(game) {
   const rawPath = String(game.path || '');
-  const ugsMatch = rawPath.match(/^https:\/\/cdn\.jsdelivr\.net\/gh\/Ultimate-Guy\/cosmicgames@main\/UGS-Files\/([^/]+)$/i);
-  if (ugsMatch) {
-    return GAME_ORIGIN.replace(/\/+$/, '') + '/ugs/' + ugsMatch[1];
-  }
+  // Probe the exact source URL used by lessons.html and the game shell.
   if (/^https?:\/\//i.test(rawPath)) return rawPath;
   return GAME_ORIGIN.replace(/\/+$/, '') + '/' + rawPath.replace(/^\/+/, '');
 }
@@ -106,7 +103,7 @@ function sampleGames(games) {
   // Keep known UGS iframe failures in every smoke run; uniform sampling alone
   // repeatedly missed them, allowing a broken UGS launch path to pass.
   const regressions = [
-    '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
+    "Friday Night Funkin': Vs. Dave and Bambi v3", '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
     'goodbigtowertinysquare', 'googledino', 'pvz',
     'soccerbros', 'tailsskypatrol', '100in1nes'
   ];

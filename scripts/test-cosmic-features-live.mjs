@@ -91,5 +91,6 @@ try{
  await feature('record_sync');await feature('record_report');await feature('notifications_clear');
  report.outcome='passed';report.finishedAt=new Date().toISOString();
  console.log('COSMIC_FEATURES_LIVE_E2E='+JSON.stringify(report,null,2));
+  }
 }catch(error){report.outcome='failed';report.failure=String(error?.stack||error);throw error;}
 finally{await cleanup();}

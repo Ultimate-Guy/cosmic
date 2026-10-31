@@ -46,8 +46,7 @@ try{
   report.accountScopedChecks='skipped: configure COSMIC_FEATURES_TEST_USERNAME and COSMIC_FEATURES_TEST_TOKEN with a dedicated pre-approved CI account to run the account-scoped feature tests';
   report.finishedAt=new Date().toISOString();
   console.log('COSMIC_FEATURES_LIVE_E2E='+JSON.stringify(report,null,2));
-  return;
- }
+ } else {
  check(true,'dedicated pre-approved CI account credentials are configured');
  const achievements=await feature('achievement_list');
  check(Array.isArray(achievements.achievements)&&achievements.progress&&Number.isFinite(achievements.progress.xp),'achievement and XP center returns server progress');

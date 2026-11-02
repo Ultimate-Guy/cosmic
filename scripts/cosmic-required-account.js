@@ -65,12 +65,13 @@
     panel.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;overflow:auto;padding:20px;background:#070912;color:#f5f6ff;font-family:system-ui,sans-serif';
     const card=document.createElement('div');
     card.style.cssText='box-sizing:border-box;width:min(560px,100%);padding:28px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b';
+    const warning=document.createElement('div');warning.textContent='⚠️';warning.setAttribute('role','img');warning.setAttribute('aria-label','Warning');warning.style.cssText='font-size:64px;line-height:1;margin:0 0 18px;color:#ff839b';
     const eyebrow=document.createElement('p');eyebrow.textContent='COSMIC ACCESS RESTRICTED';eyebrow.style.cssText='color:#ff839b;font-weight:800;font-size:12px;letter-spacing:.12em';
     const title=document.createElement('h1');title.textContent='Access to Cosmic has been blocked';title.style.cssText='font-size:clamp(24px,4vw,34px);line-height:1.15';
     const reason=document.createElement('p');reason.textContent='Reason: '+(data?.reason||'No reason was supplied.');reason.style.cssText='line-height:1.65;overflow-wrap:anywhere';
     const explanation=document.createElement('p');explanation.textContent='This account, known browser profile, or exclusive network identifier has been permanently blocked. No other Cosmic pages, account actions, or site features are available.';
     explanation.style.cssText='line-height:1.65;color:#c3c5d7;font-size:14px';
-    card.append(eyebrow,title,reason,explanation);panel.appendChild(card);
+    card.append(warning,eyebrow,title,reason,explanation);panel.appendChild(card);
     document.documentElement.style.overflow='hidden';
     if(document.body)document.body.replaceChildren(panel);else document.documentElement.appendChild(panel);
   }

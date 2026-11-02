@@ -4131,6 +4131,13 @@ class UsernameRegistry {
       return this.reserve(username,password,privateName,privateNameProvided,requestMessage);
     }
     if (url.pathname === '/site-ban-check' && request.method === 'GET') {
+      // Proactively upgrade every historical chat-only ban on the first
+      // site check after deployment. This makes existing bans effective
+      // before those members next attempt to sign in or open Chat.
+      const legacyBans=await this.state.storage.sql.exec(
+        'SELECT b.username FROM cosmic_chat_bans b LEFT JOIN cosmic_chat_site_bans s ON s.username=b.username WHERE s.username IS NULL ORDER BY b.created_at ASC LIMIT 100'
+      ).toArray();
+      for(const legacy of legacyBans)await this.cosmicSiteBanForUsername(legacy.username,null);
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       const username=cosmicUsernameKey(String(url.searchParams.get('username')||''));
       let banned=null,scope='';

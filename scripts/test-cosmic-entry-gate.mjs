@@ -92,13 +92,13 @@ assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEnt
   'the account gate mounts immediately after successful Entry and checks saved accounts');
 assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
   'Entry restores page scrolling');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=entry-private-identity-v2-owner-approval")&&
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102")&&
   /scripts\/cosmic-hub\.js\?build=[^"']+/.test(lessons),
   'Games page requests the current account gate and a versioned Hub script (the deploy workflow may rewrite its build tag)');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
   hub.includes("function addAccountButton()"),
   'the account button must be restored at the upper-left of the game page');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v6-owner-approval'),
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102'),
   'chat must request the current account gate script');
 assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-v13-private-nicknames'),
   'chat should use the current authenticated-friend-action client build');

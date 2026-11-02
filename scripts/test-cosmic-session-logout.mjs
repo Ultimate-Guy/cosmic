@@ -34,7 +34,7 @@ assert.ok(!hub.includes("localStorage.removeItem(SESSION);location.reload();"),
 assert.ok(hub.includes("e.key==='cosmicCloudAccountV1'"), 'the hub identity must react to cross-tab token changes');
 
 assert.ok(chatPage.includes('id="chat-sign-out"'), 'Cosmic Chat must expose a Sign out action');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=flex-usernames-v6-owner-approval'), 'chat must load the current account gate script');
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102'), 'chat must load the current account gate script');
 assert.ok(chatPage.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the current sign-out styles');
 assert.ok(chat.includes("$('chat-sign-out').addEventListener('click'"), 'chat Sign out button must be wired');
 assert.ok(chat.includes("function clearSignedOutChat()")&&chat.includes("state.authGeneration+=1"),
@@ -53,6 +53,6 @@ assert.ok(begin.includes('gamesRevealed=false'), 'the games reveal guard must re
 
 for (const path of ['apps/apps.html','apps/app.html','cosmic-doctor.html','settings/settings.html','youtube/youtube.html']) {
   const page=await read('../'+path);
-  assert.ok(page.includes('cosmic-required-account.js?v=flex-usernames-v6-owner-approval'), path+' must load the current global logout gate');
+  assert.ok(page.includes('cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102'), path+' must load the current global logout gate');
 }
 console.log('Cosmic cross-tab logout, repeatable account gate, and chat sign-out regression tests passed.');

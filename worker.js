@@ -783,44 +783,46 @@ class UsernameRegistry {
   async cosmicSiteBanForUsername(username,request=null) {
     const key=cosmicUsernameKey(username);
     if(!isValidCosmicUsername(key))return null;
-    const current=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0];
-    if(current)return current;
-
+    const current=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0]||null;
     // /ban originally wrote only cosmic_chat_bans. Promote those existing
     // records the first time the account is checked so old bans become
     // site-wide bans too, without requiring moderators to re-issue them.
-    const legacy=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_bans WHERE username=?',key).toArray()[0];
-    if(!legacy)return null;
-    const reason=String(legacy.reason||'No reason supplied.').slice(0,500);
-    const bannedBy=String(legacy.banned_by||'Cosmic moderation').slice(0,80);
-    const bannedAt=Number(legacy.created_at)||Date.now();
-    await this.state.storage.sql.exec(
-      'INSERT OR IGNORE INTO cosmic_chat_site_bans(username,banned_by,reason,created_at) VALUES (?,?,?,?)',
-      key,bannedBy,reason,bannedAt
-    );
-    await this.state.storage.sql.exec('UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL',Date.now(),key);
+    const legacy=current?null:(await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_bans WHERE username=?',key).toArray()[0]||null);
+    const ban=current||legacy;
+    if(!ban)return null;
+    const reason=String(ban.reason||'No reason supplied.').slice(0,500);
+    const bannedBy=String(ban.banned_by||'Cosmic moderation').slice(0,80);
+    const bannedAt=Number(ban.created_at)||Date.now();
+    if(legacy){
+      await this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO cosmic_chat_site_bans(username,banned_by,reason,created_at) VALUES (?,?,?,?)',
+        key,bannedBy,reason,bannedAt
+      );
+      await this.state.storage.sql.exec('UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL',Date.now(),key);
 
-    // Carry forward previously observed exclusive browser profiles and
-    // network identifiers. Never block a key known to be shared by another
-    // Cosmic account.
-    const visited=await this.state.storage.sql.exec('SELECT visitor_key FROM cosmic_chat_visitor_sessions WHERE username=?',key).toArray();
-    for(const item of visited){
-      const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? LIMIT 1',item.visitor_key,key).toArray()[0];
-      if(!shared)await this.state.storage.sql.exec(
-        'INSERT OR IGNORE INTO cosmic_chat_ip_bans(visitor_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
-        item.visitor_key,key,bannedBy,reason,bannedAt
-      );
+      // Carry forward previously observed exclusive browser profiles and
+      // network identifiers. Never block a key known to be shared by another
+      // Cosmic account.
+      const visited=await this.state.storage.sql.exec('SELECT visitor_key FROM cosmic_chat_visitor_sessions WHERE username=?',key).toArray();
+      for(const item of visited){
+        const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? LIMIT 1',item.visitor_key,key).toArray()[0];
+        if(!shared)await this.state.storage.sql.exec(
+          'INSERT OR IGNORE INTO cosmic_chat_ip_bans(visitor_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+          item.visitor_key,key,bannedBy,reason,bannedAt
+        );
+      }
+      const devices=await this.state.storage.sql.exec('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?',key).toArray();
+      for(const item of devices){
+        const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',item.device_key,key).toArray()[0];
+        if(!shared)await this.state.storage.sql.exec(
+          'INSERT OR IGNORE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+          item.device_key,key,bannedBy,reason,bannedAt
+        );
+      }
     }
-    const devices=await this.state.storage.sql.exec('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?',key).toArray();
-    for(const item of devices){
-      const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',item.device_key,key).toArray()[0];
-      if(!shared)await this.state.storage.sql.exec(
-        'INSERT OR IGNORE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
-        item.device_key,key,bannedBy,reason,bannedAt
-      );
-    }
-    // Include the browser/network that is making this very check in case
-    // the member changed devices since their last authenticated request.
+    // Also record the browser/network that is making this very check. This
+    // covers members who use a new browser profile after the original ban.
+    // A key shared with another account is deliberately left alone.
     if(request){
       const deviceKey=await this.cosmicDeviceKey(request);
       if(deviceKey){

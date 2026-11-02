@@ -49,6 +49,7 @@ for(const marker of ["FROM cosmic_chat_bans WHERE username=?","INSERT OR IGNORE 
   assert.ok(legacyBanResolver.includes(marker),'legacy ban migration must '+marker);
 }
 assert.ok(legacyBanResolver.includes("device_key=? AND username<>?")&&legacyBanResolver.includes("visitor_key=? AND username<>?"),'legacy migration must preserve devices and networks shared by other accounts');
+assert.ok(legacyBanResolver.includes("// Also record the browser/network that is making this very check.")&&legacyBanResolver.includes("INSERT OR IGNORE INTO cosmic_chat_device_bans")&&legacyBanResolver.includes("INSERT OR IGNORE INTO cosmic_chat_ip_bans"),'current profiles and networks are blocked for existing as well as migrated bans');
 const accountLoginStart=worker.indexOf('async accountLogin(request)');
 const accountLoginEnd=worker.indexOf('async accountPassword(',accountLoginStart);
 assert.ok(accountLoginStart>=0&&accountLoginEnd>accountLoginStart&&worker.slice(accountLoginStart,accountLoginEnd).includes('cosmicSiteBanForUsername(key,request)'),'password login rejects both current and legacy permanent bans');

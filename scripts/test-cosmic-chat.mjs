@@ -56,6 +56,7 @@ assert.ok(accountLoginStart>=0&&accountLoginEnd>accountLoginStart&&worker.slice(
 const siteBanCheckStart=worker.indexOf("if (url.pathname === '/site-ban-check' && request.method === 'GET')");
 const siteBanCheckEnd=worker.indexOf("if (url.pathname === '/login' && request.method === 'POST')",siteBanCheckStart);
 assert.ok(siteBanCheckStart>=0&&siteBanCheckEnd>siteBanCheckStart&&worker.slice(siteBanCheckStart,siteBanCheckEnd).includes('cosmicSiteBanForUsername(username,request)'),'the site-wide ban-status endpoint promotes and reports legacy bans');
+assert.ok(worker.slice(siteBanCheckStart,siteBanCheckEnd).includes('LEFT JOIN cosmic_chat_site_bans')&&worker.slice(siteBanCheckStart,siteBanCheckEnd).includes('for(const legacy of legacyBans)await this.cosmicSiteBanForUsername(legacy.username,null)'),'the first site check proactively activates every historical ban without waiting for the banned member to return');
 assert.ok(account.includes("warning.setAttribute('aria-label','Warning')")&&account.includes("card.append(warning,eyebrow,title,reason,explanation)"),'the full-screen account block displays an accessible warning symbol');
 assert.ok(worker.includes('aria-label="Warning">⚠️</div>'),'the server-rendered site-block page displays a warning symbol');
 assert.ok(worker.includes("if(command==='suspendmod')"),'staff roles can be temporarily suspended');

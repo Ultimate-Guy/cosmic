@@ -780,10 +780,72 @@ class UsernameRegistry {
       username,deviceKey,now
     );
   }
+  async cosmicSiteBanForUsername(username,request=null) {
+    const key=cosmicUsernameKey(username);
+    if(!isValidCosmicUsername(key))return null;
+    const current=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0];
+    if(current)return current;
+
+    // /ban originally wrote only cosmic_chat_bans. Promote those existing
+    // records the first time the account is checked so old bans become
+    // site-wide bans too, without requiring moderators to re-issue them.
+    const legacy=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_bans WHERE username=?',key).toArray()[0];
+    if(!legacy)return null;
+    const reason=String(legacy.reason||'No reason supplied.').slice(0,500);
+    const bannedBy=String(legacy.banned_by||'Cosmic moderation').slice(0,80);
+    const bannedAt=Number(legacy.created_at)||Date.now();
+    await this.state.storage.sql.exec(
+      'INSERT OR IGNORE INTO cosmic_chat_site_bans(username,banned_by,reason,created_at) VALUES (?,?,?,?)',
+      key,bannedBy,reason,bannedAt
+    );
+    await this.state.storage.sql.exec('UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL',Date.now(),key);
+
+    // Carry forward previously observed exclusive browser profiles and
+    // network identifiers. Never block a key known to be shared by another
+    // Cosmic account.
+    const visited=await this.state.storage.sql.exec('SELECT visitor_key FROM cosmic_chat_visitor_sessions WHERE username=?',key).toArray();
+    for(const item of visited){
+      const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? LIMIT 1',item.visitor_key,key).toArray()[0];
+      if(!shared)await this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO cosmic_chat_ip_bans(visitor_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+        item.visitor_key,key,bannedBy,reason,bannedAt
+      );
+    }
+    const devices=await this.state.storage.sql.exec('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?',key).toArray();
+    for(const item of devices){
+      const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',item.device_key,key).toArray()[0];
+      if(!shared)await this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+        item.device_key,key,bannedBy,reason,bannedAt
+      );
+    }
+    // Include the browser/network that is making this very check in case
+    // the member changed devices since their last authenticated request.
+    if(request){
+      const deviceKey=await this.cosmicDeviceKey(request);
+      if(deviceKey){
+        const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',deviceKey,key).toArray()[0];
+        if(!shared)await this.state.storage.sql.exec(
+          'INSERT OR IGNORE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+          deviceKey,key,bannedBy,reason,bannedAt
+        );
+      }
+      const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
+      if(ip){
+        const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
+        const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_visitor_sessions WHERE visitor_key=? AND username<>? LIMIT 1',visitorKey,key).toArray()[0];
+        if(!shared)await this.state.storage.sql.exec(
+          'INSERT OR IGNORE INTO cosmic_chat_ip_bans(visitor_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
+          visitorKey,key,bannedBy,reason,bannedAt
+        );
+      }
+    }
+    return {reason,banned_by:bannedBy,created_at:bannedAt};
+  }
   async accountForToken(username, token, request=null) {
     const key = cosmicUsernameKey(username);
     if (!isValidCosmicUsername(key) || !token) return null;
-    if(await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0])return null;
+    if(await this.cosmicSiteBanForUsername(key,request))return null;
     const deviceKey=await this.cosmicDeviceKey(request);
     if(deviceKey&&await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0])return null;
     const ip=String(request?.headers?.get('CF-Connecting-IP')||'').trim();
@@ -837,7 +899,7 @@ class UsernameRegistry {
     const username=normalizeCosmicUsername(body?.username),password=typeof body?.password==='string'?body.password:'';
     const backupCode=typeof body?.backup_code==='string'?body.backup_code.replace(/[^a-f0-9]/gi,'').toLowerCase():'';
     if(!isValidCosmicUsername(username)||(!password&&!backupCode))return this.json({ok:false,error:'missing-fields'},400);
-    const key=cosmicUsernameKey(username),siteBan=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',key).toArray()[0];
+    const key=cosmicUsernameKey(username),siteBan=await this.cosmicSiteBanForUsername(key,request);
     if(siteBan)return this.json({ok:false,error:'site-banned',reason:siteBan.reason,banned_by:siteBan.banned_by,created_at:Number(siteBan.created_at)||0},403);
     const deviceKey=await this.cosmicDeviceKey(request);
     if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
@@ -2949,7 +3011,7 @@ class UsernameRegistry {
     if(!auth){
       const named=cosmicUsernameKey(String(body.username||''));
       if(named){
-        const blocked=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',named).toArray()[0];
+        const blocked=await this.cosmicSiteBanForUsername(named,request);
         if(blocked)return this.json({ok:false,error:'site-banned',reason:blocked.reason,banned_by:blocked.banned_by,created_at:Number(blocked.created_at)||0},403);
       }
       return this.json({ok:false,error:'unauthorized'},401);
@@ -4070,7 +4132,7 @@ class UsernameRegistry {
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       const username=cosmicUsernameKey(String(url.searchParams.get('username')||''));
       let banned=null,scope='';
-      if(username&&isValidCosmicUsername(username)){banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_site_bans WHERE username=?',username).toArray()[0]||null;if(banned)scope='account';}
+      if(username&&isValidCosmicUsername(username)){banned=await this.cosmicSiteBanForUsername(username,request);if(banned)scope='account';}
       const deviceKey=await this.cosmicDeviceKey(request);
       if(!banned&&deviceKey){banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0]||null;if(banned)scope='device';}
       if(!banned&&ip){
@@ -4177,7 +4239,7 @@ function cosmicSiteBanResponse(request,ban) {
   if(new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const appealMarkup='<section id="appeal"><h2>Request a review</h2><p>This form is available for permanent account bans. Submitting an appeal does not restore access.</p><label>Why should this decision be reviewed?<textarea id="appeal-reason" maxlength="1800" minlength="30" required></textarea></label><button id="appeal-submit" type="button">Submit appeal</button><p id="appeal-status" role="status"></p></section><script>(function(){const button=document.getElementById("appeal-submit"),status=document.getElementById("appeal-status"),key="cosmicCloudAccountV1";button.addEventListener("click",async function(){let account=null;try{account=JSON.parse(localStorage.getItem(key)||"null")}catch(_){}const reason=document.getElementById("appeal-reason").value.trim();if(!account||!account.username||!(account.account_token||account.accountToken)){status.textContent="Sign-in session not found on this device. This form requires the existing account session.";return;}if(reason.length<30){status.textContent="Please provide at least 30 characters.";return;}button.disabled=true;try{const response=await fetch("/api/site-ban-appeals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"submit",username:account.username,account_token:account.account_token||account.accountToken,reason})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Appeal could not be submitted.");status.textContent="Appeal submitted. Access remains restricted until a moderator reviews it.";document.getElementById("appeal-reason").disabled=true;}catch(error){status.textContent=error.message||"Request failed.";button.disabled=false;}});})();</script>';
-  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
+  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
   return new Response(html,{status:403,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','X-Robots-Tag':'noindex, nofollow'}});
 }
 function jsonResponse(request, body, status = 200) {

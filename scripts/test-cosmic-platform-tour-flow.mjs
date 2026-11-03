@@ -82,8 +82,8 @@ const featureSteps=[
  ['Feature 18 of 18 · AI Game Coach','#feature-ai-coach']
 ];
 for(const [title,selector] of featureSteps){
- assert.ok(tour.includes("title:'"+title+"'"),'tour contains '+title);
- assert.ok(tour.includes("selector:'"+selector+"'"),'tour targets '+selector);
+ assert.ok(featureClient.includes("title:'"+title+"'"),'dedicated Platform tour contains '+title);
+ assert.ok(featureClient.includes("id:'"+selector.slice(1)+"'"),'dedicated tour targets '+selector);
  assert.ok(featurePage.includes('id="'+selector.slice(1)+'"'),'Feature Center renders '+selector);
 }
 assert.ok(workflow.includes('node scripts/test-cosmic-platform-tour-flow.mjs'),'CI runs the tour and scroll regression checks');

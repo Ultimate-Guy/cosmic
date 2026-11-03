@@ -35,7 +35,7 @@ assert.ok(tour.includes("if(platformTourResumeRequested){\n    // The URL handof
 assert.ok(tour.includes("title:'Cosmic Feature Center · Explore the expanded tools',text:'Next opens the Cosmic Feature Center guide. It covers the eight new feature workflows, where each one lives, and which actions require an account or owner review. The tour will explain the Studio links without opening Studio for you.',autoScroll:false"),'Games-page bridge enters the expanded Feature Center guide');
 assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1" ),'Studio-to-Games return explicitly resumes the current tour');
 assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested&&!platformTourResumeRequested)"),'resume navigation bypasses the stale-session guard without restarting');
-assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"),'post-Studio bridge uses the visible Games launcher');
+assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Explore the expanded tools'"),'the Games-page bridge uses the visible launcher to introduce the expanded feature guide');
 
 assert.equal((games.match(/id="cosmic-platform-launch"/g)||[]).length,1,'Games must have one launcher');
 assert.ok(games.includes('platformButton.hidden=false;'),'Entry function explicitly reveals launcher');

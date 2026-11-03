@@ -43,11 +43,16 @@ async function saveAccessibility(){
  if(!remaps||typeof remaps!=='object'||Array.isArray(remaps))throw new Error('Key remaps must be a JSON object.');
  await run('accessibility_save',{game_id:id,profile:{touch_scale:Number($('access-scale').value),high_contrast:$('access-contrast').checked,reduced_motion:$('access-motion').checked,remaps}});
 }
+let activeQuizAttempt=null;
 async function loadQuizzes(){
  const data=await call('quiz_pack_list');
- $('quiz-list').innerHTML=(data.packs||[]).map(p=>item(p.title,p.description+' · '+p.status+(p.mine?' · Your draft':''),p.mine&&['draft','rejected'].includes(p.status)?'<button data-quiz-submit="'+safe(p.id)+'">Submit for review</button>':'')).join('')||'<p class="muted">No quiz packs yet. Create an original draft above.</p>';
+ const packs=data.packs||[];
+ $('quiz-list').innerHTML=packs.map(p=>item(p.title,p.description+' · '+p.question_count+' questions · '+p.status+(p.mine?' · Your draft':''),p.mine&&['draft','rejected'].includes(p.status)?'<button data-quiz-submit="'+safe(p.id)+'">Submit for review</button>':'')).join('')||'<p class="muted">No quiz packs yet. Create an original draft above.</p>';
  $('quiz-list').querySelectorAll('[data-quiz-submit]').forEach(b=>b.addEventListener('click',()=>run('quiz_pack_submit',{id:b.dataset.quizSubmit},loadQuizzes)));
+ $('quiz-play-list').innerHTML=packs.filter(p=>p.status==='approved').map(p=>item(p.title,p.description+' · '+p.question_count+' questions · '+(p.difficulty||'normal'),'<button data-quiz-play="'+safe(p.id)+'" class="primary">Play quiz</button>')).join('')||'<p class="muted">No approved quizzes are published yet.</p>';
+ $('quiz-play-list').querySelectorAll('[data-quiz-play]').forEach(b=>b.addEventListener('click',()=>startQuizAttempt(b.dataset.quizPlay)));
  if(isOwner())await loadAdminQuizQueue();
+ await loadQuizHistory();
 }
 async function createQuiz(){
  let questions;try{questions=JSON.parse($('quiz-questions').value)}catch(_){throw new Error('Questions must be valid JSON.')}
@@ -55,11 +60,171 @@ async function createQuiz(){
  const result=await call('quiz_pack_create',{title:$('quiz-title').value,description:$('quiz-description').value,questions});
  lastQuizDraftId=result.pack.id;status('Draft saved. Review it, then submit for approval.');await loadQuizzes();
 }
+async function startQuizAttempt(packId){
+ const result=await call('quiz_attempt_start',{id:packId});
+ activeQuizAttempt=result.attempt;
+ const host=$('quiz-attempt-host');host.replaceChildren();
+ const heading=document.createElement('h3');heading.textContent=activeQuizAttempt.title+' · Quiz attempt';host.appendChild(heading);
+ const form=document.createElement('form');form.className='item';
+ const answers={};
+ activeQuizAttempt.questions.forEach(question=>{
+  const block=document.createElement('fieldset');block.style.cssText='border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:12px';
+  const legend=document.createElement('legend');legend.textContent=(question.position+1)+'. '+question.prompt;block.appendChild(legend);
+  question.choices.forEach((choice,index)=>{
+   const label=document.createElement('label');label.style.cssText='display:flex;gap:9px;align-items:center;margin:8px 0';
+   const input=document.createElement('input');input.type='radio';input.name='quiz-'+question.position;input.value=String(index);input.required=true;
+   input.addEventListener('change',()=>{answers[String(question.position)]=index;});
+   label.append(input,document.createTextNode(choice));block.appendChild(label);
+  });
+  form.appendChild(block);
+ });
+ const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent='Submit answers';
+ const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Close attempt';cancel.addEventListener('click',()=>{activeQuizAttempt=null;host.replaceChildren();});
+ form.append(submit,cancel);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(Object.keys(answers).length!==activeQuizAttempt.questions.length){status('Answer every question before submitting.',true);return;}
+  submit.disabled=true;
+  try{
+   const graded=await call('quiz_attempt_submit',{attempt_id:activeQuizAttempt.id,answers});
+   const r=graded.result;
+   host.replaceChildren();
+   const resultCard=document.createElement('article');resultCard.className='item';
+   const title=document.createElement('h3');title.textContent='Your result: '+r.score+' / '+r.total+' ('+r.percent+'%)';
+   const sub=document.createElement('p');sub.textContent=r.expired?'The time limit expired; unanswered questions were graded as incorrect.':'Your answers have been graded by Cosmic Cloud.';
+   resultCard.append(title,sub);
+   (r.questions||[]).forEach(q=>{
+    const p=document.createElement('p');p.textContent=(q.correct?'✓ ':'✕ ')+q.prompt+' · Your answer: '+(q.choices[q.selected_index]||'Not answered')+' · Correct answer: '+(q.choices[q.correct_index]||'Unavailable')+(q.hint?' · Hint: '+q.hint:'');
+    resultCard.appendChild(p);
+   });
+   host.appendChild(resultCard);activeQuizAttempt=null;await loadQuizHistory();
+  }catch(error){status(error.message,true);submit.disabled=false;}
+ });
+ host.appendChild(form);host.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function loadQuizHistory(){
+ const host=$('quiz-history-list');if(!host)return;
+ const data=await call('quiz_attempt_history');
+ host.innerHTML=(data.attempts||[]).map(attempt=>item(attempt.title||'Community quiz',(attempt.completed_at?'Completed':'In progress')+' · '+(attempt.completed_at?Number(attempt.score)+' / '+attempt.total+' correct': 'Started '+new Date(attempt.started_at).toLocaleString())+' · '+new Date(attempt.started_at).toLocaleDateString())).join('')||'<p class="muted">Your completed quiz attempts will appear here.</p>';
+}
 async function loadAdminQuizQueue(){
  const host=$('admin-quizzes');if(!isOwner()||!host)return;
  const data=await call('quiz_pack_list');
  host.innerHTML='<h3>Staff quiz review queue</h3>'+((data.packs||[]).filter(x=>x.status==='pending').map(q=>item(q.title,q.description+' · by '+q.created_by,'<button data-quiz-approve="'+safe(q.id)+'">Approve</button><button data-quiz-reject="'+safe(q.id)+'">Reject</button>')).join('')||'<p class="muted">No pending quizzes.</p>');
  host.querySelectorAll('[data-quiz-approve],[data-quiz-reject]').forEach(b=>b.addEventListener('click',()=>run('quiz_pack_review',{id:b.dataset.quizApprove||b.dataset.quizReject,status:b.hasAttribute('data-quiz-approve')?'approved':'rejected'},loadQuizzes)));
+}
+let lastGuideDraftId='';
+async function loadGuides(){
+ const host=$('guide-list'),search=String($('guide-search')?.value||'').trim().toLowerCase();
+ if(!host)return;
+ const data=await call('guide_list');
+ const guides=(data.guides||[]).filter(x=>!search||[x.game_name,x.game_key,x.title].join(' ').toLowerCase().includes(search));
+ host.innerHTML=guides.map(g=>item(g.game_name+' · '+g.title,(g.spoiler?'Spoiler · ':'')+'by @'+g.username+' · revision '+g.revision,'<button data-guide-read="'+safe(g.id)+'">Read guide</button><button data-guide-report="'+safe(g.id)+'">Report</button>')).join('')||'<p class="muted">No published guides match that search. You can submit the first guide for a game.</p>';
+ host.querySelectorAll('[data-guide-read]').forEach(b=>b.addEventListener('click',async()=>{
+  const response=await call('guide_get',{id:b.dataset.guideRead}),g=response.guide;
+  let reader=$('guide-reader');
+  if(!reader){reader=document.createElement('article');reader.id='guide-reader';reader.className='item';host.after(reader);}
+  reader.replaceChildren();
+  const title=document.createElement('h3');title.textContent=g.game_name+' · '+g.title+(g.spoiler?' · Spoilers':'');
+  const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=g.body;
+  reader.append(title,body);
+ }));
+ host.querySelectorAll('[data-guide-report]').forEach(b=>b.addEventListener('click',async()=>{
+  const reason=prompt('Why should this guide be reviewed?','');if(!reason?.trim())return;
+  await run('guide_report',{id:b.dataset.guideReport,reason:reason.trim()},loadGuides);
+ }));
+ $('guide-my-list').innerHTML=(data.mine||[]).map(g=>item(g.title,g.game_name+' · '+g.status+' · revision '+g.revision,g.status==='draft'||g.status==='rejected'?'<button data-guide-submit="'+safe(g.id)+'">Submit for review</button>':'')).join('')||'<p class="muted">Your drafts and pending guides will appear here.</p>';
+ $('guide-my-list').querySelectorAll('[data-guide-submit]').forEach(b=>b.addEventListener('click',async()=>{
+  await call('guide_submit',{id:b.dataset.guideSubmit});status('Guide submitted for moderation.');await loadGuides();
+ }));
+}
+async function saveGuide(){
+ const payload={id:lastGuideDraftId||undefined,game_name:$('guide-game-name').value,game_key:$('guide-game-key').value.trim(),title:$('guide-title').value,body:$('guide-body').value,spoiler:$('guide-spoiler').checked};
+ const result=await call('guide_save',payload);lastGuideDraftId=result.id;
+ $('submit-guide').disabled=false;status('Guide draft saved. Review the text, then submit it for moderation.');await loadGuides();
+}
+async function loadBanAppeals(){
+ if(!isOwner())throw new Error('Owner account required.');
+ const host=$('ban-appeal-queue'),data=await call('site_ban_appeals_list');
+ host.innerHTML=(data.appeals||[]).map(a=>item('@'+a.username,a.status+' · '+new Date(a.created_at).toLocaleString()+' · '+a.reason,a.status==='pending'?'<button data-appeal-review="uphold" data-id="'+safe(a.id)+'">Uphold ban</button><button data-appeal-review="overturn" data-id="'+safe(a.id)+'">Overturn ban</button>':'')).join('')||'<p class="muted">No ban appeals are pending.</p>';
+ host.querySelectorAll('[data-appeal-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const decision=b.dataset.appealReview;
+  const note=prompt('Add a moderator note (at least 10 characters):','');if(!note||note.trim().length<10)return;
+  const result=await call('site_ban_appeal_review',{id:b.dataset.id,decision,note:note.trim()});
+  status('Appeal '+result.status+'. '+(result.account_ban_removed?'The ban records were removed.':'The ban remains active.'));
+  await loadBanAppeals();
+ }));
+}
+async function loadGuideModeration(){
+ if(!isOwner())throw new Error('Owner account required.');
+ const host=$('guide-moderation-queue'),data=await call('guide_queue_list');
+ host.innerHTML=(data.guides||[]).map(g=>item(g.game_name+' · '+g.title,'@'+g.username+' · '+(g.spoiler?'Spoiler marked':'No spoiler flag'),'<button data-guide-review="approved" data-id="'+safe(g.id)+'">Approve</button><button data-guide-review="rejected" data-id="'+safe(g.id)+'">Reject</button>')).join('')||'<p class="muted">No pending game guides.</p>';
+ host.querySelectorAll('[data-guide-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const note=prompt('Moderator note (optional):','')||'';
+  await call('guide_review',{id:b.dataset.id,status:b.dataset.guideReview,note});await loadGuideModeration();
+ }));
+}
+async function loadReleaseModeration(){
+ if(!isOwner())throw new Error('Owner account required.');
+ const host=$('release-moderation-queue'),data=await call('extension_release_queue');
+ host.innerHTML=(data.releases||[]).map(r=>item(r.extension_id+' · v'+r.version,'@'+r.username+' · '+r.changelog+' · commit '+r.source_commit,'<button data-release-review="approved" data-id="'+safe(r.id)+'">Approve release</button><button data-release-review="rejected" data-id="'+safe(r.id)+'">Reject</button>')).join('')||'<p class="muted">No pending extension releases.</p>';
+ host.querySelectorAll('[data-release-review]').forEach(b=>b.addEventListener('click',async()=>{
+  const note=prompt('Moderator note (optional):','')||'';
+  await call('extension_release_review',{id:b.dataset.id,status:b.dataset.releaseReview,note});await loadReleaseModeration();
+ }));
+}
+function base64UrlBytes(value){
+ const normalized=String(value||'').replace(/-/g,'+').replace(/_/g,'/');
+ const padded=normalized+'='.repeat((4-normalized.length%4)%4);
+ return Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+}
+const PUSH_TYPES=[
+ ['friend_request','Friend requests'],['support_reply','Support ticket replies'],
+ ['direct_message','Direct messages'],['group_dm_invite','Group invitations'],
+ ['group_dm_message','Group messages'],['mentions','Mentions'],['announcements','Announcements']
+];
+let pushPreferences={friend_request:true,support_reply:true};
+async function loadPushControls(){
+ const host=$('push-preferences');if(!host)return;
+ const config=await call('push_config');
+ if(!config.configured){
+  $('push-status').textContent='Browser push is not configured on the Cosmic Worker yet. In-app notifications still work; an owner must configure the VAPID public/private keys before device subscriptions can be enabled.';
+  $('enable-push').disabled=true;$('disable-push').disabled=true;
+ }else{
+  $('push-status').textContent='Push service configured. Browser permission is requested only when you press Enable.';
+  $('enable-push').disabled=!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window);
+  $('disable-push').disabled=!('serviceWorker' in navigator);
+ }
+ const saved=await call('push_preferences_get');
+ pushPreferences={...{friend_request:true,support_reply:true},...(saved.preferences||{})};
+ host.innerHTML=PUSH_TYPES.map(([key,label])=>'<label class="inline-check"><input type="checkbox" data-push-pref="'+key+'" '+(pushPreferences[key]===true?'checked':'')+'> '+label+'</label>').join('');
+}
+async function enablePush(){
+ const config=await call('push_config');
+ if(!config.configured||!config.public_key)throw new Error('Browser push keys are not configured on Cosmic yet.');
+ if(!('Notification' in window)||!('serviceWorker' in navigator)||!('PushManager' in window))throw new Error('This browser does not support web push notifications.');
+ const permission=await Notification.requestPermission();
+ if(permission!=='granted')throw new Error('Browser notification permission was not granted.');
+ const registration=await navigator.serviceWorker.getRegistration();
+ if(!registration)throw new Error('Cosmic has not registered its service worker on this browser yet. Open the Games page once, then return here.');
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlBytes(config.public_key)});
+ const result=await call('push_subscription_save',{subscription:subscription.toJSON()});
+ $('push-status').textContent='Browser notifications enabled on this device. Cosmic saved the subscription ('+result.devices+' of up to 5 devices).';
+}
+async function disablePush(){
+ const registration=await navigator.serviceWorker?.getRegistration();
+ const subscription=await registration?.pushManager?.getSubscription();
+ if(!subscription){$('push-status').textContent='No push subscription is active on this device.';return;}
+ await call('push_subscription_remove',{endpoint:subscription.endpoint});
+ await subscription.unsubscribe();
+ $('push-status').textContent='Browser notifications disabled on this device.';
+}
+async function savePushPreferences(){
+ const preferences={};hostPushPreference:
+ $('push-preferences').querySelectorAll('[data-push-pref]').forEach(input=>preferences[input.dataset.pushPref]=input.checked);
+ const result=await call('push_preferences_save',{preferences});
+ pushPreferences=result.preferences;$('push-status').textContent='Notification preferences saved to Cosmic Cloud.';
 }
 async function loadTickets(){
  const data=await call('support_ticket_list');
@@ -213,7 +378,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadAdmin()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -227,16 +392,24 @@ async function renderPublicProfile(username){
 }
 
 const FEATURE_TOUR_STEPS=[
- {id:'achievements',title:'Feature 1 of 10 · Achievements & XP',text:'Review your account XP, level, unlocks, and progress. Refresh progress to reload your saved state. Game-reported scores are untrusted and do not automatically grant XP.'},
- {id:'accessibility',title:'Feature 2 of 10 · Accessibility Profiles',text:'Save per-game touch scale, contrast, reduced-motion preferences, and supported key remaps. Sign in to save profiles to Cosmic Cloud. Cross-origin games keep their browser security boundaries.'},
- {id:'quizzes',title:'Feature 3 of 10 · Community Quiz Packs',text:'Create a quiz draft, add original questions, save it, and submit it for staff approval. A draft is not published until it is approved.'},
- {id:'support',title:'Feature 4 of 10 · Support Tickets & Reports',text:'Submit help requests, bug reports, content reports, or feature suggestions. Your tickets and reply threads appear in this section, with status updates where supported.'},
- {id:'youtube-library',title:'Feature 5 of 10 · YouTube Library',text:'Save videos to Watch Later or History, create playlists, add videos to a playlist, open saved videos, and remove items. Cosmic YouTube also syncs its save/watch history for signed-in accounts.'},
- {id:'sync-controls',title:'Feature 6 of 10 · Sync Preferences',text:'Choose which categories to include in your Cloud Profile sync flow. Saving preferences does not automatically overwrite local or Cloud data.'},
- {id:'spaces-workspaces',title:'Feature 7 of 10 · Cosmic Spaces Workspaces',text:'Save named layouts of Cosmic surfaces, then stage and apply them in Cosmic Spaces. Refresh or delete your saved workspaces here.'},
- {id:'public-profile',title:'Feature 8 of 10 · Public Profile',text:'Set your display name, bio, and avatar color. Public profiles remain private until you enable sharing and save. Never put sensitive information in a public bio.'},
- {id:'notifications',title:'Feature 9 of 10 · Notifications',text:'See global announcements, Global Notice, Site Banner, Global Message, Broadcast, every Update News card, and your private account notifications in one place.'},
- {id:'developer',title:'Feature 10 of 10 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, and aggregate diagnostics. The backend independently enforces these permissions for regular accounts.'}
+ {id:'achievements',title:'Feature 1 of 18 · Achievements & XP',text:'Review your account XP, level, unlocks, and progress. Refresh progress to reload your saved state. Game-reported scores are untrusted and do not automatically grant XP.'},
+ {id:'accessibility',title:'Feature 2 of 18 · Accessibility Profiles',text:'Save per-game touch scale, contrast, reduced-motion preferences, and supported key remaps. Sign in to save profiles to Cosmic Cloud. Cross-origin games keep their browser security boundaries.'},
+ {id:'quizzes',title:'Feature 3 of 18 · Community quizzes and attempts',text:'Create quiz drafts, submit packs for approval, play published quizzes, and review your server-graded score history.'},
+ {id:'support',title:'Feature 4 of 18 · Support Tickets & Reports',text:'Submit help requests, bug reports, content reports, or feature suggestions. Your tickets and reply threads appear in this section, with status updates where supported.'},
+ {id:'youtube-library',title:'Feature 5 of 18 · YouTube Library',text:'Save videos to Watch Later or History, create playlists, add videos to a playlist, open saved videos, and remove items.'},
+ {id:'sync-controls',title:'Feature 6 of 18 · Sync Preferences',text:'Choose which categories to include in your Cloud Profile sync flow. Saving preferences does not automatically overwrite local or Cloud data.'},
+ {id:'spaces-workspaces',title:'Feature 7 of 18 · Cosmic Spaces Workspaces',text:'Save named layouts of Cosmic surfaces, then stage and apply them in Cosmic Spaces. Refresh or delete your saved workspaces here.'},
+ {id:'public-profile',title:'Feature 8 of 18 · Public Profile',text:'Set a display name, bio, and avatar color. Public profiles remain private until you enable sharing and save. Never put sensitive information in a public bio.'},
+ {id:'notifications',title:'Feature 9 of 18 · Notifications and browser push',text:'See in-app updates and account notices, enable browser push when the Worker keys are configured, and choose which notification categories can reach each subscribed device.'},
+ {id:'developer',title:'Feature 10 of 18 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, aggregate diagnostics, and moderation queues. The backend independently enforces these permissions.'},
+ {id:'feature-group-dms',title:'Feature 11 of 18 · Private group conversations',text:'Open Cosmic Chat from the card to create a group with two to fourteen people. Invited members must accept before they can see the private group history.'},
+ {id:'game-guides',title:'Feature 12 of 18 · Community Game Guides',text:'Browse approved guides, open their text, report content, or save your own guide drafts and submit them for moderation. Spoilers can be flagged.'},
+ {id:'feature-ban-appeals',title:'Feature 13 of 18 · Permanent-ban appeals',text:'Banned members can request a review from their Cosmic access-restricted screen. The owner appeal queue is in the Developer Dashboard; overturning a decision clears the related ban records.'},
+ {id:'feature-extension-releases',title:'Feature 14 of 18 · Extension releases',text:'Use the Studio Extension SDK link to submit a version update for an approved extension. Release submissions require an immutable commit, SHA-256 digest, changelog, and owner review.'},
+ {id:'feature-submission-preflight',title:'Feature 15 of 18 · Submission preflight',text:'Use the Studio Submission Inbox link to save a non-executing checklist for your pending game or app suggestion. It records known checks and explicitly preserves unknowns for moderator review.'},
+ {id:'feature-ai-coach',title:'Feature 16 of 18 · AI Game Coach',text:'Open a game and press the Game Coach button in its Cosmic game shell. Ask for help with rules, controls, or hints. The coach receives the game title and your question only; it cannot see or control the game.'},
+ {id:'feature-extension-releases',title:'Feature 17 of 18 · Release history',text:'The same Studio Extension SDK section shows the review status of submitted releases. Approved releases appear in the public release list for that extension ID.'},
+ {id:'feature-submission-preflight',title:'Feature 18 of 18 · Preflight review record',text:'Each saved preflight report is attached to its pending submission and available to the submitter (and owner). It is advisory evidence, not a security certification or automatic approval.'}
 ];
 let featureTourRoot=null,featureTourIndex=0,featureTourTarget=null;
 function stopFeatureGuide(){
@@ -285,13 +458,14 @@ window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide);
 
 function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(fn).catch(reportError));}
 bind('start-feature-tour',startFeatureGuide);
-bind('refresh-all',refreshAll);bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
+bind('refresh-all',refreshAll);bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('load-release-queue',()=>run('extension_release_queue',{},loadReleaseModeration));bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
 window.addEventListener('storage',e=>{if(!e.key||e.key===ACCOUNT_KEY)refreshAll();});
 if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
  window.setInterval(()=>{loadNotifications().catch(()=>{});},30000);
 }
 document.addEventListener('DOMContentLoaded',()=>{
+ $('guide-search')?.addEventListener('input',()=>loadGuides().catch(reportError));
  refreshAll();
  if(new URLSearchParams(location.search).has('profile'))return;
  let tourAccount='anonymous';

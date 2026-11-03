@@ -2455,8 +2455,26 @@ class UsernameRegistry {
     const parsed=await this.readLimitedJson(request,12*1024);
     if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
     const body=parsed.value,action=String(body.action||'submit');
-    const auth=await this.authenticatedAccount(request,body);
-    if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    let auth=null;
+    if(action==='submit'||action==='status'){
+      // A ban revokes normal sessions, but the owner still needs a narrow,
+      // authenticated path to submit or check an appeal. Accept only a valid
+      // historical session token (even when revoked) or the original account
+      // token, and only while a permanent account ban exists.
+      const candidate=cosmicUsernameKey(String(body.username||''));
+      const token=String(body.account_token||body.accountToken||'');
+      if(!isValidCosmicUsername(candidate)||!token)return this.json({ok:false,error:'unauthorized'},401);
+      const account=await this.state.storage.sql.exec('SELECT username,account_token FROM accounts WHERE username=?',candidate).toArray()[0];
+      const tokenHash=await this.hashSessionToken(token);
+      const session=await this.state.storage.sql.exec('SELECT id FROM account_sessions WHERE username=? AND token_hash=?',candidate,tokenHash).toArray()[0];
+      if(!account||(account.account_token!==token&&!session))return this.json({ok:false,error:'unauthorized'},401);
+      const ban=await this.cosmicSiteBanForUsername(candidate,request);
+      if(!ban)return this.json({ok:false,error:'permanent-account-ban-not-found'},403);
+      auth={key:candidate,account,session:session||null};
+    }else{
+      auth=await this.authenticatedAccount(request,body);
+      if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    }
     const user=auth.key,now=Date.now();
     if(action==='submit'){
       if(!(await this.consumeRateLimit('site-ban-appeal:'+user,2,24*60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
@@ -2490,6 +2508,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('UPDATE cosmic_site_ban_appeals SET status=?,reviewer=?,review_note=?,reviewed_at=? WHERE id=?',status,user,note,now,id);
       if(decision==='overturn'){
         await this.state.storage.sql.exec('DELETE FROM cosmic_chat_site_bans WHERE username=? AND created_at=?',row.username,Number(row.ban_created_at));
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bans WHERE username=?',row.username);
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ip_bans WHERE username=?',row.username);
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_device_bans WHERE username=?',row.username);
       }
       await this.featureNotify(row.username,'site_ban_appeal_decision','Moderation appeal reviewed','Your moderation appeal has been reviewed.','/pages/lessons/lessons.html',{appeal_id:id,status});
       return this.json({ok:true,id,status,account_ban_removed:decision==='overturn'});
@@ -3406,7 +3427,13 @@ class UsernameRegistry {
         const cek=await this.pushHkdfExpand(prk,new TextEncoder().encode('Content-Encoding: aes128gcm\0'),16);
         const nonce=await this.pushHkdfExpand(prk,new TextEncoder().encode('Content-Encoding: nonce\0'),12);
         const aesKey=await crypto.subtle.importKey('raw',cek,{name:'AES-GCM'},false,['encrypt']);
-        const safePayload=JSON.stringify({title:'Cosmic notification',body:'Open Cosmic to view your update.',href:'/cosmic-features.html'});
+        const requestedHref=String(notification?.href||'/cosmic-features.html');
+        const safeHref=requestedHref.startsWith('/')&&!requestedHref.startsWith('//')?requestedHref:'/cosmic-features.html';
+        const safePayload=JSON.stringify({
+          title:String(notification?.title||'Cosmic notification').slice(0,100),
+          body:String(notification?.body||'Open Cosmic to view your update.').slice(0,180),
+          href:safeHref
+        });
         const encrypted=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,tagLength:128},aesKey,this.pushConcat(new TextEncoder().encode(safePayload),new Uint8Array([2]))));
         const recordHeader=new Uint8Array(21+serverPublic.length);
         recordHeader.set(salt,0);recordHeader.set([0,0,16,0],16);recordHeader[20]=serverPublic.length;recordHeader.set(serverPublic,21);
@@ -3764,6 +3791,13 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('UPDATE cosmic_quiz_attempts SET answers=?,score=?,completed_at=? WHERE id=? AND username=? AND completed_at IS NULL',JSON.stringify(answers),score,now,id,user);
       return this.json({ok:true,result:{attempt_id:id,title:pack.title,score,total:order.length,percent:Math.round(score/order.length*100),expired,completed_at:now,questions:results}});
     }
+    if(action==='quiz_attempt_history'){
+      const rows=await this.state.storage.sql.exec(
+        'SELECT a.id,a.pack_id,a.score,a.total,a.started_at,a.completed_at,a.time_limit_seconds,p.title FROM cosmic_quiz_attempts a LEFT JOIN cosmic_quiz_packs p ON p.id=a.pack_id WHERE a.username=? ORDER BY a.started_at DESC LIMIT 40',
+        user
+      ).toArray();
+      return this.json({ok:true,attempts:rows.map(x=>({...x,score:x.score==null?null:Number(x.score),total:Number(x.total)||0,started_at:Number(x.started_at)||0,completed_at:Number(x.completed_at)||null,time_limit_seconds:Number(x.time_limit_seconds)||0}))});
+    }
 
     if(action==='guide_list'){
       const gameKey=String(body.game_key||'').trim().slice(0,160);
@@ -3804,6 +3838,11 @@ class UsernameRegistry {
       if(!row)return this.json({ok:false,error:'guide-not-found'},404);
       await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_game_guide_reports(guide_id,username,reason,created_at) VALUES (?,?,?,?)',id,user,reason,Date.now());
       return this.json({ok:true,reported:true});
+    }
+    if(action==='guide_queue_list'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      const rows=await this.state.storage.sql.exec("SELECT id,username,game_key,game_name,title,spoiler,revision,created_at,updated_at FROM cosmic_game_guides WHERE status='pending' ORDER BY updated_at ASC LIMIT 100").toArray();
+      return this.json({ok:true,guides:rows.map(x=>({...x,spoiler:!!x.spoiler,created_at:Number(x.created_at)||0,updated_at:Number(x.updated_at)||0}))});
     }
     if(action==='guide_review'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
@@ -3873,6 +3912,11 @@ class UsernameRegistry {
       const rows=await this.state.storage.sql.exec("SELECT id,extension_id,username,version,source_url,source_commit,sha256,changelog,permissions,status,created_at,reviewed_at,review_note FROM cosmic_extension_releases WHERE extension_id=? AND (status='approved' OR username=?) ORDER BY created_at DESC LIMIT 30",extensionId,user).toArray();
       return this.json({ok:true,releases:rows.map(x=>({...x,permissions:(()=>{try{return JSON.parse(x.permissions||'[]')}catch(_){return []}})(),created_at:Number(x.created_at),reviewed_at:Number(x.reviewed_at)||null}))});
     }
+    if(action==='extension_release_queue'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      const rows=await this.state.storage.sql.exec("SELECT id,extension_id,username,version,source_url,source_commit,sha256,changelog,permissions,status,created_at FROM cosmic_extension_releases WHERE status='pending' ORDER BY created_at ASC LIMIT 100").toArray();
+      return this.json({ok:true,releases:rows.map(x=>({...x,permissions:(()=>{try{return JSON.parse(x.permissions||'[]')}catch(_){return []}})(),created_at:Number(x.created_at)||0}))});
+    }
     if(action==='extension_release_review'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const id=String(body.id||'').slice(0,100),status=String(body.status||''),note=String(body.note||'').trim().slice(0,500);
@@ -3920,7 +3964,12 @@ class UsernameRegistry {
       if(!row)return this.json({ok:false,error:'pending-appeal-not-found'},404);
       const status=decision==='overturn'?'overturned':'upheld',now=Date.now();
       await this.state.storage.sql.exec('UPDATE cosmic_site_ban_appeals SET status=?,reviewer=?,review_note=?,reviewed_at=? WHERE id=?',status,user,note,now,id);
-      if(decision==='overturn')await this.state.storage.sql.exec('DELETE FROM cosmic_chat_site_bans WHERE username=? AND created_at=?',row.username,Number(row.ban_created_at));
+      if(decision==='overturn'){
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_site_bans WHERE username=? AND created_at=?',row.username,Number(row.ban_created_at));
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bans WHERE username=?',row.username);
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ip_bans WHERE username=?',row.username);
+        await this.state.storage.sql.exec('DELETE FROM cosmic_chat_device_bans WHERE username=?',row.username);
+      }
       await this.featureNotify(row.username,'site_ban_appeal_decision','Moderation appeal reviewed','Your moderation appeal has been reviewed.','/pages/lessons/lessons.html',{appeal_id:id,status});
       return this.json({ok:true,id,status,account_ban_removed:decision==='overturn'});
     }

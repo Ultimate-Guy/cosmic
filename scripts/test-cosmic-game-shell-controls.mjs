@@ -39,7 +39,13 @@ assert.ok(shell.includes("progress.setAttribute('aria-valuenow','65')")&&shell.i
 assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 2 seconds even when the game loads instantly');
 assert.ok(shell.includes('window.setTimeout(revealGameDocument,remaining);')&&shell.includes('clearRecoveryWatchdog();'),'a successful iframe document load preserves the splash minimum and cancels the pre-load watchdog');
 assert.ok(shell.includes('},90000);')&&shell.includes('The game page did not finish loading')&&shell.includes('Keep waiting'),'only a game document that never loads triggers the recovery screen');
-assert.ok(shell.includes("frame.addEventListener('load',()=>{\n      clearRecoveryWatchdog();")&&!shell.includes("frame.addEventListener('load',()=>{\n      window.clearInterval(statusTimer);\n      window.clearInterval(factTimer);\n      const remaining=Math.max(0,MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt));\n      window.setTimeout(revealGameDocument,remaining);\n      armRecoveryWatchdog();"),'a successful game document load never re-arms the false-failure timer');
+const gameLoadRouting=shell.indexOf('const gameLoadTracker=window.__COSMIC_GAME_LOAD_TRACKER__');
+const gameSourceAssignment=shell.indexOf("document.getElementById('game').src=canonical.href");
+const gameLoadHandlerStart=shell.indexOf("frame.addEventListener('load',()=>{",shell.indexOf('const revealGameDocument'));
+const gameLoadHandlerEnd=shell.indexOf("\n    });",gameLoadHandlerStart);
+assert.ok(gameLoadRouting>=0&&gameSourceAssignment>gameLoadRouting,'the first-load listener is registered before assigning the game iframe URL');
+assert.ok(shell.includes("firstGameDocumentLoaded=window.__COSMIC_GAME_LOAD_TRACKER__?.loaded===true")&&shell.includes('if(firstGameDocumentLoaded)return;'),'a fast first load is remembered and later frame errors cannot trigger initial-load recovery');
+assert.ok(gameLoadHandlerStart>=0&&gameLoadHandlerEnd>gameLoadHandlerStart&&!shell.slice(gameLoadHandlerStart,gameLoadHandlerEnd).includes('armRecoveryWatchdog();'),'a successful game document load never re-arms the false-failure timer');
 assert.ok(shell.includes('function readCoachAccount()')&&shell.includes("window.addEventListener('cosmic-account-authenticated'")&&shell.includes("function coachResponseText(content)"),'Game Coach refreshes account state and normalizes text responses from the AI endpoint');
 assert.ok(lessons.includes('&shell=cosmic-loader-v7-initial-load-recovery&name='),'the Games catalog cache-busts the new loading screen');
 assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v7-initial-load-recovery')"),'the Hub launcher requests the current loading screen');

@@ -244,13 +244,21 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 <script>
 (function(){
   const frame=document.querySelector('iframe');
-  function showRecovery(){
+  let recoveryWatchdog=0;
+  function armRecoveryWatchdog(){
+    window.clearTimeout(recoveryWatchdog);
+    recoveryWatchdog=window.setTimeout(()=>{
+      showRecovery('The game document has not confirmed that its runtime started. Some games take longer to initialize; retry or report the issue if the play area remains blank.');
+    },90000);
+  }
+  function showRecovery(message){
     let box=document.getElementById('cosmic-game-recovery');
     if(!box){
       box=document.createElement('div');box.id='cosmic-game-recovery';
-      box.innerHTML='<div class="cgr-card"><h2>Cosmic couldn’t start this game</h2><p>The game may have failed to load. You can retry it, open it in a blank tab, report the issue, or choose another game.</p><button class="primary" id="cgr-retry">Retry</button><button id="cgr-blank">Open Blank</button><button id="cgr-report">Report</button><button id="cgr-another">Try Another</button></div>';
+      box.innerHTML='<div class="cgr-card"><h2>Cosmic couldn’t confirm this game started</h2><p id="cgr-message" role="status"></p><button class="primary" id="cgr-retry">Retry</button><button id="cgr-wait">Keep waiting</button><button id="cgr-blank">Open Blank</button><button id="cgr-report">Report</button><button id="cgr-another">Try Another</button></div>';
       document.body.appendChild(box);
-      box.querySelector('#cgr-retry').onclick=()=>{box.style.display='none';if(frame)frame.src=frame.src;};
+      box.querySelector('#cgr-retry').onclick=()=>{box.style.display='none';armRecoveryWatchdog();if(frame)frame.src=frame.src;};
+      box.querySelector('#cgr-wait').onclick=()=>{box.style.display='none';armRecoveryWatchdog();};
       box.querySelector('#cgr-blank').onclick=()=>{if(frame){const w=window.open('about:blank','_blank');if(w)w.location.href=frame.src;}};
       box.querySelector('#cgr-report').onclick=()=>{
         if(typeof window.cosmicOpenStudioGameReport==='function'){window.cosmicOpenStudioGameReport();return;}
@@ -265,6 +273,8 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       };
       box.querySelector('#cgr-another').onclick=()=>{location.href='../lessons.html';};
     }
+    const status=box.querySelector('#cgr-message');
+    if(status)status.textContent=String(message||'Cosmic could not confirm that the game runtime started.');
     box.style.display='grid';
   }
   if(frame){
@@ -314,6 +324,8 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       #cosmic-game-loading .cgl-footer strong{color:#78cde9}
       #cosmic-game-loading .cgl-footer .cgl-footer-dot{display:inline-block;width:3px;height:3px;margin:0 8px 2px;border-radius:50%;background:#427e9c}
       #cosmic-game-loading.is-ready .cgl-fill{left:0;width:100%;animation:none;background:linear-gradient(90deg,#2dccff,#83ffe2);transition:width .2s ease}
+      #cosmic-game-loading.is-document-loaded .cgl-fill{left:0;width:65%;animation:none;background:linear-gradient(90deg,#2dccff,#83ffe2)}
+      #cosmic-game-loading.is-document-loaded .cgl-live-dot{background:#8fbdcf}
       #cosmic-game-loading.is-ready .cgl-live-dot{background:#68ffd4}
       #cosmic-game-loading.is-hidden{opacity:0;visibility:hidden}
       @keyframes cgl-star-drift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-35px,22px,0)}}
@@ -405,25 +417,32 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     // Keep the splash visible long enough to be noticed even when a game
     // fires its iframe load event immediately.
     const MIN_LOADING_VISIBLE_MS=2000;
-    const revealGameReady=()=>{
+    const revealGameDocument=()=>{
       loading.setAttribute('aria-busy','false');
-      loading.setAttribute('aria-label','Game ready');
-      progress.setAttribute('aria-valuenow','100');
-      progress.setAttribute('aria-valuetext','Game ready');
-      stageTag.textContent='SESSION READY';
-      phase.textContent='Game surface ready. Have fun.';
-      loading.classList.add('is-ready');
+      loading.setAttribute('aria-label','Game document loaded; runtime startup is not verified');
+      progress.setAttribute('aria-valuenow','65');
+      progress.setAttribute('aria-valuetext','Game document loaded; waiting for game runtime');
+      stageTag.textContent='DOCUMENT LOADED';
+      phase.textContent='The game page arrived. Its runtime may still be initializing.';
+      loading.classList.add('is-document-loaded');
       window.setTimeout(()=>{
         loading.classList.add('is-hidden');
         window.setTimeout(()=>loading.remove(),820);
       },440);
     };
+    armRecoveryWatchdog();
+    frame.addEventListener('error',()=>{
+      window.clearInterval(statusTimer);
+      window.clearInterval(factTimer);
+      showRecovery('The browser reported a game-frame loading error. Retry the game or report it so the source package can be checked.');
+    });
     frame.addEventListener('load',()=>{
       window.clearInterval(statusTimer);
       window.clearInterval(factTimer);
       const remaining=Math.max(0,MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt));
-      window.setTimeout(revealGameReady,remaining);
-    },{once:true});
+      window.setTimeout(revealGameDocument,remaining);
+      armRecoveryWatchdog();
+    });
   }
 })();
 </script>

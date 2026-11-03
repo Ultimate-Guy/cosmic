@@ -8,6 +8,7 @@ MODULE=importlib.util.module_from_spec(SPEC);assert SPEC and SPEC.loader;SPEC.lo
 def write_game(root,folder,title,payload=b"unique game payload"*6000):
     game=root/folder;game.mkdir(parents=True)
     (game/"index.html").write_text(f"<!doctype html><title>{title}</title><body><canvas id='game'></canvas><script src='game.js'></script></body>",encoding="utf-8")
+    (game/"game.js").write_text("window.cosmicTestGameLoaded=true;",encoding="utf-8")
     (game/"game.swf").write_bytes(payload)
 def main():
     sha="a"*40
@@ -17,6 +18,18 @@ def main():
         write_game(source,"existing-copy","Already In Cosmic")
         write_game(source,"payload-one","Payload One",b"same payload"*7000)
         write_game(source,"payload-two","Payload Two",b"same payload"*7000)
+        # Root-relative assets resolve against cdn.jsdelivr.net itself, not the
+        # pinned package path. They must never be published as playable entries.
+        (source/"root-loader.js").write_text("window.rootLoader=true;",encoding="utf-8")
+        root_relative=source/"root-relative";root_relative.mkdir()
+        (root_relative/"index.html").write_text("<title>Root Relative Puzzle</title><script src='/root-loader.js'></script><canvas></canvas>",encoding="utf-8")
+        missing=source/"missing-loader";missing.mkdir()
+        (missing/"index.html").write_text("<title>Missing Loader Puzzle</title><script src='missing.js'></script><canvas></canvas>",encoding="utf-8")
+        optional=source/"optional-art";optional.mkdir()
+        (optional/"index.html").write_text("<title>Optional Art Puzzle</title><script src='game.js'></script><img src='missing-cover.png'><canvas></canvas>",encoding="utf-8")
+        (optional/"game.js").write_text("window.cosmicTestGameLoaded=true;",encoding="utf-8")
+        dynamic=source/"unity-payload";dynamic.mkdir()
+        (dynamic/"index.html").write_text("<title>Unity Puzzle</title><script>UnityLoader.instantiate('gameContainer','Build/game.json');</script><canvas></canvas>",encoding="utf-8")
         (source/"game").mkdir();(source/"game"/"index.html").write_text("<html><body>loading</body></html>",encoding="utf-8")
         local=[{"name":"Already In Cosmic","path":"pages/lessons/Already In Cosmic/index.html"}]
         previous=[{"name":"Existing Imported","source":"UGS2","source_path":"cosmicgames2/existing.html"}]
@@ -25,11 +38,18 @@ def main():
         assert "New Puzzle" in names and "Existing Imported" in names
         assert "Already In Cosmic" not in names
         assert local == [{"name": "Already In Cosmic", "path": "pages/lessons/Already In Cosmic/index.html"}]
-        assert sum(x.get("source")=="PeteZahGames" for x in merged)==2
+        assert sum(x.get("source")=="PeteZahGames" for x in merged)==3
         assert report["duplicatesSkipped"]==2 and report["unresolvedTitles"]==1
+        imported={x["name"]:x for x in merged if x.get("source")=="PeteZahGames"}
+        assert "Optional Art Puzzle" in imported and imported["Optional Art Puzzle"]["asset_warnings"]==["optional-art/missing-cover.png"]
+        assert "Root Relative Puzzle" not in names and "Missing Loader Puzzle" not in names and "Unity Puzzle" not in names
+        assert report["missingRequiredAssetPackages"]==3
+        assert all(x["dependency_validation"]=="static-entry-assets-pass" for x in imported.values())
         assert all(x["revision"]==sha and "@"+sha+"/" in x["path"] for x in merged if x.get("source")=="PeteZahGames")
+        missing_refs,optional_refs=MODULE.audit_entry_dependencies(source,source/"root-relative","<script src='/root-loader.js'></script>")
+        assert missing_refs==["root-relative:/root-loader.js"] and optional_refs==[]
         try:MODULE.build(source,"main",local,previous)
         except ValueError:pass
         else:raise AssertionError("mutable source refs must be rejected")
-    print("PeteZah importer tests passed: SHA pinning, name/path deduplication, payload fingerprints, unresolved-title reporting, and preservation of local and prior imported catalogs.")
+    print("PeteZah importer tests passed: SHA pinning, exact deduplication, payload fingerprints, required startup-asset checks, root-relative URL rejection, optional-asset warnings, Unity payload detection, and preservation of local and prior imported catalogs.")
 if __name__=="__main__":main()

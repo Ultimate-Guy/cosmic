@@ -1224,7 +1224,7 @@ class UsernameRegistry {
       const url = new URL(request.url);
       if (url.searchParams.get('catalog') === 'extensions') {
         const rows = await this.state.storage.sql.exec(
-          "SELECT id, name, source_url, notes, created_at, reviewed_at FROM community_submissions WHERE kind = 'extension' AND status = 'approved' ORDER BY reviewed_at DESC LIMIT 100"
+          "SELECT id, username, name, source_url, notes, created_at, reviewed_at FROM community_submissions WHERE kind = 'extension' AND status = 'approved' ORDER BY reviewed_at DESC LIMIT 100"
         ).toArray();
         const extensions = [];
         for (const row of rows) {
@@ -1236,7 +1236,7 @@ class UsernameRegistry {
           const source=envelope.source&&typeof envelope.source==='object'?envelope.source:{};
           const audit=source.audit&&typeof source.audit==='object'?source.audit:null;
           extensions.push({
-            id:row.id, name:checked.manifest.name, version:checked.manifest.version,
+            id:row.id, owner:row.username, name:checked.manifest.name, version:checked.manifest.version,
             entry:checked.manifest.entry, permissions:checked.manifest.permissions,
             manifest:checked.manifest, source_repository:source.repository||null,
             source_commit:source.commit||null, source_audit:audit, submitted_at:row.created_at,

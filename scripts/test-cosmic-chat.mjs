@@ -261,4 +261,8 @@ assert.ok(worker.includes("if(args[0]&&(!/^\\d{1,2}$/.test(args[0])||Number(args
 assert.ok(worker.includes("deleted_ids:deleted.map(row=>row.id)"),'message polls identify recently soft-deleted messages');
 assert.ok(worker.includes("SELECT id,username,created_at,channel FROM cosmic_chat_messages WHERE id=? AND deleted_at IS NULL"),'message edit lookup includes channel access');
 assert.ok(worker.includes("const visible=await this.chatReadMessages(auth,role,message.channel,body.peer||'');"),'editing and deleting validate actual channel or DM access');
+assert.ok(worker.includes("async chatGroupAction(auth,body,action)")&&worker.includes("SELECT g.id,g.name,g.created_by,g.created_at,g.updated_at,m.status,m.role FROM cosmic_chat_groups"),'Worker persists and lists accepted/invited group memberships');
+assert.ok(worker.includes("group_dm_invite")&&worker.includes("group_dm_joined"),'group invitations and accepted memberships create account notifications');
+assert.ok(worker.includes("if(channel.startsWith('group:'))")&&worker.includes("membership.status!=='accepted'"),'group message reads and sends require accepted membership');
+assert.ok(worker.indexOf("if(action==='group-invites'){")<worker.indexOf("if(!id)return this.json({ok:false,error:'missing-group-id'}"),'group invite listing does not require a group ID');
 console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, roles, hierarchy, channel-safe edits/deletes, member search, commands, and responsive layout.');

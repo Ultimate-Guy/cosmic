@@ -41,7 +41,7 @@
     }
     const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
     shell.searchParams.set('game',source.href);
-    shell.searchParams.set('shell','cosmic-loader-v6-document-load-only');
+    shell.searchParams.set('shell','cosmic-loader-v7-initial-load-recovery');
     shell.searchParams.set('name',item.name||'Cosmic Game');
     return shell.href;
   }

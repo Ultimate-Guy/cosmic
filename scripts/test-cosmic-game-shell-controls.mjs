@@ -41,11 +41,11 @@ assert.ok(shell.includes('window.setTimeout(revealGameDocument,remaining);')&&sh
 assert.ok(shell.includes('},90000);')&&shell.includes('The game page did not finish loading')&&shell.includes('Keep waiting'),'only a game document that never loads triggers the recovery screen');
 assert.ok(shell.includes("frame.addEventListener('load',()=>{\n      clearRecoveryWatchdog();")&&!shell.includes("frame.addEventListener('load',()=>{\n      window.clearInterval(statusTimer);\n      window.clearInterval(factTimer);\n      const remaining=Math.max(0,MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt));\n      window.setTimeout(revealGameDocument,remaining);\n      armRecoveryWatchdog();"),'a successful game document load never re-arms the false-failure timer');
 assert.ok(shell.includes('function readCoachAccount()')&&shell.includes("window.addEventListener('cosmic-account-authenticated'")&&shell.includes("function coachResponseText(content)"),'Game Coach refreshes account state and normalizes text responses from the AI endpoint');
-assert.ok(lessons.includes('&shell=cosmic-loader-v6-document-load-only&name='),'the Games catalog cache-busts the new loading screen');
-assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v6-document-load-only')"),'the Hub launcher requests the current loading screen');
-assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v6-document-load-only')"),'the shared quick launcher requests the current loading screen');
-assert.ok(repair.includes('&shell=cosmic-loader-v6-document-load-only'),'the Hub repair launcher requests the current loading screen');
-assert.ok(devTools.includes('&shell=cosmic-loader-v6-document-load-only'),'the developer launcher requests the current loading screen');
+assert.ok(lessons.includes('&shell=cosmic-loader-v7-initial-load-recovery&name='),'the Games catalog cache-busts the new loading screen');
+assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v7-initial-load-recovery')"),'the Hub launcher requests the current loading screen');
+assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v7-initial-load-recovery')"),'the shared quick launcher requests the current loading screen');
+assert.ok(repair.includes('&shell=cosmic-loader-v7-initial-load-recovery'),'the Hub repair launcher requests the current loading screen');
+assert.ok(devTools.includes('&shell=cosmic-loader-v7-initial-load-recovery'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');

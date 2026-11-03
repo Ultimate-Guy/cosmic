@@ -85,7 +85,7 @@ const accountCheck=worker.slice(accountStart,accountEnd);
 assert.ok(accountCheck.includes('cosmic_chat_device_bans')&&accountCheck.includes('rememberCosmicDevice'),'account authentication both enforces device bans and remembers successful device profiles');
 assert.ok(client.includes('async function showProfile('),'member names open a profile popup');
 assert.ok(client.includes('Save profile and preferences'),'profile and preferences have an explicit save action');
-assert.ok(client.includes('Recent conversations'),'the DM toolbar opens an inbox as well as member search');
+assert.ok(client.includes('Recent direct messages')&&client.includes('Group conversations'),'the private-conversations inbox shows recent DMs and group conversations');
 assert.ok(client.includes("request('notifications')"),'notifications can be listed and marked read');
 assert.ok(client.includes("credentials:'include'")&&client.includes("X-Cosmic-Device"),'chat requests include the same persistent device identifier');
 assert.ok(client.includes("window.__COSMIC_SHOW_SITE_BAN__?.(data)"),'an active chat page switches to the permanent ban screen when the Worker blocks it');

@@ -43,7 +43,10 @@ assert.ok(notificationSource.includes("SITE_ROOT+'pages/lessons/updates.html?not
 for(const label of ["addNotice('Global Notice'","addNotice('Site Banner'","addNotice('Global Message'","addNotice('Broadcast'","addNotice('Live Announcement'"]) assert.ok(notificationSource.includes(label),'Notifications includes '+label);
 assert.ok(client.includes("if(!account){\n  await loadNotifications();"),'Guests still see global notices and Update News without signing in');
 assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},30000)'), 'global notices and Update News refresh while the Feature Center stays open');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-02-cosmic-eight-feature-expansion-v1'"),'the eight-feature guided tour has a new version');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v1'"),'the Platform tour version records the Feature Center pointer-only flow');
+assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-features.html#notifications'")&&worker.includes('appeal_created_at:now'),'signup and ban appeals create owner notifications with timestamps and useful notification destinations');
+assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');
+assert.ok(page.includes('Take the 18-feature tour'),'Feature Center button accurately labels its 18-step guide');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'the feature tour exposes a direct start entry point');
 assert.ok(client.includes('cosmicFeatureCenterAutoTourCountV1::')&&client.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center automatically launches the dedicated guide during the first two opens');
 assert.ok(client.includes("id='cosmic-feature-tour-overlay'")&&client.includes("id:'notifications'"),'the dedicated guide renders real Feature Center sections');

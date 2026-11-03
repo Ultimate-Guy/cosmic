@@ -93,7 +93,7 @@
     const copy=document.createElement('div');copy.className='cosmic-site-toast-copy';
     const kicker=document.createElement('div');kicker.className='cosmic-site-toast-kicker';kicker.textContent=options.label||label(options.kind);
     const title=document.createElement('h2');title.className='cosmic-site-toast-title';title.textContent=String(options.title||'Cosmic notification').slice(0,140);
-    const body=document.createElement('p');body.className='cosmic-site-toast-body';body.textContent=String(options.body||'').slice(0,360);
+    const body=document.createElement('p');body.className='cosmic-site-toast-body';body.textContent=String(options.body||'').slice(0,640);
     copy.append(kicker,title);if(body.textContent)copy.appendChild(body);
     const actions=document.createElement('div');actions.className='cosmic-site-toast-actions';
     const open=document.createElement('a');open.className='cosmic-site-toast-open';open.href=localHref(options.href,options.fallback);open.textContent='Open';
@@ -165,9 +165,15 @@
         const isRequest=isOwner&&item.type==='account_signup_request'&&item.details?.request_id;
         const actions=isRequest?[
           {label:'Allow account creation',onClick:()=>decideAccountRequest(item,a,'allow')},
-          {label:'Block',onClick:()=>decideAccountRequest(item,a,'block')}
+          {label:'Block account creation',onClick:()=>decideAccountRequest(item,a,'block')}
         ]:[];
-        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body:item.body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
+        const requestDetails=isRequest?[
+          item.details?.username?'Username: @'+String(item.details.username).replace(/^@/,''):'',
+          Number(item.details?.request_created_at||item.created_at)?'Requested: '+new Date(Number(item.details?.request_created_at||item.created_at)).toLocaleString():'',
+          item.details?.request_message?'Message: '+String(item.details.request_message):''
+        ].filter(Boolean).join('\n'):'';
+        const body=[item.body,requestDetails].filter(Boolean).join('\n');
+        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
         if(!card)releaseShared(key,claimId);
       };
       fresh.slice(0,3).reverse().forEach(display);
@@ -203,7 +209,7 @@
     const doc=new DOMParser().parseFromString(await response.text(),'text/html');
     return Array.from(doc.querySelectorAll('.update')).map((node,index)=>{
       const title=(node.querySelector('h2')?.textContent||'Cosmic update').trim();
-      const body=(node.querySelector('p')?.textContent||'').trim();
+      const body=[...node.querySelectorAll('p, li')].map(part=>part.textContent.trim()).filter(Boolean).join(' · ');
       const date=(node.querySelector('.update-date')?.textContent||'').trim();
       return {id:[title,date,body].join('|').slice(0,900),title,body,date,index};
     }).filter(n=>n.title||n.body);

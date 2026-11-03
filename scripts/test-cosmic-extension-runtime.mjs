@@ -64,7 +64,7 @@ const invariants = [
   [shell, "frame.contentWindow.location.origin===location.origin", 'same-origin-only touch injection'],
   [shell, "pressed.set(action,{button,info})", 'stable key mapping while touch is held'],
   [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
-  [tour, "const WEEKLY_VERSION='2026-10-24-cosmic-feature-center-tour-v7'", 'expanded weekly tour version'],
+  [tour, "const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v1'", 'Feature Center pointer-only weekly tour version'],
   [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
   [tour, 'isCommandCenter && !isCloakShell && !isGameReportEntry', 'auto-start weekly tour only from Command Center'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],

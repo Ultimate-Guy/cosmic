@@ -32,7 +32,7 @@ assert.ok(tour.includes('cosmic-weekly-tour-open')&&tour.includes('beginPlatform
 assert.ok(tour.includes('platformTourIntentRequested')&&tour.includes('platform-intent'),'pending intent suppresses competing tours during Entry');
 assert.ok(tour.includes('if(isEmbeddedStudio){removeTour();return;}'),'Studio iframe must not deactivate the main tab tour');
 assert.ok(tour.includes("if(platformTourResumeRequested){\n    // The URL handoff is authoritative:"),'Studio return restores the weekly tour from the URL flag');
-assert.ok(tour.includes("title:'Cosmic Feature Center · Explore the expanded tools',text:'Next opens the Cosmic Feature Center guide. It covers the eight new feature workflows, where each one lives, and which actions require an account or owner review. The tour will explain the Studio links without opening Studio for you.',autoScroll:false"),'Games-page bridge enters the expanded Feature Center guide');
+assert.ok(tour.includes("title:'Cosmic Feature Center · Explore the expanded tools',text:'This is the Cosmic Feature Center button. It contains the eight new feature workflows and additional account tools. Like the Studio button, this tour only points it out; it will not open the Feature Center for you. Click Next to finish the tour and open it yourself whenever you are ready.',autoScroll:false"),'Games-page bridge points to Feature Center without opening it');
 assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1" ),'Studio-to-Games return explicitly resumes the current tour');
 assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested&&!platformTourResumeRequested)"),'resume navigation bypasses the stale-session guard without restarting');
 assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Explore the expanded tools'"),'the Games-page bridge uses the visible launcher to introduce the expanded feature guide');
@@ -52,7 +52,9 @@ assert.ok(platform.includes('hasRequestedPlatformTour')&&platform.includes('mayb
 assert.ok(tour.includes('cosmic-platform-tour-request'),'tour receives the Platform request');
 assert.ok(tour.includes("const isFeatures=/\\/cosmic-features\\.html$/i.test(path);"),'tour recognizes the Feature Center route');
 assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),'tour resolves Feature Center stops on that route');
-assert.ok(tour.includes("targetPage==='features'?base+'cosmic-features.html'"),'tour navigates to the Feature Center automatically');
+const featureCenterTourGuard=tour.indexOf("if(state.mode==='weekly'&&targetPage==='features')");
+const featureCenterRoute=tour.indexOf("targetPage==='features'?base+'cosmic-features.html'");
+assert.ok(featureCenterTourGuard>=0&&featureCenterRoute>featureCenterTourGuard,'weekly tour exits before the route that would open Feature Center');
 assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=18-cross-surface-tour-restore'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-02-cosmic-eight-feature-expansion-v1'"),'Feature Center automatic-tour release has a fresh version');

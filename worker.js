@@ -891,7 +891,7 @@ class UsernameRegistry {
       if(findAccount())return this.json({ok:false,error:'taken'},409);
       if(findPending())return this.json({ok:false,error:'request-pending'},409);
       this.state.storage.sql.exec("INSERT INTO cosmic_account_requests (id,request_token_hash,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",requestId,requestTokenHash,key,salt,passwordHash,privateName,privateNamePrompted?1:0,message,'pending',now);
-      await this.featureNotify('thedevilangel','account_signup_request','New Cosmic account request','@'+normalized+' requested permission to create a Cosmic account.'+(message?' Message: '+message:''),'cosmic-features.html#notifications',{request_id:requestId,username:normalized,request_message:message});
+      await this.featureNotify('thedevilangel','account_signup_request','New Cosmic account request','@'+normalized+' requested permission to create a Cosmic account.','cosmic-features.html#notifications',{request_id:requestId,username:normalized,request_message:message,request_created_at:now});
     }catch(error){try{this.state.storage.sql.exec('DELETE FROM cosmic_account_requests WHERE id=?',requestId);}catch(_){}console.error('Cosmic account request could not be saved or notified:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-write-unavailable'},503);}
     return this.json({ok:true,pending:true,request_id:requestId,request_token:requestToken,username:normalized});
   }
@@ -2486,7 +2486,7 @@ class UsernameRegistry {
       if(prior)return this.json({ok:false,error:'appeal-already-submitted',appeal_id:prior.id,status:prior.status},409);
       const id='appeal_'+crypto.randomUUID();
       await this.state.storage.sql.exec("INSERT INTO cosmic_site_ban_appeals(id,username,ban_created_at,reason,status,created_at) VALUES (?,?,?,?,'pending',?)",id,user,Number(ban.created_at),reason,now);
-      await this.featureNotify('thedevilangel','site_ban_appeal','New moderation appeal','A member submitted an appeal for a permanent site ban.','cosmic-studio.html',{appeal_id:id});
+      await this.featureNotify('thedevilangel','site_ban_appeal','New moderation appeal','@'+user+' submitted a permanent-ban appeal. Reason: '+reason,'cosmic-features.html#notifications',{appeal_id:id,username:user,reason,ban_created_at:Number(ban.created_at)||0,appeal_created_at:now});
       return this.json({ok:true,appeal:{id,status:'pending',created_at:now},access_restored:false},201);
     }
     if(action==='status'){
@@ -4698,7 +4698,7 @@ function encodeUgsPathPart(value) {
 
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
-  const version='cosmic-notification-toasts-v5-account-approval-actions';
+  const version='cosmic-notification-toasts-v6-account-approval-details';
   const asset='scripts/cosmic-notification-toasts.js';
   let cursor=0,updated=html;
   while ((cursor=updated.indexOf(asset,cursor))!==-1) {

@@ -143,9 +143,9 @@ async function saveGuide(){
  const result=await call('guide_save',payload);lastGuideDraftId=result.id;
  $('submit-guide').disabled=false;status('Guide draft saved. Review the text, then submit it for moderation.');await loadGuides();
 }
-async function loadBanAppeals(){
+async function loadBanAppeals(data=null){
  if(!isOwner())throw new Error('Owner account required.');
- const host=$('ban-appeal-queue'),data=await call('site_ban_appeals_list');
+ const host=$('ban-appeal-queue');data=data||await call('site_ban_appeals_list');
  host.innerHTML=(data.appeals||[]).map(a=>item('@'+a.username,a.status+' · '+new Date(a.created_at).toLocaleString()+' · '+a.reason,a.status==='pending'?'<button data-appeal-review="uphold" data-id="'+safe(a.id)+'">Uphold ban</button><button data-appeal-review="overturn" data-id="'+safe(a.id)+'">Overturn ban</button>':'')).join('')||'<p class="muted">No ban appeals are pending.</p>';
  host.querySelectorAll('[data-appeal-review]').forEach(b=>b.addEventListener('click',async()=>{
   const decision=b.dataset.appealReview;
@@ -301,7 +301,7 @@ async function loadNotifications(){
     return [...doc.querySelectorAll('.update')].map((node,index)=>({
       id:index,
       title:(node.querySelector('h2')?.textContent||'Cosmic update').trim(),
-      body:(node.querySelector('p')?.textContent||'').trim(),
+      body:[...node.querySelectorAll('p, li')].map(part=>part.textContent.trim()).filter(Boolean).join(' · '),
       date:(node.querySelector('.update-date')?.textContent||'').trim()
     })).filter(entry=>entry.title||entry.body);
   })
@@ -338,10 +338,25 @@ async function loadNotifications(){
  if(accountData){
   output+='<p class="muted">'+Number(accountData.unread_count||0)+' unread · signed in as '+safe(account?.username||'your account')+'</p>';
   output+=(accountData.notifications||[]).map(n=>{
-   const requestId=n.type==='account_signup_request'&&isOwner()?String(n.details?.request_id||''):'';
-   const actionButtons=requestId&&!n.read_at?'<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block</button></div>':(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>');
-   const note=requestId&&n.details?.request_message?' · Message: '+String(n.details.request_message):'';
-   return item((n.read_at?'':'● ')+n.title,n.body+note+' · '+new Date(n.created_at).toLocaleString(),actionButtons);
+   const details=n.details&&typeof n.details==='object'?n.details:{};
+   const requestId=n.type==='account_signup_request'&&isOwner()?String(details.request_id||''):'';
+   const banAppeal=isOwner()&&n.type==='site_ban_appeal';
+   const requestedAt=Number(details.request_created_at||n.created_at)||0;
+   const requestMeta=requestId?[
+    details.username?'Username: @'+String(details.username).replace(/^@/,''):'',
+    requestedAt?'Requested: '+new Date(requestedAt).toLocaleString():'',
+    details.request_message?'Message: '+String(details.request_message):''
+   ].filter(Boolean).join(' · '):'';
+   const date=requestId?'':new Date(n.created_at).toLocaleString();
+   let actionButtons='';
+   if(requestId&&!n.read_at){
+    actionButtons='<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block account creation</button></div>';
+   }else if(banAppeal){
+    actionButtons='<div class="row"><button data-open-ban-appeals="1" data-notification-id="'+safe(n.id)+'" data-notification-read="'+(n.read_at?'1':'0')+'">Review appeal</button>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')+'</div>';
+   }else if(!n.read_at){
+    actionButtons='<button data-notify-read="'+safe(n.id)+'">Mark read</button>';
+   }
+   return item((n.read_at?'':'● ')+n.title,[n.body,requestMeta,date].filter(Boolean).join(' · '),actionButtons);
   }).join('')||'<p class="muted">No account notifications yet.</p>';
  }else{
   output+='<p class="muted">'+(account?'Account notifications could not be loaded.':'Sign in to Cosmic Account to see private account notifications.')+'</p>';
@@ -357,6 +372,15 @@ async function loadNotifications(){
   const result=await run('account_request_decide',{request_id:requestId,notification_id:notificationId,decision},loadNotifications);
   if(!result)siblings.forEach(node=>node.disabled=false);
   else status(decision==='allow'?'Account creation approved.':'Account creation blocked.');
+ }));
+ host.querySelectorAll('[data-open-ban-appeals]').forEach(button=>button.addEventListener('click',async()=>{
+  const result=await run('site_ban_appeals_list',{},async data=>{
+   await loadBanAppeals(data);
+   $('ban-appeal-queue')?.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  if(result&&button.dataset.notificationRead!=='1'){
+   await run('notification_read',{id:button.dataset.notificationId},loadNotifications);
+  }
  }));
 }
 async function loadAdmin(){
@@ -444,7 +468,7 @@ function startFeatureGuide(){
  featureTourRoot=document.createElement('div');
  featureTourRoot.id='cosmic-feature-tour-overlay';
  featureTourRoot.setAttribute('role','region');
- featureTourRoot.setAttribute('aria-label','Cosmic ten-feature guided tour');
+ featureTourRoot.setAttribute('aria-label','Cosmic 18-feature guided tour');
  featureTourRoot.innerHTML='<section id="cosmic-feature-tour-box" role="dialog" aria-modal="false" aria-labelledby="cfc-tour-title" style="position:fixed;right:18px;bottom:18px;width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;z-index:2147483647;box-sizing:border-box;padding:18px;border:1px solid #2dccff;border-radius:16px;background:rgba(5,14,22,.98);color:#effaff;box-shadow:0 22px 70px #000b;font:14px/1.5 system-ui,sans-serif"><div style="display:flex;justify-content:space-between;gap:12px;color:#2dccff;font-weight:900;letter-spacing:.1em;font-size:10px"><span>COSMIC FEATURE GUIDE</span><span id="cfc-tour-counter"></span></div><h2 id="cfc-tour-title" style="font-size:18px;margin:8px 0;color:#f6fcff"></h2><p id="cfc-tour-text" style="margin:0;color:#bfd2dd"></p><div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px"><button id="cfc-tour-back" type="button">Back</button><button id="cfc-tour-exit" type="button">Exit tour</button><button id="cfc-tour-next" class="primary" type="button">Next</button></div></section>';
  document.body.appendChild(featureTourRoot);
  featureTourRoot.querySelectorAll('button').forEach(button=>{button.style.cssText+=';padding:8px 12px;border:1px solid #31718d;border-radius:9px;background:#0b2533;color:#e9faff;font:750 12px system-ui;cursor:pointer';});

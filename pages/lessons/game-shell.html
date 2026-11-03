@@ -650,18 +650,26 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   if(!account){answer.textContent='Sign in to a Cosmic Cloud account on the Games page, then reopen the Game Coach.';return;}
   if(prompt.length<5){answer.textContent='Write a question with at least five characters.';question.focus();return;}
   ask.disabled=true;answer.textContent='Asking Cosmic AI…';
+  const controller=new AbortController();
+  const timeout=window.setTimeout(()=>controller.abort(),30000);
   try{
-   const response=await fetch('https://cosmicv2.v75ultimate.workers.dev/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({mode:'game_coach',username:account.username,account_token:account.account_token,game,question:prompt})});
-   const data=await response.json().catch(()=>({error:'Cosmic AI returned an invalid response.'}));
+   const response=await fetch('https://cosmicv2.v75ultimate.workers.dev/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',signal:controller.signal,body:JSON.stringify({mode:'game_coach',username:account.username,account_token:account.account_token,game,question:prompt})});
+   const raw=await response.text();
+   let data;
+   try{data=JSON.parse(raw)}catch(_){throw new Error('Cosmic AI returned a non-JSON response (HTTP '+response.status+'). '+raw.slice(0,180));}
    if(!response.ok){
     const apiError=typeof data.error==='string'?data.error:(data.error?.message||'');
-    throw new Error(apiError||'Cosmic AI request failed ('+response.status+').');
+    if(response.status===401&&apiError==='unauthorized')throw new Error('Your Cosmic account session could not be verified. Sign out and back in on the Games page, then try again.');
+    if(response.status===429&&apiError==='ai-coach-rate-limit')throw new Error('You have reached the Game Coach hourly limit. Please try again later.');
+    throw new Error(apiError||'Cosmic AI request failed (HTTP '+response.status+').');
    }
    const responseText=coachResponseText(data?.choices?.[0]?.message?.content);
    if(!responseText)throw new Error('Cosmic AI did not return an answer. Try again.');
    answer.textContent=responseText;
-  }catch(error){answer.textContent=String(error?.message||'Cosmic AI is unavailable.');}
-  finally{ask.disabled=false;}
+  }catch(error){
+   answer.textContent=error?.name==='AbortError'?'Cosmic AI timed out after 30 seconds. Please try again.':String(error?.message||'Cosmic AI is unavailable.');
+  }
+  finally{window.clearTimeout(timeout);ask.disabled=false;}
  });
 })();
 </script>

@@ -32,10 +32,10 @@ assert.ok(tour.includes('cosmic-weekly-tour-open')&&tour.includes('beginPlatform
 assert.ok(tour.includes('platformTourIntentRequested')&&tour.includes('platform-intent'),'pending intent suppresses competing tours during Entry');
 assert.ok(tour.includes('if(isEmbeddedStudio){removeTour();return;}'),'Studio iframe must not deactivate the main tab tour');
 assert.ok(tour.includes("if(platformTourResumeRequested){\n    // The URL handoff is authoritative:"),'Studio return restores the weekly tour from the URL flag');
-assert.ok(tour.includes("title:'Cosmic Feature Center · Explore the expanded tools',text:'This is the Cosmic Feature Center button. It contains the eight new feature workflows and additional account tools. Like the Studio button, this tour only points it out; it will not open the Feature Center for you. Click Next to finish the tour and open it yourself whenever you are ready.',autoScroll:false"),'Games-page bridge points to Feature Center without opening it');
+assert.ok(tour.includes("title:'Cosmic Feature Center · Explore the expanded tools',text:'This is the actual Open Feature Center button inside Cosmic Platform. The tour opens the Platform panel and highlights this button, just like the Studio pointer step. It will not click the button or open the Feature Center. Click Next to finish, then open the Feature Center yourself whenever you are ready.',autoScroll:true"),'Games-page bridge points to the real Feature Center button without opening it');
 assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1" ),'Studio-to-Games return explicitly resumes the current tour');
 assert.ok(tour.includes("if(isNewSession()&&!platformTourIntentRequested&&!platformTourResumeRequested)"),'resume navigation bypasses the stale-session guard without restarting');
-assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Explore the expanded tools'"),'the Games-page bridge uses the visible launcher to introduce the expanded feature guide');
+assert.ok(tour.includes("selector:'#cosmic-platform-panel [data-open-feature-center]',title:'Cosmic Feature Center · Explore the expanded tools'"),'the Games-page bridge highlights the actual Feature Center button inside the Platform panel');
 
 assert.equal((games.match(/id="cosmic-platform-launch"/g)||[]).length,1,'Games must have one launcher');
 assert.ok(games.includes('platformButton.hidden=false;'),'Entry function explicitly reveals launcher');
@@ -57,7 +57,7 @@ const featureCenterRoute=tour.indexOf("targetPage==='features'?base+'cosmic-feat
 assert.ok(featureCenterTourGuard>=0&&featureCenterRoute>featureCenterTourGuard,'weekly tour exits before the route that would open Feature Center');
 assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=18-cross-surface-tour-restore'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v1'"),'Feature Center automatic-tour release has a fresh version');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
 assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');

@@ -8,6 +8,8 @@ const chat=fs.readFileSync('scripts/cosmic-chat.js','utf8');
 const studio=fs.readFileSync('cosmic-studio.html','utf8');
 const gameShell=fs.readFileSync('pages/lessons/game-shell.html','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
+const updates=fs.readFileSync('pages/lessons/updates.html','utf8');
+const notificationToasts=fs.readFileSync('scripts/cosmic-notification-toasts.js','utf8');
 const spaces=fs.readFileSync('scripts/cosmic-spaces.js','utf8');
 const actions=['achievement_list','accessibility_save','quiz_pack_create','support_ticket_create','youtube_save','sync_preferences_save','workspace_save','public_profile_save','notifications_list','admin_diagnostics'];
 for(const action of actions){
@@ -43,7 +45,7 @@ assert.ok(notificationSource.includes("SITE_ROOT+'pages/lessons/updates.html?not
 for(const label of ["addNotice('Global Notice'","addNotice('Site Banner'","addNotice('Global Message'","addNotice('Broadcast'","addNotice('Live Announcement'"]) assert.ok(notificationSource.includes(label),'Notifications includes '+label);
 assert.ok(client.includes("if(!account){\n  await loadNotifications();"),'Guests still see global notices and Update News without signing in');
 assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},30000)'), 'global notices and Update News refresh while the Feature Center stays open');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v1'"),'the Platform tour version records the Feature Center pointer-only flow');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'"),'the Platform tour version records the Feature Center pointer-only flow');
 assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-features.html#notifications'")&&worker.includes('appeal_created_at:now'),'signup and ban appeals create owner notifications with timestamps and useful notification destinations');
 assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');
 assert.ok(page.includes('Take the 18-feature tour'),'Feature Center button accurately labels its 18-step guide');
@@ -53,6 +55,15 @@ assert.ok(client.includes("id='cosmic-feature-tour-overlay'")&&client.includes("
 assert.equal((client.match(/title:'Feature [0-9]+ of 18/g)||[]).length,18,'the guided tour covers the original ten plus all eight recently added features');
 assert.ok(client.includes("id:'quiz-attempts'")&&client.includes("id:'push-controls'"),'quiz attempts and push preferences have separate tour stops');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'Platform tour requests hand off to the dedicated Feature Center guide');
+const eightFeatureStart=updates.indexOf('<h2>Eight new Cosmic features</h2>');
+const eightFeatureEnd=updates.indexOf('</article>',eightFeatureStart);
+const eightFeatureCard=updates.slice(eightFeatureStart,eightFeatureEnd);
+assert.equal((eightFeatureCard.match(/<li>/gi)||[]).length,8,'Update News contains all eight feature descriptions');
+for(const featureName of ['Private group conversations','Quiz attempts and score history','Community Game Guides','Permanent-ban appeals','Browser push notifications','Extension release publishing','Submission preflight reports','AI Game Coach']){
+  assert.ok(eightFeatureCard.includes('<strong>'+featureName+':</strong>'),'Update News includes '+featureName);
+}
+assert.ok(updates.includes('.update ul{')&&updates.includes('.update li{'),'Update News styles the eight descriptions for readable spacing and contrast');
+assert.ok(client.includes("querySelectorAll('p, li')")&&notificationToasts.includes("querySelectorAll('p, li')"),'Feature Center and site-wide Update News summaries include list-item descriptions');
 
 assert.ok(client.includes("localStorage.setItem('cosmicSpacesWorkspacePendingV1'")&&spaces.includes("function applyPendingWorkspace()")&&spaces.includes("if(applied)root.classList.add('show')"),'Saved workspaces must be consumable by Cosmic Spaces instead of stopping at a staged local record');
 

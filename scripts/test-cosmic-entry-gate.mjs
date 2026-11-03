@@ -104,6 +104,9 @@ assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-stability-
   'chat should use the current authenticated-friend-action client build');
 assert.ok(chatClient.includes("const ACCOUNT_KEY = 'cosmicCloudAccountV1'"),
   'chat should continue using the verified Cosmic account key');
+const requiredAccount=await read('../scripts/cosmic-required-account.js');
+assert.ok(requiredAccount.includes("request('/site-ban-appeals'")&&requiredAccount.includes("action:'submit'")&&requiredAccount.includes("action:'status'"),
+  'the permanent-ban screen must offer authenticated appeal submission and status checks');
 
 assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
 assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');

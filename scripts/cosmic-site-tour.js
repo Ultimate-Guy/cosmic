@@ -73,15 +73,15 @@
     {page:'games',selector:'#cosmic-platform-panel #cp-room',title:"Cosmic Rooms · Create or join",text:"Use the room name with Create Room to request a room and receive a join code. To join an existing room, enter its code and use Join Room; the service response confirms whether the membership succeeded. A code or locally typed player name alone is not proof of authorization, and a failed status means the action did not complete.",autoScroll:true},
     {page:'games',selector:'#cosmic-platform-panel [data-space="studio"]',title:"Cosmic Studio · This is the Studio button",text:"This button opens Cosmic Studio, where the creator tools, Submission Inbox, Extension SDK, permissions, controller checks, and account tools live. You do not need to open Studio during this tour. Click Next to move on; use this button whenever you want to visit Studio yourself.",autoScroll:true},
     {page:'games',selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Explore the expanded tools',text:'Next opens the Cosmic Feature Center guide. It covers the eight new feature workflows, where each one lives, and which actions require an account or owner review. The tour will explain the Studio links without opening Studio for you.',autoScroll:false},
-    {page:'features',selector:'#achievements',title:'Feature 1 of 10 · Achievements & XP',text:'Find your account progress, XP, levels, unlocks, and achievement list here. Refresh progress to reload your server-backed state. Game-reported scores are untrusted and do not automatically grant XP.',autoScroll:true},
-    {page:'features',selector:'#accessibility',title:'Feature 2 of 10 · Accessibility Profiles',text:'Choose a game ID, set touch scale, high contrast, reduced motion, and supported key remaps, then use Save accessibility. These settings are stored per game; they cannot rewrite arbitrary cross-origin game internals. Cloud saving requires a signed-in account.',autoScroll:true},
-    {page:'features',selector:'#quizzes',title:'Feature 3 of 10 · Community Quiz Packs',text:'Create an original quiz by entering a title, description, and questions JSON, then choose Save draft. Submit the draft for staff review; it is not published until approved. Staff can review pending packs in the owner tools.',autoScroll:true},
-    {page:'features',selector:'#support',title:'Feature 4 of 10 · Support Tickets & Reports',text:'Choose Help request, Bug report, Content or safety report, or Feature suggestion. Add a subject and details, then Submit ticket. Open tickets appear below so you can reply and follow the status. Cloud account required.',autoScroll:true},
-    {page:'features',selector:'#youtube-library',title:'Feature 5 of 10 · YouTube Library',text:'Save a video using its ID, title, channel, and YouTube URL. Select Watch later, History, or a playlist. You can create playlists, select one, open saved videos, and remove items. Cosmic YouTube’s Save and watch flow also syncs watchlist and history for signed-in accounts.',autoScroll:true},
-    {page:'features',selector:'#sync-controls',title:'Feature 6 of 10 · Sync Preferences',text:'Choose the data categories you want included in the existing Cloud Profile sync flow, then click Save sync choices. These are preferences, not an automatic overwrite or merge; they do not delete local or Cloud data by themselves.',autoScroll:true},
-    {page:'features',selector:'#spaces-workspaces',title:'Feature 7 of 10 · Cosmic Spaces Workspaces',text:'Name a workspace and edit its layout JSON, then use Save workspace. Saved workspaces appear in the list; Stage in Spaces sends the layout to Cosmic Spaces, which validates and applies the surfaces. You can refresh or delete workspaces here.',autoScroll:true},
-    {page:'features',selector:'#public-profile',title:'Feature 8 of 10 · Public Profile',text:'Set a display name, bio, and avatar color. Profiles remain private until you turn on Enable public profile and save. When sharing is enabled, use the generated link to open or share the public view; never include sensitive information in a public bio.',autoScroll:true},
-    {page:'features',selector:'#notifications',title:'Feature 9 of 10 · Notifications',text:'Refresh notifications to view supported account and review updates, see the unread count, and mark individual items as read. Clear read removes already-read notifications. Cloud account required.',autoScroll:true},
+    {page:'features',selector:'#achievements',title:'Feature 1 of 18 · Achievements & XP',text:'Find your account progress, XP, levels, unlocks, and achievement list here. Refresh progress to reload your server-backed state. Game-reported scores are untrusted and do not automatically grant XP.',autoScroll:true},
+    {page:'features',selector:'#accessibility',title:'Feature 2 of 18 · Accessibility Profiles',text:'Choose a game ID, set touch scale, high contrast, reduced motion, and supported key remaps, then use Save accessibility. These settings are stored per game; they cannot rewrite arbitrary cross-origin game internals. Cloud saving requires a signed-in account.',autoScroll:true},
+    {page:'features',selector:'#quizzes',title:'Feature 3 of 18 · Community Quiz Packs',text:'Create an original quiz by entering a title, description, and questions JSON, then choose Save draft. Submit the draft for staff review; it is not published until approved. Staff can review pending packs in the owner tools.',autoScroll:true},
+    {page:'features',selector:'#support',title:'Feature 4 of 18 · Support Tickets & Reports',text:'Choose Help request, Bug report, Content or safety report, or Feature suggestion. Add a subject and details, then Submit ticket. Open tickets appear below so you can reply and follow the status. Cloud account required.',autoScroll:true},
+    {page:'features',selector:'#youtube-library',title:'Feature 5 of 18 · YouTube Library',text:'Save a video using its ID, title, channel, and YouTube URL. Select Watch later, History, or a playlist. You can create playlists, select one, open saved videos, and remove items. Cosmic YouTube’s Save and watch flow also syncs watchlist and history for signed-in accounts.',autoScroll:true},
+    {page:'features',selector:'#sync-controls',title:'Feature 6 of 18 · Sync Preferences',text:'Choose the data categories you want included in the existing Cloud Profile sync flow, then click Save sync choices. These are preferences, not an automatic overwrite or merge; they do not delete local or Cloud data by themselves.',autoScroll:true},
+    {page:'features',selector:'#spaces-workspaces',title:'Feature 7 of 18 · Cosmic Spaces Workspaces',text:'Name a workspace and edit its layout JSON, then use Save workspace. Saved workspaces appear in the list; Stage in Spaces sends the layout to Cosmic Spaces, which validates and applies the surfaces. You can refresh or delete workspaces here.',autoScroll:true},
+    {page:'features',selector:'#public-profile',title:'Feature 8 of 18 · Public Profile',text:'Set a display name, bio, and avatar color. Profiles remain private until you turn on Enable public profile and save. When sharing is enabled, use the generated link to open or share the public view; never include sensitive information in a public bio.',autoScroll:true},
+    {page:'features',selector:'#notifications',title:'Feature 9 of 18 · Notifications',text:'Refresh notifications to view supported account and review updates, see the unread count, and mark individual items as read. Clear read removes already-read notifications. Cloud account required.',autoScroll:true},
     {page:'features',selector:'#developer',title:'Feature 10 of 18 · Developer Dashboard',text:'The Developer Dashboard section appears here for everyone, but the controls are restricted to the Cosmic owner account. Owner tools include custom achievement definitions, feature flags, aggregate diagnostics, and moderation queues. The server independently rejects admin requests from regular accounts.',autoScroll:true},
     {page:'features',selector:'#feature-group-dms',title:'Feature 11 of 18 · Private Group Conversations',text:'Open Cosmic Chat from this card or use its Direct Messages control. Create a group with two to fourteen other members; invitations must be accepted before members can read or send messages. Existing one-to-one messages remain separate.',autoScroll:true},
     {page:'features',selector:'#quiz-attempts',title:'Feature 12 of 18 · Quiz Attempts & Score History',text:'Choose an approved quiz, answer its shuffled questions, and submit your attempt. Cosmic Cloud grades the answers and stores your result in quiz history. Creating a quiz pack remains a separate staff-reviewed publishing flow.',autoScroll:true},
@@ -429,7 +429,7 @@
   if(platformTourResumeRequested){
     // The URL handoff is authoritative: restore the intended bridge step even
     // if Studio's iframe had a stale/inactive in-memory tour instance.
-    const resumeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
+    const resumeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Explore the expanded tools');
     if(resumeIndex>=0){
       state.mode='weekly';state.step=resumeIndex;state.active=true;state.awaitingEntry=false;
       state.opens=Math.max(Number(state.opens)||0,MAX_OPENS);
@@ -548,7 +548,7 @@
       window.dispatchEvent(new CustomEvent('cosmic-feature-center-tour-start'));
       return true;
     }
-    const index=weeklySteps.findIndex(step=>step.title==='Feature 1 of 10 · Achievements & XP');
+    const index=weeklySteps.findIndex(step=>step.title==='Feature 1 of 18 · Achievements & XP');
     if(index<0)return false;
     startWeeklyTour(true,index);
     return true;
@@ -566,7 +566,7 @@
   }
 
   function resumePlatformTourFromSurface(source){
-    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
+    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Explore the expanded tools');
     if(bridgeIndex<0)return false;
     state.step=bridgeIndex;
     state.active=true;
@@ -694,7 +694,7 @@
   });
   window.addEventListener('cosmic-feature-guide-start',()=>{
     const wasWeeklyFeatureStep=isFeatures&&state.mode==='weekly'&&state.active&&weeklySteps[state.step]?.page==='features';
-    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features');
+    const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Explore the expanded tools');
     state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);removeTour();
     try{
       const stored=JSON.parse(localStorage.getItem(WEEKLY_STATE_KEY)||'null');

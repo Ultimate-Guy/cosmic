@@ -71,7 +71,57 @@
     const reason=document.createElement('p');reason.textContent='Reason: '+(data?.reason||'No reason was supplied.');reason.style.cssText='line-height:1.65;overflow-wrap:anywhere';
     const explanation=document.createElement('p');explanation.textContent='This account, known browser profile, or exclusive network identifier has been permanently blocked. No other Cosmic pages, account actions, or site features are available.';
     explanation.style.cssText='line-height:1.65;color:#c3c5d7;font-size:14px';
-    card.append(warning,eyebrow,title,reason,explanation);panel.appendChild(card);
+    card.append(warning,eyebrow,title,reason,explanation);
+    const appealSection=document.createElement('section');
+    appealSection.style.cssText='margin-top:22px;padding-top:18px;border-top:1px solid #453344';
+    const appealTitle=document.createElement('h2');appealTitle.textContent='Request a review';appealTitle.style.cssText='font-size:19px;margin:0 0 8px;color:#ffd9e2';
+    const appealCopy=document.createElement('p');appealCopy.textContent='You can submit one appeal for this permanent restriction. An appeal is reviewed by the Cosmic owner and does not restore access automatically.';appealCopy.style.cssText='font-size:13px;line-height:1.6;color:#c3c5d7';
+    const appealStatus=document.createElement('p');appealStatus.setAttribute('role','status');appealStatus.setAttribute('aria-live','polite');appealStatus.style.cssText='min-height:22px;font-size:13px;line-height:1.5;color:#d9e7f0';
+    const appealInput=document.createElement('textarea');appealInput.maxLength=1800;appealInput.rows=5;appealInput.placeholder='Explain why you believe the restriction should be reviewed (at least 30 characters).';appealInput.style.cssText='box-sizing:border-box;width:100%;min-height:120px;margin:8px 0;padding:11px;border:1px solid #76505f;border-radius:10px;background:#0d111d;color:#f5f6ff;font:14px/1.5 system-ui,sans-serif;resize:vertical';
+    const appealActions=document.createElement('div');appealActions.style.cssText='display:flex;gap:9px;flex-wrap:wrap;margin-top:8px';
+    const appealSubmit=document.createElement('button');appealSubmit.type='button';appealSubmit.textContent='Submit appeal';appealSubmit.style.cssText='border:0;border-radius:9px;padding:10px 14px;background:#ff9aaf;color:#24111a;font-weight:800;cursor:pointer';
+    const appealRefresh=document.createElement('button');appealRefresh.type='button';appealRefresh.textContent='Check appeal status';appealRefresh.style.cssText='border:1px solid #76505f;border-radius:9px;padding:10px 14px;background:#251b29;color:#f5d9e2;font-weight:700;cursor:pointer';
+    const appealAccount=read(ACCOUNT_KEY,{});
+    const appealToken=String(appealAccount?.account_token||appealAccount?.accountToken||'');
+    const appealUsername=String(appealAccount?.username||'');
+    if(!appealUsername||!appealToken){
+      appealStatus.textContent='To appeal, open Cosmic with the same browser profile that holds your signed-in Cosmic Cloud account. The account session is required to verify ownership.';
+      appealInput.disabled=true;appealSubmit.disabled=true;appealRefresh.disabled=true;
+    }else{
+      const appealRequest=payload=>request('/site-ban-appeals',{...payload,username:appealUsername,account_token:appealToken});
+      const showAppealState=appeal=>{
+        if(!appeal){appealStatus.textContent='No appeal has been submitted for this restriction. Write your explanation and choose Submit appeal.';appealSubmit.disabled=false;return;}
+        appealStatus.textContent='Appeal status: '+String(appeal.status||'unknown')+'. Submitted '+(appeal.created_at?new Date(Number(appeal.created_at)).toLocaleString():'')+(appeal.review_note?' · Review note: '+appeal.review_note:'');
+        appealSubmit.disabled=true;
+        appealInput.disabled=true;
+      };
+      const refreshAppeal=async()=>{
+        appealRefresh.disabled=true;
+        try{
+          const result=await appealRequest({action:'status'});
+          showAppealState(result.appeal||null);
+        }catch(error){appealStatus.textContent='Could not check appeal status: '+String(error?.message||'Cosmic account service unavailable.');}
+        finally{appealRefresh.disabled=false;}
+      };
+      appealRefresh.addEventListener('click',refreshAppeal);
+      appealSubmit.addEventListener('click',async()=>{
+        const explanationText=appealInput.value.trim();
+        if(explanationText.length<30){appealStatus.textContent='Please provide at least 30 characters so the owner can understand your request.';appealInput.focus();return;}
+        appealSubmit.disabled=true;appealStatus.textContent='Submitting your appeal…';
+        try{
+          const result=await appealRequest({action:'submit',reason:explanationText});
+          showAppealState(result.appeal||{status:'pending',created_at:Date.now()});
+          appealStatus.textContent='Your appeal was submitted. Access remains restricted while it is reviewed.';
+        }catch(error){
+          appealStatus.textContent='Appeal was not submitted: '+String(error?.message||'Cosmic account service unavailable.');
+          appealSubmit.disabled=false;
+        }
+      });
+      refreshAppeal();
+    }
+    appealActions.append(appealSubmit,appealRefresh);
+    appealSection.append(appealTitle,appealCopy,appealInput,appealActions,appealStatus);
+    card.appendChild(appealSection);panel.appendChild(card);
     document.documentElement.style.overflow='hidden';
     if(document.body)document.body.replaceChildren(panel);else document.documentElement.appendChild(panel);
   }

@@ -3858,9 +3858,11 @@ class UsernameRegistry {
 
     if(action==='push_config'){
       const pub=String(this.env?.COSMIC_VAPID_PUBLIC_KEY||'').trim();
-      return this.json({ok:true,configured:!!pub,public_key:pub||''});
+      const privateJwk=String(this.env?.COSMIC_VAPID_PRIVATE_JWK||'').trim();
+      return this.json({ok:true,configured:!!pub&&!!privateJwk,public_key:pub||'',reason:pub&&privateJwk?'':'Web Push requires both COSMIC_VAPID_PUBLIC_KEY and COSMIC_VAPID_PRIVATE_JWK.'});
     }
     if(action==='push_subscription_save'){
+      if(!this.env?.COSMIC_VAPID_PUBLIC_KEY||!this.env?.COSMIC_VAPID_PRIVATE_JWK)return this.json({ok:false,error:'push-service-not-configured'},503);
       const sub=body.subscription&&typeof body.subscription==='object'?body.subscription:{};
       const endpoint=String(sub.endpoint||'').trim();
       let parsedEndpoint;try{parsedEndpoint=new URL(endpoint)}catch(_){return this.json({ok:false,error:'invalid-push-endpoint'},400);}

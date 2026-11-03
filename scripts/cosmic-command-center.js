@@ -87,7 +87,7 @@ function normalize(x,k){return {...x,kind:k,category:x.category||'Uncategorized'
 function all(){return items}
 function findItem(key){return items.find(x=>id(x)===key)}
 function resolveLaunchTarget(x){const raw=String(x?.path||'');const entry=String(x?.entry||'');if(/^https?:\/\//i.test(raw))return new URL(raw+entry,location.href).href;return new URL(BASE+raw.replace(/^\/+/, '')+entry,location.href).href}
-function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v4-entry-guard');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
+function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v5-document-startup-watchdog');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
 function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}write(p)}
 function launch(x){record(x);location.href=x.kind==='game'?gameUrl(x):appUrl(x)}

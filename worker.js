@@ -2524,6 +2524,10 @@ class UsernameRegistry {
       const rows=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_by,g.created_at,g.updated_at,m.status,m.role FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status IN ('accepted','invited') ORDER BY g.updated_at DESC LIMIT 60",user).toArray();
       return this.json({ok:true,groups:rows.map(x=>({...x,created_at:Number(x.created_at),updated_at:Number(x.updated_at)}))});
     }
+    if(action==='group-invites'){
+      const rows=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_by,g.created_at FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status='invited' ORDER BY m.invited_at DESC LIMIT 40",user).toArray();
+      return this.json({ok:true,invites:rows.map(x=>({...x,created_at:Number(x.created_at)||0}))});
+    }
     const id=String(body.group_id||'').trim().slice(0,80);
     if(action==='group-create'){
       if(!(await this.consumeRateLimit('chat-group-create:'+user,5,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
@@ -2547,10 +2551,6 @@ class UsernameRegistry {
     const group=await this.state.storage.sql.exec('SELECT id,name,created_by FROM cosmic_chat_groups WHERE id=?',id).toArray()[0];
     if(!group)return this.json({ok:false,error:'group-not-found'},404);
     const membership=await this.state.storage.sql.exec('SELECT role,status FROM cosmic_chat_group_members WHERE group_id=? AND username=?',id,user).toArray()[0];
-    if(action==='group-invites'){
-      const rows=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_by,g.created_at FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status='invited' ORDER BY m.invited_at DESC LIMIT 40",user).toArray();
-      return this.json({ok:true,invites:rows});
-    }
     if(action==='group-accept'||action==='group-decline'){
       if(!membership||membership.status!=='invited')return this.json({ok:false,error:'group-invite-not-found'},404);
       const status=action==='group-accept'?'accepted':'declined';
@@ -3894,7 +3894,7 @@ class UsernameRegistry {
       if(!(await this.consumeRateLimit('extension-release:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const extensionId=String(body.extension_id||'').trim().slice(0,100),version=String(body.version||'').trim().slice(0,64),sourceUrl=String(body.source_url||'').trim(),commit=String(body.source_commit||'').trim(),digest=String(body.sha256||'').trim().toLowerCase(),changelog=String(body.changelog||'').trim().slice(0,2000);
       let parsed;try{parsed=new URL(sourceUrl)}catch(_){return this.json({ok:false,error:'invalid-release-source'},400);}
-      if(!extensionId||parsed.protocol!=='https:'||!/^[0-9a-f]{40}$/i.test(commit)||!sourceUrl.includes('@'+commit+'/')||!/^[0-9a-f]{64}$/.test(digest)||!/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)||!changelog)return this.json({ok:false,error:'invalid-extension-release'},400);
+      if(!extensionId||parsed.protocol!=='https:'||!/^[0-9a-f]{40}$/i.test(commit)||!sourceUrl.includes('@'+commit+'/')||!/^[0-9a-f]{64}$/.test(digest)||!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)||!changelog)return this.json({ok:false,error:'invalid-extension-release'},400);
       const parent=await this.state.storage.sql.exec("SELECT id,username,status,kind FROM community_submissions WHERE id=?",extensionId).toArray()[0];
       if(!parent||parent.kind!=='extension'||parent.status!=='approved'||parent.username!==user)return this.json({ok:false,error:'approved-extension-required'},403);
       let manifest={};try{manifest=JSON.parse(parent.notes||'{}').manifest||{}}catch(_){}

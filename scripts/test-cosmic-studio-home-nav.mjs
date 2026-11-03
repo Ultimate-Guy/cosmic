@@ -19,9 +19,9 @@ assert.ok(tour.includes('const isEmbeddedStudio=isStudio&&window.self!==window.t
 assert.ok(tour.includes('if(isEmbeddedStudio){removeTour();return;}'), 'a fresh iframe session hides only its local tooltip and does not erase the parent tour state');
 assert.ok(tour.includes("if(platformTourResumeRequested){\n    // The URL handoff is authoritative:"), 'Games rehydrates its tour step from the explicit Studio-return URL');
 assert.ok(tour.includes("const platformTourResumeRequested=isGames&&tourParams.get('cosmicResumePlatformTour')==='1'"), 'Studio return carries an explicit resume intent');
-assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Find all ten features')"), 'Studio Home advances to the Feature Center bridge');
+assert.ok(tour.includes("const bridgeIndex=weeklySteps.findIndex(step=>step.title==='Cosmic Feature Center · Explore the expanded tools')"), 'Studio Home advances to the Feature Center bridge');
 assert.ok(tour.includes("window.top.location.assign(target.href)"), 'Studio Home resumes the tour in the parent Games page, not a Spaces iframe');
-assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Find all ten features'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
+assert.ok(tour.includes("selector:'#cosmic-platform-launch',title:'Cosmic Feature Center · Explore the expanded tools'"), 'the return step targets a visible Games-page launcher rather than the closed Platform panel');
 assert.ok(tour.includes('stored.active=true;')&&tour.includes('stored.awaitingEntry=false;')&&tour.includes('stored.step=bridgeIndex;'), 'the resumed step is persisted before navigation');
 assert.ok(tour.includes('if(!isPlatformTourResumeable())return;'), 'Studio Home intercepts when the shared tour is active or has a valid pending return');
 assert.ok(tour.includes('function isPlatformTourResumeable()'), 'Studio and Feature Center share one tour-resume guard');

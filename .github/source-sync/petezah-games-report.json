@@ -1,1340 +1,249 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-31T20:06:43.972532+00:00",
+  "generatedAt": "2026-11-03T03:21:25.992792+00:00",
   "repository": "Ultimate-Guy/Games-lib",
   "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
   "sourceFolders": 326,
-  "newGames": 176,
-  "duplicatesSkipped": 148,
+  "newGames": 28,
+  "duplicatesSkipped": 12,
   "unresolvedTitles": 0,
-  "blocked": 2,
+  "blocked": 286,
+  "missingRequiredAssetPackages": 272,
+  "optionalAssetWarnings": 2,
   "games": [
     {
       "name": "0.5.2",
       "source_path": "0.5.2/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "10 Mins Till Dawn",
-      "source_path": "10minutestilldawn/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "5B",
-      "source_path": "5b/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Resent 1.8",
       "source_path": "ResentCli/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "A Dance of Fire And Ice | 3kh0",
-      "source_path": "adofai/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "BrunysIXL | Games | Age Of War",
-      "source_path": "age-of-war/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Angry Sharks | 3kh0",
-      "source_path": "angry-sharks/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "CoolGames",
-      "source_path": "angrybirds/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "meta-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Animal Arena",
       "source_path": "animal-arena/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Animals Volleyball",
-      "source_path": "animals-volleyball/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "ArmedForces io - FreezeNova.Games",
-      "source_path": "armed-forces-io/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "facebook",
-      "source_path": "arras/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "BrunysIXL | Games | Astray",
-      "source_path": "astray/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bad Ice Cream | 3kh0",
-      "source_path": "bad-ice-cream/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bad Ice Cream 2 | 3kh0",
-      "source_path": "bad-ice-cream-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bad Ice Cream 3 | 3kh0",
-      "source_path": "bad-ice-cream-3/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "The application cannot be run...",
       "source_path": "ball-dodge/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "h1"
+      "name_evidence": "h1",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
-      "name": "Basketball Stars | 3kh0",
-      "source_path": "basketball-stars/index.html",
+      "name": "BlumgiPaintball",
+      "source_path": "blumgi-paintball/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "BitLife | 3kh0",
-      "source_path": "bite/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Block Blast Puzzle",
-      "source_path": "blockblast/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Blocky Snakes",
-      "source_path": "blocky-snakes/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Bloons TD | 3kh0",
-      "source_path": "bloonstd/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "BloonsTD 2 | 3kh0",
-      "source_path": "bloonstd2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bloons Tower Defence 3 | Seraph",
-      "source_path": "bloonstd3/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bloons Tower Defence 4 | Seraph",
-      "source_path": "bloonstd4/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Bobble",
-      "source_path": "bobble/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Bowmasters",
-      "source_path": "bowmasters/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Breaking The Bank",
-      "source_path": "breaking-the-bank/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Btd6",
-      "source_path": "btd6/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "source_path": "buenos-aires/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Play bulletz.io",
-      "source_path": "bulletzio/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "call of duty",
-      "source_path": "callofduty/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Chickens Merge",
-      "source_path": "chicken-merge/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Chickens Merge 2",
       "source_path": "chicken-merge-2/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Unity WebGL Player | Cluster Rush",
-      "source_path": "cluster-rush/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Core Ball",
-      "source_path": "core-ball/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "cowbay",
-      "source_path": "cow-bay/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Crazy Bikes",
-      "source_path": "crazy-bikes/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Space Waves",
-      "source_path": "crazygames/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Crossy Road | nate-games",
-      "source_path": "crossy-road/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Crushed Adventures",
-      "source_path": "crushed-adventures/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "chatgpt",
-      "source_path": "crusherclicker/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Dadish 3D - Poki",
-      "source_path": "dadish-3d/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "daymeat 1.0 / Играть на igroutka.ru",
-      "source_path": "day-of-meat-castle/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Day Of Meat",
-      "source_path": "day-of-meat-radiation/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Death Run 3D",
-      "source_path": "death-run-3d/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Deepest Sword",
-      "source_path": "deepest-sword/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Diggy",
-      "source_path": "diggy/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Unity WebGL Player | Doors and Rooms",
-      "source_path": "doors-online/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Double Panda",
-      "source_path": "double-panda/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Drift Boss",
-      "source_path": "drift-boss/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Ducklings",
       "source_path": "ducklings-io/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Dune",
-      "source_path": "dune/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "meta-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Eclicker",
       "source_path": "eclicker/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Economical",
-      "source_path": "economical/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Economical 2",
-      "source_path": "economical-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Emulatorjs",
-      "source_path": "emulatorjs/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Escaping The Prison",
-      "source_path": "escaping-the-prison/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "roblox",
-      "source_path": "fc/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Flappy Bird | 3kh0",
-      "source_path": "flappy-bird/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Fleeing The Complex",
-      "source_path": "fleeing-the-complex/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Four Colors",
-      "source_path": "four-colors/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Funny Shooter 2",
-      "source_path": "funny-shooter-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Funny Shooter",
-      "source_path": "funnyshooter/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Geometry Dash | platformer.io",
-      "source_path": "geometry-dash/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "android",
-      "source_path": "geometrydash2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "SWF Runner",
-      "source_path": "getawayshootout/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Gladihoppers",
-      "source_path": "gladihoppers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Gobattle",
       "source_path": "gobattle/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
-      "name": "Gold Digger FRVR - Deep Mining",
-      "source_path": "gold-digger-fr-vr/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "source_path": "greece-love-odyssey/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Goober World",
-      "source_path": "goober-world/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Google Snake | 3kh0",
-      "source_path": "google-snake/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Gravity Soccer | 3kh0",
-      "source_path": "gravity-soccer/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Line Rider | Seraph",
-      "source_path": "guymayhem/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Happy Wheels",
-      "source_path": "happy-wheels/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Hexanaut",
-      "source_path": "hexa/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Highway Racer 2",
-      "source_path": "highway-race2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "3kh0.github.io",
-      "source_path": "idle-breakout/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Idle Farming Business / Играть на igroutka.ru",
-      "source_path": "idle-farming-business/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Idle Gang",
-      "source_path": "idle-gang/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Idle Light City Unblocked - ubg235 Poki",
       "source_path": "idle-light-city/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Idle Mining Empire",
-      "source_path": "idle-mining-empire/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Idle Startup Tycoon",
-      "source_path": "idle-startup-tycoon/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Infiltrating The Airship",
-      "source_path": "infiltrating-the-airship/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Iron Snout by SnoutUp",
-      "source_path": "iron-snout/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Krunker",
-      "source_path": "krunker/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "FPS_Shooter",
-      "source_path": "ks-2-teams/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Level Devil",
       "source_path": "level-devil/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Little Alchemy",
-      "source_path": "littlealchemy/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "lb",
-      "source_path": "lolbeans/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Madness Accelerant",
-      "source_path": "ma/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Master Checkers",
-      "source_path": "master-checkers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Master Chess",
-      "source_path": "master-chess/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Merge The Numbers",
-      "source_path": "merge-the-numbers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Tiny Miners",
       "source_path": "mine-line/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Miniblox",
-      "source_path": "miniblox/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Monkeytype Lite",
-      "source_path": "monkeytype-lite/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Monster Tracks",
-      "source_path": "monster-tracks/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Motox3M",
       "source_path": "motox3m/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Motox3M Winter",
-      "source_path": "motox3m-winter/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Motox3M2",
-      "source_path": "motox3m2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Motox3M3",
-      "source_path": "motox3m3/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "N Gon",
       "source_path": "n-gon/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Not Not - Poki",
-      "source_path": "not-not/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "One Chance",
-      "source_path": "one-chance/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Orbiter",
-      "source_path": "orbiter/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "OvO Dimensions / Играть на igroutka.ru",
-      "source_path": "ovo-dimensions/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Papas Bakeria",
-      "source_path": "papas-bakeria/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Papas Pizeria",
-      "source_path": "papas-pizeria/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Papas Wingeria",
-      "source_path": "papas-wingeria/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Paper.io 2 | 3kh0",
-      "source_path": "paperio2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Physibox",
-      "source_path": "physibox/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Poly Track",
-      "source_path": "poly-track/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Polytrack",
-      "source_path": "polytrack/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Poor Bunny",
-      "source_path": "poor-bunny/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Push Your Luck | 3kh0",
-      "source_path": "push-your-luck/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Supercar Battle Royale",
-      "source_path": "race-survival-arena-king/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Retro Highway",
       "source_path": "retro-highway/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Rocket League",
-      "source_path": "rocket-soccer-derby/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Rooftop Snipers",
-      "source_path": "rooftop-snipers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Rooftop Snipers 2 - Play on Poki",
-      "source_path": "rooftop-snipers-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Run 3",
-      "source_path": "run-3/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Shadow Trick",
       "source_path": "shadow-trick/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "ss",
-      "source_path": "shellshockers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Skiddy Taxi",
       "source_path": "skiddy-taxi/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Skribbl",
-      "source_path": "skribbl/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Slope 2 | Seraph",
-      "source_path": "slope2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "s l o w r o a d s",
-      "source_path": "slow-roads/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Escape Road City",
-      "source_path": "smashy-roads/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Soccer Random - Twoplayergames.org",
-      "source_path": "soccer-random/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": [
+        "skiddy-taxi/style.css"
+      ]
     },
     {
       "name": "Soccer Skills Game - Champions League",
       "source_path": "soccer-skills-champions-league/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Soccer Skills - Eurocup Edition",
-      "source_path": "soccer-skills-euro-cup/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Soccer Skills World Cup",
-      "source_path": "soccer-skills-world-cup/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Raw2022",
       "source_path": "space-major-miner/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Space Thing / Играть на igroutka.ru",
-      "source_path": "space-thing/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Unity WebGL Player | Space Wars Battleground",
-      "source_path": "space-wars-battleground/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Space Huggers",
       "source_path": "spacehuggers/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
+      "name_evidence": "meta-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Speed King",
       "source_path": "speed-king/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "smvv",
-      "source_path": "spidermanvenomsvengence/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "UBG100",
-      "source_path": "stack/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Stealing The Diamond",
-      "source_path": "stealing-the-diamond/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Stick Merge | 3kh0",
-      "source_path": "stick-merge/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Stickman Hook",
-      "source_path": "stickman-hook/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Stickman Hook Halloween Skins / Играть на igroutka.ru",
-      "source_path": "stickman-hook-halloween/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Stumble Guys",
-      "source_path": "stumbleguys/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Subway Surfers Web",
-      "source_path": "subway-surfers/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Super Fowlst POKI",
-      "source_path": "super-fowlst/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "SUPER FOWLST 2 POKI",
       "source_path": "super-fowlst-2/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Super Tunnel Rush / Играть на igroutka.ru",
-      "source_path": "super-tunnel-rush/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Table Tennis World Tour",
-      "source_path": "table-tennis-world-tour/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "table tennis | html5games.com",
-      "source_path": "tabletennis/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Tanuki Sunset",
-      "source_path": "tanuki-sunset/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "The Impossible Quiz 2",
-      "source_path": "the-impossible-quiz-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Tightrope Theatre",
       "source_path": "tightrope-theatre/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
-      "name": "Time Shooter 2",
-      "source_path": "time-shooter-2/index.html",
+      "name": "Tower Defense Merger (Deferger)",
+      "source_path": "tower-defense-mingling/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Tiny Fishing",
-      "source_path": "tiny-fishing/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Tunnel Rush 2",
-      "source_path": "tunnel-rush-2/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Turbo Moto Racer",
-      "source_path": "turbo-moto-racer/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Under the Red Sky Parkour",
-      "source_path": "under-the-red-sky/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Unicycle Hero / Играть на igroutka.ru",
-      "source_path": "unicycle-hero/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Unicycle Legend",
-      "source_path": "unicycle-legend/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Venge",
-      "source_path": "venge/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": [
+        "tower-defense-mingling/styles.css"
+      ]
     },
     {
       "name": "Play Venge.io!",
       "source_path": "venge-io/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "meta-title"
-    },
-    {
-      "name": "Vex 3 Unblocked",
-      "source_path": "vex-3/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Vex 4 Unblocked",
-      "source_path": "vex-4/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Vex 5 Unblocked",
-      "source_path": "vex-5/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "vex6.min.js",
-      "source_path": "vex-6/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
-    },
-    {
-      "name": "vex7.min.js",
-      "source_path": "vex-7/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
-    },
-    {
-      "name": "Vex 8 Unblocked - ubg235 GameDistribution",
-      "source_path": "vex-8/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "meta-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "vex-x3m.min.js",
       "source_path": "vex-x3m/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
-    },
-    {
-      "name": "Watermelon2D",
-      "source_path": "watermelon-game/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "inline-game-name"
-    },
-    {
-      "name": "Yohoho",
-      "source_path": "yohoho/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
+      "name_evidence": "inline-game-name",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "YokaiDungeon",
       "source_path": "yokai-dungeon/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
-    },
-    {
-      "name": "Zombie Rush",
-      "source_path": "zombie-rush/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "Zombocalypse",
-      "source_path": "zombocalypse/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "folder-name-fallback"
-    },
-    {
-      "name": "zombs royale",
-      "source_path": "zombsroyale/index.html",
-      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-      "name_evidence": "html-title"
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     }
   ],
   "duplicates": [
     {
-      "file": "1v1lol/index.html",
-      "name": "1v1.LOL",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "2048/index.html",
-      "name": "2048 | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "DogeMiner/index.html",
-      "name": "Dogeminer: The Dogecoin Mining Simulator",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "agar/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "asmallworldcup/index.html",
-      "name": "A Small World Cup",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "awesometanks2/index.html",
-      "name": "Awesome Tanks",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bacon-may-die/index.html",
-      "name": "Bacon May Die",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bank-robbery/index.html",
-      "name": "BankRobbery",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bank-robbery-2/index.html",
-      "name": "BankRobbery2",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bank-robbery-3/index.html",
-      "name": "BankRobbery3",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "basket-random/index.html",
-      "name": "Basket Random-TWO-NEW",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "basketbros-io/index.html",
-      "name": "Basket Bros",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "basketrandom/index.html",
-      "name": "Basket Random",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "battle-wheels/index.html",
-      "name": "BattleWheels",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "bitlife/index.html",
-      "name": "BitLife Life Simulator",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bloxorz/index.html",
-      "name": "Bloxors | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "blumgi-ball/index.html",
-      "name": "BlumgiMagicBall_v00.01",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "blumgi-bloom/index.html",
-      "name": "BlumgiBloom",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "blumgi-castle/index.html",
-      "name": "BlumgiCastle",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "blumgi-dragon/index.html",
-      "name": "BumgiBoom / Играть на igroutka.ru",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "blumgi-paintball/index.html",
-      "name": "BlumgiPaintball",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
       "file": "blumgi-racers/index.html",
       "name": "Blumgi Racers",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "blumgi-rocket/index.html",
-      "name": "Blumgi Rocket",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "blumgi-slime/index.html",
-      "name": "Blumgi Slime Unblocked",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "blumgi-soccer/index.html",
-      "name": "BlumgiFootFinal",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "bounceback/index.html",
-      "name": "Bounce Back",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "boxing-random/index.html",
-      "name": "Boxing Random | 3kh0",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "brawlstars/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "breakingthebank/index.html",
-      "name": "Breaking The Bank | 3kh0",
-      "reason": "identical game payload to age-of-war/index.html"
-    },
-    {
-      "file": "btd5/index.html",
-      "name": "Bloons Tower Defense 5",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "buildnowgg/index.html",
-      "name": "BuildNow GG",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "bullet-bros/index.html",
-      "name": "Bullet Bros",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "candy-crush/index.html",
-      "name": "Candy Crush",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "catpad/index.html",
-      "name": "Catpad",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "chicago/index.html",
-      "name": "Subway Surfers Chicago",
-      "reason": "identical game payload to buenos-aires/index.html"
-    },
-    {
-      "file": "choppy-orc/index.html",
-      "name": "ChoppyOrc",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "clash-royale/index.html",
-      "name": "Clash Of Vikings",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "cookie-clicker/index.html",
-      "name": "Cookie Clicker",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "cookieclicker/index.html",
-      "name": "Cookie Clicker",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "crazy-cars/index.html",
-      "name": "Crazy Cars",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "crazy-cattle-3d/index.html",
-      "name": "Crazy Cattle 3D",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "creativekillchamber/index.html",
-      "name": "Creative Kill Chamber | 3kh0",
-      "reason": "identical game payload to age-of-war/index.html"
-    },
-    {
-      "file": "csgo-clicker/index.html",
-      "name": "CSGOClicker",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "csgoclicker/index.html",
-      "name": "SETTINGS",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "dadish/index.html",
-      "name": "Dadish POKI",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "dadish-2/index.html",
-      "name": "Dadish 2 Poki",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "dadish-3/index.html",
-      "name": "Dadish 3",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "dieeeeeep/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "dreadhead-parkour/index.html",
-      "name": "Dreadhead Parkour / Играть на igroutka.ru",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "drive-mad/index.html",
-      "name": "Drive Mad",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ducklife/index.html",
-      "name": "Duck Life | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ducklife2/index.html",
-      "name": "Duck Life 2 | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ducklife3/index.html",
-      "name": "Duck Life 3 | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ducklife4/index.html",
-      "name": "Duck Life 4 | Seraph",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -1343,133 +252,8 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "fallenlondon/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "fantasy-fest/index.html",
-      "name": "Subway Surfers Fantasy Fest",
-      "reason": "identical game payload to buenos-aires/index.html"
-    },
-    {
-      "file": "fc-25/index.html",
-      "name": "CG FC 25",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "flip-bros/index.html",
-      "name": "Flip Bros",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "fortnight/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "geofs/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "geometrydash/index.html",
-      "name": "Geometry Dash",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "gladi/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
       "file": "gobble/index.html",
       "name": "Gobble",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "greece-love-odyssey/index.html",
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "gta/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "gunmayhem2/index.html",
-      "name": "Gun Mayhem 2 | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "gunmayhemredux/index.html",
-      "name": "Gun Mayhem Redux | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "hawaii/index.html",
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "hextris/index.html",
-      "name": "Hextris",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "highway-racer/index.html",
-      "name": "Highway Racer",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "holeio/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "houseofhazards/index.html",
-      "name": "House of Hazards",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "infinitecraft/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "jacksmith/index.html",
-      "name": "Jacksmith",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "jelly-drift/index.html",
-      "name": "android",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "jump-only/index.html",
-      "name": "Jump Only",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "justfalllol/index.html",
-      "name": "Just Fall",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "kartwars/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "kour/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "littlealchemy2/index.html",
-      "name": "little alchemy 2",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -1478,68 +262,8 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "melonplayground/index.html",
-      "name": "roblox",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "merge-tycoon/index.html",
-      "name": "Merge Tycoon",
-      "reason": "identical game payload to crazy-bikes/index.html"
-    },
-    {
-      "file": "monkey-mart/index.html",
-      "name": "MonkeyMart",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "motox3m-pool/index.html",
-      "name": "Moto X3M Pool Party",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "new-york/index.html",
-      "name": "Subway Surfers New York",
-      "reason": "identical game payload to buenos-aires/index.html"
-    },
-    {
-      "file": "ovo/index.html",
-      "name": "OvO | platformer.io",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
       "file": "paperio/index.html",
       "name": "Paper Io Online",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "papery-planes/index.html",
-      "name": "Papery Planes",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "paperyplanes1/index.html",
-      "name": "papery planes",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "poor-eddie/index.html",
-      "name": "Poor Eddie",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "racesurvival/index.html",
-      "name": "Supercar Battle Royale",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ragdoll-archers/index.html",
-      "name": "Ragdoll Archers - Play Ragdoll Archers on GameComets",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ragdoll-archers-crazygames/index.html",
-      "name": "Ragdoll Archers",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -1548,173 +272,13 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "recoil/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "resent/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "retro-bowl/index.html",
-      "name": "Retro Bowl | 3kh0",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "rio/index.html",
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "roblox/index.html",
-      "name": "Roblox",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "rooftopsnipers/index.html",
-      "name": "Rooftop Snipers",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "rooftopsnipers2/index.html",
-      "name": "Rooftop Snipers 2",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "run3/index.html",
-      "name": "1 on 1 Soccer | Seraph",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "sausage-flip/index.html",
-      "name": "Sausage Flip",
-      "reason": "identical game payload to crazy-bikes/index.html"
-    },
-    {
-      "file": "seoul/index.html",
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "shellshockersio/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "sky-riders/index.html",
-      "name": "Sky Riders",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "slither/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "slope/index.html",
-      "name": "Slope",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "slowroads/index.html",
-      "name": "slow roads",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "smashkarts/index.html",
-      "name": "smash karts",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "smashy-roads-2/index.html",
-      "name": "10 Mins Till Dawn",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "smashyroad/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "snow-rider-3d/index.html",
-      "name": "Snow Rider 3D",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "snowbattle/index.html",
-      "name": "SnowBattle.io",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "snowrider3d/index.html",
-      "name": "Snow Rider 3D",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "soccerrandom/index.html",
-      "name": "Soccer Random",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "spacewaves/index.html",
-      "name": "Space Waves",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "stickman-bike/index.html",
-      "name": "Bike / Играть на igroutka.ru",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "stickslasher/index.html",
-      "name": "Stick Slasher",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "stuntparadise/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
       "file": "super-liquid-soccer/index.html",
       "name": "SuperLiquidSoccer",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "superautopets/index.html",
-      "name": "chatgpt",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "superhot/index.html",
-      "name": "Superhot | Hypackel",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "superstarcar/index.html",
-      "name": "Super Star Car",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "swingo/index.html",
-      "name": "Swingo / Играть на igroutka.ru",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
       "file": "tag/index.html",
       "name": "Tag",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "tag-2/index.html",
-      "name": "TAG",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "territorial/index.html",
-      "name": "facebook",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -1723,49 +287,9 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "time-shooter-3/index.html",
-      "name": "Time Shooter SWAT",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "tinyfishing/index.html",
-      "name": "Tiny Fishing",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "tokyo/index.html",
-      "name": "Subway Surfers Web / Играть на igroutka.ru",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "tomb-of-the-mask/index.html",
-      "name": "Document",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "totm/index.html",
-      "name": "Totm",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "tower-defense-mingling/index.html",
-      "name": "Tower Defense Merger (Deferger)",
-      "reason": "identical game payload to crazy-bikes/index.html"
-    },
-    {
-      "file": "tunnelrush/index.html",
-      "name": "Tunnel Rush",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "ultrakill/index.html",
-      "name": "Unity WebGL Player | ULTRAKILL",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
       "file": "underwater/index.html",
       "name": "Subway Surfers Web",
-      "reason": "normalized title/source alias already represented in Cosmic"
+      "reason": "identical game payload to greece-love-odyssey/index.html"
     },
     {
       "file": "vegas-queens/index.html",
@@ -1773,52 +297,2642 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
-      "file": "vex6/index.html",
-      "name": "Vex 6 - Vex 6 Unblocked - Vex 6 Unblocked Games World - Games235",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "volley-random/index.html",
-      "name": "Volley Random",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "water-polo-ragdoll/index.html",
-      "name": "Water Polo Ragdoll",
-      "reason": "identical game payload to animals-volleyball/index.html"
-    },
-    {
-      "file": "wordle/index.html",
-      "name": "Wordle",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "worldg/index.html",
-      "name": "facebook",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
-      "file": "yohoho-io/index.html",
-      "name": "Yohoho",
-      "reason": "normalized title/source alias already represented in Cosmic"
-    },
-    {
       "file": "zooplop/index.html",
       "name": "Zooplop",
-      "reason": "identical game payload to animals-volleyball/index.html"
+      "reason": "identical game payload to blumgi-paintball/index.html"
     }
   ],
   "unresolved": [],
   "blockedEntries": [
+    {
+      "file": "10minutestilldawn/index.html",
+      "name": "10 Mins Till Dawn",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "1v1lol/index.html",
+      "name": "1v1.LOL",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "1v1lol/Build/WebGL.json",
+        "1v1lol/js/googleAnalytics.js",
+        "1v1lol/lib/jquery.min.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "2048/index.html",
+      "name": "2048 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "5b/index.html",
+      "name": "5B",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "DogeMiner/index.html",
+      "name": "Dogeminer: The Dogecoin Mining Simulator",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "adofai/index.html",
+      "name": "A Dance of Fire And Ice | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "adofai/Build/UnityLoader.js",
+        "adofai/Build/adofaiii4.json",
+        "root-relative:/gtag/js",
+        "root-relative:/js/all.min.js"
+      ]
+    },
+    {
+      "file": "agar/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "age-of-war/index.html",
+      "name": "BrunysIXL | Games | Age Of War",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "angry-sharks/index.html",
+      "name": "Angry Sharks | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "angrybirds/index.html",
+      "name": "CoolGames",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/game_api/v1",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "animals-volleyball/index.html",
+      "name": "Animals Volleyball",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "animals-volleyball/poki-sdk-hoist-29c0d0b81f4f6e4909d5cf721f5ccadf6681c23e"
+      ]
+    },
+    {
+      "file": "armed-forces-io/index.html",
+      "name": "ArmedForces io - FreezeNova.Games",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "armed-forces-io/Build/UnityLoader.js",
+        "armed-forces-io/Build/game.json",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "arras/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "asmallworldcup/index.html",
+      "name": "A Small World Cup",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/htmlgame.js"
+      ]
+    },
+    {
+      "file": "astray/index.html",
+      "name": "BrunysIXL | Games | Astray",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/assets/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/npm/@widgetbot/crate@3",
+        "root-relative:/pagead/js/adsbygoogle.js",
+        "root-relative:/widget.min.js"
+      ]
+    },
+    {
+      "file": "awesometanks2/index.html",
+      "name": "Awesome Tanks",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "bacon-may-die/index.html",
+      "name": "Bacon May Die",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "bad-ice-cream/index.html",
+      "name": "Bad Ice Cream | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bad-ice-cream-2/index.html",
+      "name": "Bad Ice Cream 2 | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bad-ice-cream-3/index.html",
+      "name": "Bad Ice Cream 3 | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bank-robbery/index.html",
+      "name": "BankRobbery",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bank-robbery/StreamingAssets",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "bank-robbery-2/index.html",
+      "name": "BankRobbery2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bank-robbery-2/StreamingAssets",
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "bank-robbery-3/index.html",
+      "name": "BankRobbery3",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bank-robbery-3/StreamingAssets"
+      ]
+    },
+    {
+      "file": "basket-random/index.html",
+      "name": "Basket Random-TWO-NEW",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "basketball-stars/index.html",
+      "name": "Basketball Stars | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js",
+        "root-relative:/js/sdkloader/ima3.js"
+      ]
+    },
+    {
+      "file": "basketbros-io/index.html",
+      "name": "Basket Bros",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js",
+        "root-relative:/sdks/OneSignalSDK.js"
+      ]
+    },
+    {
+      "file": "basketrandom/index.html",
+      "name": "Basket Random",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "battle-wheels/index.html",
+      "name": "BattleWheels",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "bite/index.html",
+      "name": "BitLife | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bite/Build/BitLife.json",
+        "bite/Build/UnityLoader.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bitlife/index.html",
+      "name": "BitLife Life Simulator",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bitlife/Build/BitLife.json",
+        "bitlife/Build/UnityLoader.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blockblast/index.html",
+      "name": "Block Blast Puzzle",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "blockblast/StreamingAssets",
+        "root-relative:/gtag/js",
+        "root-relative:/pagead/js/adsbygoogle.js"
+      ]
+    },
+    {
+      "file": "blocky-snakes/index.html",
+      "name": "Blocky Snakes",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/adinLoader.js",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "bloonstd/index.html",
+      "name": "Bloons TD | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bloonstd/bloons_tower_defense_1.swf",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bloonstd2/index.html",
+      "name": "BloonsTD 2 | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bloonstd2/btd2.swf",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bloonstd3/index.html",
+      "name": "Bloons Tower Defence 3 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bloonstd3/btd3.swf",
+        "outside-source:../../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bloonstd4/index.html",
+      "name": "Bloons Tower Defence 4 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "bloonstd4/btd4.swf",
+        "outside-source:../../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "bloxorz/index.html",
+      "name": "Bloxors | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "blumgi-ball/index.html",
+      "name": "BlumgiMagicBall_v00.01",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-bloom/index.html",
+      "name": "BlumgiBloom",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-castle/index.html",
+      "name": "BlumgiCastle",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-dragon/index.html",
+      "name": "BumgiBoom / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-rocket/index.html",
+      "name": "Blumgi Rocket",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "root-relative:/lechuck/js/lasite-lock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-slime/index.html",
+      "name": "Blumgi Slime Unblocked",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "blumgi-soccer/index.html",
+      "name": "BlumgiFootFinal",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/scripts/gamepog.bundle.js"
+      ]
+    },
+    {
+      "file": "bobble/index.html",
+      "name": "Bobble",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/paystation.js"
+      ]
+    },
+    {
+      "file": "bounceback/index.html",
+      "name": "Bounce Back",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/npm/@widgetbot/crate@3",
+        "root-relative:/pagead/js/adsbygoogle.js",
+        "root-relative:/widget.min.js"
+      ]
+    },
+    {
+      "file": "bowmasters/index.html",
+      "name": "Bowmasters",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/bubbls/youtube-playables/main/ytgame.js"
+      ]
+    },
+    {
+      "file": "boxing-random/index.html",
+      "name": "Boxing Random | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "brawlstars/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "breaking-the-bank/index.html",
+      "name": "Breaking The Bank",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "breakingthebank/index.html",
+      "name": "Breaking The Bank | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "btd5/index.html",
+      "name": "Bloons Tower Defense 5",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "btd6/index.html",
+      "name": "Btd6",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
     {
       "file": "buckshot-roullete/index.html",
       "name": "Buckshot Roulette",
       "reason": "age-review-required"
     },
     {
+      "file": "buenos-aires/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "buildnowgg/index.html",
+      "name": "BuildNow GG",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "buildnowgg/Build/7db022abd161455e3cc5f207e75d294b.wasm",
+        "buildnowgg/Build/91a2bfcec140bc524100478b99a4f6d7.framework.js",
+        "buildnowgg/Build/ab8dd356a41a2943639294657a0990f8.data",
+        "buildnowgg/StreamingAssets"
+      ]
+    },
+    {
+      "file": "bullet-bros/index.html",
+      "name": "Bullet Bros",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "bulletzio/index.html",
+      "name": "Play bulletz.io",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/script.js"
+      ]
+    },
+    {
+      "file": "callofduty/index.html",
+      "name": "call of duty",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "candy-crush/index.html",
+      "name": "Candy Crush",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "catpad/index.html",
+      "name": "Catpad",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/b06df91c-2173-46da-81f3-251e03103fc3/scripts/c3runtime.js"
+      ]
+    },
+    {
+      "file": "chicago/index.html",
+      "name": "Subway Surfers Chicago",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "chicken-merge/index.html",
+      "name": "Chickens Merge",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "choppy-orc/index.html",
+      "name": "ChoppyOrc",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "clash-royale/index.html",
+      "name": "Clash Of Vikings",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "clash-royale/game.js",
+        "root-relative:/marketjs-us/en/patch/webaudio-context-patch.js"
+      ]
+    },
+    {
+      "file": "cluster-rush/index.html",
+      "name": "Unity WebGL Player | Cluster Rush",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "cookie-clicker/index.html",
+      "name": "Cookie Clicker",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "cookieclicker/index.html",
+      "name": "Cookie Clicker",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "core-ball/index.html",
+      "name": "Core Ball",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "cow-bay/index.html",
+      "name": "cowbay",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "crazy-bikes/index.html",
+      "name": "Crazy Bikes",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js"
+      ]
+    },
+    {
+      "file": "crazy-cars/index.html",
+      "name": "Crazy Cars",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "crazy-cattle-3d/index.html",
+      "name": "Crazy Cattle 3D",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/chat-overlay-bundled.js",
+        "root-relative:/script.js",
+        "root-relative:/socket.io/socket.io.js"
+      ]
+    },
+    {
+      "file": "crazygames/index.html",
+      "name": "Space Waves",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "crazygames/StreamingAssets",
+        "root-relative:/staticsb/statics/latest/msstart-games-sdk/msstart-v1.0.0-rc.13.min.js"
+      ]
+    },
+    {
+      "file": "creativekillchamber/index.html",
+      "name": "Creative Kill Chamber | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "crossy-road/index.html",
+      "name": "Crossy Road | nate-games",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v84a3a4012de94ce1a686ba8c167c359c1696973893317",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "crushed-adventures/index.html",
+      "name": "Crushed Adventures",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "crushed-adventures/AsyncTasksManager.js",
+        "crushed-adventures/CustomRuntimeObject.js",
+        "crushed-adventures/CustomRuntimeObject2D.js",
+        "crushed-adventures/CustomRuntimeObjectInstanceContainer.js",
+        "crushed-adventures/Extensions/3D/HemisphereLight.js",
+        "crushed-adventures/Extensions/DebuggerTools/debuggertools.js",
+        "crushed-adventures/Extensions/DraggableBehavior/draggableruntimebehavior.js",
+        "crushed-adventures/Extensions/Firebase/A_firebasejs/A_firebase-base.js",
+        "crushed-adventures/Extensions/Firebase/A_firebasejs/B_firebase-remote-config.js",
+        "crushed-adventures/Extensions/Firebase/B_firebasetools/C_firebasetools.js",
+        "crushed-adventures/Extensions/Firebase/B_firebasetools/D_remoteconfigtools.js",
+        "crushed-adventures/Extensions/PanelSpriteObject/panelspriteruntimeobject-pixi-renderer.js",
+        "crushed-adventures/Extensions/PanelSpriteObject/panelspriteruntimeobject.js",
+        "crushed-adventures/Extensions/Physics2Behavior/Box2D_v2.3.1_min.wasm.js",
+        "crushed-adventures/Extensions/Physics2Behavior/physics2runtimebehavior.js",
+        "crushed-adventures/Extensions/PlatformBehavior/platformerobjectruntimebehavior.js",
+        "crushed-adventures/Extensions/PlatformBehavior/platformruntimebehavior.js",
+        "crushed-adventures/Extensions/PlatformBehavior/platformtools.js",
+        "crushed-adventures/Extensions/TextObject/textruntimeobject-pixi-renderer.js",
+        "crushed-adventures/Extensions/TextObject/textruntimeobject.js",
+        "crushed-adventures/Extensions/TiledSpriteObject/tiledspriteruntimeobject-pixi-renderer.js",
+        "crushed-adventures/Extensions/TiledSpriteObject/tiledspriteruntimeobject.js",
+        "crushed-adventures/Extensions/TweenBehavior/TweenManager.js",
+        "crushed-adventures/Extensions/TweenBehavior/tweenruntimebehavior.js",
+        "crushed-adventures/Model3DManager.js",
+        "crushed-adventures/ResourceCache.js",
+        "crushed-adventures/ResourceLoader.js",
+        "crushed-adventures/RuntimeCustomObjectLayer.js",
+        "crushed-adventures/RuntimeInstanceContainer.js",
+        "crushed-adventures/RuntimeLayer.js",
+        "crushed-adventures/SpriteAnimator.js",
+        "crushed-adventures/affinetransformation.js",
+        "crushed-adventures/code0.js",
+        "crushed-adventures/code1.js",
+        "crushed-adventures/code2.js",
+        "crushed-adventures/code3.js",
+        "crushed-adventures/code4.js",
+        "crushed-adventures/code5.js",
+        "crushed-adventures/code6.js",
+        "crushed-adventures/data.js",
+        "crushed-adventures/events-tools/cameratools.js",
+        "crushed-adventures/events-tools/commontools.js",
+        "crushed-adventures/events-tools/inputtools.js",
+        "crushed-adventures/events-tools/networktools.js",
+        "crushed-adventures/events-tools/objecttools.js",
+        "crushed-adventures/events-tools/runtimescenetools.js",
+        "crushed-adventures/events-tools/soundtools.js",
+        "crushed-adventures/events-tools/storagetools.js",
+        "crushed-adventures/events-tools/stringtools.js",
+        "crushed-adventures/events-tools/variabletools.js",
+        "crushed-adventures/events-tools/windowtools.js",
+        "crushed-adventures/fontfaceobserver-font-manager/fontfaceobserver-font-manager.js",
+        "crushed-adventures/fontfaceobserver-font-manager/fontfaceobserver.js",
+        "crushed-adventures/force.js",
+        "crushed-adventures/gd.js",
+        "crushed-adventures/gdjs-evtsext__advancedjump__advancedjump.js",
+        "crushed-adventures/gdjs-evtsext__advancedprojectile__advancedprojectile.js",
+        "crushed-adventures/gdjs-evtsext__health__health.js",
+        "crushed-adventures/gdjs-evtsext__panelspritebutton__buttonfsm.js",
+        "crushed-adventures/gdjs-evtsext__panelspritebutton__panelspritebutton.js",
+        "crushed-adventures/gdjs-evtsext__panelspriteslider__buttonfsm.js",
+        "crushed-adventures/gdjs-evtsext__panelspriteslider__panelspriteslider.js",
+        "crushed-adventures/gdjs-evtsext__panelspriteslider__slider.js",
+        "crushed-adventures/gdjs-evtsext__particleemitter3d__definehelperclasses-func.js",
+        "crushed-adventures/gdjs-evtsext__particleemitter3d__onscenepreevents-func.js",
+        "crushed-adventures/gdjs-evtsext__pixelperfectmovement__brakingdistance-func.js",
+        "crushed-adventures/gdjs-evtsext__pixelperfectmovement__definejavascriptfortopdown-func.js",
+        "crushed-adventures/gdjs-evtsext__pixelperfectmovement__speedtoreach-func.js",
+        "crushed-adventures/howler-sound-manager/howler-sound-manager.js",
+        "crushed-adventures/howler-sound-manager/howler.min.js",
+        "crushed-adventures/inputmanager.js",
+        "crushed-adventures/jsonmanager.js",
+        "crushed-adventures/layer.js",
+        "crushed-adventures/libs/jshashtable.js",
+        "crushed-adventures/libs/rbush.js",
+        "crushed-adventures/logger.js",
+        "crushed-adventures/object-capabilities/AnimatableBehavior.js",
+        "crushed-adventures/object-capabilities/EffectBehavior.js",
+        "crushed-adventures/object-capabilities/FlippableBehavior.js",
+        "crushed-adventures/object-capabilities/OpacityBehavior.js",
+        "crushed-adventures/object-capabilities/ResizableBehavior.js",
+        "crushed-adventures/object-capabilities/ScalableBehavior.js",
+        "crushed-adventures/object-capabilities/TextContainerBehavior.js",
+        "crushed-adventures/oncetriggers.js",
+        "crushed-adventures/pixi-renderers/CustomRuntimeObject2DPixiRenderer.js",
+        "crushed-adventures/pixi-renderers/DebuggerPixiRenderer.js",
+        "crushed-adventures/pixi-renderers/layer-pixi-renderer.js",
+        "crushed-adventures/pixi-renderers/loadingscreen-pixi-renderer.js",
+        "crushed-adventures/pixi-renderers/pixi-bitmapfont-manager.js",
+        "crushed-adventures/pixi-renderers/pixi-effects-manager.js",
+        "crushed-adventures/pixi-renderers/pixi-filters-tools.js",
+        "crushed-adventures/pixi-renderers/pixi-image-manager.js",
+        "crushed-adventures/pixi-renderers/pixi.js",
+        "crushed-adventures/pixi-renderers/runtimegame-pixi-renderer.js",
+        "crushed-adventures/pixi-renderers/runtimescene-pixi-renderer.js",
+        "crushed-adventures/pixi-renderers/spriteruntimeobject-pixi-renderer.js",
+        "crushed-adventures/polygon.js",
+        "crushed-adventures/profiler.js",
+        "crushed-adventures/runtimebehavior.js",
+        "crushed-adventures/runtimegame.js",
+        "crushed-adventures/runtimeobject.js",
+        "crushed-adventures/runtimescene.js",
+        "crushed-adventures/runtimewatermark.js",
+        "crushed-adventures/scenestack.js",
+        "crushed-adventures/splash/gd-logo-light.js",
+        "crushed-adventures/spriteruntimeobject.js",
+        "crushed-adventures/timemanager.js",
+        "crushed-adventures/timer.js",
+        "crushed-adventures/variable.js",
+        "crushed-adventures/variablescontainer.js"
+      ]
+    },
+    {
+      "file": "crusherclicker/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "csgo-clicker/index.html",
+      "name": "CSGOClicker",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "csgo-clicker/js/script.js",
+        "root-relative:/ajax/libs/jquery/2.2.0/jquery.min.js",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "csgoclicker/index.html",
+      "name": "SETTINGS",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/ajax/libs/jquery/2.2.0/jquery.min.js",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "dadish/index.html",
+      "name": "Dadish POKI",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "dadish-2/index.html",
+      "name": "Dadish 2 Poki",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "dadish-3/index.html",
+      "name": "Dadish 3",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "dadish-3d/index.html",
+      "name": "Dadish 3D - Poki",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "day-of-meat-castle/index.html",
+      "name": "daymeat 1.0 / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "day-of-meat-radiation/index.html",
+      "name": "Day Of Meat",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "death-run-3d/index.html",
+      "name": "Death Run 3D",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "death-run-3d/Build/UnityLoader.js",
+        "death-run-3d/Build/death_run_wasm_v1.json",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "deepest-sword/index.html",
+      "name": "Deepest Sword",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "dieeeeeep/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "diggy/index.html",
+      "name": "Diggy",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "doors-online/index.html",
+      "name": "Unity WebGL Player | Doors and Rooms",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "doors-online/StreamingAssets",
+        "root-relative:/ads/system/context.js"
+      ]
+    },
+    {
+      "file": "double-panda/index.html",
+      "name": "Double Panda",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "dreadhead-parkour/index.html",
+      "name": "Dreadhead Parkour / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "drift-boss/index.html",
+      "name": "Drift Boss",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v2b4487d741ca48dcbadcaf954e159fc61680799950996",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "drive-mad/index.html",
+      "name": "Drive Mad",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "drive-mad/poki-sdk.js"
+      ]
+    },
+    {
+      "file": "ducklife/index.html",
+      "name": "Duck Life | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "ducklife2/index.html",
+      "name": "Duck Life 2 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "ducklife3/index.html",
+      "name": "Duck Life 3 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "ducklife4/index.html",
+      "name": "Duck Life 4 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "dune/index.html",
+      "name": "Dune",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "root-relative:/jquery-2.2.4.min.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "economical/index.html",
+      "name": "Economical",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "economical-2/index.html",
+      "name": "Economical 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "emulatorjs/index.html",
+      "name": "Emulatorjs",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v8b253dfea2ab4077af8c6f58422dfbfd1689876627854"
+      ]
+    },
+    {
+      "file": "escaping-the-prison/index.html",
+      "name": "Escaping The Prison",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "fallenlondon/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "fantasy-fest/index.html",
+      "name": "Subway Surfers Fantasy Fest",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "fc/index.html",
+      "name": "roblox",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "fc-25/index.html",
+      "name": "CG FC 25",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "fc-25/Build/3f1ec9a1f19163366700494e4591a438.wasm",
+        "fc-25/Build/72dd0711a7cbe34ba37d9ed16313745d.js",
+        "fc-25/Build/c5595ebba9fbc374c3f8e1984b91c2d1.data",
+        "fc-25/StreamingAssets"
+      ]
+    },
+    {
+      "file": "flappy-bird/index.html",
+      "name": "Flappy Bird | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "fleeing-the-complex/index.html",
+      "name": "Fleeing The Complex",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "flip-bros/index.html",
+      "name": "Flip Bros",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/JS/poki/poki-sdk.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "fortnight/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/static/embed.html"
+      ]
+    },
+    {
+      "file": "four-colors/index.html",
+      "name": "Four Colors",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "funny-shooter-2/index.html",
+      "name": "Funny Shooter 2",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "funnyshooter/index.html",
+      "name": "Funny Shooter",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "geofs/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "geometry-dash/index.html",
+      "name": "Geometry Dash | platformer.io",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "geometry-dash/Build/GeometryDashLite.json",
+        "geometry-dash/Build/UnityLoader.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "geometrydash/index.html",
+      "name": "Geometry Dash",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "geometrydash2/index.html",
+      "name": "android",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "getawayshootout/index.html",
+      "name": "SWF Runner",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "getawayshootout/Build/GetawayShootoutTwoPlayerGamesOrg.json",
+        "getawayshootout/Build/UnityLoader.js"
+      ]
+    },
+    {
+      "file": "gladi/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "gladihoppers/index.html",
+      "name": "Gladihoppers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "gold-digger-fr-vr/index.html",
+      "name": "Gold Digger FRVR - Deep Mining",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v52afc6f149f6479b8c77fa569edb01181681764108816",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "goober-world/index.html",
+      "name": "Goober World",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/paystation.js"
+      ]
+    },
+    {
+      "file": "google-snake/index.html",
+      "name": "Google Snake | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "gravity-soccer/index.html",
+      "name": "Gravity Soccer | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "gta/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "gunmayhem2/index.html",
+      "name": "Gun Mayhem 2 | Seraph",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "gunmayhemredux/index.html",
+      "name": "Gun Mayhem Redux | Seraph",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "guymayhem/index.html",
+      "name": "Line Rider | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "happy-wheels/index.html",
+      "name": "Happy Wheels",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "hawaii/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "hexa/index.html",
+      "name": "Hexanaut",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "hextris/index.html",
+      "name": "Hextris",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../../../hextris.io/scripts/a.html",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "highway-race2/index.html",
+      "name": "Highway Racer 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "highway-race2/StreamingAssets",
+        "root-relative:/bubbls/UGS-Assets/c8207b769940d128480c318e32b5d366a665db5b/highway%20racer%202/Build/game.data.unityweb",
+        "root-relative:/bubbls/UGS-Assets/c8207b769940d128480c318e32b5d366a665db5b/highway%20racer%202/Build/game.framework.js.unityweb",
+        "root-relative:/bubbls/UGS-Assets/c8207b769940d128480c318e32b5d366a665db5b/highway%20racer%202/Build/game.wasm.unityweb",
+        "root-relative:/gh/bubbls/UGS-Assets@c8207b769940d128480c318e32b5d366a665db5b/highway%20racer%202/Build/game.loader.js"
+      ]
+    },
+    {
+      "file": "highway-racer/index.html",
+      "name": "Highway Racer",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "highway-racer/Build/a58f65d7e321afe555338f8f736ca3fc.data",
+        "highway-racer/Build/d29c452f6e3c527bff86fb76dc52dea4.js",
+        "highway-racer/Build/ff9dea288687234e8613ffdc18a1806f.wasm",
+        "highway-racer/StreamingAssets"
+      ]
+    },
+    {
+      "file": "holeio/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "houseofhazards/index.html",
+      "name": "House of Hazards",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/adinLoader.js"
+      ]
+    },
+    {
+      "file": "idle-breakout/index.html",
+      "name": "3kh0.github.io",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "root-relative:/js/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "idle-farming-business/index.html",
+      "name": "Idle Farming Business / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "idle-gang/index.html",
+      "name": "Idle Gang",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "idle-mining-empire/index.html",
+      "name": "Idle Mining Empire",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "root-relative:/poki-sdk-core-v2.263.0.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "idle-startup-tycoon/index.html",
+      "name": "Idle Startup Tycoon",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "infiltrating-the-airship/index.html",
+      "name": "Infiltrating The Airship",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "infinitecraft/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "iron-snout/index.html",
+      "name": "Iron Snout by SnoutUp",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "jacksmith/index.html",
+      "name": "Jacksmith",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "jelly-drift/index.html",
+      "name": "android",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "jump-only/index.html",
+      "name": "Jump Only",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "jump-only/aa5839987b1a24b5fdf01071449e88920f89f1ad/poki-sdk-hoist-aa5839987b1a24b5fdf01071449e88920f89f1ad.js"
+      ]
+    },
+    {
+      "file": "justfalllol/index.html",
+      "name": "Just Fall",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "kartwars/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "kour/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "krunker/index.html",
+      "name": "Krunker",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "ks-2-teams/index.html",
+      "name": "FPS_Shooter",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "ks-2-teams/StreamingAssets",
+        "root-relative:/games/sdk/v2",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "littlealchemy/index.html",
+      "name": "Little Alchemy",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/html/settings/js/index.js",
+        "root-relative:/js/all.js",
+        "root-relative:/js/client.js"
+      ]
+    },
+    {
+      "file": "littlealchemy2/index.html",
+      "name": "little alchemy 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "lolbeans/index.html",
+      "name": "lb",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "ma/index.html",
+      "name": "Madness Accelerant",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
       "file": "mario/index.html",
       "name": "ePog123",
       "reason": "no credible game surface"
+    },
+    {
+      "file": "master-checkers/index.html",
+      "name": "Master Checkers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "master-chess/index.html",
+      "name": "Master Chess",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "melonplayground/index.html",
+      "name": "roblox",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "merge-the-numbers/index.html",
+      "name": "Merge The Numbers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "merge-the-numbers/dist/bundle.js"
+      ]
+    },
+    {
+      "file": "merge-tycoon/index.html",
+      "name": "Merge Tycoon",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "miniblox/index.html",
+      "name": "Miniblox",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "monkey-mart/index.html",
+      "name": "MonkeyMart",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "monkeytype-lite/index.html",
+      "name": "Monkeytype Lite",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/ajax/libs/html2canvas/0.5.0-beta4/html2canvas.min.js",
+        "root-relative:/ajax/libs/jquery/3.4.1/jquery.min.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "monster-tracks/index.html",
+      "name": "Monster Tracks",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "motox3m-pool/index.html",
+      "name": "Moto X3M Pool Party",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "motox3m-winter/index.html",
+      "name": "Motox3M Winter",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "motox3m2/index.html",
+      "name": "Motox3M2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "motox3m2/assets/lib/bluebird.min.js",
+        "motox3m2/assets/lib/dragonBones.min.js",
+        "motox3m2/assets/lib/easeljs-0.8.2.combined.js",
+        "motox3m2/assets/lib/gameBreakBeta.js",
+        "motox3m2/assets/lib/jquery-3.1.1.min.js",
+        "motox3m2/assets/lib/nape.min.js",
+        "motox3m2/assets/lib/phaser-cachebuster.min.js",
+        "motox3m2/assets/lib/phaser-super-storage.min.js",
+        "motox3m2/assets/lib/phaser.min.js",
+        "root-relative:/js/sdkloader/ima3.js",
+        "root-relative:/pagead/js/adsbygoogle.js"
+      ]
+    },
+    {
+      "file": "motox3m3/index.html",
+      "name": "Motox3M3",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "motox3m3/assets/lib/bluebird.min.js",
+        "motox3m3/assets/lib/dragonBones.min.js",
+        "motox3m3/assets/lib/easeljs-0.8.2.combined.js",
+        "motox3m3/assets/lib/gameBreakBeta.js",
+        "motox3m3/assets/lib/jquery-3.1.1.min.js",
+        "motox3m3/assets/lib/nape.min.js",
+        "motox3m3/assets/lib/phaser-cachebuster.min.js",
+        "motox3m3/assets/lib/phaser-super-storage.min.js",
+        "motox3m3/assets/lib/phaser.min.js",
+        "root-relative:/js/sdkloader/ima3.js",
+        "root-relative:/pagead/js/adsbygoogle.js"
+      ]
+    },
+    {
+      "file": "new-york/index.html",
+      "name": "Subway Surfers New York",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "not-not/index.html",
+      "name": "Not Not - Poki",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "not-not/Build/1165b5b9d7fc44f7df7ad550d1eb3e0a.framework.js.gz",
+        "not-not/Build/20e97a8cd858036747cde846f525f5d5.loader.js",
+        "root-relative:/scripts/441f4c651f03136b12aac53d4b9a4523d8234c98/poki-sdk-hoist-441f4c651f03136b12aac53d4b9a4523d8234c98.js"
+      ]
+    },
+    {
+      "file": "one-chance/index.html",
+      "name": "One Chance",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "orbiter/index.html",
+      "name": "Orbiter",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed-upload/18463828"
+      ]
+    },
+    {
+      "file": "ovo/index.html",
+      "name": "OvO | platformer.io",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v84a3a4012de94ce1a686ba8c167c359c1696973893317",
+        "root-relative:/js/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "ovo-dimensions/index.html",
+      "name": "OvO Dimensions / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v84a3a4012de94ce1a686ba8c167c359c1696973893317",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "papas-bakeria/index.html",
+      "name": "Papas Bakeria",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gh/JoshMerlino/shsg-pfile@82bf749f1807f294a619dc5c7b686bcdbdc35540/games/papas-bakeria.swf",
+        "root-relative:/gh/u-cvlassrom-y/google@main/ruffle.js"
+      ]
+    },
+    {
+      "file": "papas-pizeria/index.html",
+      "name": "Papas Pizeria",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gh/LoloNiz/Pizzeria@25bdd5a9a06bf15786d3299b5a8f29555ca21491/papaspizzeria_v2.swf",
+        "root-relative:/gh/u-cvlassrom-y/google@main/ruffle.js"
+      ]
+    },
+    {
+      "file": "papas-wingeria/index.html",
+      "name": "Papas Wingeria",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gh/Bescr01/swf@e2ab9deab96c02aaa67e56334d34ccea3bbb8a3e/Papa's%20Wingeria.swf",
+        "root-relative:/gh/u-cvlassrom-y/google@main/ruffle.js"
+      ]
+    },
+    {
+      "file": "paperio2/index.html",
+      "name": "Paper.io 2 | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "papery-planes/index.html",
+      "name": "Papery Planes",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "paperyplanes1/index.html",
+      "name": "papery planes",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "physibox/index.html",
+      "name": "Physibox",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "physibox/Extensions/BBText/pixi-multistyle-text/dist/pixi-multistyle-text.umd.js"
+      ]
+    },
+    {
+      "file": "poly-track/index.html",
+      "name": "Poly Track",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "poly-track/dist/bundle.js",
+        "poly-track/lib/ammo.js"
+      ]
+    },
+    {
+      "file": "polytrack/index.html",
+      "name": "Polytrack",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "poor-bunny/index.html",
+      "name": "Poor Bunny",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "poor-eddie/index.html",
+      "name": "Poor Eddie",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "poor-eddie/Jump_Gamemonetize.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "push-your-luck/index.html",
+      "name": "Push Your Luck | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "race-survival-arena-king/index.html",
+      "name": "Supercar Battle Royale",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "racesurvival/index.html",
+      "name": "Supercar Battle Royale",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "ragdoll-archers/index.html",
+      "name": "Ragdoll Archers - Play Ragdoll Archers on GameComets",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "ragdoll-archers/StreamingAssets",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "ragdoll-archers-crazygames/index.html",
+      "name": "Ragdoll Archers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "ragdoll-archers-crazygames/StreamingAssets"
+      ]
+    },
+    {
+      "file": "recoil/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "resent/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "retro-bowl/index.html",
+      "name": "Retro Bowl | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "rio/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "roblox/index.html",
+      "name": "Roblox",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "rocket-soccer-derby/index.html",
+      "name": "Rocket League",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/vaafb692b2aea4879b33c060e79fe94621666317369993",
+        "root-relative:/gh/xlegends/framed/script.js",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "rooftop-snipers/index.html",
+      "name": "Rooftop Snipers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "rooftop-snipers/Build/rooftop-snipers.json",
+        "root-relative:/iframes/sitelock.js",
+        "root-relative:/js/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "rooftop-snipers-2/index.html",
+      "name": "Rooftop Snipers 2 - Play on Poki",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "rooftopsnipers/index.html",
+      "name": "Rooftop Snipers",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "rooftopsnipers2/index.html",
+      "name": "Rooftop Snipers 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "run-3/index.html",
+      "name": "Run 3",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "run3/index.html",
+      "name": "1 on 1 Soccer | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "sausage-flip/index.html",
+      "name": "Sausage Flip",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/external-host/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "seoul/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "shellshockers/index.html",
+      "name": "ss",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "shellshockersio/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "skribbl/index.html",
+      "name": "Skribbl",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "sky-riders/index.html",
+      "name": "Sky Riders",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sky-riders/Build/5066719154d58ab5ebaa57b6d0fbced3.framework.js",
+        "sky-riders/Build/b42f55023bd0c57b3dc159ff0df65857.data",
+        "sky-riders/Build/b6a88957bd0da804399c52d3f24e4c48.wasm",
+        "sky-riders/StreamingAssets"
+      ]
+    },
+    {
+      "file": "slither/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "slope/index.html",
+      "name": "Slope",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "slope2/index.html",
+      "name": "Slope 2 | Seraph",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "outside-source:../../storage/js/cloak.js",
+        "root-relative:/gtag/js",
+        "slope2/StreamingAssets"
+      ]
+    },
+    {
+      "file": "slow-roads/index.html",
+      "name": "s l o w r o a d s",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "slowroads/index.html",
+      "name": "slow roads",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "smashkarts/index.html",
+      "name": "smash karts",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "smashy-roads/index.html",
+      "name": "Escape Road City",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015",
+        "root-relative:/firebasejs/10.9.0/firebase-analytics-compat.js",
+        "root-relative:/firebasejs/10.9.0/firebase-analytics.js",
+        "root-relative:/firebasejs/10.9.0/firebase-app-compat.js",
+        "root-relative:/firebasejs/10.9.0/firebase-app.js",
+        "root-relative:/firebasejs/10.9.0/firebase-auth-compat.js",
+        "root-relative:/firebasejs/10.9.0/firebase-auth.js",
+        "root-relative:/firebasejs/10.9.0/firebase-firestore-compat.js",
+        "root-relative:/gtag/js",
+        "smashy-roads/Build/escape-road-city-v25010801.loader.js",
+        "smashy-roads/lib/gmsoftsdk_v4.js"
+      ]
+    },
+    {
+      "file": "smashy-roads-2/index.html",
+      "name": "10 Mins Till Dawn",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/static/embed.html"
+      ]
+    },
+    {
+      "file": "smashyroad/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/static/embed.html"
+      ]
+    },
+    {
+      "file": "snow-rider-3d/index.html",
+      "name": "Snow Rider 3D",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js",
+        "snow-rider-3d/Build/SnowRider3D-gd-1.json",
+        "snow-rider-3d/Build/UnityLoader.js"
+      ]
+    },
+    {
+      "file": "snowbattle/index.html",
+      "name": "SnowBattle.io",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/lib.js",
+        "root-relative:/js/main.js",
+        "snowbattle/Build/Snowbattle_io-new.json",
+        "snowbattle/Build/UnityLoader.js"
+      ]
+    },
+    {
+      "file": "snowrider3d/index.html",
+      "name": "Snow Rider 3D",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "snowrider3d/Build/SnowRider3D-gd-1.json",
+        "snowrider3d/Build/UnityLoader.js"
+      ]
+    },
+    {
+      "file": "soccer-random/index.html",
+      "name": "Soccer Random - Twoplayergames.org",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "soccer-skills-euro-cup/index.html",
+      "name": "Soccer Skills - Eurocup Edition",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/main.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "soccer-skills-world-cup/index.html",
+      "name": "Soccer Skills World Cup",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "soccerrandom/index.html",
+      "name": "Soccer Random",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "space-thing/index.html",
+      "name": "Space Thing / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "space-wars-battleground/index.html",
+      "name": "Unity WebGL Player | Space Wars Battleground",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/sdk.js",
+        "sitelock.js",
+        "space-wars-battleground/StreamingAssets"
+      ]
+    },
+    {
+      "file": "spacewaves/index.html",
+      "name": "Space Waves",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "spacewaves/Build/353a2471699422bef9c05ee3bdcb0512.data",
+        "spacewaves/Build/8ff606b44c774c10d2fce0bd2723fafc.wasm",
+        "spacewaves/Build/fcf7310a617f1065feef3c749dd51b28.framework.js",
+        "spacewaves/StreamingAssets"
+      ]
+    },
+    {
+      "file": "spidermanvenomsvengence/index.html",
+      "name": "smvv",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "stack/index.html",
+      "name": "UBG100",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/ajax/libs/gsap/latest/TweenMax.min.js",
+        "root-relative:/ajax/libs/three.js/r83/three.min.js",
+        "root-relative:/assets/common/stopExecutionOnTimeout-157cd5b220a5c80d4ff8e0e70ac069bffd87a61252088146915e8726e5d9f147.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "stealing-the-diamond/index.html",
+      "name": "Stealing The Diamond",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "stick-merge/index.html",
+      "name": "Stick Merge | 3kh0",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "stickman-bike/index.html",
+      "name": "Bike / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "stickman-hook/index.html",
+      "name": "Stickman Hook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "stickman-hook-halloween/index.html",
+      "name": "Stickman Hook Halloween Skins / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "stickslasher/index.html",
+      "name": "Stick Slasher",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "stickslasher/StreamingAssets"
+      ]
+    },
+    {
+      "file": "stumbleguys/index.html",
+      "name": "Stumble Guys",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "stuntparadise/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "subway-surfers/index.html",
+      "name": "Subway Surfers Web",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "super-fowlst/index.html",
+      "name": "Super Fowlst POKI",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "super-fowlst/sdk.js"
+      ]
+    },
+    {
+      "file": "super-tunnel-rush/index.html",
+      "name": "Super Tunnel Rush / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "superautopets/index.html",
+      "name": "chatgpt",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "superhot/index.html",
+      "name": "Superhot | Hypackel",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/assets/js/main.js"
+      ]
+    },
+    {
+      "file": "superstarcar/index.html",
+      "name": "Super Star Car",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "superstarcar/Build/Super star car v1.21.data",
+        "superstarcar/Build/Super star car v1.21.framework.js",
+        "superstarcar/Build/Super star car v1.21.wasm",
+        "superstarcar/StreamingAssets"
+      ]
+    },
+    {
+      "file": "swingo/index.html",
+      "name": "Swingo / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "table-tennis-world-tour/index.html",
+      "name": "Table Tennis World Tour",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "tabletennis/index.html",
+      "name": "table tennis | html5games.com",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "tag-2/index.html",
+      "name": "TAG",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "tanuki-sunset/index.html",
+      "name": "Tanuki Sunset",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "territorial/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "the-impossible-quiz-2/index.html",
+      "name": "The Impossible Quiz 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle"
+      ]
+    },
+    {
+      "file": "time-shooter-2/index.html",
+      "name": "Time Shooter 2",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "time-shooter-3/index.html",
+      "name": "Time Shooter SWAT",
+      "reason": "age-review-required"
+    },
+    {
+      "file": "tiny-fishing/index.html",
+      "name": "Tiny Fishing",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "tinyfishing/index.html",
+      "name": "Tiny Fishing",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js",
+        "root-relative:/js/main.js"
+      ]
+    },
+    {
+      "file": "tokyo/index.html",
+      "name": "Subway Surfers Web / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "tomb-of-the-mask/index.html",
+      "name": "Document",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "totm/index.html",
+      "name": "Totm",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "tunnel-rush-2/index.html",
+      "name": "Tunnel Rush 2",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/cloak.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "tunnelrush/index.html",
+      "name": "Tunnel Rush",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "turbo-moto-racer/index.html",
+      "name": "Turbo Moto Racer",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "turbo-moto-racer/Build/TurboMotoRacer-new.json",
+        "turbo-moto-racer/Build/UnityLoader.js"
+      ]
+    },
+    {
+      "file": "ultrakill/index.html",
+      "name": "Unity WebGL Player | ULTRAKILL",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "ultrakill/Build/372c51523da4553ad9ad6740d46ef615.framework.js.unityweb",
+        "ultrakill/Build/4316a55f7504875581587d5c75896d34.wasm.unityweb",
+        "ultrakill/Build/9853637125e801e9aae48e78dbbdcfca.loader.js",
+        "ultrakill/StreamingAssets"
+      ]
+    },
+    {
+      "file": "under-the-red-sky/index.html",
+      "name": "Under the Red Sky Parkour",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/lib/game-loader/logo_helper.js"
+      ]
+    },
+    {
+      "file": "unicycle-hero/index.html",
+      "name": "Unicycle Hero / Играть на igroutka.ru",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "unicycle-legend/index.html",
+      "name": "Unicycle Legend",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "venge/index.html",
+      "name": "Venge",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "vex-3/index.html",
+      "name": "Vex 3 Unblocked",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "vex-4/index.html",
+      "name": "Vex 4 Unblocked",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "vex-5/index.html",
+      "name": "Vex 5 Unblocked",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "vex-6/index.html",
+      "name": "vex6.min.js",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "vex-7/index.html",
+      "name": "vex7.min.js",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/iframes/sitelock.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "vex-8/index.html",
+      "name": "Vex 8 Unblocked - ubg235 GameDistribution",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js",
+        "vex-8/js/analytics_ubg_v1_4.js",
+        "vex-8/js/ubg235_client_v1_1.js"
+      ]
+    },
+    {
+      "file": "vex6/index.html",
+      "name": "Vex 6 - Vex 6 Unblocked - Vex 6 Unblocked Games World - Games235",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/beacon.min.js/v652eace1692a40cfa3763df669d7439c1639079717194",
+        "root-relative:/gtag/js",
+        "root-relative:/pagead/js/adsbygoogle.js"
+      ]
+    },
+    {
+      "file": "volley-random/index.html",
+      "name": "Volley Random",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "water-polo-ragdoll/index.html",
+      "name": "Water Polo Ragdoll",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "water-polo-ragdoll/poki-sdk-hoist-aa5839987b1a24b5fdf01071449e88920f89f1ad.js"
+      ]
+    },
+    {
+      "file": "watermelon-game/index.html",
+      "name": "Watermelon2D",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/games/sdk/v2",
+        "sitelock.js",
+        "watermelon-game/StreamingAssets"
+      ]
+    },
+    {
+      "file": "wordle/index.html",
+      "name": "Wordle",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "worldg/index.html",
+      "name": "facebook",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "yohoho/index.html",
+      "name": "Yohoho",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
+    },
+    {
+      "file": "yohoho-io/index.html",
+      "name": "Yohoho",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/3.26.2/raven.min.js",
+        "root-relative:/cp/",
+        "root-relative:/gtag/js",
+        "root-relative:/js/platform.js",
+        "root-relative:/pagead/js/adsbygoogle.js",
+        "sitelock.js"
+      ]
+    },
+    {
+      "file": "zombie-rush/index.html",
+      "name": "Zombie Rush",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "sdk.js"
+      ]
+    },
+    {
+      "file": "zombocalypse/index.html",
+      "name": "Zombocalypse",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/@ruffle-rs/ruffle",
+        "root-relative:/js/all.js"
+      ]
+    },
+    {
+      "file": "zombsroyale/index.html",
+      "name": "zombs royale",
+      "reason": "missing required startup assets",
+      "missingRequiredAssets": [
+        "root-relative:/embed.html",
+        "root-relative:/gtag/js"
+      ]
     }
   ]
 }

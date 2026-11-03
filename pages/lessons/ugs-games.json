@@ -37081,37 +37081,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 6784862,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "10 Mins Till Dawn",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/10minutestilldawn/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "10minutestilldawn/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 787,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "5B",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/5b/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "5b/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 1225915,
-    "payload_fingerprint": ".swf:1225427:500b07ed07bba3cb057da941619ea75d3bfa2d0443c250769db594e133a1eb81"
+    "payload_fingerprint": "",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Resent 1.8",
@@ -37127,70 +37098,8 @@
     "name_evidence": "meta-title",
     "source_bytes": 41740653,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ResentCli/favicon.png"
-  },
-  {
-    "name": "A Dance of Fire And Ice | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/adofai/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "adofai/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 378063,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/adofai/splash.png"
-  },
-  {
-    "name": "BrunysIXL | Games | Age Of War",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/age-of-war/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "age-of-war/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6745023,
-    "payload_fingerprint": ".wasm:6593880:1f78e395f160664a4d6fa3dba53d2c55d8f6fae3f7850fa1653f56c290f12726",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/age-of-war/icon.jpg"
-  },
-  {
-    "name": "Angry Sharks | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/angry-sharks/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "angry-sharks/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 10955361,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "CoolGames",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/angrybirds/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "angrybirds/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 29720696,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/angrybirds/logo.webp"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ResentCli/favicon.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Animal Arena",
@@ -37205,116 +37114,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 6350812,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Animals Volleyball",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/animals-volleyball/index.html",
-    "category": "Multiplayer",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "animals-volleyball/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 6743640,
-    "payload_fingerprint": ".wasm:246906:980c1932c6b690cc927a5df0cf2b483b58740979f2966922a2f1c9af7270a80e"
-  },
-  {
-    "name": "ArmedForces io - FreezeNova.Games",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/armed-forces-io/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "armed-forces-io/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 34532,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "facebook",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/arras/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "arras/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 653,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "BrunysIXL | Games | Astray",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/astray/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "astray/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 1629491,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/astray/astray.jpeg"
-  },
-  {
-    "name": "Bad Ice Cream | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bad-ice-cream/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 5280258,
-    "payload_fingerprint": ".swf:1937690:3c2ccd125c8faf5feda18775da2ac5e804fd39383d96ef354d3471ec48de6ea4",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream/bad-ice-cream.png"
-  },
-  {
-    "name": "Bad Ice Cream 2 | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bad-ice-cream-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6563606,
-    "payload_fingerprint": ".swf:3206157:00fe89bdc4edf378995830a9fe85ce046f009d31baacafe3b92b72bd4b4ef2ff",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream-2/bad-ice-cream-2.png"
-  },
-  {
-    "name": "Bad Ice Cream 3 | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream-3/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bad-ice-cream-3/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 7356505,
-    "payload_fingerprint": ".swf:3943834:127ad8b81741ca1d02a4dc4ed794cb5537ef1629e93b696b317cc37c2025385d",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bad-ice-cream-3/bad-ice-cream-3.png"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "The application cannot be run...",
@@ -37330,258 +37131,24 @@
     "name_evidence": "h1",
     "source_bytes": 815654,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ball-dodge/icon.png"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ball-dodge/icon.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
-    "name": "Basketball Stars | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/basketball-stars/index.html",
-    "category": "Multiplayer",
+    "name": "BlumgiPaintball",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/blumgi-paintball/index.html",
+    "category": "Arcade",
     "tags": [
       "PeteZahGames"
     ],
     "featured": false,
     "source": "PeteZahGames",
-    "source_path": "basketball-stars/index.html",
+    "source_path": "blumgi-paintball/index.html",
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
-    "source_bytes": 11945024,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "BitLife | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bite/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bite/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 168677,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bite/bitlife.png"
-  },
-  {
-    "name": "Block Blast Puzzle",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/blockblast/index.html",
-    "category": "Puzzle",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "blockblast/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 214175,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/blockblast/s.png"
-  },
-  {
-    "name": "Blocky Snakes",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/blocky-snakes/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "blocky-snakes/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 11445108,
-    "payload_fingerprint": ".unityweb:6592634:97f98227d2856c07bfc9a10e023a17fd6e724b5fa2f48032de9907b1e135532d",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/blocky-snakes/icon.png"
-  },
-  {
-    "name": "Bloons TD | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bloonstd/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 7788599,
-    "payload_fingerprint": ".wasm:7691488:a2eba6ddaf1c8a45b47b987142507b0b164746a20055906c8893d3ac7928e9db",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd/bloonstd.jpg"
-  },
-  {
-    "name": "BloonsTD 2 | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bloonstd2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 594865,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd2/bloonstd2.png"
-  },
-  {
-    "name": "Bloons Tower Defence 3 | Seraph",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd3/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bloonstd3/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 39608,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd3/IMG_5313.jpeg"
-  },
-  {
-    "name": "Bloons Tower Defence 4 | Seraph",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd4/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bloonstd4/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 52625,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bloonstd4/IMG_5314.jpeg"
-  },
-  {
-    "name": "Bobble",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bobble/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bobble/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 17363625,
-    "payload_fingerprint": ".wasm:12505969:affdfd5e053d5d76cd60966d049ea9806e434fa52af8a1a5c82a6a7ff9d758ff",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bobble/favicon.png"
-  },
-  {
-    "name": "Bowmasters",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bowmasters/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bowmasters/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 42374024,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Breaking The Bank",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/breaking-the-bank/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "breaking-the-bank/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 3144166,
-    "payload_fingerprint": ".swf:3143678:dfbd9ae58e9e505aae7d0edb26e7c2aa5d46e63815ccfbcbb8158dc982f7e835"
-  },
-  {
-    "name": "Btd6",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/btd6/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "btd6/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 118921651,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/btd6/uwu.png"
-  },
-  {
-    "name": "Subway Surfers Web / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/buenos-aires/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "buenos-aires/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 15164128,
-    "payload_fingerprint": ".gb:2826888:8f30537c1eff50fd7cf22b56e65034c0f34d475557db83b3309b9f784dd36502"
-  },
-  {
-    "name": "Play bulletz.io",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bulletzio/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "bulletzio/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 6339623,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/bulletzio/favicon-144.png"
-  },
-  {
-    "name": "call of duty",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/callofduty/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "callofduty/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 822,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Chickens Merge",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "chicken-merge/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6615860,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge/dog_0.png"
+    "source_bytes": 11858824,
+    "payload_fingerprint": ".wasm:246906:980c1932c6b690cc927a5df0cf2b483b58740979f2966922a2f1c9af7270a80e",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Chickens Merge 2",
@@ -37597,269 +37164,8 @@
     "name_evidence": "html-title",
     "source_bytes": 7715812,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge-2/dog_girl_1.png"
-  },
-  {
-    "name": "Unity WebGL Player | Cluster Rush",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/cluster-rush/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "cluster-rush/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 32186877,
-    "payload_fingerprint": ".data:11049161:edcda9151c66485918358bc018b317e454d819def6170f030683e27b76a2a4ce"
-  },
-  {
-    "name": "Core Ball",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/core-ball/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "core-ball/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 181591,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/core-ball/coreball.png"
-  },
-  {
-    "name": "cowbay",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/cow-bay/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "cow-bay/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 5344922,
-    "payload_fingerprint": ".wasm:1829151:b7993e5573cf6b7730357aaceb1dbc56fb15b991eabeb600c2ddebdc9d374e4d",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/cow-bay/load_bar_bg.png"
-  },
-  {
-    "name": "Crazy Bikes",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crazy-bikes/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "crazy-bikes/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 27613661,
-    "payload_fingerprint": ".wasm:659433:772899614f44ea350189c1c7f181c9d76cf6820c3ead129e8e3d3c0f46dc1799"
-  },
-  {
-    "name": "Space Waves",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crazygames/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "crazygames/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 230168,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crazygames/Icon_512x512.png"
-  },
-  {
-    "name": "Crossy Road | nate-games",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crossy-road/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "crossy-road/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 5582676,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Crushed Adventures",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crushed-adventures/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "crushed-adventures/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 10465,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "chatgpt",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/crusherclicker/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "crusherclicker/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 682,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Dadish 3D - Poki",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/dadish-3d/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "dadish-3d/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 213172,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "daymeat 1.0 / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/day-of-meat-castle/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "day-of-meat-castle/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 7296782,
-    "payload_fingerprint": ".wasm:1817778:73ed0288a45a6214075d7fd4207b5c77b7ff264e46f40480498df06664160648",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/day-of-meat-castle/load_bar_bg.png"
-  },
-  {
-    "name": "Day Of Meat",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/day-of-meat-radiation/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "day-of-meat-radiation/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6791760,
-    "payload_fingerprint": ".wasm:2180463:99d90792041aa99dc8570a8822193fef79088052d1514a8797598c3b16861325",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/day-of-meat-radiation/splash_2_24bit.png"
-  },
-  {
-    "name": "Death Run 3D",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/death-run-3d/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "death-run-3d/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 98903,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Deepest Sword",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/deepest-sword/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "deepest-sword/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7082,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/deepest-sword/deepestsword.png"
-  },
-  {
-    "name": "Diggy",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/diggy/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "diggy/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 856,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Unity WebGL Player | Doors and Rooms",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/doors-online/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "doors-online/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 15621,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Double Panda",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/double-panda/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "double-panda/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 1349330,
-    "payload_fingerprint": ".swf:1348842:864b8951d24f6a0e1b96231bc710220f1f0c01458ce33c08d7866566fcf9795c"
-  },
-  {
-    "name": "Drift Boss",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/drift-boss/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "drift-boss/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7268488,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/drift-boss/icon.png"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge-2/dog_girl_1.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Ducklings",
@@ -37874,22 +37180,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "meta-title",
     "source_bytes": 9351205,
-    "payload_fingerprint": ".bin:3617744:f842ded62ba5c9c9a4441cca037fddbe5d0bb561814ad1bb79ac38d28e9e6632"
-  },
-  {
-    "name": "Dune",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/dune/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "dune/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7132249,
-    "payload_fingerprint": ""
+    "payload_fingerprint": ".bin:3617744:f842ded62ba5c9c9a4441cca037fddbe5d0bb561814ad1bb79ac38d28e9e6632",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Eclicker",
@@ -37905,221 +37197,8 @@
     "name_evidence": "folder-name-fallback",
     "source_bytes": 1625677,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/eclicker/1e0387e7db58479ccb896a55b62f6db0955c926ad0f92a28d4306045c44245b2_White%20Sleek%20Button_Pressed.png"
-  },
-  {
-    "name": "Economical",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/economical/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "economical/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 10637926,
-    "payload_fingerprint": ".unityweb:6055126:12bd5d6a803b1138766e6e0f3a08375f675e0b14128f1eead4be681a2a8e1a6b"
-  },
-  {
-    "name": "Economical 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/economical-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "economical-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 10499193,
-    "payload_fingerprint": ".unityweb:5930549:4ac29fce7a12a1a8b5fcfc6d040befebb5d21972ff32c9dcaf562172f21b9f83"
-  },
-  {
-    "name": "Emulatorjs",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/emulatorjs/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "emulatorjs/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 8471,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Escaping The Prison",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/escaping-the-prison/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "escaping-the-prison/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 9800114,
-    "payload_fingerprint": ".swf:9799626:42504141d897498c5f4e785a44b66f9d918b07278f14a924c8c93808f602b856"
-  },
-  {
-    "name": "roblox",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/fc/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "fc/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 14622,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/fc/IMG_5312.webp"
-  },
-  {
-    "name": "Flappy Bird | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/flappy-bird/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "flappy-bird/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 288163,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Fleeing The Complex",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/fleeing-the-complex/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "fleeing-the-complex/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 34512507,
-    "payload_fingerprint": ".swf:34512019:d19d51294b6cbae01aaffa7e5ae40907b1dad3ccfb1a63c169b6ce37bd0caa2c"
-  },
-  {
-    "name": "Four Colors",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/four-colors/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "four-colors/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 6124849,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Funny Shooter 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/funny-shooter-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "funny-shooter-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 34272447,
-    "payload_fingerprint": ".unityweb:28985794:7ac5595c7c71259ac71029e38473335cbf57983cd7407216e8e346f7b54b96ff",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/funny-shooter-2/FunnyShooter2_Yandex.jpg"
-  },
-  {
-    "name": "Funny Shooter",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/funnyshooter/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "funnyshooter/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 137161,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/funnyshooter/icon.jpeg"
-  },
-  {
-    "name": "Geometry Dash | platformer.io",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/geometry-dash/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "geometry-dash/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6740764,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "android",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/geometrydash2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "geometrydash2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 784,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "SWF Runner",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/getawayshootout/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "getawayshootout/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 9951,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Gladihoppers",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/gladihoppers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "gladihoppers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 1554125,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/gladihoppers/thumb.png"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/eclicker/1e0387e7db58479ccb896a55b62f6db0955c926ad0f92a28d4306045c44245b2_White%20Sleek%20Button_Pressed.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Gobattle",
@@ -38134,176 +37213,24 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 8729888,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Gold Digger FRVR - Deep Mining",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/gold-digger-fr-vr/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "gold-digger-fr-vr/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 1852443,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Goober World",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/goober-world/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "goober-world/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 19664557,
-    "payload_fingerprint": ".wasm:12007669:72838d5961c08c477663049d78bec40abec1c25db2413ac1ddac51a36aae3a6f",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/goober-world/favicon.png"
-  },
-  {
-    "name": "Google Snake | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/google-snake/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "google-snake/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 1228089,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Gravity Soccer | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/gravity-soccer/index.html",
-    "category": "Multiplayer",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "gravity-soccer/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 5073395,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/gravity-soccer/icon-256.png"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
-    "name": "Line Rider | Seraph",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/guymayhem/index.html",
+    "name": "Subway Surfers Web / Играть на igroutka.ru",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/greece-love-odyssey/index.html",
     "category": "Arcade",
     "tags": [
       "PeteZahGames"
     ],
     "featured": false,
     "source": "PeteZahGames",
-    "source_path": "guymayhem/index.html",
+    "source_path": "greece-love-odyssey/index.html",
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
-    "source_bytes": 5968487,
-    "payload_fingerprint": ".swf:5957887:6691b98e1702384c34fcd460b5d1f85f8d0d854445a2ea88ffc1ade62e51f09a",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/guymayhem/icon.png"
-  },
-  {
-    "name": "Happy Wheels",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/happy-wheels/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "happy-wheels/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 4405223,
-    "payload_fingerprint": ".swf:4404697:53a4939e8d0b94c5f46036a45ab97a784995c61570d8462e60304e5276b1331f"
-  },
-  {
-    "name": "Hexanaut",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/hexa/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "hexa/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 656,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Highway Racer 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/highway-race2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "highway-race2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 8793,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "3kh0.github.io",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-breakout/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "idle-breakout/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 3079418,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Idle Farming Business / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-farming-business/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "idle-farming-business/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 3512753,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Idle Gang",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-gang/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "idle-gang/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 488904,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-gang/game_29933_62135e168693c.jpg"
+    "source_bytes": 15083091,
+    "payload_fingerprint": ".gb:2826444:dbd7cb07338e98c1bb2e5bc495a357948318234aa71afadd8e16ec90141e000b",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Idle Light City Unblocked - ubg235 Poki",
@@ -38318,99 +37245,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
     "source_bytes": 246641,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Idle Mining Empire",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-mining-empire/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "idle-mining-empire/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 2219566,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Idle Startup Tycoon",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/idle-startup-tycoon/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "idle-startup-tycoon/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 2164659,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Infiltrating The Airship",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/infiltrating-the-airship/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "infiltrating-the-airship/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 29764134,
-    "payload_fingerprint": ".swf:29763646:8afd246b022b5888c49b9f71ae0d7b95b4208d32d7a8b28d26372dcc83a24b6d"
-  },
-  {
-    "name": "Iron Snout by SnoutUp",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/iron-snout/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "iron-snout/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 5556181,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Krunker",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/krunker/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "krunker/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 5498,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/krunker/IMG_5299.png"
-  },
-  {
-    "name": "FPS_Shooter",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ks-2-teams/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "ks-2-teams/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "inline-game-name",
-    "source_bytes": 124208,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ks-2-teams/background.jpg"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Level Devil",
@@ -38426,100 +37262,8 @@
     "name_evidence": "folder-name-fallback",
     "source_bytes": 3267470,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/level-devil/favicon.png"
-  },
-  {
-    "name": "Little Alchemy",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/littlealchemy/index.html",
-    "category": "Puzzle",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "littlealchemy/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 3712002,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/littlealchemy/image_2024-08-30_152806221.png"
-  },
-  {
-    "name": "lb",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/lolbeans/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "lolbeans/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 38842,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/lolbeans/IMG_5301.jpeg"
-  },
-  {
-    "name": "Madness Accelerant",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ma/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "ma/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 20560068,
-    "payload_fingerprint": ".swf:20479678:a60e2bf721be7eea40c3e965beb8efaed8f399b6b727ab0200abf85d090a7169",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ma/IMG_5320.jpeg"
-  },
-  {
-    "name": "Master Checkers",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/master-checkers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "master-checkers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 4838230,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Master Chess",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/master-chess/index.html",
-    "category": "Puzzle",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "master-chess/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 4356874,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Merge The Numbers",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/merge-the-numbers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "merge-the-numbers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 1674139,
-    "payload_fingerprint": ""
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/level-devil/favicon.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Tiny Miners",
@@ -38534,53 +37278,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
     "source_bytes": 3888276,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Miniblox",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/miniblox/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "miniblox/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 656,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Monkeytype Lite",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/monkeytype-lite/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "monkeytype-lite/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 134678,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/monkeytype-lite/monkeytype-lite.png"
-  },
-  {
-    "name": "Monster Tracks",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/monster-tracks/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "monster-tracks/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 3197703,
-    "payload_fingerprint": ".wasm:1796828:1fb4715eff126a33ce044f0619f761947eb64b8c60d924e0b8bd91f793fe6433"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Motox3M",
@@ -38595,53 +37294,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 11523503,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Motox3M Winter",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/motox3m-winter/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "motox3m-winter/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 8731989,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/motox3m-winter/download.jpeg"
-  },
-  {
-    "name": "Motox3M2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/motox3m2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "motox3m2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 9861466,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Motox3M3",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/motox3m3/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "motox3m3/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 14195009,
-    "payload_fingerprint": ""
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "N Gon",
@@ -38656,222 +37310,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 3884471,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Not Not - Poki",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/not-not/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "not-not/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 55386,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "One Chance",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/one-chance/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "one-chance/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 2774561,
-    "payload_fingerprint": ".swf:2774068:7ef31ccb0e559a8c809d31246ca28a63b5ef460b17489a19b8c9431718120455"
-  },
-  {
-    "name": "Orbiter",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/orbiter/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "orbiter/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 270,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "OvO Dimensions / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ovo-dimensions/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "ovo-dimensions/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 47898792,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ovo-dimensions/cannon1.png"
-  },
-  {
-    "name": "Papas Bakeria",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/papas-bakeria/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "papas-bakeria/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 847,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Papas Pizeria",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/papas-pizeria/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "papas-pizeria/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 828,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Papas Wingeria",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/papas-wingeria/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "papas-wingeria/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 821,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Paper.io 2 | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/paperio2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "paperio2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 1378639,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Physibox",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/physibox/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "physibox/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 13659751,
-    "payload_fingerprint": ".wasm:166891:f7ecccdd5460feebc81fdddd1602e82c884149accbd6e1c53fdd18efec2a2852",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/physibox/b43716b95a762b1d38bcae6af1185efa3119f4759a1743c87ed3f8d955015dc4-image-removebg-preview.png"
-  },
-  {
-    "name": "Poly Track",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/poly-track/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "poly-track/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 1528880,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Polytrack",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "polytrack/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 17641514,
-    "payload_fingerprint": ".wasm:747690:a73b547ed4289aa174bf3424b14b3cb8addc7fe708cd2636d306b72880d6ad13",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/polytrack.jpeg"
-  },
-  {
-    "name": "Poor Bunny",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/poor-bunny/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "poor-bunny/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 5289754,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/poor-bunny/favicon.png"
-  },
-  {
-    "name": "Push Your Luck | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/push-your-luck/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "push-your-luck/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 4460275,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Supercar Battle Royale",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/race-survival-arena-king/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "race-survival-arena-king/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "inline-game-name",
-    "source_bytes": 413083,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/race-survival-arena-king/background.jpg"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Retro Highway",
@@ -38886,68 +37326,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 7451084,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Rocket League",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/rocket-soccer-derby/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "rocket-soccer-derby/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 372678,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Rooftop Snipers",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/rooftop-snipers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "rooftop-snipers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 170240,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Rooftop Snipers 2 - Play on Poki",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/rooftop-snipers-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "rooftop-snipers-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 27743163,
-    "payload_fingerprint": ".unityweb:17055668:210e74f9b6337ec7f29643ccf0faf15cf7ead8f9234435fa1b78fc2d8b3a4267",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/rooftop-snipers-2/1-small.jpg"
-  },
-  {
-    "name": "Run 3",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/run-3/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "run-3/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 12817595,
-    "payload_fingerprint": ".swf:12817107:3e640dd7e79b6d1e3d9dd84f2ff85e2107c959ab25c840047cd1de70a1064e64"
+    "payload_fingerprint": "",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Shadow Trick",
@@ -38962,23 +37342,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 12801668,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "ss",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/shellshockers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "shellshockers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 326652,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/shellshockers/IMG_5300.png"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Skiddy Taxi",
@@ -38993,85 +37358,11 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 5946483,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Skribbl",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/skribbl/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "skribbl/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 87495,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/skribbl/IMG_5303.jpeg"
-  },
-  {
-    "name": "Slope 2 | Seraph",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slope2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "slope2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 7946643,
-    "payload_fingerprint": ".unityweb:4986677:286c2993266062a0a3c766451684a3d85123d6178920859b0eeedb43e1e013e3",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slope2/fullscreen-button.png"
-  },
-  {
-    "name": "s l o w r o a d s",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slow-roads/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "slow-roads/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 18399138,
-    "payload_fingerprint": ".zip:6813252:47ef90b807b5c10c13041ff352e11cbbb3b10cf45cce78516409849d892230ee",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slow-roads/splash.jpeg"
-  },
-  {
-    "name": "Escape Road City",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/smashy-roads/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "smashy-roads/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 23888,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Soccer Random - Twoplayergames.org",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/soccer-random/index.html",
-    "category": "Multiplayer",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "soccer-random/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 2551370,
-    "payload_fingerprint": ".wasm:262818:4ba79e22813b8af11ace1dd9929e19d0763f8ef791c4a78e5e3afdd6d0b47326"
+    "dependency_validation": "static-entry-assets-pass",
+    "asset_warnings": [
+      "skiddy-taxi/style.css"
+    ]
   },
   {
     "name": "Soccer Skills Game - Champions League",
@@ -39086,39 +37377,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
     "source_bytes": 7366683,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Soccer Skills - Eurocup Edition",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/soccer-skills-euro-cup/index.html",
-    "category": "Multiplayer",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "soccer-skills-euro-cup/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "meta-title",
-    "source_bytes": 6563666,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/soccer-skills-euro-cup/crazygames.png"
-  },
-  {
-    "name": "Soccer Skills World Cup",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/soccer-skills-world-cup/index.html",
-    "category": "Multiplayer",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "soccer-skills-world-cup/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7083827,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/soccer-skills-world-cup/icon.png"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Raw2022",
@@ -39134,38 +37394,8 @@
     "name_evidence": "html-title",
     "source_bytes": 29932156,
     "payload_fingerprint": ".wasm:13793958:aa9c78b233f756452c937caceb79b272736a6667e20301e05b23689b88db6c2e",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-major-miner/index.apple-touch-icon.png"
-  },
-  {
-    "name": "Space Thing / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-thing/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "space-thing/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 8851298,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-thing/favicon.png"
-  },
-  {
-    "name": "Unity WebGL Player | Space Wars Battleground",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-wars-battleground/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "space-wars-battleground/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 111811,
-    "payload_fingerprint": ""
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-major-miner/index.apple-touch-icon.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Space Huggers",
@@ -39181,7 +37411,8 @@
     "name_evidence": "meta-title",
     "source_bytes": 308013,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spacehuggers/screenshot.png"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spacehuggers/screenshot.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Speed King",
@@ -39196,147 +37427,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 3078478,
-    "payload_fingerprint": ".wasm:1818446:ae97912b01df691ad7f801bb64fad0a3fe3612f4c120d52ae80d203b05ad4b7b"
-  },
-  {
-    "name": "smvv",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spidermanvenomsvengence/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "spidermanvenomsvengence/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 49076,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spidermanvenomsvengence/splash.png"
-  },
-  {
-    "name": "UBG100",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stack/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stack/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 42498,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stack/ubg100.png"
-  },
-  {
-    "name": "Stealing The Diamond",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stealing-the-diamond/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stealing-the-diamond/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 14610562,
-    "payload_fingerprint": ".swf:14610074:8b438fe8b958f9a0795599bc73125eaad4bbf47e82e35419b2943c03d82925d8"
-  },
-  {
-    "name": "Stick Merge | 3kh0",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stick-merge/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stick-merge/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 7279100,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stick-merge/splash.png"
-  },
-  {
-    "name": "Stickman Hook",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stickman-hook/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stickman-hook/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 3986754,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stickman-hook/icon.jpg"
-  },
-  {
-    "name": "Stickman Hook Halloween Skins / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stickman-hook-halloween/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stickman-hook-halloween/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 9058085,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Stumble Guys",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/stumbleguys/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "stumbleguys/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 669,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Subway Surfers Web",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/subway-surfers/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "subway-surfers/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 38448882,
-    "payload_fingerprint": ".gb:2901248:e32d9dcb9c873454187c59352f55409407fd9038fb7a2fbb0213f648accb890a"
-  },
-  {
-    "name": "Super Fowlst POKI",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "super-fowlst/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 6916627,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst/favicon.png"
+    "payload_fingerprint": ".wasm:1818446:ae97912b01df691ad7f801bb64fad0a3fe3612f4c120d52ae80d203b05ad4b7b",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "SUPER FOWLST 2 POKI",
@@ -39352,82 +37444,8 @@
     "name_evidence": "html-title",
     "source_bytes": 10941204,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst-2/favicon.png"
-  },
-  {
-    "name": "Super Tunnel Rush / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-tunnel-rush/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "super-tunnel-rush/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 12694256,
-    "payload_fingerprint": ".wasm:171166:12cc5fed43fc9f716c48d7fcfe267d2cee74949fa3e084be0fd7531fbc36b769"
-  },
-  {
-    "name": "Table Tennis World Tour",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/table-tennis-world-tour/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "table-tennis-world-tour/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 3809119,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "table tennis | html5games.com",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tabletennis/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "tabletennis/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 722,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Tanuki Sunset",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tanuki-sunset/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "tanuki-sunset/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 54881213,
-    "payload_fingerprint": ".unityweb:49167945:0e05e29f480ac11291d4bfc4c2da499ba55cb2f4d94a2a13d5732b038b7211a0"
-  },
-  {
-    "name": "The Impossible Quiz 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/the-impossible-quiz-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "the-impossible-quiz-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 9814518,
-    "payload_fingerprint": ".swf:9814030:e74c784e23d5e00b765955573bc51ec73ae563516235ce8eb020e9b43c1eb648"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst-2/favicon.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Tightrope Theatre",
@@ -39442,132 +37460,28 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "folder-name-fallback",
     "source_bytes": 16742465,
-    "payload_fingerprint": ""
+    "payload_fingerprint": "",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
-    "name": "Time Shooter 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/time-shooter-2/index.html",
+    "name": "Tower Defense Merger (Deferger)",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tower-defense-mingling/index.html",
     "category": "Arcade",
     "tags": [
       "PeteZahGames"
     ],
     "featured": false,
     "source": "PeteZahGames",
-    "source_path": "time-shooter-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 9649390,
-    "payload_fingerprint": ".unityweb:5142704:619b3bcf1ebd05b08455eefa7595b24019c5fa5962e4c7a47b4f9a9e16d76752",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/time-shooter-2/logo.png"
-  },
-  {
-    "name": "Tiny Fishing",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tiny-fishing/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "tiny-fishing/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7378548,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Tunnel Rush 2",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tunnel-rush-2/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "tunnel-rush-2/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 7375957,
-    "payload_fingerprint": ".bin:1068991:32deedbaeb418ad7a4b95850b6a8f594b6789e289a7058bfbe6216614ad0756e",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tunnel-rush-2/favicon.png"
-  },
-  {
-    "name": "Turbo Moto Racer",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/turbo-moto-racer/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "turbo-moto-racer/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 49686,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Under the Red Sky Parkour",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/under-the-red-sky/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "under-the-red-sky/index.html",
+    "source_path": "tower-defense-mingling/index.html",
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "html-title",
-    "source_bytes": 5385477,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Unicycle Hero / Играть на igroutka.ru",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/unicycle-hero/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "unicycle-hero/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 4157531,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/unicycle-hero/favicon.png"
-  },
-  {
-    "name": "Unicycle Legend",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/unicycle-legend/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "unicycle-legend/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 4916104,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/unicycle-legend/favicon.png"
-  },
-  {
-    "name": "Venge",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "venge/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 45161,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge/IMG_5229.jpeg"
+    "source_bytes": 19250600,
+    "payload_fingerprint": ".wasm:659433:772899614f44ea350189c1c7f181c9d76cf6820c3ead129e8e3d3c0f46dc1799",
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tower-defense-mingling/logo.png",
+    "dependency_validation": "static-entry-assets-pass",
+    "asset_warnings": [
+      "tower-defense-mingling/styles.css"
+    ]
   },
   {
     "name": "Play Venge.io!",
@@ -39583,100 +37497,8 @@
     "name_evidence": "meta-title",
     "source_bytes": 88407229,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge-io/favicon-96x96.png"
-  },
-  {
-    "name": "Vex 3 Unblocked",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-3/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-3/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 8520115,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-3/platformerio.png"
-  },
-  {
-    "name": "Vex 4 Unblocked",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-4/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-4/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 13857248,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-4/platformerio%20copy.png"
-  },
-  {
-    "name": "Vex 5 Unblocked",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-5/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-5/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 14446866,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-5/f120262ab72743039fbce88c1f370df8-512x512.jpeg"
-  },
-  {
-    "name": "vex6.min.js",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-6/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-6/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "inline-game-name",
-    "source_bytes": 23662699,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "vex7.min.js",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-7/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-7/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "inline-game-name",
-    "source_bytes": 30263525,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Vex 8 Unblocked - ubg235 GameDistribution",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/vex-8/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "vex-8/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 30439462,
-    "payload_fingerprint": ""
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge-io/favicon-96x96.png",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "vex-x3m.min.js",
@@ -39691,39 +37513,8 @@
     "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
     "name_evidence": "inline-game-name",
     "source_bytes": 10722858,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Watermelon2D",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/watermelon-game/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "watermelon-game/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "inline-game-name",
-    "source_bytes": 68893,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/watermelon-game/background.jpg"
-  },
-  {
-    "name": "Yohoho",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yohoho/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "yohoho/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 38757,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yohoho/IMG_5302.jpeg"
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "YokaiDungeon",
@@ -39739,53 +37530,7 @@
     "name_evidence": "html-title",
     "source_bytes": 18896432,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yokai-dungeon/favicon.png"
-  },
-  {
-    "name": "Zombie Rush",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/zombie-rush/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "zombie-rush/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 3421030,
-    "payload_fingerprint": ""
-  },
-  {
-    "name": "Zombocalypse",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/zombocalypse/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "zombocalypse/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "folder-name-fallback",
-    "source_bytes": 5907295,
-    "payload_fingerprint": ".swf:5900048:f4045f657e2a0e24ac44d0a661acb9f884af190b018bf7721094da9b757a583f",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/zombocalypse/zombocalypse-2.webp"
-  },
-  {
-    "name": "zombs royale",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/zombsroyale/index.html",
-    "category": "Arcade",
-    "tags": [
-      "PeteZahGames"
-    ],
-    "featured": false,
-    "source": "PeteZahGames",
-    "source_path": "zombsroyale/index.html",
-    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-    "name_evidence": "html-title",
-    "source_bytes": 45279,
-    "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/zombsroyale/zombsroyale.webp"
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yokai-dungeon/favicon.png",
+    "dependency_validation": "static-entry-assets-pass"
   }
 ]

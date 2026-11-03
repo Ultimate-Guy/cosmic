@@ -41,7 +41,7 @@
     }
     const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
     shell.searchParams.set('game',source.href);
-    shell.searchParams.set('shell','cosmic-loader-v8-first-load-tracker');
+    shell.searchParams.set('shell','cosmic-loader-v9-game-coach-timeout');
     shell.searchParams.set('name',item.name||'Cosmic Game');
     return shell.href;
   }

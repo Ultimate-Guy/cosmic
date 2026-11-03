@@ -221,7 +221,7 @@ async function disablePush(){
  $('push-status').textContent='Browser notifications disabled on this device.';
 }
 async function savePushPreferences(){
- const preferences={};hostPushPreference:
+ const preferences={};
  $('push-preferences').querySelectorAll('[data-push-pref]').forEach(input=>preferences[input.dataset.pushPref]=input.checked);
  const result=await call('push_preferences_save',{preferences});
  pushPreferences=result.preferences;$('push-status').textContent='Notification preferences saved to Cosmic Cloud.';
@@ -403,13 +403,13 @@ const FEATURE_TOUR_STEPS=[
  {id:'notifications',title:'Feature 9 of 18 · Notifications and browser push',text:'See in-app updates and account notices, enable browser push when the Worker keys are configured, and choose which notification categories can reach each subscribed device.'},
  {id:'developer',title:'Feature 10 of 18 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, aggregate diagnostics, and moderation queues. The backend independently enforces these permissions.'},
  {id:'feature-group-dms',title:'Feature 11 of 18 · Private group conversations',text:'Open Cosmic Chat from the card to create a group with two to fourteen people. Invited members must accept before they can see the private group history.'},
- {id:'game-guides',title:'Feature 12 of 18 · Community Game Guides',text:'Browse approved guides, open their text, report content, or save your own guide drafts and submit them for moderation. Spoilers can be flagged.'},
- {id:'feature-ban-appeals',title:'Feature 13 of 18 · Permanent-ban appeals',text:'Banned members can request a review from their Cosmic access-restricted screen. The owner appeal queue is in the Developer Dashboard; overturning a decision clears the related ban records.'},
- {id:'feature-extension-releases',title:'Feature 14 of 18 · Extension releases',text:'Use the Studio Extension SDK link to submit a version update for an approved extension. Release submissions require an immutable commit, SHA-256 digest, changelog, and owner review.'},
- {id:'feature-submission-preflight',title:'Feature 15 of 18 · Submission preflight',text:'Use the Studio Submission Inbox link to save a non-executing checklist for your pending game or app suggestion. It records known checks and explicitly preserves unknowns for moderator review.'},
- {id:'feature-ai-coach',title:'Feature 16 of 18 · AI Game Coach',text:'Open a game and press the Game Coach button in its Cosmic game shell. Ask for help with rules, controls, or hints. The coach receives the game title and your question only; it cannot see or control the game.'},
- {id:'feature-extension-releases',title:'Feature 17 of 18 · Release history',text:'The same Studio Extension SDK section shows the review status of submitted releases. Approved releases appear in the public release list for that extension ID.'},
- {id:'feature-submission-preflight',title:'Feature 18 of 18 · Preflight review record',text:'Each saved preflight report is attached to its pending submission and available to the submitter (and owner). It is advisory evidence, not a security certification or automatic approval.'}
+ {id:'quiz-attempts',title:'Feature 12 of 18 · Quiz attempts and score history',text:'Start an approved quiz, answer its shuffled questions, and submit it. Cosmic Cloud grades the attempt and stores your score and result history.'},
+ {id:'game-guides',title:'Feature 13 of 18 · Community Game Guides',text:'Browse approved guides, open their text, report content, or save your own guide drafts and submit them for moderation. Spoilers can be flagged.'},
+ {id:'feature-ban-appeals',title:'Feature 14 of 18 · Permanent-ban appeals',text:'Banned members can request a review from their Cosmic access-restricted screen. The owner appeal queue is in the Developer Dashboard; overturning a decision clears the related ban records.'},
+ {id:'push-controls',title:'Feature 15 of 18 · Browser push notifications',text:'Enable push only after the server has its VAPID keys configured and you grant browser permission. Choose which account event categories can reach each subscribed device.'},
+ {id:'feature-extension-releases',title:'Feature 16 of 18 · Extension releases',text:'Use the Studio Extension SDK link to submit a version update for an approved extension. Release submissions require an immutable commit, SHA-256 digest, changelog, and owner review.'},
+ {id:'feature-submission-preflight',title:'Feature 17 of 18 · Submission preflight',text:'Use the Studio Submission Inbox link to save a non-executing checklist for your pending game or app suggestion. It records known checks and explicitly preserves unknowns for moderator review.'},
+ {id:'feature-ai-coach',title:'Feature 18 of 18 · AI Game Coach',text:'Open a game and press the Game Coach button in its Cosmic game shell. Ask for help with rules, controls, or hints. The coach receives the game title and your question only; it cannot see or control the game.'}
 ];
 let featureTourRoot=null,featureTourIndex=0,featureTourTarget=null;
 function stopFeatureGuide(){

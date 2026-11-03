@@ -110,5 +110,5 @@ assert.ok(requiredAccount.includes("request('/site-ban-appeals'")&&requiredAccou
 
 assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
 assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');
-assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v4-entry-guard')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
+assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v5-document-startup-watchdog')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
 console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

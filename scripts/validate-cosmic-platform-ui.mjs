@@ -87,7 +87,7 @@ try{
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
-  assert.equal(tourCounter.toLowerCase(),'step 5 of 31','Platform tour should contain a concise 31-card route, not 105 individual stops');
+  assert.equal(tourCounter.toLowerCase(),'step 5 of 38','Platform tour should contain the expanded 38-card route, including all 18 feature stops');
   const expectedEngineeringSteps=[
     '01 · Canary Releases',
     '02 · Compatibility Corpus',
@@ -103,7 +103,7 @@ try{
     const expected=expectedEngineeringSteps[i];
     await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
-    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 31','Engineering tour counter must stay aligned with the 31-card sequence');
+    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 38','Engineering tour counter must stay aligned with the expanded 38-card sequence');
   }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
@@ -155,7 +155,7 @@ try{
   assert.ok(handoff.tourText.toLowerCase().includes('cosmic platform'),'auto-tour must target the Platform panel');
 
 
-  // Verify the dedicated ten-feature tour on the actual Feature Center route.
+  // Verify the dedicated 18-feature tour on the actual Feature Center route.
   // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
   const staleContext=await browser.newContext({viewport:{width:1365,height:768}});
   const stalePage=await staleContext.newPage();
@@ -184,16 +184,24 @@ try{
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
   const expectedFeatureSteps=[
-    'Feature 1 of 10 · Achievements & XP',
-    'Feature 2 of 10 · Accessibility Profiles',
-    'Feature 3 of 10 · Community Quiz Packs',
-    'Feature 4 of 10 · Support Tickets & Reports',
-    'Feature 5 of 10 · YouTube Library',
-    'Feature 6 of 10 · Sync Preferences',
-    'Feature 7 of 10 · Cosmic Spaces Workspaces',
-    'Feature 8 of 10 · Public Profile',
-    'Feature 9 of 10 · Notifications',
-    'Feature 10 of 10 · Developer Dashboard'
+    'Feature 1 of 18 · Achievements & XP',
+    'Feature 2 of 18 · Accessibility Profiles',
+    'Feature 3 of 18 · Community quizzes and attempts',
+    'Feature 4 of 18 · Support Tickets & Reports',
+    'Feature 5 of 18 · YouTube Library',
+    'Feature 6 of 18 · Sync Preferences',
+    'Feature 7 of 18 · Cosmic Spaces Workspaces',
+    'Feature 8 of 18 · Public Profile',
+    'Feature 9 of 18 · Notifications and browser push',
+    'Feature 10 of 18 · Developer Dashboard',
+    'Feature 11 of 18 · Private group conversations',
+    'Feature 12 of 18 · Quiz attempts and score history',
+    'Feature 13 of 18 · Community Game Guides',
+    'Feature 14 of 18 · Permanent-ban appeals',
+    'Feature 15 of 18 · Browser push notifications',
+    'Feature 16 of 18 · Extension releases',
+    'Feature 17 of 18 · Submission preflight',
+    'Feature 18 of 18 · AI Game Coach'
   ];
   const verifyAllFeatureStops=async()=>{
     await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
@@ -202,7 +210,7 @@ try{
       if(i>0)await featurePage.locator('#cfc-tour-next').click();
       const expected=expectedFeatureSteps[i];
       await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:8000});
-      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer'][i];
+      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-extension-releases','feature-submission-preflight','feature-ai-coach'][i];
       const visible=await featurePage.evaluate(id=>{
         const target=document.getElementById(id),box=document.getElementById('cosmic-feature-tour-box');
         if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
@@ -214,7 +222,7 @@ try{
       assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
       assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
       const counter=await featurePage.locator('#cfc-tour-counter').innerText();
-      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 10','feature-tour counter aligns for '+expected);
+      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 18','feature-tour counter aligns for '+expected);
     }
   };
   // Visit one: the guide must auto-open; do not press the manual tour button.

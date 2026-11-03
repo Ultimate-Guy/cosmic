@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-03T03:21:25.992792+00:00",
+  "generatedAt": "2026-11-03T03:24:11.029758+00:00",
   "repository": "Ultimate-Guy/Games-lib",
   "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
   "sourceFolders": 326,
-  "newGames": 28,
-  "duplicatesSkipped": 12,
+  "newGames": 31,
+  "duplicatesSkipped": 18,
   "unresolvedTitles": 0,
-  "blocked": 286,
-  "missingRequiredAssetPackages": 272,
+  "blocked": 277,
+  "missingRequiredAssetPackages": 263,
   "optionalAssetWarnings": 2,
   "games": [
     {
@@ -108,6 +108,14 @@
       "asset_warnings": []
     },
     {
+      "name": "Madness Accelerant",
+      "source_path": "ma/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "html-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
+    },
+    {
       "name": "Tiny Miners",
       "source_path": "mine-line/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
@@ -126,6 +134,14 @@
     {
       "name": "N Gon",
       "source_path": "n-gon/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "folder-name-fallback",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
+    },
+    {
+      "name": "Polytrack",
+      "source_path": "polytrack/index.html",
       "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
       "name_evidence": "folder-name-fallback",
       "dependency_validation": "static-entry-assets-pass",
@@ -156,6 +172,14 @@
       "asset_warnings": [
         "skiddy-taxi/style.css"
       ]
+    },
+    {
+      "name": "s l o w r o a d s",
+      "source_path": "slow-roads/index.html",
+      "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+      "name_evidence": "meta-title",
+      "dependency_validation": "static-entry-assets-pass",
+      "asset_warnings": []
     },
     {
       "name": "Soccer Skills Game - Champions League",
@@ -242,8 +266,28 @@
   ],
   "duplicates": [
     {
+      "file": "2048/index.html",
+      "name": "2048 | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "awesometanks2/index.html",
+      "name": "Awesome Tanks",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "bloxorz/index.html",
+      "name": "Bloxors | Seraph",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
       "file": "blumgi-racers/index.html",
       "name": "Blumgi Racers",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "cookieclicker/index.html",
+      "name": "Cookie Clicker",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -272,6 +316,11 @@
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
+      "file": "retro-bowl/index.html",
+      "name": "Retro Bowl | 3kh0",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
       "file": "super-liquid-soccer/index.html",
       "name": "SuperLiquidSoccer",
       "reason": "normalized title/source alias already represented in Cosmic"
@@ -284,6 +333,11 @@
     {
       "file": "tetris/index.html",
       "name": "Cool Tetris",
+      "reason": "normalized title/source alias already represented in Cosmic"
+    },
+    {
+      "file": "totm/index.html",
+      "name": "Totm",
       "reason": "normalized title/source alias already represented in Cosmic"
     },
     {
@@ -309,8 +363,7 @@
       "name": "10 Mins Till Dawn",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -319,19 +372,8 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "1v1lol/Build/WebGL.json",
-        "1v1lol/js/googleAnalytics.js",
         "1v1lol/lib/jquery.min.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/all.js"
-      ]
-    },
-    {
-      "file": "2048/index.html",
-      "name": "2048 | Seraph",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js"
       ]
     },
     {
@@ -347,7 +389,6 @@
       "name": "Dogeminer: The Dogecoin Mining Simulator",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -358,7 +399,6 @@
       "missingRequiredAssets": [
         "adofai/Build/UnityLoader.js",
         "adofai/Build/adofaiii4.json",
-        "root-relative:/gtag/js",
         "root-relative:/js/all.min.js"
       ]
     },
@@ -367,8 +407,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -381,7 +420,6 @@
       "name": "Angry Sharks | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -390,8 +428,7 @@
       "name": "CoolGames",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/game_api/v1",
-        "root-relative:/gtag/js"
+        "root-relative:/game_api/v1"
       ]
     },
     {
@@ -417,8 +454,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -426,7 +462,6 @@
       "name": "A Small World Cup",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/htmlgame.js"
       ]
     },
@@ -435,19 +470,7 @@
       "name": "BrunysIXL | Games | Astray",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/assets/js/cloak.js",
-        "root-relative:/gtag/js",
-        "root-relative:/npm/@widgetbot/crate@3",
-        "root-relative:/pagead/js/adsbygoogle.js",
-        "root-relative:/widget.min.js"
-      ]
-    },
-    {
-      "file": "awesometanks2/index.html",
-      "name": "Awesome Tanks",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
+        "root-relative:/npm/@widgetbot/crate@3"
       ]
     },
     {
@@ -463,7 +486,6 @@
       "name": "Bad Ice Cream | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -472,7 +494,6 @@
       "name": "Bad Ice Cream 2 | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -481,7 +502,6 @@
       "name": "Bad Ice Cream 3 | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -525,7 +545,6 @@
       "name": "Basketball Stars | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js",
         "root-relative:/js/sdkloader/ima3.js"
       ]
@@ -535,7 +554,6 @@
       "name": "Basket Bros",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js",
         "root-relative:/sdks/OneSignalSDK.js"
       ]
@@ -560,7 +578,6 @@
       "missingRequiredAssets": [
         "bite/Build/BitLife.json",
         "bite/Build/UnityLoader.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -579,9 +596,7 @@
       "name": "Block Blast Puzzle",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "blockblast/StreamingAssets",
-        "root-relative:/gtag/js",
-        "root-relative:/pagead/js/adsbygoogle.js"
+        "blockblast/StreamingAssets"
       ]
     },
     {
@@ -589,8 +604,7 @@
       "name": "Blocky Snakes",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/adinLoader.js",
-        "root-relative:/gtag/js"
+        "root-relative:/adinLoader.js"
       ]
     },
     {
@@ -599,7 +613,6 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "bloonstd/bloons_tower_defense_1.swf",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -609,7 +622,6 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "bloonstd2/btd2.swf",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -619,8 +631,6 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "bloonstd3/btd3.swf",
-        "outside-source:../../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -630,18 +640,7 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "bloonstd4/btd4.swf",
-        "outside-source:../../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
-      ]
-    },
-    {
-      "file": "bloxorz/index.html",
-      "name": "Bloxors | Seraph",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js"
       ]
     },
     {
@@ -716,10 +715,7 @@
       "name": "Bounce Back",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
-        "root-relative:/npm/@widgetbot/crate@3",
-        "root-relative:/pagead/js/adsbygoogle.js",
-        "root-relative:/widget.min.js"
+        "root-relative:/npm/@widgetbot/crate@3"
       ]
     },
     {
@@ -735,7 +731,6 @@
       "name": "Boxing Random | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -744,8 +739,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -761,7 +755,6 @@
       "name": "Breaking The Bank | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -824,8 +817,7 @@
       "name": "call of duty",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -891,16 +883,7 @@
       "name": "Cookie Clicker",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
-      ]
-    },
-    {
-      "file": "cookieclicker/index.html",
-      "name": "Cookie Clicker",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -908,7 +891,6 @@
       "name": "Core Ball",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -962,7 +944,6 @@
       "name": "Creative Kill Chamber | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1097,8 +1078,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1189,8 +1169,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1198,8 +1177,7 @@
       "name": "Diggy",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1249,8 +1227,6 @@
       "name": "Duck Life | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1259,8 +1235,6 @@
       "name": "Duck Life 2 | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1269,8 +1243,6 @@
       "name": "Duck Life 3 | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1279,8 +1251,6 @@
       "name": "Duck Life 4 | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1331,8 +1301,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1348,8 +1317,7 @@
       "name": "roblox",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1368,7 +1336,6 @@
       "name": "Flappy Bird | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1394,7 +1361,6 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/static/embed.html"
       ]
     },
@@ -1421,8 +1387,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1440,8 +1405,7 @@
       "name": "Geometry Dash",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1449,8 +1413,7 @@
       "name": "android",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1467,8 +1430,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1502,7 +1464,6 @@
       "name": "Google Snake | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1511,7 +1472,6 @@
       "name": "Gravity Soccer | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1520,8 +1480,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1539,8 +1498,6 @@
       "name": "Line Rider | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -1565,8 +1522,7 @@
       "name": "Hexanaut",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1606,8 +1562,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1677,8 +1632,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1702,8 +1656,7 @@
       "name": "android",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1727,8 +1680,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1736,8 +1688,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1745,8 +1696,7 @@
       "name": "Krunker",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1764,7 +1714,6 @@
       "name": "Little Alchemy",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/html/settings/js/index.js",
         "root-relative:/js/all.js",
         "root-relative:/js/client.js"
@@ -1775,8 +1724,7 @@
       "name": "little alchemy 2",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1784,16 +1732,7 @@
       "name": "lb",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
-      ]
-    },
-    {
-      "file": "ma/index.html",
-      "name": "Madness Accelerant",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1822,8 +1761,7 @@
       "name": "roblox",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1848,8 +1786,7 @@
       "name": "Miniblox",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -1909,8 +1846,7 @@
         "motox3m2/assets/lib/phaser-cachebuster.min.js",
         "motox3m2/assets/lib/phaser-super-storage.min.js",
         "motox3m2/assets/lib/phaser.min.js",
-        "root-relative:/js/sdkloader/ima3.js",
-        "root-relative:/pagead/js/adsbygoogle.js"
+        "root-relative:/js/sdkloader/ima3.js"
       ]
     },
     {
@@ -1927,8 +1863,7 @@
         "motox3m3/assets/lib/phaser-cachebuster.min.js",
         "motox3m3/assets/lib/phaser-super-storage.min.js",
         "motox3m3/assets/lib/phaser.min.js",
-        "root-relative:/js/sdkloader/ima3.js",
-        "root-relative:/pagead/js/adsbygoogle.js"
+        "root-relative:/js/sdkloader/ima3.js"
       ]
     },
     {
@@ -2032,8 +1967,7 @@
       "name": "papery planes",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2051,14 +1985,6 @@
       "missingRequiredAssets": [
         "poly-track/dist/bundle.js",
         "poly-track/lib/ammo.js"
-      ]
-    },
-    {
-      "file": "polytrack/index.html",
-      "name": "Polytrack",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
       ]
     },
     {
@@ -2102,8 +2028,7 @@
       "name": "Ragdoll Archers - Play Ragdoll Archers on GameComets",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "ragdoll-archers/StreamingAssets",
-        "root-relative:/gtag/js"
+        "ragdoll-archers/StreamingAssets"
       ]
     },
     {
@@ -2119,8 +2044,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2128,16 +2052,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
-      ]
-    },
-    {
-      "file": "retro-bowl/index.html",
-      "name": "Retro Bowl | 3kh0",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2153,8 +2068,7 @@
       "name": "Roblox",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2163,8 +2077,7 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "root-relative:/beacon.min.js/vaafb692b2aea4879b33c060e79fe94621666317369993",
-        "root-relative:/gh/xlegends/framed/script.js",
-        "root-relative:/gtag/js"
+        "root-relative:/gh/xlegends/framed/script.js"
       ]
     },
     {
@@ -2215,8 +2128,6 @@
       "name": "1 on 1 Soccer | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -2242,8 +2153,7 @@
       "name": "ss",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2251,8 +2161,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2260,8 +2169,7 @@
       "name": "Skribbl",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2280,8 +2188,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2289,7 +2196,6 @@
       "name": "Slope",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/all.js"
       ]
     },
@@ -2298,17 +2204,7 @@
       "name": "Slope 2 | Seraph",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "outside-source:../../storage/js/cloak.js",
-        "root-relative:/gtag/js",
         "slope2/StreamingAssets"
-      ]
-    },
-    {
-      "file": "slow-roads/index.html",
-      "name": "s l o w r o a d s",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
       ]
     },
     {
@@ -2316,8 +2212,7 @@
       "name": "slow roads",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2325,8 +2220,7 @@
       "name": "smash karts",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2335,14 +2229,11 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "root-relative:/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015",
-        "root-relative:/firebasejs/10.9.0/firebase-analytics-compat.js",
-        "root-relative:/firebasejs/10.9.0/firebase-analytics.js",
         "root-relative:/firebasejs/10.9.0/firebase-app-compat.js",
         "root-relative:/firebasejs/10.9.0/firebase-app.js",
         "root-relative:/firebasejs/10.9.0/firebase-auth-compat.js",
         "root-relative:/firebasejs/10.9.0/firebase-auth.js",
         "root-relative:/firebasejs/10.9.0/firebase-firestore-compat.js",
-        "root-relative:/gtag/js",
         "smashy-roads/Build/escape-road-city-v25010801.loader.js",
         "smashy-roads/lib/gmsoftsdk_v4.js"
       ]
@@ -2352,7 +2243,6 @@
       "name": "10 Mins Till Dawn",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/static/embed.html"
       ]
     },
@@ -2361,7 +2251,6 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/static/embed.html"
       ]
     },
@@ -2392,7 +2281,6 @@
       "name": "Snow Rider 3D",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "snowrider3d/Build/SnowRider3D-gd-1.json",
         "snowrider3d/Build/UnityLoader.js"
       ]
@@ -2428,7 +2316,6 @@
       "name": "Soccer Random",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -2466,8 +2353,7 @@
       "name": "smvv",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2494,7 +2380,6 @@
       "name": "Stick Merge | 3kh0",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/gtag/js",
         "root-relative:/js/main.js"
       ]
     },
@@ -2535,8 +2420,7 @@
       "name": "Stumble Guys",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2544,8 +2428,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2577,8 +2460,7 @@
       "name": "chatgpt",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2622,8 +2504,7 @@
       "name": "table tennis | html5games.com",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2648,8 +2529,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2704,19 +2584,10 @@
       ]
     },
     {
-      "file": "totm/index.html",
-      "name": "Totm",
-      "reason": "missing required startup assets",
-      "missingRequiredAssets": [
-        "root-relative:/gtag/js"
-      ]
-    },
-    {
       "file": "tunnel-rush-2/index.html",
       "name": "Tunnel Rush 2",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/cloak.js",
         "sitelock.js"
       ]
     },
@@ -2778,8 +2649,7 @@
       "name": "Venge",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2829,7 +2699,6 @@
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
         "sitelock.js",
-        "vex-8/js/analytics_ubg_v1_4.js",
         "vex-8/js/ubg235_client_v1_1.js"
       ]
     },
@@ -2838,9 +2707,7 @@
       "name": "Vex 6 - Vex 6 Unblocked - Vex 6 Unblocked Games World - Games235",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/beacon.min.js/v652eace1692a40cfa3763df669d7439c1639079717194",
-        "root-relative:/gtag/js",
-        "root-relative:/pagead/js/adsbygoogle.js"
+        "root-relative:/beacon.min.js/v652eace1692a40cfa3763df669d7439c1639079717194"
       ]
     },
     {
@@ -2882,8 +2749,7 @@
       "name": "facebook",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2891,8 +2757,7 @@
       "name": "Yohoho",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     },
     {
@@ -2902,9 +2767,7 @@
       "missingRequiredAssets": [
         "root-relative:/3.26.2/raven.min.js",
         "root-relative:/cp/",
-        "root-relative:/gtag/js",
         "root-relative:/js/platform.js",
-        "root-relative:/pagead/js/adsbygoogle.js",
         "sitelock.js"
       ]
     },
@@ -2930,8 +2793,7 @@
       "name": "zombs royale",
       "reason": "missing required startup assets",
       "missingRequiredAssets": [
-        "root-relative:/embed.html",
-        "root-relative:/gtag/js"
+        "root-relative:/embed.html"
       ]
     }
   ]

@@ -37266,6 +37266,23 @@
     "dependency_validation": "static-entry-assets-pass"
   },
   {
+    "name": "Madness Accelerant",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ma/index.html",
+    "category": "Arcade",
+    "tags": [
+      "PeteZahGames"
+    ],
+    "featured": false,
+    "source": "PeteZahGames",
+    "source_path": "ma/index.html",
+    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+    "name_evidence": "html-title",
+    "source_bytes": 20560068,
+    "payload_fingerprint": ".swf:20479678:a60e2bf721be7eea40c3e965beb8efaed8f399b6b727ab0200abf85d090a7169",
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ma/IMG_5320.jpeg",
+    "dependency_validation": "static-entry-assets-pass"
+  },
+  {
     "name": "Tiny Miners",
     "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/mine-line/index.html",
     "category": "Arcade",
@@ -37311,6 +37328,23 @@
     "name_evidence": "folder-name-fallback",
     "source_bytes": 3884471,
     "payload_fingerprint": "",
+    "dependency_validation": "static-entry-assets-pass"
+  },
+  {
+    "name": "Polytrack",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/index.html",
+    "category": "Arcade",
+    "tags": [
+      "PeteZahGames"
+    ],
+    "featured": false,
+    "source": "PeteZahGames",
+    "source_path": "polytrack/index.html",
+    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+    "name_evidence": "folder-name-fallback",
+    "source_bytes": 17641514,
+    "payload_fingerprint": ".wasm:747690:a73b547ed4289aa174bf3424b14b3cb8addc7fe708cd2636d306b72880d6ad13",
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/polytrack.jpeg",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -37363,6 +37397,23 @@
     "asset_warnings": [
       "skiddy-taxi/style.css"
     ]
+  },
+  {
+    "name": "s l o w r o a d s",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slow-roads/index.html",
+    "category": "Arcade",
+    "tags": [
+      "PeteZahGames"
+    ],
+    "featured": false,
+    "source": "PeteZahGames",
+    "source_path": "slow-roads/index.html",
+    "revision": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
+    "name_evidence": "meta-title",
+    "source_bytes": 18399138,
+    "payload_fingerprint": ".zip:6813252:47ef90b807b5c10c13041ff352e11cbbb3b10cf45cce78516409849d892230ee",
+    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/slow-roads/splash.jpeg",
+    "dependency_validation": "static-entry-assets-pass"
   },
   {
     "name": "Soccer Skills Game - Champions League",

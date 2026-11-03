@@ -127,14 +127,22 @@ jobs:
           print('Cosmic Cloud API smoke test passed.')
           PY
 
-      - name: Verify AI Game Coach Worker configuration
+      - name: Verify AI Game Coach CORS and account gate
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
           set -euo pipefail
+          origin="https://ultimate-guy.github.io"
           body="$(mktemp)"
           headers="$(mktemp)"
-          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Content-Type: application/json" --data '{"mode":"game_coach","username":"__cosmic_validation__","account_token":"__invalid_validation_token__","game":"2048","question":"What is the goal of this game?"}')"
+          preflight_status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X OPTIONS "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type")"
+          echo "AI Game Coach preflight status: $preflight_status"
+          test "$preflight_status" = "204"
+          tr -d '\r' < "$headers" | grep -qi "access-control-allow-origin: $origin"
+          tr -d '\r' < "$headers" | grep -qi "access-control-allow-methods:.*POST"
+          body="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Content-Type: application/json" --data '{"mode":"game_coach","username":"__cosmic_validation__","account_token":"__invalid_validation_token__","game":"2048","question":"What is the goal of this game?"}')"
           type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
           echo "AI Game Coach auth-gate status: $status"
           echo "AI Game Coach content-type: $type"
@@ -144,12 +152,44 @@ jobs:
           # is absent; any other status signals a different backend problem.
           test "$status" = "401"
           echo "$type" | grep -q "application/json"
+          tr -d '\r' < "$headers" | grep -qi "access-control-allow-origin: $origin"
           python3 - "$body" <<'PY'
           import json, sys
           with open(sys.argv[1], encoding='utf-8') as fh:
               data=json.load(fh)
           assert data.get('error') == 'unauthorized', data
-          print('AI Game Coach Worker is configured and protects the account-gated route.')
+          print('AI Game Coach route is configured, account-gated, and CORS-enabled for GitHub Pages.')
+          PY
+
+      - name: Verify OpenRouter provider returns an actual AI response
+        timeout-minutes: 1
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl -sS --max-time 30 -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: https://ultimate-guy.github.io" -H "Content-Type: application/json" --data '{"model":"openrouter/free","messages":[{"role":"user","content":"Reply briefly with a friendly greeting."}],"stream":false}')"
+          echo "OpenRouter free-model smoke status: $status"
+          cat "$body"
+          test "$status" = "200"
+          tr -d '\r' < "$headers" | grep -qi "access-control-allow-origin: https://ultimate-guy.github.io"
+          python3 - "$body" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as fh:
+              data=json.load(fh)
+          choices=data.get('choices') or []
+          assert choices and isinstance(choices[0],dict), data
+          message=choices[0].get('message') or {}
+          content=message.get('content')
+          if isinstance(content,str):
+              answer=content.strip()
+          elif isinstance(content,list):
+              answer=' '.join(str(part.get('text','')) for part in content if isinstance(part,dict)).strip()
+          else:
+              answer=''
+          assert answer, data
+          print('OpenRouter free-model route returned a real assistant answer.')
           PY
 
       - name: Verify live Cosmic Cloud account creation, login, password, and sync

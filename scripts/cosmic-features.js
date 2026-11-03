@@ -476,12 +476,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  const autoKey='cosmicFeatureCenterAutoTourCountV1::'+tourAccount;
  let opens=0;
  try{opens=Math.max(0,Number(localStorage.getItem(autoKey))||0)}catch(_){}
- // If the 31-step Platform tour intentionally brought the visitor to one of
+ // If the 38-step Platform tour intentionally brought the visitor to one of
  // its ten Feature Center steps, let that tour own the screen for this visit.
  let platformTourOwnsFeatureStep=false;
  try{
   const weekly=JSON.parse(localStorage.getItem('cosmicWeeklyTourState')||'null');
-  platformTourOwnsFeatureStep=!!(weekly?.active&&Number(weekly.step)>=21&&Number(weekly.step)<=30);
+  platformTourOwnsFeatureStep=!!(weekly?.active&&Number(weekly.step)>=21&&Number(weekly.step)<=38);
  }catch(_){}
  if(opens<2&&!platformTourOwnsFeatureStep){
   try{localStorage.setItem(autoKey,String(opens+1))}catch(_){}

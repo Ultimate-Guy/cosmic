@@ -21,7 +21,7 @@ for(const action of ['quiz_attempt_start','quiz_attempt_submit','quiz_attempt_hi
 }
 assert.ok(chat.includes("request('group-create'")&&chat.includes("request('group-invites'")&&chat.includes("async function openGroup(group)"),'Cosmic Chat exposes group creation, invite acceptance flow, and group threads');
 assert.ok(worker.includes("if(action==='group-invites'){")&&worker.indexOf("if(action==='group-invites'){")<worker.indexOf("if(!id)return this.json({ok:false,error:'missing-group-id'}"),'group invitations are listed without requiring an existing group id');
-assert.ok(worker.includes("if(!/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)")==false || /!\/\^\[0-9\]\+\\\.\[0-9\]\+\\\.\[0-9\]/.test(worker),'extension releases validate semantic versions');
+assert.ok(worker.includes("||!/^[0-9]+\\.[0-9]+\\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)"),'extension releases validate semantic versions with numeric components');
 assert.ok(studio.includes('Run non-executing preflight')&&studio.includes('submission_preflight_save'),'Studio stores a non-executing report for pending game/app submissions');
 assert.ok(studio.includes('publish-extension-release')&&studio.includes('extension_release_publish')&&studio.includes('extension_release_list'),'Studio supports versioned extension release submission and history');
 assert.ok(gameShell.includes('cosmic-game-coach-button')&&gameShell.includes("mode:'game_coach'")&&gameShell.includes('cannot see or control the game screen'),'game shell exposes the account-gated AI Game Coach without claiming screen access');

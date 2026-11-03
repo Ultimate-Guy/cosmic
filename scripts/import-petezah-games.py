@@ -158,10 +158,21 @@ def audit_entry_dependencies(source,folder,doc):
             refs.extend(("required",m.group(1),label) for m in re.finditer(pattern,body,re.I))
     missing_required=set();missing_optional=set()
     for severity,raw,label in refs:
-        relative=resolve_source_asset(source,folder,raw)
+        value=html.unescape(str(raw or "")).strip()
+        try:parsed=urlsplit(value)
+        except ValueError:continue
+        # The browser resolves /asset.js against cdn.jsdelivr.net itself, not
+        # against /gh/OWNER/REPO@SHA/. A package page cannot safely use a
+        # repository-root URL unless it is rewritten before serving.
+        if parsed.path.startswith("/") and not value.startswith("//"):
+            target="root-relative:"+parsed.path
+            if severity=="required":missing_required.add(target)
+            else:missing_optional.add(target)
+            continue
+        relative=resolve_source_asset(source,folder,value)
         if not relative:continue
         if relative==".." or relative.startswith("../"):
-            target=f"outside-source:{raw}"
+            target=f"outside-source:{value}"
         else:
             target=relative
             if (source/Path(*relative.split("/"))).is_file():continue

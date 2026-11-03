@@ -132,6 +132,21 @@ def resolve_source_asset(source,folder,raw):
     return relative if candidate.is_file() else relative
 
 
+def nonessential_site_script(raw,label):
+    """Recognize optional site telemetry/decoration, not game-runtime code."""
+    try:path=urlsplit(html.unescape(str(raw or "")).strip()).path.casefold()
+    except ValueError:return False
+    name=path.rsplit("/",1)[-1]
+    return (
+        path in ("/gtag/js","/gtm.js","/analytics.js","/google-analytics.js","/widget.min.js")
+        or "analytics" in name
+        or name in ("adsbygoogle.js","cloak.js")
+        or "/pagead/" in path
+        or "/widgetbot/" in path
+        or label in ("tracking-pixel","social-widget")
+    )
+
+
 def audit_entry_dependencies(source,folder,doc):
     """Return required and optional local assets that do not exist in the pinned source tree."""
     parser=DependencyParser()
@@ -159,6 +174,8 @@ def audit_entry_dependencies(source,folder,doc):
     missing_required=set();missing_optional=set()
     for severity,raw,label in refs:
         value=html.unescape(str(raw or "")).strip()
+        if nonessential_site_script(value,label):
+            continue
         try:parsed=urlsplit(value)
         except ValueError:continue
         # The browser resolves /asset.js against cdn.jsdelivr.net itself, not

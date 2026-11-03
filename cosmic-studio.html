@@ -117,8 +117,38 @@ function renderDrafts(){
  $('submission-list').querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{const a=read(SUB,[]);a.splice(+b.dataset.delSub,1);write(SUB,a);renderDrafts()});
  $('review-list').querySelectorAll('[data-del-rev]').forEach(b=>b.onclick=()=>{const a=read(REV,[]);a.splice(+b.dataset.delRev,1);write(REV,a);renderDrafts()});
 }
+async function runSubmissionPreflight(submissionId,sourceUrl){
+ const checks=[];
+ let parsed=null;
+ try{parsed=new URL(sourceUrl)}catch(_){}
+ checks.push({name:'Source URL format',status:parsed&&['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password?'passed':'failed',detail:parsed?'URL parsed without embedded credentials.':'The source URL could not be parsed safely.'});
+ const pinned=!!(parsed&&(/@([a-f0-9]{40})(?:\/|$)/i.test(parsed.href)||/\/commit\/[a-f0-9]{40}(?:\/|$)/i.test(parsed.pathname)));
+ checks.push({name:'Immutable source revision',status:pinned?'passed':'manual',detail:pinned?'A full 40-character commit reference appears in the URL. The source still needs independent review.':'No full immutable Git revision was detected; a moderator should confirm the exact source revision.'});
+ checks.push({name:'Source execution',status:'blocked',detail:'Preflight did not load or execute the submitted code.'});
+ checks.push({name:'Ownership, license, and content review',status:'manual',detail:'Confirm source ownership or permission, license compatibility, age-appropriate content, and any external dependencies during moderation.'});
+ const report={checks,previewed:false,limitations:'Static URL checks only. Cross-origin behavior, dependencies, ownership, license, malware, and runtime safety are not certified.'};
+ const result=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'submission_preflight_save',submission_id:submissionId,source_url:sourceUrl,report}});
+ $('preflight-status').textContent='Preflight report saved for submission '+submissionId+'. '+checks.filter(x=>x.status==='passed').length+' passed, '+checks.filter(x=>x.status==='manual').length+' need manual review, and submitted code was not executed.';
+ return result;
+}
+async function showSubmissionPreflight(submissionId){
+ const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'submission_preflight_list',submission_id:submissionId}});
+ $('preflight-status').textContent=data.preflight?'Saved preflight report for '+submissionId+': '+JSON.stringify(data.preflight.report,null,2):'No preflight report has been saved for this submission.';
+}
 function renderServerSubmissions(items){
- $('server-submission-list').innerHTML=items.map(x=>'<div class="item"><strong>'+esc(x.name)+' <span class="badge">'+esc(x.kind)+' · '+esc(x.status)+'</span></strong><small>'+esc(x.source_url)+' · '+esc(new Date(Number(x.created_at)||Date.now()).toLocaleDateString())+'</small><p>'+esc(x.notes||'')+'</p>'+(x.review_note?'<small>Moderator note: '+esc(x.review_note)+'</small>':'')+'</div>').join('')||'<div class="item muted">No server submissions yet.</div>';
+ $('server-submission-list').innerHTML=items.map(x=>{
+  const canPreflight=['game','app'].includes(x.kind)&&x.status==='pending';
+  const actions=canPreflight?'<div class="row"><button data-preflight-run="'+esc(x.id)+'" data-url="'+esc(x.source_url)+'" type="button">Run non-executing preflight</button><button data-preflight-view="'+esc(x.id)+'" type="button">View saved report</button></div>':'';
+  return '<div class="item"><strong>'+esc(x.name)+' <span class="badge">'+esc(x.kind)+' · '+esc(x.status)+'</span></strong><small>'+esc(x.source_url)+' · '+esc(new Date(Number(x.created_at)||Date.now()).toLocaleDateString())+'</small><p>'+esc(x.notes||'')+'</p>'+(x.review_note?'<small>Moderator note: '+esc(x.review_note)+'</small>':'')+actions+'</div>';
+ }).join('')||'<div class="item muted">No server submissions yet.</div>';
+ $('server-submission-list').querySelectorAll('[data-preflight-run]').forEach(button=>button.onclick=async()=>{
+  button.disabled=true;
+  try{await runSubmissionPreflight(button.dataset.preflightRun,button.dataset.url)}catch(error){status('preflight-status',error.message,true)}
+  finally{button.disabled=false}
+ });
+ $('server-submission-list').querySelectorAll('[data-preflight-view]').forEach(button=>button.onclick=async()=>{
+  button.disabled=true;try{await showSubmissionPreflight(button.dataset.preflightView)}catch(error){status('preflight-status',error.message,true)}finally{button.disabled=false}
+ });
 }
 async function loadSubmissions(){
  const d=await apiRequest('/api/community/submissions');
@@ -335,6 +365,28 @@ function renderInstalledExtensions(){
   buttons.append(run,remove);card.append(title,detail,buttons);host.appendChild(card);
  });
 }
+async function loadExtensionReleases(){
+ const id=$('release-extension-id').value.trim();if(!id)throw Error('Select or enter the approved extension ID first.');
+ const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'extension_release_list',extension_id:id}});
+ $('extension-release-list').innerHTML=(data.releases||[]).map(r=>'<div class="item"><strong>v'+esc(r.version)+' · '+esc(r.status)+'</strong><small>'+esc(r.source_commit)+' · '+new Date(Number(r.created_at)||Date.now()).toLocaleString()+'</small><p>'+esc(r.changelog||'')+'</p>'+(r.review_note?'<small>Review note: '+esc(r.review_note)+'</small>':'')+'</div>').join('')||'<div class="item muted">No releases are recorded for this extension yet.</div>';
+ status('extension-release-status','Loaded '+(data.releases||[]).length+' release record(s).');
+}
+$('publish-extension-release').onclick=async()=>{
+ const button=$('publish-extension-release');button.disabled=true;
+ try{
+  const extension_id=$('release-extension-id').value.trim(),version=$('release-version').value.trim(),source_url=$('release-source-url').value.trim(),source_commit=$('release-source-commit').value.trim(),sha256=$('release-sha256').value.trim().toLowerCase(),changelog=$('release-changelog').value.trim();
+  if(!extension_id||!version||!source_url||!source_commit||!sha256||!changelog)throw Error('Complete the extension ID, version, pinned source URL, commit, digest, and changelog.');
+  if(!/^[a-f0-9]{40}$/i.test(source_commit)||!source_url.includes('@'+source_commit+'/'))throw Error('The source URL must include the same full 40-character commit SHA.');
+  if(!/^[a-f0-9]{64}$/.test(sha256))throw Error('SHA-256 must contain exactly 64 hexadecimal characters.');
+  const permissions=[];if($('release-perm-profile').checked)permissions.push('cosmic.profile.read');if($('release-perm-navigation').checked)permissions.push('cosmic.navigation.request');
+  const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'extension_release_publish',extension_id,version,source_url,source_commit,sha256,changelog,permissions}});
+  status('extension-release-status','Release v'+data.release.version+' submitted for owner review. It is not published until approved.');
+  $('release-version').value='';$('release-changelog').value='';
+  await loadExtensionReleases();
+ }catch(error){status('extension-release-status',error.message,true)}
+ finally{button.disabled=false}
+};
+$('refresh-extension-releases').onclick=()=>loadExtensionReleases().catch(error=>status('extension-release-status',error.message,true));
 async function loadExtensionCatalog(){
  const host=$('extension-catalog-list'),query=$('extension-catalog-search').value.trim().toLowerCase();
  host.replaceChildren();
@@ -370,7 +422,21 @@ async function loadExtensionCatalog(){
      $('ext-name').focus({preventScroll:false});
     }catch(e){status('extension-catalog-status','Catalog manifest rejected: '+e.message,true)}
    });
-   actions.append(link);if(sourceLink.href)actions.append(sourceLink);actions.append(use);card.append(title,audit,detail,actions);host.appendChild(card);
+   actions.append(link);if(sourceLink.href)actions.append(sourceLink);actions.append(use);
+   if(item.owner===cloudAccount().username){
+    const release= document.createElement('button');release.type='button';release.textContent='Use in release form';
+    release.addEventListener('click',()=>{
+     $('release-extension-id').value=item.id;
+     $('release-version').value='';$('release-source-url').value=item.entry;
+     $('release-source-commit').value=item.source_commit||'';
+     $('release-perm-profile').checked=(item.permissions||[]).includes('cosmic.profile.read');
+     $('release-perm-navigation').checked=(item.permissions||[]).includes('cosmic.navigation.request');
+     $('extension-releases').scrollIntoView({behavior:'smooth',block:'center'});
+     status('extension-release-status','Approved listing selected. Enter a higher version, pinned release URL, SHA-256 digest, and changelog.');
+    });
+    actions.append(release);
+   }
+   card.append(title,audit,detail,actions);host.appendChild(card);
   }
   status('extension-catalog-status',rows.length+' moderator-approved metadata listing(s). No extension code was downloaded or executed.');
  }catch(e){

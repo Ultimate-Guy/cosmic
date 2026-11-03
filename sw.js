@@ -18,6 +18,53 @@ self.addEventListener('activate', event => {
   })());
 });
 
+self.addEventListener('push', event => {
+  event.waitUntil((async () => {
+    let payload = {};
+    try { payload = event.data ? event.data.json() : {}; }
+    catch (_) { try { payload = { body: event.data?.text() || '' }; } catch (_) {} }
+    const requested = String(payload.href || '/cosmic-features.html');
+    let destination;
+    try {
+      destination = new URL(requested, self.location.origin);
+      if (destination.origin !== self.location.origin) destination = new URL('/cosmic-features.html', self.location.origin);
+    } catch (_) {
+      destination = new URL('/cosmic-features.html', self.location.origin);
+    }
+    await self.registration.showNotification(String(payload.title || 'Cosmic notification').slice(0, 100), {
+      body: String(payload.body || 'Open Cosmic to view your update.').slice(0, 180),
+      icon: '/imgs/cosmic.png',
+      badge: '/imgs/cosmic.png',
+      tag: 'cosmic-' + String(payload.type || 'notification').replace(/[^a-z0-9_-]/gi, '').slice(0, 40),
+      renotify: false,
+      data: { href: destination.href }
+    });
+  })());
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    let destination;
+    try {
+      destination = new URL(String(event.notification.data?.href || '/cosmic-features.html'), self.location.origin);
+      if (destination.origin !== self.location.origin) destination = new URL('/cosmic-features.html', self.location.origin);
+    } catch (_) {
+      destination = new URL('/cosmic-features.html', self.location.origin);
+    }
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windows) {
+      if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        try {
+          if ('navigate' in client) await client.navigate(destination.href);
+          return await client.focus();
+        } catch (_) {}
+      }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(destination.href);
+  })());
+});
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);

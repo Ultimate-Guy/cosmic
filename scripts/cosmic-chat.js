@@ -236,8 +236,21 @@
     }
     const list=$('chat-dm-list');
     list.replaceChildren();
+    const groups=state.boot.groups||[];
+    const acceptedGroups=groups.filter(group=>group.status==='accepted');
+    if(acceptedGroups.length){
+      list.appendChild(element('div','channel-category','GROUP CONVERSATIONS'));
+      acceptedGroups.forEach(group=>{
+        const active=state.channel==='group:'+group.id;
+        const node=button('', 'dm-button'+(active?' active':''),()=>openGroup(group).catch(showRequestError));
+        node.appendChild(element('span','dm-avatar','👥'));
+        node.appendChild(element('span','dm-name',group.name||'Group conversation'));
+        list.appendChild(node);
+      });
+    }
     const conversations=state.boot.conversations||[];
-    if(!conversations.length)list.appendChild(element('p','placeholder','Start a private conversation from Members.'));
+    if(!conversations.length&&!acceptedGroups.length)list.appendChild(element('p','placeholder','Start a private or group conversation from this panel.'));
+    if(conversations.length)list.appendChild(element('div','channel-category','DIRECT MESSAGES'));
     conversations.forEach(item=>{
       const node=button('', 'dm-button'+(state.channel==='dm'&&state.peer===item.peer?' active':''),()=>{
         openDM(item.peer).catch(showRequestError);
@@ -298,11 +311,17 @@
     const icon=$('chat-channel-icon');
     const compose=$('chat-message-input');
     let activeChannel=(state.boot?.channels||[]).find(channel=>channel.id===state.channel);
+    const activeGroup=state.channel.startsWith('group:')?(state.boot?.groups||[]).find(group=>group.id===state.channel.slice(6)&&group.status==='accepted'):null;
     if(state.peer){
       title.textContent=state.peer;
       icon.textContent='✉';
       $('chat-channel-topic').textContent='Private direct message · only you and '+state.peer+' can read this conversation.';
       compose.placeholder='Message @'+state.peer;
+    } else if(activeGroup){
+      title.textContent=activeGroup.name||'Group conversation';
+      icon.textContent='👥';
+      $('chat-channel-topic').textContent='Private group conversation · only accepted members can read and send messages.';
+      compose.placeholder='Message '+(activeGroup.name||'this group')+'…';
     } else {
       title.textContent=activeChannel?.name||state.channel;
       icon.textContent=state.channel==='announcements'?'◈':state.channel==='mod-chat'?'♧':'#';
@@ -310,9 +329,9 @@
       compose.placeholder='Message #'+(activeChannel?.name||state.channel);
     }
     const isStaff=['owner','admin','mod','temp_mod'].includes(state.role);
-    const restricted=!state.peer&&((state.channel==='announcements'&&!['owner','admin'].includes(state.role))||(state.channel==='mod-chat'&&!isStaff));
+    const restricted=!state.peer&&!activeGroup&&((state.channel==='announcements'&&!['owner','admin'].includes(state.role))||(state.channel==='mod-chat'&&!isStaff));
     const active=activeChannel;
-    const locked=!state.peer&&(active?.locked)&&!isStaff;
+    const locked=!state.peer&&!activeGroup&&(active?.locked)&&!isStaff;
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
     const disabled=restricted||locked||muted||state.banned;
     compose.disabled=disabled;
@@ -917,10 +936,45 @@
     const cmd=element('p','modal-copy','Only the owner can award or remove custom badges and titles. Award a badge: /badge @username cosmic_star. Remove it: /unbadge @username cosmic_star. Use /badges to see the badge IDs.');
     content.appendChild(cmd);
   }
+  async function openGroup(group){
+    if(!group?.id)throw new Error('Choose a valid group conversation.');
+    state.channelGeneration+=1;state.messageLoadSequence+=1;state.historyLoadSequence+=1;state.historyLoading=false;
+    state.channel='group:'+group.id;state.peer='';state.replyTo=null;state.messages=[];state.fingerprint='';state.historyAvailable=false;state.historyLoaded=false;
+    renderSidebar();renderChannelHeader();renderMessages(true);
+    await loadMessages(true);
+    $('chat-message-input').focus();
+  }
   async function showNewDM() {
-    const content=openModal('Direct messages','Your existing one-to-one conversations, or find a Cosmic member to start a new private chat. Group DMs are not supported.');
+    const content=openModal('Private conversations','Start a one-to-one DM or create a private group conversation. Everyone invited must accept before they can read or send group messages.');
+    const groupsSection=element('section','friends-section');
+    groupsSection.appendChild(element('h3','settings-section-title','Group conversations'));
+    const groupsList=element('div','console-table');
+    groupsSection.appendChild(groupsList);
+    const invitations=element('div','console-table');
+    groupsSection.appendChild(invitations);
+    const groupName=element('input','modal-input');groupName.placeholder='Group name';groupName.maxLength=60;
+    const groupMembers=element('input','modal-input');groupMembers.placeholder='Invite usernames separated by commas (2–14 people)';groupMembers.maxLength=500;
+    const createGroup=button('Create group','modal-button primary',async()=>{
+      const members=[...new Set(groupMembers.value.split(',').map(value=>value.trim().replace(/^@/, '').toLowerCase()).filter(Boolean))];
+      if(!groupName.value.trim()||members.length<2||members.length>14)throw new Error('Enter a group name and between two and fourteen other usernames.');
+      createGroup.disabled=true;
+      try{
+        const result=await request('group-create',{name:groupName.value.trim(),members});
+        await refreshBootstrap(false);
+        renderGroupSections();
+        groupName.value='';groupMembers.value='';
+        banner('Group created. Invitations sent to '+(result.invited||[]).length+' member(s).',false,6500);
+        if(result.group?.id)await openGroup(result.group);
+      }finally{createGroup.disabled=false;}
+    });
+    const addGroupInviteFields=element('div','console-row');
+    addGroupInviteFields.append(element('strong','','Create a group'));
+    addGroupInviteFields.appendChild(groupName);addGroupInviteFields.appendChild(groupMembers);addGroupInviteFields.appendChild(createGroup);
+    groupsSection.appendChild(addGroupInviteFields);
+    content.appendChild(groupsSection);
+
     const recent=element('section','friends-section');
-    recent.appendChild(element('h3','settings-section-title','Recent conversations'));
+    recent.appendChild(element('h3','settings-section-title','Recent direct messages'));
     const conversations=(state.boot?.conversations||[]).slice().sort((a,b)=>(Number(b.last_message)||0)-(Number(a.last_message)||0));
     if(!conversations.length)recent.appendChild(element('p','placeholder','No direct messages yet. Search for a member below to start one.'));
     conversations.forEach(item=>{
@@ -954,8 +1008,47 @@
         if(!list.childNodes.length)list.appendChild(element('p','placeholder','No matching Cosmic accounts.'));
       }catch(error){list.replaceChildren(element('p','placeholder',messageFor(error)));}
     };
+    async function renderGroupSections(){
+      if(!state.modal)return;
+      try{
+        const [groupData,inviteData]=await Promise.all([request('group-list'),request('group-invites')]);
+        groupsList.replaceChildren();
+        (groupData.groups||[]).filter(group=>group.status==='accepted').forEach(group=>{
+          const row=element('div','console-row');
+          row.appendChild(element('strong','',group.name));
+          row.appendChild(button('Open group','modal-button primary',()=>{closeModal();openGroup(group).catch(showRequestError);}));
+          if(group.role==='owner')row.appendChild(button('Rename','modal-button',async()=>{
+            const name=prompt('New group name',group.name);if(!name?.trim())return;
+            await request('group-rename',{group_id:group.id,name:name.trim()});await refreshBootstrap(false);renderGroupSections();
+          }));
+          row.appendChild(button('Leave','modal-button',async()=>{
+            if(!confirm('Leave this group conversation?'))return;
+            await request('group-leave',{group_id:group.id});
+            if(state.channel==='group:'+group.id)setActiveChannel('general');
+            await refreshBootstrap(false);renderGroupSections();
+          }));
+          groupsList.appendChild(row);
+        });
+        if(!groupsList.childNodes.length)groupsList.appendChild(element('p','placeholder','No group conversations yet. Create one below or accept an invitation.'));
+        invitations.replaceChildren();
+        (inviteData.invites||[]).forEach(invite=>{
+          const row=element('div','console-row');
+          row.appendChild(element('strong','',invite.name+' · invited by @'+invite.created_by));
+          row.appendChild(button('Accept','modal-button primary',async()=>{
+            await request('group-accept',{group_id:invite.id});await refreshBootstrap(false);renderGroupSections();
+          }));
+          row.appendChild(button('Decline','modal-button',async()=>{
+            await request('group-decline',{group_id:invite.id});await renderGroupSections();
+          }));
+          invitations.appendChild(row);
+        });
+        if(!invitations.childNodes.length)invitations.appendChild(element('p','placeholder','No pending invitations.'));
+      }catch(error){groupsList.replaceChildren(element('p','placeholder',messageFor(error)));}
+    }
     search.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(()=>draw(),180);});
-    await draw();search.focus();
+    content.appendChild(element('h3','settings-section-title','Start a new one-to-one conversation'));
+    content.appendChild(search);content.appendChild(list);
+    await renderGroupSections();await draw();search.focus();
   }
     async function showStaffConsole() {
     if(!['owner','admin','mod','temp_mod'].includes(state.role))return;

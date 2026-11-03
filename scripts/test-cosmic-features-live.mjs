@@ -47,6 +47,11 @@ try{
   console.log('COSMIC_FEATURES_LIVE_E2E='+JSON.stringify(report,null,2));
  } else {
  check(true,'dedicated pre-approved CI account credentials are configured');
+ const coach=await request('/api/ai',{method:'POST',body:{mode:'game_coach',username,account_token:token,game:'2048',question:'What is the goal of 2048?'}});
+ assert.ok(coach.response.ok,'AI Game Coach request failed: '+coach.response.status+' '+JSON.stringify(coach.data));
+ const coachContent=coach.data?.choices?.[0]?.message?.content;
+ const coachText=typeof coachContent==='string'?coachContent:Array.isArray(coachContent)?coachContent.map(part=>typeof part==='string'?part:(typeof part?.text==='string'?part.text:'')).filter(Boolean).join('\\n'):'';
+ check(coachText.trim().length>0,'authenticated AI Game Coach returns a non-empty answer using the configured free-model route');
  const achievements=await feature('achievement_list');
  check(Array.isArray(achievements.achievements)&&achievements.progress&&Number.isFinite(achievements.progress.xp),'achievement and XP center returns server progress');
  await feature('accessibility_save',{game_id:'cosmic-ci-fixture',profile:{touch_scale:1.15,high_contrast:true,reduced_motion:true,remaps:{ArrowUp:'w'}}});

@@ -18,7 +18,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     name: Fast Cosmic validation
     runs-on: ubuntu-26.04
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
@@ -127,6 +127,31 @@ jobs:
           print('Cosmic Cloud API smoke test passed.')
           PY
 
+      - name: Verify AI Game Coach Worker configuration
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Content-Type: application/json" --data '{"mode":"game_coach","username":"__cosmic_validation__","account_token":"__invalid_validation_token__","game":"2048","question":"What is the goal of this game?"}')"
+          type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
+          echo "AI Game Coach auth-gate status: $status"
+          echo "AI Game Coach content-type: $type"
+          cat "$body"
+          # A configured Worker reaches account authorization and rejects this
+          # deliberately invalid identity. HTTP 500 means its OpenRouter secret
+          # is absent; any other status signals a different backend problem.
+          test "$status" = "401"
+          echo "$type" | grep -q "application/json"
+          python3 - "$body" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as fh:
+              data=json.load(fh)
+          assert data.get('error') == 'unauthorized', data
+          print('AI Game Coach Worker is configured and protects the account-gated route.')
+          PY
+
       - name: Verify live Cosmic Cloud account creation, login, password, and sync
         timeout-minutes: 1
         env:
@@ -170,6 +195,26 @@ jobs:
         run: |
           npm init -y >/dev/null 2>&1
           npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
+
+      - name: Verify representative game iframe launches and first-load recovery
+        timeout-minutes: 3
+        env:
+          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          COSMIC_DEPLOYMENT_WAIT: "120000"
+          COSMIC_TARGET_SAMPLE: "36"
+          COSMIC_TARGET_CONCURRENCY: "12"
+          COSMIC_TARGET_RETRIES: "1"
+          COSMIC_GAME_HTTP_TIMEOUT: "8000"
+          COSMIC_BROWSER_SAMPLE: "12"
+          COSMIC_BROWSER_CONCURRENCY: "4"
+          COSMIC_GAME_NAV_TIMEOUT: "10000"
+          COSMIC_GAME_FRAME_WAIT: "7000"
+          COSMIC_GAME_LOAD_WAIT: "1200"
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
       - name: Verify live Games Entry, incremental render, and deep search
         timeout-minutes: 1

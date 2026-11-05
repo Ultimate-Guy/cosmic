@@ -14,7 +14,7 @@ const featureClient=read('scripts/cosmic-features.js');
 assert.ok(cc.includes("history.scrollRestoration='manual'"),'Command Center must disable automatic scroll restoration');
 assert.ok(cc.includes('resetInitialCommandCenterScroll'),'Command Center must explicitly reset scroll to top');
 assert.ok(!cc.includes('scrollY:scrollY'),'new local state must not save scroll offsets');
-assert.ok(index.includes('cc-entry-locked-launch-v5'),'Command Center must load the current scroll fix and guarded-launch build');
+assert.ok(index.includes('cc-entry-profile-cache-v6'),'Command Center must load the current scroll fix, guarded launcher, and cached profile reader');
 
 assert.ok(tour.includes("const VERSION='cosmicSiteTourV6'"),'opt-in Platform tour has a fresh state namespace');
 assert.ok(tour.includes("if(!state.active&&!state.awaitingEntry){state.mode=null;saveState(state);removeTour();return;}"),'inactive persisted weekly-tour state must not reopen the general tour');

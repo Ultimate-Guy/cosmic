@@ -14,27 +14,24 @@ const updates = read('pages/lessons/updates.html');
 const lessons = read('pages/lessons/lessons.html');
 
 assert.ok(toast.includes("action:'notifications_list'"), 'polls the shared per-account notification store');
-assert.ok(toast.includes("action:'notification_read'"), 'opening a notification marks it read');
+assert.ok(toast.includes("action:'notification_read'")&&toast.includes('onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}'), 'only explicit × dismissal marks an account notification read');
 assert.ok(toast.includes("t.includes('achievement')") && toast.includes("t.includes('direct_message')"), 'achievement and direct-message notifications get suitable popup handling');
 assert.ok(toast.includes("const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features'"), 'account notifications use an absolute same-origin API path outside GitHub Pages');
 assert.ok(toast.includes('const POLL_EVERY_MS = 4000'), 'account notifications are checked promptly while Cosmic is open');
 assert.ok(toast.includes("window.addEventListener('cosmic-account-changed'"), 'account changes trigger immediate notification refresh');
 assert.ok(toast.includes("const active = () => document.visibilityState === 'visible'"), 'embedded-game focus cannot suppress visible top-level popups');
 assert.ok(toast.includes("!Number(n.read_at||0)"), 'only server-unread notifications are eligible for popups');
-assert.ok(toast.includes('handledIds'), 'local suppression is written only after explicit Open or Dismiss');
-assert.ok(toast.includes('function clearTransientToasts()'), 'hidden tabs release transient popup claims without consuming notifications');
+assert.ok(toast.includes('handledIds')&&toast.includes('const baselineIds=[];'), 'first-run polling surfaces existing unread account notifications');
+assert.ok(toast.includes('function clearTransientToasts()')&&toast.includes("window.addEventListener('pagehide',clearTransientToasts)")&&!toast.includes('else clearTransientToasts()'), 'tab visibility changes do not dismiss a toast; page navigation merely releases its display claim');
 assert.ok(toast.includes('function claimShared('), 'tabs coordinate temporary display claims without marking notifications read');
 assert.ok(!toast.includes('setTimeout(()=>card.remove(),9000)'), 'notification popups do not expire silently under a tab cloak');
 assert.ok(toast.includes('if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;'), 'runtime refuses duplicate top-level initialization');
 assert.ok(toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;'), 'runtime actually sets the V2 singleton guard');
 assert.ok(!toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;'), 'runtime does not set a different version flag from the one it checks');
 assert.ok(toast.includes('return card;'), 'popup rendering reports success so failed displays are not marked seen');
-assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block'),
-  'owner signup-request toast includes Allow and Block actions');
-assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'"),
-  'toast actions invoke the protected account-approval endpoint for signup requests');
-assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation'),
-  'the Feature Center notification renderer exposes owner approval and block buttons');
+assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block')&&toast.includes('Click × to dismiss this notification.'), 'owner review toast remains visible with a result until × is clicked');
+assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'")&&!toast.includes("options.onActionComplete?.();finishToast(key,card);"), 'toast review actions no longer auto-dismiss');
+assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation')&&read('scripts/cosmic-features.js').includes('if(requestId&&!requestDecision)'), 'Feature Center keeps review actions available for previously read signup requests');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes("querySelectorAll('p, li')"), 'notification update descriptions include all paragraphs and feature list items');

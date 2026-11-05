@@ -141,6 +141,8 @@ assert.ok(worker.includes("async reserve(username")&&worker.includes("pending:tr
   'signup request must not create an account before owner approval');
 assert.ok(worker.includes("if(action==='account_request_decide')")&&worker.includes("user!=='thedevilangel'")&&worker.includes("INSERT INTO accounts"),
   'only the owner may approve a request and create the account');
+const decisionBranch=worker.slice(worker.indexOf("if(action==='account_request_decide')"),worker.indexOf("const actionFlag",worker.indexOf("if(action==='account_request_decide')")));
+assert.ok(decisionBranch.includes('details.request_decision=status')&&!decisionBranch.includes('UPDATE cosmic_notifications SET read_at'), 'review stores the result without marking the notification read before ×');
 assert.ok(worker.includes('account_request_status')&&worker.includes('request_token_hash'),
   'pending signup uses a private request token to check approval status');
 assert.ok(worker.includes('cosmic_chat_nicknames')&&worker.includes('nickname-save')&&accountGate.includes('request_message'),

@@ -349,8 +349,11 @@ async function loadNotifications(){
    ].filter(Boolean).join(' · '):'';
    const date=requestId?'':new Date(n.created_at).toLocaleString();
    let actionButtons='';
-   if(requestId&&!n.read_at){
+   const requestDecision=String(details.request_decision||'').toLowerCase();
+   if(requestId&&!requestDecision){
     actionButtons='<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block account creation</button></div>';
+   }else if(requestId&&requestDecision){
+    actionButtons='<div class="row"><span class="pill">Request '+safe(requestDecision)+'</span>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Dismiss notification</button>')+'</div>';
    }else if(banAppeal){
     actionButtons='<div class="row"><button data-open-ban-appeals="1" data-notification-id="'+safe(n.id)+'" data-notification-read="'+(n.read_at?'1':'0')+'">Review appeal</button>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')+'</div>';
    }else if(!n.read_at){

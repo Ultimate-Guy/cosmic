@@ -64,7 +64,7 @@
     for(const [id,claim] of Object.entries(claims))if(Number(claim?.expires_at||0)<=now)delete claims[id];
     const existing=claims[claimId];
     if(existing&&existing.owner!==tabId&&Number(existing.expires_at)>now){writeStore(storeKey,{...store,claims});return false;}
-    claims[claimId]={owner:tabId,expires_at:now+120000};
+    claims[claimId]={owner:tabId,expires_at:now+43200000};
     writeStore(storeKey,{...store,claims});
     return true;
   }
@@ -97,15 +97,27 @@
     copy.append(kicker,title);if(body.textContent)copy.appendChild(body);
     const actions=document.createElement('div');actions.className='cosmic-site-toast-actions';
     const open=document.createElement('a');open.className='cosmic-site-toast-open';open.href=localHref(options.href,options.fallback);open.textContent='Open';
-    open.addEventListener('click',()=>{
-      try{options.onOpen?.();}finally{if(options.id&&options.account)markRead(options.id,options.account);finishToast(key,card);}
-    });
+    // The Open link only navigates. The notification remains unread; × is the only dismissal control.
     for(const action of (options.actions||[])){
       const control=document.createElement('button');control.className='cosmic-site-toast-open';control.type='button';control.textContent=String(action.label||'Continue').slice(0,48);
+      control.dataset.toastAction='1';
       control.addEventListener('click',async()=>{
         control.disabled=true;
-        try{const result=await action.onClick?.();if(result===false){control.disabled=false;return;}options.onActionComplete?.();finishToast(key,card);}
-        catch(error){body.textContent=String(error?.message||'The action could not be completed.').slice(0,360);control.disabled=false;}
+        try{
+          const result=await action.onClick?.();
+          if(result===false){control.disabled=false;return;}
+          for(const peer of actions.querySelectorAll('button[data-toast-action]')){
+            peer.disabled=true;
+            if(peer!==control)peer.textContent='Unavailable';
+          }
+          control.textContent=String(action.successLabel||'Completed').slice(0,48);
+          const resultStatus=String(result?.status||'').toLowerCase();
+          body.textContent=[body.textContent,resultStatus?'Request '+resultStatus+'.':'Action completed.','Click × to dismiss this notification.'].filter(Boolean).join('\n').slice(0,640);
+          options.onActionComplete?.(result,action);
+        }catch(error){
+          body.textContent=String(error?.message||'The action could not be completed.').slice(0,360);
+          control.disabled=false;
+        }
       });
       actions.appendChild(control);
     }
@@ -128,7 +140,7 @@
     const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'account_request_decide',request_id:requestId,notification_id:item.id,decision,username:a.username,account_token:a.account_token})});
     let result;try{result=await response.json()}catch(_){throw new Error('Cosmic Cloud returned an invalid response.')}
     if(!response.ok||result?.ok===false)throw new Error(result?.error||'The account request could not be reviewed.');
-    handleAccountNotification(String(item.id),a);return true;
+    return result;
   }
   function handlePublicGlobal(item) {
     const store=readStore(publicSeenKey)||{};
@@ -151,7 +163,7 @@
       if(!store||!Array.isArray(store.baselineIds)){
         // Old builds wrote seenIds when a toast was merely rendered. Do not trust
         // that field: an unread event may have been hidden behind a cloak.
-        const baselineIds=store?[]:items.filter(n=>n.id&&Number(n.created_at||0)<pageStarted-5000).map(n=>String(n.id));
+        const baselineIds=[];
         store={...(store||{}),baselineIds,handledIds:Array.isArray(store?.handledIds)?store.handledIds:[],claims:store?.claims||{},username:a.username};
         writeStore(key,store);
       }
@@ -163,9 +175,9 @@
         if(!claimShared(key,claimId))return;
         const isOwner=String(a.username||'').toLowerCase()==='thedevilangel';
         const isRequest=isOwner&&item.type==='account_signup_request'&&item.details?.request_id;
-        const actions=isRequest?[
-          {label:'Allow account creation',onClick:()=>decideAccountRequest(item,a,'allow')},
-          {label:'Block account creation',onClick:()=>decideAccountRequest(item,a,'block')}
+        const actions=isRequest&&!item.details?.request_decision?[
+          {label:'Allow account creation',successLabel:'Approved',onClick:()=>decideAccountRequest(item,a,'allow')},
+          {label:'Block account creation',successLabel:'Blocked',onClick:()=>decideAccountRequest(item,a,'block')}
         ]:[];
         const requestDetails=isRequest?[
           item.details?.username?'Username: @'+String(item.details.username).replace(/^@/,''):'',
@@ -173,7 +185,7 @@
           item.details?.request_message?'Message: '+String(item.details.request_message):''
         ].filter(Boolean).join('\n'):'';
         const body=[item.body,requestDetails].filter(Boolean).join('\n');
-        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onOpen:()=>handleAccountNotification(id,a),onDismiss:()=>handleAccountNotification(id,a)});
+        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}});
         if(!card)releaseShared(key,claimId);
       };
       fresh.slice(0,3).reverse().forEach(display);
@@ -223,10 +235,13 @@
       ]);
       if(!active())return;
       const currentGlobal=Object.fromEntries(globals(site).map(n=>[n.key,n.signature]));
-      const currentUpdates=news.map(n=>n.id),previous=readStore(publicSeenKey);
+      const currentUpdates=news.map(n=>n.id);
+      let previous=readStore(publicSeenKey);
       if(!previous||!previous.global||!Array.isArray(previous.updates)){
-        writeStore(publicSeenKey,{global:currentGlobal,updates:currentUpdates.slice(0,220),claims:previous?.claims||{}});
-        return;
+        // Baseline historical Update News, but surface active global notices
+        // once on first visit so a new visitor does not miss an announcement.
+        previous={global:{},updates:currentUpdates.slice(0,220),claims:previous?.claims||{}};
+        writeStore(publicSeenKey,previous);
       }
       const old=previous.global||{};
       globals(site).forEach(item=>{
@@ -234,7 +249,7 @@
         const claimId='global:'+item.key+':'+item.signature,toastKey='public:'+claimId;
         if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
         if(!claimShared(publicSeenKey,claimId))return;
-        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',title:item.title,body:item.body,href:'cosmic-features.html#notifications',onOpen:()=>handlePublicGlobal(item),onDismiss:()=>handlePublicGlobal(item)});
+        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',title:item.title,body:item.body,href:'cosmic-features.html#notifications',onDismiss:()=>handlePublicGlobal(item)});
         if(!card)releaseShared(publicSeenKey,claimId);
       });
       const oldUpdates=new Set(previous.updates||[]),fresh=news.filter(item=>!oldUpdates.has(item.id));
@@ -242,7 +257,7 @@
         const claimId='update:'+item.id,toastKey='public:'+claimId;
         if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
         if(!claimShared(publicSeenKey,claimId))return;
-        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:item.title,body:[item.date,item.body].filter(Boolean).join(' · '),href:'pages/lessons/updates.html',onOpen:()=>handlePublicUpdate(item),onDismiss:()=>handlePublicUpdate(item)});
+        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:item.title,body:[item.date,item.body].filter(Boolean).join(' · '),href:'pages/lessons/updates.html',onDismiss:()=>handlePublicUpdate(item)});
         if(!card)releaseShared(publicSeenKey,claimId);
       });
       const overflow=fresh.slice(3);
@@ -251,7 +266,7 @@
         if(activeToasts.has(toastKey))claimShared(publicSeenKey,claimId);
         else if(claimShared(publicSeenKey,claimId)){
           const handleOverflow=()=>{const latest=readStore(publicSeenKey)||{},remembered=new Set(latest.updates||[]);ids.forEach(id=>remembered.add(id));writeStore(publicSeenKey,{...latest,updates:Array.from(remembered).slice(0,220)});};
-          const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:overflow.length+' more Cosmic updates',body:'Open Updates to review the rest.',href:'pages/lessons/updates.html',onOpen:handleOverflow,onDismiss:handleOverflow});
+          const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:overflow.length+' more Cosmic updates',body:'Open Updates to review the rest.',href:'pages/lessons/updates.html',onDismiss:handleOverflow});
           if(!card)releaseShared(publicSeenKey,claimId);
         }
       }
@@ -271,7 +286,6 @@
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     document.addEventListener('visibilitychange',()=>{
       if(active()){lastPublicPoll=0;pollAll().catch(()=>{});}
-      else clearTransientToasts();
     });
     window.addEventListener('pagehide',clearTransientToasts);
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});

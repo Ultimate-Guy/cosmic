@@ -163,7 +163,9 @@
       if(!store||!Array.isArray(store.baselineIds)){
         // Old builds wrote seenIds when a toast was merely rendered. Do not trust
         // that field: an unread event may have been hidden behind a cloak.
-        const baselineIds=[];
+        const baselineIds=store?[]:items
+          .filter(n=>n.id&&Number(n.created_at||0)<pageStarted-5000)
+          .map(n=>String(n.id));
         store={...(store||{}),baselineIds,handledIds:Array.isArray(store?.handledIds)?store.handledIds:[],claims:store?.claims||{},username:a.username};
         writeStore(key,store);
       }

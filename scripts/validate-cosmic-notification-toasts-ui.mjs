@@ -84,25 +84,22 @@ try{
   const achievementCard=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
   assert.equal(await achievementCard.count(),1,'achievement popup is unique');
   await page.evaluate(()=>window.__setToastVisibility('hidden'));
-  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===0,{timeout:3000});
+  assert.equal(await page.locator('.cosmic-site-toast').count(),2,'notifications remain mounted while the tab is hidden');
   assert.equal(readIds.length,0,'hiding/cloaking the tab does not mark the notifications as read');
   await page.evaluate(()=>window.__setToastVisibility('visible'));
   await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:8000});
   const restoredAchievement=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
   await restoredAchievement.locator('button.cosmic-site-toast-close').click();
-  assert.equal(readIds.length,0,'explicit Dismiss does not send the server-side read action');
+  await waitUntil(()=>readIds.includes('integration-achievement'),5000,'× marks a dismissed account notification read');
+  assert.ok(readIds.includes('integration-achievement'),'explicit × sends the server-side read action');
   await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:3000});
   assert.equal(await page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'}).count(),0,'Dismiss removes the visible popup');
   const dmCard=page.locator('.cosmic-site-toast').filter({hasText:'New direct message'});
   assert.equal(await dmCard.locator('a.cosmic-site-toast-open').getAttribute('href').then(href=>new URL(href).pathname),'/cosmic-features.html','Open uses a real in-site destination');
-  const readRequest=page.waitForRequest(req=>{
-   if(!req.url().includes('/api/cosmic-features')||req.method()!=='POST')return false;
-   try{return JSON.parse(req.postData()||'{}').action==='notification_read'}catch(_){return false}
-  },{timeout:5000});
   const navigation=page.waitForURL(url=>/(?:\/cosmic-features(?:\.html)?\/?$)/i.test(url.pathname)&&url.hash==='#notifications',{waitUntil:'domcontentloaded',timeout:15000});
-  await Promise.all([readRequest,dmCard.locator('a.cosmic-site-toast-open').click(),navigation]);
-  await waitUntil(()=>readIds.includes('integration-dm'),5000,'Open marks the account notification as read');
-  assert.ok(readIds.includes('integration-dm'),'Open marks the account notification as read');
+  await Promise.all([dmCard.locator('a.cosmic-site-toast-open').click(),navigation]);
+  await page.waitForTimeout(500);
+  assert.ok(!readIds.includes('integration-dm'),'Open navigates without marking the notification read; it remains until ×');
 
   await context.close();
   contexts.pop();
@@ -238,8 +235,9 @@ try{
   'deployed page loads V2 runtime',
   'old account notifications are baselined without popup',
   'new achievement and direct message render visible popups',
-  'Open navigates and marks the notification read',
-  'Dismiss removes a toast',
+  'notifications stay visible through tab visibility changes',
+  'only × marks account notifications read and dismisses them',
+  'Open navigates without consuming an unread notification',
   'changed global notice and new Update News card render popups',
   'hidden-tab notification is retained until return',
   'same-account visible tabs deduplicate a notification'

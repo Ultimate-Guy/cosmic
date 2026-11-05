@@ -270,6 +270,11 @@ assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textConten
 
 assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache'"),
   'hub release must be bumped for the startup hardening');
+const reviewStart=worker.indexOf("if(action==='account_request_decide')");
+const reviewEnd=worker.indexOf("const actionFlag",reviewStart);
+const reviewBranch=worker.slice(reviewStart,reviewEnd);
+assert.ok(reviewStart>=0&&reviewEnd>reviewStart&&reviewBranch.includes('details.request_decision=status')&&!reviewBranch.includes('UPDATE cosmic_notifications SET read_at'),
+  'Allow/Block persists an approval result and leaves the notification unread until the owner dismisses it');
 const bootAt=hub.indexOf('async function boot()');
 const boot=hub.slice(bootAt);
 assert.ok(boot.indexOf('try{addAccountButton();}')>=0 &&

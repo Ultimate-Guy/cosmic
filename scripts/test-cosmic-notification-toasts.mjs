@@ -21,8 +21,8 @@ assert.ok(toast.includes('const POLL_EVERY_MS = 4000'), 'account notifications a
 assert.ok(toast.includes("window.addEventListener('cosmic-account-changed'"), 'account changes trigger immediate notification refresh');
 assert.ok(toast.includes("const active = () => document.visibilityState === 'visible'"), 'embedded-game focus cannot suppress visible top-level popups');
 assert.ok(toast.includes("!Number(n.read_at||0)"), 'only server-unread notifications are eligible for popups');
-assert.ok(toast.includes('handledIds')&&toast.includes('const baselineIds=[];'), 'first-run polling surfaces existing unread account notifications');
-assert.ok(toast.includes('function clearTransientToasts()')&&toast.includes("window.addEventListener('pagehide',clearTransientToasts)")&&!toast.includes('else clearTransientToasts()'), 'tab visibility changes do not dismiss a toast; page navigation merely releases its display claim');
+assert.ok(toast.includes('handledIds')&&toast.includes('const baselineIds=store?[]:items')&&toast.includes('pageStarted-5000'), 'first-run polling does not popup old notification history while preserving newer unread notifications');
+assert.ok(toast.includes('function clearTransientToasts()')&&toast.includes("window.addEventListener('pagehide',clearTransientToasts)")&&!toast.includes('else clearTransientToasts()')&&!toast.includes('clearTransientToasts();\n    });'), 'tab visibility changes do not clear active popups; page navigation releases display claims without marking items read');
 assert.ok(toast.includes('function claimShared('), 'tabs coordinate temporary display claims without marking notifications read');
 assert.ok(!toast.includes('setTimeout(()=>card.remove(),9000)'), 'notification popups do not expire silently under a tab cloak');
 assert.ok(toast.includes('if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;'), 'runtime refuses duplicate top-level initialization');

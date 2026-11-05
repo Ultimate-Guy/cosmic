@@ -3761,8 +3761,8 @@ class UsernameRegistry {
     }
     if(action==='notification_read'){
       const id=String(body.id||'').slice(0,80);if(!id)return this.json({ok:false,error:'missing-id'},400);
-      const row=await this.state.storage.sql.exec('SELECT id FROM cosmic_notifications WHERE id=? AND username=?',id,user).toArray()[0];
-      if(row){await this.state.storage.sql.exec('UPDATE cosmic_notifications SET read_at=? WHERE id=? AND username=? AND read_at IS NULL',Date.now(),id,user);await this.featureCounter(user,'notification_read',1,false);}
+      const row=await this.state.storage.sql.exec('SELECT id,type FROM cosmic_notifications WHERE id=? AND username=?',id,user).toArray()[0];
+      if(row){await this.state.storage.sql.exec('UPDATE cosmic_notifications SET read_at=? WHERE id=? AND username=? AND read_at IS NULL',Date.now(),id,user);if(!['direct_message','group_dm_message'].includes(String(row.type||'')))await this.featureCounter(user,'notification_read',1,false);}
       return this.json({ok:true,marked:!!row});
     }
     if(action==='notifications_clear'){
@@ -3780,7 +3780,7 @@ class UsernameRegistry {
       const after=Number(body.after)||0,before=Number(body.before)||0;if(after>0){clauses.push('created_at>=?');args.push(after);}if(before>0){clauses.push('created_at<=?');args.push(before);}
       args.push(Math.max(1,Math.min(50,Number(body.limit)||30)));
       const rows=await this.state.storage.sql.exec('SELECT id,channel,username,content,created_at,edited_at FROM cosmic_chat_messages WHERE '+clauses.join(' AND ')+' ORDER BY created_at DESC LIMIT ?',...args).toArray();
-      await this.featureCounter(user,'search',1,false);
+      if(selected.channel==='general')await this.featureCounter(user,'search',1,false);
       return this.json({ok:true,query,channel:selected.channel,results:rows.map(row=>({...row,created_at:Number(row.created_at),edited_at:row.edited_at?Number(row.edited_at):null}))});
     }
     if(action==='bookmark_list'){
@@ -3807,7 +3807,7 @@ class UsernameRegistry {
       let unlocked=[];
       if(Number(ins?.rowsWritten||0)>0){
         const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_bookmarks WHERE username=?',user).toArray()[0]?.count)||0);
-        unlocked=await this.featureCounter(user,'bookmark',count,true);
+        if(row.channel==='general')unlocked=await this.featureCounter(user,'bookmark',count,true);
       }
       return this.json({ok:true,bookmarked:true,newly_unlocked:unlocked});
     }

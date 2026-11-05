@@ -48,6 +48,9 @@ assert.ok(shell.includes("firstGameDocumentLoaded=window.__COSMIC_GAME_LOAD_TRAC
 assert.ok(gameLoadHandlerStart>=0&&gameLoadHandlerEnd>gameLoadHandlerStart&&!shell.slice(gameLoadHandlerStart,gameLoadHandlerEnd).includes('armRecoveryWatchdog();'),'a successful game document load never re-arms the false-failure timer');
 assert.ok(shell.includes('function readCoachAccount()')&&shell.includes("window.addEventListener('cosmic-account-authenticated'")&&shell.includes("function coachResponseText(content)"),'Game Coach refreshes account state and normalizes text responses from the AI endpoint');
 assert.ok(shell.includes("mode:'game_coach'")&&shell.includes("account_token:account.account_token")&&shell.includes('signal:controller.signal')&&shell.includes('window.setTimeout(()=>controller.abort(),30000)'),'Game Coach posts the signed-in account, bounds request time, and aborts stalled AI calls');
+for(const error of ['ai-provider-rate-limit','ai-provider-timeout','ai-empty-response','ai-invalid-provider-response','account-service-unavailable']){
+ assert.ok(shell.includes(error),'Game Coach displays a specific recovery message for '+error);
+}
 assert.ok(lessons.includes('&shell=cosmic-loader-v10-game-coach-hardened&name='),'the Games catalog cache-busts the new loading screen');
 assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the Hub launcher requests the current loading screen');
 assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the shared quick launcher requests the current loading screen');

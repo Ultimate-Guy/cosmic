@@ -74,6 +74,16 @@
     if(claims[claimId]?.owner!==tabId)return;
     delete claims[claimId];writeStore(storeKey,{...store,claims});
   }
+  function completeAccountRequestToasts(requestId,status) {
+    if(!requestId||!status)return;
+    const label=status==='approved'?'Approved':status==='blocked'?'Blocked':status==='cancelled'?'Cancelled':'Unavailable';
+    for(const entry of activeToasts.values()){
+      if(String(entry.requestId||'')!==String(requestId))continue;
+      const body=entry.card.querySelector('.cosmic-site-toast-body');
+      if(body)body.textContent=[body.textContent,'Request '+String(status)+'.','Click × to dismiss this notification.'].filter(Boolean).join('\n').slice(0,640);
+      for(const control of entry.card.querySelectorAll('button[data-toast-action]')){control.disabled=true;control.textContent=label;}
+    }
+  }
   function finishToast(key,card) {
     const entry=activeToasts.get(key);
     if(entry&&entry.card===card){releaseShared(entry.storeKey,entry.claimId);activeToasts.delete(key);}
@@ -125,7 +135,8 @@
     const close=document.createElement('button');close.className='cosmic-site-toast-close';close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss notification');
     close.addEventListener('click',()=>{try{options.onDismiss?.();}finally{finishToast(key,card);}});
     card.append(glyph,copy,close);container.appendChild(card);
-    activeToasts.set(key,{card,storeKey:options.claimStoreKey||'',claimId:options.claimId||''});
+    card.dataset.requestId=String(options.requestId||'');
+    activeToasts.set(key,{card,storeKey:options.claimStoreKey||'',claimId:options.claimId||'',requestId:String(options.requestId||'')});
     return card;
   }
   function handleAccountNotification(id,a) {
@@ -139,7 +150,16 @@
     if(!requestId)throw new Error('This account request is missing its request ID.');
     const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'account_request_decide',request_id:requestId,notification_id:item.id,decision,username:a.username,account_token:a.account_token})});
     let result;try{result=await response.json()}catch(_){throw new Error('Cosmic Cloud returned an invalid response.')}
-    if(!response.ok||result?.ok===false)throw new Error(result?.error||'The account request could not be reviewed.');
+    if(!response.ok||result?.ok===false){
+      const messages={
+        'request-in-progress':'This request is already being reviewed. Refresh notifications before trying again.',
+        'request-cancelled':'This request was cancelled and can no longer be reviewed.',
+        'request-not-found':'This account request no longer exists.',
+        'request-not-actionable':'This account request is no longer actionable.',
+        'taken':'That username is already in use. The request remains available for review.'
+      };
+      throw new Error(messages[result?.error]||result?.message||result?.error||'The account request could not be reviewed.');
+    }
     return result;
   }
   function handlePublicGlobal(item) {
@@ -182,17 +202,21 @@
         if(!claimShared(key,claimId))return;
         const isOwner=String(a.username||'').toLowerCase()==='thedevilangel';
         const isRequest=isOwner&&item.type==='account_signup_request'&&item.details?.request_id;
-        const actions=isRequest&&!item.details?.request_decision?[
+        const requestId=isRequest?String(item.details.request_id):'';
+        const requestStatus=isRequest?String(item.details?.request_status||'missing').toLowerCase():'';
+        const actions=isRequest&&requestStatus==='pending'?[
           {label:'Allow account creation',successLabel:'Approved',onClick:()=>decideAccountRequest(item,a,'allow')},
           {label:'Block account creation',successLabel:'Blocked',onClick:()=>decideAccountRequest(item,a,'block')}
         ]:[];
+        const statusText={approving:'Review is already in progress; actions are temporarily unavailable.',approved:'This account request was approved.',blocked:'This account request was blocked.',cancelled:'This account request was cancelled and cannot be reviewed.',missing:'This request no longer exists and cannot be reviewed.'};
         const requestDetails=isRequest?[
           item.details?.username?'Username: @'+String(item.details.username).replace(/^@/,''):'',
           Number(item.details?.request_created_at||item.created_at)?'Requested: '+new Date(Number(item.details?.request_created_at||item.created_at)).toLocaleString():'',
-          item.details?.request_message?'Message: '+String(item.details.request_message):''
+          item.details?.request_message?'Message: '+String(item.details.request_message):'',
+          requestStatus!=='pending'?(statusText[requestStatus]||'This account request is no longer actionable.'):''
         ].filter(Boolean).join('\n'):'';
         const body=[item.body,requestDetails].filter(Boolean).join('\n');
-        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',actions,onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}});
+        const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',requestId,actions,onActionComplete:result=>completeAccountRequestToasts(requestId,result?.status),onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}});
         if(!card)releaseShared(key,claimId);
       };
       fresh.slice(0,3).reverse().forEach(display);

@@ -23,7 +23,7 @@ async function call(action,extra={}){
 }
 function reportError(error){status(error?.message||String(error),true);}
 function item(title,sub,actions=''){return '<article class="item"><b>'+safe(title)+'</b>'+(sub?'<br><small>'+safe(sub)+'</small>':'')+actions+'</article>';}
-async function run(action,extra={},onSuccess){try{status('Saving…');const data=await call(action,extra);status('Saved.');if(onSuccess)await onSuccess(data);return data}catch(e){reportError(e);return null;}}
+async function run(action,extra={},onSuccess){let data;try{status('Saving…');data=await call(action,extra);}catch(e){reportError(e);return null;}status('Saved.');if(onSuccess){try{await onSuccess(data);}catch(e){status('Action succeeded, but the view could not refresh: '+(e?.message||String(e)),true);}}return data;}
 function isOwner(){return String(account?.username||'').toLowerCase()==='thedevilangel';}
 async function loadAchievements(){
  const data=await call('achievement_list'),p=data.progress||{};
@@ -350,10 +350,13 @@ async function loadNotifications(){
    const date=requestId?'':new Date(n.created_at).toLocaleString();
    let actionButtons='';
    const requestDecision=String(details.request_decision||'').toLowerCase();
-   if(requestId&&!requestDecision){
+   const requestStatus=String(details.request_status||'missing').toLowerCase();
+   if(requestId&&requestStatus==='pending'){
     actionButtons='<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block account creation</button></div>';
-   }else if(requestId&&requestDecision){
-    actionButtons='<div class="row"><span class="pill">Request '+safe(requestDecision)+'</span>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Dismiss notification</button>')+'</div>';
+   }else if(requestId){
+    const statusLabels={approving:'review in progress',approved:'approved',blocked:'blocked',cancelled:'cancelled',missing:'no longer available'};
+    const statusLabel=statusLabels[requestStatus]||'not actionable';
+    actionButtons='<div class="row"><span class="pill">Request '+safe(statusLabel)+'</span>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Dismiss notification</button>')+'</div>';
    }else if(banAppeal){
     actionButtons='<div class="row"><button data-open-ban-appeals="1" data-notification-id="'+safe(n.id)+'" data-notification-read="'+(n.read_at?'1':'0')+'">Review appeal</button>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Mark read</button>')+'</div>';
    }else if(!n.read_at){
@@ -364,6 +367,7 @@ async function loadNotifications(){
  }else{
   output+='<p class="muted">'+(account?'Account notifications could not be loaded.':'Sign in to Cosmic Account to see private account notifications.')+'</p>';
  }
+ if(account&&accountResult?.ok===false)status('Action may be saved, but account notifications could not be refreshed.',true);
  if(siteResult?.ok===false)output+='<p class="muted">Global notices could not be reached. They will retry on the next refresh.</p>';
  if(!Array.isArray(updatesResult))output+='<p class="muted">Update News could not be reached. It will retry on the next refresh.</p>';
  host.innerHTML=output;
@@ -374,7 +378,7 @@ async function loadNotifications(){
   siblings.forEach(node=>node.disabled=true);
   const result=await run('account_request_decide',{request_id:requestId,notification_id:notificationId,decision},loadNotifications);
   if(!result)siblings.forEach(node=>node.disabled=false);
-  else status(decision==='allow'?'Account creation approved.':'Account creation blocked.');
+
  }));
  host.querySelectorAll('[data-open-ban-appeals]').forEach(button=>button.addEventListener('click',async()=>{
   const result=await run('site_ban_appeals_list',{},async data=>{

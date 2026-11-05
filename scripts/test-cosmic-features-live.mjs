@@ -29,6 +29,8 @@ async function cleanup(){
  }catch(e){report.cleanup={attempted:true,deleted:false,error:String(e)};}
 }
 try{
+ const invalidCoach=await request('/api/ai',{method:'POST',body:{mode:'game_coach',username:'__cosmic_validation__',account_token:'__invalid_validation_token__',game:'2048',question:'What is the goal of this game?'}});
+ check(invalidCoach.response.status===401&&invalidCoach.data.error==='unauthorized','AI Game Coach rejects an invalid account token before calling the provider');
  if(EXPECTED){
   let marker=null;const deadline=Date.now()+30000;
   while(Date.now()<deadline){

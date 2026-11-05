@@ -583,7 +583,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_private_identity (username TEXT PRIMARY KEY, preferred_name TEXT NOT NULL DEFAULT '', dismissed_at INTEGER, updated_at INTEGER NOT NULL)"
       );
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_account_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, preferred_name TEXT NOT NULL DEFAULT '', private_name_prompted INTEGER NOT NULL DEFAULT 0, request_message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '')");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_account_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, preferred_name TEXT NOT NULL DEFAULT '', private_name_prompted INTEGER NOT NULL DEFAULT 0, request_message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '', review_started_at INTEGER NOT NULL DEFAULT 0)");
+      try { await this.state.storage.sql.exec("ALTER TABLE cosmic_account_requests ADD COLUMN review_started_at INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
       await this.state.storage.sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS cosmic_account_requests_pending_username ON cosmic_account_requests(username) WHERE status='pending'");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_account_requests_status_created ON cosmic_account_requests(status,created_at)");
       await this.state.storage.sql.exec(
@@ -735,6 +736,49 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE INDEX IF NOT EXISTS cosmic_chat_reports_status_created ON cosmic_chat_reports(status, created_at)"
       );
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)");
+      const chatXpMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='general-only-chat-xp-v1'").toArray()[0];
+      if(!chatXpMigration){
+        const migratedAt=Date.now();
+        // Rebuild legacy chat XP and message-achievement progress from #general only.
+        // The message log is the source of truth; sent-message totals and streaks stay intact.
+        await this.state.storage.sql.exec(
+          "INSERT INTO cosmic_user_counters (username,event,count,updated_at) SELECT username,'chat_message',COUNT(*),? FROM cosmic_chat_messages WHERE channel='general' AND is_system=0 GROUP BY username ON CONFLICT(username,event) DO UPDATE SET count=excluded.count,updated_at=excluded.updated_at",
+          migratedAt
+        );
+        await this.state.storage.sql.exec(
+          "UPDATE cosmic_user_counters SET count=COALESCE((SELECT COUNT(*) FROM cosmic_chat_messages m WHERE m.username=cosmic_user_counters.username AND m.channel='general' AND m.is_system=0),0),updated_at=? WHERE event='chat_message'",
+          migratedAt
+        );
+        await this.state.storage.sql.exec(
+          "UPDATE cosmic_chat_profiles SET xp=(SELECT COUNT(*) FROM cosmic_chat_messages m WHERE m.username=cosmic_chat_profiles.username AND m.channel='general' AND m.is_system=0),updated_at=?",
+          migratedAt
+        );
+        const dmAchievementIds=COSMIC_ACHIEVEMENTS.filter(item=>item.trigger_type==='dm_message').map(item=>item.id);
+        if(dmAchievementIds.length){
+          await this.state.storage.sql.exec(
+            "UPDATE cosmic_user_achievements SET xp_awarded=0 WHERE achievement_id IN ("+dmAchievementIds.map(()=>'?').join(',')+")",
+            ...dmAchievementIds
+          );
+        }
+        await this.state.storage.sql.exec(
+          "UPDATE cosmic_user_achievements SET xp_awarded=0 WHERE achievement_id IN (SELECT id FROM cosmic_custom_achievements WHERE trigger_type='dm_message')"
+        );
+        for(const achievement of COSMIC_ACHIEVEMENTS.filter(item=>item.trigger_type==='chat_message')){
+          await this.state.storage.sql.exec(
+            "UPDATE cosmic_user_achievements SET xp_awarded=0 WHERE achievement_id=? AND username IN (SELECT username FROM cosmic_user_counters WHERE event='chat_message' AND count<?)",
+            achievement.id,Math.max(1,Number(achievement.threshold)||1)
+          );
+        }
+        const customChatAchievements=await this.state.storage.sql.exec("SELECT id,threshold FROM cosmic_custom_achievements WHERE trigger_type='chat_message'").toArray();
+        for(const achievement of customChatAchievements){
+          await this.state.storage.sql.exec(
+            "UPDATE cosmic_user_achievements SET xp_awarded=0 WHERE achievement_id=? AND username IN (SELECT username FROM cosmic_user_counters WHERE event='chat_message' AND count<?)",
+            achievement.id,Math.max(1,Number(achievement.threshold)||1)
+          );
+        }
+        await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('general-only-chat-xp-v1',?)",migratedAt);
+      }
     });
   }
 
@@ -3130,9 +3174,10 @@ class UsernameRegistry {
       const profileStats=await this.state.storage.sql.exec('SELECT last_message_day,streak_days FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0]||{last_message_day:'',streak_days:0};
       const day=new Date(now).toISOString().slice(0,10),yesterday=new Date(now-86400000).toISOString().slice(0,10);
       const streak=profileStats.last_message_day===day?Number(profileStats.streak_days)||1:profileStats.last_message_day===yesterday?(Number(profileStats.streak_days)||0)+1:1;
-      await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET xp=xp+1,messages_sent=messages_sent+1,streak_days=?,last_message_day=?,updated_at=? WHERE username=?',streak,day,now,user);
+      const earnsLevelXp=channel==='general'&&!peer;
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET xp=xp+?,messages_sent=messages_sent+1,streak_days=?,last_message_day=?,updated_at=? WHERE username=?',earnsLevelXp?1:0,streak,day,now,user);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
-      let newlyUnlocked=await this.featureCounter(user,'chat_message',1,false);
+      let newlyUnlocked=earnsLevelXp?await this.featureCounter(user,'chat_message',1,false):[];
       if(peer){
         newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
         await this.featureNotify(peer,'direct_message','New message from @'+user,(content||'Sent an image').slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
@@ -3473,20 +3518,30 @@ class UsernameRegistry {
     const catalog=[...builtIn,...customRows.map(row=>({...row,xp:Number(row.xp),threshold:Number(row.threshold),secret:!!row.secret,custom:true,created_at:Number(row.created_at)}))];
     const counters=await this.state.storage.sql.exec('SELECT event,count,updated_at FROM cosmic_user_counters WHERE username=?',username).toArray();
     const countByEvent=new Map(counters.map(row=>[row.event,{count:Number(row.count)||0,updated_at:Number(row.updated_at)||0}]));
-    const earned=await this.state.storage.sql.exec('SELECT achievement_id FROM cosmic_user_achievements WHERE username=?',username).toArray();
-    const already=new Set(earned.map(row=>row.achievement_id));
+    const earned=await this.state.storage.sql.exec('SELECT achievement_id,xp_awarded FROM cosmic_user_achievements WHERE username=?',username).toArray();
+    const already=new Map(earned.map(row=>[row.achievement_id,{xp_awarded:Number(row.xp_awarded)||0}]));
     const unlocked=[];
     for(const achievement of catalog){
-      if(already.has(achievement.id))continue;
       const counter=countByEvent.get(achievement.trigger_type);
-      if(!counter||counter.count<Number(achievement.threshold||1))continue;
+      const threshold=Math.max(1,Number(achievement.threshold)||1);
+      if(already.has(achievement.id)){
+        const prior=already.get(achievement.id);
+        // An old chat achievement may have unlocked from a non-general message.
+        // Restore its XP only after #general itself reaches the achievement threshold.
+        if(achievement.trigger_type==='chat_message'&&counter&&counter.count>=threshold&&prior.xp_awarded===0&&Number(achievement.xp)>0){
+          await this.state.storage.sql.exec('UPDATE cosmic_user_achievements SET xp_awarded=? WHERE username=? AND achievement_id=? AND xp_awarded=0',Number(achievement.xp)||0,username,achievement.id);
+        }
+        continue;
+      }
+      if(!counter||counter.count<threshold)continue;
       if(achievement.custom&&counter.updated_at<Number(achievement.created_at||0))continue;
-      const now=Date.now();
-      const result=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) VALUES (?,?,?,?)',username,achievement.id,now,Number(achievement.xp)||0);
+      const now=Date.now(),xpAwarded=achievement.trigger_type==='dm_message'?0:(Number(achievement.xp)||0);
+      const result=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) VALUES (?,?,?,?)',username,achievement.id,now,xpAwarded);
       if(Number(result?.rowsWritten||0)>0){
-        const item={id:achievement.id,title:achievement.title,description:achievement.description,xp:Number(achievement.xp)||0,secret:!!achievement.secret,custom:!!achievement.custom,unlocked_at:now};
+        const item={id:achievement.id,title:achievement.title,description:achievement.description,xp:xpAwarded,secret:!!achievement.secret,custom:!!achievement.custom,unlocked_at:now};
         unlocked.push(item);
-        await this.featureNotify(username,'achievement','Achievement unlocked: '+item.title,item.description+'  +'+item.xp+' XP','chat.html#achievements',{achievement_id:item.id,xp:item.xp,unlocked_at:now});
+        const xpNote=xpAwarded>0?'  +'+xpAwarded+' XP':'';
+        await this.featureNotify(username,'achievement','Achievement unlocked: '+item.title,item.description+xpNote,'chat.html#achievements',{achievement_id:item.id,xp:xpAwarded,unlocked_at:now});
       }
     }
     return unlocked;
@@ -3504,6 +3559,33 @@ class UsernameRegistry {
       const hidden=!!item.secret&&!award;
       return {id:item.id,title:hidden?'???':item.title,description:hidden?'A hidden achievement. Discover how to unlock it.':item.description,xp:Number(item.xp)||0,trigger_type:item.trigger_type,threshold,secret:!!item.secret,custom:!!item.custom,unlocked:!!award,unlocked_at:award?.unlocked_at||null,xp_awarded:award?.xp_awarded||0,progress:hidden?null:Math.min(current,threshold),progress_percent:hidden?null:Math.max(0,Math.min(100,Math.floor(current/threshold*100)))};
     });
+  }
+  async updateAccountRequestNotifications(requestId,status,reviewedBy='',reviewedAt=Date.now()) {
+    try{
+      const rows=await this.state.storage.sql.exec(
+        "SELECT id,details FROM cosmic_notifications WHERE username='thedevilangel' AND type='account_signup_request' AND details LIKE ?",
+        '%'+String(requestId||'')+'%'
+      ).toArray();
+      let updated=0;
+      for(const row of rows){
+        let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}
+        if(String(details.request_id||'')!==String(requestId))continue;
+        details.request_status=String(status||'missing');
+        if(['approved','blocked','cancelled'].includes(details.request_status))details.request_decision=details.request_status;
+        else delete details.request_decision;
+        if(reviewedAt)details.request_reviewed_at=Number(reviewedAt);
+        if(reviewedBy)details.request_reviewed_by=String(reviewedBy);
+        const result=await this.state.storage.sql.exec(
+          'UPDATE cosmic_notifications SET details=? WHERE id=? AND username=?',
+          JSON.stringify(details),row.id,'thedevilangel'
+        );
+        updated+=Number(result?.rowsWritten||0);
+      }
+      return updated;
+    }catch(error){
+      console.warn('Cosmic signup notification update failed:',String(error?.name||'Error'));
+      return 0;
+    }
   }
   async cosmicFeatures(request) {
     const parsed=await this.readLimitedJson(request,32768);
@@ -3524,8 +3606,9 @@ class UsernameRegistry {
       const requestRow=await this.state.storage.sql.exec('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
       if(!requestRow||requestRow.request_token_hash!==await this.hashSessionToken(requestToken))return this.json({ok:false,error:'invalid-request'},403);
       if(requestRow.status!=='pending')return this.json({ok:false,error:'request-not-cancellable',status:requestRow.status},409);
-      await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='cancelled',password_salt='',password_hash='' WHERE id=? AND status='pending'",requestId);
-      await this.state.storage.sql.exec("DELETE FROM cosmic_notifications WHERE username='thedevilangel' AND type='account_signup_request' AND details LIKE ?",'%'+requestId+'%');
+      const cancelled=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='cancelled',password_salt='',password_hash='',review_started_at=0 WHERE id=? AND status='pending'",requestId);
+      if(Number(cancelled?.rowsWritten||0)!==1)return this.json({ok:false,error:'request-not-cancellable',status:'changed'},409);
+      await this.updateAccountRequestNotifications(requestId,'cancelled','',Date.now());
       return this.json({ok:true,status:'cancelled'});
     }
     const auth=await this.authenticatedAccount(request,body);
@@ -3535,35 +3618,64 @@ class UsernameRegistry {
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const requestId=String(body.request_id||'').trim().slice(0,80),decision=String(body.decision||'').toLowerCase();
       if(!requestId||!['allow','block'].includes(decision))return this.json({ok:false,error:'invalid-request-decision'},400);
-      const pending=await this.state.storage.sql.exec('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+      const pending=await this.state.storage.sql.exec('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status,created_at,review_started_at FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
       if(!pending)return this.json({ok:false,error:'request-not-found'},404);
-      const notificationId=String(body.notification_id||'').trim().slice(0,80),now=Date.now();
-      const saveDecision=async status=>{
-        if(!notificationId)return;
-        try{
-          const row=await this.state.storage.sql.exec('SELECT details FROM cosmic_notifications WHERE id=? AND username=? AND type=?',notificationId,user,'account_signup_request').toArray()[0];
-          if(!row)return;
-          let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}
-          if(String(details.request_id||'')!==requestId)return;
-          details.request_decision=status;
-          details.request_reviewed_at=now;
-          details.request_reviewed_by=user;
-          await this.state.storage.sql.exec('UPDATE cosmic_notifications SET details=? WHERE id=? AND username=?',JSON.stringify(details),notificationId,user);
-        }catch(error){console.warn('Cosmic signup notification update failed:',String(error?.name||'Error'));}
-      };
-      const claim=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approving' WHERE id=? AND status='pending'",requestId);
+      const now=Date.now(),terminal=new Set(['approved','blocked','cancelled']);
+      const syncNotifications=status=>this.updateAccountRequestNotifications(requestId,status,user,now);
+      if(pending.status==='approved'||pending.status==='blocked'){
+        await syncNotifications(pending.status);
+        return this.json({ok:true,status:pending.status,username:pending.username,already_reviewed:true});
+      }
+      if(pending.status==='cancelled'){
+        await syncNotifications('cancelled');
+        return this.json({ok:false,error:'request-cancelled',status:'cancelled'},409);
+      }
+      if(pending.status==='approving'){
+        // An older Worker could exit after claiming the request. Never reclaim a
+        // fresh claim; a claim older than two minutes is safe to reconcile.
+        const startedAt=Number(pending.review_started_at)||Number(pending.created_at)||now;
+        if(now-startedAt<120000)return this.json({ok:false,error:'request-in-progress',status:'approving'},409);
+        const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',pending.username).toArray()[0];
+        if(existing){
+          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+          const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+          if(latest?.status==='approved'){
+            await syncNotifications('approved');
+            return this.json({ok:true,status:'approved',username:latest.username,already_reviewed:true,recovered:true});
+          }
+          return this.json({ok:false,error:'request-in-progress',status:latest?.status||'approving'},409);
+        }
+        const reset=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",requestId,Number(pending.review_started_at)||0);
+        if(Number(reset?.rowsWritten||0)!==1){
+          const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+          if(latest&&terminal.has(latest.status)){
+            await syncNotifications(latest.status);
+            return latest.status==='cancelled'
+              ?this.json({ok:false,error:'request-cancelled',status:'cancelled'},409)
+              :this.json({ok:true,status:latest.status,username:latest.username,already_reviewed:true});
+          }
+          return this.json({ok:false,error:'request-in-progress',status:latest?.status||'approving'},409);
+        }
+        pending.status='pending';
+      }
+      if(pending.status!=='pending')return this.json({ok:false,error:'request-not-actionable',status:String(pending.status||'unknown')},409);
+      const claim=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approving',review_started_at=? WHERE id=? AND status='pending'",now,requestId);
       if(Number(claim?.rowsWritten||0)!==1){
         const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
-        if(latest?.status==='approved'||latest?.status==='blocked'){
-          await saveDecision(latest.status);
-          return this.json({ok:true,status:latest.status,username:latest.username,already_reviewed:true});
+        if(latest&&terminal.has(latest.status)){
+          await syncNotifications(latest.status);
+          return latest.status==='cancelled'
+            ?this.json({ok:false,error:'request-cancelled',status:'cancelled'},409)
+            :this.json({ok:true,status:latest.status,username:latest.username,already_reviewed:true});
         }
-        return this.json({ok:false,error:'request-not-pending'},409);
+        return this.json({ok:false,error:latest?.status==='approving'?'request-in-progress':'request-not-actionable',status:latest?.status||'missing'},409);
       }
+      let accountCreated=false;
       try{
         if(decision==='block'){
-          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=? WHERE id=?",now,user,requestId);
-          await saveDecision('blocked');
+          const blocked=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+          if(Number(blocked?.rowsWritten||0)!==1)throw new Error('request-state-changed');
+          await syncNotifications('blocked');
           return this.json({ok:true,status:'blocked',username:pending.username});
         }
         const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',pending.username).toArray()[0];
@@ -3571,16 +3683,23 @@ class UsernameRegistry {
         const accountToken=crypto.randomUUID();
         await this.state.storage.sql.exec('INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',pending.username,now);
         await this.state.storage.sql.exec('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',pending.username,now,accountToken,pending.password_salt,pending.password_hash);
-        await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=?,reviewed_by=? WHERE id=? AND status='approving'",now,user,requestId);
+        accountCreated=true;
+        const approved=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+        if(Number(approved?.rowsWritten||0)!==1)throw new Error('request-state-changed');
         if(pending.preferred_name||Number(pending.private_name_prompted)){
           await this.state.storage.sql.exec('INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at',pending.username,pending.preferred_name||'',pending.preferred_name?null:now,now);
         }
-        await saveDecision('approved');
+        await syncNotifications('approved');
         return this.json({ok:true,status:'approved',username:pending.username});
       }catch(error){
-        await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending' WHERE id=? AND status='approving'",requestId);
+        if(accountCreated){
+          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+          await syncNotifications('approved');
+          return this.json({ok:true,status:'approved',username:pending.username,already_reviewed:true,recovered:true});
+        }
+        await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving'",requestId);
         console.error('Cosmic account approval failed:',String(error?.name||'Error'));
-        return this.json({ok:false,error:error?.message==='taken'?'taken':'account-storage-write-unavailable'},error?.message==='taken'?409:503);
+        return this.json({ok:false,error:error?.message==='taken'?'taken':error?.message==='request-state-changed'?'request-state-changed':'account-storage-write-unavailable'},error?.message==='taken'||error?.message==='request-state-changed'?409:503);
       }
     }
     const actionFlag = action.startsWith('achievement_') ? 'achievements'
@@ -3615,7 +3734,18 @@ class UsernameRegistry {
     }
     if(action==='notifications_list'){
       const rows=await this.state.storage.sql.exec('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications WHERE username=? ORDER BY created_at DESC LIMIT 100',user).toArray();
-      return this.json({ok:true,unread_count:rows.filter(row=>!row.read_at).length,notifications:rows.map(row=>({...row,created_at:Number(row.created_at),read_at:row.read_at?Number(row.read_at):null,details:(()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})()}))});
+      const notifications=[];
+      for(const row of rows){
+        let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}
+        if(row.type==='account_signup_request'&&details.request_id){
+          const request=await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
+          details.request_status=String(request?.status||'missing');
+          if(['approved','blocked','cancelled'].includes(details.request_status))details.request_decision=details.request_status;
+          else delete details.request_decision;
+        }
+        notifications.push({...row,created_at:Number(row.created_at),read_at:row.read_at?Number(row.read_at):null,details});
+      }
+      return this.json({ok:true,unread_count:rows.filter(row=>!row.read_at).length,notifications});
     }
     if(action==='notification_read'){
       const id=String(body.id||'').slice(0,80);if(!id)return this.json({ok:false,error:'missing-id'},400);
@@ -4621,22 +4751,33 @@ async function handleAI(request, env) {
   if (typeof env.OPENROUTER_API_KEY !== 'string' || !env.OPENROUTER_API_KEY) return jsonResponse(request, { error: 'AI server is not configured.' }, 500);
   let body;
   try { body = await request.json(); } catch { return jsonResponse(request, { error: 'Invalid JSON request.' }, 400); }
+  let isGameCoach=false;
   try {
-    const isGameCoach=body?.mode==='game_coach';
+    isGameCoach=body?.mode==='game_coach';
     let messages=Array.isArray(body?.messages)?body.messages.slice(0,12):[];
     let outbound;
     if(isGameCoach){
       const username=String(body?.username||''),accountToken=String(body?.account_token||body?.accountToken||'');
       const game=String(body?.game||'').trim().slice(0,120),question=String(body?.question||'').trim().slice(0,1200);
-      if(!username||!accountToken||!game||question.length<5)return jsonResponse(request,{error:'A signed-in Cosmic account, game title, and question are required.'},400);
+      if(!username||!accountToken||!game||question.length<5)return jsonResponse(request,{error:'invalid-game-coach-request'},400);
       const registry=env?.USERNAME_REGISTRY;
-      if(!registry)return jsonResponse(request,{error:'Cosmic account service is unavailable.'},503);
+      if(!registry)return jsonResponse(request,{error:'account-service-unavailable'},503);
       const internalBody={action:'ai_coach_authorize',username,account_token:accountToken};
-      const internal=await registry.get(registry.idFromName('global')).fetch(new Request(new URL('/features',request.url),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(internalBody)}));
+      let internal;
+      try{
+        internal=await registry.get(registry.idFromName('global')).fetch(
+          new Request(new URL('/features',request.url),{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(internalBody),signal:AbortSignal.timeout(5000)
+          })
+        );
+      }catch(_){
+        return jsonResponse(request,{error:'account-service-unavailable'},503);
+      }
       const gate=await internal.json().catch(()=>({ok:false,error:'authorization-failed'}));
-      if(!internal.ok||!gate.ok)return jsonResponse(request,{error:gate.error||'AI coach request was not authorized.'},internal.status||429);
+      if(!internal.ok||!gate.ok)return jsonResponse(request,{error:gate.error||'ai-coach-authorization-failed'},internal.status||401);
       messages=[{role:'user',content:'Game title: '+game+'\nPlayer question: '+question+'\nGive practical, age-appropriate game guidance. Do not claim you can see the game screen, read its private page content, or control the game.'}];
-      outbound={model:'openrouter/free',temperature:0.4,max_tokens:500,messages};
+      outbound={model:'openrouter/free',temperature:0.4,max_tokens:500,stream:false,messages};
     }else{
       outbound={...body,messages};
     }
@@ -4649,14 +4790,39 @@ async function handleAI(request, env) {
         'HTTP-Referer': 'https://ultimate-guy.github.io/goated-ai/',
         'X-Title': isGameCoach ? 'Cosmic AI Game Coach' : 'Cosmic AI'
       },
-      body: JSON.stringify({ ...outbound, messages: [system, ...messages] })
+      body: JSON.stringify({ ...outbound, messages: [system, ...messages] }),
+      ...(isGameCoach?{signal:AbortSignal.timeout(24000)}:{})
     });
-    const text = await response.text();
-    const h = corsHeaders(request);
-    h.set('Content-Type', response.headers.get('content-type') || 'application/json; charset=utf-8');
-    return new Response(text, { status: response.status, headers: h });
+    const raw=await response.text();
+    if(!isGameCoach){
+      const h=corsHeaders(request);
+      h.set('Content-Type',response.headers.get('content-type')||'application/json; charset=utf-8');
+      return new Response(raw,{status:response.status,headers:h});
+    }
+    if(!response.ok){
+      if(response.status===429)return jsonResponse(request,{error:'ai-provider-rate-limit',message:'The AI provider is busy. Please try again shortly.'},429);
+      return jsonResponse(request,{error:'ai-provider-unavailable',message:'The AI provider could not complete this request.'},502);
+    }
+    let providerData;
+    try{providerData=JSON.parse(raw)}catch(_){return jsonResponse(request,{error:'ai-invalid-provider-response'},502);}
+    const providerContent=providerData?.choices?.[0]?.message?.content;
+    const answer=typeof providerContent==='string'
+      ?providerContent.trim()
+      :Array.isArray(providerContent)
+        ?providerContent.map(part=>typeof part==='string'?part:(typeof part?.text==='string'?part.text:'')).filter(Boolean).join('\n').trim()
+        :'';
+    if(!answer)return jsonResponse(request,{error:'ai-empty-response',message:'The AI provider returned an empty answer. Please try again.'},502);
+    // Return only the player-facing answer. Some free model routes also include
+    // private reasoning fields; those must never be forwarded to the game shell.
+    const safeResponse={
+      id:providerData.id||'',
+      model:providerData.model||'',
+      choices:[{index:0,finish_reason:providerData.choices?.[0]?.finish_reason||'stop',message:{role:'assistant',content:answer}}]
+    };
+    return jsonResponse(request,safeResponse,200);
   } catch (e) {
-    return jsonResponse(request, { error: e instanceof Error ? e.message : 'AI request failed.' }, 502);
+    if(isGameCoach&&(e?.name==='AbortError'||e?.name==='TimeoutError'))return jsonResponse(request,{error:'ai-provider-timeout',message:'The AI provider took too long to respond. Please try again.'},504);
+    return jsonResponse(request,{error:isGameCoach?'ai-request-failed':(e instanceof Error ? e.message : 'AI request failed.')},502);
   }
 }
 

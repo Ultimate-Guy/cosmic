@@ -24,6 +24,17 @@ function validatePinnedExtensionEntry(entryUrl, owner, repository, commitSha) {
 }
 
 
+function cosmicChatMessageReward(channel,peer='') {
+  const canonical=String(channel||'');
+  const hasPeer=!!String(peer||'').trim();
+  const isPrivate=hasPeer||canonical.startsWith('group:');
+  const isGeneral=canonical==='general'&&!hasPeer;
+  return {levelXp:isGeneral?1:0,chatMessageAchievement:isGeneral?1:0,dmMessageAchievement:isPrivate?1:0};
+}
+function cosmicAchievementXpAward(triggerType,xp) {
+  return triggerType==='dm_message'?0:Math.max(0,Number(xp)||0);
+}
+
 const COSMIC_CHAT_OWNER = 'thedevilangel';
 const COSMIC_CHAT_CHANNELS = [
   {id:'general',name:'general',category:'WELCOME',description:'The main Cosmic community chat.'},
@@ -3174,10 +3185,11 @@ class UsernameRegistry {
       const profileStats=await this.state.storage.sql.exec('SELECT last_message_day,streak_days FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0]||{last_message_day:'',streak_days:0};
       const day=new Date(now).toISOString().slice(0,10),yesterday=new Date(now-86400000).toISOString().slice(0,10);
       const streak=profileStats.last_message_day===day?Number(profileStats.streak_days)||1:profileStats.last_message_day===yesterday?(Number(profileStats.streak_days)||0)+1:1;
-      const earnsLevelXp=channel==='general'&&!peer;
-      await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET xp=xp+?,messages_sent=messages_sent+1,streak_days=?,last_message_day=?,updated_at=? WHERE username=?',earnsLevelXp?1:0,streak,day,now,user);
+      const rewards=cosmicChatMessageReward(channel,peer);
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET xp=xp+?,messages_sent=messages_sent+1,streak_days=?,last_message_day=?,updated_at=? WHERE username=?',rewards.levelXp,streak,day,now,user);
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
-      let newlyUnlocked=earnsLevelXp?await this.featureCounter(user,'chat_message',1,false):[];
+      let newlyUnlocked=rewards.chatMessageAchievement?await this.featureCounter(user,'chat_message',1,false):[];
+      if(rewards.dmMessageAchievement)newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
       if(peer){
         newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
         await this.featureNotify(peer,'direct_message','New message from @'+user,(content||'Sent an image').slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
@@ -3535,7 +3547,7 @@ class UsernameRegistry {
       }
       if(!counter||counter.count<threshold)continue;
       if(achievement.custom&&counter.updated_at<Number(achievement.created_at||0))continue;
-      const now=Date.now(),xpAwarded=achievement.trigger_type==='dm_message'?0:(Number(achievement.xp)||0);
+      const now=Date.now(),xpAwarded=cosmicAchievementXpAward(achievement.trigger_type,achievement.xp);
       const result=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) VALUES (?,?,?,?)',username,achievement.id,now,xpAwarded);
       if(Number(result?.rowsWritten||0)>0){
         const item={id:achievement.id,title:achievement.title,description:achievement.description,xp:xpAwarded,secret:!!achievement.secret,custom:!!achievement.custom,unlocked_at:now};

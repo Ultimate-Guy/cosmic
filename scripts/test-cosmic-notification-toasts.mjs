@@ -21,7 +21,7 @@ assert.ok(toast.includes('const POLL_EVERY_MS = 4000'), 'account notifications a
 assert.ok(toast.includes("window.addEventListener('cosmic-account-changed'"), 'account changes trigger immediate notification refresh');
 assert.ok(toast.includes("const active = () => document.visibilityState === 'visible'"), 'embedded-game focus cannot suppress visible top-level popups');
 assert.ok(toast.includes("!Number(n.read_at||0)"), 'only server-unread notifications are eligible for popups');
-assert.ok(toast.includes('handledIds')&&toast.includes('const baselineIds=store?[]:items')&&toast.includes('pageStarted-5000'), 'first-run polling does not popup old notification history while preserving newer unread notifications');
+assert.ok(toast.includes('handledIds')&&toast.includes("const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2'")&&toast.includes('baselineIds:[]'), 'first-run polling upgrades legacy baselines and surfaces all server-unread notifications');
 assert.ok(toast.includes('function clearTransientToasts()')&&toast.includes("window.addEventListener('pagehide',clearTransientToasts)")&&!toast.includes('else clearTransientToasts()')&&!toast.includes('clearTransientToasts();\n    });'), 'tab visibility changes do not clear active popups; page navigation releases display claims without marking items read');
 assert.ok(toast.includes('function claimShared('), 'tabs coordinate temporary display claims without marking notifications read');
 assert.ok(!toast.includes('setTimeout(()=>card.remove(),9000)'), 'notification popups do not expire silently under a tab cloak');
@@ -29,7 +29,7 @@ assert.ok(toast.includes('if (window.top !== window.self || window.__COSMIC_NOTI
 assert.ok(toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;'), 'runtime actually sets the V2 singleton guard');
 assert.ok(!toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;'), 'runtime does not set a different version flag from the one it checks');
 assert.ok(toast.includes('return card;'), 'popup rendering reports success so failed displays are not marked seen');
-assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block')&&toast.includes('Click × to dismiss this notification.'), 'owner review toast remains visible with a result until × is clicked');
+assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block')&&toast.includes('Click × to dismiss this notification.')&&toast.includes('Click × to dismiss this summary.'), 'owner review and overflow toasts remain visible until X is clicked');
 assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'")&&!toast.includes("options.onActionComplete?.();finishToast(key,card);"), 'toast review actions no longer auto-dismiss');
 assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation')&&read('scripts/cosmic-features.js').includes('if(requestId&&!requestDecision)'), 'Feature Center keeps review actions available for previously read signup requests');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);

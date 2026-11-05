@@ -74,25 +74,26 @@ try{
   await page.goto(ORIGIN+'/?notificationToastSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__===true,{timeout:15000});
   await Promise.all([firstList,firstPublic,firstUpdates]);
-  assert.equal(await page.locator('.cosmic-site-toast').count(),0,'pre-existing notifications do not pop on a clean page visit');
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:5000});
+  assert.ok((await page.locator('.cosmic-site-toast').allTextContents()).some(text=>text.includes('Old achievement')),'older server-unread notifications still popup on first visit');
   const secondList=page.waitForResponse(r=>listAction(r)&&listCalls>=2,{timeout:12000});
   await secondList;
-  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:5000});
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===3,{timeout:5000});
   const toastText=await page.locator('.cosmic-site-toast').allTextContents();
   assert.ok(toastText.some(text=>text.includes('Achievement unlocked: Toast integration')),'new achievement produces a visible popup');
   assert.ok(toastText.some(text=>text.includes('New direct message')),'new direct message produces a visible popup');
   const achievementCard=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
   assert.equal(await achievementCard.count(),1,'achievement popup is unique');
   await page.evaluate(()=>window.__setToastVisibility('hidden'));
-  assert.equal(await page.locator('.cosmic-site-toast').count(),2,'notifications remain mounted while the tab is hidden');
+  assert.equal(await page.locator('.cosmic-site-toast').count(),3,'notifications remain mounted while the tab is hidden');
   assert.equal(readIds.length,0,'hiding/cloaking the tab does not mark the notifications as read');
   await page.evaluate(()=>window.__setToastVisibility('visible'));
-  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:8000});
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===3,{timeout:8000});
   const restoredAchievement=page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'});
   await restoredAchievement.locator('button.cosmic-site-toast-close').click();
   await waitUntil(()=>readIds.includes('integration-achievement'),5000,'× marks a dismissed account notification read');
   assert.ok(readIds.includes('integration-achievement'),'explicit × sends the server-side read action');
-  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:3000});
+  await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===2,{timeout:3000});
   assert.equal(await page.locator('.cosmic-site-toast').filter({hasText:'Achievement unlocked: Toast integration'}).count(),0,'Dismiss removes the visible popup');
   const dmCard=page.locator('.cosmic-site-toast').filter({hasText:'New direct message'});
   assert.equal(await dmCard.locator('a.cosmic-site-toast-open').getAttribute('href').then(href=>new URL(href).pathname),'/cosmic-features.html','Open uses a real in-site destination');
@@ -233,7 +234,7 @@ try{
 
  console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:[
   'deployed page loads V2 runtime',
-  'old account notifications are baselined without popup',
+  'older server-unread account notifications popup on first visit',
   'new achievement and direct message render visible popups',
   'notifications stay visible through tab visibility changes',
   'only × marks account notifications read and dismisses them',

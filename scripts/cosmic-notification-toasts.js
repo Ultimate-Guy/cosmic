@@ -10,7 +10,7 @@
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
   const POLL_EVERY_MS = 4000;
-  const pageStarted = Date.now();
+  const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0;
   const active = () => document.visibilityState === 'visible';
   const tabId = 'toast-tab-' + (window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
@@ -160,13 +160,18 @@
       const result=await response.json();if(result?.ok===false)return;
       const items=Array.isArray(result.notifications)?result.notifications:[];
       let store=readStore(key);
-      if(!store||!Array.isArray(store.baselineIds)){
-        // Old builds wrote seenIds when a toast was merely rendered. Do not trust
-        // that field: an unread event may have been hidden behind a cloak.
-        const baselineIds=store?[]:items
-          .filter(n=>n.id&&Number(n.created_at||0)<pageStarted-5000)
-          .map(n=>String(n.id));
-        store={...(store||{}),baselineIds,handledIds:Array.isArray(store?.handledIds)?store.handledIds:[],claims:store?.claims||{},username:a.username};
+      if(!store||store.notificationDisplayVersion!==NOTIFICATION_DISPLAY_VERSION){
+        // Previous runtimes hid old unread notifications behind a first-visit
+        // baseline. Re-baseline only after explicit read/X dismissal: every
+        // server-unread item must now be surfaced to avoid missed requests.
+        store={
+          ...(store||{}),
+          notificationDisplayVersion:NOTIFICATION_DISPLAY_VERSION,
+          baselineIds:[],
+          handledIds:Array.isArray(store?.handledIds)?store.handledIds:[],
+          claims:store?.claims||{},
+          username:a.username
+        };
         writeStore(key,store);
       }
       const baseline=new Set((store.baselineIds||[]).map(String)),handled=new Set((store.handledIds||[]).map(String));
@@ -197,7 +202,7 @@
         if(activeToasts.has(toastKey))claimShared(key,claimId);
         else if(claimShared(key,claimId)){
           const handleOverflow=()=>{const latest=readStore(key)||{},done=new Set((latest.handledIds||[]).map(String));overflowIds.forEach(id=>done.add(id));writeStore(key,{...latest,handledIds:Array.from(done).slice(-300),username:a.username});};
-          const card=show({key:toastKey,claimStoreKey:key,claimId,kind:'notifications',title:overflow.length+' more new notifications',body:'Open the Feature Center to review the remaining notifications.',href:'cosmic-features.html#notifications',onOpen:handleOverflow,onDismiss:handleOverflow});
+          const card=show({key:toastKey,claimStoreKey:key,claimId,kind:'notifications',title:overflow.length+' more unread notifications',body:'Open the Feature Center to review the remaining notifications. Click × to dismiss this summary.',href:'cosmic-features.html#notifications',onDismiss:handleOverflow});
           if(!card)releaseShared(key,claimId);
         }
       }

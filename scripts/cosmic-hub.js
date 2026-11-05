@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v12';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -26,8 +26,8 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const currentUser = () => { try { return localStorage.getItem(SESSION) || 'Guest'; } catch (_) { return 'Guest'; } };
   const profileKey = () => `cosmicProfile:${currentUser()}`;
-  const profile = () => {
-    const value=load(profileKey(),{});
+  let profileCacheKey='',profileCacheValue=null;
+  const normalizeProfile = value => {
     const p=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
     return {
       ...p,
@@ -39,7 +39,30 @@
       motion:Number.isFinite(Number(p.motion))?Number(p.motion):1
     };
   };
-  const writeProfile = p => save(profileKey(), p);
+  const profile = () => {
+    const key=profileKey();
+    if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
+    profileCacheKey=key;
+    profileCacheValue=normalizeProfile(load(key,{}));
+    return profileCacheValue;
+  };
+  const writeProfile = p => {
+    const key=profileKey();
+    try{
+      const raw=JSON.stringify(p);
+      localStorage.setItem(key,raw);
+      profileCacheKey=key;
+      profileCacheValue=normalizeProfile(p);
+    }catch(_){}
+  };
+  const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;};
+  window.addEventListener('storage',event=>{
+    if(!event.key||event.key===SESSION||event.key===profileCacheKey)invalidateProfileCache();
+  });
+  window.addEventListener('cosmic-account-changed',()=>{
+    invalidateProfileCache();
+    if(bootStarted)setTimeout(()=>{try{renderHubSections()}catch(_){}},0);
+  });
 
   function itemId(item) { return `${item.kind}:${item.name}`.toLowerCase(); }
   function kindFor(item) { return item.kind || (isApps ? 'app' : 'game'); }

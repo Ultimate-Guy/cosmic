@@ -14,8 +14,21 @@ const user=()=>localStorage.getItem(SESSION)||'Guest';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const profile=()=>load(profileKey(),{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'});
-const write=p=>save(profileKey(),p);
+let profileCacheKey='',profileCacheValue=null;
+const profile=()=>{
+ const key=profileKey();
+ if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
+ profileCacheKey=key;
+ profileCacheValue=load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'});
+ return profileCacheValue;
+};
+const write=p=>{
+ const key=profileKey();
+ try{localStorage.setItem(key,JSON.stringify(p));profileCacheKey=key;profileCacheValue=p}catch(_){}
+};
+const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null};
+window.addEventListener('storage',event=>{if(!event.key||event.key===SESSION||event.key===profileCacheKey)invalidateProfileCache()});
+window.addEventListener('cosmic-account-changed',invalidateProfileCache);
 const isDev=()=>user()==='TheDevilAngel';
 const params=new URLSearchParams(location.search);
 const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1';

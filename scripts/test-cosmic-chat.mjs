@@ -10,7 +10,7 @@ const css=await readFile(new URL('../css/cosmic-chat.css',import.meta.url),'utf8
 const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
 const account=await readFile(new URL('./cosmic-required-account.js',import.meta.url),'utf8');
 
-const helperStart=worker.indexOf('const COSMIC_CHAT_OWNER =');
+const helperStart=worker.indexOf('function cosmicChatMessageReward(');
 const helperEnd=worker.indexOf('\nclass UsernameRegistry {',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'chat helper functions must be present before the Durable Object class');
 const expose = [

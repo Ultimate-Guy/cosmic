@@ -234,8 +234,8 @@ jobs:
           obsolete={f'cosmic-shell-v{i}' for i in (1,3,4,5,6,7,8,9)}
           if cache_names & obsolete: raise SystemExit('Obsolete cache name remains in sw.js: '+', '.join(sorted(cache_names & obsolete)))
           if cache_names != {'cosmic-shell-v10'}: raise SystemExit(f'Unexpected service-worker cache names: {sorted(cache_names)}')
-          if "const COSMIC_HUB_RELEASE = 'cosmic-hub-v12'" not in hub_text: raise SystemExit('Current Cosmic Hub release marker is missing')
-          marker={'source_commit':'${{ github.sha }}','build_tag':build_tag,'profile_widget':f'scripts/cosmic-profile-widget.js?build={build_tag}','hub_release':'cosmic-hub-v12','service_worker_cache':'cosmic-shell-v10'}
+          if "const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache'" not in hub_text: raise SystemExit('Current Cosmic Hub release marker is missing')
+          marker={'source_commit':'${{ github.sha }}','build_tag':build_tag,'profile_widget':f'scripts/cosmic-profile-widget.js?build={build_tag}','hub_release':'cosmic-hub-v13-profile-cache','service_worker_cache':'cosmic-shell-v10'}
           (site/'deployment.json').write_text(json.dumps(marker,indent=2)+'\n',encoding='utf-8')
           print(json.dumps(marker))
           PY

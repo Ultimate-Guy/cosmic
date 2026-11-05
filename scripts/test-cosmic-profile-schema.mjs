@@ -1,1 +1,65 @@
-import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';const src=fs.readFileSync('scripts/cosmic-cloud-profile.js','utf8');function h(initial={}){const m=new Map(Object.entries(initial)),localStorage={get length(){return m.size},key(i){return [...m.keys()][i]??null},getItem(k){return m.get(k)??null},setItem(k,v){m.set(String(k),String(v))},removeItem(k){m.delete(k)}};const window={};vm.runInNewContext(src,{window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage,fetch:async()=>{throw Error('unexpected network')},URL,encodeURIComponent,console,Date,Event:class{constructor(type){this.type=type}}});return {api:window.CosmicCloudProfile,m}}{const x=h({'cosmicProfile:Alice':'{"favorites":["2048"]}','cosmicProfile:Bob':'{broken'});assert.equal(x.api.profileSchemaVersion,1);assert.equal(x.m.get('cosmicProfileSchemaVersionV1'),'1');const b=JSON.parse(x.m.get('cosmicProfileMigrationBackupV1'));assert.equal(b.entries['cosmicProfile:Alice'].reason,'pre-schema-profile');assert.equal(b.entries['cosmicProfile:Bob'].raw,'{broken');assert.equal(x.m.get('cosmicProfile:Bob'),'{broken')} {const x=h({'cosmicProfileSchemaVersionV1':'1','cosmicProfile:Alice':'{broken'});assert.equal(x.m.has('cosmicProfileMigrationBackupV1'),false);assert.equal(x.m.get('cosmicProfile:Alice'),'{broken')}console.log('Cloud profile schema migration tests passed (2 scenarios).');
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const cloudSource=fs.readFileSync('scripts/cosmic-cloud-profile.js','utf8');
+const hub=fs.readFileSync('scripts/cosmic-hub.js','utf8');
+const commandCenter=fs.readFileSync('scripts/cosmic-command-center.js','utf8');
+
+function harness(initial={}){
+  const map=new Map(Object.entries(initial)),reads=[];
+  const localStorage={
+    get length(){return map.size},
+    key(i){return [...map.keys()][i]??null},
+    getItem(key){reads.push(String(key));return map.get(String(key))??null},
+    setItem(key,value){map.set(String(key),String(value))},
+    removeItem(key){map.delete(String(key))}
+  };
+  const window={addEventListener(){}};
+  vm.runInNewContext(cloudSource,{
+    window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage,
+    fetch:async()=>{throw Error('unexpected network')},URL,encodeURIComponent,console,Date,
+    Event:class{constructor(type){this.type=type}}
+  });
+  return {api:window.CosmicCloudProfile,map,reads};
+}
+
+// The old migration copied every profile into a second localStorage value.
+// That could exceed quota and rerun on every page load for one large profile.
+// Schema v1 is a marker only, so original values must remain byte-for-byte.
+{
+  const huge='x'.repeat(2*1024*1024);
+  const x=harness({
+    'cosmicProfileSchemaVersionV1':'0',
+    'cosmicProfile:aran':huge,
+    'cosmicProfile:Bob':'{broken',
+    'cosmicProfile:Alice':'{"favorites":["2048"]}'
+  });
+  assert.equal(x.api.profileSchemaVersion,1);
+  assert.equal(x.map.get('cosmicProfileSchemaVersionV1'),'1');
+  assert.equal(x.map.get('cosmicProfile:aran'),huge);
+  assert.equal(x.map.get('cosmicProfile:Bob'),'{broken');
+  assert.equal(x.map.get('cosmicProfile:Alice'),'{"favorites":["2048"]}');
+  assert.equal(x.map.has('cosmicProfileMigrationBackupV1'),false);
+  assert.deepEqual(x.reads,['cosmicProfileSchemaVersionV1']);
+}
+
+// Existing schema markers skip all migration work.
+{
+  const x=harness({'cosmicProfileSchemaVersionV1':'1','cosmicProfile:Alice':'{broken'});
+  assert.equal(x.map.get('cosmicProfile:Alice'),'{broken');
+  assert.equal(x.map.has('cosmicProfileMigrationBackupV1'),false);
+  assert.deepEqual(x.reads,['cosmicProfileSchemaVersionV1']);
+}
+
+// Hub and Command Center must parse each account's profile once, then reuse
+// the cached object; writes and account/storage changes invalidate the cache.
+for(const [name,source] of [['Hub',hub],['Command Center',commandCenter]]){
+  assert.ok(source.includes("let profileCacheKey='',profileCacheValue=null"),name+' caches the parsed profile');
+  assert.ok(source.includes('if(profileCacheKey===key&&profileCacheValue)return profileCacheValue'),name+' reuses its cached profile');
+  assert.ok(source.includes("window.addEventListener('storage'"),name+' invalidates the cache after cross-tab updates');
+  assert.ok(source.includes("window.addEventListener('cosmic-account-changed'"),name+' invalidates the cache when the signed-in account changes');
+}
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache'"),'Hub exposes the new profile-cache release');
+
+console.log('Cosmic profile migration and cache tests passed.');

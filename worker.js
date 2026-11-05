@@ -4890,7 +4890,7 @@ function encodeUgsPathPart(value) {
 
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
-  const version='cosmic-notification-toasts-v6-account-approval-details';
+  const version='cosmic-notification-toasts-v7-account-request-status';
   const asset='scripts/cosmic-notification-toasts.js';
   let cursor=0,updated=html;
   while ((cursor=updated.indexOf(asset,cursor))!==-1) {

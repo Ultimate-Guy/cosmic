@@ -270,7 +270,7 @@ assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textConten
   'Hub signup must not reject short user-chosen passwords');
 
 
-assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache'"),
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal'"),
   'hub release must be bumped for the startup hardening');
 const reviewStart=worker.indexOf("if(action==='account_request_decide')");
 const reviewEnd=worker.indexOf("const actionFlag",reviewStart);

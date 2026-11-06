@@ -25,6 +25,15 @@ function fixture(requests,accounts=[],notifications=[]){
     const needle=String(args[0]||'').replaceAll('%','');
     return rows(state.notifications.filter(row=>row.username==='thedevilangel'&&row.type==='account_signup_request'&&String(row.details||'').includes(needle)).map(row=>({id:row.id,details:row.details})));
    }
+   if(query.startsWith('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications')){
+    return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
+   }
+   if(query.startsWith('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests')){
+    const row=state.requests.get(args[0]);return rows(row?[row]:[]);
+   }
+   if(query.startsWith('SELECT enabled FROM cosmic_feature_flags')){
+    return rows([]);
+   }
    if(query.startsWith('UPDATE cosmic_notifications SET details=?')){
     const [details,id,username]=args;
     const row=state.notifications.find(item=>item.id===id&&item.username===username);
@@ -156,6 +165,33 @@ async function decide(instance,requestId,decision='allow'){
   const details=JSON.parse(notification.details);
   assert.ok(['approved','blocked'].includes(details.request_status),'duplicate notification reflects recovered state');
  }
+}
+
+// Notification refresh resolves terminal/missing states and reactivates only genuinely stale claims.
+{
+ const staleId='stale-visible',approvedId='stale-already-approved',activeId='active-review',missingId='missing-visible';
+ const {instance,state}=fixture([
+  requestRow(staleId,'stale_candidate','approving',old,old),
+  requestRow(approvedId,'already_candidate','approving',old,old),
+  requestRow(activeId,'active_candidate','approving',Date.now(),Date.now())
+ ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
+ const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
+ assert.equal(refreshed.status,200);
+ const byId=new Map(refreshed.body.notifications.map(row=>[JSON.parse(row.details).request_id,{row,details:row.details}]));
+ const staleDetails=byId.get(staleId).row.details;
+ assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
+ assert.equal(staleDetails.request_stale,true);
+ assert.match(staleDetails.request_status_message,/Choose Allow or Block/);
+ assert.equal(state.requests.get(staleId).status,'approving','refresh does not decide the stale request for the owner');
+ const approvedDetails=byId.get(approvedId).row.details;
+ assert.equal(approvedDetails.request_status,'approved','an existing account reconciles the interrupted request to approved');
+ assert.equal(state.requests.get(approvedId).status,'approved');
+ assert.equal(state.notifications.filter(row=>JSON.parse(row.details).request_id===approvedId).every(row=>JSON.parse(row.details).request_status==='approved'),true,'refresh synchronizes all duplicate notifications after reconciliation');
+ const activeDetails=byId.get(activeId).row.details;
+ assert.equal(activeDetails.request_status,'approving','a fresh approval claim remains in progress');
+ assert.equal(activeDetails.request_stale,false);
+ const missingDetails=byId.get(missingId).row.details;
+ assert.equal(missingDetails.request_status,'missing','notifications whose request row is gone are no longer actionable');
 }
 
 // Fresh work is not stolen; cancelled and missing requests are not actionable.

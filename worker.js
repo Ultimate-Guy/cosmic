@@ -2734,37 +2734,38 @@ class UsernameRegistry {
       ...messageUsers
     ).toArray():[];
     const bannedMessageUsers=new Set(bannedMessageRows.map(row=>String(row.username||'').toLowerCase()));
-    // Non-staff readers do not receive banned members' message content at all.
-    if(!cosmicChatStaff(role))rows=rows.filter(row=>row.username==='cosmic-system'||!bannedMessageUsers.has(String(row.username||'').toLowerCase()));
-    const visibleMessageUsers=[...new Set(rows.map(row=>row.username).filter(name=>name!=='cosmic-system'))];
+    // Keep a redacted placeholder for banned authors so clients also replace
+    // already-rendered copies on their next poll; never send their content.
+    const visibleMessageUsers=[...new Set(messageUsers.filter(name=>cosmicChatStaff(role)||!bannedMessageUsers.has(String(name||'').toLowerCase())))];
     const badgeRows=visibleMessageUsers.length?await this.state.storage.sql.exec(
       'SELECT username,badge_id FROM cosmic_chat_badges WHERE username IN ('+visibleMessageUsers.map(()=>'?').join(',')+')',
       ...visibleMessageUsers
     ).toArray():[];
     const badgeMap=new Map();
     for(const item of badgeRows){if(!badgeMap.has(item.username))badgeMap.set(item.username,[]);badgeMap.get(item.username).push(item.badge_id);}
-    const profileRows=messageUsers.length?await this.state.storage.sql.exec("SELECT username,display_name,name_color,title,CASE WHEN avatar_data<>'' THEN 1 ELSE 0 END AS has_avatar,xp FROM cosmic_chat_profiles WHERE username IN ("+visibleMessageUsers.map(()=>'?').join(',')+")",...visibleMessageUsers).toArray():[];
+    const profileRows=visibleMessageUsers.length?await this.state.storage.sql.exec("SELECT username,display_name,name_color,title,CASE WHEN avatar_data<>'' THEN 1 ELSE 0 END AS has_avatar,xp FROM cosmic_chat_profiles WHERE username IN ("+visibleMessageUsers.map(()=>'?').join(',')+")",...visibleMessageUsers).toArray():[];
     const profileMap=new Map(profileRows.map(row=>[row.username,row]));
-    const achievementXpRows=messageUsers.length?await this.state.storage.sql.exec(
+    const achievementXpRows=visibleMessageUsers.length?await this.state.storage.sql.exec(
       'SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements WHERE username IN ('+visibleMessageUsers.map(()=>'?').join(',')+') GROUP BY username',
       ...visibleMessageUsers
     ).toArray():[];
     const achievementXpMap=new Map(achievementXpRows.map(row=>[row.username,Number(row.xp)||0]));
     const levelMap=new Map(messageUsers.map(name=>[name,(Number(profileMap.get(name)?.xp)||0)+(Number(achievementXpMap.get(name))||0)]));
-    const publicRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1 AND username IN ('+visibleMessageUsers.map(()=>'?').join(',')+')',...visibleMessageUsers).toArray():[];
+    const publicRows=visibleMessageUsers.length?await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1 AND username IN ('+visibleMessageUsers.map(()=>'?').join(',')+')',...visibleMessageUsers).toArray():[];
     const publicMap=new Map(publicRows.map(row=>[row.username,row.display_name]));
     const messages=rows.map(row=>{
       const name=String(row.username||'');
       const roleRow=roles.get(name),profile=profileMap.get(name);
       const messageRole=name===COSMIC_CHAT_OWNER?'owner':(suspensionMap.get(name)||0)>Date.now()?'member':roleRow&&(!roleRow.expires_at||Number(roleRow.expires_at)>Date.now())&&['admin','mod','temp_mod'].includes(roleRow.role)?roleRow.role:'member';
       const roleBadge=cosmicChatRoleBadge(messageRole);
-      const idsForUser=[...(badgeMap.get(name)||[])];
-      if(roleBadge)idsForUser.unshift(roleBadge.id);
+      const isBanned=bannedMessageUsers.has(name.toLowerCase())&&!cosmicChatStaff(role);
+      const idsForUser=isBanned?[]:[...(badgeMap.get(name)||[])];
+      if(roleBadge&&!isBanned)idsForUser.unshift(roleBadge.id);
       return {
-        id:row.id,channel:row.channel,username:name,display_name:bannedMessageUsers.has(name.toLowerCase())&&!cosmicChatStaff(role)?'Former member':(profile?.display_name||publicMap.get(name)||name),name_color:profile?.name_color||'#c52ac5',title:profile?.title||'',has_avatar:!!profile?.has_avatar,level:cosmicChatLevel(levelMap.get(name)||0).level,xp:levelMap.get(name)||0,content:row.content,has_attachment:!!row.has_attachment,created_at:Number(row.created_at),
+        id:row.id,channel:row.channel,username:name,display_name:isBanned?'Former member':(profile?.display_name||publicMap.get(name)||name),name_color:profile?.name_color||'#c52ac5',title:isBanned?'':(profile?.title||''),has_avatar:!isBanned&&!!profile?.has_avatar,level:isBanned?1:cosmicChatLevel(levelMap.get(name)||0).level,xp:isBanned?0:(levelMap.get(name)||0),content:isBanned?'':row.content,has_attachment:!isBanned&&!!row.has_attachment,created_at:Number(row.created_at),
         edited_at:row.edited_at?Number(row.edited_at):null,pinned:!!row.pinned,reply_to:row.reply_to||'',
-        is_system:!!row.is_system,is_banned:bannedMessageUsers.has(name.toLowerCase())&&!cosmicChatStaff(role),role:messageRole,badges:idsForUser,
-        reactions:[...(reactionsByMessage.get(row.id)?.values()||[])]
+        is_system:!!row.is_system,is_banned:isBanned,role:messageRole,badges:idsForUser,
+        reactions:isBanned?[]:[...(reactionsByMessage.get(row.id)?.values()||[])]
       };
     });
     return {ok:true,channel,peer:peer||null,dm_hidden_at:peer?dmHiddenAt:null,group:group?{id:group.id,name:group.name,created_by:group.created_by}:null,messages,slowmode:Number((await this.state.storage.sql.exec(

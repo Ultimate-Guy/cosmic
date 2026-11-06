@@ -3756,9 +3756,32 @@ class UsernameRegistry {
       for(const row of rows){
         let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}
         if(row.type==='account_signup_request'&&details.request_id){
-          const request=await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
-          details.request_status=String(request?.status||'missing');
-          if(['approved','blocked','cancelled'].includes(details.request_status))details.request_decision=details.request_status;
+          const request=await this.state.storage.sql.exec('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
+          let requestStatus=String(request?.status||'missing');
+          let requestStale=false;
+          if(requestStatus==='approving'){
+            const reviewStarted=Number(request.review_started_at)||Number(request.created_at)||Date.now();
+            if(Date.now()-reviewStarted>=120000){
+              const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',request.username).toArray()[0];
+              if(existing){
+                const reviewedAt=Date.now();
+                const recovered=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",reviewedAt,'thedevilangel',String(details.request_id),Number(request.review_started_at)||0);
+                if(Number(recovered?.rowsWritten||0)===1){
+                  requestStatus='approved';
+                  await this.updateAccountRequestNotifications(String(details.request_id),'approved','thedevilangel',reviewedAt);
+                }
+              }else{
+                // Let the owner retry this stale request through the ordinary Allow/Block buttons.
+                requestStatus='pending';
+                requestStale=true;
+              }
+            }
+          }
+          details.request_status=requestStatus;
+          details.request_stale=requestStale;
+          if(requestStale)details.request_status_message='A previous review was interrupted. Choose Allow or Block to retry this request.';
+          else delete details.request_status_message;
+          if(['approved','blocked','cancelled'].includes(requestStatus))details.request_decision=requestStatus;
           else delete details.request_decision;
         }
         notifications.push({...row,created_at:Number(row.created_at),read_at:row.read_at?Number(row.read_at):null,details});

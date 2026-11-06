@@ -31,6 +31,9 @@ assert.ok(!toast.includes('window.__COSMIC_NOTIFICATION_TOASTS_V1__ = true;'), '
 assert.ok(toast.includes('return card;'), 'popup rendering reports success so failed displays are not marked seen');
 assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account creation')&&toast.includes('Block')&&toast.includes('Click × to dismiss this notification.')&&toast.includes('Click × to dismiss this summary.'), 'owner review and overflow toasts remain visible until X is clicked');
 assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'")&&!toast.includes("options.onActionComplete?.();finishToast(key,card);"), 'toast review actions no longer auto-dismiss');
+assert.ok(toast.includes("requestStatus==='pending'")&&toast.includes("request_status")&&toast.includes('completeAccountRequestToasts'), 'only pending requests expose actions and duplicate active notifications update together');
+assert.ok(features.includes("details.request_status_message?String(details.request_status_message):''"),'Feature Center explains when an interrupted request is retryable');
+assert.ok(toast.includes("'request-cancelled'")&&toast.includes("'request-not-found'")&&toast.includes("'request-in-progress'"), 'toast errors distinguish stale, missing, and in-progress requests');
 assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation')&&read('scripts/cosmic-features.js').includes('if(requestId&&!requestDecision)'), 'Feature Center keeps review actions available for previously read signup requests');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
@@ -48,7 +51,8 @@ assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker u
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details'), 'shared account gate loads the adaptive notification runtime on static pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v7-account-request-status'), 'shared account gate loads the current request-status notification runtime on static pages');
+assert.ok(worker.includes("const version='cosmic-notification-toasts-v7-account-request-status'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
 for (const [name,source] of [['Chat',chat],['Studio',studio],['Feature Center',features],['Hub',hub],['Command Center',home],['Updates',updates],['Games',lessons]]) {
   assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
 }

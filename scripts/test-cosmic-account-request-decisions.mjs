@@ -1,0 +1,215 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {webcrypto} from 'node:crypto';
+
+const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const updateStart=worker.indexOf('  async updateAccountRequestNotifications(');
+const featureStart=worker.indexOf('  async cosmicFeatures(request)',updateStart);
+const chatStart=worker.indexOf('  async chat(request)',featureStart);
+assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'account request methods must be present');
+const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
+const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);
+
+function fixture(requests,accounts=[],notifications=[]){
+ const state={
+  requests:new Map(requests.map(row=>[row.id,{...row}])),
+  accounts:new Map(accounts.map(row=>[row.username.toLowerCase(),{...row}])),
+  notifications:notifications.map(row=>({...row}))
+ };
+ const sql={
+  async exec(query,...args){
+   const result=(rowsWritten=0)=>({rowsWritten,toArray:()=>[]});
+   const rows=values=>({toArray:()=>values.map(value=>({...value}))});
+   if(query.startsWith('SELECT id,details FROM cosmic_notifications')){
+    const needle=String(args[0]||'').replaceAll('%','');
+    return rows(state.notifications.filter(row=>row.username==='thedevilangel'&&row.type==='account_signup_request'&&String(row.details||'').includes(needle)).map(row=>({id:row.id,details:row.details})));
+   }
+   if(query.startsWith('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications')){
+    return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
+   }
+   if(query.startsWith('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests')){
+    const row=state.requests.get(args[0]);return rows(row?[row]:[]);
+   }
+   if(query.startsWith('SELECT enabled FROM cosmic_feature_flags')){
+    return rows([]);
+   }
+   if(query.startsWith('UPDATE cosmic_notifications SET details=?')){
+    const [details,id,username]=args;
+    const row=state.notifications.find(item=>item.id===id&&item.username===username);
+    if(!row)return result(0);
+    row.details=details;return result(1);
+   }
+   if(query.startsWith('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status,created_at,review_started_at FROM cosmic_account_requests')){
+    const row=state.requests.get(args[0]);return rows(row?[row]:[]);
+   }
+   if(query.startsWith('SELECT status,username FROM cosmic_account_requests')){
+    const row=state.requests.get(args[0]);return rows(row?[{status:row.status,username:row.username}]:[]);
+   }
+   if(query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
+    const row=state.accounts.get(String(args[0]).toLowerCase());return rows(row?[row]:[]);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='approving',review_started_at=?")){
+    const [started,id]=args,row=state.requests.get(id);
+    if(!row||row.status!=='pending')return result(0);
+    row.status='approving';row.review_started_at=started;return result(1);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0")){
+    const [id,expected]=args,row=state.requests.get(id);
+    if(!row||row.status!=='approving'||(Number(row.review_started_at)||0)!==Number(expected))return result(0);
+    row.status='pending';row.review_started_at=0;return result(1);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='blocked'")){
+    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
+    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
+    Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(1);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='approved'")){
+    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
+    if(!row||row.status!=='approving')return result(0);
+    if(query.includes('COALESCE(review_started_at,0)=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
+    if(query.includes('review_started_at=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
+    Object.assign(row,{status:'approved',password_salt:'',password_hash:'',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
+   }
+   if(query.startsWith('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) SELECT')){
+    const [username,createdAt,accountToken,passwordSalt,passwordHash,requestId,claimTime]=args;
+    const row=state.requests.get(requestId),key=String(username).toLowerCase();
+    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
+    if(state.accounts.has(key))throw new Error('UNIQUE constraint failed: accounts.username');
+    state.accounts.set(key,{username,created_at:createdAt,account_token:accountToken,password_salt:passwordSalt,password_hash:passwordHash});
+    return result(1);
+   }
+   if(query.startsWith('INSERT OR IGNORE INTO usernames'))return result(1);
+   if(query.startsWith('INSERT INTO cosmic_private_identity'))return result(1);
+   throw new Error('Unexpected SQL in decision test: '+query);
+  }
+ };
+ const instance={
+  state:{storage:{sql}},
+  ...methods,
+  async readLimitedJson(request){return {ok:true,value:request.body,byteLength:32};},
+  async authenticatedAccount(){return {key:'thedevilangel'};},
+  async consumeRateLimit(){return true;},
+  json(body,status=200){return {body,status};}
+ };
+ return {instance,state};
+}
+const old=Date.now()-5*60*1000;
+function requestRow(id,username,status='pending',createdAt=old,reviewStartedAt=0){
+ return {id,request_token_hash:'hash-'+id,username,password_salt:'salt',password_hash:'hash',preferred_name:'',private_name_prompted:0,request_message:'CI fixture',status,created_at:createdAt,review_started_at:reviewStartedAt,reviewed_at:null,reviewed_by:''};
+}
+function notices(id){
+ return ['notification-'+id+'-one','notification-'+id+'-two'].map(notificationId=>({
+  id:notificationId,username:'thedevilangel',type:'account_signup_request',
+  details:JSON.stringify({request_id:id,username:'candidate'})
+ }));
+}
+async function decide(instance,requestId,decision='allow'){
+ return instance.cosmicFeatures({body:{action:'account_request_decide',request_id:requestId,decision,username:'thedevilangel',account_token:'owner-token'}});
+}
+
+// Approval creates the account and updates every duplicate notification.
+{
+ const id='approve-fixture';
+ const {instance,state}=fixture([requestRow(id,'candidate_allow')],[],notices(id));
+ const response=await decide(instance,id,'allow');
+ assert.equal(response.status,200);
+ assert.equal(response.body.status,'approved');
+ assert.ok(state.accounts.has('candidate_allow'),'Allow must create the requested account');
+ assert.equal(state.requests.get(id).status,'approved');
+ for(const notification of state.notifications){
+  const details=JSON.parse(notification.details);
+  assert.equal(details.request_status,'approved');
+  assert.equal(details.request_decision,'approved');
+ }
+ const duplicate=await decide(instance,id,'block');
+ assert.equal(duplicate.status,200,'a processed decision remains idempotently readable');
+ assert.equal(duplicate.body.status,'approved','a later opposing decision cannot reverse approval');
+ assert.equal(state.accounts.size,1,'repeated approval must not create a second account');
+}
+
+// Blocking never creates the account and synchronizes all duplicate notifications.
+{
+ const id='block-fixture';
+ const {instance,state}=fixture([requestRow(id,'candidate_block')],[],notices(id));
+ const response=await decide(instance,id,'block');
+ assert.equal(response.status,200);
+ assert.equal(response.body.status,'blocked');
+ assert.equal(state.requests.get(id).status,'blocked');
+ assert.equal(state.accounts.has('candidate_block'),false,'Block must prevent account creation');
+ for(const notification of state.notifications){
+  const details=JSON.parse(notification.details);
+  assert.equal(details.request_status,'blocked');
+  assert.equal(details.request_decision,'blocked');
+ }
+}
+
+// The two legacy stuck-approving states are recovered without guessing a choice.
+{
+ const recoveredId='old-account-created';
+ const resetId='old-account-not-created';
+ const {instance,state}=fixture(
+  [requestRow(recoveredId,'candidate_recovered','approving',old,old),requestRow(resetId,'candidate_reset','approving',old,old)],
+  [{username:'candidate_recovered'}],
+  [...notices(recoveredId),...notices(resetId)]
+ );
+ const recovered=await decide(instance,recoveredId,'block');
+ assert.equal(recovered.body.status,'approved','an existing account means the earlier approval committed');
+ assert.equal(recovered.body.recovered,true);
+ assert.equal(state.accounts.size,1,'recovery must not create a duplicate account');
+ const reset=await decide(instance,resetId,'block');
+ assert.equal(reset.body.status,'blocked','an interrupted claim without an account can be safely returned to review');
+ assert.equal(state.accounts.has('candidate_reset'),false,'recovering a stale claim must not auto-approve it');
+ assert.equal(state.requests.get(resetId).status,'blocked');
+ for(const notification of state.notifications){
+  const details=JSON.parse(notification.details);
+  assert.ok(['approved','blocked'].includes(details.request_status),'duplicate notification reflects recovered state');
+ }
+}
+
+// Notification refresh resolves terminal/missing states and reactivates only genuinely stale claims.
+{
+ const staleId='stale-visible',approvedId='stale-already-approved',activeId='active-review',missingId='missing-visible';
+ const {instance,state}=fixture([
+  requestRow(staleId,'stale_candidate','approving',old,old),
+  requestRow(approvedId,'already_candidate','approving',old,old),
+  requestRow(activeId,'active_candidate','approving',Date.now(),Date.now())
+ ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
+ const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
+ assert.equal(refreshed.status,200);
+ const byId=new Map(refreshed.body.notifications.map(row=>[JSON.parse(row.details).request_id,{row,details:row.details}]));
+ const staleDetails=byId.get(staleId).row.details;
+ assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
+ assert.equal(staleDetails.request_stale,true);
+ assert.match(staleDetails.request_status_message,/Choose Allow or Block/);
+ assert.equal(state.requests.get(staleId).status,'approving','refresh does not decide the stale request for the owner');
+ const approvedDetails=byId.get(approvedId).row.details;
+ assert.equal(approvedDetails.request_status,'approved','an existing account reconciles the interrupted request to approved');
+ assert.equal(state.requests.get(approvedId).status,'approved');
+ assert.equal(state.notifications.filter(row=>JSON.parse(row.details).request_id===approvedId).every(row=>JSON.parse(row.details).request_status==='approved'),true,'refresh synchronizes all duplicate notifications after reconciliation');
+ const activeDetails=byId.get(activeId).row.details;
+ assert.equal(activeDetails.request_status,'approving','a fresh approval claim remains in progress');
+ assert.equal(activeDetails.request_stale,false);
+ const missingDetails=byId.get(missingId).row.details;
+ assert.equal(missingDetails.request_status,'missing','notifications whose request row is gone are no longer actionable');
+}
+
+// Fresh work is not stolen; cancelled and missing requests are not actionable.
+{
+ const freshId='fresh-claim',cancelledId='cancelled-fixture';
+ const {instance,state}=fixture([
+  requestRow(freshId,'fresh_candidate','approving',Date.now(),Date.now()),
+  requestRow(cancelledId,'cancelled_candidate','cancelled')
+ ]);
+ const busy=await decide(instance,freshId,'allow');
+ assert.equal(busy.status,409);
+ assert.equal(busy.body.error,'request-in-progress');
+ const cancelled=await decide(instance,cancelledId,'allow');
+ assert.equal(cancelled.status,409);
+ assert.equal(cancelled.body.error,'request-cancelled');
+ const missing=await decide(instance,'not-present','allow');
+ assert.equal(missing.status,404);
+ assert.equal(missing.body.error,'request-not-found');
+ assert.equal(state.accounts.size,0,'non-actionable records must not create accounts');
+}
+console.log('Cosmic account-request regression tests passed: allow, block, duplicate notifications, idempotency, stale approvals with and without account creation, active claims, cancelled, and missing requests.');

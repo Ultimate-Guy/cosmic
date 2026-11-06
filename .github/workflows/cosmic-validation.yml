@@ -236,6 +236,18 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
 
+      - name: Verify actual signed-in Game Coach interface after launching a game
+        timeout-minutes: 1
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+          COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
+          COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/test-cosmic-game-coach-live-ui.mjs
+
       - name: Verify representative game iframe launches and first-load recovery
         timeout-minutes: 3
         env:

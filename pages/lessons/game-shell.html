@@ -661,7 +661,12 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     const apiError=typeof data.error==='string'?data.error:(data.error?.message||'');
     if(response.status===401&&apiError==='unauthorized')throw new Error('Your Cosmic account session could not be verified. Sign out and back in on the Games page, then try again.');
     if(response.status===429&&apiError==='ai-coach-rate-limit')throw new Error('You have reached the Game Coach hourly limit. Please try again later.');
-    throw new Error(apiError||'Cosmic AI request failed (HTTP '+response.status+').');
+    if(response.status===429&&apiError==='ai-provider-rate-limit')throw new Error('The AI provider is busy. Please try again shortly.');
+    if(response.status===504&&apiError==='ai-provider-timeout')throw new Error('Cosmic AI took too long to respond. Please try again.');
+    if(apiError==='ai-empty-response')throw new Error('Cosmic AI returned an empty answer. Please try again.');
+    if(apiError==='ai-invalid-provider-response')throw new Error('Cosmic AI returned an unexpected response. Please try again.');
+    if(apiError==='account-service-unavailable')throw new Error('Cosmic account verification is temporarily unavailable. Please try again.');
+    throw new Error(data.message||apiError||'Cosmic AI request failed (HTTP '+response.status+').');
    }
    const responseText=coachResponseText(data?.choices?.[0]?.message?.content);
    if(!responseText)throw new Error('Cosmic AI did not return an answer. Try again.');

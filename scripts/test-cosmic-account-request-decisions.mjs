@@ -18,7 +18,7 @@ function fixture(requests,accounts=[],notifications=[]){
   notifications:notifications.map(row=>({...row}))
  };
  const sql={
-  async exec(query,...args){
+  exec(query,...args){
    const result=(rowsWritten=0)=>({rowsWritten,toArray:()=>[]});
    const rows=values=>({toArray:()=>values.map(value=>({...value}))});
    if(query.startsWith('SELECT id,details FROM cosmic_notifications')){

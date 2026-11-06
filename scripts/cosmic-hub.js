@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -26,6 +26,12 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const currentUser = () => { try { return localStorage.getItem(SESSION) || 'Guest'; } catch (_) { return 'Guest'; } };
   const profileKey = () => `cosmicProfile:${currentUser()}`;
+  const isAranProfile=()=>String(currentUser()).normalize('NFC').trim().toLowerCase()==='aran';
+  const activityScope=()=>encodeURIComponent(String(currentUser()).normalize('NFC').trim().toLowerCase());
+  const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
+  const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
+  const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURIComponent(String(id))}`;
+  const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
   let profileCacheKey='',profileCacheValue=null;
   const normalizeProfile = value => {
     const p=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
@@ -39,11 +45,22 @@
       motion:Number.isFinite(Number(p.motion))?Number(p.motion):1
     };
   };
+  function mergeAranActivity(p){
+    if(!isAranProfile())return p;
+    const recent=load(activityRecentKey(),null);
+    if(Array.isArray(recent))p.recent=recent;
+    const ids=load(activityIndexKey(),[]);
+    if(Array.isArray(ids))for(const id of ids){
+      const row=load(activityStatKey(id),null);
+      if(row&&typeof row==='object'&&!Array.isArray(row))p.stats[id]=row;
+    }
+    return p;
+  }
   const profile = () => {
     const key=profileKey();
     if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
     profileCacheKey=key;
-    profileCacheValue=normalizeProfile(load(key,{}));
+    profileCacheValue=mergeAranActivity(normalizeProfile(load(key,{})));
     return profileCacheValue;
   };
   const writeProfile = p => {
@@ -55,9 +72,29 @@
       profileCacheValue=normalizeProfile(p);
     }catch(_){}
   };
+  function persistActivity(p,id){
+    if(!isAranProfile()){writeProfile(p);return;}
+    try{
+      const index=load(activityIndexKey(),[]);
+      if(!Array.isArray(index))throw new Error('invalid-activity-index');
+      if(!index.includes(id)){
+        index.push(id);
+        localStorage.setItem(activityIndexKey(),JSON.stringify(index));
+      }
+      localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
+      localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));
+      profileCacheKey=profileKey();
+      profileCacheValue=p;
+    }catch(_){
+      // Preserve existing data and fall back to the original full-profile save.
+      writeProfile(p);
+    }
+  }
   const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;};
   window.addEventListener('storage',event=>{
-    if(!event.key||event.key===SESSION||event.key===profileCacheKey)invalidateProfileCache();
+    const key=event.key||'';
+    if(!key||key===SESSION||key===profileCacheKey||
+       (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))invalidateProfileCache();
   });
   window.addEventListener('cosmic-account-changed',()=>{
     invalidateProfileCache();
@@ -269,7 +306,7 @@
     };
   }
   function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
-  function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();writeProfile(p);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
+  function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();persistActivity(p,id);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
   function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
   function buildItemData(){return [...games.map(x=>normalize({...x,kind:'game'})),...apps.map(x=>normalize({...x,kind:'app'}))];}
   let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
@@ -536,7 +573,7 @@
       p.stats[id].lastScore=String(e.data.score??'').slice(0,40);
       const n=Number(e.data.score);
       if(Number.isFinite(n)&&(!Number.isFinite(Number(p.stats[id].highScore))||n>Number(p.stats[id].highScore)))p.stats[id].highScore=String(n);
-      writeProfile(p);
+      persistActivity(p,id);
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

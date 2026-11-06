@@ -3625,6 +3625,65 @@ class UsernameRegistry {
     const auth=await this.authenticatedAccount(request,body);
     if(!auth&&action!=='public_profile_get')return this.json({ok:false,error:'unauthorized'},401);
     const user=auth?.key||'';
+    if(action==='account_requests_list'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      // The review queue reads the request table directly. Notifications are a
+      // separate, capped feed and must never determine whether a signup can be reviewed.
+      const rows=await this.state.storage.sql.exec(
+        "SELECT id,username,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving') ORDER BY created_at ASC"
+      ).toArray();
+      const now=Date.now(),requests=[];
+      for(const row of rows){
+        let status=String(row.status||'unknown'),stale=false,statusMessage='';
+        if(status==='approving'){
+          const startedAt=Number(row.review_started_at)||Number(row.created_at)||now;
+          if(now-startedAt>=120000){
+            const existing=await this.state.storage.sql.exec(
+              'SELECT username FROM accounts WHERE username=? COLLATE NOCASE',row.username
+            ).toArray()[0];
+            if(existing){
+              await this.state.storage.sql.exec(
+                "UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
+                now,user,row.id,Number(row.review_started_at)||0
+              );
+              const latest=await this.state.storage.sql.exec(
+                'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
+              ).toArray()[0];
+              status=String(latest?.status||'approving');
+              if(status==='approved')await this.updateAccountRequestNotifications(row.id,'approved',user,now);
+            }else{
+              // Display as retryable. The decision endpoint will safely reclaim
+              // the stale claim using the same timestamp fence before acting.
+              status='pending';
+              stale=true;
+              statusMessage='A previous review was interrupted. Choose Allow or Block to retry this request.';
+            }
+          }else{
+            statusMessage='A review is currently processing. Refresh this queue in a moment.';
+          }
+        }
+        if(status!=='pending'&&status!=='approving')continue;
+        requests.push({
+          id:String(row.id),
+          username:String(row.username),
+          preferred_name:String(row.preferred_name||''),
+          private_name_prompted:!!Number(row.private_name_prompted),
+          request_message:String(row.request_message||''),
+          status,
+          stale,
+          status_message:statusMessage,
+          created_at:Number(row.created_at)||0,
+          review_started_at:Number(row.review_started_at)||0
+        });
+      }
+      return this.json({
+        ok:true,
+        requests,
+        pending_count:requests.filter(row=>row.status==='pending').length,
+        processing_count:requests.filter(row=>row.status==='approving').length,
+        checked_at:now
+      });
+    }
     if(action==='account_request_decide'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const requestId=String(body.request_id||'').trim().slice(0,80),decision=String(body.decision||'').toLowerCase();

@@ -22,7 +22,7 @@ function jsonResponse(request,body,status=200){
  headers.set('Cache-Control','no-store');
  return new Response(JSON.stringify(body),{status,headers});
 }
-const TimedAbortSignal={timeout(){return AbortSignal.timeout(35);}};
+const TimedAbortSignal={timeout(){const controller=new AbortController();setTimeout(()=>controller.abort(new DOMException('Timed out','TimeoutError')),10);return controller.signal;}};
 const makeHandler=new Function(
  'corsHeaders','jsonResponse','AbortSignal','Request','Response','Headers','URL','fetch',
  'return '+handlerSource+';'

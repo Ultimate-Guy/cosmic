@@ -51,23 +51,26 @@ function fixture(requests,accounts=[],notifications=[]){
     row.status='pending';row.review_started_at=0;return result(1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='blocked'")){
-    const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
-    if(!row||row.status!=='approving')return result(0);
+    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
+    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
     Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='approved'")){
-    const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
+    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
     if(!row||row.status!=='approving')return result(0);
+    if(query.includes('COALESCE(review_started_at,0)=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
+    if(query.includes('review_started_at=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
     Object.assign(row,{status:'approved',password_salt:'',password_hash:'',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
    }
-   if(query.startsWith('INSERT OR IGNORE INTO usernames'))return result(1);
-   if(query.startsWith('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash)')){
-    const [username,createdAt,accountToken,passwordSalt,passwordHash]=args;
-    const key=String(username).toLowerCase();
+   if(query.startsWith('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) SELECT')){
+    const [username,createdAt,accountToken,passwordSalt,passwordHash,requestId,claimTime]=args;
+    const row=state.requests.get(requestId),key=String(username).toLowerCase();
+    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
     if(state.accounts.has(key))throw new Error('UNIQUE constraint failed: accounts.username');
     state.accounts.set(key,{username,created_at:createdAt,account_token:accountToken,password_salt:passwordSalt,password_hash:passwordHash});
     return result(1);
    }
+   if(query.startsWith('INSERT OR IGNORE INTO usernames'))return result(1);
    if(query.startsWith('INSERT INTO cosmic_private_identity'))return result(1);
    throw new Error('Unexpected SQL in decision test: '+query);
   }

@@ -345,7 +345,8 @@ async function loadNotifications(){
    const requestMeta=requestId?[
     details.username?'Username: @'+String(details.username).replace(/^@/,''):'',
     requestedAt?'Requested: '+new Date(requestedAt).toLocaleString():'',
-    details.request_message?'Message: '+String(details.request_message):''
+    details.request_message?'Message: '+String(details.request_message):'',
+    details.request_status_message?String(details.request_status_message):''
    ].filter(Boolean).join(' · '):'';
    const date=requestId?'':new Date(n.created_at).toLocaleString();
    let actionButtons='';

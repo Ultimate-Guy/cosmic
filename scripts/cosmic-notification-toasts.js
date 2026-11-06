@@ -213,7 +213,8 @@
           item.details?.username?'Username: @'+String(item.details.username).replace(/^@/,''):'',
           Number(item.details?.request_created_at||item.created_at)?'Requested: '+new Date(Number(item.details?.request_created_at||item.created_at)).toLocaleString():'',
           item.details?.request_message?'Message: '+String(item.details.request_message):'',
-          requestStatus!=='pending'?(statusText[requestStatus]||'This account request is no longer actionable.'):''
+          requestStatus!=='pending'?(statusText[requestStatus]||'This account request is no longer actionable.'):'',
+          item.details?.request_status_message||''
         ].filter(Boolean).join('\n'):'';
         const body=[item.body,requestDetails].filter(Boolean).join('\n');
         const card=show({key:toastKey,claimStoreKey:key,claimId,id,account:a,kind:item.type,title:item.title,body,href:item.href,fallback:'cosmic-features.html#notifications',requestId,actions,onActionComplete:result=>completeAccountRequestToasts(requestId,result?.status),onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}});

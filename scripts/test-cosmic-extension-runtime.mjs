@@ -136,7 +136,7 @@ const featureCount=(weeklySource.match(/title:'Feature \d+ of 18 · /g)||[]).len
 if(featureCount!==18)throw new Error('Weekly tour must include all 18 current Feature Center stops; found '+featureCount);
 if(!weeklySource.includes("title:'Feature 18 of 18 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
-   !weeklySource.includes('title:"Cosmic Spaces · Open Cosmic Studio"')) {
+   !weeklySource.includes("title:'Cosmic Studio · This is the Studio button'")) {
   throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');
 }
 const detailedStopCount=weeklySource.split("{page:'studio'").length-1;

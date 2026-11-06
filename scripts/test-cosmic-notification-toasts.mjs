@@ -35,7 +35,7 @@ assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("ite
 assert.ok(toast.includes("requestStatus==='pending'")&&toast.includes("request_status")&&toast.includes('completeAccountRequestToasts'), 'only pending requests expose actions and duplicate active notifications update together');
 assert.ok(featuresScript.includes("details.request_status_message?String(details.request_status_message):''"),'Feature Center explains when an interrupted request is retryable');
 assert.ok(toast.includes("'request-cancelled'")&&toast.includes("'request-not-found'")&&toast.includes("'request-in-progress'"), 'toast errors distinguish stale, missing, and in-progress requests');
-assert.ok(read('scripts/cosmic-features.js').includes('data-account-request-decision')&&read('scripts/cosmic-features.js').includes('Allow account creation')&&read('scripts/cosmic-features.js').includes('if(requestId&&!requestDecision)'), 'Feature Center keeps review actions available for previously read signup requests');
+assert.ok(featuresScript.includes('data-account-request-decision')&&featuresScript.includes('Allow account creation')&&featuresScript.includes("if(requestId&&requestStatus==='pending')")&&!featuresScript.includes("if(requestId&&n.read_at"), 'Feature Center keeps pending review actions available regardless of notification read state');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);
 assert.ok(toast.includes("querySelectorAll('.update')"), 'discovers newly published Update News cards');
 assert.ok(toast.includes("querySelectorAll('p, li')"), 'notification update descriptions include all paragraphs and feature list items');

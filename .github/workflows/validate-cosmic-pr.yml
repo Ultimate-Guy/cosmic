@@ -129,6 +129,7 @@ jobs:
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs
+          node --check scripts/test-cosmic-game-coach-live-ui.mjs
           node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-session-logout.mjs

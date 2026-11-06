@@ -6,7 +6,7 @@ import {webcrypto} from 'node:crypto';
 const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
 const updateStart=worker.indexOf('  async updateAccountRequestNotifications(');
 const featureStart=worker.indexOf('  async cosmicFeatures(request)',updateStart);
-const chatStart=worker.indexOf('  async chat(request)',featureStart);
+const chatStart=worker.indexOf('\n  async ',featureStart+12);
 assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'account request methods must be present');
 const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
 const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);

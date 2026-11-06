@@ -343,7 +343,9 @@ async function loadAccountRequests(options={}){
  const panel=$('account-request-queue');if(!panel)return false;
  const storedName=storedAccountUsername().toLowerCase();
  const signedIn=readAccount();
- if(signedIn)account=signedIn;
+ // Always replace the in-memory credentials from storage, including clearing
+ // them after sign-out or token removal in another tab.
+ account=signedIn;
  const ownerIdentity=String(signedIn?.username||storedName).toLowerCase()==='thedevilangel';
  if(!ownerIdentity){panel.hidden=true;return false;}
  panel.hidden=false;
@@ -364,7 +366,7 @@ async function loadAccountRequests(options={}){
   const data=await call('account_requests_list');
   accountRequestQueueCache=Array.isArray(data.requests)?data.requests:[];
   renderAccountRequestQueue(accountRequestQueueCache);
-  accountRequestQueueStatus('Connected to Cosmic Cloud · '+Number(data.pending_count||0)+' awaiting review'+(Number(data.processing_count||0)?' · '+Number(data.processing_count)+' processing':'')+'.');
+  if(!options.quiet)accountRequestQueueStatus('Connected to Cosmic Cloud · '+Number(data.pending_count||0)+' awaiting review'+(Number(data.processing_count||0)?' · '+Number(data.processing_count)+' processing':'')+'.');
   return true;
  }catch(error){
   const message=friendlyCloudError(error);
@@ -388,12 +390,12 @@ async function decideQueuedAccountRequest(button){
   const result=await call('account_request_decide',{request_id:requestId,decision});
   accountRequestQueueCache=(accountRequestQueueCache||[]).filter(item=>String(item.id)!==requestId);
   renderAccountRequestQueue(accountRequestQueueCache);
-  accountRequestQueueStatus(decision==='allow'
+  // The decision is already confirmed. Refresh errors must not reverse that result.
+  const refreshed=await loadAccountRequests({quiet:true});
+  const confirmation=decision==='allow'
    ?'Approved. Cosmic Cloud created the account for @'+String(result.username||'the requested user')+'.'
-   :'Blocked. This username cannot create an account from that request.');
-  // The decision is already confirmed. A subsequent refresh failure must never
-  // turn a successful Allow/Block action into a displayed failure.
-  await loadAccountRequests({quiet:true});
+   :'Blocked. This username cannot create an account from that request.';
+  accountRequestQueueStatus(confirmation+(refreshed?' The request queue is up to date.':' The decision was saved, but the queue could not refresh. Press Refresh to check again.'));
  }catch(error){
   buttons.forEach(node=>node.disabled=false);
   accountRequestQueueStatus(friendlyCloudError(error),true);
@@ -483,7 +485,7 @@ async function loadNotifications(){
  }else{
   output+='<p class="muted">'+(account?'Account notifications could not be loaded.':'Sign in to Cosmic Account to see private account notifications.')+'</p>';
  }
- if(account&&accountResult?.ok===false)status('Action may be saved, but account notifications could not be refreshed.',true);
+ if(account&&accountResult?.ok===false)output+='<p class="muted">Account notifications are temporarily unavailable: '+safe(friendlyCloudError(accountResult.error))+'. The separate account-request queue above can still be refreshed.</p>';
  if(siteResult?.ok===false)output+='<p class="muted">Global notices could not be reached. They will retry on the next refresh.</p>';
  if(!Array.isArray(updatesResult))output+='<p class="muted">Update News could not be reached. It will retry on the next refresh.</p>';
  host.innerHTML=output;

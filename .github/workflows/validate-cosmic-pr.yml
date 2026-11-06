@@ -22,6 +22,19 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Generate and verify the same game catalogs as deployment
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-cosmicgames2.py
+          python3 scripts/test-import-petezah-games.py
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+
       - name: Validate staged registry and Deployment Shield
         run: |
           set -euo pipefail

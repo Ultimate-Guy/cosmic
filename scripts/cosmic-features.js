@@ -8,20 +8,51 @@ const SITE_API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ult
 const ACCOUNT_KEY='cosmicCloudAccountV1';
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let account=null,lastQuizDraftId='';
+let account=null,lastQuizDraftId='',accountRequestQueueCache=null,accountRequestQueueBusy=false;
 function readAccount(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x&&x.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null;}
+function storedAccountUsername(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');return String(x?.username||'')}catch(_){return ''}}
 function status(message,error=false){const el=$('global-status');if(!el)return;el.textContent=message;el.className='status'+(error?' error':' good');}
+const CLOUD_ERRORS={
+ unauthorized:'Cosmic Cloud rejected the saved login. Sign out and sign back in to reconnect this account.',
+ forbidden:'This account is not allowed to review signup requests. Sign in with the Cosmic owner account.',
+ 'account-service-unavailable':'Cosmic Cloud is temporarily unavailable. Your account requests are still saved; retry the queue in a moment.',
+ 'cosmic-cloud-unavailable':'Cosmic Cloud could not be reached. Check your connection and retry.',
+ 'rate-limited':'Cosmic Cloud is temporarily rate-limiting requests. Wait a moment, then retry.',
+ 'request-in-progress':'This request is already being processed. Refresh the queue shortly.',
+ 'request-cancelled':'This request was cancelled and can no longer be reviewed.',
+ 'request-not-found':'This request no longer exists.',
+ 'request-not-actionable':'This request is no longer actionable.',
+ taken:'This username already has an account. The request was not approved.',
+ 'account-storage-write-unavailable':'Cosmic Cloud could not finish saving this decision. The request is still available to review; refresh before trying again.',
+ 'request-state-changed':'This request changed while it was being reviewed. Refresh the queue to see its current status.'
+};
+function friendlyCloudError(error){
+ const key=String(error?.message||error||'');
+ if(CLOUD_ERRORS[key])return CLOUD_ERRORS[key];
+ if(error?.name==='AbortError'||key==='account-request-timeout')return 'Cosmic Cloud took too long to respond. Your requests have not been hidden; retry the queue.';
+ if(error instanceof TypeError||/Failed to fetch|NetworkError|Load failed/i.test(key))return 'Cannot reach Cosmic Cloud right now. Check your internet connection and retry. Your signup requests are not deleted.';
+ return key||'Cosmic Cloud could not complete that request. Please retry.';
+}
 async function call(action,extra={}){
-  if(!account&&action!=='public_profile_get')throw new Error('Sign in to a Cosmic Cloud account first.');
+  if(!account&&action!=='public_profile_get')throw new Error('No signed-in Cosmic Cloud account is connected in this browser. Open Games, sign in, then return here.');
   const body={action,...extra};
   if(account){body.username=account.username;body.account_token=account.account_token;}
-  const response=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+  let response;
+  try{
+    response=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+  }catch(error){
+    if(error?.name==='AbortError')throw new Error('account-request-timeout');
+    throw new Error('cosmic-cloud-unavailable');
+  }finally{clearTimeout(timer);}
   const type=(response.headers.get('content-type')||'').toLowerCase();
-  const data=type.includes('application/json')?await response.json():{ok:false,error:'invalid-response'};
+  let data;
+  try{data=type.includes('application/json')?await response.json():{ok:false,error:'invalid-api-response'};}
+  catch(_){throw new Error('invalid-api-response');}
   if(!response.ok||data.ok===false)throw new Error(data.message||data.error||('Request failed ('+response.status+')'));
   return data;
 }
-function reportError(error){status(error?.message||String(error),true);}
+function reportError(error){status(friendlyCloudError(error),true);}
 function item(title,sub,actions=''){return '<article class="item"><b>'+safe(title)+'</b>'+(sub?'<br><small>'+safe(sub)+'</small>':'')+actions+'</article>';}
 async function run(action,extra={},onSuccess){let data;try{status('Saving…');data=await call(action,extra);}catch(e){reportError(e);return null;}status('Saved.');if(onSuccess){try{await onSuccess(data);}catch(e){status('Action succeeded, but the view could not refresh: '+(e?.message||String(e)),true);}}return data;}
 function isOwner(){return String(account?.username||'').toLowerCase()==='thedevilangel';}
@@ -285,6 +316,90 @@ async function savePublicProfile(){
  if(data.profile.enabled){const text=document.createElement('span');text.textContent='Profile sharing is enabled. ';box.appendChild(text);const a=document.createElement('a');a.href=link.href;a.textContent='Open/share profile link';a.className='button';a.target='_blank';a.rel='noopener noreferrer';box.appendChild(a);const copy=document.createElement('button');copy.textContent='Copy link';copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(link.href);status('Profile link copied.')}catch(_){status(link.href)}});box.appendChild(copy);}else box.textContent='Profile saved privately. Enable sharing to publish it.';
  status('Profile settings saved.');
 }
+function accountRequestQueueStatus(message,error=false){
+ const node=$('account-request-queue-status');if(!node)return;
+ node.textContent=message;node.className='status'+(error?' error':' good');
+}
+function renderAccountRequestQueue(requests){
+ const host=$('account-request-queue-list');if(!host)return;
+ const rows=Array.isArray(requests)?requests:[];
+ if(!rows.length){host.innerHTML='<p class="muted">There are no pending account requests.</p>';return;}
+ host.innerHTML=rows.map(row=>{
+  const created=Number(row.created_at)||0;
+  const details=[
+   'Requested '+(created?new Date(created).toLocaleString():'date unavailable'),
+   row.preferred_name?'Private name: '+row.preferred_name:'',
+   row.private_name_prompted?'The applicant chose not to provide a private name.':'',
+   row.request_message?'Message: '+row.request_message:''
+  ].filter(Boolean).join(' · ');
+  const action=row.status==='pending'
+   ?'<div class="row"><button class="primary" data-account-queue-decision="allow" data-request-id="'+safe(row.id)+'">Allow account creation</button><button data-account-queue-decision="block" data-request-id="'+safe(row.id)+'">Block account creation</button></div>'
+   :'<p class="muted">This request is currently being processed. Refresh the queue shortly.</p>';
+  return '<article class="item" data-account-request-row="'+safe(row.id)+'"><b>@'+safe(row.username)+'</b><br><small>'+safe(details)+'</small>'+(row.stale?'<p class="muted">A previous review was interrupted. You can safely choose Allow or Block again.</p>':'')+action+'</article>';
+ }).join('');
+ host.querySelectorAll('[data-account-queue-decision]').forEach(button=>button.addEventListener('click',()=>decideQueuedAccountRequest(button)));
+}
+async function loadAccountRequests(options={}){
+ const panel=$('account-request-queue');if(!panel)return false;
+ const storedName=storedAccountUsername().toLowerCase();
+ const signedIn=readAccount();
+ if(signedIn)account=signedIn;
+ const ownerIdentity=String(signedIn?.username||storedName).toLowerCase()==='thedevilangel';
+ if(!ownerIdentity){panel.hidden=true;return false;}
+ panel.hidden=false;
+ if(!account){
+  accountRequestQueueStatus('Your owner account is not connected to Cosmic Cloud in this browser. Open Games, sign in again, then refresh this queue. Requests are not deleted.',true);
+  if(accountRequestQueueCache)renderAccountRequestQueue(accountRequestQueueCache);
+  return false;
+ }
+ if(!isOwner()){
+  accountRequestQueueStatus('Sign in with the Cosmic owner account to review signup requests.',true);
+  return false;
+ }
+ if(accountRequestQueueBusy)return false;
+ accountRequestQueueBusy=true;
+ const refresh=$('account-requests-refresh');if(refresh)refresh.disabled=true;
+ if(!options.quiet)accountRequestQueueStatus('Connecting to Cosmic Cloud and checking pending requests…');
+ try{
+  const data=await call('account_requests_list');
+  accountRequestQueueCache=Array.isArray(data.requests)?data.requests:[];
+  renderAccountRequestQueue(accountRequestQueueCache);
+  accountRequestQueueStatus('Connected to Cosmic Cloud · '+Number(data.pending_count||0)+' awaiting review'+(Number(data.processing_count||0)?' · '+Number(data.processing_count)+' processing':'')+'.');
+  return true;
+ }catch(error){
+  const message=friendlyCloudError(error);
+  if(accountRequestQueueCache)renderAccountRequestQueue(accountRequestQueueCache);
+  else $('account-request-queue-list').innerHTML='<p class="muted">The request list has not loaded yet. Use Retry to reconnect.</p>';
+  accountRequestQueueStatus(message+(accountRequestQueueCache?' The last successfully loaded request list is still shown; retry to check for updates.':''),true);
+  return false;
+ }finally{
+  accountRequestQueueBusy=false;if(refresh)refresh.disabled=false;
+ }
+}
+async function decideQueuedAccountRequest(button){
+ const requestId=String(button.dataset.requestId||''),decision=String(button.dataset.accountQueueDecision||'');
+ if(!requestId||!['allow','block'].includes(decision))return;
+ const host=$('account-request-queue-list');
+ const row=[...(host?.querySelectorAll('[data-account-request-row]')||[])].find(node=>node.dataset.accountRequestRow===requestId);
+ const buttons=row?[...row.querySelectorAll('[data-account-queue-decision]')]:[];
+ buttons.forEach(node=>node.disabled=true);
+ accountRequestQueueStatus(decision==='allow'?'Creating the approved account…':'Blocking account creation…');
+ try{
+  const result=await call('account_request_decide',{request_id:requestId,decision});
+  accountRequestQueueCache=(accountRequestQueueCache||[]).filter(item=>String(item.id)!==requestId);
+  renderAccountRequestQueue(accountRequestQueueCache);
+  accountRequestQueueStatus(decision==='allow'
+   ?'Approved. Cosmic Cloud created the account for @'+String(result.username||'the requested user')+'.'
+   :'Blocked. This username cannot create an account from that request.');
+  // The decision is already confirmed. A subsequent refresh failure must never
+  // turn a successful Allow/Block action into a displayed failure.
+  await loadAccountRequests({quiet:true});
+ }catch(error){
+  buttons.forEach(node=>node.disabled=false);
+  accountRequestQueueStatus(friendlyCloudError(error),true);
+  if(['request-in-progress','request-cancelled','request-not-found','request-state-changed'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
+ }
+}
 async function loadNotifications(){
  const host=$('notification-list');
  if(!host)return;
@@ -410,7 +525,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -492,9 +607,12 @@ function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(
 bind('start-feature-tour',startFeatureGuide);
 bind('refresh-all',refreshAll);bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('load-release-queue',()=>run('extension_release_queue',{},loadReleaseModeration));bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
 window.addEventListener('storage',e=>{if(!e.key||e.key===ACCOUNT_KEY)refreshAll();});
+window.addEventListener('cosmic-account-changed',()=>{account=readAccount();refreshAll();});
+window.addEventListener('cosmic-account-authenticated',()=>{account=readAccount();refreshAll();});
+window.addEventListener('cosmic-account-logged-out',()=>{account=null;accountRequestQueueCache=null;refreshAll();});
 if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
- window.setInterval(()=>{loadNotifications().catch(()=>{});},30000);
+ window.setInterval(()=>{loadNotifications().catch(()=>{});if(isOwner())loadAccountRequests({quiet:true}).catch(()=>{});},30000);
 }
 document.addEventListener('DOMContentLoaded',()=>{
  $('guide-search')?.addEventListener('input',()=>loadGuides().catch(reportError));

@@ -143,9 +143,9 @@ if(!weeklySource.includes("selector:'#cosmic-platform-panel [data-space=\"studio
 if(weeklySource.includes("selector:'#cosmic-portals'"))throw new Error('Obsolete Cosmic Portals end-step remains in the tour.');
 if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
    !weeklySource.includes("selector:'#cosmic-platform-panel [data-events]'")||
-   !weeklySource.includes("selector:'#cosmic-platform-panel [data-create-room]'")||
-   !weeklySource.includes("selector:'#delete-account'")) {
-  throw new Error('Weekly tour must cover Platform profile/events/rooms and Studio account data controls individually.');
+   !weeklySource.includes("selector:'#cosmic-platform-panel #cp-room'")) {
+  throw new Error('Weekly tour must cover the current Platform profile, events, and Rooms controls.');
 }
+if(!studio.includes('id="delete-account"'))throw new Error('Studio must retain its separate Account Security & Data delete control.');
 
-console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 10 feature summaries, individual Studio control coverage, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 18 Feature Center summaries, Platform panel controls, and Studio account-data controls, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

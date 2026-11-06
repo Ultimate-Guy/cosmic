@@ -3649,7 +3649,7 @@ class UsernameRegistry {
         if(now-startedAt<120000)return this.json({ok:false,error:'request-in-progress',status:'approving'},409);
         const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',pending.username).toArray()[0];
         if(existing){
-          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",now,user,requestId,Number(pending.review_started_at)||0);
           const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
           if(latest?.status==='approved'){
             await syncNotifications('approved');
@@ -3685,7 +3685,7 @@ class UsernameRegistry {
       let accountCreated=false;
       try{
         if(decision==='block'){
-          const blocked=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+          const blocked=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",now,user,requestId,now);
           if(Number(blocked?.rowsWritten||0)!==1)throw new Error('request-state-changed');
           await syncNotifications('blocked');
           return this.json({ok:true,status:'blocked',username:pending.username});
@@ -3693,10 +3693,11 @@ class UsernameRegistry {
         const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',pending.username).toArray()[0];
         if(existing)throw new Error('taken');
         const accountToken=crypto.randomUUID();
-        await this.state.storage.sql.exec('INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',pending.username,now);
-        await this.state.storage.sql.exec('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) VALUES (?, ?, ?, ?, ?)',pending.username,now,accountToken,pending.password_salt,pending.password_hash);
+        const created=await this.state.storage.sql.exec("INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) SELECT ?,?,?,?,? WHERE EXISTS (SELECT 1 FROM cosmic_account_requests WHERE id=? AND status='approving' AND review_started_at=?)",pending.username,now,accountToken,pending.password_salt,pending.password_hash,requestId,now);
+        if(Number(created?.rowsWritten||0)!==1)throw new Error('request-state-changed');
         accountCreated=true;
-        const approved=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
+        await this.state.storage.sql.exec('INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',pending.username,now);
+        const approved=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",now,user,requestId,now);
         if(Number(approved?.rowsWritten||0)!==1)throw new Error('request-state-changed');
         if(pending.preferred_name||Number(pending.private_name_prompted)){
           await this.state.storage.sql.exec('INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at',pending.username,pending.preferred_name||'',pending.preferred_name?null:now,now);
@@ -3705,11 +3706,16 @@ class UsernameRegistry {
         return this.json({ok:true,status:'approved',username:pending.username});
       }catch(error){
         if(accountCreated){
-          await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",now,user,requestId);
-          await syncNotifications('approved');
-          return this.json({ok:true,status:'approved',username:pending.username,already_reviewed:true,recovered:true});
+          const reconciled=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",now,user,requestId,now);
+          const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+          if(latest?.status==='approved'){
+            await syncNotifications('approved');
+            return this.json({ok:true,status:'approved',username:latest.username,already_reviewed:true,recovered:true});
+          }
+          console.error('Cosmic account approval reconciliation lost its claim:',Number(reconciled?.rowsWritten||0));
+          return this.json({ok:false,error:'request-state-changed',status:latest?.status||'unknown'},409);
         }
-        await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving'",requestId);
+        await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",requestId,now);
         console.error('Cosmic account approval failed:',String(error?.name||'Error'));
         return this.json({ok:false,error:error?.message==='taken'?'taken':error?.message==='request-state-changed'?'request-state-changed':'account-storage-write-unavailable'},error?.message==='taken'||error?.message==='request-state-changed'?409:503);
       }

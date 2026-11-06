@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Validation runs build scripts before Deployment Shield; do not leave Python
+# bytecode in the source tree that the deployment staging step excludes.
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
 jobs:
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run
@@ -21,6 +26,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Generate and verify the same game catalogs as deployment
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-cosmicgames2.py
+          python3 scripts/test-import-petezah-games.py
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
 
       - name: Validate staged registry and Deployment Shield
         run: |
@@ -120,19 +138,37 @@ jobs:
           PY
           for file in /tmp/cosmic-inline-*.js; do node --check "$file"; done
 
-      - name: Test extension manifest validation and origin isolation
+      - name: Run the deployment regression suite
+        timeout-minutes: 4
         run: |
           set -euo pipefail
+          # Keep this list in sync with the non-live regression suite in static.yml.
           node --check scripts/test-cosmic-extension-runtime.mjs
+          node --check scripts/test-cosmic-chat.mjs
+          node --check scripts/test-cosmic-account-api.mjs
+          node --check scripts/test-cosmic-account-request-decisions.mjs
+          node --check scripts/test-cosmic-game-coach-api.mjs
+          node --check scripts/test-cosmic-game-coach-live-ui.mjs
+          node scripts/test-cosmic-game-bridge.cjs
+          node scripts/test-cosmic-features-contract.mjs
+          node scripts/test-cosmic-game-shell-controls.mjs
+          node scripts/test-cosmic-platform-tour-flow.mjs
+          node scripts/test-cosmic-studio-home-nav.mjs
+          node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs
-          node --check scripts/test-cosmic-game-coach-live-ui.mjs
-          node scripts/test-cosmic-entry-gate.mjs
-          node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-session-logout.mjs
+          node scripts/test-cosmic-chat-ui.mjs
+          node scripts/test-cosmic-notification-toasts.mjs
+          node scripts/test-cosmic-cloud-sync.mjs
+          node scripts/test-cosmic-profile-schema.mjs
+          node scripts/test-cosmic-api-contracts.mjs
+          node scripts/test-cosmic-platform-visibility.mjs
+          node scripts/test-cosmic-compatibility-corpus.cjs
+          python3 scripts/test-cosmic-deploy-utils.py
           node scripts/test-private-repo-deploy.mjs
 
       - name: Verify offline cache isolation and API wiring

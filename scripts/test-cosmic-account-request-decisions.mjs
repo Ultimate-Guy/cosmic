@@ -193,6 +193,25 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(state.accounts.size,1,'repeated approval must not create a second account');
 }
 
+// A fresh-looking claim with an already-created account is an interrupted
+// post-insert approval. Recover it immediately instead of making the owner wait.
+{
+ const id='fresh-claim-account-created';
+ const username='candidate_already_created';
+ const {instance,state}=fixture(
+  [requestRow(id,username,'approving',Date.now(),Date.now())],
+  [{username}],
+  notices(id)
+ );
+ const recovered=await decide(instance,id,'allow');
+ assert.equal(recovered.status,200);
+ assert.equal(recovered.body.status,'approved');
+ assert.equal(recovered.body.recovered,true);
+ assert.equal(state.requests.get(id).status,'approved');
+ assert.equal(state.accounts.size,1,'recovery must reuse the account instead of creating another');
+ for(const notification of state.notifications)assert.equal(JSON.parse(notification.details).request_status,'approved');
+}
+
 // Blocking never creates the account and synchronizes all duplicate notifications.
 {
  const id='block-fixture';

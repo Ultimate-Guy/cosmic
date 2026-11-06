@@ -275,8 +275,15 @@ assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache
 const reviewStart=worker.indexOf("if(action==='account_request_decide')");
 const reviewEnd=worker.indexOf("const actionFlag",reviewStart);
 const reviewBranch=worker.slice(reviewStart,reviewEnd);
-assert.ok(reviewStart>=0&&reviewEnd>reviewStart&&reviewBranch.includes('details.request_decision=status')&&!reviewBranch.includes('UPDATE cosmic_notifications SET read_at'),
-  'Allow/Block persists an approval result and leaves the notification unread until the owner dismisses it');
+const syncStart=worker.indexOf('async updateAccountRequestNotifications(');
+const syncEnd=worker.indexOf('async cosmicFeatures(request)',syncStart);
+const notificationSync=worker.slice(syncStart,syncEnd);
+assert.ok(reviewStart>=0&&reviewEnd>reviewStart&&reviewBranch.includes('syncNotifications')&&
+  notificationSync.includes("details.request_status=String(status||'missing')")&&
+  notificationSync.includes("details.request_decision=details.request_status")&&
+  notificationSync.includes('UPDATE cosmic_notifications SET details=')&&
+  !reviewBranch.includes('UPDATE cosmic_notifications SET read_at'),
+  'Allow/Block synchronizes every duplicate request notification without marking it read until the owner dismisses it');
 const bootAt=hub.indexOf('async function boot()');
 const boot=hub.slice(bootAt);
 assert.ok(boot.indexOf('try{addAccountButton();}')>=0 &&

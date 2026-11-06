@@ -3640,30 +3640,39 @@ class UsernameRegistry {
       for(const row of rows){
         let status=String(row.status||'unknown'),stale=false,statusMessage='';
         if(status==='approving'){
-          const startedAt=Number(row.review_started_at)||Number(row.created_at)||now;
-          if(now-startedAt>=120000){
-            const existing=await this.state.storage.sql.exec(
-              'SELECT username FROM accounts WHERE username=? COLLATE NOCASE',row.username
+          // The account row is the durable side effect of Allow. Check it before
+          // treating a fresh claim as busy: a Worker can be interrupted after
+          // inserting the account but before marking this request approved.
+          const existing=await this.state.storage.sql.exec(
+            'SELECT username FROM accounts WHERE username=? COLLATE NOCASE',row.username
+          ).toArray()[0];
+          if(existing){
+            await this.state.storage.sql.exec(
+              "UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
+              now,user,row.id,Number(row.review_started_at)||0
+            );
+            const latest=await this.state.storage.sql.exec(
+              'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
             ).toArray()[0];
-            if(existing){
-              await this.state.storage.sql.exec(
-                "UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
-                now,user,row.id,Number(row.review_started_at)||0
-              );
-              const latest=await this.state.storage.sql.exec(
-                'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
-              ).toArray()[0];
-              status=String(latest?.status||'approving');
-              if(status==='approved')await this.updateAccountRequestNotifications(row.id,'approved',user,now);
-            }else{
-              // Display as retryable. The decision endpoint will safely reclaim
-              // the stale claim using the same timestamp fence before acting.
+            status=String(latest?.status||'approving');
+            if(status==='approved')await this.updateAccountRequestNotifications(row.id,'approved',user,now);
+            else if(status==='pending'){
+              stale=true;
+              statusMessage='A previous review was interrupted. Choose Allow or Block to retry this request.';
+            }else if(status==='approving'){
+              statusMessage='A review is currently processing. Refresh this queue in a moment.';
+            }
+          }else{
+            const startedAt=Number(row.review_started_at)||Number(row.created_at)||now;
+            if(now-startedAt>=120000){
+              // No account was created. Only reclaim an old claim; never steal
+              // a fresh review that may still be writing its account row.
               status='pending';
               stale=true;
               statusMessage='A previous review was interrupted. Choose Allow or Block to retry this request.';
+            }else{
+              statusMessage='A review is currently processing. Refresh this queue in a moment.';
             }
-          }else{
-            statusMessage='A review is currently processing. Refresh this queue in a moment.';
           }
         }
         if(status!=='pending'&&status!=='approving')continue;
@@ -3705,10 +3714,9 @@ class UsernameRegistry {
         return this.json({ok:false,error:'request-cancelled',status:'cancelled'},409);
       }
       if(pending.status==='approving'){
-        // An older Worker could exit after claiming the request. Never reclaim a
-        // fresh claim; a claim older than two minutes is safe to reconcile.
-        const startedAt=Number(pending.review_started_at)||Number(pending.created_at)||now;
-        if(now-startedAt<120000)return this.json({ok:false,error:'request-in-progress',status:'approving'},409);
+        // The accounts row is the durable result of Allow. Reconcile it even
+        // when the claim is fresh, since the previous Worker may have stopped
+        // after creating the account but before updating the request status.
         const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',pending.username).toArray()[0];
         if(existing){
           await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",now,user,requestId,Number(pending.review_started_at)||0);
@@ -3717,8 +3725,20 @@ class UsernameRegistry {
             await syncNotifications('approved');
             return this.json({ok:true,status:'approved',username:latest.username,already_reviewed:true,recovered:true});
           }
+          if(latest?.status==='blocked'){
+            await syncNotifications('blocked');
+            return this.json({ok:true,status:'blocked',username:latest.username,already_reviewed:true});
+          }
+          if(latest?.status==='cancelled'){
+            await syncNotifications('cancelled');
+            return this.json({ok:false,error:'request-cancelled',status:'cancelled'},409);
+          }
           return this.json({ok:false,error:'request-in-progress',status:latest?.status||'approving'},409);
         }
+        // No account exists, so only a claim older than two minutes is safe
+        // to reclaim. A live approval must not be interrupted.
+        const startedAt=Number(pending.review_started_at)||Number(pending.created_at)||now;
+        if(now-startedAt<120000)return this.json({ok:false,error:'request-in-progress',status:'approving'},409);
         const reset=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",requestId,Number(pending.review_started_at)||0);
         if(Number(reset?.rowsWritten||0)!==1){
           const latest=await this.state.storage.sql.exec('SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];

@@ -177,7 +177,7 @@ async function decide(instance,requestId,decision='allow'){
  ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
  const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(refreshed.status,200);
- const byId=new Map(refreshed.body.notifications.map(row=>[JSON.parse(row.details).request_id,{row,details:row.details}]));
+ const byId=new Map(refreshed.body.notifications.map(row=>[row.details.request_id,{row,details:row.details}]));
  const staleDetails=byId.get(staleId).row.details;
  assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
  assert.equal(staleDetails.request_stale,true);

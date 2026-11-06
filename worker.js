@@ -4831,7 +4831,7 @@ async function handleAI(request, env) {
         'X-Title': isGameCoach ? 'Cosmic AI Game Coach' : 'Cosmic AI'
       },
       body: JSON.stringify({ ...outbound, messages: [system, ...messages] }),
-      ...(isGameCoach?{signal:AbortSignal.timeout(24000)}:{})
+      ...(isGameCoach?{signal:AbortSignal.timeout(22000)}:{})
     });
     const raw=await response.text();
     if(!isGameCoach){

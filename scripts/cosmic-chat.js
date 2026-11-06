@@ -521,29 +521,19 @@
           avatarNode=element('div','message-avatar','☄');
         } else {
           const displayName=chatDisplayName(message.username,message.display_name||message.username);
-          if(message.is_banned){
-            avatarNode=element('div','message-avatar','—');
-            avatarNode.setAttribute('aria-label','Banned member');
-            avatarNode.title='This member is banned from Cosmic and their message is hidden.';
-          }else{
-            avatarNode=button(displayName.slice(0,2).toUpperCase(),'message-avatar',()=>showProfile(message.username),'View @'+message.username+' profile');
-            avatarNode.style.setProperty('--profile-name-color',message.name_color||'#c52ac5');
-            if(message.has_avatar)loadProfileAvatar(message.username,avatarNode);
-          }
+          avatarNode=button(displayName.slice(0,2).toUpperCase(),'message-avatar',()=>showProfile(message.username),'View @'+message.username+' profile');
+          avatarNode.style.setProperty('--profile-name-color',message.name_color||'#c52ac5');
+          if(message.has_avatar)loadProfileAvatar(message.username,avatarNode);
         }
         item.appendChild(avatarNode);
         const body=element('div','message-body');
         const meta=element('div','message-meta');
-        const name=message.is_system
-          ?element('span','message-name','Cosmic System')
-          :message.is_banned
-            ?element('span','message-name','Banned member')
-            :button(chatDisplayName(message.username,message.display_name||message.username),'message-name chat-profile-link',()=>showProfile(message.username),'View profile');
-        if(!message.is_system&&!message.is_banned)name.style.color=message.name_color||'';
+        const name=message.is_system?element('span','message-name','Cosmic System'):button(chatDisplayName(message.username,message.display_name||message.username),'message-name chat-profile-link',()=>showProfile(message.username),'View profile');
+        if(!message.is_system)name.style.color=message.name_color||'';
         meta.appendChild(name);
-        if(!message.is_system&&!message.is_banned)meta.appendChild(element('span','level-chip','Level '+(message.level||1)));
-        if(message.title&&!message.is_system&&!message.is_banned)meta.appendChild(element('span','custom-title-chip',message.title));
-        if(!message.is_banned)for(const id of (message.badges||[]).slice(0,4)){
+        if(!message.is_system)meta.appendChild(element('span','level-chip','Level '+(message.level||1)));
+        if(message.title&&!message.is_system)meta.appendChild(element('span','custom-title-chip',message.title));
+        for(const id of (message.badges||[]).slice(0,4)){
           const badge=badgeNode(id);
           if(badge)meta.appendChild(badge);
         }
@@ -557,8 +547,8 @@
           const original=byId.get(message.reply_to);
           body.appendChild(element('div','reply-preview',original?'↳ '+chatDisplayName(original.username,original.username)+': '+(original.content?original.content.slice(0,160):(original.has_attachment?'📷 Image attachment':'replied to a message')):'↳ replied to a message'));
         }
-        if(message.content&&!message.is_banned)body.appendChild(element('div','message-content',message.content));
-        if(message.has_attachment&&!message.is_banned){
+        if(message.content)body.appendChild(element('div','message-content',message.content));
+        if(message.has_attachment){
           const attachment=element('div','message-attachment');
           attachment.dataset.messageId=message.id;
           attachment.dataset.peer=state.peer||'';
@@ -585,8 +575,8 @@
             }));
           }
         });
-        if(reactions.childNodes.length&&!message.is_banned)body.appendChild(reactions);
-        if(!message.is_system&&!message.is_banned){
+        if(reactions.childNodes.length)body.appendChild(reactions);
+        if(!message.is_system){
           const actions=element('div','message-actions');
           actions.appendChild(button('↩ Reply','message-action',()=>{
             state.replyTo={id:message.id,username:message.username,content:message.content.slice(0,180)||(message.has_attachment?'📷 Image attachment':'')};
@@ -995,16 +985,6 @@
       row.appendChild(element('span','friend-handle',item.last_message?fmtDate(item.last_message):'Conversation'));
       row.appendChild(button('Open DM','modal-button primary',()=>{closeModal();openDM(item.peer).catch(showRequestError);}));
       row.appendChild(button('Profile','modal-button',()=>showProfile(item.peer)));
-      row.appendChild(button('Delete from my inbox','modal-button danger',async()=>{
-        if(!confirm('Remove this direct message conversation from your inbox? This only hides your copy. The other person keeps their messages.'))return;
-        try{
-          await request('dm-delete',{peer:item.peer});
-          if(state.peer===item.peer)setActiveChannel('general');
-          await refreshBootstrap(false);
-          closeModal();
-          banner('Conversation removed from your inbox. The other person’s copy was not deleted.');
-        }catch(error){showRequestError(error);}
-      }));
       recent.appendChild(row);
     });
     content.appendChild(recent);

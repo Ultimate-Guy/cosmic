@@ -74,9 +74,11 @@ assert.ok(workflow.includes('python3 scripts/test-cosmic-deploy-utils.py'),
   'deployment must run password escaping regression tests');
 assert.ok(enhancements.includes("What\\'s New") && !enhancements.includes("What\\\\'s New"),
   'Cosmic platform enhancements must not contain the over-escaped apostrophe that breaks JavaScript parsing');
-assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True)') &&
-  deployUtils.includes('r"\\u003c"'),
-  'password helper must produce escaped JavaScript string literals and neutralize script-closing markup');
+assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True, separators=(",", ":"))') &&
+  deployUtils.includes('.replace("<", r"\\u003c")') &&
+  deployUtils.includes('.replace(">", r"\\u003e")') &&
+  deployUtils.includes('.replace("&", r"\\u0026")'),
+  'password helper must produce compact escaped JavaScript string literals and neutralize HTML-significant characters');
 assert.ok(fontAwesome.includes('url(webfonts/fa-solid-900.woff2)') &&
   !fontAwesome.includes('url(../webfonts/fa-solid-900.woff2)'),
   'Font Awesome URLs must resolve into css/webfonts');

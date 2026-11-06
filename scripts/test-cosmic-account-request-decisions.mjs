@@ -31,6 +31,9 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
    if(query.startsWith("SELECT id,username,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
     return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
    }
+   if(query.startsWith('SELECT status FROM cosmic_account_requests WHERE id=?')){
+    const row=state.requests.get(args[0]);return rows(row?[{status:row.status}]:[]);
+   }
    if(query.startsWith('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests')){
     const row=state.requests.get(args[0]);return rows(row?[row]:[]);
    }

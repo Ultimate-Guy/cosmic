@@ -66,7 +66,7 @@ const invariants = [
   [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
   [tour, "const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'", 'Feature Center pointer-only weekly tour version'],
   [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
-  [tour, 'isCommandCenter && !isCloakShell && !isGameReportEntry', 'auto-start weekly tour only from Command Center'],
+  [tour, 'if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}', 'game-report deep links suppress unrelated tours'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
   [tour, "launcher.click();", 'open actual Cosmic Platform launcher'],
   [tour, "getComputedStyle(el)", 'detect visibility of fixed-position tour targets'],

@@ -142,9 +142,9 @@ assert.ok(worker.includes("async reserve(username")&&worker.includes("pending:tr
 assert.ok(worker.includes("if(action==='account_request_decide')")&&worker.includes("user!=='thedevilangel'")&&worker.includes("INSERT INTO accounts"),
   'only the owner may approve a request and create the account');
 const decisionBranch=worker.slice(worker.indexOf("if(action==='account_request_decide')"),worker.indexOf("const actionFlag",worker.indexOf("if(action==='account_request_decide')")));
-assert.ok(decisionBranch.includes('updateAccountRequestNotifications')&&decisionBranch.includes("request.status==='cancelled'")&&decisionBranch.includes("pending.status==='approving'")&&!decisionBranch.includes('UPDATE cosmic_notifications SET read_at'), 'review reconciles stale states, synchronizes duplicate notifications, and never marks a notification read implicitly');
+assert.ok(decisionBranch.includes('updateAccountRequestNotifications')&&decisionBranch.includes("pending.status==='cancelled'")&&decisionBranch.includes("pending.status==='approving'")&&!decisionBranch.includes('UPDATE cosmic_notifications SET read_at'), 'review reconciles stale states, synchronizes duplicate notifications, and never marks a notification read implicitly');
 assert.ok(worker.includes("review_started_at INTEGER NOT NULL DEFAULT 0")&&worker.includes("now-startedAt<120000"),'approval claims are timestamped and stale approving records can be safely reconciled');
-assert.ok(worker.includes("details.request_status=String(status||'missing')")&&worker.includes("SELECT status FROM cosmic_account_requests WHERE id=?"),'notification status reflects the backing request record, including missing requests');
+assert.ok(worker.includes("details.request_status=String(status||'missing')")&&worker.includes("SELECT status,created_at,review_started_at,username FROM cosmic_account_requests WHERE id=?"),'notification status reflects the backing request record, including missing requests');
 assert.ok(worker.includes('account_request_status')&&worker.includes('request_token_hash'),
   'pending signup uses a private request token to check approval status');
 assert.ok(worker.includes('cosmic_chat_nicknames')&&worker.includes('nickname-save')&&accountGate.includes('request_message'),

@@ -153,8 +153,9 @@
   }
   function activeChannelKey(){return state.peer?'dm:'+state.peer:state.channel;}
   function fmtTime(value) {
-    const date=new Date(Number(value)||Date.now());
-    return date.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    const timestamp=Number(value)||Date.now();
+    const date=new Date(timestamp);
+    return date.toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
   }
   function fmtDate(value) {
     const date=new Date(Number(value)||Date.now());

@@ -39,6 +39,8 @@ assert.ok(worker.includes('const progress=await this.featureProgress(user);'), '
 assert.ok(worker.includes('achievementXpMap'), 'message level tags include achievement XP');
 assert.ok(worker.includes('ORDER BY (p.xp+COALESCE(a.achievement_xp,0)) DESC'), 'chat leaderboard ranks by shared total XP');
 assert.ok(client.includes('p.level_required')&&client.includes('progress*100'), 'chat profile progress bar uses the same dynamic threshold as Achievements');
+assert.ok(client.includes("dateStyle:'medium',timeStyle:'short'"), 'message timestamps show the sent date and local time, not only the time of day');
+assert.ok(worker.includes('created_at:now,filtered:'), 'the server returns the authoritative send timestamp for each posted message');
 const generalReward=chat.messageRewards('general','');
 assert.equal(generalReward.levelXp,1,'only main #general messages grant direct level XP');
 assert.equal(generalReward.chatMessageAchievement,1,'only #general messages progress chat-message XP achievements');

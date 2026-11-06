@@ -11,7 +11,7 @@ assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'acco
 const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
 const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);
 
-function fixture(requests,accounts=[],notifications=[]){
+function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
  const state={
   requests:new Map(requests.map(row=>[row.id,{...row}])),
   accounts:new Map(accounts.map(row=>[row.username.toLowerCase(),{...row}])),
@@ -27,6 +27,12 @@ function fixture(requests,accounts=[],notifications=[]){
    }
    if(query.startsWith('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications')){
     return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
+   }
+   if(query.startsWith("SELECT id,username,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
+    return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
+   }
+   if(query.startsWith('SELECT status FROM cosmic_account_requests WHERE id=?')){
+    const row=state.requests.get(args[0]);return rows(row?[{status:row.status}]:[]);
    }
    if(query.startsWith('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests')){
     const row=state.requests.get(args[0]);return rows(row?[row]:[]);
@@ -88,7 +94,7 @@ function fixture(requests,accounts=[],notifications=[]){
   state:{storage:{sql}},
   ...methods,
   async readLimitedJson(request){return {ok:true,value:request.body,byteLength:32};},
-  async authenticatedAccount(){return {key:'thedevilangel'};},
+  async authenticatedAccount(){return {key:actor};},
   async consumeRateLimit(){return true;},
   json(body,status=200){return {body,status};}
  };
@@ -106,6 +112,39 @@ function notices(id){
 }
 async function decide(instance,requestId,decision='allow'){
  return instance.cosmicFeatures({body:{action:'account_request_decide',request_id:requestId,decision,username:'thedevilangel',account_token:'owner-token'}});
+}
+
+// The owner queue reads request records directly, even when notification rows are absent.
+{
+ const pendingId='queue-pending',staleId='queue-stale',activeId='queue-active',reconciledId='queue-reconcile';
+ const {instance,state}=fixture([
+  requestRow(pendingId,'queue_candidate','pending',old),
+  requestRow(staleId,'queue_stale_candidate','approving',old,old),
+  requestRow(activeId,'queue_active_candidate','approving',Date.now(),Date.now()),
+  requestRow(reconciledId,'queue_reconciled_candidate','approving',old,old),
+  requestRow('queue-cancelled','queue_cancelled_candidate','cancelled'),
+  requestRow('queue-blocked','queue_blocked_candidate','blocked'),
+  requestRow('queue-approved','queue_approved_candidate','approved')
+ ],[{username:'queue_reconciled_candidate'}]);
+ const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
+ assert.equal(response.status,200);
+ assert.equal(response.body.pending_count,2,'pending and interrupted-without-account requests are actionable');
+ assert.equal(response.body.processing_count,1,'freshly processing requests are identified separately');
+ const byId=new Map(response.body.requests.map(row=>[row.id,row]));
+ assert.equal(byId.get(pendingId).status,'pending','normal pending requests appear in the queue');
+ assert.equal(byId.get(staleId).status,'pending','old claims without an account are presented as retryable');
+ assert.equal(byId.get(staleId).stale,true,'the queue explains interrupted reviews');
+ assert.match(byId.get(staleId).status_message,/Choose Allow or Block/);
+ assert.equal(byId.get(activeId).status,'approving','a fresh claim is displayed as processing, not as actionable');
+ assert.equal(state.requests.get(reconciledId).status,'approved','a stale claim with an existing account is reconciled without duplicate creation');
+ assert.equal(byId.has(reconciledId),false,'a reconciled approved request is not left in the active queue');
+ for(const terminal of ['queue-cancelled','queue-blocked','queue-approved'])assert.equal(byId.has(terminal),false,'terminal request '+terminal+' must not expose active actions');
+}
+{
+ const {instance}=fixture([requestRow('unauthorized-queue','candidate')],[],[],'candidate');
+ const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'candidate',account_token:'member-token'}});
+ assert.equal(response.status,403,'the direct queue remains owner-only');
+ assert.equal(response.body.error,'forbidden');
 }
 
 // Approval creates the account and updates every duplicate notification.

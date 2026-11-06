@@ -34,6 +34,13 @@ assert.ok(toast.includes('options.actions||[]')&&toast.includes('Allow account c
 assert.ok(toast.includes("action:'account_request_decide'")&&toast.includes("item.type==='account_signup_request'")&&!toast.includes("options.onActionComplete?.();finishToast(key,card);"), 'toast review actions no longer auto-dismiss');
 assert.ok(toast.includes("requestStatus==='pending'")&&toast.includes("request_status")&&toast.includes('completeAccountRequestToasts'), 'only pending requests expose actions and duplicate active notifications update together');
 assert.ok(featuresScript.includes("details.request_status_message?String(details.request_status_message):''"),'Feature Center explains when an interrupted request is retryable');
+const queueStart=features.indexOf('<section id="account-request-queue"');
+const devToolsStart=features.indexOf('<div id="dev-tools" class="hide">');
+assert.ok(queueStart>=0&&devToolsStart>queueStart,'the account request queue must remain outside the hidden Developer Tools container');
+assert.ok(features.includes('account-requests-refresh')&&features.includes('Account creation requests'),'the Feature Center has a dedicated, manually refreshable account request queue');
+assert.ok(featuresScript.includes("call('account_requests_list')")&&featuresScript.includes('await Promise.allSettled([loadNotifications(),loadAccountRequests()])'),'the owner queue loads independently when notifications are unavailable or account credentials are missing');
+assert.ok(featuresScript.includes('account=signedIn;'),'queue refresh clears stale in-memory credentials after sign-out');
+assert.ok(featuresScript.includes('The decision was saved, but the queue could not refresh.'),'a post-decision queue refresh failure cannot misreport an already successful Allow/Block action');
 assert.ok(toast.includes("'request-cancelled'")&&toast.includes("'request-not-found'")&&toast.includes("'request-in-progress'"), 'toast errors distinguish stale, missing, and in-progress requests');
 assert.ok(featuresScript.includes('data-account-request-decision')&&featuresScript.includes('Allow account creation')&&featuresScript.includes("if(requestId&&requestStatus==='pending')")&&!featuresScript.includes("if(requestId&&n.read_at"), 'Feature Center keeps pending review actions available regardless of notification read state');
 for (const type of ['global_notice','site_banner','global_message','broadcast','update_news']) assert.ok(toast.includes(type), 'handles ' + type);

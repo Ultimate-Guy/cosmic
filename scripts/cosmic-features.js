@@ -520,7 +520,9 @@ async function refreshAll(){
  if(publicName){$('main-content').classList.add('hide');await renderPublicProfile(publicName);return;}
  $('account-state').textContent=account?'Signed in as '+account.username+'. Cloud features use this account.':'No Cloud account found. Open Games and sign in from Cosmic Account before saving features.';
  if(!account){
-  await loadNotifications();
+  // The owner queue can still explain a missing/expired saved token. It is
+  // intentionally independent from notifications and remains outside dev-tools.
+  await Promise.allSettled([loadNotifications(),loadAccountRequests()]);
   status('Sign in to use account-scoped Cloud features. Global notices and Update News remain available without signing in.',true);
   return;
  }

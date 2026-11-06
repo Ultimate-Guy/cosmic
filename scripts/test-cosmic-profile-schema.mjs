@@ -60,6 +60,11 @@ for(const [name,source] of [['Hub',hub],['Command Center',commandCenter]]){
   assert.ok(source.includes("window.addEventListener('storage'"),name+' invalidates the cache after cross-tab updates');
   assert.ok(source.includes("window.addEventListener('cosmic-account-changed'"),name+' invalidates the cache when the signed-in account changes');
 }
-assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v13-profile-cache'"),'Hub exposes the new profile-cache release');
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal'"),'Hub exposes the Aran activity-journal release');
+assert.ok(hub.includes("const isAranProfile=()=>String(currentUser()).normalize('NFC').trim().toLowerCase()==='aran'"),'the activity journal is scoped to the Aran profile');
+assert.ok(hub.includes('function persistActivity(p,id)')&&hub.includes('localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}))'),'Aran game activity is stored as per-game records');
+assert.ok(hub.includes('p.stats[id].lastOpened=Date.now();persistActivity(p,id)'),'opening a game does not rewrite Aran\'s full profile');
+assert.ok(hub.includes('p.stats[id].highScore)))p.stats[id].highScore=String(n);')&&hub.includes('persistActivity(p,id);'),'score updates use the same activity journal');
+assert.ok(commandCenter.includes("const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'")&&commandCenter.includes('persistActivity(p,key)}'),'Command Center uses the same account-scoped journal');
 
 console.log('Cosmic profile migration and cache tests passed.');

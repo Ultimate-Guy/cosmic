@@ -14,20 +14,53 @@ const user=()=>localStorage.getItem(SESSION)||'Guest';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran';
+const activityScope=()=>encodeURIComponent(String(user()).normalize('NFC').trim().toLowerCase());
+const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
+const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
+const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURIComponent(String(id))}`;
+const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
 let profileCacheKey='',profileCacheValue=null;
 const profile=()=>{
  const key=profileKey();
  if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
  profileCacheKey=key;
  profileCacheValue=load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'});
+ if(isAranProfile()){
+  const recent=load(activityRecentKey(),null);
+  if(Array.isArray(recent))profileCacheValue.recent=recent;
+  const ids=load(activityIndexKey(),[]);
+  if(Array.isArray(ids))for(const id of ids){
+   const row=load(activityStatKey(id),null);
+   if(row&&typeof row==='object'&&!Array.isArray(row))profileCacheValue.stats[id]=row;
+  }
+ }
  return profileCacheValue;
 };
 const write=p=>{
  const key=profileKey();
  try{localStorage.setItem(key,JSON.stringify(p));profileCacheKey=key;profileCacheValue=p}catch(_){}
 };
+function persistActivity(p,id){
+ if(!isAranProfile()){write(p);return;}
+ try{
+  const index=load(activityIndexKey(),[]);
+  if(!Array.isArray(index))throw new Error('invalid-activity-index');
+  if(!index.includes(id)){
+   index.push(id);
+   localStorage.setItem(activityIndexKey(),JSON.stringify(index));
+  }
+  localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
+  localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
+  profileCacheKey=profileKey();profileCacheValue=p;
+ }catch(_){write(p);}
+}
 const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null};
-window.addEventListener('storage',event=>{if(!event.key||event.key===SESSION||event.key===profileCacheKey)invalidateProfileCache()});
+window.addEventListener('storage',event=>{
+ const key=event.key||'';
+ if(!key||key===SESSION||key===profileCacheKey||
+  (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))invalidateProfileCache();
+});
 window.addEventListener('cosmic-account-changed',invalidateProfileCache);
 const isDev=()=>user()==='TheDevilAngel';
 const params=new URLSearchParams(location.search);
@@ -102,7 +135,7 @@ function findItem(key){return items.find(x=>id(x)===key)}
 function resolveLaunchTarget(x){const raw=String(x?.path||'');const entry=String(x?.entry||'');if(/^https?:\/\//i.test(raw))return new URL(raw+entry,location.href).href;return new URL(BASE+raw.replace(/^\/+/, '')+entry,location.href).href}
 function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
-function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}write(p)}
+function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
 function launch(x){record(x);location.href=x.kind==='game'?gameUrl(x):appUrl(x)}
 function modal(title,html){const m=document.getElementById('cc-modal');m.querySelector('.cc-dialog').innerHTML='<button id="cc-close" class="cc-btn" style="float:right">×</button>'+html;m.classList.add('show');m.querySelector('#cc-close').onclick=()=>m.classList.remove('show');return m}
 function pin(x){const p=profile(),key=id(x),i=p.favorites.indexOf(key);if(i>=0)p.favorites.splice(i,1);else p.favorites.unshift(key);write(p);render()}

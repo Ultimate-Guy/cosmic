@@ -3191,7 +3191,6 @@ class UsernameRegistry {
       let newlyUnlocked=rewards.chatMessageAchievement?await this.featureCounter(user,'chat_message',1,false):[];
       if(rewards.dmMessageAchievement)newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
       if(peer){
-        newlyUnlocked.push(...await this.featureCounter(user,'dm_message',1,false));
         await this.featureNotify(peer,'direct_message','New message from @'+user,(content||'Sent an image').slice(0,220),'chat.html',{channel:'dm',peer:user,message_id:id});
       } else if(channel.startsWith('group:')){
         const groupId=channel.slice(6);

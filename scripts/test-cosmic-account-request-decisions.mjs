@@ -31,6 +31,14 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
    if(query.startsWith("SELECT id,username,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
     return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
    }
+   if(query.startsWith('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?')){
+    const row=state.requests.get(args[0]);return rows(row?[{request_token_hash:row.request_token_hash,status:row.status}]:[]);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='cancelled'")){
+    const row=state.requests.get(args[0]);
+    if(!row||row.status!=='pending')return result(0);
+    Object.assign(row,{status:'cancelled',password_salt:'',password_hash:'',review_started_at:0});return result(1);
+   }
    if(query.startsWith('SELECT status FROM cosmic_account_requests WHERE id=?')){
     const row=state.requests.get(args[0]);return rows(row?[{status:row.status}]:[]);
    }
@@ -93,6 +101,7 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
  const instance={
   state:{storage:{sql}},
   ...methods,
+  async hashSessionToken(value){return 'hash-'+String(value);},
   async readLimitedJson(request){return {ok:true,value:request.body,byteLength:32};},
   async authenticatedAccount(){return {key:actor};},
   async consumeRateLimit(){return true;},
@@ -145,6 +154,23 @@ async function decide(instance,requestId,decision='allow'){
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'candidate',account_token:'member-token'}});
  assert.equal(response.status,403,'the direct queue remains owner-only');
  assert.equal(response.body.error,'forbidden');
+}
+
+// Applicant cancellation is token-scoped, state-verified, and safe to retry after a lost response.
+{
+ const id='cancel-fixture';
+ const {instance,state}=fixture([requestRow(id,'candidate_cancel')],[],notices(id));
+ const payload={action:'account_request_cancel',request_id:id,request_token:id};
+ const response=await instance.cosmicFeatures({body:payload});
+ assert.equal(response.status,200);
+ assert.equal(response.body.ok,true);
+ assert.equal(response.body.status,'cancelled');
+ assert.equal(state.requests.get(id).status,'cancelled');
+ const retry=await instance.cosmicFeatures({body:payload});
+ assert.equal(retry.status,200,'retrying a completed cancellation must not appear to fail');
+ assert.equal(retry.body.already_cancelled,true);
+ assert.equal(state.accounts.has('candidate_cancel'),false);
+ for(const notification of state.notifications)assert.equal(JSON.parse(notification.details).request_status,'cancelled');
 }
 
 // Approval creates the account and updates every duplicate notification.

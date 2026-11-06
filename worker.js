@@ -3616,9 +3616,13 @@ class UsernameRegistry {
       if(!(await this.consumeRateLimit('account-request-cancel:'+requestId,4,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const requestRow=await this.state.storage.sql.exec('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
       if(!requestRow||requestRow.request_token_hash!==await this.hashSessionToken(requestToken))return this.json({ok:false,error:'invalid-request'},403);
+      // A lost response must not make a successful cancellation appear to fail
+      // when the same private request token retries the action.
+      if(requestRow.status==='cancelled')return this.json({ok:true,status:'cancelled',already_cancelled:true});
       if(requestRow.status!=='pending')return this.json({ok:false,error:'request-not-cancellable',status:requestRow.status},409);
-      const cancelled=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='cancelled',password_salt='',password_hash='',review_started_at=0 WHERE id=? AND status='pending'",requestId);
-      if(Number(cancelled?.rowsWritten||0)!==1)return this.json({ok:false,error:'request-not-cancellable',status:'changed'},409);
+      await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='cancelled',password_salt='',password_hash='',review_started_at=0 WHERE id=? AND status='pending'",requestId);
+      const latest=await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+      if(latest?.status!=='cancelled')return this.json({ok:false,error:'request-not-cancellable',status:latest?.status||'missing'},409);
       await this.updateAccountRequestNotifications(requestId,'cancelled','',Date.now());
       return this.json({ok:true,status:'cancelled'});
     }

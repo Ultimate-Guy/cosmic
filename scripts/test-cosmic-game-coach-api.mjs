@@ -125,5 +125,5 @@ async function exercise({gate={ok:true},gateStatus=200,provider,providerError=fa
 }
 
 assert.ok(worker.includes("this.consumeRateLimit('ai-game-coach:'+user,15,60*60*1000)"),'the Worker keeps the 15-requests-per-hour account limit');
-assert.ok(worker.includes('AbortSignal.timeout(24000)'),'provider fetch uses a finite timeout below the game-shell 30 second watchdog');
+assert.ok(worker.includes('AbortSignal.timeout(22000)'),'provider fetch uses a finite timeout below the game-shell 30 second watchdog');
 console.log('Game Coach API regression tests passed: valid response, invalid account, missing account binding, provider errors, rate limits, empty/unexpected responses, sanitized output, 15/hour quota, and bounded timeout.');

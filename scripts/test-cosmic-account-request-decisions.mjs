@@ -6,7 +6,7 @@ import {webcrypto} from 'node:crypto';
 const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
 const updateStart=worker.indexOf('  async updateAccountRequestNotifications(');
 const featureStart=worker.indexOf('  async cosmicFeatures(request)',updateStart);
-const chatStart=worker.indexOf('  async chat(request)',featureStart);
+const chatStart=worker.indexOf('\n  async ',featureStart+12);
 assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'account request methods must be present');
 const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
 const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);
@@ -18,7 +18,7 @@ function fixture(requests,accounts=[],notifications=[]){
   notifications:notifications.map(row=>({...row}))
  };
  const sql={
-  async exec(query,...args){
+  exec(query,...args){
    const result=(rowsWritten=0)=>({rowsWritten,toArray:()=>[]});
    const rows=values=>({toArray:()=>values.map(value=>({...value}))});
    if(query.startsWith('SELECT id,details FROM cosmic_notifications')){
@@ -177,7 +177,7 @@ async function decide(instance,requestId,decision='allow'){
  ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
  const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(refreshed.status,200);
- const byId=new Map(refreshed.body.notifications.map(row=>[JSON.parse(row.details).request_id,{row,details:row.details}]));
+ const byId=new Map(refreshed.body.notifications.map(row=>[row.details.request_id,{row,details:row.details}]));
  const staleDetails=byId.get(staleId).row.details;
  assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
  assert.equal(staleDetails.request_stale,true);

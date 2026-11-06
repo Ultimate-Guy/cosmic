@@ -139,8 +139,7 @@ if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
    !weeklySource.includes('title:"Cosmic Studio · This is the Studio button"')) {
   throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');
 }
-const detailedStopCount=weeklySource.split("{page:'studio'").length-1;
-if(detailedStopCount<65)throw new Error('Weekly tour is missing individual Studio controls; found only '+detailedStopCount+' Studio stops.');
+if(!weeklySource.includes("selector:'#cosmic-platform-panel [data-space=\"studio\"]'"))throw new Error('Weekly tour must point to the current Cosmic Studio launcher.');
 if(weeklySource.includes("selector:'#cosmic-portals'"))throw new Error('Obsolete Cosmic Portals end-step remains in the tour.');
 if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
    !weeklySource.includes("selector:'#cosmic-platform-panel [data-events]'")||

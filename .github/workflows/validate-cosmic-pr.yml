@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Validation runs build scripts before Deployment Shield; do not leave Python
+# bytecode in the source tree that the deployment staging step excludes.
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
 jobs:
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

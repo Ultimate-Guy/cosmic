@@ -4834,7 +4834,8 @@ async function handleAI(request, env) {
     return jsonResponse(request,safeResponse,200);
   } catch (e) {
     if(isGameCoach&&(e?.name==='AbortError'||e?.name==='TimeoutError'))return jsonResponse(request,{error:'ai-provider-timeout',message:'The AI provider took too long to respond. Please try again.'},504);
-    return jsonResponse(request,{error:isGameCoach?'ai-request-failed':(e instanceof Error ? e.message : 'AI request failed.')},502);
+    if(isGameCoach)return jsonResponse(request,{error:'ai-provider-unavailable',message:'The AI provider could not complete this request.'},502);
+    return jsonResponse(request,{error:e instanceof Error ? e.message : 'AI request failed.'},502);
   }
 }
 

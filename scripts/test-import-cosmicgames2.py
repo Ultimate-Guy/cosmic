@@ -38,6 +38,8 @@ def main():
     assert MODULE.norm("Brawl Stars")==MODULE.norm("Brawlstars")
     assert MODULE.slug_title("motox3m4")=="Moto X3M 4"
     assert MODULE.safe_slug("youtube-playables")=="" and MODULE.safe_slug("google-class")==""
+    assert MODULE.excluded_catalog_runtime("866.html"), "restricted legacy source must not be imported"
+    assert not MODULE.excluded_catalog_runtime("ordinary-game.html"), "unrelated imported sources remain eligible"
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@abc123/"></head><body><embed src="https://cdn.jsdelivr.net/gh/Mr-milky-way/this-is-the-only-level-2@abc123/level2.swf"></body></html>',"This Is the Only Level 2")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/blazerida/fnaf@main/sl/"></head><body><canvas id="MMFCanvas"></canvas></body></html>',"Five Nights at Freddy's: Sister Location")
     assert_name('<html><head><base href="https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/og/"></head><body><canvas id="c"></canvas></body></html>',"Cut the Rope")

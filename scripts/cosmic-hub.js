@@ -88,6 +88,19 @@
     activityStatsProxies.add(proxy);
     return proxy;
   }
+  const activitySummaryKey=()=>`cosmicHubActivitySummaryV1:${activityScope()}`;
+  function readActivitySummary(ids=readActivityIndex()){
+    const stored=load(activitySummaryKey(),null);
+    if(stored&&Number.isFinite(Number(stored.totalOpens)))return {totalOpens:Math.max(0,Number(stored.totalOpens)||0)};
+    let totalOpens=0;
+    for(const id of ids){
+      const row=load(activityStatKey(id),null);
+      totalOpens+=Math.max(0,Number(row?.opens)||0);
+    }
+    const summary={totalOpens};
+    localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
+    return summary;
+  }
   function migrateAranActivity(p,key=profileKey()){
     if(!isAranProfile())return p;
     if(load(activityMigrationKey(),0)===2){
@@ -109,6 +122,7 @@
       const recent=Array.isArray(existingRecent)?existingRecent:(Array.isArray(p.recent)?p.recent:[]);
       localStorage.setItem(activityRecentKey(),JSON.stringify(recent.slice(0,16)));
       writeActivityIndex(ids);
+      readActivitySummary(ids);
       const compact={...p,stats:{},recent:[]};
       localStorage.setItem(key,JSON.stringify(compact));
       localStorage.setItem(activityMigrationKey(),'2');
@@ -161,8 +175,13 @@
     if(!isAranProfile()){writeProfile(p);return;}
     try{
       const ids=readActivityIndex();
+      const existing=load(activityStatKey(id),null);
       if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
-      localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
+      const next=p.stats[id]||{};
+      localStorage.setItem(activityStatKey(id),JSON.stringify(next));
+      const summary=readActivitySummary();
+      summary.totalOpens=Math.max(0,summary.totalOpens+(Number(next.opens)||0)-(Number(existing?.opens)||0));
+      localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
       localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));
       profileCacheKey=profileKey();
       profileCacheValue=p;
@@ -172,7 +191,7 @@
       p.__cosmicAranMigrationFailed=true;
     }
   }
-  const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;};
+  const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[];};
   window.addEventListener('storage',event=>{
     const key=event.key||'';
     if(!key||key===SESSION||key===profileCacheKey||
@@ -516,7 +535,7 @@
   }
 
   function achievements(){
-    const p=profile(),stats=Object.values(p.stats||{}),opens=stats.reduce((n,x)=>n+Number(x.opens||0),0);
+    const p=profile(),opens=isAranProfile()?readActivitySummary().totalOpens:Object.values(p.stats||{}).reduce((n,x)=>n+Number(x.opens||0),0);
     const cats=new Set((p.recent||[]).map(id=>itemById(id)?.category).filter(Boolean));
     const days=loadJson(localKey('streak'),{last:0,count:0}),today=Math.floor(Date.now()/86400000);
     const streak=days.last===today?days.count:days.last===today-1?days.count+1:1;

@@ -28,9 +28,9 @@ const expose = [
   '  channels: COSMIC_CHAT_CHANNELS,',
   '  badges: COSMIC_CHAT_BADGES',
   '};'
-].join('\\n');
+].join('\n');
 const context={};
-vm.runInNewContext(worker.slice(helperStart,helperEnd)+'\\n'+expose,context,{filename:'cosmic-chat-helpers.js'});
+vm.runInNewContext(worker.slice(helperStart,helperEnd)+'\n'+expose,context,{filename:'cosmic-chat-helpers.js'});
 const chat=context.__chat;
 
 assert.ok(worker.includes('async chatProfileView('),'profiles expose a persisted server-backed profile view');

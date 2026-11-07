@@ -270,8 +270,10 @@ assert.ok(!hub.includes("if(p.length<6)") && hub.includes("if(!p){msg.textConten
   'Hub signup must not reject short user-chosen passwords');
 
 
-assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal'"),
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v15-aran-profile-compaction'"),
   'hub release must be bumped for the startup hardening');
+assert.ok(worker.includes('this.state.storage.transactionSync(()=>')&&worker.includes('account_verified:true')&&worker.includes('account-verification-failed'),'Allow creates and verifies the account and terminal approval state inside one rollback-safe SQLite transaction');
+assert.ok(worker.includes('PRAGMA table_info(accounts)')&&worker.includes('password_salt')&&worker.includes('password_hash'),'Worker startup verifies account credential columns instead of silently ignoring a failed migration');
 const reviewStart=worker.indexOf("if(action==='account_request_decide')");
 const reviewEnd=worker.indexOf("const actionFlag",reviewStart);
 const reviewBranch=worker.slice(reviewStart,reviewEnd);

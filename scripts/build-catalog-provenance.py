@@ -29,11 +29,11 @@ def source_for(kind,entry):
     if not raw: return {"status":"missing-source",**empty}
     # Imported PeteZah HTML is served through Cosmic's pinned CDN proxy. Recover
     # the immutable source identity from that runtime route for provenance.
-    proxy=re.fullmatch(r"/ugs-cdn/gh/([^/]+)/([^/]+)@([a-f0-9]{40})/(.+)",raw,re.I)
+    proxy=re.fullmatch(r"/?ugs-cdn/gh/([^/]+)/([^/]+)@([a-f0-9]{40})/(.+)",raw,re.I)
     if proxy:
         owner,repo,ref,source_path=proxy.groups()
         source_path=unquote(source_path)
-        parts=source_path.replace("\\\\","/").split("/")
+        parts=source_path.replace("\\","/").split("/")
         if not source_path or any(part in ("",".","..") for part in parts):
             return {"status":"invalid-source",**empty}
         url=f"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{ref}/{quote(source_path,safe='/')}"

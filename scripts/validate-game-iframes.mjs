@@ -98,7 +98,7 @@ function shellUrl(game) {
 function sampleTargetGames(games,count) {
   if(!Number.isFinite(count)||count<=0||games.length<=count)return games;
   const chosen=[],seen=new Set();
-  const add=game=>{if(!game||seen.has(game.name))return;seen.add(game.name);chosen.push(game);};
+  const add=game=>{if(!game||isExcludedCatalogEntry(game)||seen.has(game.name))return;seen.add(game.name);chosen.push(game);};
   for(const name of ['2048','ballistic','blockysnakes','golfsunday','goodbigtowertinysquare','googledino','pvz','soccerbros','tailsskypatrol','100in1nes'])add(games.find(game=>game.name===name));
   add(games[0]);add(games[Math.floor(games.length/2)]);add(games[games.length-1]);
   const stride=Math.max(1,Math.floor(games.length/Math.max(1,count-chosen.length)));
@@ -506,9 +506,10 @@ async function main() {
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));
   }
 
-  console.log('\nIFRAME GAME TEST: ' + (targetFailures.length || browserFailures.length ? 'FAILED' : 'PASSED'));
+  const validationStatus = targetFailures.length || browserFailures.length ? 'FAILED' : (targetExcluded.length ? 'PASSED WITH EXCLUSIONS' : 'PASSED');
+  console.log('\nIFRAME GAME TEST: ' + validationStatus);
   console.log('Game registry entries loaded: ' + games.length);
-  console.log('Game targets checked in this run: ' + targetGames.length);
+  console.log('Game targets checked in this run: ' + (targetGames.length - targetExcluded.length));
   console.log('Full browser iframe samples checked: ' + samples.length);
   console.log('Target failures: ' + targetFailures.length);
   console.log('Intentionally excluded targets: ' + targetExcluded.length);

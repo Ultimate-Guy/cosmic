@@ -18,7 +18,7 @@ const entry=String(game.entry||'');
 const target=/^https?:\/\//i.test(rawPath)?rawPath+entry:new URL(rawPath.replace(/^\/+/, '')+entry,origin+'/').href;
 const shell=new URL('/pages/lessons/game-shell.html',origin);
 shell.searchParams.set('game',target);
-shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened');
+shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');
 shell.searchParams.set('name',game.name||'Cosmic Game');
 
 const chromePath=process.env.CHROME_PATH||undefined;

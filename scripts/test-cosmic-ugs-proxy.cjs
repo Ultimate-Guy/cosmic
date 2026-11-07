@@ -47,10 +47,10 @@ assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Wor
 
 // The live validator must label the restricted catalog source as skipped.
 const validatorStart=validator.indexOf('function isExcludedCatalogEntry(game) {');
-const validatorEnd=validator.indexOf('\\n}',validatorStart);
+const validatorEnd=validator.indexOf('\n}',validatorStart);
 assert.ok(validatorStart>=0&&validatorEnd>validatorStart,'validator exclusion helper must be extractable');
 const validatorRuntime={module:{exports:{}}};
-vm.runInNewContext(validator.slice(validatorStart,validatorEnd+2)+'\\nmodule.exports=isExcludedCatalogEntry;',validatorRuntime);
+vm.runInNewContext(validator.slice(validatorStart,validatorEnd+2)+'\nmodule.exports=isExcludedCatalogEntry;',validatorRuntime);
 assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/866.html'}),true,'restricted catalog entry must be excluded from live validation');
 assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/ordinary.html'}),false,'unrelated UGS2 entries remain covered by live validation');
 

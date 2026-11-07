@@ -5085,6 +5085,16 @@ function encodeUgsPathPart(value) {
   return encodeURIComponent(value).replace(/%40/gi, '@');
 }
 
+function looksLikeHtmlDocument(content) {
+  let prefix=String(content||'').replace(/^\\uFEFF/,'').slice(0,8192).trimStart();
+  while(prefix.startsWith('<!--')){
+    const end=prefix.indexOf('-->');
+    if(end<0)break;
+    prefix=prefix.slice(end+3).trimStart();
+  }
+  return /^(?:<!doctype\\s+html\\b|<html\\b|<head\\b|<body\\b|<script\\b|<canvas\\b|<iframe\\b|<main\\b|<div\\b)/i.test(prefix);
+}
+
 
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
@@ -5161,8 +5171,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     cf: {cacheTtl:3600, cacheEverything:true}
   });
   // jsDelivr sometimes rejects larger pinned files even though the exact
-  // commit is available from GitHub's raw endpoint. Fallback is allowed only
-  // for a fully pinned GitHub source path validated by serveUgsCdn below.
+  // commit is available from GitHub's raw endpoint. Fallback is pinned-only.
   if(!upstream.ok&&fallback&&[403,404,429,500,502,503,504].includes(upstream.status)){
     try{
       const fallbackUrl=new URL(fallback.base+fallback.parts.map(encodeUgsPathPart).join('/'));
@@ -5174,6 +5183,30 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
       if(alternative.ok)upstream=alternative;
     }catch(_){}
   }
+
+  const htmlPath=/\\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+  let htmlBody=null;
+  if(upstream.ok&&htmlPath){
+    htmlBody=await upstream.text();
+    // A CDN can return a 200 text/plain error page for an immutable HTML URL.
+    // Try the exact GitHub commit before exposing that response as a game document.
+    if(!looksLikeHtmlDocument(htmlBody)&&fallback){
+      try{
+        const fallbackUrl=new URL(fallback.base+fallback.parts.map(encodeUgsPathPart).join('/'));
+        fallbackUrl.search=url.search;
+        const alternative=await fetch(fallbackUrl.href,{
+          headers:{'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'},
+          cf:{cacheTtl:3600,cacheEverything:true}
+        });
+        if(alternative.ok){
+          const alternativeBody=await alternative.text();
+          if(looksLikeHtmlDocument(alternativeBody)){upstream=alternative;htmlBody=alternativeBody;}
+        }
+      }catch(_){}
+    }
+    if(!looksLikeHtmlDocument(htmlBody))return ugsError('Pinned game entry did not return a valid HTML document.',502);
+  }
+
   const headers = new Headers(upstream.headers);
   headers.set('Cache-Control', upstream.ok ? 'public, max-age=3600, s-maxage=86400' : 'no-store');
   headers.delete('Set-Cookie');
@@ -5182,15 +5215,14 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   headers.delete('Content-Security-Policy-Report-Only');
 
   const contentType = headers.get('Content-Type') || '';
-  const htmlPath=/\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
-  if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
-    let body = rewriteUgsTextAsset(await upstream.text(), url.origin);
-    if (/text\/html/i.test(contentType) || htmlPath) {
+  if (upstream.ok && (/(?:text\\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
+    let body = rewriteUgsTextAsset(htmlBody===null?await upstream.text():htmlBody, url.origin);
+    if (/text\\/html/i.test(contentType) || htmlPath) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
-      const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\/|$)/i.test(url.pathname);
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
+      const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\\/|$)/i.test(url.pathname);
       headers.set('Cache-Control', pinnedSourceHtml
         ? 'public, max-age=3600, s-maxage=86400'
         : 'public, max-age=60, s-maxage=300');

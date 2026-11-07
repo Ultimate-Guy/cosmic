@@ -2817,7 +2817,7 @@ class UsernameRegistry {
       if(!isOwner)return reply('Only the Cosmic owner can remove XP.');
       const target=await resolveTargetArgs(args);if(target.error)return reply(target.error);
       const amountIndex=target.consumed,rawAmount=String(args[amountIndex]||'');
-      if(!/^\\d+$/.test(rawAmount)||Number(rawAmount)<1||Number(rawAmount)>100000)return reply('Usage: /removexp @username amount [reason] — amount must be 1–100000 XP.');
+      if(!/^[0-9]+$/.test(rawAmount)||Number(rawAmount)<1||Number(rawAmount)>100000)return reply('Usage: /removexp @username amount [reason] — amount must be 1–100000 XP.');
       const current=await this.featureProgress(target.key);
       const removed=Math.min(Number(rawAmount),Number(current.xp)||0);
       if(removed<=0)return reply('@'+target.key+' has no XP available to remove.');

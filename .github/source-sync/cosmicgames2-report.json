@@ -1,9 +1,9 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-06T07:15:31.423249+00:00",
+  "generatedAt": "2026-11-07T19:42:04.406469+00:00",
   "sources": {
     "schemaVersion": 2,
-    "importer_sha": "3bc4edcf2edbff730714b2bd8abeb08d4a4856d7be778774af446b4f19cf69b6",
+    "importer_sha": "452a1918bc07c8658057ea8a5bf7aa8a90d8d6fb2fea81696855a7ac0e798e42",
     "cosmicgames2": {
       "repository": "Ultimate-Guy/cosmicgames2",
       "branch": "main",
@@ -25,8 +25,8 @@
       "htmlBranch": "main",
       "htmlCommit": "63c1608976000f23e4466c6d3b58f283149eeff5",
       "sourceGameCount": 855,
-      "importedGameCount": 78,
-      "duplicateGameCount": 773,
+      "importedGameCount": 79,
+      "duplicateGameCount": 772,
       "blockedGameCount": 3,
       "catalogStatus": "individual games imported"
     }
@@ -36,15 +36,70 @@
   "gnMathSkippedNonGameIds": [
     -1
   ],
-  "newCosmicgames2Games": 263,
-  "newGnMathGames": 78,
-  "gnMathDuplicatesSkipped": 773,
+  "newCosmicgames2Games": 262,
+  "newGnMathGames": 79,
+  "gnMathDuplicatesSkipped": 772,
   "addedCount": 341,
-  "duplicateCount": 1274,
+  "duplicateCount": 1278,
   "unresolvedCount": 159,
-  "blockedCount": 24,
-  "titleNormalizationCount": 0,
-  "titleNormalizations": [],
+  "blockedCount": 25,
+  "titleNormalizationCount": 9,
+  "titleNormalizations": [
+    {
+      "source": "PeteZahGames",
+      "source_path": "ball-dodge/index.html",
+      "original_name": "The application cannot be run...",
+      "normalized_name": "The Application Cannot Be Run..."
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "blumgi-paintball/index.html",
+      "original_name": "BlumgiPaintball",
+      "normalized_name": "Blumgi Paintball"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "greece-love-odyssey/index.html",
+      "original_name": "Subway Surfers Web / Играть на igroutka.ru",
+      "normalized_name": "Subway Surfers Web / Играть на Igroutka.Ru"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "motox3m/index.html",
+      "original_name": "Motox3M",
+      "normalized_name": "Moto X3M"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "slow-roads/index.html",
+      "original_name": "s l o w r o a d s",
+      "normalized_name": "S L O W R O a D S"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "super-fowlst-2/index.html",
+      "original_name": "SUPER FOWLST 2 POKI",
+      "normalized_name": "Super Fowlst 2 Poki"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "venge-io/index.html",
+      "original_name": "Play Venge.io!",
+      "normalized_name": "Play Venge.Io!"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "vex-x3m/index.html",
+      "original_name": "vex-x3m.min.js",
+      "normalized_name": "Vex-x3m.Min.JS"
+    },
+    {
+      "source": "PeteZahGames",
+      "source_path": "yokai-dungeon/index.html",
+      "original_name": "YokaiDungeon",
+      "normalized_name": "Yokai Dungeon"
+    }
+  ],
   "newGames": [
     {
       "name": "The World's Hardest Game",
@@ -2063,14 +2118,6 @@
       "name_evidence": "inline-config"
     },
     {
-      "name": "Tf 2 Build",
-      "source": "UGS2",
-      "source_path": "cosmicgames2/866.html",
-      "revision": "5639f84d67456355a3c807a0f52b41c346b3385d",
-      "html_revision": null,
-      "name_evidence": "https://cdn.jsdelivr.net/gh/ytsodacan/tf2-build@main/"
-    },
-    {
       "name": "Gang Beasts",
       "source": "UGS2",
       "source_path": "cosmicgames2/867.html",
@@ -2727,6 +2774,14 @@
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
+      "name": "Team Fortress 2",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#866",
+      "revision": "6bacc0f4e61e95e6a4e4309a63b189e179d91e34",
+      "html_revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
       "name": "Five Nights at Freddy's: Into the Pit",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#869",
@@ -2776,6 +2831,31 @@
     }
   ],
   "duplicates": [
+    {
+      "name": "Level Devil",
+      "source_path": "level-devil/index.html",
+      "reason": "normalized title duplicates UGS-Files/clleveldevil.html"
+    },
+    {
+      "name": "Madness Accelerant",
+      "source_path": "ma/index.html",
+      "reason": "normalized title duplicates UGS-Files/clmadnessaccelerant.html"
+    },
+    {
+      "name": "N Gon",
+      "source_path": "n-gon/index.html",
+      "reason": "normalized title duplicates UGS-Files/clngon.html"
+    },
+    {
+      "name": "Retro Highway",
+      "source_path": "retro-highway/index.html",
+      "reason": "normalized title duplicates UGS-Files/clretrohighway.html"
+    },
+    {
+      "name": "S L O W R O a D S",
+      "source_path": "slow-roads/index.html",
+      "reason": "normalized title duplicates UGS-Files/clslowroads.html"
+    },
     {
       "file": "0-fix2.html",
       "name": "Bowmasters",
@@ -9855,12 +9935,6 @@
     },
     {
       "source": "GN-Math",
-      "file": "866.html",
-      "name": "Team Fortress 2",
-      "reason": "same CDN source as 866.html"
-    },
-    {
-      "source": "GN-Math",
       "file": "867.html",
       "name": "Gang Beasts",
       "reason": "duplicate of an existing Cosmic or imported game"
@@ -10614,6 +10688,10 @@
     {
       "file": "786-fix2.html",
       "reason": "no credible game surface"
+    },
+    {
+      "file": "866.html",
+      "reason": "restricted catalog content is not imported"
     },
     {
       "file": "87-fix2.html",

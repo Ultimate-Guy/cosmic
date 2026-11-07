@@ -5184,7 +5184,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     }catch(_){}
   }
 
-  const htmlPath=/\\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+  const htmlPath=/\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
   let htmlBody=null;
   if(upstream.ok&&htmlPath){
     htmlBody=await upstream.text();
@@ -5215,14 +5215,14 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   headers.delete('Content-Security-Policy-Report-Only');
 
   const contentType = headers.get('Content-Type') || '';
-  if (upstream.ok && (/(?:text\\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
+  if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
     let body = rewriteUgsTextAsset(htmlBody===null?await upstream.text():htmlBody, url.origin);
-    if (/text\\/html/i.test(contentType) || htmlPath) {
+    if (/text\/html/i.test(contentType) || htmlPath) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
-      const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\\/|$)/i.test(url.pathname);
+      const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\/|$)/i.test(url.pathname);
       headers.set('Cache-Control', pinnedSourceHtml
         ? 'public, max-age=3600, s-maxage=86400'
         : 'public, max-age=60, s-maxage=300');

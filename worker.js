@@ -5249,7 +5249,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     // Preserve meaningful upstream HTTP statuses (such as 404) rather than
     // turning every missing asset into a generic proxy error.
     if (lastResponse) upstream = lastResponse;
-    else return ugsError('Pinned game source could not be reached.', 502);
+    else return ugsError('Pinned game source could not be reached (' + String(lastError?.name || 'NetworkError') + ').', 502);
   }
 
   if (upstream.ok && htmlPath && !looksLikeHtmlDocument(htmlBody)) {

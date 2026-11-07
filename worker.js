@@ -2818,12 +2818,26 @@ class UsernameRegistry {
       const target=await resolveTargetArgs(args);if(target.error)return reply(target.error);
       const amountIndex=target.consumed,rawAmount=String(args[amountIndex]||'');
       if(!/^[0-9]+$/.test(rawAmount)||Number(rawAmount)<1||Number(rawAmount)>100000)return reply('Usage: /removexp @username amount [reason] — amount must be 1–100000 XP.');
-      const current=await this.featureProgress(target.key);
-      const removed=Math.min(Number(rawAmount),Number(current.xp)||0);
-      if(removed<=0)return reply('@'+target.key+' has no XP available to remove.');
       const reason=args.slice(amountIndex+1).join(' ').trim().slice(0,300)||'Owner XP adjustment';
       const now=Date.now();
-      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_xp_adjustments (id,username,delta,reason,actor,created_at) VALUES (?,?,?,?,?,?)',crypto.randomUUID(),target.key,-removed,reason,actor,now);
+      // Clamp and insert in one synchronous transaction so two owner actions
+      // cannot overdraw a member's XP between reading and writing the balance.
+      const removed=this.state.storage.transactionSync(()=>{
+        const totals=this.state.storage.sql.exec(
+          'SELECT COALESCE((SELECT xp FROM cosmic_chat_profiles WHERE username=?),0) AS profile_xp, COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) AS achievement_xp, COALESCE((SELECT SUM(delta) FROM cosmic_chat_xp_adjustments WHERE username=?),0) AS adjustment_xp',
+          target.key,target.key,target.key
+        ).toArray()[0];
+        const available=cosmicChatEffectiveXp(totals?.profile_xp,totals?.achievement_xp,totals?.adjustment_xp);
+        const amount=Math.min(Number(rawAmount),available);
+        if(amount<=0)return 0;
+        const saved=this.state.storage.sql.exec(
+          'INSERT INTO cosmic_chat_xp_adjustments (id,username,delta,reason,actor,created_at) VALUES (?,?,?,?,?,?)',
+          crypto.randomUUID(),target.key,-amount,reason,actor,now
+        );
+        if(Number(saved?.rowsWritten||0)!==1)throw new Error('xp-adjustment-write-failed');
+        return amount;
+      });
+      if(removed<=0)return reply('@'+target.key+' has no XP available to remove.');
       await this.chatModerationLog(actor,'xp-remove',target.key,reason,'xp_removed='+removed);
       await this.featureNotify(target.key,'chat_xp_removed','Cosmic Chat XP adjusted','The Cosmic owner removed '+removed+' XP from your account. Reason: '+reason,'chat.html',{actor,delta:-removed,remaining_xp:Math.max(0,(Number(current.xp)||0)-removed),reason});
       await this.chatAppendSystem('general','⭐ The Cosmic owner adjusted XP for @'+target.key+' by −'+removed+'.');

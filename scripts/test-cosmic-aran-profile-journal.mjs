@@ -57,7 +57,7 @@ const original=JSON.stringify(oldProfile);
 const store=storage({
  'cosmicProfile:aran':original,
  'cosmicHubActivityIndexV1:aran':JSON.stringify(['game:new']),
- 'cosmicHubActivityV1:aran:game:new':JSON.stringify(existingStat)
+ 'cosmicHubActivityV1:aran:game%3Anew':JSON.stringify(existingStat)
 });
 const api=makeApi(store);
 const migrated=api.migrateAranActivity(JSON.parse(store.values.get('cosmicProfile:aran')),'cosmicProfile:aran');
@@ -69,8 +69,8 @@ assert.deepEqual(compact.recent,[]);
 assert.equal(store.values.get('cosmicHubActivityMigrationV2:aran'),'2');
 assert.equal(api.readActivitySummary().totalOpens,115,'migration summary includes legacy records and newer journal records');
 assert.deepEqual(JSON.parse(store.values.get('cosmicHubRecentV1:aran')),['game:legacy']);
-assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game:legacy')),oldProfile.stats['game:legacy']);
-assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game:new')),existingStat,'newer journal records must win over old profile copies');
+assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game%3Alegacy')),oldProfile.stats['game:legacy']);
+assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game%3Anew')),existingStat,'newer journal records must win over old profile copies');
 
 // Stats are lazy: reading one game fetches one row, while enumeration remains compatible.
 store.reads.length=0;

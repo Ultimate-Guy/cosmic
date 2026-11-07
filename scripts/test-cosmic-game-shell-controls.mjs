@@ -40,7 +40,7 @@ assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('
 assert.ok(shell.includes('window.setTimeout(revealGameDocument,remaining);')&&shell.includes('clearRecoveryWatchdog();'),'a successful iframe document load preserves the splash minimum and cancels the pre-load watchdog');
 assert.ok(shell.includes('},90000);')&&shell.includes('The game page did not finish loading')&&shell.includes('Keep waiting'),'only a game document that never loads triggers the recovery screen');
 const keepWaitingStart=shell.indexOf("box.querySelector('#cgr-wait').onclick=");
-const keepWaitingEnd=shell.indexOf(';',keepWaitingStart);
+const keepWaitingEnd=shell.indexOf('};',keepWaitingStart)+2;
 const keepWaitingHandler=shell.slice(keepWaitingStart,keepWaitingEnd);
 assert.ok(keepWaitingHandler.includes("box.style.display='none';armRecoveryWatchdog()")&&!keepWaitingHandler.includes('clearRecoveryWatchdog'),
   'Keep waiting hides recovery without disabling the watchdog, so a permanently stalled iframe can offer recovery again');

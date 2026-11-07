@@ -41,6 +41,8 @@ def main():
         assert sum(x.get("source")=="PeteZahGames" for x in merged)==3
         assert report["duplicatesSkipped"]==2 and report["unresolvedTitles"]==1
         imported={x["name"]:x for x in merged if x.get("source")=="PeteZahGames"}
+        assert imported["New Puzzle"]["path"]==f"/ugs-cdn/gh/{MODULE.REPO}@{sha}/new-puzzle/index.html"
+        assert MODULE.game_entry_url("folder with spaces/index.html",sha)==f"/ugs-cdn/gh/{MODULE.REPO}@{sha}/folder%20with%20spaces/index.html"
         assert "Optional Art Puzzle" in imported and imported["Optional Art Puzzle"]["asset_warnings"]==["optional-art/missing-cover.png"]
         assert "Root Relative Puzzle" not in names and "Missing Loader Puzzle" not in names and "Unity Puzzle" not in names
         assert report["missingRequiredAssetPackages"]==3
@@ -51,5 +53,9 @@ def main():
         try:MODULE.build(source,"main",local,previous)
         except ValueError:pass
         else:raise AssertionError("mutable source refs must be rejected")
-    print("PeteZah importer tests passed: SHA pinning, exact deduplication, payload fingerprints, required startup-asset checks, root-relative URL rejection, optional-asset warnings, Unity payload detection, and preservation of local and prior imported catalogs.")
+    worker=(ROOT/"worker.js").read_text(encoding="utf-8")
+    assert "if (url.pathname.startsWith('/ugs-cdn/'))" in worker, "pinned CDN proxy route must be available to imported entries"
+    assert "function looksLikeHtmlDocument(content)" in worker and "looksLikeHtmlDocument(htmlBody)" in worker, "the proxy must reject non-HTML bodies for HTML entry URLs"
+    assert "headers.set('Content-Type', 'text/html; charset=UTF-8')" in worker, "the proxy must return HTML with a browser-usable MIME type"
+    print("PeteZah importer tests passed: immutable Worker-proxied entry URLs, SHA pinning, asset checks, source filtering, deduplication, and preservation of local and prior catalogs.")
 if __name__=="__main__":main()

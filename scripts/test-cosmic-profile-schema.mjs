@@ -66,10 +66,15 @@ assert.ok(hub.includes('function persistActivity(p,id)')&&hub.includes('localSto
 assert.ok(hub.includes('function migrateAranActivity')&&hub.includes('function lazyActivityStats'),'Aran profile stats migrate once and load lazily per game');
 assert.ok(hub.includes('localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}))'),'Aran main profile is compacted after migration instead of retaining the entire activity history');
 assert.ok(hub.includes('activityStatsProxies.has(p.stats)'),'ordinary Aran profile writes avoid enumerating or reserializing the complete activity journal');
+assert.ok(hub.includes('persistActivity(q,id);}writeProfile(q)'),'editing a game score saves its record separately from the main profile');
+assert.ok(hub.includes('function migrateAranActivity')&&hub.includes('function lazyActivityStats'),'Aran profile stats migrate once and load lazily per game');
+assert.ok(hub.includes('localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}))'),'Aran main profile is compacted after migration instead of retaining the entire activity history');
+assert.ok(hub.includes('activityStatsProxies.has(p.stats)'),'ordinary Aran profile writes avoid enumerating or reserializing the complete activity journal');
 assert.ok(hub.includes('persistActivity(q,id);writeProfile(q)'),'editing a game score saves its record separately from the main profile');
 assert.ok(hub.includes('p.stats[id].lastOpened=Date.now();persistActivity(p,id)'),'opening a game does not rewrite Aran\'s full profile');
 assert.ok(hub.includes('p.stats[id].highScore)))p.stats[id].highScore=String(n);')&&hub.includes('persistActivity(p,id);'),'score updates use the same activity journal');
 assert.ok(commandCenter.includes("const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'")&&commandCenter.includes('persistActivity(p,key)}'),'Command Center uses the same account-scoped journal');
+assert.ok(commandCenter.includes('function migrateAranActivity')&&commandCenter.includes('JSON.stringify({...p,stats:{},recent:[]}))'),'Command Center also compacts Aran legacy activity instead of rereading the large profile each visit');
 assert.ok(commandCenter.includes('function migrateAranActivity')&&commandCenter.includes('JSON.stringify({...p,stats:{},recent:[]})'),'Command Center also compacts Aran legacy activity instead of rereading the large profile each visit');
 
 console.log('Cosmic profile migration and cache tests passed.');

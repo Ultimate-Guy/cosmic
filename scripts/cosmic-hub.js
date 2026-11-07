@@ -433,7 +433,7 @@
     const target=gameSourceUrl(item);
     const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
     shell.searchParams.set('game',target.href);
-    shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened');
+    shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');
     shell.searchParams.set('name',item.name||'Cosmic Game');
     return shell.href;
   }

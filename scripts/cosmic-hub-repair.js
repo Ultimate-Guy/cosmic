@@ -53,7 +53,7 @@
       if (!entry && pathPart.endsWith('/')) pathPart += 'index.html';
       else if (!entry && !pathPart.endsWith('.html')) pathPart += '/index.html';
       const target = rootBase + pathPart + entry;
-      const shell = rootBase + 'pages/lessons/game-shell.html?game=' + encodeURIComponent(new URL(target, location.origin).href) + '&shell=cosmic-loader-v10-game-coach-hardened&name=' + encodeURIComponent(item.name || 'Cosmic Game');
+      const shell = rootBase + 'pages/lessons/game-shell.html?game=' + encodeURIComponent(new URL(target, location.origin).href) + '&shell=cosmic-loader-v11-recovery-rearm&name=' + encodeURIComponent(item.name || 'Cosmic Game');
       window.location.href = shell;
     };
 

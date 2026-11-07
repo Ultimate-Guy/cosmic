@@ -39,6 +39,11 @@ assert.ok(shell.includes("progress.setAttribute('aria-valuenow','65')")&&shell.i
 assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 2 seconds even when the game loads instantly');
 assert.ok(shell.includes('window.setTimeout(revealGameDocument,remaining);')&&shell.includes('clearRecoveryWatchdog();'),'a successful iframe document load preserves the splash minimum and cancels the pre-load watchdog');
 assert.ok(shell.includes('},90000);')&&shell.includes('The game page did not finish loading')&&shell.includes('Keep waiting'),'only a game document that never loads triggers the recovery screen');
+const keepWaitingStart=shell.indexOf("box.querySelector('#cgr-wait').onclick=");
+const keepWaitingEnd=shell.indexOf('};',keepWaitingStart)+2;
+const keepWaitingHandler=shell.slice(keepWaitingStart,keepWaitingEnd);
+assert.ok(keepWaitingHandler.includes("box.style.display='none';armRecoveryWatchdog()")&&!keepWaitingHandler.includes('clearRecoveryWatchdog'),
+  'Keep waiting hides recovery without disabling the watchdog, so a permanently stalled iframe can offer recovery again');
 const gameLoadRouting=shell.indexOf('const gameLoadTracker=window.__COSMIC_GAME_LOAD_TRACKER__');
 const gameSourceAssignment=shell.indexOf("document.getElementById('game').src=canonical.href");
 const gameLoadHandlerStart=shell.indexOf("frame.addEventListener('load',()=>{",shell.indexOf('const revealGameDocument'));
@@ -51,11 +56,11 @@ assert.ok(shell.includes("mode:'game_coach'")&&shell.includes("account_token:acc
 for(const error of ['ai-provider-rate-limit','ai-provider-timeout','ai-empty-response','ai-invalid-provider-response','account-service-unavailable']){
  assert.ok(shell.includes(error),'Game Coach displays a specific recovery message for '+error);
 }
-assert.ok(lessons.includes('&shell=cosmic-loader-v10-game-coach-hardened&name='),'the Games catalog cache-busts the new loading screen');
-assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the Hub launcher requests the current loading screen');
-assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the shared quick launcher requests the current loading screen');
-assert.ok(repair.includes('&shell=cosmic-loader-v10-game-coach-hardened'),'the Hub repair launcher requests the current loading screen');
-assert.ok(devTools.includes('&shell=cosmic-loader-v10-game-coach-hardened'),'the developer launcher requests the current loading screen');
+assert.ok(lessons.includes('&shell=cosmic-loader-v11-recovery-rearm&name='),'the Games catalog cache-busts the new loading screen');
+assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"),'the Hub launcher requests the current loading screen');
+assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"),'the shared quick launcher requests the current loading screen');
+assert.ok(repair.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the Hub repair launcher requests the current loading screen');
+assert.ok(devTools.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');

@@ -145,7 +145,7 @@ async function decide(instance,requestId,decision='allow'){
   requestRow(reconciledId,'queue_reconciled_candidate','approving',old,old),
   requestRow('queue-cancelled','queue_cancelled_candidate','cancelled'),
   requestRow('queue-blocked','queue_blocked_candidate','blocked'),
-  requestRow('queue-approved','queue_approved_candidate','approved')
+  Object.assign(requestRow('queue-approved','queue_approved_candidate','approved'),{password_salt:'',password_hash:''})
  ],[{username:'queue_reconciled_candidate',password_salt:'salt',password_hash:'hash',account_token:'queue-token'}]);
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(response.status,200);

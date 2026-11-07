@@ -78,7 +78,7 @@ assert.equal(migrated.stats['game:legacy'].opens,12);
 assert.deepEqual(store.reads,['cosmicHubActivityV1:aran:game%3Alegacy']);
 store.reads.length=0;
 const all=Object.values(migrated.stats);
-assert.equal(all.length,2);
+assert.equal(all.length,3);
 assert.ok(store.reads.includes('cosmicHubActivityV1:aran:game%3Anew'));
 assert.ok(store.reads.includes('cosmicHubActivityV1:aran:game%3Alegacy'));
 

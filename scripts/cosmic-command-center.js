@@ -111,6 +111,7 @@ const write=p=>{
      if(!ids.includes(id))ids.push(id);
     }
     writeActivityIndex(ids);
+    readActivitySummary(ids);
     localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
     p.stats=lazyActivityStats(ids,{});
     localStorage.setItem(activityMigrationKey(),'2');

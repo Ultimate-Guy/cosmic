@@ -238,7 +238,7 @@ def game_entry_url(path,sha):
     """Serve pinned HTML through Cosmic so MIME and relative asset paths stay reliable."""
     if not re.fullmatch(r"[0-9a-f]{40}",sha,re.I):raise ValueError("Source must use a full commit SHA.")
     if not path or any(p in {"",".",".."} for p in path.split("/")):raise ValueError("Unsafe source path.")
-    return f"/ugs-cdn/gh/{REPO}@{sha}/{quote(path,safe='/')}"
+    return f"ugs-cdn/gh/{REPO}@{sha}/{quote(path,safe='/')}"
 
 def image_url(folder,sha):
     choices=[]

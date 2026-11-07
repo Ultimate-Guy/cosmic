@@ -406,7 +406,7 @@ async function decideQueuedAccountRequest(button){
  }catch(error){
   buttons.forEach(node=>node.disabled=false);
   accountRequestQueueStatus(friendlyCloudError(error),true);
-  if(['request-in-progress','request-cancelled','request-not-found','request-state-changed'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
+  if(['request-in-progress','request-cancelled','request-not-found','request-state-changed','request-not-actionable','request-already-approved'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
  }
 }
 async function loadNotifications(){
@@ -479,7 +479,7 @@ async function loadNotifications(){
    if(requestId&&requestStatus==='pending'){
     actionButtons='<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block account creation</button></div>';
    }else if(requestId){
-    const statusLabels={approving:'review in progress',approved:'approved',blocked:'blocked',cancelled:'cancelled',missing:'no longer available'};
+    const statusLabels={approving:'review in progress',approved:'approved',blocked:'blocked',cancelled:'cancelled',missing:'no longer available','account-mismatch':'needs a fresh signup request'};
     const statusLabel=statusLabels[requestStatus]||'not actionable';
     actionButtons='<div class="row"><span class="pill">Request '+safe(statusLabel)+'</span>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Dismiss notification</button>')+'</div>';
    }else if(banAppeal){

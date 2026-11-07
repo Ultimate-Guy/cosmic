@@ -5285,10 +5285,19 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   return new Response(upstream.body, {status:upstream.status,statusText:upstream.statusText,headers});
 }
 
+function isExcludedUgsCatalogSource(parts) {
+  return Array.isArray(parts) && parts.length >= 4 &&
+    String(parts[0]).toLowerCase()==='gh' &&
+    String(parts[1]).toLowerCase()==='ultimate-guy' &&
+    /^cosmicgames2@[a-f0-9]{40}$/i.test(String(parts[2])) &&
+    String(parts[3]).toLowerCase()==='866.html';
+}
+
 async function serveUgsCdn(request) {
   const prefix='/ugs-cdn/',url=new URL(request.url);
   if(!url.pathname.startsWith(prefix))return null;
   const parts=decodeSafeUgsPath(url.pathname.slice(prefix.length),null);
+  if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404);
   let fallback=null;
   // Only accept a raw-GitHub fallback when the CDN path has owner/repo plus
   // an immutable 40-character Git SHA. Mutable branches never get this route.

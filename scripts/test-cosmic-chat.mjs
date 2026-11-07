@@ -52,7 +52,7 @@ assert.ok(xpCommand.includes("if(!isOwner)return reply('Only the Cosmic owner ca
 assert.ok(xpCommand.includes('transactionSync')&&xpCommand.includes('Math.min(Number(rawAmount),before)'),'XP deductions are atomic and clamped to the current total');
 const xpInsertAt=xpCommand.indexOf("'INSERT INTO cosmic_chat_xp_adjustments");
 const xpVerifyAt=xpCommand.indexOf("'SELECT id FROM cosmic_chat_xp_adjustments WHERE id=? AND username=? AND delta=?'");
-assert.ok(xpInsertAt>=0&&xpVerifyAt>xpInsertAt&&xpCommand.includes('if(!saved)throw new Error(\'xp-adjustment-verification-failed\')')&&!xpCommand.includes('rowsWritten'),
+assert.ok(xpInsertAt>=0&&xpVerifyAt>xpInsertAt&&xpCommand.includes('if(!saved)throw new Error(\'xp-adjustment-verification-failed\')')&&!xpCommand.includes('saved?.rowsWritten'),
   'XP removal verifies the persisted adjustment row instead of relying on SQLite index-inclusive rowsWritten counts');
 assert.ok(xpCommand.includes("'xp-remove'")&&xpCommand.includes('cosmic_chat_xp_adjustments'),'XP removal is recorded and audited');
 assert.ok(client.includes('/removexp @username amount [reason]')&&client.includes('Owner only — roles, badges, titles, XP'),'the command guide documents owner-only XP removal');

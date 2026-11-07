@@ -34,6 +34,7 @@
   const activityMigrationKey=()=>`cosmicHubActivityMigrationV2:${activityScope()}`;
   const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
   let profileCacheKey='',profileCacheValue=null,activityIndexCacheKey='',activityIndexCache=[];
+  const activityStatsProxies=new WeakSet();
   const normalizeProfile = value => {
     const p=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
     return {
@@ -84,6 +85,7 @@
         return Reflect.ownKeys(object);
       }
     });
+    activityStatsProxies.add(proxy);
     return proxy;
   }
   function migrateAranActivity(p,key=profileKey()){
@@ -131,13 +133,23 @@
     const key=profileKey();
     try{
       if(isAranProfile()&&!p.__cosmicAranMigrationFailed){
-        const normalized=normalizeProfile(p);
-        // Activity records are already saved separately; never serialize the
-        // accumulated stats/recent history into Aran's main profile again.
-        localStorage.setItem(key,JSON.stringify({...normalized,stats:{},recent:[]}));
-        p.stats=lazyActivityStats(readActivityIndex(),Object.fromEntries(
-          readActivityIndex().map(id=>[id,p.stats?.[id]]).filter(([,value])=>value&&typeof value==='object')
-        ));
+        if(!activityStatsProxies.has(p.stats)){
+          // Import is an explicit full-profile replacement; copy its stats into
+          // the journal once, then keep them out of the main profile blob.
+          const ids=readActivityIndex().slice();
+          for(const [id,row] of Object.entries(p.stats||{})){
+            if(!row||typeof row!=='object'||Array.isArray(row))continue;
+            localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+            if(!ids.includes(id))ids.push(id);
+          }
+          writeActivityIndex(ids);
+          localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));
+          p.stats=lazyActivityStats(ids,{});
+          localStorage.setItem(activityMigrationKey(),'2');
+        }
+        // Never serialize the accumulated stats/recent history into Aran's
+        // main profile blob again.
+        localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
       }else{
         localStorage.setItem(key,JSON.stringify(p));
       }

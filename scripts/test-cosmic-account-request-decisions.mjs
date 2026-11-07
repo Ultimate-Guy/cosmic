@@ -42,7 +42,7 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
    if(query.startsWith('SELECT status FROM cosmic_account_requests WHERE id=?')){
     const row=state.requests.get(args[0]);return rows(row?[{status:row.status}]:[]);
    }
-   if(query.startsWith('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests')){
+   if(query.startsWith('SELECT status,created_at,review_started_at,username,password_salt,password_hash FROM cosmic_account_requests')){
     const row=state.requests.get(args[0]);return rows(row?[row]:[]);
    }
    if(query.startsWith('SELECT enabled FROM cosmic_feature_flags')){
@@ -53,6 +53,9 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
     const row=state.notifications.find(item=>item.id===id&&item.username===username);
     if(!row)return result(0);
     row.details=details;return result(1);
+   }
+   if(query.startsWith('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status FROM cosmic_account_requests WHERE id=?')){
+    const row=state.requests.get(args[0]);return rows(row?[row]:[]);
    }
    if(query.startsWith('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status,created_at,review_started_at FROM cosmic_account_requests')){
     const row=state.requests.get(args[0]);return rows(row?[row]:[]);
@@ -68,26 +71,19 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
       query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
     const row=state.accounts.get(String(args[0]).toLowerCase());return rows(row?[row]:[]);
    }
-   if(query.startsWith("UPDATE cosmic_account_requests SET status='approving',review_started_at=?")){
-    const [started,id]=args,row=state.requests.get(id);
-    if(!row||row.status!=='pending')return result(0);
-    row.status='approving';row.review_started_at=started;return result(1);
-   }
-   if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0")){
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status=?")){
     const [id,expected]=args,row=state.requests.get(id);
-    if(!row||row.status!=='approving'||(Number(row.review_started_at)||0)!==Number(expected))return result(0);
+    if(!row||row.status!==expected)return result(0);
     row.status='pending';row.review_started_at=0;return result(1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='blocked'")){
-    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
-    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
+    const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
+    if(!row||!['pending','approving'].includes(row.status))return result(0);
     Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='approved'")){
-    const [reviewedAt,reviewedBy,id,claimTime]=args,row=state.requests.get(id);
-    if(!row||row.status!=='approving')return result(0);
-    if(query.includes('COALESCE(review_started_at,0)=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
-    if(query.includes('review_started_at=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
+    const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
+    if(!row||!['pending','approving','approved'].includes(row.status))return result(0);
     Object.assign(row,{status:'approved',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
    }
    if(query.startsWith('INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES')){
@@ -149,14 +145,16 @@ async function decide(instance,requestId,decision='allow'){
  ],[{username:'queue_reconciled_candidate',password_salt:'salt',password_hash:'hash',account_token:'queue-token'}]);
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(response.status,200);
- assert.equal(response.body.pending_count,2,'pending and interrupted-without-account requests are actionable');
- assert.equal(response.body.processing_count,1,'freshly processing requests are identified separately');
+ assert.equal(response.body.pending_count,3,'pending and all interrupted legacy requests are immediately actionable');
+ assert.equal(response.body.processing_count,0,'there is no two-minute processing lock left in the queue');
  const byId=new Map(response.body.requests.map(row=>[row.id,row]));
  assert.equal(byId.get(pendingId).status,'pending','normal pending requests appear in the queue');
  assert.equal(byId.get(staleId).status,'pending','old claims without an account are presented as retryable');
  assert.equal(byId.get(staleId).stale,true,'the queue explains interrupted reviews');
- assert.match(byId.get(staleId).status_message,/Choose Allow or Block/);
- assert.equal(byId.get(activeId).status,'approving','a fresh claim is displayed as processing, not as actionable');
+ assert.match(byId.get(staleId).status_message,/retryable now/);
+ assert.equal(state.requests.get(staleId).status,'pending','queue refresh persists recovery, rather than only displaying pending');
+ assert.equal(byId.get(activeId).status,'pending','a fresh legacy lock is immediately actionable too');
+ assert.equal(state.requests.get(activeId).status,'pending','the actual fresh legacy lock is persisted back to pending');
  assert.equal(state.requests.get(reconciledId).status,'approved','a stale claim with an existing account is reconciled without duplicate creation');
  assert.equal(byId.has(reconciledId),false,'a reconciled approved request is not left in the active queue');
  for(const terminal of ['queue-cancelled','queue-blocked','queue-approved'])assert.equal(byId.has(terminal),false,'terminal request '+terminal+' must not expose active actions');
@@ -203,10 +201,11 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(saved.password_salt,'salt','the account keeps the signup password salt');
  assert.equal(saved.password_hash,'hash','the account keeps the signup password hash');
  assert.equal(response.body.account_verified,true,'Allow confirms the account credentials were read back from storage');
- const duplicate=await decide(instance,id,'block');
+ const duplicate=await decide(instance,id,'allow');
  assert.equal(duplicate.status,200,'a processed decision remains idempotently readable');
  assert.equal(duplicate.body.status,'approved','a later opposing decision cannot reverse approval');
  assert.equal(duplicate.body.account_verified,true,'idempotent approval also verifies the saved account');
+ assert.equal(duplicate.body.already_reviewed,true,'repeat Allow confirms the already saved account');
  assert.equal(state.accounts.size,1,'repeated approval must not create a second account');
 }
 
@@ -223,7 +222,7 @@ async function decide(instance,requestId,decision='allow'){
  const recovered=await decide(instance,id,'allow');
  assert.equal(recovered.status,200);
  assert.equal(recovered.body.status,'approved');
- assert.equal(recovered.body.recovered,true);
+ assert.equal(recovered.body.already_reviewed,true);
  assert.equal(state.requests.get(id).status,'approved');
  assert.equal(state.accounts.size,1,'recovery must reuse the account instead of creating another');
  for(const notification of state.notifications)assert.equal(JSON.parse(notification.details).request_status,'approved');
@@ -264,14 +263,14 @@ async function decide(instance,requestId,decision='allow'){
   [{username:'candidate_recovered',password_salt:'salt',password_hash:'hash',account_token:'recovered-token'}],
   [...notices(recoveredId),...notices(resetId)]
  );
- const recovered=await decide(instance,recoveredId,'block');
+ const recovered=await decide(instance,recoveredId,'allow');
  assert.equal(recovered.body.status,'approved','an existing account means the earlier approval committed');
  assert.equal(recovered.body.recovered,true);
  assert.equal(state.accounts.size,1,'recovery must not create a duplicate account');
- const reset=await decide(instance,resetId,'block');
- assert.equal(reset.body.status,'blocked','an interrupted claim without an account can be safely returned to review');
- assert.equal(state.accounts.has('candidate_reset'),false,'recovering a stale claim must not auto-approve it');
- assert.equal(state.requests.get(resetId).status,'blocked');
+ const reset=await decide(instance,resetId,'allow');
+ assert.equal(reset.body.status,'approved','an interrupted claim can be retried immediately without waiting');
+ assert.equal(state.accounts.has('candidate_reset'),true,'the retry creates and verifies the missing account immediately');
+ assert.equal(state.requests.get(resetId).status,'approved');
  for(const notification of state.notifications){
   const details=JSON.parse(notification.details);
   assert.ok(['approved','blocked'].includes(details.request_status),'duplicate notification reflects recovered state');
@@ -292,35 +291,38 @@ async function decide(instance,requestId,decision='allow'){
  const staleDetails=byId.get(staleId).row.details;
  assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
  assert.equal(staleDetails.request_stale,true);
- assert.match(staleDetails.request_status_message,/Choose Allow or Block/);
- assert.equal(state.requests.get(staleId).status,'approving','refresh does not decide the stale request for the owner');
+ assert.match(staleDetails.request_status_message,/retryable/);
+ assert.equal(state.requests.get(staleId).status,'pending','notification refresh persists recovery so another click will not say wait again');
  const approvedDetails=byId.get(approvedId).row.details;
  assert.equal(approvedDetails.request_status,'approved','an existing account reconciles the interrupted request to approved');
  assert.equal(state.requests.get(approvedId).status,'approved');
  assert.equal(state.notifications.filter(row=>JSON.parse(row.details).request_id===approvedId).every(row=>JSON.parse(row.details).request_status==='approved'),true,'refresh synchronizes all duplicate notifications after reconciliation');
  const activeDetails=byId.get(activeId).row.details;
- assert.equal(activeDetails.request_status,'approving','a fresh approval claim remains in progress');
- assert.equal(activeDetails.request_stale,false);
+ assert.equal(activeDetails.request_status,'pending','notification refresh immediately resets a fresh legacy lock');
+ assert.equal(activeDetails.request_stale,true);
+ assert.equal(state.requests.get(activeId).status,'pending','the actual fresh legacy request is no longer locked');
  const missingDetails=byId.get(missingId).row.details;
  assert.equal(missingDetails.request_status,'missing','notifications whose request row is gone are no longer actionable');
 }
 
-// Fresh work is not stolen; cancelled and missing requests are not actionable.
+// Legacy approving records are immediately retryable; no two-minute wait remains.
 {
  const freshId='fresh-claim',cancelledId='cancelled-fixture';
  const {instance,state}=fixture([
   requestRow(freshId,'fresh_candidate','approving',Date.now(),Date.now()),
   requestRow(cancelledId,'cancelled_candidate','cancelled')
  ]);
- const busy=await decide(instance,freshId,'allow');
- assert.equal(busy.status,409);
- assert.equal(busy.body.error,'request-in-progress');
+ const retry=await decide(instance,freshId,'allow');
+ assert.equal(retry.status,200);
+ assert.equal(retry.body.account_verified,true);
+ assert.equal(state.requests.get(freshId).status,'approved');
+ assert.ok(state.accounts.has('fresh_candidate'),'legacy approving rows do not block a new Allow click');
  const cancelled=await decide(instance,cancelledId,'allow');
  assert.equal(cancelled.status,409);
  assert.equal(cancelled.body.error,'request-cancelled');
  const missing=await decide(instance,'not-present','allow');
  assert.equal(missing.status,404);
  assert.equal(missing.body.error,'request-not-found');
- assert.equal(state.accounts.size,0,'non-actionable records must not create accounts');
+ assert.equal(state.accounts.size,1,'only the retryable request creates an account');
 }
 console.log('Cosmic account-request regression tests passed: allow, block, duplicate notifications, idempotency, stale approvals with and without account creation, active claims, cancelled, and missing requests.');

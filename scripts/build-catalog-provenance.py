@@ -2,7 +2,7 @@
 """Build catalog provenance without guessing license or source facts."""
 import json, os, re
 from pathlib import Path
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 ROOT=Path(__file__).resolve().parents[1]
 REGISTRIES=[("local",ROOT/"pages"/"lessons"/"games.json"),("imported-ugs",ROOT/"pages"/"lessons"/"ugs-games.json")]
@@ -27,6 +27,17 @@ def source_for(kind,entry):
     raw=str(entry.get("path") or "").strip()
     empty={"repository":None,"repository_url":None,"url":None,"reference":None,"revision":None,"revision_mode":"unknown","revision_pinned":False,"path":raw}
     if not raw: return {"status":"missing-source",**empty}
+    # Imported PeteZah HTML is served through Cosmic's pinned CDN proxy. Recover
+    # the immutable source identity from that runtime route for provenance.
+    proxy=re.fullmatch(r"/ugs-cdn/gh/([^/]+)/([^/]+)@([a-f0-9]{40})/(.+)",raw,re.I)
+    if proxy:
+        owner,repo,ref,source_path=proxy.groups()
+        source_path=unquote(source_path)
+        parts=source_path.replace("\\\\","/").split("/")
+        if not source_path or any(part in ("",".","..") for part in parts):
+            return {"status":"invalid-source",**empty}
+        url=f"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{ref}/{quote(source_path,safe='/')}"
+        return {"status":"recorded","repository":owner+"/"+repo,"repository_url":"https://github.com/"+owner+"/"+repo,"url":url,"reference":ref,"revision":ref,"revision_mode":"pinned","revision_pinned":True,"path":source_path}
     if raw.startswith(("http://","https://")):
         if not safe_url(raw): return {"status":"invalid-source",**empty}
         p=urlsplit(raw); match=re.match(r"^/gh/([^/]+)/([^/@]+)@([^/]+)/(.+)$",p.path)

@@ -58,18 +58,29 @@ function readGames() {
   return games;
 }
 
+function petezahProxyUrl(game) {
+  if(String(game.source||'').toLowerCase()!=='petezahgames')return '';
+  const raw=String(game.path||'').trim();
+  let url;
+  try{url=/^https?:\/\//i.test(raw)?new URL(raw):new URL(raw.replace(/^\/+/,''),GAME_ORIGIN+'/');}catch(_){return '';}
+  if(url.hostname.toLowerCase()!=='cdn.jsdelivr.net')return '';
+  const match=url.pathname.match(/^\/gh\/Ultimate-Guy\/Games-lib@([a-f0-9]{40})\/(.+)$/i);
+  if(!match)return '';
+  return GAME_ORIGIN.replace(/\/+$/,'')+'/ugs-cdn/gh/Ultimate-Guy/Games-lib@'+match[1]+'/'+match[2];
+}
+
 function targetUrl(game) {
   const rawPath = String(game.path || '');
-  // Probe the exact source URL used by lessons.html and the game shell.
+  const importedProxy=petezahProxyUrl(game);
+  if(importedProxy)return importedProxy;
   if (/^https?:\/\//i.test(rawPath)) return rawPath;
   return GAME_ORIGIN.replace(/\/+$/, '') + '/' + rawPath.replace(/^\/+/, '');
 }
 
 function browserTargetUrl(game) {
   const rawPath = String(game.path || '');
-  // The public UGS catalog intentionally loads from the original jsDelivr
-  // URLs. Only the fast HTTP target probe uses /ugs/; browser smoke tests must
-  // exercise the same direct-URL path used by lessons.html.
+  const importedProxy=petezahProxyUrl(game);
+  if(importedProxy)return importedProxy;
   if (/^https?:\/\//i.test(rawPath)) return rawPath + (game.entry || '');
   return targetUrl(game);
 }

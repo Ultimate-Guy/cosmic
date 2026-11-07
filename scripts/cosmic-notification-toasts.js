@@ -156,10 +156,15 @@
         'request-cancelled':'This request was cancelled and can no longer be reviewed.',
         'request-not-found':'This account request no longer exists.',
         'request-not-actionable':'This account request is no longer actionable.',
-        'taken':'That username is already in use. The request remains available for review.'
+        'taken':'That username is already in use. The request remains available for review.',
+        'account-write-failed':'Cosmic could not save the account. The approval was rolled back and the request remains available for retry.',
+        'account-verification-failed':'Cosmic could not verify the saved account. The approval was rolled back and the request remains available for retry.',
+        'account-credential-mismatch':'An account with that username already exists, but the saved credentials do not match this request.'
       };
       throw new Error(messages[result?.error]||result?.message||result?.error||'The account request could not be reviewed.');
     }
+    if(decision==='allow'&&result.account_verified!==true)throw new Error('Cosmic did not verify that the account and its login credentials were saved. The request remains available for retry.');
+    if(decision==='block'&&result.status!=='blocked')throw new Error('Cosmic did not verify that this request was blocked.');
     return result;
   }
   function handlePublicGlobal(item) {

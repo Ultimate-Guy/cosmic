@@ -165,6 +165,7 @@ jobs:
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs
           node scripts/test-cosmic-profile-schema.mjs
+          node scripts/test-cosmic-aran-profile-journal.mjs
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-platform-visibility.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs

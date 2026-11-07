@@ -19,6 +19,11 @@ const CLOUD_ERRORS={
  'cosmic-cloud-unavailable':'Cosmic Cloud could not be reached. Check your connection and retry.',
  'rate-limited':'Cosmic Cloud is temporarily rate-limiting requests. Wait a moment, then retry.',
  'request-in-progress':'This request is already being processed. Refresh the queue shortly.',
+ 'account-not-verified':'Cosmic did not verify the saved account, so the request has not been dismissed. Retry Allow or ask the applicant to submit a new request.',
+ 'account-write-failed':'Cosmic could not insert the account, so the approval was rolled back and the request remains available. Retry Allow.',
+ 'account-verification-failed':'Cosmic created no verified account, so the approval was rolled back and the request remains available. Retry Allow.',
+ 'account-credential-mismatch':'An account with this username exists, but its credentials do not match this signup request. Cosmic did not overwrite the existing account.',
+
  'request-cancelled':'This request was cancelled and can no longer be reviewed.',
  'request-not-found':'This request no longer exists.',
  'request-not-actionable':'This request is no longer actionable.',
@@ -334,7 +339,7 @@ function renderAccountRequestQueue(requests){
   ].filter(Boolean).join(' · ');
   const action=row.status==='pending'
    ?'<div class="row"><button class="primary" data-account-queue-decision="allow" data-request-id="'+safe(row.id)+'">Allow account creation</button><button data-account-queue-decision="block" data-request-id="'+safe(row.id)+'">Block account creation</button></div>'
-   :'<p class="muted">This request is currently being processed. Refresh the queue shortly.</p>';
+   :'<p class="muted">'+safe(row.status_message||'This request is currently being processed. Refresh the queue shortly.')+'</p>';
   return '<article class="item" data-account-request-row="'+safe(row.id)+'"><b>@'+safe(row.username)+'</b><br><small>'+safe(details)+'</small>'+(row.stale?'<p class="muted">A previous review was interrupted. You can safely choose Allow or Block again.</p>':'')+action+'</article>';
  }).join('');
  host.querySelectorAll('[data-account-queue-decision]').forEach(button=>button.addEventListener('click',()=>decideQueuedAccountRequest(button)));
@@ -388,12 +393,14 @@ async function decideQueuedAccountRequest(button){
  accountRequestQueueStatus(decision==='allow'?'Creating the approved account…':'Blocking account creation…');
  try{
   const result=await call('account_request_decide',{request_id:requestId,decision});
+  if(decision==='allow'&&result.account_verified!==true)throw new Error('account-not-verified');
+  if(decision==='block'&&result.status!=='blocked')throw new Error('request-not-verified');
   accountRequestQueueCache=(accountRequestQueueCache||[]).filter(item=>String(item.id)!==requestId);
   renderAccountRequestQueue(accountRequestQueueCache);
   // The decision is already confirmed. Refresh errors must not reverse that result.
   const refreshed=await loadAccountRequests({quiet:true});
   const confirmation=decision==='allow'
-   ?'Approved. Cosmic Cloud created the account for @'+String(result.username||'the requested user')+'.'
+   ?'Approved and verified: Cosmic Cloud saved the account and its login credentials for @'+String(result.username||'the requested user')+'.'
    :'Blocked. This username cannot create an account from that request.';
   accountRequestQueueStatus(confirmation+(refreshed?' The request queue is up to date.':' The decision was saved, but the queue could not refresh. Press Refresh to check again.'));
  }catch(error){

@@ -19,43 +19,124 @@ const activityScope=()=>encodeURIComponent(String(user()).normalize('NFC').trim(
 const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
 const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
 const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURIComponent(String(id))}`;
+const activityMigrationKey=()=>`cosmicHubActivityMigrationV2:${activityScope()}`;
 const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
-let profileCacheKey='',profileCacheValue=null;
+let profileCacheKey='',profileCacheValue=null,activityIndexCacheKey='',activityIndexCache=[];
+const activityStatsProxies=new WeakSet();
+function readActivityIndex(){
+ const key=activityIndexKey();
+ if(activityIndexCacheKey===key)return activityIndexCache;
+ const stored=load(key,[]);
+ activityIndexCache=Array.isArray(stored)?stored.map(String):[];
+ activityIndexCacheKey=key;
+ return activityIndexCache;
+}
+function writeActivityIndex(ids){
+ const unique=[...new Set(ids.map(String))];
+ localStorage.setItem(activityIndexKey(),JSON.stringify(unique));
+ activityIndexCacheKey=activityIndexKey();activityIndexCache=unique;
+ return unique;
+}
+function lazyActivityStats(ids,seed={}){
+ const target=Object.create(null),known=new Set(ids.map(String));
+ for(const [id,value] of Object.entries(seed||{}))if(value&&typeof value==='object'&&!Array.isArray(value)){target[id]=value;known.add(id);}
+ let proxy;
+ proxy=new Proxy(target,{
+  get(object,key,receiver){
+   if(typeof key==='string'&&!Object.prototype.hasOwnProperty.call(object,key)&&known.has(key)){
+    const row=load(activityStatKey(key),null);
+    if(row&&typeof row==='object'&&!Array.isArray(row))object[key]=row;
+   }
+   return Reflect.get(object,key,receiver);
+  },
+  set(object,key,value,receiver){if(typeof key==='string')known.add(key);return Reflect.set(object,key,value,receiver);},
+  ownKeys(object){for(const id of known)proxy[id];return Reflect.ownKeys(object);}
+ });
+ activityStatsProxies.add(proxy);
+ return proxy;
+}
+const activitySummaryKey=()=>`cosmicHubActivitySummaryV1:${activityScope()}`;
+function readActivitySummary(ids=readActivityIndex()){
+ const stored=load(activitySummaryKey(),null);
+ if(stored&&Number.isFinite(Number(stored.totalOpens)))return {totalOpens:Math.max(0,Number(stored.totalOpens)||0)};
+ let totalOpens=0;
+ for(const id of ids){const row=load(activityStatKey(id),null);totalOpens+=Math.max(0,Number(row?.opens)||0);}
+ const summary={totalOpens};localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));return summary;
+}
+function migrateAranActivity(p,key=profileKey()){
+ if(!isAranProfile())return p;
+ if(load(activityMigrationKey(),0)===2){
+  const recent=load(activityRecentKey(),null);
+  p.recent=Array.isArray(recent)?recent:[];
+  p.stats=lazyActivityStats(readActivityIndex(),{});
+  return p;
+ }
+ try{
+  const ids=readActivityIndex().slice(),known=new Set(ids);
+  const legacy=p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)?p.stats:{};
+  for(const [id,row] of Object.entries(legacy)){
+   if(!row||typeof row!=='object'||Array.isArray(row)||known.has(id))continue;
+   localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+   ids.push(id);known.add(id);
+  }
+  const savedRecent=load(activityRecentKey(),null);
+  const recent=Array.isArray(savedRecent)?savedRecent:(Array.isArray(p.recent)?p.recent:[]);
+  localStorage.setItem(activityRecentKey(),JSON.stringify(recent.slice(0,16)));
+  writeActivityIndex(ids);
+  readActivitySummary(ids);
+  localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
+  localStorage.setItem(activityMigrationKey(),'2');
+  p.stats=lazyActivityStats(ids,{});
+  p.recent=recent.slice(0,16);
+  return p;
+ }catch(_){p.__cosmicAranMigrationFailed=true;return p;}
+}
 const profile=()=>{
  const key=profileKey();
  if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
  profileCacheKey=key;
- profileCacheValue=load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'});
- if(isAranProfile()){
-  const recent=load(activityRecentKey(),null);
-  if(Array.isArray(recent))profileCacheValue.recent=recent;
-  const ids=load(activityIndexKey(),[]);
-  if(Array.isArray(ids))for(const id of ids){
-   const row=load(activityStatKey(id),null);
-   if(row&&typeof row==='object'&&!Array.isArray(row))profileCacheValue.stats[id]=row;
-  }
- }
+ profileCacheValue=migrateAranActivity(load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'}),key);
  return profileCacheValue;
 };
 const write=p=>{
  const key=profileKey();
- try{localStorage.setItem(key,JSON.stringify(p));profileCacheKey=key;profileCacheValue=p}catch(_){}
+ try{
+  if(isAranProfile()&&!p.__cosmicAranMigrationFailed){
+   if(!activityStatsProxies.has(p.stats)){
+    // Explicit profile imports are journaled before the main blob is compacted.
+    const ids=readActivityIndex().slice();
+    for(const [id,row] of Object.entries(p.stats||{})){
+     if(!row||typeof row!=='object'||Array.isArray(row))continue;
+     localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+     if(!ids.includes(id))ids.push(id);
+    }
+    writeActivityIndex(ids);
+    readActivitySummary(ids);
+    localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
+    p.stats=lazyActivityStats(ids,{});
+    localStorage.setItem(activityMigrationKey(),'2');
+   }
+   localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
+  }else localStorage.setItem(key,JSON.stringify(p));
+  profileCacheKey=key;profileCacheValue=p;
+ }catch(_){}
 };
 function persistActivity(p,id){
  if(!isAranProfile()){write(p);return;}
  try{
-  const index=load(activityIndexKey(),[]);
-  if(!Array.isArray(index))throw new Error('invalid-activity-index');
-  if(!index.includes(id)){
-   index.push(id);
-   localStorage.setItem(activityIndexKey(),JSON.stringify(index));
-  }
-  localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
+  const ids=readActivityIndex();
+  const existing=load(activityStatKey(id),null);
+  if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
+  const next=p.stats[id]||{};
+  const summary=readActivitySummary();
+  localStorage.setItem(activityStatKey(id),JSON.stringify(next));
+  summary.totalOpens=Math.max(0,summary.totalOpens+(Number(next.opens)||0)-(Number(existing?.opens)||0));
+  localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
   localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
   profileCacheKey=profileKey();profileCacheValue=p;
- }catch(_){write(p);}
+ }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p));localStorage.removeItem(activityMigrationKey())}catch(__){}p.__cosmicAranMigrationFailed=true;}
 }
-const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null};
+const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[]};
 window.addEventListener('storage',event=>{
  const key=event.key||'';
  if(!key||key===SESSION||key===profileCacheKey||
@@ -135,7 +216,7 @@ function findItem(key){return items.find(x=>id(x)===key)}
 function resolveLaunchTarget(x){const raw=String(x?.path||'');const entry=String(x?.entry||'');if(/^https?:\/\//i.test(raw))return new URL(raw+entry,location.href).href;return new URL(BASE+raw.replace(/^\/+/, '')+entry,location.href).href}
 function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
-function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
+function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if((isAranProfile()?readActivityIndex().length:Object.keys(p.stats).length)>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
 function launch(x){record(x);location.href=x.kind==='game'?gameUrl(x):appUrl(x)}
 function modal(title,html){const m=document.getElementById('cc-modal');m.querySelector('.cc-dialog').innerHTML='<button id="cc-close" class="cc-btn" style="float:right">×</button>'+html;m.classList.add('show');m.querySelector('#cc-close').onclick=()=>m.classList.remove('show');return m}
 function pin(x){const p=profile(),key=id(x),i=p.favorites.indexOf(key);if(i>=0)p.favorites.splice(i,1);else p.favorites.unshift(key);write(p);render()}

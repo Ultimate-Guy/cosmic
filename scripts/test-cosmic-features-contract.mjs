@@ -52,6 +52,8 @@ assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.inclu
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'"),'the Platform tour version records the Feature Center pointer-only flow');
 assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-features.html#notifications'")&&worker.includes('appeal_created_at:now'),'signup and ban appeals create owner notifications with timestamps and useful notification destinations');
 assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');
+assert.ok(client.includes("result.account_verified!==true")&&client.includes('account-not-verified'),'the owner queue does not remove an Allow request until the Worker verifies the saved account');
+assert.ok(worker.includes('transactionSync(()=>')&&worker.includes('account_verified:true'),'the account is created, checked against the submitted password hash, and approved atomically');
 assert.ok(page.includes('Take the 18-feature tour'),'Feature Center button accurately labels its 18-step guide');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'the feature tour exposes a direct start entry point');
 assert.ok(client.includes('cosmicFeatureCenterAutoTourCountV1::')&&client.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center automatically launches the dedicated guide during the first two opens');

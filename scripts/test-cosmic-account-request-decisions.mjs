@@ -11,7 +11,7 @@ assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'acco
 const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
 const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);
 
-function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
+function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',options={}){
  const state={
   requests:new Map(requests.map(row=>[row.id,{...row}])),
   accounts:new Map(accounts.map(row=>[row.username.toLowerCase(),{...row}])),
@@ -28,8 +28,8 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
    if(query.startsWith('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications')){
     return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
    }
-   if(query.startsWith("SELECT id,username,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
-    return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
+   if(query.startsWith("SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
+    return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)||(row.status==='approved'&&row.password_hash)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
    }
    if(query.startsWith('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?')){
     const row=state.requests.get(args[0]);return rows(row?[{request_token_hash:row.request_token_hash,status:row.status}]:[]);
@@ -60,7 +60,12 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
    if(query.startsWith('SELECT status,username FROM cosmic_account_requests')){
     const row=state.requests.get(args[0]);return rows(row?[{status:row.status,username:row.username}]:[]);
    }
-   if(query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
+   if(query.startsWith('SELECT status,review_started_at FROM cosmic_account_requests WHERE id=?')){
+    const row=state.requests.get(args[0]);return rows(row?[{status:row.status,review_started_at:row.review_started_at}]:[]);
+   }
+   if(query.startsWith('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE')||
+      query.startsWith('SELECT username,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE')||
+      query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
     const row=state.accounts.get(String(args[0]).toLowerCase());return rows(row?[row]:[]);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='approving',review_started_at=?")){
@@ -83,12 +88,12 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
     if(!row||row.status!=='approving')return result(0);
     if(query.includes('COALESCE(review_started_at,0)=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
     if(query.includes('review_started_at=?')&&Number(row.review_started_at)!==Number(claimTime))return result(0);
-    Object.assign(row,{status:'approved',password_salt:'',password_hash:'',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
+    Object.assign(row,{status:'approved',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
    }
-   if(query.startsWith('INSERT INTO accounts (username, created_at, account_token, password_salt, password_hash) SELECT')){
-    const [username,createdAt,accountToken,passwordSalt,passwordHash,requestId,claimTime]=args;
-    const row=state.requests.get(requestId),key=String(username).toLowerCase();
-    if(!row||row.status!=='approving'||Number(row.review_started_at)!==Number(claimTime))return result(0);
+   if(query.startsWith('INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES')){
+    const [username,createdAt,accountToken,passwordSalt,passwordHash]=args;
+    const key=String(username).toLowerCase();
+    if(options.failAccountInsert)return result(0);
     if(state.accounts.has(key))throw new Error('UNIQUE constraint failed: accounts.username');
     state.accounts.set(key,{username,created_at:createdAt,account_token:accountToken,password_salt:passwordSalt,password_hash:passwordHash});
     return result(1);
@@ -99,7 +104,14 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel'){
   }
  };
  const instance={
-  state:{storage:{sql}},
+  state:{storage:{
+   sql,
+   transactionSync(callback){
+    const before={requests:new Map([...state.requests].map(([key,row])=>[key,{...row}])),accounts:new Map([...state.accounts].map(([key,row])=>[key,{...row}])),notifications:state.notifications.map(row=>({...row}))};
+    try{return callback();}
+    catch(error){state.requests=before.requests;state.accounts=before.accounts;state.notifications=before.notifications;throw error;}
+   }
+  }},
   ...methods,
   async hashSessionToken(value){return 'hash-'+String(value);},
   async readLimitedJson(request){return {ok:true,value:request.body,byteLength:32};},
@@ -133,8 +145,8 @@ async function decide(instance,requestId,decision='allow'){
   requestRow(reconciledId,'queue_reconciled_candidate','approving',old,old),
   requestRow('queue-cancelled','queue_cancelled_candidate','cancelled'),
   requestRow('queue-blocked','queue_blocked_candidate','blocked'),
-  requestRow('queue-approved','queue_approved_candidate','approved')
- ],[{username:'queue_reconciled_candidate'}]);
+  Object.assign(requestRow('queue-approved','queue_approved_candidate','approved'),{password_salt:'',password_hash:''})
+ ],[{username:'queue_reconciled_candidate',password_salt:'salt',password_hash:'hash',account_token:'queue-token'}]);
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(response.status,200);
  assert.equal(response.body.pending_count,2,'pending and interrupted-without-account requests are actionable');
@@ -187,9 +199,14 @@ async function decide(instance,requestId,decision='allow'){
   assert.equal(details.request_status,'approved');
   assert.equal(details.request_decision,'approved');
  }
+ const saved=state.accounts.get('candidate_allow');
+ assert.equal(saved.password_salt,'salt','the account keeps the signup password salt');
+ assert.equal(saved.password_hash,'hash','the account keeps the signup password hash');
+ assert.equal(response.body.account_verified,true,'Allow confirms the account credentials were read back from storage');
  const duplicate=await decide(instance,id,'block');
  assert.equal(duplicate.status,200,'a processed decision remains idempotently readable');
  assert.equal(duplicate.body.status,'approved','a later opposing decision cannot reverse approval');
+ assert.equal(duplicate.body.account_verified,true,'idempotent approval also verifies the saved account');
  assert.equal(state.accounts.size,1,'repeated approval must not create a second account');
 }
 
@@ -200,7 +217,7 @@ async function decide(instance,requestId,decision='allow'){
  const username='candidate_already_created';
  const {instance,state}=fixture(
   [requestRow(id,username,'approving',Date.now(),Date.now())],
-  [{username}],
+  [{username,password_salt:'salt',password_hash:'hash',account_token:'created-token'}],
   notices(id)
  );
  const recovered=await decide(instance,id,'allow');
@@ -212,6 +229,16 @@ async function decide(instance,requestId,decision='allow'){
  for(const notification of state.notifications)assert.equal(JSON.parse(notification.details).request_status,'approved');
 }
 
+// A failed account insert must roll back the approval transaction and keep the request actionable.
+{
+ const id='account-insert-failed';
+ const {instance,state}=fixture([requestRow(id,'candidate_insert_failed')],[],notices(id),'thedevilangel',{failAccountInsert:true});
+ const response=await decide(instance,id,'allow');
+ assert.equal(response.status,409);
+ assert.equal(response.body.error,'account-write-failed');
+ assert.equal(state.requests.get(id).status,'pending','failed account creation must not leave the request marked approved or stuck');
+ assert.equal(state.accounts.has('candidate_insert_failed'),false,'failed account creation must leave no partial account');
+}
 // Blocking never creates the account and synchronizes all duplicate notifications.
 {
  const id='block-fixture';
@@ -234,7 +261,7 @@ async function decide(instance,requestId,decision='allow'){
  const resetId='old-account-not-created';
  const {instance,state}=fixture(
   [requestRow(recoveredId,'candidate_recovered','approving',old,old),requestRow(resetId,'candidate_reset','approving',old,old)],
-  [{username:'candidate_recovered'}],
+  [{username:'candidate_recovered',password_salt:'salt',password_hash:'hash',account_token:'recovered-token'}],
   [...notices(recoveredId),...notices(resetId)]
  );
  const recovered=await decide(instance,recoveredId,'block');
@@ -258,7 +285,7 @@ async function decide(instance,requestId,decision='allow'){
   requestRow(staleId,'stale_candidate','approving',old,old),
   requestRow(approvedId,'already_candidate','approving',old,old),
   requestRow(activeId,'active_candidate','approving',Date.now(),Date.now())
- ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
+ ],[{username:'already_candidate',password_salt:'salt',password_hash:'hash',account_token:'already-token'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
  const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(refreshed.status,200);
  const byId=new Map(refreshed.body.notifications.map(row=>[row.details.request_id,{row,details:row.details}]));

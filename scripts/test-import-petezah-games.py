@@ -41,8 +41,8 @@ def main():
         assert sum(x.get("source")=="PeteZahGames" for x in merged)==3
         assert report["duplicatesSkipped"]==2 and report["unresolvedTitles"]==1
         imported={x["name"]:x for x in merged if x.get("source")=="PeteZahGames"}
-        assert imported["New Puzzle"]["path"]==f"/ugs-cdn/gh/{MODULE.REPO}@{sha}/new-puzzle/index.html"
-        assert MODULE.game_entry_url("folder with spaces/index.html",sha)==f"/ugs-cdn/gh/{MODULE.REPO}@{sha}/folder%20with%20spaces/index.html"
+        assert imported["New Puzzle"]["path"]==f"ugs-cdn/gh/{MODULE.REPO}@{sha}/new-puzzle/index.html"
+        assert MODULE.game_entry_url("folder with spaces/index.html",sha)==f"ugs-cdn/gh/{MODULE.REPO}@{sha}/folder%20with%20spaces/index.html"
         assert "Optional Art Puzzle" in imported and imported["Optional Art Puzzle"]["asset_warnings"]==["optional-art/missing-cover.png"]
         assert "Root Relative Puzzle" not in names and "Missing Loader Puzzle" not in names and "Unity Puzzle" not in names
         assert report["missingRequiredAssetPackages"]==3

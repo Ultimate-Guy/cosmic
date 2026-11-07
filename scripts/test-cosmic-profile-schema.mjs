@@ -66,6 +66,8 @@ assert.ok(hub.includes('function persistActivity(p,id)')&&hub.includes('localSto
 assert.ok(hub.includes('function migrateAranActivity')&&hub.includes('function lazyActivityStats'),'Aran profile stats migrate once and load lazily per game');
 assert.ok(hub.includes('localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}))'),'Aran main profile is compacted after migration instead of retaining the entire activity history');
 assert.ok(hub.includes('activityStatsProxies.has(p.stats)'),'ordinary Aran profile writes avoid enumerating or reserializing the complete activity journal');
+assert.ok(hub.includes('readActivitySummary().totalOpens'),'Hub milestones use a cached activity summary instead of enumerating all game statistics');
+assert.ok(commandCenter.includes('readActivityIndex().length'),'Command Center counts indexed game records without enumerating all statistics');
 assert.ok(hub.includes('readActivitySummary().totalOpens'),'Hub milestones use the compact activity summary instead of enumerating every game statistic');
 assert.ok(commandCenter.includes('readActivityIndex().length'),'Command Center uses the compact activity index instead of enumerating every game statistic');
 assert.ok(hub.includes('persistActivity(q,id);}writeProfile(q)'),'editing a game score saves its record separately from the main profile');

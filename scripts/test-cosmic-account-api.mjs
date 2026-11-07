@@ -143,6 +143,12 @@ assert.ok(worker.includes("if(action==='account_request_decide')")&&worker.inclu
   'only the owner may approve a request and create the account');
 const decisionBranch=worker.slice(worker.indexOf("if(action==='account_request_decide')"),worker.indexOf("const actionFlag",worker.indexOf("if(action==='account_request_decide')")));
 assert.ok(decisionBranch.includes('transactionSync')&&decisionBranch.includes("requestRow.status==='cancelled'")&&decisionBranch.includes('account_verified:true')&&!decisionBranch.includes('request-in-progress')&&!decisionBranch.includes('120000')&&!decisionBranch.includes('UPDATE cosmic_notifications SET read_at'), 'approval is atomic, has no wait lock, verifies the saved account, and never marks notifications read implicitly');
+const insertAt=decisionBranch.indexOf("'INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)'");
+const verifyAt=decisionBranch.indexOf('const savedAccount=',insertAt);
+assert.ok(insertAt>=0&&verifyAt>insertAt&&!decisionBranch.includes('created?.rowsWritten')&&!decisionBranch.includes('account-write-failed'),
+  'approval verifies the persisted account row instead of assuming an INSERT writes exactly one SQLite row');
+assert.ok(worker.includes("ALTER TABLE accounts ADD COLUMN password_salt TEXT")&&worker.includes("ALTER TABLE accounts ADD COLUMN password_hash TEXT"),
+  'existing Cloud account databases migrate the signup credential columns before approval/login use');
 assert.ok(worker.includes("details.request_status=String(status||'missing')")&&worker.includes("SELECT status,created_at,review_started_at,username,password_salt,password_hash FROM cosmic_account_requests WHERE id=?")&&worker.includes("SET status='pending',review_started_at=0 WHERE id=? AND status=?"),'notification refresh checks stored credentials and persists recovery of an interrupted approval');
 assert.ok(worker.includes('account_request_status')&&worker.includes('request_token_hash'),
   'pending signup uses a private request token to check approval status');

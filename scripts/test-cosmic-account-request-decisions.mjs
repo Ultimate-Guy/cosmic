@@ -102,7 +102,9 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
     if(options.failAccountInsert)return result(0);
     if(state.accounts.has(key))throw new Error('UNIQUE constraint failed: accounts.username');
     state.accounts.set(key,{username,created_at:createdAt,account_token:accountToken,password_salt:passwordSalt,password_hash:passwordHash});
-    return result(1);
+    // A real SQLite insert also writes the username primary-key index. The
+    // cursor can therefore report more than one row even for one account.
+    return result(options.accountInsertRowsWritten??2);
    }
    if(query.startsWith('INSERT OR IGNORE INTO usernames'))return result(1);
    if(query.startsWith('INSERT INTO cosmic_private_identity'))return result(1);
@@ -250,7 +252,7 @@ async function decide(instance,requestId,decision='allow'){
  const {instance,state}=fixture([requestRow(id,'candidate_insert_failed')],[],notices(id),'thedevilangel',{failAccountInsert:true});
  const response=await decide(instance,id,'allow');
  assert.equal(response.status,409);
- assert.equal(response.body.error,'account-write-failed');
+ assert.equal(response.body.error,'account-verification-failed');
  assert.equal(state.requests.get(id).status,'pending','failed account creation must not leave the request marked approved or stuck');
  assert.equal(state.accounts.has('candidate_insert_failed'),false,'failed account creation must leave no partial account');
 }

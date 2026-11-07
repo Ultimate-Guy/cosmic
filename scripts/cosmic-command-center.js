@@ -22,6 +22,7 @@ const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURICom
 const activityMigrationKey=()=>`cosmicHubActivityMigrationV2:${activityScope()}`;
 const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
 let profileCacheKey='',profileCacheValue=null,activityIndexCacheKey='',activityIndexCache=[];
+const activityStatsProxies=new WeakSet();
 function readActivityIndex(){
  const key=activityIndexKey();
  if(activityIndexCacheKey===key)return activityIndexCache;
@@ -51,6 +52,7 @@ function lazyActivityStats(ids,seed={}){
   set(object,key,value,receiver){if(typeof key==='string')known.add(key);return Reflect.set(object,key,value,receiver);},
   ownKeys(object){for(const id of known)proxy[id];return Reflect.ownKeys(object);}
  });
+ activityStatsProxies.add(proxy);
  return proxy;
 }
 function migrateAranActivity(p,key=profileKey()){
@@ -91,9 +93,20 @@ const write=p=>{
  const key=profileKey();
  try{
   if(isAranProfile()&&!p.__cosmicAranMigrationFailed){
-   const normalized={...p,stats:{},recent:[]};
-   localStorage.setItem(key,JSON.stringify(normalized));
-   p.stats=lazyActivityStats(readActivityIndex(),Object.fromEntries(readActivityIndex().map(id=>[id,p.stats?.[id]]).filter(([,v])=>v&&typeof v==='object')));
+   if(!activityStatsProxies.has(p.stats)){
+    // Explicit profile imports are journaled before the main blob is compacted.
+    const ids=readActivityIndex().slice();
+    for(const [id,row] of Object.entries(p.stats||{})){
+     if(!row||typeof row!=='object'||Array.isArray(row))continue;
+     localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+     if(!ids.includes(id))ids.push(id);
+    }
+    writeActivityIndex(ids);
+    localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
+    p.stats=lazyActivityStats(ids,{});
+    localStorage.setItem(activityMigrationKey(),'2');
+   }
+   localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
   }else localStorage.setItem(key,JSON.stringify(p));
   profileCacheKey=key;profileCacheValue=p;
  }catch(_){}

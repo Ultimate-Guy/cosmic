@@ -39,6 +39,11 @@ assert.ok(shell.includes("progress.setAttribute('aria-valuenow','65')")&&shell.i
 assert.ok(shell.includes('const MIN_LOADING_VISIBLE_MS=2000;')&&shell.includes('MIN_LOADING_VISIBLE_MS-(performance.now()-startedAt)'),'the cosmic loading splash remains visible for at least 2 seconds even when the game loads instantly');
 assert.ok(shell.includes('window.setTimeout(revealGameDocument,remaining);')&&shell.includes('clearRecoveryWatchdog();'),'a successful iframe document load preserves the splash minimum and cancels the pre-load watchdog');
 assert.ok(shell.includes('},90000);')&&shell.includes('The game page did not finish loading')&&shell.includes('Keep waiting'),'only a game document that never loads triggers the recovery screen');
+const keepWaitingStart=shell.indexOf("box.querySelector('#cgr-wait').onclick=");
+const keepWaitingEnd=shell.indexOf(';',keepWaitingStart);
+const keepWaitingHandler=shell.slice(keepWaitingStart,keepWaitingEnd);
+assert.ok(keepWaitingHandler.includes("box.style.display='none';armRecoveryWatchdog()")&&!keepWaitingHandler.includes('clearRecoveryWatchdog'),
+  'Keep waiting hides recovery without disabling the watchdog, so a permanently stalled iframe can offer recovery again');
 const gameLoadRouting=shell.indexOf('const gameLoadTracker=window.__COSMIC_GAME_LOAD_TRACKER__');
 const gameSourceAssignment=shell.indexOf("document.getElementById('game').src=canonical.href");
 const gameLoadHandlerStart=shell.indexOf("frame.addEventListener('load',()=>{",shell.indexOf('const revealGameDocument'));

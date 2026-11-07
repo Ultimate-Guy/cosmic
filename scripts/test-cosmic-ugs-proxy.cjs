@@ -34,6 +34,7 @@ for (const body of [
 }
 
 assert.ok(worker.includes("if (url.pathname.startsWith('/ugs-cdn/'))"), 'the Worker must route pinned CDN entries through the proxy');
+assert.ok(worker.includes('function isExcludedUgsCatalogSource(parts)'), 'the restricted legacy source must be explicitly excluded');
 assert.ok(worker.includes('function ugsProxySourceOrder(htmlPath, cdnUrl, rawUrl)'), 'HTML and non-HTML requests must use an explicit, deterministic origin order');
 assert.ok(worker.includes('async function fetchUgsCandidate(url, options, maxAttempts = 2)'), 'upstream fetches must use bounded retry handling');
 assert.ok(worker.includes('const transient = [408, 425, 429, 500, 502, 503, 504]'), 'transient HTTP failures must be retried');
@@ -47,6 +48,14 @@ assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Wor
 const orderStart=worker.indexOf('function ugsProxySourceOrder(');
 const orderEnd=worker.indexOf('\n}',orderStart);
 assert.ok(orderStart>=0&&orderEnd>orderStart,'source order helper must be extractable');
+const excludedStart=worker.indexOf('function isExcludedUgsCatalogSource(parts) {');
+const excludedEnd=worker.indexOf('\\n}',excludedStart);
+assert.ok(excludedStart>=0&&excludedEnd>excludedStart,'restricted-source guard must be extractable');
+const excludedRuntime={module:{exports:{}}};
+vm.runInNewContext(worker.slice(excludedStart,excludedEnd+2)+'\\nmodule.exports=isExcludedUgsCatalogSource;',excludedRuntime);
+assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'866.html']),true,'restricted source path must be rejected');
+assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'ordinary.html']),false,'unrelated pinned sources remain available');
+
 const fetchStart=worker.indexOf('async function fetchUgsCandidate(');
 const fetchEnd=worker.indexOf('\n}',fetchStart);
 assert.ok(fetchStart>=0&&fetchEnd>fetchStart,'retry helper must be extractable');
@@ -101,6 +110,6 @@ assert.deepEqual(
   assert.equal(networkCalls,2,'network exceptions must also be retried');
   assert.equal(networkResult.response,null,'failed network retries must not invent a response');
   assert.match(String(networkResult.error),/simulated upstream network failure/);
-  console.log('Cosmic pinned CDN proxy tests passed: HTML source priority, CDN asset priority, HTTP 502 retry, network exception retry, HTML validation, and MIME normalization.');
+  console.log('Cosmic pinned CDN proxy tests passed: source priority, bounded retries, network exception handling, restricted-source exclusion, HTML validation, and MIME normalization.');
 })().catch(error=>{console.error(error);process.exitCode=1});
 

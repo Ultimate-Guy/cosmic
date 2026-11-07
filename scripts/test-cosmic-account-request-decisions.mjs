@@ -78,7 +78,7 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='blocked'")){
     const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
-    if(!row||!['pending','approving'].includes(row.status))return result(0);
+    if(!row||!['pending','approving','approved'].includes(row.status))return result(0);
     Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='approved'")){

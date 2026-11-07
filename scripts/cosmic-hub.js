@@ -2,7 +2,7 @@
   'use strict';
   // This identifier is also checked after a Cloudflare deploy. Keep it in the
   // served script so a successful deploy cannot silently serve an older hub.
-  const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal';
+  const COSMIC_HUB_RELEASE = 'cosmic-hub-v15-aran-profile-compaction';
   if (window.__COSMIC_HUB_V1__) return;
   window.__COSMIC_HUB_V1__ = true;
 
@@ -31,8 +31,9 @@
   const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
   const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
   const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURIComponent(String(id))}`;
+  const activityMigrationKey=()=>`cosmicHubActivityMigrationV2:${activityScope()}`;
   const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
-  let profileCacheKey='',profileCacheValue=null;
+  let profileCacheKey='',profileCacheValue=null,activityIndexCacheKey='',activityIndexCache=[];
   const normalizeProfile = value => {
     const p=value&&typeof value==='object'&&!Array.isArray(value)?value:{};
     return {
@@ -45,49 +46,118 @@
       motion:Number.isFinite(Number(p.motion))?Number(p.motion):1
     };
   };
-  function mergeAranActivity(p){
-    if(!isAranProfile())return p;
-    const recent=load(activityRecentKey(),null);
-    if(Array.isArray(recent))p.recent=recent;
-    const ids=load(activityIndexKey(),[]);
-    if(Array.isArray(ids))for(const id of ids){
-      const row=load(activityStatKey(id),null);
-      if(row&&typeof row==='object'&&!Array.isArray(row))p.stats[id]=row;
+  function readActivityIndex(){
+    const key=activityIndexKey();
+    if(activityIndexCacheKey===key)return activityIndexCache;
+    const stored=load(key,[]);
+    activityIndexCache=Array.isArray(stored)?stored.map(String):[];
+    activityIndexCacheKey=key;
+    return activityIndexCache;
+  }
+  function writeActivityIndex(ids){
+    const unique=[...new Set(ids.map(String))];
+    localStorage.setItem(activityIndexKey(),JSON.stringify(unique));
+    activityIndexCacheKey=activityIndexKey();
+    activityIndexCache=unique;
+    return unique;
+  }
+  function lazyActivityStats(ids,seed={}){
+    const target=Object.create(null),known=new Set(ids.map(String));
+    for(const [id,value] of Object.entries(seed||{})){
+      if(value&&typeof value==='object'&&!Array.isArray(value)){target[id]=value;known.add(id);}
     }
-    return p;
+    let proxy;
+    proxy=new Proxy(target,{
+      get(object,key,receiver){
+        if(typeof key==='string'&&!Object.prototype.hasOwnProperty.call(object,key)&&known.has(key)){
+          const row=load(activityStatKey(key),null);
+          if(row&&typeof row==='object'&&!Array.isArray(row))object[key]=row;
+        }
+        return Reflect.get(object,key,receiver);
+      },
+      set(object,key,value,receiver){
+        if(typeof key==='string')known.add(key);
+        return Reflect.set(object,key,value,receiver);
+      },
+      ownKeys(object){
+        for(const id of known)proxy[id];
+        return Reflect.ownKeys(object);
+      }
+    });
+    return proxy;
+  }
+  function migrateAranActivity(p,key=profileKey()){
+    if(!isAranProfile())return p;
+    if(load(activityMigrationKey(),0)===2){
+      const recent=load(activityRecentKey(),null);
+      p.recent=Array.isArray(recent)?recent:[];
+      p.stats=lazyActivityStats(readActivityIndex(),{});
+      return p;
+    }
+    try{
+      const ids=readActivityIndex().slice(),known=new Set(ids);
+      const legacyStats=p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)?p.stats:{};
+      for(const [id,row] of Object.entries(legacyStats)){
+        if(!row||typeof row!=='object'||Array.isArray(row)||known.has(id))continue;
+        // Copy each legacy stat before replacing the large original profile.
+        localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+        ids.push(id);known.add(id);
+      }
+      const existingRecent=load(activityRecentKey(),null);
+      const recent=Array.isArray(existingRecent)?existingRecent:(Array.isArray(p.recent)?p.recent:[]);
+      localStorage.setItem(activityRecentKey(),JSON.stringify(recent.slice(0,16)));
+      writeActivityIndex(ids);
+      const compact={...p,stats:{},recent:[]};
+      localStorage.setItem(key,JSON.stringify(compact));
+      localStorage.setItem(activityMigrationKey(),'2');
+      p.stats=lazyActivityStats(ids,{});
+      p.recent=recent.slice(0,16);
+      return p;
+    }catch(error){
+      // Keep the original profile untouched if the copy cannot complete.
+      // The caller can still read/write it using the legacy safe fallback.
+      p.__cosmicAranMigrationFailed=true;
+      return p;
+    }
   }
   const profile = () => {
     const key=profileKey();
     if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
     profileCacheKey=key;
-    profileCacheValue=mergeAranActivity(normalizeProfile(load(key,{})));
+    profileCacheValue=migrateAranActivity(normalizeProfile(load(key,{})),key);
     return profileCacheValue;
   };
   const writeProfile = p => {
     const key=profileKey();
     try{
-      const raw=JSON.stringify(p);
-      localStorage.setItem(key,raw);
+      if(isAranProfile()&&!p.__cosmicAranMigrationFailed){
+        const normalized=normalizeProfile(p);
+        // Activity records are already saved separately; never serialize the
+        // accumulated stats/recent history into Aran's main profile again.
+        localStorage.setItem(key,JSON.stringify({...normalized,stats:{},recent:[]}));
+        p.stats=lazyActivityStats(readActivityIndex(),Object.fromEntries(
+          readActivityIndex().map(id=>[id,p.stats?.[id]]).filter(([,value])=>value&&typeof value==='object')
+        ));
+      }else{
+        localStorage.setItem(key,JSON.stringify(p));
+      }
       profileCacheKey=key;
-      profileCacheValue=normalizeProfile(p);
+      profileCacheValue=p;
     }catch(_){}
   };
   function persistActivity(p,id){
     if(!isAranProfile()){writeProfile(p);return;}
     try{
-      const index=load(activityIndexKey(),[]);
-      if(!Array.isArray(index))throw new Error('invalid-activity-index');
-      if(!index.includes(id)){
-        index.push(id);
-        localStorage.setItem(activityIndexKey(),JSON.stringify(index));
-      }
+      const ids=readActivityIndex();
+      if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
       localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
       localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));
       profileCacheKey=profileKey();
       profileCacheValue=p;
     }catch(_){
-      // Preserve existing data and fall back to the original full-profile save.
-      writeProfile(p);
+      // Preserve recoverability if local storage runs out of space.
+      try{localStorage.setItem(profileKey(),JSON.stringify(p));}catch(__){}
+      p.__cosmicAranMigrationFailed=true;
     }
   }
   const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;};
@@ -307,7 +377,7 @@
   }
   function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
   function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();persistActivity(p,id);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
-  function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
+  function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);persistActivity(q,id);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
   function buildItemData(){return [...games.map(x=>normalize({...x,kind:'game'})),...apps.map(x=>normalize({...x,kind:'app'}))];}
   let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
   function gameSourceUrl(item){

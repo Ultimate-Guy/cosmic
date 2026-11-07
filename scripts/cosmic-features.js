@@ -28,7 +28,7 @@ const CLOUD_ERRORS={
 
  'request-cancelled':'This request was cancelled and can no longer be reviewed.',
  'request-not-found':'This request no longer exists.',
- 'request-not-actionable':'This request is no longer actionable.',
+
  taken:'This username already has an account. The request was not approved.',
  'account-storage-write-unavailable':'Cosmic Cloud could not finish saving this decision. The request is still available to review; refresh before trying again.',
  'request-state-changed':'This request changed while it was being reviewed. Refresh the queue to see its current status.'

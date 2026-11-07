@@ -17,6 +17,7 @@
     "run_worker_first": [
       "/",
       "/api/*",
+      "/ugs-cdn/*",
       "/pages/lessons/lessons.html",
       "/apps/apps.html",
       "/cosmic-hub.html"

@@ -80,7 +80,8 @@ store.reads.length=0;
 const all=Object.values(migrated.stats);
 assert.equal(all.length,3);
 assert.ok(store.reads.includes('cosmicHubActivityV1:aran:game%3Anew'));
-assert.ok(store.reads.includes('cosmicHubActivityV1:aran:game%3Alegacy'));
+assert.ok(store.reads.includes('cosmicHubActivityV1:aran:game%3A2048'));
+assert.ok(!store.reads.includes('cosmicHubActivityV1:aran:game%3Alegacy'),'a previously loaded record remains in the in-memory cache');
 
 // Reopening the page uses the compact profile and existing journal without recopying legacy data.
 store.writes.length=0;

@@ -224,7 +224,8 @@ async function decide(instance,requestId,decision='allow'){
  const recovered=await decide(instance,id,'allow');
  assert.equal(recovered.status,200);
  assert.equal(recovered.body.status,'approved');
- assert.equal(recovered.body.already_reviewed,true);
+ assert.equal(recovered.body.account_verified,true,'an interrupted approval with an already-created account is verified and finalized without waiting');
+ assert.equal(state.requests.get(recoveredId).status,'approved');
  assert.equal(state.requests.get(id).status,'approved');
  assert.equal(state.accounts.size,1,'recovery must reuse the account instead of creating another');
  for(const notification of state.notifications)assert.equal(JSON.parse(notification.details).request_status,'approved');

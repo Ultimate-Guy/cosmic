@@ -67,7 +67,7 @@ assert.ok(hub.includes('localStorage.setItem(key,JSON.stringify({...p,stats:{},r
 assert.ok(hub.includes('activityStatsProxies.has(p.stats)'),'ordinary Aran profile writes avoid enumerating or reserializing the entire activity journal');
 assert.ok(hub.includes('readActivitySummary().totalOpens'),'Hub milestones use a cached activity summary instead of enumerating all game statistics');
 assert.ok(hub.includes('p.stats[id].lastOpened=Date.now();persistActivity(p,id)'),'opening a game saves only its own activity record');
-assert.ok(hub.includes('persistActivity(q,id);writeProfile(q)'),'editing a game score saves its record separately from the main profile');
+assert.ok(hub.includes('persistActivity(q,id);}writeProfile(q)'),'editing a game score saves its record separately from the main profile');
 assert.ok(hub.includes('p.stats[id].highScore)))p.stats[id].highScore=String(n);')&&hub.includes('persistActivity(p,id);'),'score updates use the same activity journal');
 assert.ok(commandCenter.includes("const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'")&&commandCenter.includes('persistActivity(p,key)}'),'Command Center uses the Aran account-scoped journal');
 assert.ok(commandCenter.includes('function migrateAranActivity')&&commandCenter.includes('JSON.stringify({...p,stats:{},recent:[]})'),'Command Center also compacts Aran legacy activity');

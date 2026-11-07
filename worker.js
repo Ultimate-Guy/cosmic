@@ -3938,7 +3938,7 @@ class UsernameRegistry {
           }
           details.request_status=requestStatus;
           details.request_stale=requestStale;
-          if(requestStale)details.request_status_message='A previous review was interrupted. Choose Allow or Block to retry this request.';
+          if(requestStale)details.request_status_message='An earlier approval attempt was interrupted. The request is now retryable; no waiting period is required.';
           else delete details.request_status_message;
           if(['approved','blocked','cancelled'].includes(requestStatus))details.request_decision=requestStatus;
           else delete details.request_decision;

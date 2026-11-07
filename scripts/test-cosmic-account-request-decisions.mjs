@@ -162,7 +162,7 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(byId.get(pendingId).status,'pending','normal pending requests appear in the queue');
  assert.equal(byId.get(staleId).status,'pending','old claims without an account are presented as retryable');
  assert.equal(byId.get(staleId).stale,true,'the queue explains interrupted reviews');
- assert.match(byId.get(staleId).status_message,/retryable now/);
+ assert.match(byId.get(staleId).status_message,/now retryable/);
  assert.equal(state.requests.get(staleId).status,'pending','queue refresh persists recovery, rather than only displaying pending');
  assert.equal(byId.get('queue-approved-recoverable').status,'pending','an old approved row without an account is re-opened when its signup hash is recoverable');
  assert.equal(state.requests.get('queue-approved-recoverable').status,'pending','recovery persists the old approved row as pending');

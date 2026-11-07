@@ -3687,7 +3687,7 @@ class UsernameRegistry {
     if(action==='account_requests_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const rows=await this.state.storage.sql.exec(
-        "SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving') OR (status='approved' AND password_hash<>'') ORDER BY created_at ASC LIMIT 250"
+        "SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving','approved') ORDER BY created_at ASC LIMIT 250"
       ).toArray();
       const now=Date.now(),requests=[];
       for(const row of rows){

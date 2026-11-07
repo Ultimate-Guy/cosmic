@@ -150,6 +150,7 @@ jobs:
           node --check scripts/test-cosmic-game-coach-api.mjs
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
           node scripts/test-cosmic-game-bridge.cjs
+          node scripts/test-cosmic-ugs-proxy.cjs
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-game-shell-controls.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs

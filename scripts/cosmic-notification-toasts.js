@@ -160,6 +160,8 @@
       };
       throw new Error(messages[result?.error]||result?.message||result?.error||'The account request could not be reviewed.');
     }
+    if(decision==='allow'&&result.account_verified!==true)throw new Error('Cosmic did not verify that the account and its login credentials were saved. The request remains available for retry.');
+    if(decision==='block'&&result.status!=='blocked')throw new Error('Cosmic did not verify that this request was blocked.');
     return result;
   }
   function handlePublicGlobal(item) {

@@ -268,7 +268,8 @@ async function decide(instance,requestId,decision='allow'){
  );
  const recovered=await decide(instance,recoveredId,'allow');
  assert.equal(recovered.body.status,'approved','an existing account means the earlier approval committed');
- assert.equal(recovered.body.recovered,true);
+ assert.equal(recovered.body.account_verified,true,'an existing matching account is finalized and verified immediately');
+ assert.equal(state.requests.get(id).status,'approved');
  assert.equal(state.accounts.size,1,'recovery must not create a duplicate account');
  const reset=await decide(instance,resetId,'allow');
  assert.equal(reset.body.status,'approved','an interrupted claim can be retried immediately without waiting');

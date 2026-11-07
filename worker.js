@@ -570,6 +570,11 @@ function cosmicLevelForXp(rawXp) {
   while(level<10000){const required=100+(level-1)*50;if(xp-spent<required)return {level,xp,level_xp:xp-spent,level_required:required,progress:Math.max(0,Math.min(1,(xp-spent)/required))};spent+=required;level++;}
   return {level,xp,level_xp:0,level_required:0,progress:1};
 }
+function cosmicChatEffectiveXp(profileXp,achievementXp=0,adjustmentXp=0){
+  const total=Math.floor(Number(profileXp)||0)+Math.floor(Number(achievementXp)||0)+Math.floor(Number(adjustmentXp)||0);
+  return Math.max(0,total);
+}
+
 
 function normalizeCosmicPrivateName(value) {
   if(value===undefined||value===null||value==='')return '';
@@ -610,6 +615,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('CREATE TABLE IF NOT EXISTS profiles (username TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)');
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_user_counters (username TEXT NOT NULL, event TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(username,event))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_user_achievements (username TEXT NOT NULL, achievement_id TEXT NOT NULL, unlocked_at INTEGER NOT NULL, xp_awarded INTEGER NOT NULL, PRIMARY KEY(username,achievement_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_xp_adjustments (id TEXT PRIMARY KEY, username TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec('CREATE INDEX IF NOT EXISTS cosmic_chat_xp_adjustments_user_created ON cosmic_chat_xp_adjustments(username,created_at)');
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievements (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, xp INTEGER NOT NULL, trigger_type TEXT NOT NULL, threshold INTEGER NOT NULL, secret INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, ai_polished INTEGER NOT NULL DEFAULT 0)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_notifications (id TEXT PRIMARY KEY, username TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, read_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_notifications_user_created ON cosmic_notifications(username, created_at)");
@@ -2451,12 +2458,14 @@ class UsernameRegistry {
     const profileRows=await this.state.storage.sql.exec("SELECT username,display_name,name_color,title,xp,messages_sent,streak_days,CASE WHEN avatar_data<>'' THEN 1 ELSE 0 END AS has_avatar FROM cosmic_chat_profiles").toArray(),profiles=new Map(profileRows.map(row=>[row.username,row]));
     const achievementXpRows=await this.state.storage.sql.exec("SELECT username,COALESCE(SUM(xp_awarded),0) AS xp FROM cosmic_user_achievements GROUP BY username").toArray();
     const achievementXp=new Map(achievementXpRows.map(row=>[row.username,Number(row.xp)||0]));
+    const adjustmentRows=await this.state.storage.sql.exec('SELECT username,COALESCE(SUM(delta),0) AS delta FROM cosmic_chat_xp_adjustments GROUP BY username').toArray();
+    const xpAdjustments=new Map(adjustmentRows.map(row=>[row.username,Number(row.delta)||0]));
     const publicRows=await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1').toArray(),publicNames=new Map(publicRows.map(row=>[row.username,row.display_name]));
     return users.map(row=>{
       const username=String(row.username||'').toLowerCase(),p=profiles.get(username),rr=roleMap.get(username);
       const role=username===COSMIC_CHAT_OWNER?'owner':(suspensions.get(username)||0)>now?'member':rr&&(!rr.expires_at||Number(rr.expires_at)>now)&&['admin','mod','temp_mod'].includes(rr.role)?rr.role:'member';
       const ids=[...(badgeMap.get(username)||[])],roleBadge=cosmicChatRoleBadge(role);if(roleBadge)ids.unshift(roleBadge.id);
-      const xp=(Number(p?.xp)||0)+(Number(achievementXp.get(username))||0),level=cosmicChatLevel(xp);
+      const xp=cosmicChatEffectiveXp(p?.xp,achievementXp.get(username),xpAdjustments.get(username)),level=cosmicChatLevel(xp);
       return {username,display_name:p?.display_name||publicNames.get(username)||username,name_color:p?.name_color||'#c52ac5',title:p?.title||'',has_avatar:!!p?.has_avatar,role,badges:ids,level:level.level,xp,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,online:!!presence.get(username)&&now-presence.get(username)<120000,warnings:warnings.get(username)||0};
     });
   }
@@ -2730,7 +2739,9 @@ class UsernameRegistry {
       ...messageUsers
     ).toArray():[];
     const achievementXpMap=new Map(achievementXpRows.map(row=>[row.username,Number(row.xp)||0]));
-    const levelMap=new Map(messageUsers.map(name=>[name,(Number(profileMap.get(name)?.xp)||0)+(Number(achievementXpMap.get(name))||0)]));
+    const xpAdjustmentRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,COALESCE(SUM(delta),0) AS delta FROM cosmic_chat_xp_adjustments WHERE username IN ('+messageUsers.map(()=>'?').join(',')+') GROUP BY username',...messageUsers).toArray():[];
+    const xpAdjustmentMap=new Map(xpAdjustmentRows.map(row=>[row.username,Number(row.delta)||0]));
+    const levelMap=new Map(messageUsers.map(name=>[name,cosmicChatEffectiveXp(profileMap.get(name)?.xp,achievementXpMap.get(name),xpAdjustmentMap.get(name))]));
     const publicRows=messageUsers.length?await this.state.storage.sql.exec('SELECT username,display_name FROM cosmic_profile_public WHERE enabled=1 AND username IN ('+messageUsers.map(()=>'?').join(',')+')',...messageUsers).toArray():[];
     const publicMap=new Map(publicRows.map(row=>[row.username,row.display_name]));
     const messages=rows.map(row=>{
@@ -2800,8 +2811,26 @@ class UsernameRegistry {
     const announceSystem=message=>this.chatAppendSystem('general','🛡️ '+String(message||'').slice(0,900));
     const log=async(action,target,reason='',details='')=>this.chatModerationLog(actor,action,target,reason,details);
     if(command==='help'||command==='commands'){
-      return reply('Cosmic Chat commands\nEveryone: /commands, /whois [@username], /warnings [@username], /badges, /block @username, /unblock @username, /dm @username\nAll staff: /warn @username reason, /mute @username [10m] reason, /unmute @username\nAdmin/Mod/Owner: /ban @username reason, /unban @username, /purge [1-50], /pin message-id, /unpin message-id, /slowmode 10s|1m|off, /lock [channel], /unlock [channel], /topic text, /announce text, /modlog [count], /resolve report-id [note]\nOwner/Admin: /suspendmod @username 2h reason, /unsuspendmod @username. Admin can temporarily suspend a Mod; only Owner can suspend an Admin.\nOwner only: /role @username admin|mod|temp_mod duration|member, /badge @username badge_id, /unbadge @username badge_id, /title @username title, /clearwarnings @username\nAdmins may assign/remove Temp Mod only. Messages earn +1 XP in the chat profile.\nTemp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d; minimum 1 minute.');
+      return reply('Cosmic Chat commands\nEveryone: /commands, /whois [@username], /warnings [@username], /badges, /block @username, /unblock @username, /dm @username\nAll staff: /warn @username reason, /mute @username [10m] reason, /unmute @username\nAdmin/Mod/Owner: /ban @username reason, /unban @username, /purge [1-50], /pin message-id, /unpin message-id, /slowmode 10s|1m|off, /lock [channel], /unlock [channel], /topic text, /announce text, /modlog [count], /resolve report-id [note]\nOwner/Admin: /suspendmod @username 2h reason, /unsuspendmod @username. Admin can temporarily suspend a Mod; only Owner can suspend an Admin.\nOwner only: /role @username admin|mod|temp_mod duration|member, /badge @username badge_id, /unbadge @username badge_id, /title @username title, /clearwarnings @username\nAdmins may assign/remove Temp Mod only. Messages earn +1 XP in the chat profile. Owner only: /removexp @username amount [reason] — remove XP without taking the total below zero.\nTemp Mod duration: 1m, 30m, 1h, 1d, 7d, up to 30d; minimum 1 minute.');
     }
+    if(command==='removexp'){
+      if(!isOwner)return reply('Only the Cosmic owner can remove XP.');
+      const target=await resolveTargetArgs(args);if(target.error)return reply(target.error);
+      const amountIndex=target.consumed,rawAmount=String(args[amountIndex]||'');
+      if(!/^\\d+$/.test(rawAmount)||Number(rawAmount)<1||Number(rawAmount)>100000)return reply('Usage: /removexp @username amount [reason] — amount must be 1–100000 XP.');
+      const current=await this.featureProgress(target.key);
+      const removed=Math.min(Number(rawAmount),Number(current.xp)||0);
+      if(removed<=0)return reply('@'+target.key+' has no XP available to remove.');
+      const reason=args.slice(amountIndex+1).join(' ').trim().slice(0,300)||'Owner XP adjustment';
+      const now=Date.now();
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_xp_adjustments (id,username,delta,reason,actor,created_at) VALUES (?,?,?,?,?,?)',crypto.randomUUID(),target.key,-removed,reason,actor,now);
+      await this.chatModerationLog(actor,'xp-remove',target.key,reason,'xp_removed='+removed);
+      await this.featureNotify(target.key,'chat_xp_removed','Cosmic Chat XP adjusted','The Cosmic owner removed '+removed+' XP from your account. Reason: '+reason,'chat.html',{actor,delta:-removed,remaining_xp:Math.max(0,(Number(current.xp)||0)-removed),reason});
+      await this.chatAppendSystem('general','⭐ The Cosmic owner adjusted XP for @'+target.key+' by −'+removed+'.');
+      const remaining=Math.max(0,(Number(current.xp)||0)-removed);
+      return reply('Removed '+removed+' XP from @'+target.key+'. Their new total is '+remaining+' XP.',{target:target.key,xp_removed:removed,remaining_xp:remaining});
+    }
+
     if(command==='dm'){
       const target=targetKey(args[0]);
       if(!await this.chatAccountExists(target)||target===actor)return reply('Usage: /dm @username — start a direct message with another account.');
@@ -3362,8 +3391,8 @@ class UsernameRegistry {
       return this.json({ok:true,members:members.filter(member=>member.username!==user)});
     }
     if(action==='leaderboard'){
-      const rows=await this.state.storage.sql.exec("SELECT p.username,p.display_name,p.xp,p.messages_sent,p.streak_days,COALESCE(a.achievement_xp,0) AS achievement_xp FROM cosmic_chat_profiles p LEFT JOIN (SELECT username,SUM(xp_awarded) AS achievement_xp FROM cosmic_user_achievements GROUP BY username) a ON a.username=p.username ORDER BY (p.xp+COALESCE(a.achievement_xp,0)) DESC LIMIT 300").toArray();
-      const normalized=rows.map(row=>{const xp=(Number(row.xp)||0)+(Number(row.achievement_xp)||0);return {username:row.username,display_name:row.display_name||row.username,xp,level:cosmicChatLevel(xp).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0};});
+      const rows=await this.state.storage.sql.exec("SELECT p.username,p.display_name,p.xp,p.messages_sent,p.streak_days,COALESCE(a.achievement_xp,0) AS achievement_xp,COALESCE(x.xp_adjustment,0) AS xp_adjustment FROM cosmic_chat_profiles p LEFT JOIN (SELECT username,SUM(xp_awarded) AS achievement_xp FROM cosmic_user_achievements GROUP BY username) a ON a.username=p.username LEFT JOIN (SELECT username,SUM(delta) AS xp_adjustment FROM cosmic_chat_xp_adjustments GROUP BY username) x ON x.username=p.username ORDER BY MAX(0,p.xp+COALESCE(a.achievement_xp,0)+COALESCE(x.xp_adjustment,0)) DESC LIMIT 300").toArray();
+      const normalized=rows.map(row=>{const xp=cosmicChatEffectiveXp(row.xp,row.achievement_xp,row.xp_adjustment);return {username:row.username,display_name:row.display_name||row.username,xp,level:cosmicChatLevel(xp).level,messages_sent:Number(row.messages_sent)||0,streak_days:Number(row.streak_days)||0};});
       return this.json({ok:true,levels:[...normalized].sort((a,b)=>b.xp-a.xp).slice(0,50),messages:[...normalized].sort((a,b)=>b.messages_sent-a.messages_sent).slice(0,50),streaks:[...normalized].sort((a,b)=>b.streak_days-a.streak_days).slice(0,50)});
     }
     if(action==='friend-list'){
@@ -3435,10 +3464,10 @@ class UsernameRegistry {
 
   async featureProgress(username) {
     const row=await this.state.storage.sql.exec(
-      'SELECT COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) + COALESCE((SELECT xp FROM cosmic_chat_profiles WHERE username=?),0) AS xp',
-      username,username
+      'SELECT COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) AS achievement_xp, COALESCE((SELECT xp FROM cosmic_chat_profiles WHERE username=?),0) AS profile_xp, COALESCE((SELECT SUM(delta) FROM cosmic_chat_xp_adjustments WHERE username=?),0) AS adjustment_xp',
+      username,username,username
     ).toArray()[0];
-    return cosmicLevelForXp(Number(row?.xp||0));
+    return cosmicLevelForXp(cosmicChatEffectiveXp(row?.profile_xp,row?.achievement_xp,row?.adjustment_xp));
   }
 
   async pushHkdfExtract(salt,ikm){

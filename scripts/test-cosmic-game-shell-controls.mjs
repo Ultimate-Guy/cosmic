@@ -56,11 +56,11 @@ assert.ok(shell.includes("mode:'game_coach'")&&shell.includes("account_token:acc
 for(const error of ['ai-provider-rate-limit','ai-provider-timeout','ai-empty-response','ai-invalid-provider-response','account-service-unavailable']){
  assert.ok(shell.includes(error),'Game Coach displays a specific recovery message for '+error);
 }
-assert.ok(lessons.includes('&shell=cosmic-loader-v10-game-coach-hardened&name='),'the Games catalog cache-busts the new loading screen');
-assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the Hub launcher requests the current loading screen');
-assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened')"),'the shared quick launcher requests the current loading screen');
-assert.ok(repair.includes('&shell=cosmic-loader-v10-game-coach-hardened'),'the Hub repair launcher requests the current loading screen');
-assert.ok(devTools.includes('&shell=cosmic-loader-v10-game-coach-hardened'),'the developer launcher requests the current loading screen');
+assert.ok(lessons.includes('&shell=cosmic-loader-v11-recovery-rearm&name='),'the Games catalog cache-busts the new loading screen');
+assert.ok(hub.includes("shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"),'the Hub launcher requests the current loading screen');
+assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"),'the shared quick launcher requests the current loading screen');
+assert.ok(repair.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the Hub repair launcher requests the current loading screen');
+assert.ok(devTools.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');

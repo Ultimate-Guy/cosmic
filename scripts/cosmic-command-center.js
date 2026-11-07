@@ -19,41 +19,94 @@ const activityScope=()=>encodeURIComponent(String(user()).normalize('NFC').trim(
 const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
 const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
 const activityStatKey=id=>`cosmicHubActivityV1:${activityScope()}:${encodeURIComponent(String(id))}`;
+const activityMigrationKey=()=>`cosmicHubActivityMigrationV2:${activityScope()}`;
 const activityStatPrefix=()=>`cosmicHubActivityV1:${activityScope()}:`;
-let profileCacheKey='',profileCacheValue=null;
+let profileCacheKey='',profileCacheValue=null,activityIndexCacheKey='',activityIndexCache=[];
+function readActivityIndex(){
+ const key=activityIndexKey();
+ if(activityIndexCacheKey===key)return activityIndexCache;
+ const stored=load(key,[]);
+ activityIndexCache=Array.isArray(stored)?stored.map(String):[];
+ activityIndexCacheKey=key;
+ return activityIndexCache;
+}
+function writeActivityIndex(ids){
+ const unique=[...new Set(ids.map(String))];
+ localStorage.setItem(activityIndexKey(),JSON.stringify(unique));
+ activityIndexCacheKey=activityIndexKey();activityIndexCache=unique;
+ return unique;
+}
+function lazyActivityStats(ids,seed={}){
+ const target=Object.create(null),known=new Set(ids.map(String));
+ for(const [id,value] of Object.entries(seed||{}))if(value&&typeof value==='object'&&!Array.isArray(value)){target[id]=value;known.add(id);}
+ let proxy;
+ proxy=new Proxy(target,{
+  get(object,key,receiver){
+   if(typeof key==='string'&&!Object.prototype.hasOwnProperty.call(object,key)&&known.has(key)){
+    const row=load(activityStatKey(key),null);
+    if(row&&typeof row==='object'&&!Array.isArray(row))object[key]=row;
+   }
+   return Reflect.get(object,key,receiver);
+  },
+  set(object,key,value,receiver){if(typeof key==='string')known.add(key);return Reflect.set(object,key,value,receiver);},
+  ownKeys(object){for(const id of known)proxy[id];return Reflect.ownKeys(object);}
+ });
+ return proxy;
+}
+function migrateAranActivity(p,key=profileKey()){
+ if(!isAranProfile())return p;
+ if(load(activityMigrationKey(),0)===2){
+  const recent=load(activityRecentKey(),null);
+  p.recent=Array.isArray(recent)?recent:[];
+  p.stats=lazyActivityStats(readActivityIndex(),{});
+  return p;
+ }
+ try{
+  const ids=readActivityIndex().slice(),known=new Set(ids);
+  const legacy=p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)?p.stats:{};
+  for(const [id,row] of Object.entries(legacy)){
+   if(!row||typeof row!=='object'||Array.isArray(row)||known.has(id))continue;
+   localStorage.setItem(activityStatKey(id),JSON.stringify(row));
+   ids.push(id);known.add(id);
+  }
+  const savedRecent=load(activityRecentKey(),null);
+  const recent=Array.isArray(savedRecent)?savedRecent:(Array.isArray(p.recent)?p.recent:[]);
+  localStorage.setItem(activityRecentKey(),JSON.stringify(recent.slice(0,16)));
+  writeActivityIndex(ids);
+  localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
+  localStorage.setItem(activityMigrationKey(),'2');
+  p.stats=lazyActivityStats(ids,{});
+  p.recent=recent.slice(0,16);
+  return p;
+ }catch(_){p.__cosmicAranMigrationFailed=true;return p;}
+}
 const profile=()=>{
  const key=profileKey();
  if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
  profileCacheKey=key;
- profileCacheValue=load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'});
- if(isAranProfile()){
-  const recent=load(activityRecentKey(),null);
-  if(Array.isArray(recent))profileCacheValue.recent=recent;
-  const ids=load(activityIndexKey(),[]);
-  if(Array.isArray(ids))for(const id of ids){
-   const row=load(activityStatKey(id),null);
-   if(row&&typeof row==='object'&&!Array.isArray(row))profileCacheValue.stats[id]=row;
-  }
- }
+ profileCacheValue=migrateAranActivity(load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'}),key);
  return profileCacheValue;
 };
 const write=p=>{
  const key=profileKey();
- try{localStorage.setItem(key,JSON.stringify(p));profileCacheKey=key;profileCacheValue=p}catch(_){}
+ try{
+  if(isAranProfile()&&!p.__cosmicAranMigrationFailed){
+   const normalized={...p,stats:{},recent:[]};
+   localStorage.setItem(key,JSON.stringify(normalized));
+   p.stats=lazyActivityStats(readActivityIndex(),Object.fromEntries(readActivityIndex().map(id=>[id,p.stats?.[id]]).filter(([,v])=>v&&typeof v==='object')));
+  }else localStorage.setItem(key,JSON.stringify(p));
+  profileCacheKey=key;profileCacheValue=p;
+ }catch(_){}
 };
 function persistActivity(p,id){
  if(!isAranProfile()){write(p);return;}
  try{
-  const index=load(activityIndexKey(),[]);
-  if(!Array.isArray(index))throw new Error('invalid-activity-index');
-  if(!index.includes(id)){
-   index.push(id);
-   localStorage.setItem(activityIndexKey(),JSON.stringify(index));
-  }
+  const ids=readActivityIndex();
+  if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
   localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
   localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
   profileCacheKey=profileKey();profileCacheValue=p;
- }catch(_){write(p);}
+ }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p))}catch(__){}p.__cosmicAranMigrationFailed=true;}
 }
 const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null};
 window.addEventListener('storage',event=>{

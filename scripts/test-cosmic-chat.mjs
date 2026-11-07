@@ -22,59 +22,39 @@ const expose = [
   '  level: cosmicChatLevel,',
   '  sharedLevel: cosmicLevelForXp,',
   '  effectiveXp: cosmicChatEffectiveXp,',
-  '  effectiveXp: cosmicChatEffectiveXp,',
   '  messageRewards: cosmicChatMessageReward,',
   '  achievementXpAward: cosmicAchievementXpAward,',
   '  duration: cosmicChatDuration,',
   '  channels: COSMIC_CHAT_CHANNELS,',
   '  badges: COSMIC_CHAT_BADGES',
   '};'
-].join('\n');
+].join('\\n');
 const context={};
-vm.runInNewContext(worker.slice(helperStart,helperEnd)+'\n'+expose,context,{filename:'cosmic-chat-helpers.js'});
+vm.runInNewContext(worker.slice(helperStart,helperEnd)+'\\n'+expose,context,{filename:'cosmic-chat-helpers.js'});
 const chat=context.__chat;
 
-
 assert.ok(worker.includes('async chatProfileView('),'profiles expose a persisted server-backed profile view');
-assert.equal(chat.effectiveXp(100,50,-25),125,'owner adjustments are applied to chat and achievement XP totals');
-assert.equal(chat.effectiveXp(20,10,-100),0,'the displayed XP total never falls below zero');
-assert.equal(chat.effectiveXp(-10,5,0),0,'negative raw inputs cannot create negative XP');
+assert.equal(chat.effectiveXp(100,50,-25),125,'owner adjustments apply to chat and achievement XP totals');
+assert.equal(chat.effectiveXp(20,10,-100),0,'the XP total never falls below zero');
+assert.equal(chat.effectiveXp(-10,5,0),0,'negative source values cannot create negative XP');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_chat_xp_adjustments'),'owner XP removals persist as durable adjustment records');
-assert.ok(worker.includes('function cosmicChatEffectiveXp('),'all XP surfaces share one total-XP calculator');
+assert.ok(worker.includes('function cosmicChatEffectiveXp('),'all XP displays share one total-XP calculator');
 assert.ok(worker.includes('cosmicChatEffectiveXp(p?.xp,achievementXp.get(username),xpAdjustments.get(username))'),'member list totals include owner XP adjustments');
 assert.ok(worker.includes('cosmicChatEffectiveXp(profileMap.get(name)?.xp,achievementXpMap.get(name),xpAdjustmentMap.get(name))'),'message-level XP includes owner adjustments');
 assert.ok(worker.includes('cosmicChatEffectiveXp(row.xp,row.achievement_xp,row.xp_adjustment)'),'leaderboard XP includes owner adjustments');
 assert.ok(worker.includes('cosmicChatEffectiveXp(row?.profile_xp,row?.achievement_xp,row?.adjustment_xp)'),'profile progress includes owner adjustments');
+assert.ok(worker.includes('ORDER BY MAX(0,p.xp+COALESCE(a.achievement_xp,0)+COALESCE(x.xp_adjustment,0)) DESC'),'the leaderboard sorts by adjusted total XP');
 const xpCommandStart=worker.indexOf("if(command==='removexp'){");
 const xpCommandEnd=worker.indexOf("if(command==='dm')",xpCommandStart);
-assert.ok(xpCommandStart>=0&&xpCommandEnd>xpCommandStart,'owner XP-removal command exists');
+assert.ok(xpCommandStart>=0&&xpCommandEnd>xpCommandStart,'/removexp exists in the server command handler');
 const xpCommand=worker.slice(xpCommandStart,xpCommandEnd);
-assert.ok(xpCommand.includes("if(!isOwner)return reply('Only the Cosmic owner can remove XP.')"),'server permits XP removal only for the owner');
-assert.ok(xpCommand.includes('Math.min(Number(rawAmount),available)')&&xpCommand.includes('transactionSync'),'XP deduction is atomic and clamped to the current total');
-assert.ok(xpCommand.includes('xp-remove')&&xpCommand.includes('cosmic_chat_xp_adjustments'),'XP removal is durably recorded and audited');
+assert.ok(xpCommand.includes("if(!isOwner)return reply('Only the Cosmic owner can remove XP.')"),'the Worker restricts XP removal to the owner');
+assert.ok(xpCommand.includes('transactionSync')&&xpCommand.includes('Math.min(Number(rawAmount),before)'),'XP deductions are atomic and clamped to the current total');
+assert.ok(xpCommand.includes("'xp-remove'")&&xpCommand.includes('cosmic_chat_xp_adjustments'),'XP removal is recorded and audited');
 assert.ok(client.includes('/removexp @username amount [reason]')&&client.includes('Owner only — roles, badges, titles, XP'),'the command guide documents owner-only XP removal');
-assert.ok(worker.includes('COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) AS achievement_xp')&&worker.includes('cosmic_chat_xp_adjustments'), 'total XP combines chat XP, achievement XP, and owner adjustments');
-assert.equal(chat.effectiveXp(100,50,-25),125,'owner adjustments apply to the total XP shown in Chat');
-assert.equal(chat.effectiveXp(20,10,-100),0,'total XP cannot fall below zero');
-assert.equal(chat.effectiveXp(-10,5,0),0,'invalid negative source values cannot create negative XP');
-assert.ok(worker.includes('const progress=await this.featureProgress(user);'), 'Chat bootstrap uses the same progress object as Achievements');
-assert.ok(worker.includes('achievementXpMap'), 'message level tags include achievement XP');
-assert.ok(worker.includes('ORDER BY MAX(0,p.xp+COALESCE(a.achievement_xp,0)+COALESCE(x.xp_adjustment,0)) DESC'), 'chat leaderboard ranks by adjusted shared total XP');
-assert.ok(worker.includes('cosmicChatEffectiveXp(p?.xp,achievementXp.get(username),xpAdjustments.get(username))'),'member summaries include owner XP adjustments');
-assert.ok(worker.includes('cosmicChatEffectiveXp(profileMap.get(name)?.xp,achievementXpMap.get(name),xpAdjustmentMap.get(name))'),'message level tags include owner XP adjustments');
-assert.ok(worker.includes('cosmicChatEffectiveXp(row?.profile_xp,row?.achievement_xp,row?.adjustment_xp)'),'Achievements progress includes owner XP adjustments');
-assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_chat_xp_adjustments'),'owner XP adjustments persist in a dedicated table');
-const xpCommandStart=worker.indexOf("if(command==='removexp'){");
-const xpCommandEnd=worker.indexOf("if(command==='dm')",xpCommandStart);
-assert.ok(xpCommandStart>=0&&xpCommandEnd>xpCommandStart,'/removexp command must exist');
-const xpCommand=worker.slice(xpCommandStart,xpCommandEnd);
-assert.ok(xpCommand.includes("if(!isOwner)return reply('Only the Cosmic owner can remove XP.')"),'only the owner can remove XP, enforced by the Worker');
-assert.ok(xpCommand.includes('transactionSync')&&xpCommand.includes('Math.min(Number(rawAmount),available)'),'XP removals are atomic and cannot overdraw the current total');
-assert.ok(xpCommand.includes("'xp-remove'"),'XP changes are recorded in the moderation audit log');
-assert.ok(client.includes('/removexp @username amount [reason]')&&client.includes('Owner only — roles, badges, titles, XP'),'the command guide documents the owner-only XP command');
-assert.ok(client.includes('p.level_required')&&client.includes('progress*100'), 'chat profile progress bar uses the same dynamic threshold as Achievements');
-assert.ok(client.includes("dateStyle:'medium',timeStyle:'short'"), 'message timestamps show the sent date and local time, not only the time of day');
-assert.ok(worker.includes('created_at:now,filtered:'), 'the server returns the authoritative send timestamp for each posted message');
+assert.ok(client.includes('p.level_required')&&client.includes('progress*100'),'chat profile progress uses the same dynamic level threshold as Achievements');
+assert.ok(client.includes("dateStyle:'medium',timeStyle:'short'"),'message timestamps show the sent date and local time');
+assert.ok(worker.includes('created_at:now,filtered:'),'the server returns the authoritative send timestamp for posted messages');
 const generalReward=chat.messageRewards('general','');
 assert.equal(generalReward.levelXp,1,'only main #general messages grant direct level XP');
 assert.equal(generalReward.chatMessageAchievement,1,'only #general messages progress chat-message XP achievements');

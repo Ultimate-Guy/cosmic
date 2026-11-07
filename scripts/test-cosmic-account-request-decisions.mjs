@@ -71,6 +71,16 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
       query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
     const row=state.accounts.get(String(args[0]).toLowerCase());return rows(row?[row]:[]);
    }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving'")){
+    const row=state.requests.get(args[0]);
+    if(!row||row.status!=='approving')return result(0);
+    row.status='pending';row.review_started_at=0;return result(1);
+   }
+   if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approved' AND password_salt=? AND password_hash=?")){
+    const [id,salt,hash]=args,row=state.requests.get(id);
+    if(!row||row.status!=='approved'||row.password_salt!==salt||row.password_hash!==hash)return result(0);
+    row.status='pending';row.review_started_at=0;return result(1);
+   }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status=?")){
     const [id,expected]=args,row=state.requests.get(id);
     if(!row||row.status!==expected)return result(0);
@@ -145,7 +155,7 @@ async function decide(instance,requestId,decision='allow'){
  ],[{username:'queue_reconciled_candidate',password_salt:'salt',password_hash:'hash',account_token:'queue-token'}]);
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(response.status,200);
- assert.equal(response.body.pending_count,3,'pending and all interrupted legacy requests are immediately actionable');
+ assert.equal(response.body.pending_count,4,'pending and all recoverable interrupted legacy requests are immediately actionable');
  assert.equal(response.body.processing_count,0,'there is no two-minute processing lock left in the queue');
  const byId=new Map(response.body.requests.map(row=>[row.id,row]));
  assert.equal(byId.get(pendingId).status,'pending','normal pending requests appear in the queue');
@@ -153,6 +163,8 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(byId.get(staleId).stale,true,'the queue explains interrupted reviews');
  assert.match(byId.get(staleId).status_message,/retryable now/);
  assert.equal(state.requests.get(staleId).status,'pending','queue refresh persists recovery, rather than only displaying pending');
+ assert.equal(byId.get('queue-approved-recoverable').status,'pending','an old approved row without an account is re-opened when its signup hash is recoverable');
+ assert.equal(state.requests.get('queue-approved-recoverable').status,'pending','recovery persists the old approved row as pending');
  assert.equal(byId.get(activeId).status,'pending','a fresh legacy lock is immediately actionable too');
  assert.equal(state.requests.get(activeId).status,'pending','the actual fresh legacy lock is persisted back to pending');
  assert.equal(state.requests.get(reconciledId).status,'approved','a stale claim with an existing account is reconciled without duplicate creation');

@@ -187,7 +187,7 @@
       profileCacheValue=p;
     }catch(_){
       // Preserve recoverability if local storage runs out of space.
-      try{localStorage.setItem(profileKey(),JSON.stringify(p));}catch(__){}
+      try{localStorage.setItem(profileKey(),JSON.stringify(p));localStorage.removeItem(activityMigrationKey());}catch(__){}
       p.__cosmicAranMigrationFailed=true;
     }
   }

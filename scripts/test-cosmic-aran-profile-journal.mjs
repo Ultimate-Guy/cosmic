@@ -35,7 +35,7 @@ function makeApi(localStorage){
   const activityStatKey=id=>'cosmicHubActivityV1:aran:'+encodeURIComponent(String(id));
   const activityMigrationKey=()=> 'cosmicHubActivityMigrationV2:aran';
   ${helpers}
-  globalThis.api={migrateAranActivity,lazyActivityStats,readActivityIndex};
+  globalThis.api={migrateAranActivity,lazyActivityStats,readActivityIndex,readActivitySummary};
  `;
  const context={localStorage,encodeURIComponent,JSON,Set,WeakSet,Proxy,Reflect,Object,Array,String,Number,Error};
  vm.runInNewContext(source,context);
@@ -67,6 +67,7 @@ assert.equal(compact.notes['game:2048'],'keep this note');
 assert.deepEqual(compact.stats,{});
 assert.deepEqual(compact.recent,[]);
 assert.equal(store.values.get('cosmicHubActivityMigrationV2:aran'),'2');
+assert.equal(api.readActivitySummary().totalOpens,115,'migration summary includes legacy records and newer journal records');
 assert.deepEqual(JSON.parse(store.values.get('cosmicHubRecentV1:aran')),['game:legacy']);
 assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game:legacy')),oldProfile.stats['game:legacy']);
 assert.deepEqual(JSON.parse(store.values.get('cosmicHubActivityV1:aran:game:new')),existingStat,'newer journal records must win over old profile copies');
@@ -94,5 +95,6 @@ const failed=failedApi.migrateAranActivity(JSON.parse(original),'cosmicProfile:a
 assert.equal(failed.__cosmicAranMigrationFailed,true);
 assert.equal(failing.values.get('cosmicProfile:aran'),original);
 assert.equal(failing.values.has('cosmicHubActivityMigrationV2:aran'),false);
+assert.ok(failing.writes.every(key=>!key.startsWith('cosmicHubActivityMigrationV2:')),'failed migration never stamps its completion marker');
 
 console.log('Aran profile migration regression passed: legacy data preserved, main profile compacted, stats lazy-loaded, and quota failure remains recoverable.');

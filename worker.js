@@ -3870,7 +3870,7 @@ class UsernameRegistry {
           ).toArray()[0];
           if(!accountMatchesRequest(saved)||!saved.account_token)throw new Error('account-verification-failed');
           this.state.storage.sql.exec(
-            'INSERT OR IGNORE INTO usernames (username,created_at) VALUES (?,?)',pending.username,now
+            'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',pending.username,now
           );
           if(pending.preferred_name||Number(pending.private_name_prompted)){
             this.state.storage.sql.exec(

@@ -29,7 +29,7 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
     return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
    }
    if(query.startsWith("SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
-    return rows([...state.requests.values()].filter(row=>['pending','approving'].includes(row.status)||(row.status==='approved'&&row.password_hash)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
+    return rows([...state.requests.values()].filter(row=>['pending','approving','approved'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
    }
    if(query.startsWith('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?')){
     const row=state.requests.get(args[0]);return rows(row?[{request_token_hash:row.request_token_hash,status:row.status}]:[]);
@@ -157,7 +157,9 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(state.requests.get(activeId).status,'pending','the actual fresh legacy lock is persisted back to pending');
  assert.equal(state.requests.get(reconciledId).status,'approved','a stale claim with an existing account is reconciled without duplicate creation');
  assert.equal(byId.has(reconciledId),false,'a reconciled approved request is not left in the active queue');
- for(const terminal of ['queue-cancelled','queue-blocked','queue-approved'])assert.equal(byId.has(terminal),false,'terminal request '+terminal+' must not expose active actions');
+ for(const terminal of ['queue-cancelled','queue-blocked'])assert.equal(byId.has(terminal),false,'terminal request '+terminal+' must not expose active actions');
+  assert.equal(byId.get('queue-approved').status,'account-mismatch','an older approval without recoverable credentials remains visible for cleanup');
+  assert.match(byId.get('queue-approved').status_message,/fresh signup request/);
 }
 {
  const {instance}=fixture([requestRow('unauthorized-queue','candidate')],[],[],'candidate');

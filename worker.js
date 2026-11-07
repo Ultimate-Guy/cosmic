@@ -5086,13 +5086,13 @@ function encodeUgsPathPart(value) {
 }
 
 function looksLikeHtmlDocument(content) {
-  let prefix=String(content||'').replace(/^\\uFEFF/,'').slice(0,8192).trimStart();
+  let prefix=String(content||'').replace(/^\uFEFF/,'').slice(0,8192).trimStart();
   while(prefix.startsWith('<!--')){
     const end=prefix.indexOf('-->');
     if(end<0)break;
     prefix=prefix.slice(end+3).trimStart();
   }
-  return /^(?:<!doctype\\s+html\\b|<html\\b|<head\\b|<body\\b|<script\\b|<canvas\\b|<iframe\\b|<main\\b|<div\\b)/i.test(prefix);
+  return /^(?:<!doctype\s+html\b|<html\b|<head\b|<body\b|<script\b|<canvas\b|<iframe\b|<main\b|<div\b|<meta\b|<title\b|<link\b|<style\b)/i.test(prefix);
 }
 
 

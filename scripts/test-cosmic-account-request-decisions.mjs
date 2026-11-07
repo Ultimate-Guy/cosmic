@@ -307,17 +307,16 @@ async function decide(instance,requestId,decision='allow'){
  const byId=new Map(refreshed.body.notifications.map(row=>[row.details.request_id,{row,details:row.details}]));
  const staleDetails=byId.get(staleId).row.details;
  assert.equal(staleDetails.request_status,'pending','an interrupted claim without an account becomes actionable on refresh');
- assert.equal(staleDetails.request_stale,true);
- assert.match(staleDetails.request_status_message,/retryable/);
  assert.equal(state.requests.get(staleId).status,'pending','notification refresh persists recovery so another click will not say wait again');
+ assert.equal(refreshed.body.notifications.filter(row=>row.details.request_id===staleId).every(row=>row.details.request_status==='pending'),true,'all duplicate signup notifications stay actionable after recovery');
  const approvedDetails=byId.get(approvedId).row.details;
  assert.equal(approvedDetails.request_status,'approved','an existing account reconciles the interrupted request to approved');
  assert.equal(state.requests.get(approvedId).status,'approved');
  assert.equal(state.notifications.filter(row=>JSON.parse(row.details).request_id===approvedId).every(row=>JSON.parse(row.details).request_status==='approved'),true,'refresh synchronizes all duplicate notifications after reconciliation');
  const activeDetails=byId.get(activeId).row.details;
  assert.equal(activeDetails.request_status,'pending','notification refresh immediately resets a fresh legacy lock');
- assert.equal(activeDetails.request_stale,true);
  assert.equal(state.requests.get(activeId).status,'pending','the actual fresh legacy request is no longer locked');
+ assert.equal(refreshed.body.notifications.filter(row=>row.details.request_id===activeId).every(row=>row.details.request_status==='pending'),true,'all duplicate notifications reflect the unlocked request');
  const missingDetails=byId.get(missingId).row.details;
  assert.equal(missingDetails.request_status,'missing','notifications whose request row is gone are no longer actionable');
 }

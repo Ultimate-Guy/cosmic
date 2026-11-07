@@ -503,6 +503,10 @@ def external_source_exclusion(source_path):
         return "external multi-game portal is not a standalone game entry"
     return None
 
+def excluded_catalog_runtime(relative):
+    """Keep a restricted legacy payload out of the public game catalog."""
+    return PurePosixPath(str(relative or "")).name.casefold()=="866.html"
+
 def needs_worker_html_mime_proxy(relative, parser=None):
     """Use the Worker for HTML documents so text/plain upstreams still launch as pages."""
     suffix=PurePosixPath(str(relative or "")).suffix.casefold()
@@ -657,6 +661,9 @@ def main():
         try: parser.feed(doc); parser.close()
         except Exception: pass
         relative=file.relative_to(source).as_posix()
+        if excluded_catalog_runtime(relative):
+            blocked.append({"file":relative,"reason":"restricted catalog content is not imported"})
+            continue
         lower=doc[:2_000_000].casefold()
         reason=should_skip_runtime(doc,parser)
         if reason:

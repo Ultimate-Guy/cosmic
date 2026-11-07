@@ -284,7 +284,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       box.innerHTML='<div class="cgr-card"><h2>Cosmic couldn’t load this game page</h2><p id="cgr-message" role="status"></p><button class="primary" id="cgr-retry">Retry</button><button id="cgr-wait">Keep waiting</button><button id="cgr-blank">Open Blank</button><button id="cgr-report">Report</button><button id="cgr-another">Try Another</button></div>';
       document.body.appendChild(box);
       box.querySelector('#cgr-retry').onclick=()=>{box.style.display='none';armRecoveryWatchdog();if(frame)frame.src=frame.src;};
-      box.querySelector('#cgr-wait').onclick=()=>{box.style.display='none';clearRecoveryWatchdog();};
+      box.querySelector('#cgr-wait').onclick=()=>{box.style.display='none';armRecoveryWatchdog();};
       box.querySelector('#cgr-blank').onclick=()=>{if(frame){const w=window.open('about:blank','_blank');if(w)w.location.href=frame.src;}};
       box.querySelector('#cgr-report').onclick=()=>{
         if(typeof window.cosmicOpenStudioGameReport==='function'){window.cosmicOpenStudioGameReport();return;}

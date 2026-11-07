@@ -178,8 +178,8 @@
       const existing=load(activityStatKey(id),null);
       if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
       const next=p.stats[id]||{};
-      localStorage.setItem(activityStatKey(id),JSON.stringify(next));
       const summary=readActivitySummary();
+      localStorage.setItem(activityStatKey(id),JSON.stringify(next));
       summary.totalOpens=Math.max(0,summary.totalOpens+(Number(next.opens)||0)-(Number(existing?.opens)||0));
       localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
       localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));

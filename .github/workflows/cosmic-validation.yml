@@ -96,6 +96,7 @@ jobs:
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
+          node scripts/test-cosmic-ugs-proxy.cjs
           python3 scripts/build-release-manifest.py
           python3 scripts/build-asset-integrity.py
           python3 scripts/build-regression-summary.py

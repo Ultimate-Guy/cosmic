@@ -40,7 +40,7 @@ assert.ok(worker.includes('async function fetchUgsCandidate(url, options, maxAtt
 assert.ok(worker.includes('const transient = [408, 425, 429, 500, 502, 503, 504]'), 'transient HTTP failures must be retried');
 assert.ok(worker.includes("return ugsError('Pinned game entry did not return a valid HTML document from either source.', 502)"), 'invalid entry content must fail clearly rather than return a broken HTML page');
 assert.ok(worker.includes('if (candidate.error) lastError = candidate.error'), 'network exceptions must be captured while trying alternate origins');
-assert.ok(worker.includes("return ugsError('Pinned game entry did not return a valid HTML document.',502)"), 'invalid entry content must fail clearly rather than return a broken HTML page');
+assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404)"), 'the excluded legacy source must be blocked by the Worker');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
 
@@ -49,10 +49,10 @@ const orderStart=worker.indexOf('function ugsProxySourceOrder(');
 const orderEnd=worker.indexOf('\n}',orderStart);
 assert.ok(orderStart>=0&&orderEnd>orderStart,'source order helper must be extractable');
 const excludedStart=worker.indexOf('function isExcludedUgsCatalogSource(parts) {');
-const excludedEnd=worker.indexOf('\\n}',excludedStart);
+const excludedEnd=worker.indexOf('\n}',excludedStart);
 assert.ok(excludedStart>=0&&excludedEnd>excludedStart,'restricted-source guard must be extractable');
 const excludedRuntime={module:{exports:{}}};
-vm.runInNewContext(worker.slice(excludedStart,excludedEnd+2)+'\\nmodule.exports=isExcludedUgsCatalogSource;',excludedRuntime);
+vm.runInNewContext(worker.slice(excludedStart,excludedEnd+2)+'\nmodule.exports=isExcludedUgsCatalogSource;',excludedRuntime);
 assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'866.html']),true,'restricted source path must be rejected');
 assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'ordinary.html']),false,'unrelated pinned sources remain available');
 

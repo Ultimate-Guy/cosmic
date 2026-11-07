@@ -87,6 +87,7 @@ jobs:
           set -euo pipefail
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-profile-schema.mjs
+          node scripts/test-cosmic-aran-profile-journal.mjs
           node --check scripts/cosmic-command-center.js
           node --check scripts/cosmic-site-tour.js
           node --check scripts/cosmic-platform.js

@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
 const wrangler = fs.readFileSync('wrangler.jsonc', 'utf8');
+const validator = fs.readFileSync('scripts/validate-game-iframes.mjs', 'utf8');
 const start = worker.indexOf('function looksLikeHtmlDocument(content) {');
 assert.ok(start >= 0, 'Worker must define the HTML document sniffer');
 const end = worker.indexOf('\n}', start);
@@ -43,6 +44,15 @@ assert.ok(worker.includes('if (candidate.error) lastError = candidate.error'), '
 assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404)"), 'the excluded legacy source must be blocked by the Worker');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
+
+// The live validator must label the restricted catalog source as skipped.
+const validatorStart=validator.indexOf('function isExcludedCatalogEntry(game) {');
+const validatorEnd=validator.indexOf('\\n}',validatorStart);
+assert.ok(validatorStart>=0&&validatorEnd>validatorStart,'validator exclusion helper must be extractable');
+const validatorRuntime={module:{exports:{}}};
+vm.runInNewContext(validator.slice(validatorStart,validatorEnd+2)+'\\nmodule.exports=isExcludedCatalogEntry;',validatorRuntime);
+assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/866.html'}),true,'restricted catalog entry must be excluded from live validation');
+assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/ordinary.html'}),false,'unrelated UGS2 entries remain covered by live validation');
 
 // Exercise the origin ordering and retry behavior without making network calls.
 const orderStart=worker.indexOf('function ugsProxySourceOrder(');

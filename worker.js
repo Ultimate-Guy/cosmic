@@ -649,8 +649,20 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_items (username TEXT NOT NULL, video_id TEXT NOT NULL, title TEXT NOT NULL, channel TEXT NOT NULL DEFAULT '', url TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'watchlist', playlist_id TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(username, video_id, kind, playlist_id))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_youtube_items_user_kind ON cosmic_youtube_items(username, kind, created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_flags (flag_key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-      try { await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_salt TEXT'); } catch (_) {}
-      try { await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_hash TEXT'); } catch (_) {}
+      // Do not silently swallow a failed credential-column migration: signup
+      // approval and login both require these two columns.
+      let accountColumns=await this.state.storage.sql.exec('PRAGMA table_info(accounts)').toArray();
+      if(!accountColumns.some(column=>column.name==='password_salt')){
+        await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_salt TEXT');
+      }
+      accountColumns=await this.state.storage.sql.exec('PRAGMA table_info(accounts)').toArray();
+      if(!accountColumns.some(column=>column.name==='password_hash')){
+        await this.state.storage.sql.exec('ALTER TABLE accounts ADD COLUMN password_hash TEXT');
+      }
+      accountColumns=await this.state.storage.sql.exec('PRAGMA table_info(accounts)').toArray();
+      if(!accountColumns.some(column=>column.name==='password_salt')||!accountColumns.some(column=>column.name==='password_hash')){
+        throw new Error('Cosmic account credential schema migration failed.');
+      }
       await this.state.storage.sql.exec(
         'CREATE TABLE IF NOT EXISTS site_state (key TEXT PRIMARY KEY, value TEXT NOT NULL)'
       );

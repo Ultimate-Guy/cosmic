@@ -3643,8 +3643,6 @@ class UsernameRegistry {
     const user=auth?.key||'';
     if(action==='account_requests_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
-      // Include new requests, active claims, and approvals whose saved account
-      // no longer matches the credentials captured with the request.
       const rows=await this.state.storage.sql.exec(
         "SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving') OR (status='approved' AND password_hash<>'') ORDER BY created_at ASC LIMIT 250"
       ).toArray();
@@ -3654,53 +3652,58 @@ class UsernameRegistry {
         const account=await this.state.storage.sql.exec(
           'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',row.username
         ).toArray()[0];
-        const credentialsMatch=!!(account&&row.password_salt&&row.password_hash&&
+        const credentialsMatch=!!(account&&account.account_token&&row.password_salt&&row.password_hash&&
           account.password_salt===row.password_salt&&account.password_hash===row.password_hash);
         if(status==='approved'){
           if(credentialsMatch)continue;
           if(!account&&row.password_salt&&row.password_hash){
-            status='pending';
-            stale=true;
-            statusMessage='This request was marked approved, but its matching account is missing. Choose Allow to safely create and verify it again.';
+            const reset=await this.state.storage.sql.exec(
+              "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approved' AND password_salt=? AND password_hash=?",
+              row.id,row.password_salt,row.password_hash
+            );
+            status=Number(reset?.rowsWritten||0)===1?'pending':String((await this.state.storage.sql.exec(
+              'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
+            ).toArray()[0]?.status||'approved'));
+            stale=status==='pending';
+            statusMessage=stale?'A previous approval did not create the account. This request has been reset and can be retried now.':'The request changed while Cosmic was recovering it. Refresh the queue.';
           }else{
             status='account-mismatch';
             statusMessage=account
               ?'An account with this username exists, but its saved credentials do not match this request. Cosmic will not overwrite an existing account.'
-              :'This older approval has no recoverable password record. Ask the applicant to submit a new signup request.';
+              :'This older approval has no recoverable password record. Ask the applicant to submit a fresh signup request.';
           }
         }else if(status==='approving'){
           if(credentialsMatch){
             const finalized=this.state.storage.transactionSync(()=>{
               const changed=this.state.storage.sql.exec(
-                "UPDATE cosmic_account_requests SET status='approved',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
-                now,user,row.id,Number(row.review_started_at)||0
+                "UPDATE cosmic_account_requests SET status='approved',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",
+                now,user,row.id
               );
-              const latest=this.state.storage.sql.exec(
-                'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
-              ).toArray()[0];
+              const latest=this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',row.id).toArray()[0];
               return Number(changed?.rowsWritten||0)===1&&latest?.status==='approved';
             });
             if(finalized){
               await this.updateAccountRequestNotifications(row.id,'approved',user,now);
               continue;
             }
-            const latest=await this.state.storage.sql.exec(
-              'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
-            ).toArray()[0];
-            status=String(latest?.status||'approving');
+            status=String((await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',row.id).toArray()[0]?.status)||'approving');
             statusMessage='Cosmic could not verify the final approval state. Refresh the queue before retrying.';
           }else if(account){
             status='account-mismatch';
             statusMessage='An account with this username exists, but its credentials do not match this request. Cosmic will not overwrite it.';
+          }else if(row.password_salt&&row.password_hash){
+            const reset=await this.state.storage.sql.exec(
+              "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving'",
+              row.id
+            );
+            status=Number(reset?.rowsWritten||0)===1?'pending':String((await this.state.storage.sql.exec(
+              'SELECT status FROM cosmic_account_requests WHERE id=?',row.id
+            ).toArray()[0]?.status||'approving'));
+            stale=status==='pending';
+            statusMessage=stale?'An earlier approval attempt was interrupted. The request is now retryable; no waiting period is required.':'The request changed while Cosmic was recovering it. Refresh the queue.';
           }else{
-            const startedAt=Number(row.review_started_at)||Number(row.created_at)||now;
-            if(now-startedAt>=120000){
-              status='pending';
-              stale=true;
-              statusMessage='A previous review was interrupted. Choose Allow or Block to retry this request.';
-            }else{
-              statusMessage='A review is currently processing. Refresh this queue in a moment.';
-            }
+            status='account-mismatch';
+            statusMessage='This interrupted request has no recoverable password record. Ask the applicant to submit a fresh signup request.';
           }
         }
         if(!['pending','approving','account-mismatch'].includes(status))continue;
@@ -3730,184 +3733,89 @@ class UsernameRegistry {
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const requestId=String(body.request_id||'').trim().slice(0,80),decision=String(body.decision||'').toLowerCase();
       if(!requestId||!['allow','block'].includes(decision))return this.json({ok:false,error:'invalid-request-decision'},400);
-      const pending=await this.state.storage.sql.exec('SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status,created_at,review_started_at FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
-      if(!pending)return this.json({ok:false,error:'request-not-found'},404);
-      const now=Date.now(),terminal=new Set(['approved','blocked','cancelled']);
+      const now=Date.now();
       const syncNotifications=status=>this.updateAccountRequestNotifications(requestId,status,user,now);
-      const readAccount=()=>this.state.storage.sql.exec(
-        'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
-      ).toArray()[0];
-      const accountMatchesRequest=account=>!!(account&&account.account_token&&pending.password_salt&&pending.password_hash&&
-        account.password_salt===pending.password_salt&&account.password_hash===pending.password_hash);
-      if(pending.status==='blocked'){
-        await syncNotifications('blocked');
-        return this.json({ok:true,status:'blocked',username:pending.username,already_reviewed:true});
-      }
-      if(pending.status==='cancelled'){
-        await syncNotifications('cancelled');
-        return this.json({ok:false,error:'request-cancelled',status:'cancelled'},409);
-      }
-      if(pending.status==='approved'){
-        const existing=readAccount();
-        if(accountMatchesRequest(existing)){
-          await syncNotifications('approved');
-          return this.json({ok:true,status:'approved',username:existing.username,already_reviewed:true,account_verified:true});
-        }
-        if(existing)return this.json({ok:false,error:'account-credential-mismatch',status:'approved'},409);
-        if(!pending.password_salt||!pending.password_hash){
-          return this.json({ok:false,error:'account-not-verified',status:'approved',message:'This older approval no longer has a recoverable password record. The applicant must submit a new signup request.'},409);
-        }
-        const reset=this.state.storage.sql.exec(
-          "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approved' AND password_salt=? AND password_hash=?",
-          requestId,pending.password_salt,pending.password_hash
-        );
-        if(Number(reset?.rowsWritten||0)!==1){
-          return this.json({ok:false,error:'request-state-changed',status:'approved'},409);
-        }
-        pending.status='pending';
-      }
-      if(pending.status==='approving'){
-        const existing=readAccount();
-        if(accountMatchesRequest(existing)){
-          const recovered=this.state.storage.transactionSync(()=>{
-            const changed=this.state.storage.sql.exec(
-              "UPDATE cosmic_account_requests SET status='approved',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
-              now,user,requestId,Number(pending.review_started_at)||0
-            );
-            const latest=this.state.storage.sql.exec(
-              'SELECT status FROM cosmic_account_requests WHERE id=?',requestId
-            ).toArray()[0];
-            const saved=this.state.storage.sql.exec(
-              'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
-            ).toArray()[0];
-            return Number(changed?.rowsWritten||0)===1&&latest?.status==='approved'&&accountMatchesRequest(saved);
-          });
-          if(recovered){
-            await syncNotifications('approved');
-            return this.json({ok:true,status:'approved',username:pending.username,already_reviewed:true,recovered:true,account_verified:true});
-          }
-          return this.json({ok:false,error:'request-state-changed',status:'approving'},409);
-        }
-        if(existing)return this.json({ok:false,error:'account-credential-mismatch',status:'approving'},409);
-        const startedAt=Number(pending.review_started_at)||Number(pending.created_at)||now;
-        if(now-startedAt<120000)return this.json({ok:false,error:'request-in-progress',status:'approving'},409);
-        const reset=this.state.storage.sql.exec(
-          "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",
-          requestId,Number(pending.review_started_at)||0
-        );
-        if(Number(reset?.rowsWritten||0)!==1){
-          const latest=this.state.storage.sql.exec(
-            'SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId
-          ).toArray()[0];
-          if(latest&&terminal.has(latest.status)){
-            await syncNotifications(latest.status);
-            return latest.status==='cancelled'
-              ?this.json({ok:false,error:'request-cancelled',status:'cancelled'},409)
-              :this.json({ok:false,error:'account-not-verified',status:latest.status,username:latest.username},409);
-          }
-          return this.json({ok:false,error:'request-in-progress',status:latest?.status||'approving'},409);
-        }
-        pending.status='pending';
-      }
-      if(pending.status!=='pending')return this.json({ok:false,error:'request-not-actionable',status:String(pending.status||'unknown')},409);
-      const claim=this.state.storage.sql.exec(
-        "UPDATE cosmic_account_requests SET status='approving',review_started_at=? WHERE id=? AND status='pending'",
-        now,requestId
-      );
-      if(Number(claim?.rowsWritten||0)!==1){
-        const latest=this.state.storage.sql.exec(
-          'SELECT status,username FROM cosmic_account_requests WHERE id=?',requestId
-        ).toArray()[0];
-        if(latest&&terminal.has(latest.status)){
-          await syncNotifications(latest.status);
-          return latest.status==='cancelled'
-            ?this.json({ok:false,error:'request-cancelled',status:'cancelled'},409)
-            :this.json({ok:false,error:'account-not-verified',status:latest.status,username:latest.username},409);
-        }
-        return this.json({ok:false,error:latest?.status==='approving'?'request-in-progress':'request-not-actionable',status:latest?.status||'missing'},409);
-      }
-      if(decision==='block'){
-        try{
-          const blocked=this.state.storage.transactionSync(()=>{
-            const changed=this.state.storage.sql.exec(
-              "UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",
-              now,user,requestId,now
-            );
-            return Number(changed?.rowsWritten||0)===1;
-          });
-          if(!blocked)throw new Error('request-state-changed');
-          await syncNotifications('blocked');
-          return this.json({ok:true,status:'blocked',username:pending.username});
-        }catch(error){
-          this.state.storage.sql.exec(
-            "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",
-            requestId,now
-          );
-          return this.json({ok:false,error:'request-state-changed'},409);
-        }
-      }
+      const accountMatchesRequest=(account,row)=>!!(account&&account.account_token&&row?.password_salt&&row?.password_hash&&
+        account.password_salt===row.password_salt&&account.password_hash===row.password_hash);
       try{
-        const accountToken=crypto.randomUUID();
+        // There is no separate "approving" claim anymore. The account write and
+        // terminal request update happen together, so a failed click never leaves
+        // a two-minute lock behind. A repeated click safely reads the saved row.
         const committed=this.state.storage.transactionSync(()=>{
-          const active=this.state.storage.sql.exec(
-            "SELECT status,review_started_at FROM cosmic_account_requests WHERE id=?",requestId
+          const requestRow=this.state.storage.sql.exec(
+            'SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,status FROM cosmic_account_requests WHERE id=?',
+            requestId
           ).toArray()[0];
-          if(active?.status!=='approving'||Number(active.review_started_at)!==now)throw new Error('request-state-changed');
+          if(!requestRow)throw new Error('request-not-found');
+          if(requestRow.status==='cancelled')throw new Error('request-cancelled');
+          if(requestRow.status==='blocked'){
+            if(decision==='block')return {status:'blocked',username:requestRow.username,already_reviewed:true};
+            throw new Error('request-not-actionable');
+          }
           const existing=this.state.storage.sql.exec(
-            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
+            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',
+            requestRow.username
           ).toArray()[0];
-          if(existing){
-            if(!accountMatchesRequest(existing))throw new Error('account-credential-mismatch');
-          }else{
+          if(requestRow.status==='approved'&&accountMatchesRequest(existing,requestRow)){
+            if(decision==='block')throw new Error('request-already-approved');
+            return {status:'approved',username:existing.username,account_verified:true,already_reviewed:true};
+          }
+          if(existing&&!accountMatchesRequest(existing,requestRow))throw new Error('account-credential-mismatch');
+          if(!requestRow.password_salt||!requestRow.password_hash)throw new Error('account-not-verified');
+          if(decision==='block'){
+            const blocked=this.state.storage.sql.exec(
+              "UPDATE cosmic_account_requests SET status='blocked',password_salt='',password_hash='',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status IN ('pending','approving')",
+              now,user,requestId
+            );
+            if(Number(blocked?.rowsWritten||0)!==1)throw new Error('request-state-changed');
+            const saved=this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
+            if(saved?.status!=='blocked')throw new Error('request-state-changed');
+            return {status:'blocked',username:requestRow.username};
+          }
+          if(!existing){
             const created=this.state.storage.sql.exec(
-              "INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)",
-              pending.username,now,accountToken,pending.password_salt,pending.password_hash
+              'INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)',
+              requestRow.username,now,crypto.randomUUID(),requestRow.password_salt,requestRow.password_hash
             );
             if(Number(created?.rowsWritten||0)!==1)throw new Error('account-write-failed');
           }
-          const saved=this.state.storage.sql.exec(
-            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
+          const savedAccount=this.state.storage.sql.exec(
+            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',
+            requestRow.username
           ).toArray()[0];
-          if(!accountMatchesRequest(saved)||!saved.account_token)throw new Error('account-verification-failed');
+          if(!accountMatchesRequest(savedAccount,requestRow))throw new Error('account-verification-failed');
           this.state.storage.sql.exec(
-            'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',pending.username,now
+            'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',requestRow.username,now
           );
-          if(pending.preferred_name||Number(pending.private_name_prompted)){
+          if(requestRow.preferred_name||Number(requestRow.private_name_prompted)){
             this.state.storage.sql.exec(
               'INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at',
-              pending.username,pending.preferred_name||'',pending.preferred_name?null:now,now
+              requestRow.username,requestRow.preferred_name||'',requestRow.preferred_name?null:now,now
             );
           }
           const approved=this.state.storage.sql.exec(
-            "UPDATE cosmic_account_requests SET status='approved',reviewed_at=?,reviewed_by=?,review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",
-            now,user,requestId,now
+            "UPDATE cosmic_account_requests SET status='approved',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status IN ('pending','approving','approved')",
+            now,user,requestId
           );
           if(Number(approved?.rowsWritten||0)!==1)throw new Error('request-state-changed');
-          const latest=this.state.storage.sql.exec(
-            'SELECT status FROM cosmic_account_requests WHERE id=?',requestId
-          ).toArray()[0];
+          const latest=this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',requestId).toArray()[0];
           const verified=this.state.storage.sql.exec(
-            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
+            'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',
+            requestRow.username
           ).toArray()[0];
-          if(latest?.status!=='approved'||!accountMatchesRequest(verified)||!verified.account_token){
-            throw new Error('account-verification-failed');
-          }
-          return {username:verified.username,account_verified:true};
+          if(latest?.status!=='approved'||!accountMatchesRequest(verified,requestRow))throw new Error('account-verification-failed');
+          return {status:'approved',username:verified.username,account_verified:true};
         });
-        if(!committed?.account_verified)throw new Error('account-verification-failed');
-        await syncNotifications('approved');
-        return this.json({ok:true,status:'approved',username:committed.username,account_verified:true});
+        await syncNotifications(committed.status);
+        return this.json({ok:true,...committed});
       }catch(error){
-        this.state.storage.sql.exec(
-          "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approving' AND review_started_at=?",
-          requestId,now
-        );
-        console.error('Cosmic account approval failed:',String(error?.name||'Error'));
-        const code=['account-credential-mismatch','account-verification-failed','account-write-failed','request-state-changed'].includes(error?.message)
+        console.error('Cosmic account approval failed:',String(error?.message||error?.name||'Error'));
+        const code=['request-not-found','request-cancelled','request-not-actionable','request-already-approved','account-not-verified','account-credential-mismatch','account-verification-failed','account-write-failed','request-state-changed'].includes(error?.message)
           ?error.message:'account-storage-write-unavailable';
-        return this.json({ok:false,error:code,message:code==='account-verification-failed'
-          ?'Cosmic could not verify the saved account. The request was kept for retry.'
-          :undefined},code==='account-storage-write-unavailable'?503:409);
+        const status=code==='request-not-found'?404:code==='account-storage-write-unavailable'?503:409;
+        return this.json({ok:false,error:code,message:code==='account-not-verified'
+          ?'The old request no longer has a recoverable password record. Ask the applicant to submit a fresh signup request.'
+          :undefined},status);
       }
     }
     const actionFlag = action.startsWith('achievement_') ? 'achievements'

@@ -69,6 +69,11 @@ function petezahProxyUrl(game) {
   return GAME_ORIGIN.replace(/\/+$/,'')+'/ugs-cdn/gh/Ultimate-Guy/Games-lib@'+match[1]+'/'+match[2];
 }
 
+function isExcludedCatalogEntry(game) {
+  return String(game.source||'').toLowerCase()==='ugs2' &&
+    String(game.source_path||'').replace(/\\/g,'/').toLowerCase()==='cosmicgames2/866.html';
+}
+
 function targetUrl(game) {
   const rawPath = String(game.path || '');
   const importedProxy=petezahProxyUrl(game);
@@ -93,7 +98,7 @@ function shellUrl(game) {
 function sampleTargetGames(games,count) {
   if(!Number.isFinite(count)||count<=0||games.length<=count)return games;
   const chosen=[],seen=new Set();
-  const add=game=>{if(!game||seen.has(game.name))return;seen.add(game.name);chosen.push(game);};
+  const add=game=>{if(!game||isExcludedCatalogEntry(game)||seen.has(game.name))return;seen.add(game.name);chosen.push(game);};
   for(const name of ['2048','ballistic','blockysnakes','golfsunday','goodbigtowertinysquare','googledino','pvz','soccerbros','tailsskypatrol','100in1nes'])add(games.find(game=>game.name===name));
   add(games[0]);add(games[Math.floor(games.length/2)]);add(games[games.length-1]);
   const stride=Math.max(1,Math.floor(games.length/Math.max(1,count-chosen.length)));
@@ -106,7 +111,7 @@ function sampleGames(games) {
   const chosen = [];
   const seen = new Set();
   const add = (game) => {
-    if (!game || seen.has(game.name)) return;
+    if (!game || isExcludedCatalogEntry(game) || seen.has(game.name)) return;
     seen.add(game.name);
     chosen.push(game);
   };
@@ -187,6 +192,10 @@ async function runTargetChecks(games) {
     while (true) {
       const index = next++;
       if (index >= games.length) return;
+      if (isExcludedCatalogEntry(games[index])) {
+        results[index] = {name:String(games[index].name||'<unnamed>'),ok:true,excluded:true,reason:'restricted catalog entry intentionally excluded'};
+        continue;
+      }
       const result = await checkTarget(games[index]);
       results[index] = result;
       process.stdout.write(result.ok ? '.' : 'F');
@@ -467,7 +476,10 @@ async function main() {
 
   const targetResults = await runTargetChecks(targetGames);
   const targetFailures = targetResults.filter(r => !r.ok);
+  const targetExcluded = targetResults.filter(r => r.excluded);
 
+  console.log('\nTARGET EXCLUDED: ' + targetExcluded.length);
+  for (const result of targetExcluded) console.log('SKIPPED: ' + result.name + ': ' + result.reason);
   console.log('\nTARGET FAILURES: ' + targetFailures.length);
   for (const result of targetFailures) {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
@@ -494,11 +506,13 @@ async function main() {
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));
   }
 
-  console.log('\nIFRAME GAME TEST: ' + (targetFailures.length || browserFailures.length ? 'FAILED' : 'PASSED'));
+  const validationStatus = targetFailures.length || browserFailures.length ? 'FAILED' : (targetExcluded.length ? 'PASSED WITH EXCLUSIONS' : 'PASSED');
+  console.log('\nIFRAME GAME TEST: ' + validationStatus);
   console.log('Game registry entries loaded: ' + games.length);
-  console.log('Game targets checked in this run: ' + targetGames.length);
+  console.log('Game targets checked in this run: ' + (targetGames.length - targetExcluded.length));
   console.log('Full browser iframe samples checked: ' + samples.length);
   console.log('Target failures: ' + targetFailures.length);
+  console.log('Intentionally excluded targets: ' + targetExcluded.length);
   console.log('Browser sample failures: ' + browserFailures.length);
 
   if (targetFailures.length || browserFailures.length) process.exit(1);

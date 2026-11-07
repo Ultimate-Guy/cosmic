@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
 const wrangler = fs.readFileSync('wrangler.jsonc', 'utf8');
+const validator = fs.readFileSync('scripts/validate-game-iframes.mjs', 'utf8');
 const start = worker.indexOf('function looksLikeHtmlDocument(content) {');
 assert.ok(start >= 0, 'Worker must define the HTML document sniffer');
 const end = worker.indexOf('\n}', start);
@@ -34,8 +35,91 @@ for (const body of [
 }
 
 assert.ok(worker.includes("if (url.pathname.startsWith('/ugs-cdn/'))"), 'the Worker must route pinned CDN entries through the proxy');
-assert.ok(worker.includes('if(!looksLikeHtmlDocument(htmlBody)&&fallback)'), 'a non-HTML CDN response must try the immutable source fallback');
-assert.ok(worker.includes("return ugsError('Pinned game entry did not return a valid HTML document.',502)"), 'invalid entry content must fail clearly rather than return a broken HTML page');
+assert.ok(worker.includes('function isExcludedUgsCatalogSource(parts)'), 'the restricted legacy source must be explicitly excluded');
+assert.ok(worker.includes('function ugsProxySourceOrder(htmlPath, cdnUrl, rawUrl)'), 'HTML and non-HTML requests must use an explicit, deterministic origin order');
+assert.ok(worker.includes('async function fetchUgsCandidate(url, options, maxAttempts = 2)'), 'upstream fetches must use bounded retry handling');
+assert.ok(worker.includes('const transient = [408, 425, 429, 500, 502, 503, 504]'), 'transient HTTP failures must be retried');
+assert.ok(worker.includes("return ugsError('Pinned game entry did not return a valid HTML document from either source.', 502)"), 'invalid entry content must fail clearly rather than return a broken HTML page');
+assert.ok(worker.includes('if (candidate.error) lastError = candidate.error'), 'network exceptions must be captured while trying alternate origins');
+assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404)"), 'the excluded legacy source must be blocked by the Worker');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
-console.log('Cosmic pinned CDN proxy tests passed: valid HTML detection, error-body rejection, immutable fallback wiring, MIME normalization, and Worker routing.');
+
+// The live validator must label the restricted catalog source as skipped.
+const validatorStart=validator.indexOf('function isExcludedCatalogEntry(game) {');
+const validatorEnd=validator.indexOf('\n}',validatorStart);
+assert.ok(validatorStart>=0&&validatorEnd>validatorStart,'validator exclusion helper must be extractable');
+const validatorRuntime={module:{exports:{}}};
+vm.runInNewContext(validator.slice(validatorStart,validatorEnd+2)+'\nmodule.exports=isExcludedCatalogEntry;',validatorRuntime);
+assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/866.html'}),true,'restricted catalog entry must be excluded from live validation');
+assert.equal(validatorRuntime.module.exports({source:'UGS2',source_path:'cosmicgames2/ordinary.html'}),false,'unrelated UGS2 entries remain covered by live validation');
+
+// Exercise the origin ordering and retry behavior without making network calls.
+const orderStart=worker.indexOf('function ugsProxySourceOrder(');
+const orderEnd=worker.indexOf('\n}',orderStart);
+assert.ok(orderStart>=0&&orderEnd>orderStart,'source order helper must be extractable');
+const excludedStart=worker.indexOf('function isExcludedUgsCatalogSource(parts) {');
+const excludedEnd=worker.indexOf('\n}',excludedStart);
+assert.ok(excludedStart>=0&&excludedEnd>excludedStart,'restricted-source guard must be extractable');
+const excludedRuntime={module:{exports:{}}};
+vm.runInNewContext(worker.slice(excludedStart,excludedEnd+2)+'\nmodule.exports=isExcludedUgsCatalogSource;',excludedRuntime);
+assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'866.html']),true,'restricted source path must be rejected');
+assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'ordinary.html']),false,'unrelated pinned sources remain available');
+
+const fetchStart=worker.indexOf('async function fetchUgsCandidate(');
+const fetchEnd=worker.indexOf('\n}',fetchStart);
+assert.ok(fetchStart>=0&&fetchEnd>fetchStart,'retry helper must be extractable');
+const runtime={module:{exports:{}},setTimeout,clearTimeout,Promise,URL,Response,Headers};
+vm.runInNewContext(
+  worker.slice(orderStart,orderEnd+2)+'\n'+
+  worker.slice(fetchStart,fetchEnd+2)+'\n'+
+  'module.exports={ugsProxySourceOrder,fetchUgsCandidate};',
+  runtime
+);
+const helpers=runtime.module.exports;
+assert.deepEqual(
+  Array.from(helpers.ugsProxySourceOrder(true,'https://cdn.example/game.html','https://raw.example/game.html')),
+  ['https://raw.example/game.html','https://cdn.example/game.html'],
+  'HTML entry documents must prefer their immutable raw source'
+);
+assert.deepEqual(
+  Array.from(helpers.ugsProxySourceOrder(false,'https://cdn.example/game.js','https://raw.example/game.js')),
+  ['https://cdn.example/game.js','https://raw.example/game.js'],
+  'non-HTML assets must keep the CDN fast path'
+);
+(async()=>{
+  let calls=0;
+  const retryRuntime={
+    module:{exports:{}},setTimeout,clearTimeout,Promise,URL,Response,Headers,
+    fetch:async()=>{
+      calls++;
+      return calls===1
+        ? new Response('temporary upstream error',{status:502})
+        : new Response('<!doctype html><html><body>game</body></html>',{status:200});
+    }
+  };
+  vm.runInNewContext(
+    worker.slice(fetchStart,fetchEnd+2)+'\nmodule.exports=fetchUgsCandidate;',
+    retryRuntime
+  );
+  const result=await retryRuntime.module.exports('https://raw.example/game.html',{},2);
+  assert.equal(calls,2,'a transient 502 must trigger another attempt');
+  assert.equal(result.response.status,200,'a retry must return the successful response');
+  assert.equal(result.error,null,'a successful retry must clear the previous error');
+
+  let networkCalls=0;
+  const networkRuntime={
+    module:{exports:{}},setTimeout,clearTimeout,Promise,URL,Response,Headers,
+    fetch:async()=>{networkCalls++;throw new TypeError('simulated upstream network failure');}
+  };
+  vm.runInNewContext(
+    worker.slice(fetchStart,fetchEnd+2)+'\nmodule.exports=fetchUgsCandidate;',
+    networkRuntime
+  );
+  const networkResult=await networkRuntime.module.exports('https://raw.example/game.html',{},2);
+  assert.equal(networkCalls,2,'network exceptions must also be retried');
+  assert.equal(networkResult.response,null,'failed network retries must not invent a response');
+  assert.match(String(networkResult.error),/simulated upstream network failure/);
+  console.log('Cosmic pinned CDN proxy tests passed: source priority, bounded retries, network exception handling, restricted-source exclusion, HTML validation, and MIME normalization.');
+})().catch(error=>{console.error(error);process.exitCode=1});
+

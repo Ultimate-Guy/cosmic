@@ -3652,7 +3652,7 @@ class UsernameRegistry {
       for(const row of rows){
         let status=String(row.status||'unknown'),stale=false,statusMessage='';
         const account=await this.state.storage.sql.exec(
-          'SELECT username,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',row.username
+          'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',row.username
         ).toArray()[0];
         const credentialsMatch=!!(account&&row.password_salt&&row.password_hash&&
           account.password_salt===row.password_salt&&account.password_hash===row.password_hash);
@@ -3737,7 +3737,7 @@ class UsernameRegistry {
       const readAccount=()=>this.state.storage.sql.exec(
         'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
       ).toArray()[0];
-      const accountMatchesRequest=account=>!!(account&&pending.password_salt&&pending.password_hash&&
+      const accountMatchesRequest=account=>!!(account&&account.account_token&&pending.password_salt&&pending.password_hash&&
         account.password_salt===pending.password_salt&&account.password_hash===pending.password_hash);
       if(pending.status==='blocked'){
         await syncNotifications('blocked');
@@ -3778,7 +3778,7 @@ class UsernameRegistry {
               'SELECT status FROM cosmic_account_requests WHERE id=?',requestId
             ).toArray()[0];
             const saved=this.state.storage.sql.exec(
-              'SELECT username,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
+              'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',pending.username
             ).toArray()[0];
             return Number(changed?.rowsWritten||0)===1&&latest?.status==='approved'&&accountMatchesRequest(saved);
           });

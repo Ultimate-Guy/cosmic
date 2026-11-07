@@ -19,14 +19,16 @@ const CLOUD_ERRORS={
  'cosmic-cloud-unavailable':'Cosmic Cloud could not be reached. Check your connection and retry.',
  'rate-limited':'Cosmic Cloud is temporarily rate-limiting requests. Wait a moment, then retry.',
  'request-in-progress':'This request is already being processed. Refresh the queue shortly.',
- 'account-not-verified':'Cosmic did not verify the saved account, so the request has not been dismissed. Retry Allow or ask the applicant to submit a new request.',
+ 'account-not-verified':'This older request no longer has its original signup credentials. Ask the applicant to submit a fresh signup request.',
+ 'request-already-approved':'This request is already approved and its account was verified. No second account was created.',
+ 'request-not-actionable':'This request is no longer actionable. Refresh the owner queue to see its current state.',
  'account-write-failed':'Cosmic could not insert the account, so the approval was rolled back and the request remains available. Retry Allow.',
  'account-verification-failed':'Cosmic created no verified account, so the approval was rolled back and the request remains available. Retry Allow.',
  'account-credential-mismatch':'An account with this username exists, but its credentials do not match this signup request. Cosmic did not overwrite the existing account.',
 
  'request-cancelled':'This request was cancelled and can no longer be reviewed.',
  'request-not-found':'This request no longer exists.',
- 'request-not-actionable':'This request is no longer actionable.',
+
  taken:'This username already has an account. The request was not approved.',
  'account-storage-write-unavailable':'Cosmic Cloud could not finish saving this decision. The request is still available to review; refresh before trying again.',
  'request-state-changed':'This request changed while it was being reviewed. Refresh the queue to see its current status.'
@@ -406,7 +408,7 @@ async function decideQueuedAccountRequest(button){
  }catch(error){
   buttons.forEach(node=>node.disabled=false);
   accountRequestQueueStatus(friendlyCloudError(error),true);
-  if(['request-in-progress','request-cancelled','request-not-found','request-state-changed'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
+  if(['request-in-progress','request-cancelled','request-not-found','request-state-changed','request-not-actionable','request-already-approved'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
  }
 }
 async function loadNotifications(){
@@ -479,7 +481,7 @@ async function loadNotifications(){
    if(requestId&&requestStatus==='pending'){
     actionButtons='<div class="row"><button data-account-request-decision="allow" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Allow account creation</button><button data-account-request-decision="block" data-request-id="'+safe(requestId)+'" data-notification-id="'+safe(n.id)+'">Block account creation</button></div>';
    }else if(requestId){
-    const statusLabels={approving:'review in progress',approved:'approved',blocked:'blocked',cancelled:'cancelled',missing:'no longer available'};
+    const statusLabels={approving:'review in progress',approved:'approved',blocked:'blocked',cancelled:'cancelled',missing:'no longer available','account-mismatch':'needs a fresh signup request'};
     const statusLabel=statusLabels[requestStatus]||'not actionable';
     actionButtons='<div class="row"><span class="pill">Request '+safe(statusLabel)+'</span>'+(n.read_at?'':'<button data-notify-read="'+safe(n.id)+'">Dismiss notification</button>')+'</div>';
    }else if(banAppeal){

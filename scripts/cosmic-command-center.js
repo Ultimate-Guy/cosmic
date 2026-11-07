@@ -55,6 +55,14 @@ function lazyActivityStats(ids,seed={}){
  activityStatsProxies.add(proxy);
  return proxy;
 }
+const activitySummaryKey=()=>`cosmicHubActivitySummaryV1:${activityScope()}`;
+function readActivitySummary(ids=readActivityIndex()){
+ const stored=load(activitySummaryKey(),null);
+ if(stored&&Number.isFinite(Number(stored.totalOpens)))return {totalOpens:Math.max(0,Number(stored.totalOpens)||0)};
+ let totalOpens=0;
+ for(const id of ids){const row=load(activityStatKey(id),null);totalOpens+=Math.max(0,Number(row?.opens)||0);}
+ const summary={totalOpens};localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));return summary;
+}
 function migrateAranActivity(p,key=profileKey()){
  if(!isAranProfile())return p;
  if(load(activityMigrationKey(),0)===2){
@@ -75,6 +83,7 @@ function migrateAranActivity(p,key=profileKey()){
   const recent=Array.isArray(savedRecent)?savedRecent:(Array.isArray(p.recent)?p.recent:[]);
   localStorage.setItem(activityRecentKey(),JSON.stringify(recent.slice(0,16)));
   writeActivityIndex(ids);
+  readActivitySummary(ids);
   localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
   localStorage.setItem(activityMigrationKey(),'2');
   p.stats=lazyActivityStats(ids,{});
@@ -115,13 +124,18 @@ function persistActivity(p,id){
  if(!isAranProfile()){write(p);return;}
  try{
   const ids=readActivityIndex();
+  const existing=load(activityStatKey(id),null);
   if(!ids.includes(String(id)))writeActivityIndex([...ids,String(id)]);
-  localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}));
+  const next=p.stats[id]||{};
+  localStorage.setItem(activityStatKey(id),JSON.stringify(next));
+  const summary=readActivitySummary();
+  summary.totalOpens=Math.max(0,summary.totalOpens+(Number(next.opens)||0)-(Number(existing?.opens)||0));
+  localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
   localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
   profileCacheKey=profileKey();profileCacheValue=p;
  }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p))}catch(__){}p.__cosmicAranMigrationFailed=true;}
 }
-const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null};
+const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[]};
 window.addEventListener('storage',event=>{
  const key=event.key||'';
  if(!key||key===SESSION||key===profileCacheKey||
@@ -201,7 +215,7 @@ function findItem(key){return items.find(x=>id(x)===key)}
 function resolveLaunchTarget(x){const raw=String(x?.path||'');const entry=String(x?.entry||'');if(/^https?:\/\//i.test(raw))return new URL(raw+entry,location.href).href;return new URL(BASE+raw.replace(/^\/+/, '')+entry,location.href).href}
 function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v10-game-coach-hardened');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
-function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
+function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if((isAranProfile()?readActivityIndex().length:Object.keys(p.stats).length)>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
 function launch(x){record(x);location.href=x.kind==='game'?gameUrl(x):appUrl(x)}
 function modal(title,html){const m=document.getElementById('cc-modal');m.querySelector('.cc-dialog').innerHTML='<button id="cc-close" class="cc-btn" style="float:right">×</button>'+html;m.classList.add('show');m.querySelector('#cc-close').onclick=()=>m.classList.remove('show');return m}
 function pin(x){const p=profile(),key=id(x),i=p.favorites.indexOf(key);if(i>=0)p.favorites.splice(i,1);else p.favorites.unshift(key);write(p);render()}

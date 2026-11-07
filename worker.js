@@ -5159,52 +5159,101 @@ function injectCosmicAdSuppressor(html, pageUrl) {
   return html;
 }
 
+function ugsProxySourceOrder(htmlPath, cdnUrl, rawUrl) {
+  // HTML entry documents are served from the immutable source of truth first.
+  // Non-HTML dependencies keep jsDelivr as the fast path.
+  return (htmlPath && rawUrl ? [rawUrl, cdnUrl] : [cdnUrl, rawUrl]).filter(Boolean);
+}
+
+async function fetchUgsCandidate(url, options, maxAttempts = 2) {
+  let response = null;
+  let error = null;
+  const attempts = Math.max(1, Math.min(3, Number(maxAttempts) || 1));
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      response = await fetch(url, options);
+      error = null;
+      const transient = [408, 425, 429, 500, 502, 503, 504].includes(Number(response.status));
+      if (response.ok || !transient) break;
+    } catch (caught) {
+      response = null;
+      error = caught;
+    }
+    if (attempt + 1 < attempts) {
+      await new Promise(resolve => setTimeout(resolve, 180 * (attempt + 1)));
+    }
+  }
+  return {response, error};
+}
+
 async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
   const parts = decodeSafeUgsPath(url.pathname.slice(prefix.length), allowedRoot);
   if (!parts) return ugsError('Invalid UGS asset path.');
+
   const upstreamUrl = new URL(upstreamBase + parts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
-  let upstream = await fetch(upstreamUrl.href, {
-    headers: {'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'*/*'},
-    cf: {cacheTtl:3600, cacheEverything:true}
-  });
-  // jsDelivr sometimes rejects larger pinned files even though the exact
-  // commit is available from GitHub's raw endpoint. Fallback is pinned-only.
-  if(!upstream.ok&&fallback&&[403,404,429,500,502,503,504].includes(upstream.status)){
-    try{
-      const fallbackUrl=new URL(fallback.base+fallback.parts.map(encodeUgsPathPart).join('/'));
-      fallbackUrl.search=url.search;
-      const alternative=await fetch(fallbackUrl.href,{
-        headers:{'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'*/*'},
-        cf:{cacheTtl:3600,cacheEverything:true}
-      });
-      if(alternative.ok)upstream=alternative;
-    }catch(_){}
+  const htmlPath = /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+
+  let fallbackUrl = null;
+  if (fallback) {
+    fallbackUrl = new URL(fallback.base + fallback.parts.map(encodeUgsPathPart).join('/'));
+    fallbackUrl.search = url.search;
   }
 
-  const htmlPath=/\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
-  let htmlBody=null;
-  if(upstream.ok&&htmlPath){
-    htmlBody=await upstream.text();
-    // A CDN can return a 200 text/plain error page for an immutable HTML URL.
-    // Try the exact GitHub commit before exposing that response as a game document.
-    if(!looksLikeHtmlDocument(htmlBody)&&fallback){
-      try{
-        const fallbackUrl=new URL(fallback.base+fallback.parts.map(encodeUgsPathPart).join('/'));
-        fallbackUrl.search=url.search;
-        const alternative=await fetch(fallbackUrl.href,{
-          headers:{'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0','Accept':'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'},
-          cf:{cacheTtl:3600,cacheEverything:true}
-        });
-        if(alternative.ok){
-          const alternativeBody=await alternative.text();
-          if(looksLikeHtmlDocument(alternativeBody)){upstream=alternative;htmlBody=alternativeBody;}
-        }
-      }catch(_){}
+  const sourceUrls = ugsProxySourceOrder(htmlPath, upstreamUrl.href, fallbackUrl?.href || null);
+  const fetchOptions = {
+    headers: {
+      'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0',
+      'Accept': htmlPath ? 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' : '*/*'
+    },
+    cf: {cacheTtl:3600, cacheEverything:true}
+  };
+
+  let upstream = null;
+  let htmlBody = null;
+  let invalidHtml = false;
+  let lastResponse = null;
+  let lastError = null;
+
+  // Try the canonical pinned source for HTML first, then the CDN mirror.
+  // For assets, keep jsDelivr first and use the pinned raw source as fallback.
+  // Each host gets bounded retries for transient 5xx/network failures.
+  for (const sourceUrl of sourceUrls) {
+    const candidate = await fetchUgsCandidate(sourceUrl, fetchOptions, 2);
+    if (candidate.response) lastResponse = candidate.response;
+    if (candidate.error) lastError = candidate.error;
+
+    if (!candidate.response || !candidate.response.ok) continue;
+
+    if (htmlPath) {
+      const candidateHtml = await candidate.response.text();
+      if (!looksLikeHtmlDocument(candidateHtml)) {
+        invalidHtml = true;
+        continue;
+      }
+      upstream = candidate.response;
+      htmlBody = candidateHtml;
+      break;
     }
-    if(!looksLikeHtmlDocument(htmlBody))return ugsError('Pinned game entry did not return a valid HTML document.',502);
+
+    upstream = candidate.response;
+    break;
+  }
+
+  if (!upstream) {
+    if (invalidHtml) {
+      return ugsError('Pinned game entry did not return a valid HTML document from either source.', 502);
+    }
+    // Preserve meaningful upstream HTTP statuses (such as 404) rather than
+    // turning every missing asset into a generic proxy error.
+    if (lastResponse) upstream = lastResponse;
+    else return ugsError('Pinned game source could not be reached.', 502);
+  }
+
+  if (upstream.ok && htmlPath && !looksLikeHtmlDocument(htmlBody)) {
+    return ugsError('Pinned game entry did not return a valid HTML document.', 502);
   }
 
   const headers = new Headers(upstream.headers);
@@ -5216,8 +5265,8 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
 
   const contentType = headers.get('Content-Type') || '';
   if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
-    let body = rewriteUgsTextAsset(htmlBody===null?await upstream.text():htmlBody, url.origin);
-    if (/text\/html/i.test(contentType) || htmlPath) {
+    let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
+    if (htmlPath) {
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers

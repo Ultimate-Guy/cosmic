@@ -133,7 +133,7 @@ function persistActivity(p,id){
   localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
   localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
   profileCacheKey=profileKey();profileCacheValue=p;
- }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p))}catch(__){}p.__cosmicAranMigrationFailed=true;}
+ }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p));localStorage.removeItem(activityMigrationKey())}catch(__){}p.__cosmicAranMigrationFailed=true;}
 }
 const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[]};
 window.addEventListener('storage',event=>{

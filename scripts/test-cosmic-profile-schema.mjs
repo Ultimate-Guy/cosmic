@@ -60,11 +60,16 @@ for(const [name,source] of [['Hub',hub],['Command Center',commandCenter]]){
   assert.ok(source.includes("window.addEventListener('storage'"),name+' invalidates the cache after cross-tab updates');
   assert.ok(source.includes("window.addEventListener('cosmic-account-changed'"),name+' invalidates the cache when the signed-in account changes');
 }
-assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v14-aran-activity-journal'"),'Hub exposes the Aran activity-journal release');
+assert.ok(hub.includes("const COSMIC_HUB_RELEASE = 'cosmic-hub-v15-aran-profile-compaction'"),'Hub exposes the Aran activity-journal release');
 assert.ok(hub.includes("const isAranProfile=()=>String(currentUser()).normalize('NFC').trim().toLowerCase()==='aran'"),'the activity journal is scoped to the Aran profile');
 assert.ok(hub.includes('function persistActivity(p,id)')&&hub.includes('localStorage.setItem(activityStatKey(id),JSON.stringify(p.stats[id]||{}))'),'Aran game activity is stored as per-game records');
+assert.ok(hub.includes('function migrateAranActivity')&&hub.includes('function lazyActivityStats'),'Aran profile stats migrate once and load lazily per game');
+assert.ok(hub.includes('localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}))'),'Aran main profile is compacted after migration instead of retaining the entire activity history');
+assert.ok(hub.includes('activityStatsProxies.has(p.stats)'),'ordinary Aran profile writes avoid enumerating or reserializing the complete activity journal');
+assert.ok(hub.includes('persistActivity(q,id);writeProfile(q)'),'editing a game score saves its record separately from the main profile');
 assert.ok(hub.includes('p.stats[id].lastOpened=Date.now();persistActivity(p,id)'),'opening a game does not rewrite Aran\'s full profile');
 assert.ok(hub.includes('p.stats[id].highScore)))p.stats[id].highScore=String(n);')&&hub.includes('persistActivity(p,id);'),'score updates use the same activity journal');
 assert.ok(commandCenter.includes("const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'")&&commandCenter.includes('persistActivity(p,key)}'),'Command Center uses the same account-scoped journal');
+assert.ok(commandCenter.includes('function migrateAranActivity')&&commandCenter.includes('JSON.stringify({...p,stats:{},recent:[]})'),'Command Center also compacts Aran legacy activity instead of rereading the large profile each visit');
 
 console.log('Cosmic profile migration and cache tests passed.');

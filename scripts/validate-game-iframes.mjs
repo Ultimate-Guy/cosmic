@@ -58,18 +58,29 @@ function readGames() {
   return games;
 }
 
+function petezahProxyUrl(game) {
+  if(String(game.source||'').toLowerCase()!=='petezahgames')return '';
+  const raw=String(game.path||'').trim();
+  let url;
+  try{url=/^https?:\/\//i.test(raw)?new URL(raw):new URL(raw.replace(/^\/+/,''),GAME_ORIGIN+'/');}catch(_){return '';}
+  if(url.hostname.toLowerCase()!=='cdn.jsdelivr.net')return '';
+  const match=url.pathname.match(/^\/gh\/Ultimate-Guy\/Games-lib@([a-f0-9]{40})\/(.+)$/i);
+  if(!match)return '';
+  return GAME_ORIGIN.replace(/\/+$/,'')+'/ugs-cdn/gh/Ultimate-Guy/Games-lib@'+match[1]+'/'+match[2];
+}
+
 function targetUrl(game) {
   const rawPath = String(game.path || '');
-  // Probe the exact source URL used by lessons.html and the game shell.
+  const importedProxy=petezahProxyUrl(game);
+  if(importedProxy)return importedProxy;
   if (/^https?:\/\//i.test(rawPath)) return rawPath;
   return GAME_ORIGIN.replace(/\/+$/, '') + '/' + rawPath.replace(/^\/+/, '');
 }
 
 function browserTargetUrl(game) {
   const rawPath = String(game.path || '');
-  // The public UGS catalog intentionally loads from the original jsDelivr
-  // URLs. Only the fast HTTP target probe uses /ugs/; browser smoke tests must
-  // exercise the same direct-URL path used by lessons.html.
+  const importedProxy=petezahProxyUrl(game);
+  if(importedProxy)return importedProxy;
   if (/^https?:\/\//i.test(rawPath)) return rawPath + (game.entry || '');
   return targetUrl(game);
 }
@@ -105,7 +116,8 @@ function sampleGames(games) {
   const regressions = [
     "Friday Night Funkin': Vs. Dave and Bambi v3", '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
     'goodbigtowertinysquare', 'googledino', 'pvz',
-    'soccerbros', 'tailsskypatrol', '100in1nes'
+    'soccerbros', 'tailsskypatrol', '100in1nes',
+    '0.5.2', 'Animal Arena', 'Level Devil', 'Polytrack', 's l o w r o a d s'
   ];
   for (const name of regressions) add(games.find(game => game.name === name));
 
@@ -201,7 +213,8 @@ async function inspectBrowserGame(browser, game) {
   });
   const errors = [];
   const failed = [];
-  const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || String(game.source || '').toUpperCase() === 'UGS2';
+  const sourceName=String(game.source||'').toUpperCase();
+  const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES';
 
   page.on('pageerror', e => {
     if (errors.length < 5) errors.push('pageerror: ' + e.message);
@@ -303,6 +316,7 @@ async function inspectBrowserGame(browser, game) {
 
           return {
             frameUrl: location.href,
+            contentType: String(doc.contentType||''),
             readyState: doc.readyState,
             bodyChildren: body?.children.length || 0,
             htmlLength: html?.outerHTML?.length || 0,
@@ -339,6 +353,12 @@ async function inspectBrowserGame(browser, game) {
     }
 
     result.iframe = state;
+
+    if (String(game.source||'').toLowerCase()==='petezahgames' &&
+        !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(state.contentType||'')) {
+      result.reason = 'imported game entry is not being rendered as an HTML document (' + (state.contentType||'unknown MIME type') + ')';
+      return result;
+    }
 
     if (!state.frameUrl) {
       result.reason = 'game frame has no URL';

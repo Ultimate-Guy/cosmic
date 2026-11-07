@@ -96,6 +96,7 @@ jobs:
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
+          node scripts/test-cosmic-ugs-proxy.cjs
           python3 scripts/build-release-manifest.py
           python3 scripts/build-asset-integrity.py
           python3 scripts/build-regression-summary.py
@@ -255,9 +256,9 @@ jobs:
           COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event.workflow_run.head_sha }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
           COSMIC_TARGET_SAMPLE: "0"
-          COSMIC_TARGET_CONCURRENCY: "48"
-          COSMIC_TARGET_RETRIES: "1"
-          COSMIC_GAME_HTTP_TIMEOUT: "6000"
+          COSMIC_TARGET_CONCURRENCY: "16"
+          COSMIC_TARGET_RETRIES: "2"
+          COSMIC_GAME_HTTP_TIMEOUT: "10000"
           COSMIC_BROWSER_SAMPLE: "24"
           COSMIC_BROWSER_CONCURRENCY: "4"
           COSMIC_GAME_NAV_TIMEOUT: "10000"

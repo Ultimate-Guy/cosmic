@@ -34,6 +34,10 @@ def main():
         else:
             assert source["revision"] is None
     assert MODULE.revision_mode("a"*40)=="pinned" and MODULE.revision_mode("main")=="mutable" and MODULE.revision_mode(None)=="unknown"
+    proxy=MODULE.source_for("imported-ugs",{"path":"/ugs-cdn/gh/Ultimate-Guy/Games-lib@"+"a"*40+"/new-puzzle/index.html"})
+    assert proxy["status"]=="recorded" and proxy["repository"]=="Ultimate-Guy/Games-lib"
+    assert proxy["revision"]=="a"*40 and proxy["revision_pinned"] and proxy["revision_mode"]=="pinned"
+    assert proxy["url"]=="https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@"+"a"*40+"/new-puzzle/index.html"
     assert not MODULE.safe_url("javascript:alert(1)") and not MODULE.safe_url("https://user:password@example.com/x")
     assert MODULE.source_for("imported-ugs",{"path":"javascript:alert(1)"})["status"]=="invalid-source"
     print(f"Catalog provenance tests passed: {len(records)} rows; unknown rights and mutable references are explicit.")

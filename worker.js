@@ -2830,11 +2830,18 @@ class UsernameRegistry {
         const before=cosmicChatEffectiveXp(totals?.profile_xp,totals?.achievement_xp,totals?.adjustment_xp);
         const amount=Math.min(Number(rawAmount),before);
         if(amount<=0)return {removed:0,before};
-        const saved=this.state.storage.sql.exec(
+        const adjustmentId=crypto.randomUUID();
+        // Cloudflare SQLite rowsWritten includes affected index entries, not just
+        // the table row. Verify the adjustment by its unique ID instead.
+        this.state.storage.sql.exec(
           'INSERT INTO cosmic_chat_xp_adjustments (id,username,delta,reason,actor,created_at) VALUES (?,?,?,?,?,?)',
-          crypto.randomUUID(),target.key,-amount,reason,actor,now
+          adjustmentId,target.key,-amount,reason,actor,now
         );
-        if(Number(saved?.rowsWritten||0)!==1)throw new Error('xp-adjustment-write-failed');
+        const saved=this.state.storage.sql.exec(
+          'SELECT id FROM cosmic_chat_xp_adjustments WHERE id=? AND username=? AND delta=?',
+          adjustmentId,target.key,-amount
+        ).toArray()[0];
+        if(!saved)throw new Error('xp-adjustment-verification-failed');
         return {removed:amount,before};
       });
       const removed=adjustment.removed,remaining=Math.max(0,adjustment.before-removed);

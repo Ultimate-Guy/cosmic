@@ -23,7 +23,7 @@ const CLOUD_ERRORS={
  'account-write-failed':'Cosmic could not insert the account, so the approval was rolled back and the request remains available. Retry Allow.',
  'account-verification-failed':'Cosmic created no verified account, so the approval was rolled back and the request remains available. Retry Allow.',
  'account-credential-mismatch':'An account with this username exists, but its credentials do not match this signup request. Cosmic did not overwrite the existing account.',
- 'account-credential-mismatch':'An account with this username exists, but its credentials do not match this signup request. Cosmic did not overwrite the existing account.',
+
  'request-cancelled':'This request was cancelled and can no longer be reviewed.',
  'request-not-found':'This request no longer exists.',
  'request-not-actionable':'This request is no longer actionable.',

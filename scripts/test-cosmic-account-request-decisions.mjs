@@ -261,7 +261,7 @@ async function decide(instance,requestId,decision='allow'){
  const resetId='old-account-not-created';
  const {instance,state}=fixture(
   [requestRow(recoveredId,'candidate_recovered','approving',old,old),requestRow(resetId,'candidate_reset','approving',old,old)],
-  [{username:'candidate_recovered'}],
+  [{username:'candidate_recovered',password_salt:'salt',password_hash:'hash',account_token:'recovered-token'}],
   [...notices(recoveredId),...notices(resetId)]
  );
  const recovered=await decide(instance,recoveredId,'block');
@@ -285,7 +285,7 @@ async function decide(instance,requestId,decision='allow'){
   requestRow(staleId,'stale_candidate','approving',old,old),
   requestRow(approvedId,'already_candidate','approving',old,old),
   requestRow(activeId,'active_candidate','approving',Date.now(),Date.now())
- ],[{username:'already_candidate'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
+ ],[{username:'already_candidate',password_salt:'salt',password_hash:'hash',account_token:'already-token'}],[...notices(staleId),...notices(approvedId),...notices(activeId),...notices(missingId)]);
  const refreshed=await instance.cosmicFeatures({body:{action:'notifications_list',username:'thedevilangel',account_token:'owner-token'}});
  assert.equal(refreshed.status,200);
  const byId=new Map(refreshed.body.notifications.map(row=>[row.details.request_id,{row,details:row.details}]));

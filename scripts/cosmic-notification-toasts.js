@@ -156,7 +156,8 @@
         'request-cancelled':'This request was cancelled and can no longer be reviewed.',
         'request-not-found':'This account request no longer exists.',
         'request-not-actionable':'This account request is no longer actionable. Refresh the owner queue.',
-        'request-already-approved':'This account is already approved and verified.'
+        'request-already-approved':'This account is already approved and verified.',
+        'account-not-verified':'This older request no longer has its original signup credentials. Ask the applicant to submit a fresh signup request.',
         'taken':'That username is already in use. The request remains available for review.',
         'account-write-failed':'Cosmic could not save the account. The approval was rolled back and the request remains available for retry.',
         'account-verification-failed':'Cosmic could not verify the saved account. The approval was rolled back and the request remains available for retry.',

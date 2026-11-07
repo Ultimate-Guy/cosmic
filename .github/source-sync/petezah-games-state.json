@@ -3,13 +3,13 @@
   "repository": "Ultimate-Guy/Games-lib",
   "branch": "main",
   "commit": "1534c55d4771fa93742120c8c0ef29d2ee48f089",
-  "importer_sha256": "8bfa9e0168f6d0488ce051e34e2746ef0bdeb384ace6543307a7422df0fa6c29",
-  "catalogCount": 3076,
+  "importer_sha256": "c4c60c715ed91876bc7eab9e9dec466d5c8462bd730ba8e36ca10ab004b8c7ca",
+  "catalogCount": 3081,
   "newGames": 31,
   "duplicatesSkipped": 18,
   "unresolvedTitles": 0,
   "blocked": 277,
   "missingRequiredAssetPackages": 263,
   "optionalAssetWarnings": 2,
-  "updatedAt": "2026-11-03T03:24:11.029758+00:00"
+  "updatedAt": "2026-11-07T19:21:12.896879+00:00"
 }

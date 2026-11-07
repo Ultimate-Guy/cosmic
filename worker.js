@@ -3816,11 +3816,13 @@ class UsernameRegistry {
             return {status:'blocked',username:requestRow.username};
           }
           if(!existing){
-            const created=this.state.storage.sql.exec(
+            // Do not infer insert success from rowsWritten: Cloudflare counts
+            // primary-key/index writes as well as the table row. Verify the actual
+            // persisted credentials with the SELECT immediately below instead.
+            this.state.storage.sql.exec(
               'INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)',
               requestRow.username,now,crypto.randomUUID(),requestRow.password_salt,requestRow.password_hash
             );
-            if(Number(created?.rowsWritten||0)!==1)throw new Error('account-write-failed');
           }
           const savedAccount=this.state.storage.sql.exec(
             'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',
@@ -3853,7 +3855,7 @@ class UsernameRegistry {
         return this.json({ok:true,...committed});
       }catch(error){
         console.error('Cosmic account approval failed:',String(error?.message||error?.name||'Error'));
-        const code=['request-not-found','request-cancelled','request-not-actionable','request-already-approved','account-not-verified','account-credential-mismatch','account-verification-failed','account-write-failed','request-state-changed'].includes(error?.message)
+        const code=['request-not-found','request-cancelled','request-not-actionable','request-already-approved','account-not-verified','account-credential-mismatch','account-verification-failed','request-state-changed'].includes(error?.message)
           ?error.message:'account-storage-write-unavailable';
         const status=code==='request-not-found'?404:code==='account-storage-write-unavailable'?503:409;
         return this.json({ok:false,error:code,message:code==='account-not-verified'

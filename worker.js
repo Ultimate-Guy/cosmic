@@ -3854,25 +3854,43 @@ class UsernameRegistry {
       for(const row of rows){
         let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}
         if(row.type==='account_signup_request'&&details.request_id){
-          const request=await this.state.storage.sql.exec('SELECT status,created_at,review_started_at,username FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
+          const request=await this.state.storage.sql.exec('SELECT status,created_at,review_started_at,username,password_salt,password_hash FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
           let requestStatus=String(request?.status||'missing');
           let requestStale=false;
-          if(requestStatus==='approving'){
-            const reviewStarted=Number(request.review_started_at)||Number(request.created_at)||Date.now();
-            if(Date.now()-reviewStarted>=120000){
-              const existing=await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',request.username).toArray()[0];
-              if(existing){
+          if(request&&['approving','approved'].includes(requestStatus)){
+            const existing=await this.state.storage.sql.exec(
+              'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',request.username
+            ).toArray()[0];
+            const matches=!!(existing&&existing.account_token&&request.password_salt&&request.password_hash&&
+              existing.password_salt===request.password_salt&&existing.password_hash===request.password_hash);
+            if(matches){
+              if(requestStatus!=='approved'){
                 const reviewedAt=Date.now();
-                const recovered=await this.state.storage.sql.exec("UPDATE cosmic_account_requests SET status='approved',password_salt='',password_hash='',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving' AND COALESCE(review_started_at,0)=?",reviewedAt,'thedevilangel',String(details.request_id),Number(request.review_started_at)||0);
-                if(Number(recovered?.rowsWritten||0)===1){
-                  requestStatus='approved';
-                  await this.updateAccountRequestNotifications(String(details.request_id),'approved','thedevilangel',reviewedAt);
-                }
-              }else{
-                // Let the owner retry this stale request through the ordinary Allow/Block buttons.
-                requestStatus='pending';
-                requestStale=true;
+                const recovered=this.state.storage.transactionSync(()=>{
+                  const changed=this.state.storage.sql.exec(
+                    "UPDATE cosmic_account_requests SET status='approved',reviewed_at=COALESCE(reviewed_at,?),reviewed_by=CASE WHEN reviewed_by='' THEN ? ELSE reviewed_by END,review_started_at=0 WHERE id=? AND status='approving'",
+                    reviewedAt,'thedevilangel',String(details.request_id)
+                  );
+                  const latest=this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0];
+                  return Number(changed?.rowsWritten||0)===1&&latest?.status==='approved';
+                });
+                if(recovered)await this.updateAccountRequestNotifications(String(details.request_id),'approved','thedevilangel',reviewedAt);
+                requestStatus=recovered?'approved':String((await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0]?.status||'approving'));
               }
+            }else if(!existing&&request.password_salt&&request.password_hash){
+              // Persist recovery: merely displaying "pending" while the database
+              // still says "approving" causes the next click to say "wait" again.
+              const reset=await this.state.storage.sql.exec(
+                "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status=?",
+                String(details.request_id),requestStatus
+              );
+              requestStatus=Number(reset?.rowsWritten||0)===1?'pending':String(
+                (await this.state.storage.sql.exec('SELECT status FROM cosmic_account_requests WHERE id=?',String(details.request_id)).toArray()[0]?.status)||'missing'
+              );
+              requestStale=requestStatus==='pending';
+              if(requestStale)await this.updateAccountRequestNotifications(String(details.request_id),'pending','',0);
+            }else{
+              requestStatus='account-mismatch';
             }
           }
           details.request_status=requestStatus;

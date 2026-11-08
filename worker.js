@@ -3369,7 +3369,7 @@ class UsernameRegistry {
         const recipients=await this.state.storage.sql.exec("SELECT username FROM cosmic_chat_group_members WHERE group_id=? AND status='accepted' AND username<>?",groupId,user).toArray();
         for(const recipient of recipients)await this.featureNotify(recipient.username,'group_dm_message','New group message','Open Cosmic Chat to read your group message.','chat.html',{group_id:groupId,message_id:id});
       }
-      this.chatBroadcast(channel,{type:'message',id,at:now});
+      await this.chatBroadcast(channel,{type:'message',id,at:now});
       return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim(),newly_unlocked:newlyUnlocked});
     }
     if(action==='command'){
@@ -3391,7 +3391,7 @@ class UsernameRegistry {
       if(message.username!==user)return this.json({ok:false,error:'forbidden'},403);
       if(now-Number(message.created_at)>15*60*1000)return this.json({ok:false,error:'edit-window-expired'},403);
       await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET content=?,edited_at=? WHERE id=?',content,now,id);
-      this.chatBroadcast(message.channel,{type:'message-updated',id,at:now});
+      await this.chatBroadcast(message.channel,{type:'message-updated',id,at:now});
       return this.json({ok:true,content,edited_at:now,filtered:content!==String(body.content||'').trim()});
     }
     if(action==='report'){
@@ -3417,7 +3417,7 @@ class UsernameRegistry {
       const existing=await this.state.storage.sql.exec('SELECT message_id FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
       if(existing)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji);
       else await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reactions (message_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,now);
-      this.chatBroadcast(message.channel,{type:'reaction-updated',id,at:now});
+      await this.chatBroadcast(message.channel,{type:'reaction-updated',id,at:now});
       return this.json({ok:true});
     }
     if(action==='delete'){
@@ -3434,7 +3434,7 @@ class UsernameRegistry {
       }
       await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=?,attachment=NULL WHERE id=?',now,id);
       await this.chatModerationLog(user,'delete-message',message.username,'','message='+id);
-      this.chatBroadcast(message.channel,{type:'message-deleted',id,at:now});
+      await this.chatBroadcast(message.channel,{type:'message-deleted',id,at:now});
       return this.json({ok:true,deleted:true});
     }
     if(action==='react')return this.json({ok:false,error:'invalid-action'},400);
@@ -4856,17 +4856,35 @@ class UsernameRegistry {
     if(data?.type==='typing'){
       if(now-Number(attachment.lastTypingAt||0)<800)return;
       socket.serializeAttachment({...attachment,lastTypingAt:now});
-      this.chatBroadcast(attachment.channel,{type:'typing',username,active:data.active!==false,at:now},socket);
+      await this.chatBroadcast(attachment.channel,{type:'typing',username,active:data.active!==false,at:now},socket);
     }
   }
   webSocketClose(socket){try{socket.close(1000,'closed')}catch(_){}}
   webSocketError(socket){try{socket.close(1011,'socket-error')}catch(_){}}
-  chatBroadcast(channel,event,exclude=null){
+  async chatBroadcast(channel,event,exclude=null){
     if(!channel)return;
     const payload=JSON.stringify(event);
     for(const socket of this.state.getWebSockets()){
       if(socket===exclude)continue;
-      try{const attachment=socket.deserializeAttachment()||{};if(attachment.channel===channel)socket.send(payload)}catch(_){}
+      try{
+        const attachment=socket.deserializeAttachment()||{};
+        if(attachment.channel!==channel)continue;
+        const username=String(attachment.username||'');
+        if(!username){socket.close(1008,'unauthorized');continue;}
+        const banned=await this.state.storage.sql.exec(
+          'SELECT username FROM cosmic_chat_site_bans WHERE username=? UNION SELECT username FROM cosmic_chat_bans WHERE username=? LIMIT 1',
+          username,username
+        ).toArray()[0];
+        if(banned){socket.close(1008,'banned');continue;}
+        if(attachment.sessionId){
+          const session=await this.state.storage.sql.exec(
+            'SELECT id FROM account_sessions WHERE id=? AND username=? AND revoked_at IS NULL',
+            attachment.sessionId,username
+          ).toArray()[0];
+          if(!session){socket.close(1008,'session-revoked');continue;}
+        }
+        socket.send(payload);
+      }catch(_){try{socket.close(1011,'broadcast-validation-failed')}catch(__){}}
     }
   }
 

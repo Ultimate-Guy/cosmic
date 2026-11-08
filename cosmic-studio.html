@@ -322,7 +322,9 @@ $('moderator-load-youtube-comments').onclick=async()=>{
    const title=document.createElement('strong');title.textContent='Video '+item.video_id+' · @'+item.username;
    const comment=document.createElement('p');comment.textContent=item.content||'[comment removed]';
    const reason=document.createElement('small');reason.textContent='Reported by @'+item.reporter+' · '+item.reason;
-   const actions=document.createElement('div');actions.className='row';
+   const pin=document.createElement('button');pin.type='button';pin.textContent=Number(item.pinned)?'Unpin comment':'Pin comment';
+   pin.addEventListener('click',async()=>{pin.disabled=true;try{const result=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'youtube_comment_pin',comment_id:item.comment_id,pinned:!Number(item.pinned)}});item.pinned=result.pinned?1:0;pin.textContent=item.pinned?'Unpin comment':'Pin comment';}catch(error){pin.disabled=false;$('moderator-youtube-comment-status').textContent=error.message;}});
+   const actions=document.createElement('div');actions.className='row';actions.appendChild(pin);
    for(const decision of ['dismiss','remove']){
     const action=document.createElement('button');action.type='button';action.textContent=decision==='remove'?'Remove comment':'Dismiss report';
     action.addEventListener('click',async()=>{

@@ -11,6 +11,9 @@ const studio=fs.readFileSync('cosmic-studio.html','utf8');
 const gameShell=fs.readFileSync('pages/lessons/game-shell.html','utf8');
 const serviceWorker=fs.readFileSync('sw.js','utf8');
 const updates=fs.readFileSync('pages/lessons/updates.html','utf8');
+const home=fs.readFileSync('index.html','utf8');
+const settings=fs.readFileSync('settings/settings.html','utf8');
+const deployWorkflow=fs.readFileSync('.github/workflows/static.yml','utf8');
 const notificationToasts=fs.readFileSync('scripts/cosmic-notification-toasts.js','utf8');
 const spaces=fs.readFileSync('scripts/cosmic-spaces.js','utf8');
 const actions=['achievement_list','accessibility_save','quiz_pack_create','support_ticket_create','youtube_save','sync_preferences_save','workspace_save','public_profile_save','notifications_list','admin_diagnostics'];
@@ -22,6 +25,10 @@ assert.ok(worker.includes('authenticatedAccount(request,body)'),'Account feature
 assert.ok(!worker.includes("if(action==='extension_release_publish')")&&!worker.includes("if(action==='submission_preflight_save')"),'retired extension release and submission preflight APIs are removed');
 assert.ok(!studio.includes('preflight-status')&&!studio.includes('Run non-executing preflight')&&!studio.includes('publish-extension-release')&&!studio.includes('release-extension-id'),'Studio no longer exposes retired preflight or extension release publishing controls');
 assert.ok(!page.includes('id="feature-extension-releases"')&&!page.includes('id="feature-submission-preflight"'),'Feature Center no longer lists retired extension releases or preflight');
+assert.ok(!page.includes('Extension release moderation')&&!page.includes('load-release-queue')&&!page.includes('release-moderation-queue'),'Feature Center no longer exposes the retired extension-release moderation UI');
+assert.ok(home.includes('cosmic-site-tour.js?v=20-feature-center-handoff')&&settings.includes('cosmic-site-tour.js?v=20-feature-center-handoff'),'Command Center and Settings load the current tour script instead of a cached pre-handoff copy');
+assert.ok(deployWorkflow.includes('scripts/cosmic-site-tour.js?v=20-feature-center-handoff'),'the deployment safety check accepts the current Feature Center handoff script');
+
 assert.ok(page.includes('id="cosmic-hub-feed"'),'Feature Center surfaces the Cosmic Hub + Apps activity feed');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_feature_visits')&&worker.includes('async featureVisitOncePerDay(username)')&&worker.includes("const unlocked=await this.featureVisitOncePerDay(user);"),'opening the achievement list awards at most one visit per UTC day');
 assert.ok(worker.includes("action.startsWith('achievement_')&&action!=='achievement_create'"),'owner achievement creation is not blocked by the ordinary achievement-use feature flag');

@@ -655,6 +655,21 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_playlists (id TEXT PRIMARY KEY, username TEXT NOT NULL, title TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_items (username TEXT NOT NULL, video_id TEXT NOT NULL, title TEXT NOT NULL, channel TEXT NOT NULL DEFAULT '', url TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'watchlist', playlist_id TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(username, video_id, kind, playlist_id))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_youtube_items_user_kind ON cosmic_youtube_items(username, kind, created_at)");
+      for(const [column,definition] of [['playback_seconds','REAL NOT NULL DEFAULT 0'],['duration_seconds','REAL NOT NULL DEFAULT 0'],['completed_at','INTEGER']]){
+        try{await this.state.storage.sql.exec('ALTER TABLE cosmic_youtube_items ADD COLUMN '+column+' '+definition)}catch(_){}
+      }
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_comments (id TEXT PRIMARY KEY, video_id TEXT NOT NULL, username TEXT NOT NULL, parent_id TEXT NOT NULL DEFAULT '', content TEXT NOT NULL, created_at INTEGER NOT NULL, edited_at INTEGER, deleted_at INTEGER, pinned INTEGER NOT NULL DEFAULT 0)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_youtube_comments_video ON cosmic_youtube_comments(video_id,created_at,id)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_comment_reports (comment_id TEXT NOT NULL, reporter TEXT NOT NULL, reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open', created_at INTEGER NOT NULL, handled_by TEXT NOT NULL DEFAULT '', handled_at INTEGER, PRIMARY KEY(comment_id,reporter))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_youtube_comment_reports_status ON cosmic_youtube_comment_reports(status,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_comment_reactions (comment_id TEXT NOT NULL, username TEXT NOT NULL, emoji TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(comment_id,username,emoji))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_social_preferences (username TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_social_activity (id TEXT PRIMARY KEY, username TEXT NOT NULL, event_type TEXT NOT NULL, details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_social_activity_user_time ON cosmic_social_activity(username,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_quiz_challenges (id TEXT PRIMARY KEY, pack_id TEXT NOT NULL, challenger TEXT NOT NULL, opponent TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', question_order TEXT NOT NULL, challenger_answers TEXT, opponent_answers TEXT, challenger_score INTEGER, opponent_score INTEGER, created_at INTEGER NOT NULL, accepted_at INTEGER, completed_at INTEGER)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_quiz_challenges_people ON cosmic_quiz_challenges(challenger,opponent,status,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_extension_install_metrics (extension_id TEXT NOT NULL, installer_hash TEXT NOT NULL, installed_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, version TEXT NOT NULL DEFAULT '', PRIMARY KEY(extension_id,installer_hash))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_extension_install_metrics_seen ON cosmic_extension_install_metrics(extension_id,last_seen_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_flags (flag_key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at INTEGER NOT NULL)");
       // Do not silently swallow a failed credential-column migration: signup
       // approval and login both require these two columns.
@@ -767,6 +782,8 @@ class UsernameRegistry {
         "CREATE INDEX IF NOT EXISTS cosmic_chat_reports_status_created ON cosmic_chat_reports(status, created_at)"
       );
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_ws_tickets (ticket_hash TEXT PRIMARY KEY, username TEXT NOT NULL, session_id TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_ws_tickets_expiry ON cosmic_chat_ws_tickets(expires_at)");
       const chatXpMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='general-only-chat-xp-v1'").toArray()[0];
       if(!chatXpMigration){
         const migratedAt=Date.now();
@@ -1577,6 +1594,30 @@ class UsernameRegistry {
     const submissions=await this.state.storage.sql.exec('SELECT id, kind, name, source_url, notes, status, created_at, updated_at, reviewed_at, review_note FROM community_submissions WHERE username = ? ORDER BY created_at DESC LIMIT 100',auth.key).toArray();
     const reviews=await this.state.storage.sql.exec('SELECT game_name, rating, result, text, status, created_at, updated_at, reviewed_at, review_note FROM community_reviews WHERE username = ? ORDER BY updated_at DESC LIMIT 200',auth.key).toArray();
     const locks=await this.state.storage.sql.exec('SELECT id, label, status, parent_id, created_at, reviewed_at, review_note, value FROM source_lockfiles WHERE username = ? ORDER BY created_at DESC LIMIT 5',auth.key).toArray();
+    const username=auth.key;
+    const chatMessages=await this.state.storage.sql.exec("SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE username=? OR (channel LIKE 'dm:%' AND (username=? OR recipient=?)) ORDER BY created_at DESC LIMIT 2000",username,username,username).toArray();
+    const groups=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_at,m.status,m.role FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status IN ('accepted','invited') ORDER BY g.created_at DESC LIMIT 200",username).toArray();
+    const acceptedGroupIds=groups.filter(x=>x.status==='accepted').map(x=>String(x.id));
+    let groupMessages=[];
+    if(acceptedGroupIds.length){
+      const placeholders=acceptedGroupIds.map(()=>'?').join(',');
+      groupMessages=await this.state.storage.sql.exec("SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE channel IN ("+acceptedGroupIds.map(()=>"'group:'||?").join(',')+") ORDER BY created_at DESC LIMIT 2000",...acceptedGroupIds).toArray();
+    }
+    const friends=await this.state.storage.sql.exec('SELECT user_a,user_b,created_at FROM cosmic_chat_friends WHERE user_a=? OR user_b=? ORDER BY created_at DESC LIMIT 500',username,username).toArray();
+    const friendRequests=await this.state.storage.sql.exec('SELECT sender,recipient,created_at FROM cosmic_chat_friend_requests WHERE sender=? OR recipient=? ORDER BY created_at DESC LIMIT 500',username,username).toArray();
+    const blocks=await this.state.storage.sql.exec('SELECT blocked_username,created_at FROM cosmic_chat_blocks WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
+    const quizAttempts=await this.state.storage.sql.exec('SELECT id,pack_id,question_order,answers,score,total,started_at,completed_at,time_limit_seconds FROM cosmic_quiz_attempts WHERE username=? ORDER BY started_at DESC LIMIT 1000',username).toArray();
+    const guides=await this.state.storage.sql.exec('SELECT id,game_key,game_name,title,body,spoiler,status,revision,created_at,updated_at,reviewed_at FROM cosmic_game_guides WHERE username=? ORDER BY updated_at DESC LIMIT 500',username).toArray();
+    const playlists=await this.state.storage.sql.exec('SELECT id,title,created_at,updated_at FROM cosmic_youtube_playlists WHERE username=? ORDER BY updated_at DESC LIMIT 200',username).toArray();
+    const youtubeItems=await this.state.storage.sql.exec('SELECT video_id,title,channel,url,kind,playlist_id,created_at,playback_seconds,duration_seconds,completed_at FROM cosmic_youtube_items WHERE username=? ORDER BY created_at DESC LIMIT 2000',username).toArray();
+    const workspaces=await this.state.storage.sql.exec('SELECT workspace_id,name,layout,created_at,updated_at FROM cosmic_spaces_workspaces WHERE username=? ORDER BY updated_at DESC LIMIT 200',username).toArray();
+    const accessibility=await this.state.storage.sql.exec('SELECT game_id,value,updated_at FROM cosmic_accessibility_profiles WHERE username=? ORDER BY updated_at DESC LIMIT 500',username).toArray();
+    const syncRow=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_sync_preferences WHERE username=?',username).toArray()[0]||null;
+    const achievements=await this.state.storage.sql.exec('SELECT achievement_id,unlocked_at,xp_awarded FROM cosmic_user_achievements WHERE username=? ORDER BY unlocked_at DESC LIMIT 1000',username).toArray();
+    const counters=await this.state.storage.sql.exec('SELECT event,count,updated_at FROM cosmic_user_counters WHERE username=? ORDER BY event',username).toArray();
+    const socialPreferences=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_social_preferences WHERE username=?',username).toArray()[0]||null;
+    const socialActivity=await this.state.storage.sql.exec('SELECT event_type,details,created_at FROM cosmic_social_activity WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
+    const notifications=await this.state.storage.sql.exec('SELECT type,title,body,href,details,created_at,read_at FROM cosmic_notifications WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
     let profile={};try{profile=JSON.parse(profileRow?.value||'{}')||{}}catch(_){}
     const scrub=value=>{
       if(Array.isArray(value))return value.map(scrub);
@@ -1590,7 +1631,20 @@ class UsernameRegistry {
       }
       return value;
     };
-    return this.json({ok:true,exported_at:new Date().toISOString(),account:{username:auth.account.username,created_at:auth.account.created_at},profile:scrub(profile),profile_updated_at:profileRow?.updated_at||null,activity,submissions,reviews,source_lockfiles:locks.map(row=>({...row,lockfile:(()=>{try{return JSON.parse(row.value)}catch(_){return {}}})(),value:undefined}))});
+    const exportedAt=new Date().toISOString();
+    const archive={
+      format:'cosmic-account-archive',version:2,exported_at:exportedAt,
+      manifest:{sections:['account','profile','game_activity','chat_messages','groups','friends','friend_requests','blocks','quiz_attempts','guides','youtube_playlists','youtube_items','spaces_workspaces','accessibility_profiles','sync_preferences','achievements','counters','social_preferences','social_activity','notifications','submissions','reviews','source_lockfiles'],limits:{chat_messages:2000,group_messages:2000,quiz_attempts:1000,guides:500,youtube_items:2000,notifications:500,activity:500}},
+      account:{username:auth.account.username,created_at:auth.account.created_at},
+      profile:scrub(profile),profile_updated_at:profileRow?.updated_at||null,activity,submissions,reviews,
+      source_lockfiles:locks.map(row=>({...row,lockfile:(()=>{try{return JSON.parse(row.value)}catch(_){return {}}})(),value:undefined})),
+      chat:{messages:chatMessages,group_messages:groupMessages,groups},friends:friends.map(row=>({...row,friend:row.user_a===username?row.user_b:row.user_a})),friend_requests:friendRequests,blocks,
+      quiz_attempts:quizAttempts,guides,youtube:{playlists,items:youtubeItems},spaces_workspaces:workspaces,
+      accessibility_profiles:accessibility,sync_preferences:syncRow?{preferences:scrub((()=>{try{return JSON.parse(syncRow.value)}catch(_){return {}}})()),updated_at:syncRow.updated_at}:null,
+      achievements,counters,social:{preferences:socialPreferences?scrub((()=>{try{return JSON.parse(socialPreferences.value)}catch(_){return {}}})()):null,activity:socialActivity.map(row=>({...row,details:scrub((()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})())}))},
+      notifications:notifications.map(row=>({...row,details:scrub((()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})())}))
+    };
+    return this.json(scrub({ok:true,exported_at:exportedAt,archive}));
   }
 
   async accountSessions(request) {
@@ -1812,6 +1866,24 @@ class UsernameRegistry {
     }
     return this.json({ok:false,error:'unknown-action'},400);
   }
+  async recordSocialActivity(username,eventType,details={}){
+    const key=cosmicUsernameKey(username),type=String(eventType||'').slice(0,48);
+    if(!key||!type)return false;
+    const preferenceRow=await this.state.storage.sql.exec('SELECT value FROM cosmic_social_preferences WHERE username=?',key).toArray()[0];
+    let prefs={};try{prefs=JSON.parse(preferenceRow?.value||'{}')||{}}catch(_){}
+    const category=type==='game_played'?'share_recent_games':type==='achievement_unlocked'?'share_achievements':'share_publications';
+    if(prefs.paused===true||prefs[category]!==true)return false;
+    const safeDetails={};
+    for(const [name,value] of Object.entries(details||{})){
+      if(/token|password|secret|email|private|url/i.test(name))continue;
+      if(['string','number','boolean'].includes(typeof value))safeDetails[name]=String(value).slice(0,180);
+    }
+    const now=Date.now();
+    await this.state.storage.sql.exec('INSERT INTO cosmic_social_activity(id,username,event_type,details,created_at) VALUES (?,?,?,?,?)','social_'+crypto.randomUUID(),key,type,JSON.stringify(safeDetails),now);
+    await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE created_at<?',now-30*86400000);
+    return true;
+  }
+
   async activity(request) {
     let body;
     try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
@@ -1833,6 +1905,7 @@ class UsernameRegistry {
     );
     await this.featureCounter(key,'game_open',1,false);
     if(!priorGame){const unique=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM activity WHERE username=?',key).toArray()[0]?.count)||0);await this.featureCounter(key,'unique_game',unique,true);}
+    await this.recordSocialActivity(key,'game_played',{game_name:gameName,game_key:gameKey});
     return this.json({ ok: true });
   }
 
@@ -3164,6 +3237,13 @@ class UsernameRegistry {
       const ban=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_bans WHERE username = ?',user).toArray()[0];
       if(ban)return this.json({ok:false,error:'chat-banned',reason:ban.reason,banned_by:ban.banned_by,created_at:ban.created_at},403);
     }
+    if(action==='realtime-ticket'){
+      if(!(await this.consumeRateLimit('chat-realtime-ticket:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const ticket=crypto.randomUUID()+crypto.randomUUID(),hash=await this.hashSessionToken('cosmic-chat-realtime:'+ticket),now=Date.now();
+      await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ws_tickets WHERE expires_at<?',now);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_ws_tickets(ticket_hash,username,session_id,expires_at,created_at) VALUES (?,?,?,?,?)',hash,user,String(auth.session?.id||''),now+60000,now);
+      return this.json({ok:true,ticket,expires_at:now+60000});
+    }
     if(action==='bootstrap'){
       const data=await this.chatBootstrap(auth,role);
       return this.json(data,data.ok?200:403);
@@ -3259,6 +3339,7 @@ class UsernameRegistry {
         const recipients=await this.state.storage.sql.exec("SELECT username FROM cosmic_chat_group_members WHERE group_id=? AND status='accepted' AND username<>?",groupId,user).toArray();
         for(const recipient of recipients)await this.featureNotify(recipient.username,'group_dm_message','New group message','Open Cosmic Chat to read your group message.','chat.html',{group_id:groupId,message_id:id});
       }
+      this.chatBroadcast(channel,{type:'message',id,at:now});
       return this.json({ok:true,id,channel,peer,content,created_at:now,filtered:content!==String(body.content||'').trim(),newly_unlocked:newlyUnlocked});
     }
     if(action==='command'){
@@ -4104,6 +4185,53 @@ class UsernameRegistry {
     }
 
 
+    if(action==='quiz_challenge_create'){
+      if(!(await this.consumeRateLimit('quiz-challenge-create:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const packId=String(body.pack_id||'').trim().slice(0,100),opponent=cosmicUsernameKey(String(body.opponent||'').replace(/^@/,''));
+      if(!opponent||opponent===user||!(await this.chatAccountExists(opponent)))return this.json({ok:false,error:'invalid-opponent'},400);
+      if(!(await this.chatIsFriend(user,opponent)))return this.json({ok:false,error:'quiz-duel-friends-only'},403);
+      if(await this.chatBlocked(user,opponent))return this.json({ok:false,error:'dm-blocked'},403);
+      const pack=await this.state.storage.sql.exec("SELECT id,title,questions FROM cosmic_quiz_packs WHERE id=? AND status='approved'",packId).toArray()[0];
+      if(!pack)return this.json({ok:false,error:'quiz-pack-not-published'},404);
+      let questions=[];try{questions=JSON.parse(pack.questions||'[]')}catch(_){}
+      if(!Array.isArray(questions)||!questions.length||questions.length>30)return this.json({ok:false,error:'quiz-pack-invalid'},409);
+      const order=questions.map((_,i)=>i);
+      for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+      const id='duel_'+crypto.randomUUID(),now=Date.now();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_quiz_challenges(id,pack_id,challenger,opponent,status,question_order,created_at) VALUES (?,?,?,?,'pending',?,?)",id,packId,user,opponent,JSON.stringify(order),now);
+      await this.featureNotify(opponent,'quiz_duel_challenge','New Cosmic Quiz Duel','@'+user+' challenged you to a quiz duel.','cosmic-features.html#quiz-duels',{challenge_id:id,challenger:user,pack_id:packId});
+      return this.json({ok:true,challenge:{id,pack_id:packId,title:pack.title,challenger:user,opponent,status:'pending',created_at:now}});
+    }
+    if(action==='quiz_challenge_list'){
+      const rows=await this.state.storage.sql.exec('SELECT c.id,c.pack_id,c.challenger,c.opponent,c.status,c.challenger_score,c.opponent_score,c.created_at,c.accepted_at,c.completed_at,p.title FROM cosmic_quiz_challenges c LEFT JOIN cosmic_quiz_packs p ON p.id=c.pack_id WHERE c.challenger=? OR c.opponent=? ORDER BY c.created_at DESC LIMIT 100',user,user).toArray();
+      return this.json({ok:true,challenges:rows.map(row=>({...row,created_at:Number(row.created_at)||0,accepted_at:Number(row.accepted_at)||0,completed_at:Number(row.completed_at)||0}))});
+    }
+    if(action==='quiz_challenge_accept'||action==='quiz_challenge_decline'){
+      const id=String(body.challenge_id||'').trim().slice(0,100),row=await this.state.storage.sql.exec('SELECT id,challenger,opponent,status FROM cosmic_quiz_challenges WHERE id=?',id).toArray()[0];
+      if(!row||row.opponent!==user||row.status!=='pending')return this.json({ok:false,error:'quiz-challenge-not-actionable'},404);
+      const status=action==='quiz_challenge_accept'?'accepted':'declined',now=Date.now();
+      await this.state.storage.sql.exec("UPDATE cosmic_quiz_challenges SET status=?,accepted_at=? WHERE id=? AND opponent=? AND status='pending'",status,action==='quiz_challenge_accept'?now:null,id,user);
+      if(status==='accepted')await this.featureNotify(row.challenger,'quiz_duel_accepted','Quiz Duel accepted','@'+user+' accepted your quiz challenge.','cosmic-features.html#quiz-duels',{challenge_id:id});
+      return this.json({ok:true,status});
+    }
+    if(action==='quiz_challenge_submit'){
+      if(!(await this.consumeRateLimit('quiz-challenge-submit:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const id=String(body.challenge_id||'').trim().slice(0,100),row=await this.state.storage.sql.exec('SELECT * FROM cosmic_quiz_challenges WHERE id=?',id).toArray()[0];
+      if(!row||row.status!=='accepted'||![row.challenger,row.opponent].includes(user))return this.json({ok:false,error:'quiz-challenge-not-active'},404);
+      const side=row.challenger===user?'challenger':'opponent';
+      if(row[side+'_answers'])return this.json({ok:false,error:'quiz-challenge-already-submitted'},409);
+      const pack=await this.state.storage.sql.exec("SELECT questions FROM cosmic_quiz_packs WHERE id=? AND status='approved'",row.pack_id).toArray()[0];
+      let questions=[],order=[];try{questions=JSON.parse(pack?.questions||'[]');order=JSON.parse(row.question_order||'[]')}catch(_){}
+      if(!Array.isArray(questions)||!Array.isArray(order)||order.length!==questions.length)return this.json({ok:false,error:'quiz-challenge-invalid'},409);
+      const supplied=body.answers&&typeof body.answers==='object'?body.answers:{},answers={};let score=0;
+      for(let i=0;i<order.length;i++){const q=questions[Number(order[i])],choice=Number(supplied[String(i)]),selected=Number.isInteger(choice)&&choice>=0&&choice<(q?.choices||[]).length?choice:-1;answers[String(i)]=selected;if(selected>=0&&selected===Number(q?.answer_index))score++;}
+      const now=Date.now();await this.state.storage.sql.exec('UPDATE cosmic_quiz_challenges SET '+side+'_answers=?,'+side+'_score=? WHERE id=? AND '+side+'_answers IS NULL',JSON.stringify(answers),score,id);
+      const latest=await this.state.storage.sql.exec('SELECT challenger_answers,opponent_answers,challenger_score,opponent_score FROM cosmic_quiz_challenges WHERE id=?',id).toArray()[0];
+      const complete=!!latest?.challenger_answers&&!!latest?.opponent_answers;
+      if(complete){await this.state.storage.sql.exec("UPDATE cosmic_quiz_challenges SET status='completed',completed_at=? WHERE id=? AND status='accepted'",now,id);for(const recipient of [row.challenger,row.opponent])await this.featureNotify(recipient,'quiz_duel_complete','Quiz Duel complete','Both players finished. View the verified result.','cosmic-features.html#quiz-duels',{challenge_id:id});}
+      return this.json({ok:true,submitted:true,complete,result:complete?{challenger_score:Number(latest.challenger_score)||0,opponent_score:Number(latest.opponent_score)||0,total:order.length}:null});
+    }
+
     if(action==='quiz_attempt_start'){
       if(!(await this.consumeRateLimit('quiz-attempt-start:'+user,12,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const id=String(body.id||'').trim().slice(0,100);
@@ -4206,6 +4334,7 @@ class UsernameRegistry {
       const now=Date.now();
       await this.state.storage.sql.exec('UPDATE cosmic_game_guides SET status=?,reviewed_at=?,updated_at=?,reviewer=?,review_note=? WHERE id=?',status,now,now,user,note,id);
       await this.featureNotify(row.username,'guide_review','Game guide '+status,'Your guide "'+row.title+'" was '+status+'.','cosmic-game-guides.html',{guide_id:id,status});
+      if(status==='approved')await this.recordSocialActivity(row.username,'guide_published',{title:row.title});
       return this.json({ok:true,id,status});
     }
 
@@ -4371,6 +4500,7 @@ class UsernameRegistry {
       if(!row)return this.json({ok:false,error:'pending-pack-not-found'},404);
       await this.state.storage.sql.exec("UPDATE cosmic_quiz_packs SET status=?,reviewed_by=?,reviewed_at=?,updated_at=? WHERE id=?",status,user,now,now,id);
       await this.state.storage.sql.exec("INSERT INTO cosmic_notifications (id,username,type,title,body,href,details,created_at,read_at) VALUES (?,?,?,?,?,?,?,?,NULL)",'notify_'+crypto.randomUUID(),row.created_by,'quiz_review','Quiz pack '+status,'Your quiz pack review is '+status+'.','/cosmic-features.html',JSON.stringify({quiz_pack_id:id,status}),now);
+      if(status==='approved')await this.recordSocialActivity(row.created_by,'publication_shared',{title:'A community quiz pack',kind:'quiz_pack'});
       return this.json({ok:true,id,status,reviewed_at:now});
     }
     if(action==='quiz_pack_get'){
@@ -4476,8 +4606,8 @@ class UsernameRegistry {
         if(!playlist)return this.json({ok:false,error:'playlist-not-found'},404);
       }
       const limit=Math.max(1,Math.min(100,Math.floor(Number(body.limit)||50)));
-      const rows=await this.state.storage.sql.exec('SELECT video_id,title,channel,url,kind,playlist_id,created_at,position FROM cosmic_youtube_items WHERE username=? AND kind=? AND playlist_id=? ORDER BY created_at DESC LIMIT ?',user,kind,kind==='playlist_item'?playlistId:'',limit).toArray();
-      return this.json({ok:true,items:rows.map(row=>({...row,created_at:Number(row.created_at),position:Number(row.position)||0}))});
+      const rows=await this.state.storage.sql.exec('SELECT video_id,title,channel,url,kind,playlist_id,created_at,position,playback_seconds,duration_seconds,completed_at FROM cosmic_youtube_items WHERE username=? AND kind=? AND playlist_id=? ORDER BY created_at DESC LIMIT ?',user,kind,kind==='playlist_item'?playlistId:'',limit).toArray();
+      return this.json({ok:true,items:rows.map(row=>({...row,created_at:Number(row.created_at),position:Number(row.position)||0,playback_seconds:Number(row.playback_seconds)||0,duration_seconds:Number(row.duration_seconds)||0,completed_at:Number(row.completed_at)||null}))});
     }
     if(action==='youtube_remove'){
       const videoId=String(body.video_id||'').trim().slice(0,100),kind=String(body.kind||'watchlist'),playlistId=String(body.playlist_id||'').slice(0,100);
@@ -4485,6 +4615,136 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('DELETE FROM cosmic_youtube_items WHERE username=? AND video_id=? AND kind=? AND playlist_id=?',user,videoId,kind,kind==='playlist_item'?playlistId:'');
       return this.json({ok:true,removed:true});
     }
+    if(action==='social_preferences_get'){
+      const row=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_social_preferences WHERE username=?',user).toArray()[0];
+      let preferences={share_recent_games:false,share_achievements:false,share_publications:false,paused:false};try{preferences={...preferences,...JSON.parse(row?.value||'{}')}}catch(_){}
+      return this.json({ok:true,preferences,updated_at:Number(row?.updated_at)||null});
+    }
+    if(action==='social_preferences_save'){
+      const supplied=body.preferences&&typeof body.preferences==='object'?body.preferences:{};
+      const preferences={share_recent_games:supplied.share_recent_games===true,share_achievements:supplied.share_achievements===true,share_publications:supplied.share_publications===true,paused:supplied.paused===true};
+      const now=Date.now();
+      await this.state.storage.sql.exec('INSERT INTO cosmic_social_preferences(username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,JSON.stringify(preferences),now);
+      if(preferences.paused)await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);
+      return this.json({ok:true,preferences,updated_at:now});
+    }
+    if(action==='social_activity_feed'){
+      const since=Math.max(Date.now()-30*86400000,Number(body.before)||0),limit=Math.max(1,Math.min(50,Math.floor(Number(body.limit)||30)));
+      const rows=await this.state.storage.sql.exec('SELECT user_a,user_b FROM cosmic_chat_friends WHERE user_a=? OR user_b=? ORDER BY created_at DESC LIMIT 250',user,user).toArray();
+      const friends=rows.map(row=>row.user_a===user?row.user_b:row.user_a).filter(Boolean);
+      if(!friends.length)return this.json({ok:true,items:[],has_more:false});
+      const marks=friends.map(()=>'?').join(',');
+      const activity=await this.state.storage.sql.exec('SELECT a.id,a.username,a.event_type,a.details,a.created_at,p.display_name,p.name_color FROM cosmic_social_activity a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE a.username IN ('+marks+') AND a.created_at>=? ORDER BY a.created_at DESC LIMIT ?',...friends,since,limit+1).toArray();
+      const filtered=[];for(const row of activity){if(await this.chatBlocked(user,row.username))continue;let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}filtered.push({id:row.id,username:row.username,display_name:row.display_name||row.username,name_color:row.name_color||'#c52ac5',event_type:row.event_type,details,created_at:Number(row.created_at)||0});}
+      return this.json({ok:true,items:filtered.slice(0,limit),has_more:filtered.length>limit});
+    }
+    if(action==='social_activity_clear'){await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);return this.json({ok:true,cleared:true});}
+    if(action==='creator_analytics_event'){
+      const extensionId=String(body.extension_id||'').trim().slice(0,100),version=String(body.version||'').trim().slice(0,64),event=String(body.event||'active');
+      if(!extensionId||!['install','active'].includes(event)||!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version))return this.json({ok:false,error:'invalid-extension-event'},400);
+      if(!(await this.consumeRateLimit('creator-extension-event:'+user+':'+extensionId,120,24*60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const parent=await this.state.storage.sql.exec("SELECT id,username,status,kind FROM community_submissions WHERE id=? AND kind='extension' AND status='approved'",extensionId).toArray()[0];
+      if(!parent)return this.json({ok:false,error:'approved-extension-required'},404);
+      const installerHash=await this.hashSessionToken('cosmic-extension-installer:'+extensionId+':'+user),now=Date.now();
+      if(event==='install')await this.state.storage.sql.exec('INSERT INTO cosmic_extension_install_metrics(extension_id,installer_hash,installed_at,last_seen_at,version) VALUES (?,?,?,?,?) ON CONFLICT(extension_id,installer_hash) DO UPDATE SET last_seen_at=excluded.last_seen_at,version=excluded.version',extensionId,installerHash,now,now,version);
+      else await this.state.storage.sql.exec('UPDATE cosmic_extension_install_metrics SET last_seen_at=?,version=? WHERE extension_id=? AND installer_hash=?',now,version,extensionId,installerHash);
+      return this.json({ok:true,recorded:true});
+    }
+    if(action==='creator_analytics_get'){
+      const extensionId=String(body.extension_id||'').trim().slice(0,100);
+      const parent=await this.state.storage.sql.exec("SELECT id,name,username,status,kind,notes FROM community_submissions WHERE id=? AND kind='extension'",extensionId).toArray()[0];
+      if(!parent||parent.username!==user||parent.status!=='approved')return this.json({ok:false,error:'creator-analytics-forbidden'},403);
+      const total=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_extension_install_metrics WHERE extension_id=?',extensionId).toArray()[0]?.count)||0);
+      const active=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_extension_install_metrics WHERE extension_id=? AND last_seen_at>=?',extensionId,Date.now()-30*86400000).toArray()[0]?.count)||0);
+      const versions=await this.state.storage.sql.exec('SELECT version,COUNT(*) AS installs FROM cosmic_extension_install_metrics WHERE extension_id=? GROUP BY version ORDER BY installs DESC LIMIT 30',extensionId).toArray();
+      let manifest={};try{manifest=JSON.parse(parent.notes||'{}').manifest||{}}catch(_){}
+      return this.json({ok:true,extension:{id:parent.id,name:parent.name,version:manifest.version||'unknown'},metrics:{total_installs:total,active_30_days:active,versions:versions.map(x=>({version:x.version,installs:Number(x.installs)||0}))},measured_at:Date.now(),privacy:'Aggregated counts only. Installer identities are hashed and never exposed.'});
+    }
+
+    if(action==='youtube_comments_list'){
+      const videoId=String(body.video_id||'').trim();
+      if(!/^[a-z0-9_-]{11}$/i.test(videoId))return this.json({ok:false,error:'invalid-video'},400);
+      const before=Math.max(0,Number(body.before)||0),limit=Math.max(1,Math.min(40,Math.floor(Number(body.limit)||25)));
+      const rows=await this.state.storage.sql.exec("SELECT id,video_id,username,parent_id,content,created_at,edited_at,deleted_at,pinned FROM cosmic_youtube_comments WHERE video_id=? AND parent_id='' AND ( ?=0 OR created_at<? ) ORDER BY pinned DESC,created_at DESC LIMIT ?",videoId,before,before,limit+1).toArray();
+      const selected=rows.slice(0,limit),ids=selected.map(x=>x.id),replies=ids.length?await this.state.storage.sql.exec('SELECT id,video_id,username,parent_id,content,created_at,edited_at,deleted_at,pinned FROM cosmic_youtube_comments WHERE parent_id IN ('+ids.map(()=>'?').join(',')+') ORDER BY created_at ASC',...ids).toArray():[];
+      const all=[...selected,...replies],allIds=all.map(x=>x.id);
+      const reactions=allIds.length?await this.state.storage.sql.exec('SELECT comment_id,emoji,COUNT(*) AS count,MAX(CASE WHEN username=? THEN 1 ELSE 0 END) AS mine FROM cosmic_youtube_comment_reactions WHERE comment_id IN ('+allIds.map(()=>'?').join(',')+') GROUP BY comment_id,emoji',user,...allIds).toArray():[];
+      const reactMap=new Map();for(const item of reactions){if(!reactMap.has(item.comment_id))reactMap.set(item.comment_id,[]);reactMap.get(item.comment_id).push({emoji:item.emoji,count:Number(item.count)||0,mine:!!item.mine});}
+      const replyMap=new Map();for(const row of replies){if(!replyMap.has(row.parent_id))replyMap.set(row.parent_id,[]);replyMap.get(row.parent_id).push({...row,content:row.deleted_at?'[comment removed]':row.content,created_at:Number(row.created_at)||0,edited_at:Number(row.edited_at)||null,deleted_at:Number(row.deleted_at)||null,reactions:reactMap.get(row.id)||[]});}
+      return this.json({ok:true,comments:selected.map(row=>({...row,content:row.deleted_at?'[comment removed]':row.content,created_at:Number(row.created_at)||0,edited_at:Number(row.edited_at)||null,deleted_at:Number(row.deleted_at)||null,pinned:!!row.pinned,reactions:reactMap.get(row.id)||[],replies:replyMap.get(row.id)||[]})),has_more:rows.length>limit,next_before:selected.length?Number(selected[selected.length-1].created_at)||0:0});
+    }
+    if(action==='youtube_comment_create'){
+      if(!(await this.consumeRateLimit('youtube-comment-create:'+user,8,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const videoId=String(body.video_id||'').trim(),content=String(body.content||'').normalize('NFC').trim().slice(0,2000),parentId=String(body.parent_id||'').trim().slice(0,100);
+      if(!/^[a-z0-9_-]{11}$/i.test(videoId)||!content)return this.json({ok:false,error:'invalid-comment'},400);
+      if(/<\s*\/\s*(?:script|iframe|object|embed)\b/i.test(content))return this.json({ok:false,error:'invalid-comment-content'},400);
+      if(parentId){const parent=await this.state.storage.sql.exec("SELECT id FROM cosmic_youtube_comments WHERE id=? AND video_id=? AND parent_id='' AND deleted_at IS NULL",parentId,videoId).toArray()[0];if(!parent)return this.json({ok:false,error:'comment-parent-not-found'},404);}
+      const now=Date.now(),id='ytcomment_'+crypto.randomUUID();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_youtube_comments(id,video_id,username,parent_id,content,created_at) VALUES (?,?,?,?,?,?)",id,videoId,user,parentId,content,now);
+      return this.json({ok:true,comment:{id,video_id:videoId,username:user,parent_id:parentId,content,created_at:now,replies:[],reactions:[]}});
+    }
+    if(action==='youtube_comment_edit'){
+      const id=String(body.comment_id||'').slice(0,100),content=String(body.content||'').normalize('NFC').trim().slice(0,2000);
+      if(!content)return this.json({ok:false,error:'invalid-comment'},400);
+      const row=await this.state.storage.sql.exec('SELECT username,created_at,deleted_at FROM cosmic_youtube_comments WHERE id=?',id).toArray()[0];
+      if(!row||row.username!==user||row.deleted_at||Date.now()-Number(row.created_at)>15*60*1000)return this.json({ok:false,error:'comment-not-editable'},403);
+      const now=Date.now();await this.state.storage.sql.exec('UPDATE cosmic_youtube_comments SET content=?,edited_at=? WHERE id=? AND username=?',content,now,id,user);
+      return this.json({ok:true,edited_at:now});
+    }
+    if(action==='youtube_comment_delete'){
+      const id=String(body.comment_id||'').slice(0,100),row=await this.state.storage.sql.exec('SELECT username,video_id FROM cosmic_youtube_comments WHERE id=?',id).toArray()[0];
+      if(!row)return this.json({ok:false,error:'comment-not-found'},404);
+      const role=await this.chatRole(user);if(row.username!==user&&!['owner','admin','mod'].includes(role))return this.json({ok:false,error:'forbidden'},403);
+      const now=Date.now();await this.state.storage.sql.exec('UPDATE cosmic_youtube_comments SET content=\'\',deleted_at=? WHERE id=?',now,id);
+      return this.json({ok:true,deleted:true});
+    }
+    if(action==='youtube_comment_report'){
+      const id=String(body.comment_id||'').slice(0,100),reason=String(body.reason||'').trim().slice(0,300);
+      const row=await this.state.storage.sql.exec('SELECT id FROM cosmic_youtube_comments WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!row||!reason)return this.json({ok:false,error:'invalid-comment-report'},400);
+      await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_youtube_comment_reports(comment_id,reporter,reason,created_at) VALUES (?,?,?,?)',id,user,reason,Date.now());
+      return this.json({ok:true,reported:true});
+    }
+    if(action==='youtube_comment_react'){
+      const id=String(body.comment_id||'').slice(0,100),emoji=String(body.emoji||'');
+      if(!['👍','❤️','😂','🎉','🔥'].includes(emoji))return this.json({ok:false,error:'invalid-reaction'},400);
+      const row=await this.state.storage.sql.exec('SELECT id FROM cosmic_youtube_comments WHERE id=? AND deleted_at IS NULL',id).toArray()[0];
+      if(!row)return this.json({ok:false,error:'comment-not-found'},404);
+      const found=await this.state.storage.sql.exec('SELECT comment_id FROM cosmic_youtube_comment_reactions WHERE comment_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
+      if(found)await this.state.storage.sql.exec('DELETE FROM cosmic_youtube_comment_reactions WHERE comment_id=? AND username=? AND emoji=?',id,user,emoji);
+      else await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_youtube_comment_reactions(comment_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,Date.now());
+      return this.json({ok:true,active:!found});
+    }
+    if(action==='youtube_comment_pin'){
+      const id=String(body.comment_id||'').slice(0,100),pinned=body.pinned===true,role=await this.chatRole(user);
+      if(!['owner','admin','mod'].includes(role))return this.json({ok:false,error:'forbidden'},403);
+      const result=await this.state.storage.sql.exec('UPDATE cosmic_youtube_comments SET pinned=? WHERE id=? AND deleted_at IS NULL',pinned?1:0,id);
+      if(!Number(result?.rowsWritten||0))return this.json({ok:false,error:'comment-not-found'},404);
+      return this.json({ok:true,pinned});
+    }
+    if(action==='youtube_comment_reports'){
+      const role=await this.chatRole(user);if(!['owner','admin','mod'].includes(role))return this.json({ok:false,error:'forbidden'},403);
+      const rows=await this.state.storage.sql.exec("SELECT r.comment_id,r.reporter,r.reason,r.created_at,c.video_id,c.username,c.content FROM cosmic_youtube_comment_reports r JOIN cosmic_youtube_comments c ON c.id=r.comment_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").toArray();
+      return this.json({ok:true,reports:rows.map(row=>({...row,created_at:Number(row.created_at)||0}))});
+    }
+    if(action==='youtube_comment_report_review'){
+      const role=await this.chatRole(user);if(!['owner','admin','mod'].includes(role))return this.json({ok:false,error:'forbidden'},403);
+      const id=String(body.comment_id||'').slice(0,100),decision=String(body.decision||'');
+      if(!['dismiss','remove'].includes(decision))return this.json({ok:false,error:'invalid-decision'},400);
+      const now=Date.now();await this.state.storage.sql.exec("UPDATE cosmic_youtube_comment_reports SET status='reviewed',handled_by=?,handled_at=? WHERE comment_id=? AND status='open'",user,now,id);
+      if(decision==='remove')await this.state.storage.sql.exec('UPDATE cosmic_youtube_comments SET content=\'\',deleted_at=? WHERE id=?',now,id);
+      return this.json({ok:true,decision});
+    }
+    if(action==='youtube_progress'){
+      const videoId=String(body.video_id||'').trim(),title=String(body.title||'').trim().slice(0,180)||'YouTube video',channel=String(body.channel||'').trim().slice(0,120)||'YouTube';
+      const playback=Math.max(0,Math.min(86400,Number(body.playback_seconds)||0)),duration=Math.max(0,Math.min(86400,Number(body.duration_seconds)||0));
+      if(!/^[a-z0-9_-]{11}$/i.test(videoId))return this.json({ok:false,error:'invalid-video'},400);
+      if(!(await this.consumeRateLimit('youtube-progress:'+user,120,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const completed=duration>0&&playback>=Math.max(0,duration-30),now=Date.now();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_youtube_items(username,video_id,title,channel,url,kind,playlist_id,created_at,position,playback_seconds,duration_seconds,completed_at) VALUES (?,?,?,?,?,'history','',?,0,?,?,?) ON CONFLICT(username,video_id,kind,playlist_id) DO UPDATE SET title=excluded.title,channel=excluded.channel,url=excluded.url,created_at=excluded.created_at,playback_seconds=excluded.playback_seconds,duration_seconds=excluded.duration_seconds,completed_at=excluded.completed_at",user,videoId,title,channel,'https://www.youtube.com/watch?v='+videoId,now,playback,duration,completed?now:null);
+      return this.json({ok:true,playback_seconds:playback,duration_seconds:duration,completed});
+    }
+
     if(action==='feature_flags_get'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const defaults=['achievements','accessibility','quiz_packs','help_tickets','youtube_library','sync_controls','spaces_workspaces','public_profiles','notifications'];
@@ -4511,9 +4771,56 @@ class UsernameRegistry {
     return this.json({ok:false,error:'unknown-action'},400);
   }
 
+  async chatRealtimeConnect(request){
+    if(request.headers.get('Upgrade')!=='websocket')return this.json({ok:false,error:'websocket-upgrade-required'},426);
+    const origin=request.headers.get('Origin')||'';
+    if(origin&&!ALLOWED_ORIGINS.has(origin))return this.json({ok:false,error:'origin-not-allowed'},403);
+    const url=new URL(request.url),ticket=String(url.searchParams.get('ticket')||'').slice(0,100);
+    if(!ticket)return this.json({ok:false,error:'invalid-realtime-ticket'},401);
+    const hash=await this.hashSessionToken('cosmic-chat-realtime:'+ticket),now=Date.now();
+    const row=await this.state.storage.sql.exec('SELECT username,session_id,expires_at FROM cosmic_chat_ws_tickets WHERE ticket_hash=?',hash).toArray()[0];
+    if(!row||Number(row.expires_at)<=now)return this.json({ok:false,error:'invalid-realtime-ticket'},401);
+    await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ws_tickets WHERE ticket_hash=?',hash);
+    const account=await this.state.storage.sql.exec('SELECT id FROM account_sessions WHERE id=? AND username=? AND revoked_at IS NULL',row.session_id,row.username).toArray()[0];
+    if(row.session_id&&!account)return this.json({ok:false,error:'session-revoked'},401);
+    const role=await this.chatRole(row.username),pair=new WebSocketPair(),client=pair[0],server=pair[1];
+    this.state.acceptWebSocket(server);
+    server.serializeAttachment({username:row.username,role,channel:'',peer:'',lastTypingAt:0});
+    return new Response(null,{status:101,webSocket:client});
+  }
+  async webSocketMessage(socket,message){
+    let data;try{if(typeof message!=='string'||message.length>2048)return socket.close(1009,'message-too-large');data=JSON.parse(message)}catch(_){return socket.close(1003,'invalid-message')}
+    const attachment=socket.deserializeAttachment()||{},username=String(attachment.username||''),role=attachment.role||'member';
+    if(!username)return socket.close(1008,'unauthorized');
+    const now=Date.now();
+    if(data?.type==='subscribe'){
+      const result=await this.chatReadMessages({key:username},role,data.channel||'general',data.peer||'');
+      if(!result.ok){socket.send(JSON.stringify({type:'error',error:result.error}));return;}
+      socket.serializeAttachment({...attachment,channel:result.channel,peer:result.peer||''});
+      socket.send(JSON.stringify({type:'ready',channel:result.channel,at:now}));
+      return;
+    }
+    if(data?.type==='typing'){
+      if(now-Number(attachment.lastTypingAt||0)<800)return;
+      socket.serializeAttachment({...attachment,lastTypingAt:now});
+      this.chatBroadcast(attachment.channel,{type:'typing',username,active:data.active!==false,at:now},socket);
+    }
+  }
+  webSocketClose(socket){try{socket.close(1000,'closed')}catch(_){}}
+  webSocketError(socket){try{socket.close(1011,'socket-error')}catch(_){}}
+  chatBroadcast(channel,event,exclude=null){
+    if(!channel)return;
+    const payload=JSON.stringify(event);
+    for(const socket of this.state.getWebSockets()){
+      if(socket===exclude)continue;
+      try{const attachment=socket.deserializeAttachment()||{};if(attachment.channel===channel)socket.send(payload)}catch(_){}
+    }
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
+    if(url.pathname==='/chat-realtime'&&request.method==='GET')return this.chatRealtimeConnect(request);
     if (url.pathname === '/reserve' && request.method === 'POST') {
       let body;
       try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
@@ -4852,6 +5159,7 @@ async function forwardRegistryPath(request, env, path) {
     target.search = url.search;
     const id = env.USERNAME_REGISTRY.idFromName('global');
     const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, request));
+    if(response.status===101&&response.webSocket)return response;
     return forwardJsonResponse(request, response);
   } catch (error) {
     // Always return JSON + correct CORS headers for browser account clients.
@@ -5605,6 +5913,10 @@ export default {
       return forwardRegistryPath(request,env,'/extension-source-audit');
     }
     if (url.pathname === '/api/community/reviews') return forwardRegistryPath(request, env, '/community/reviews');
+    if (url.pathname === '/api/chat/realtime') {
+      if(request.method!=='GET')return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+      return forwardRegistryPath(request,env,'/chat-realtime');
+    }
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       return forwardRegistryPath(request,env,'/chat');

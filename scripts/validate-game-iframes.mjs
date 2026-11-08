@@ -175,7 +175,7 @@ async function checkTarget(game) {
           }
           return result;
         }
-      } else if (result.contentType && !/text\\/html|application\\/xhtml\\+xml/i.test(result.contentType)) {
+      } else if (result.contentType && !result.contentType.toLowerCase().includes('text/html') && !result.contentType.toLowerCase().includes('application/xhtml+xml')) {
         result.reason = 'target did not return HTML content (' + result.contentType + ')';
       } else {
         result.ok = true;

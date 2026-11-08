@@ -28,7 +28,8 @@ async function loadSocialFeed(){
    if(details.kind==='quiz_pack')message='published a community quiz pack';
    const title=document.createElement('strong');title.textContent=name+' '+message;
    const date=document.createElement('small');date.textContent=relativeTime(row.created_at);
-   card.append(title,date);host.appendChild(card);
+   const hide=document.createElement('button');hide.type='button';hide.textContent='Hide';hide.addEventListener('click',async()=>{hide.disabled=true;try{await call('social_activity_hide',{activity_id:row.id});await loadSocialFeed();}catch(e){hide.disabled=false;status('social-status',e.message,true);}});
+   card.append(title,date,hide);host.appendChild(card);
   }
  }catch(e){host.textContent=e.message;status('social-status',e.message,true);}
 }

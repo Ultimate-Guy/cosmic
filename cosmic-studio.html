@@ -313,6 +313,7 @@ $('moderator-export').onclick=async()=>{
 };
 renderDrafts();
 const EXT_KEY='cosmicExtensionsV1';
+function extensionInstallerId(){let id='';try{id=localStorage.getItem('cosmicExtensionInstallerIdV1')||'';if(!/^[a-f0-9-]{32,64}$/i.test(id)){id=crypto.randomUUID();localStorage.setItem('cosmicExtensionInstallerIdV1',id)}}catch(_){id=crypto.randomUUID()}return id;}
 const EXT_CAPABILITIES=new Set(['cosmic.profile.read','cosmic.navigation.request']);
 let manifest=null, activeExtension=null, activeExtensionFrame=null, pendingExtensionNavigation=null, activeExtensionNonce='';
 let extensionMessageWindow=0, extensionMessageCount=0;
@@ -362,7 +363,7 @@ function renderInstalledExtensions(){
   const detail=document.createElement('small');detail.textContent=item.entry+' · '+item.permissions.length+' capability request(s)';
   const buttons=document.createElement('div');buttons.className='row';
   const run=document.createElement('button');run.type='button';run.className='primary';run.textContent='Run sandboxed';
-  run.addEventListener('click',async()=>{try{startExtension(items[index],true);if(items[index].catalogId){try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:items[index].catalogId,version:items[index].version,event:'active'}})}catch(_){}}}catch(e){status('extension-list-status',e.message,true)}});
+  run.addEventListener('click',async()=>{try{startExtension(items[index],true);if(items[index].catalogId){try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:items[index].catalogId,version:items[index].version,event:'active',installer_id:extensionInstallerId()}})}catch(_){}}}catch(e){status('extension-list-status',e.message,true)}});
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';
   remove.addEventListener('click',()=>{
    if(activeExtension?.entry===item.entry)stopExtension('Extension removed.');
@@ -446,7 +447,7 @@ async function loadExtensionCatalog(){
      if(next.length>=20)throw Error('You can save up to 20 extension manifests in this browser.');
      next.unshift(m);if(!saveExtensions(next))throw Error('Browser storage could not save this extension.');
      renderInstalledExtensions();
-     try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:item.id,version:item.version,event:'install'}})}catch(_){}
+     try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:item.id,version:item.version,event:'install',installer_id:extensionInstallerId()}})}catch(_){}
      status('extension-list-status','Extension saved locally. It will not run until you choose Run sandboxed.');
     }catch(error){status('extension-catalog-status',error.message,true)}
    });
@@ -465,6 +466,7 @@ async function loadExtensionCatalog(){
    });
    actions.append(link);if(sourceLink.href)actions.append(sourceLink);actions.append(use);
    if(item.owner===cloudAccount().username){
+    const analytics=document.createElement('button');analytics.type='button';analytics.textContent='Creator analytics';analytics.addEventListener('click',()=>{$('creator-analytics-extension-id').value=item.id;$('creator-analytics').scrollIntoView({behavior:'smooth',block:'center'});$('creator-analytics-load').click();});actions.append(analytics);
     const release= document.createElement('button');release.type='button';release.textContent='Use in release form';
     release.addEventListener('click',()=>{
      $('release-extension-id').value=item.id;

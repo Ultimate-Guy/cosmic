@@ -17,7 +17,8 @@ async function load(){
    const text=row.event_type==='game_played'?'played '+(details.game_name||'a game'):row.event_type==='achievement_unlocked'?'unlocked '+(details.title||'an achievement'):'published '+(details.title||'community content');
    const title=document.createElement('strong');title.textContent=name+' '+text;
    const time=document.createElement('small');time.textContent=new Date(Number(row.created_at)||0).toLocaleString();
-   card.append(title,time);host.appendChild(card);
+   const hide=document.createElement('button');hide.type='button';hide.textContent='Hide';hide.addEventListener('click',async()=>{hide.disabled=true;try{const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'social_activity_hide',activity_id:row.id,...a})});const d=await r.json();if(!r.ok||!d.ok)throw Error(d.error||'Could not hide activity');load();}catch(e){host.textContent=e.message}});
+   card.append(title,time,hide);host.appendChild(card);
   });
  }catch(error){host.textContent=error.message;}
 }

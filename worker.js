@@ -3699,6 +3699,7 @@ class UsernameRegistry {
         unlocked.push(item);
         const xpNote=xpAwarded>0?'  +'+xpAwarded+' XP':'';
         await this.featureNotify(username,'achievement','Achievement unlocked: '+item.title,item.description+xpNote,'chat.html#achievements',{achievement_id:item.id,xp:xpAwarded,unlocked_at:now});
+        await this.recordSocialActivity(username,'achievement_unlocked',{title:item.title,achievement_id:item.id});
       }
     }
     return unlocked;
@@ -4651,12 +4652,12 @@ class UsernameRegistry {
     }
     if(action==='social_activity_clear'){await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);return this.json({ok:true,cleared:true});}
     if(action==='creator_analytics_event'){
-      const extensionId=String(body.extension_id||'').trim().slice(0,100),version=String(body.version||'').trim().slice(0,64),event=String(body.event||'active');
-      if(!extensionId||!['install','active'].includes(event)||!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version))return this.json({ok:false,error:'invalid-extension-event'},400);
+      const extensionId=String(body.extension_id||'').trim().slice(0,100),version=String(body.version||'').trim().slice(0,64),event=String(body.event||'active'),installerId=String(body.installer_id||'').trim();
+      if(!extensionId||!['install','active'].includes(event)||!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)||!/^[a-f0-9-]{32,64}$/i.test(installerId))return this.json({ok:false,error:'invalid-extension-event'},400);
       if(!(await this.consumeRateLimit('creator-extension-event:'+user+':'+extensionId,120,24*60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const parent=await this.state.storage.sql.exec("SELECT id,username,status,kind FROM community_submissions WHERE id=? AND kind='extension' AND status='approved'",extensionId).toArray()[0];
       if(!parent)return this.json({ok:false,error:'approved-extension-required'},404);
-      const installerHash=await this.hashSessionToken('cosmic-extension-installer:'+extensionId+':'+user),now=Date.now();
+      const installerHash=await this.hashSessionToken('cosmic-extension-installer:'+extensionId+':'+installerId),now=Date.now();
       if(event==='install')await this.state.storage.sql.exec('INSERT INTO cosmic_extension_install_metrics(extension_id,installer_hash,installed_at,last_seen_at,version) VALUES (?,?,?,?,?) ON CONFLICT(extension_id,installer_hash) DO UPDATE SET last_seen_at=excluded.last_seen_at,version=excluded.version',extensionId,installerHash,now,now,version);
       else await this.state.storage.sql.exec('UPDATE cosmic_extension_install_metrics SET last_seen_at=?,version=? WHERE extension_id=? AND installer_hash=?',now,version,extensionId,installerHash);
       return this.json({ok:true,recorded:true});
@@ -4750,7 +4751,7 @@ class UsernameRegistry {
       const videoId=String(body.video_id||'').trim(),title=String(body.title||'').trim().slice(0,180)||'YouTube video',channel=String(body.channel||'').trim().slice(0,120)||'YouTube';
       const playback=Math.max(0,Math.min(86400,Number(body.playback_seconds)||0)),duration=Math.max(0,Math.min(86400,Number(body.duration_seconds)||0));
       if(!/^[a-z0-9_-]{11}$/i.test(videoId))return this.json({ok:false,error:'invalid-video'},400);
-      if(!(await this.consumeRateLimit('youtube-progress:'+user,120,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      if(!(await this.consumeRateLimit('youtube-progress:'+user,80,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const completed=duration>0&&playback>=Math.max(0,duration-30),now=Date.now();
       await this.state.storage.sql.exec("INSERT INTO cosmic_youtube_items(username,video_id,title,channel,url,kind,playlist_id,created_at,position,playback_seconds,duration_seconds,completed_at) VALUES (?,?,?,?,?,'history','',?,0,?,?,?) ON CONFLICT(username,video_id,kind,playlist_id) DO UPDATE SET title=excluded.title,channel=excluded.channel,url=excluded.url,created_at=excluded.created_at,playback_seconds=excluded.playback_seconds,duration_seconds=excluded.duration_seconds,completed_at=excluded.completed_at",user,videoId,title,channel,'https://www.youtube.com/watch?v='+videoId,now,playback,duration,completed?now:null);
       return this.json({ok:true,playback_seconds:playback,duration_seconds:duration,completed});

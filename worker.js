@@ -1591,14 +1591,14 @@ class UsernameRegistry {
   async accountDataExport(request) {
     const auth=await this.authenticatedAccount(request);
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    const page=Math.max(0,Math.min(199,Math.floor(Number(new URL(request.url).searchParams.get('page'))||0)));
+    const pageSize=500,offset=page*pageSize,limit=pageSize;
     const profileRow=await this.state.storage.sql.exec('SELECT value, updated_at FROM profiles WHERE username = ?',auth.key).toArray()[0];
     const activity=await this.state.storage.sql.exec('SELECT game_name, opens, last_opened FROM activity WHERE username = ? ORDER BY last_opened DESC LIMIT ? OFFSET ?',auth.key,limit,offset).toArray();
     const submissions=await this.state.storage.sql.exec('SELECT id, kind, name, source_url, notes, status, created_at, updated_at, reviewed_at, review_note FROM community_submissions WHERE username = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',auth.key,limit,offset).toArray();
     const reviews=await this.state.storage.sql.exec('SELECT game_name, rating, result, text, status, created_at, updated_at, reviewed_at, review_note FROM community_reviews WHERE username = ? ORDER BY updated_at DESC LIMIT ? OFFSET ?',auth.key,limit,offset).toArray();
     const locks=await this.state.storage.sql.exec('SELECT id, label, status, parent_id, created_at, reviewed_at, review_note, value FROM source_lockfiles WHERE username = ? ORDER BY created_at DESC LIMIT ? OFFSET ?',auth.key,limit,offset).toArray();
     const username=auth.key;
-    const page=Math.max(0,Math.min(199,Math.floor(Number(new URL(request.url).searchParams.get('page'))||0)));
-    const pageSize=500,offset=page*pageSize,limit=pageSize;
     const chatMessages=await this.state.storage.sql.exec("SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE username=? OR (channel LIKE 'dm:%' AND (username=? OR recipient=?)) ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",username,username,username,limit,offset).toArray();
     const groups=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_at,m.status,m.role FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status IN ('accepted','invited') ORDER BY g.created_at DESC LIMIT ? OFFSET ?",username,limit,offset).toArray();
     const groupMessages=await this.state.storage.sql.exec("SELECT id,channel,username,recipient,content,created_at,edited_at,deleted_at,reply_to,is_system,CASE WHEN attachment IS NOT NULL THEN 1 ELSE 0 END AS has_attachment FROM cosmic_chat_messages WHERE channel IN (SELECT 'group:'||g.id FROM cosmic_chat_groups g JOIN cosmic_chat_group_members m ON m.group_id=g.id WHERE m.username=? AND m.status='accepted') ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?",username,limit,offset).toArray();

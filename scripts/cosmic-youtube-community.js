@@ -11,11 +11,12 @@ function ensureCommentsPanel(){
  let host=$('cosmicYoutubeComments');if(host)return host;
  const old=document.querySelector('.comment-placeholder');if(!old)return null;
  host=document.createElement('section');host.id='cosmicYoutubeComments';host.className='cosmic-youtube-comments';
- host.innerHTML='<div class="section-heading"><div><span class="section-kicker">COSMIC COMMUNITY</span><h2>Cosmic comments</h2></div><span id="cosmic-comment-count" class="muted"></span></div><p class="muted">These discussions belong to Cosmic and are separate from comments on YouTube.</p><div id="cosmic-comment-composer"></div><div id="cosmic-comment-list" aria-live="polite"></div><button id="cosmic-comment-more" type="button" hidden>Load older comments</button><div id="cosmic-comment-status" class="muted" role="status"></div>';
+ host.innerHTML='<div class="section-heading"><div><span class="section-kicker">COSMIC COMMUNITY</span><h2>Cosmic comments</h2></div><div><label for="cosmic-comment-sort" class="muted">Sort </label><select id="cosmic-comment-sort"><option value="newest">Newest</option><option value="popular">Popular</option></select><span id="cosmic-comment-count" class="muted"></span></div></div><p class="muted">These discussions belong to Cosmic and are separate from comments on YouTube.</p><div id="cosmic-comment-composer"></div><div id="cosmic-comment-list" aria-live="polite"></div><button id="cosmic-comment-more" type="button" hidden>Load older comments</button><div id="cosmic-comment-status" class="muted" role="status"></div>';
  old.replaceWith(host);
  const style=document.createElement('style');style.textContent='.cosmic-youtube-comments{margin:20px 0;padding:18px;border:1px solid var(--border,rgba(127,170,195,.25));border-radius:16px;background:var(--surface,rgba(15,25,36,.7))}.cosmic-comment{padding:14px 0;border-bottom:1px solid var(--border,rgba(127,170,195,.2));overflow-wrap:anywhere}.cosmic-comment-meta{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cosmic-comment-body{white-space:pre-wrap;margin:8px 0}.cosmic-comment-reply{margin:10px 0 0 18px;padding-left:12px;border-left:2px solid var(--border,rgba(127,170,195,.25))}.cosmic-comment-actions{display:flex;gap:6px;flex-wrap:wrap}.cosmic-youtube-comments textarea{width:100%;min-height:74px;box-sizing:border-box}.cosmic-youtube-comments button{margin:4px 4px 4px 0}';
  document.head.appendChild(style);
  $('cosmic-comment-more').addEventListener('click',()=>loadComments(true));
+ $('cosmic-comment-sort').addEventListener('change',()=>{state.commentBefore=0;loadComments(false)});
  renderComposer();return host;
 }
 function renderComposer(){
@@ -60,7 +61,7 @@ async function loadComments(append=false){
  if(!auth()){renderComposer();$('cosmic-comment-list').textContent='Sign in to see and join Cosmic comments.';return;}
  state.loadingComments=true;statusComments('Loading Cosmic discussion…');
  try{
-  const data=await call('youtube_comments_list',{video_id:state.current.id,before:append?state.commentBefore:0,limit:25});
+  const data=await call('youtube_comments_list',{video_id:state.current.id,before:append?state.commentBefore:0,limit:25,sort:$('cosmic-comment-sort')?.value||'newest'});
   if(!append){state.comments=[];state.commentBefore=0;}
   state.comments.push(...(data.comments||[]));state.commentsMore=!!data.has_more;state.commentBefore=Number(data.next_before)||state.commentBefore;
   const list=$('cosmic-comment-list');if(!append)list.replaceChildren();

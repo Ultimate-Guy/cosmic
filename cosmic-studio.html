@@ -691,12 +691,21 @@ function localAccountData(){
  for(const k of keys){try{const v=localStorage.getItem(k);if(v!==null){if(k==='cosmicCloudAccountV1'){const p=JSON.parse(v)||{};out.items[k]={username:p.username||null,hasAccountToken:!!p.account_token,syncStatus:'not independently verified'};}else out.items[k]=JSON.parse(v)}}catch(_){}}
  return out;
 }
-function mergeAccountArchivePage(target,source){
+const PAGED_ACCOUNT_ARCHIVE_ARRAYS=new Set([
+ 'sessions','activity','submissions','reviews','source_lockfiles','chat.messages','chat.group_messages','chat.groups','chat.bookmarks','chat.nicknames','chat.profile_likes_received','chat.profile_likes_given','chat.badges','chat.reactions','chat.warnings','chat.mutes','chat.bans','chat.role_suspensions',
+ 'friends','friend_requests','blocks','quiz_attempts','quiz_duels','guides','guide_revisions','youtube.playlists','youtube.items','youtube.comments','youtube.reactions','youtube.reports_filed','spaces_workspaces','accessibility_profiles','achievements','custom_achievements','counters','social.activity','social.hidden_items','notifications','favorites','support_tickets','site_ban_appeals'
+]);
+function mergeAccountArchivePage(target,source,path=''){
  for(const [key,value] of Object.entries(source||{})){
-  if(key==='manifest')continue;
-  if(key==='pagination'){target.pagination=value;continue;}
-  if(Array.isArray(value)){target[key]=[...(Array.isArray(target[key])?target[key]:[]),...value];continue;}
-  if(value&&typeof value==='object'){target[key]=mergeAccountArchivePage(target[key]&&typeof target[key]==='object'&&!Array.isArray(target[key])?target[key]:{},value);continue;}
+  const childPath=path?path+'.'+key:key;
+  if(childPath==='manifest')continue;
+  if(childPath==='pagination'){target[key]=value;continue;}
+  if(Array.isArray(value)){
+   if(PAGED_ACCOUNT_ARCHIVE_ARRAYS.has(childPath))target[key]=[...(Array.isArray(target[key])?target[key]:[]),...value];
+   else if(target[key]===undefined)target[key]=value;
+   continue;
+  }
+  if(value&&typeof value==='object'){target[key]=mergeAccountArchivePage(target[key]&&typeof target[key]==='object'&&!Array.isArray(target[key])?target[key]:{},value,childPath);continue;}
   if(target[key]===undefined)target[key]=value;
  }
  return target;

@@ -17,7 +17,7 @@
   const $ = id => document.getElementById(id);
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
-    messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null,
+    messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null, socket:null, socketGeneration:0, socketRetry:null, lastRealtimeSync:0,
     loading:false, preparingAttachment:false, pendingAttachment:null, attachmentCache:new Map(), avatarCache:new Map(), attachmentObserver:null, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
     lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null,
     authGeneration:0, channelGeneration:0, messageLoadSequence:0, historyLoadSequence:0, memberSearchSequence:0,
@@ -618,6 +618,27 @@
     observeMessageAttachments(list);
     if(forceScroll||nearBottom)list.scrollTop=list.scrollHeight;
   }
+  async function connectRealtime(){
+    const generation=++state.socketGeneration;
+    if(state.socketRetry){clearTimeout(state.socketRetry);state.socketRetry=null;}
+    try{state.socket?.close(1000,'channel-changed')}catch(_){}
+    state.socket=null;
+    const result=await request('realtime-ticket');
+    if(generation!==state.socketGeneration||!state.initialized)return;
+    const url=new URL(API.replace(/\/api\/chat$/,'/api/chat/realtime'));
+    url.protocol=url.protocol==='https:'?'wss:':'ws:';url.searchParams.set('ticket',result.ticket);
+    const socket=new WebSocket(url.href);state.socket=socket;
+    socket.addEventListener('open',()=>{if(generation!==state.socketGeneration){socket.close();return;}socket.send(JSON.stringify({type:'subscribe',channel:state.channel,peer:state.peer}));});
+    socket.addEventListener('message',event=>{
+      if(generation!==state.socketGeneration)return;let data;try{data=JSON.parse(event.data)}catch(_){return;}
+      if(data.type==='ready'){state.lastRealtimeSync=Date.now();setConnection('Live · WebSocket connected',true);loadMessages(false).catch(showRequestError);}
+      else if(['message','message-updated','message-deleted','reaction-updated'].includes(data.type)){state.lastRealtimeSync=Date.now();loadMessages(false).catch(showRequestError);}
+      else if(data.type==='typing'&&data.username!==state.boot?.user){const label=chatDisplayName(data.username,data.username);$('chat-compose-note').textContent=data.active?'@'+label+' is typing…':'';if(state.typingTimer)clearTimeout(state.typingTimer);state.typingTimer=setTimeout(()=>{if($('chat-compose-note').textContent==='@'+label+' is typing…')renderChannelHeader()},2400);}
+    });
+    socket.addEventListener('close',()=>{if(generation!==state.socketGeneration||!state.initialized||state.banned)return;state.socket=null;setConnection('Reconnecting · polling fallback active',false);state.socketRetry=setTimeout(()=>connectRealtime().catch(()=>{}),1800);});
+    socket.addEventListener('error',()=>{try{socket.close()}catch(_){}});
+  }
+  function sendRealtimeTyping(active=true){const socket=state.socket;if(socket?.readyState===WebSocket.OPEN)try{socket.send(JSON.stringify({type:'typing',active:!!active}))}catch(_){}}
   async function loadMessages(forceScroll=false) {
     if(!state.initialized||state.banned)return;
     const channelGeneration=state.channelGeneration;
@@ -697,11 +718,13 @@
     }
     renderSidebar();renderChannelHeader();
     await loadMessages(true);
+    connectRealtime().catch(()=>{});
     $('chat-message-input').focus();
     $('chat-member-toggle').textContent='☷ Members';
   }
   async function sendMessage(event) {
     event.preventDefault();
+    sendRealtimeTyping(false);
     removeEmojiPicker();
     const input=$('chat-message-input');
     const content=input.value.trim();
@@ -765,7 +788,7 @@
     state.channelGeneration+=1;state.messageLoadSequence+=1;state.historyLoadSequence+=1;state.historyLoading=false;
     state.channel=id;state.peer='';state.replyTo=null;state.fingerprint='';state.messages=[];state.historyAvailable=false;state.historyLoaded=false;
     renderSidebar();renderChannelHeader();renderMessages(true);
-    loadMessages(true).catch(showRequestError);
+    connectRealtime().catch(()=>{});loadMessages(true).catch(showRequestError);
   }
   function openModal(title,description='') {
     closeModal();
@@ -943,6 +966,7 @@
     state.channel='group:'+group.id;state.peer='';state.replyTo=null;state.messages=[];state.fingerprint='';state.historyAvailable=false;state.historyLoaded=false;
     renderSidebar();renderChannelHeader();renderMessages(true);
     await loadMessages(true);
+    connectRealtime().catch(()=>{});
     $('chat-message-input').focus();
   }
   async function showNewDM() {
@@ -1191,9 +1215,10 @@
       await loadMessages(true);
       if(generation!==state.authGeneration||!readAccount())return;
       maybeStartFirstVisitTour();
+      connectRealtime().catch(()=>{});
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
-      state.polling=setInterval(()=>loadMessages(false).catch(error=>{if(error?.status===403||['chat-banned','site-banned'].includes(error?.message)||['chat-banned','site-banned'].includes(error?.payload?.error))showRequestError(error);}),5000);
+      state.polling=setInterval(()=>{if(!state.socket||state.socket.readyState!==WebSocket.OPEN||Date.now()-state.lastRealtimeSync>30000)loadMessages(false).catch(error=>{if(error?.status===403||['chat-banned','site-banned'].includes(error?.message)||['chat-banned','site-banned'].includes(error?.payload?.error))showRequestError(error);});},5000);
       state.rosterPolling=setInterval(()=>refreshBootstrap(false).catch(showRequestError),30000);
     }catch(error){
       if(generation!==state.authGeneration)return;
@@ -1212,6 +1237,7 @@
     state.initialized=false;state.banned=false;state.loading=false;state.historyLoading=false;
     if(state.polling){clearInterval(state.polling);state.polling=null;}
     if(state.rosterPolling){clearInterval(state.rosterPolling);state.rosterPolling=null;}
+    state.socketGeneration++;if(state.socketRetry){clearTimeout(state.socketRetry);state.socketRetry=null;}try{state.socket?.close(1000,'account-changed')}catch(_){}state.socket=null;
     if(!readAccount()){clearSignedOutChat();return;}
     init(true).catch(showRequestError);
   }
@@ -1471,7 +1497,7 @@
     }catch(error){banner(messageFor(error),true,9000);}
     finally{state.preparingAttachment=false;renderAttachmentPreview();renderChannelHeader();adjustInput();}
   });
-  $('chat-message-input').addEventListener('input',adjustInput);
+  $('chat-message-input').addEventListener('input',()=>{adjustInput();sendRealtimeTyping(true);});
   $('chat-message-input').addEventListener('keydown',event=>{
     if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();$('chat-compose').requestSubmit();}
   });
@@ -1541,6 +1567,6 @@
     }
     location.href='pages/lessons/lessons.html';
   });
-  window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);});
+  window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);state.socketGeneration++;if(state.socketRetry)clearTimeout(state.socketRetry);try{state.socket?.close(1000,'page-unload')}catch(_){}});
   init();
 })();

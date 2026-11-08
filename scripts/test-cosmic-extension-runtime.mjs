@@ -64,7 +64,7 @@ const invariants = [
   [shell, "frame.contentWindow.location.origin===location.origin", 'same-origin-only touch injection'],
   [shell, "pressed.set(action,{button,info})", 'stable key mapping while touch is held'],
   [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
-  [tour, "const WEEKLY_VERSION='2026-11-07-cosmic-community-expansion-tour-v1'", 'Feature Center pointer-only weekly tour version'],
+  [tour, "const WEEKLY_VERSION='2026-11-08-cosmic-feature-center-handoff-v2'", 'Feature Center pointer-only weekly tour version'],
   [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
   [tour, 'if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}', 'game-report deep links suppress unrelated tours'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
@@ -79,7 +79,7 @@ const invariants = [
   [tour, "box.querySelector('#cst-exit').onclick", 'exit control for the deep-dive tour'],
   [tour, "box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length", 'tour progress counter'],
   [tour, "backButton.disabled=!!previousStepIsInPlatform", 'avoid broken Back navigation between Platform and Studio windows'],
-  [tour, "title:'Feature 18 of 26 · AI Game Coach'", 'AI Game Coach tour coverage'],
+  [tour, "title:'Feature 16 of 25 · AI Game Coach'", 'AI Game Coach tour coverage'],
   [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
   [studio, 'scripts/cosmic-site-tour.js?v=19-feature-center-button-pointer', 'versioned deep-dive tour in Studio'],
   [studio, 'href="index.html">← Cosmic home', 'STUDIO_HOME_LINK_REMOVED'],
@@ -133,8 +133,8 @@ for (const [source, invariant, label] of invariants) {
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
 const featureCount=(weeklySource.match(/title:'Feature \d+ of 26 · /g)||[]).length;
-if(featureCount!==26)throw new Error('Weekly tour must include all 26 current Feature Center stops; found '+featureCount);
-if(!weeklySource.includes("title:'Feature 18 of 26 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
+if(featureCount!==25)throw new Error('Weekly tour must include all 25 current Feature Center stops; found '+featureCount);
+if(!weeklySource.includes("title:'Feature 16 of 25 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
    !weeklySource.includes('title:"Cosmic Studio · This is the Studio button"')) {
   throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');
@@ -148,4 +148,4 @@ if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
 }
 if(!studio.includes('id="delete-account"'))throw new Error('Studio must retain its separate Account Security & Data delete control.');
 
-console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 26 Feature Center summaries, Platform panel controls, and Studio account-data controls, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, Platform-to-Feature-Center tour handoff, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 25 Feature Center summaries, Platform panel controls, and Studio account-data controls, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

@@ -364,13 +364,13 @@ async function decide(instance,requestId,decision='allow'){
 // A blocked username cannot immediately submit a second signup request.
 {
  const reserveStart=worker.indexOf('  async reserve(username');
- const reserveEnd=worker.indexOf('\\n  async accountLogin(',reserveStart);
+ const reserveEnd=worker.indexOf('  async accountLogin(',reserveStart);
  assert.ok(reserveStart>=0&&reserveEnd>reserveStart,'signup reserve method must be present');
  const reserveSource=worker.slice(reserveStart,reserveEnd).trim();
  const normalize=value=>(typeof value==='string'?value.normalize('NFC').trim():'');
  const key=value=>normalize(value).toLowerCase();
  const privateName=value=>value===undefined||value===null||value===''?'':typeof value==='string'?value.normalize('NFC').trim():null;
- const valid=value=>{const name=normalize(value);return Array.from(name).length>=1&&Array.from(name).length<=128&&!/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(name);};
+ const valid=value=>{const name=normalize(value);return Array.from(name).length>=1&&Array.from(name).length<=128&&Array.from(name).every(char=>{const code=char.codePointAt(0);return !(code<=31||(code>=127&&code<=159)||code===0x2028||code===0x2029);});};
  const reserveMethods=new Function('crypto','normalizeCosmicUsername','cosmicUsernameKey','normalizeCosmicPrivateName','isValidCosmicUsername','return ({'+reserveSource+'})')(
   webcrypto,normalize,key,privateName,valid
  );

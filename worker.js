@@ -3361,6 +3361,7 @@ class UsernameRegistry {
       if(message.username!==user)return this.json({ok:false,error:'forbidden'},403);
       if(now-Number(message.created_at)>15*60*1000)return this.json({ok:false,error:'edit-window-expired'},403);
       await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET content=?,edited_at=? WHERE id=?',content,now,id);
+      this.chatBroadcast(message.channel,{type:'message-updated',id,at:now});
       return this.json({ok:true,content,edited_at:now,filtered:content!==String(body.content||'').trim()});
     }
     if(action==='report'){
@@ -3386,6 +3387,7 @@ class UsernameRegistry {
       const existing=await this.state.storage.sql.exec('SELECT message_id FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
       if(existing)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji);
       else await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reactions (message_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,now);
+      this.chatBroadcast(message.channel,{type:'reaction-updated',id,at:now});
       return this.json({ok:true});
     }
     if(action==='delete'){
@@ -3402,6 +3404,7 @@ class UsernameRegistry {
       }
       await this.state.storage.sql.exec('UPDATE cosmic_chat_messages SET deleted_at=?,attachment=NULL WHERE id=?',now,id);
       await this.chatModerationLog(user,'delete-message',message.username,'','message='+id);
+      this.chatBroadcast(message.channel,{type:'message-deleted',id,at:now});
       return this.json({ok:true,deleted:true});
     }
     if(action==='react')return this.json({ok:false,error:'invalid-action'},400);
@@ -4201,6 +4204,14 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("INSERT INTO cosmic_quiz_challenges(id,pack_id,challenger,opponent,status,question_order,created_at) VALUES (?,?,?,?,'pending',?,?)",id,packId,user,opponent,JSON.stringify(order),now);
       await this.featureNotify(opponent,'quiz_duel_challenge','New Cosmic Quiz Duel','@'+user+' challenged you to a quiz duel.','cosmic-features.html#quiz-duels',{challenge_id:id,challenger:user,pack_id:packId});
       return this.json({ok:true,challenge:{id,pack_id:packId,title:pack.title,challenger:user,opponent,status:'pending',created_at:now}});
+    }
+    if(action==='quiz_challenge_get'){
+      const id=String(body.challenge_id||'').trim().slice(0,100),row=await this.state.storage.sql.exec('SELECT id,pack_id,challenger,opponent,status,question_order,challenger_answers,opponent_answers,challenger_score,opponent_score,created_at FROM cosmic_quiz_challenges WHERE id=? AND (challenger=? OR opponent=?)',id,user,user).toArray()[0];
+      if(!row)return this.json({ok:false,error:'quiz-challenge-not-found'},404);
+      const pack=await this.state.storage.sql.exec('SELECT title,questions FROM cosmic_quiz_packs WHERE id=?',row.pack_id).toArray()[0];
+      let questions=[],order=[];try{questions=JSON.parse(pack?.questions||'[]');order=JSON.parse(row.question_order||'[]')}catch(_){}
+      const side=row.challenger===user?'challenger':'opponent';
+      return this.json({ok:true,challenge:{id:row.id,pack_id:row.pack_id,title:pack?.title||'Quiz duel',challenger:row.challenger,opponent:row.opponent,status:row.status,submitted:!!row[side+'_answers'],questions:row.status==='accepted'?order.map((index,position)=>({position,prompt:questions[index]?.prompt||'',choices:questions[index]?.choices||[],hint:questions[index]?.hint||''})):[],challenger_score:row.status==='completed'?Number(row.challenger_score)||0:null,opponent_score:row.status==='completed'?Number(row.opponent_score)||0:null,total:order.length,created_at:Number(row.created_at)||0}});
     }
     if(action==='quiz_challenge_list'){
       const rows=await this.state.storage.sql.exec('SELECT c.id,c.pack_id,c.challenger,c.opponent,c.status,c.challenger_score,c.opponent_score,c.created_at,c.accepted_at,c.completed_at,p.title FROM cosmic_quiz_challenges c LEFT JOIN cosmic_quiz_packs p ON p.id=c.pack_id WHERE c.challenger=? OR c.opponent=? ORDER BY c.created_at DESC LIMIT 100',user,user).toArray();

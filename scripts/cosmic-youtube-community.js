@@ -122,6 +122,7 @@ function buildPlayer(){
 }
 async function watch(item){
  if(!item?.id)return;
+ state.pendingResume=0;
  state.current=item;renderComposer();loadComments(false);initPlayerApi();
  try{
   if(auth()){
@@ -131,7 +132,7 @@ async function watch(item){
    }
   }
  }catch(_){}
- if(state.player&&state.ready){try{state.player.loadVideoById(item.id);if(state.pendingResume)state.player.seekTo(state.pendingResume,true)}catch(_){}} 
+ if(state.player&&state.ready){const resumeTo=state.pendingResume;state.pendingResume=0;try{state.player.loadVideoById(item.id);if(resumeTo>0)state.player.seekTo(resumeTo,true)}catch(_){}} 
 }
 window.CosmicYoutubeCommunity={watch,loadComments,saveProgress,renderContinueWatching};
 window.addEventListener('pagehide',()=>{if(state.progressTimer)clearInterval(state.progressTimer);saveProgress(true)});

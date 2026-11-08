@@ -54,12 +54,23 @@ assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-fe
 assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');
 assert.ok(client.includes("result.account_verified!==true")&&client.includes('account-not-verified'),'the owner queue does not remove an Allow request until the Worker verifies the saved account');
 assert.ok(worker.includes('transactionSync(()=>')&&worker.includes('account_verified:true'),'the account is created, checked against the submitted password hash, and approved atomically');
-assert.ok(page.includes('Take the 18-feature tour'),'Feature Center button accurately labels its 18-step guide');
+assert.ok(page.includes('Take the 26-feature tour'),'Feature Center button accurately labels its 26-step guide');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'the feature tour exposes a direct start entry point');
 assert.ok(client.includes('cosmicFeatureCenterAutoTourCountV1::')&&client.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center automatically launches the dedicated guide during the first two opens');
 assert.ok(client.includes("id='cosmic-feature-tour-overlay'")&&client.includes("id:'notifications'"),'the dedicated guide renders real Feature Center sections');
-assert.equal((client.match(/title:'Feature [0-9]+ of 18/g)||[]).length,18,'the guided tour covers the original ten plus all eight recently added features');
+assert.equal((client.match(/title:'Feature [0-9]+ of 26/g)||[]).length,26,'the guided tour includes the original eighteen plus eight community upgrades');
 assert.ok(client.includes("id:'quiz-attempts'")&&client.includes("id:'push-controls'"),'quiz attempts and push preferences have separate tour stops');
+for(const action of ['realtime-ticket','youtube_comments_list','youtube_comment_create','youtube_comment_edit','youtube_comment_delete','youtube_comment_report','youtube_comment_react','youtube_comment_reports','youtube_progress','social_preferences_get','social_preferences_save','social_activity_feed','social_activity_hide','quiz_challenge_create','quiz_challenge_accept','quiz_challenge_submit','quiz_challenge_get','creator_analytics_get']){
+ assert.ok(worker.includes("action==='"+action+"'"),'Worker API includes '+action);
+}
+assert.ok(worker.includes('cosmic_chat_ws_tickets')&&worker.includes('chatRealtimeConnect')&&worker.includes('webSocketMessage'),'Chat exposes authenticated WebSocket tickets, channel subscriptions and typing events');
+assert.ok(worker.includes('cosmic_youtube_comments')&&worker.includes('youtube_comment_report_review'),'Cosmic YouTube discussions support reporting and moderator review');
+assert.ok(worker.includes('playback_seconds')&&worker.includes('completed_at'),'Continue Watching stores cloud progress and completed state');
+assert.ok(worker.includes('cosmic_social_hidden_items')&&worker.includes('share_recent_games:false'),'Friends Activity is private by default and supports item-level hiding');
+assert.ok(worker.includes('cosmic_quiz_challenges')&&worker.includes('quiz-challenge-already-submitted'),'Quiz Duels share one question order and reject repeat submissions');
+assert.ok(worker.includes('cosmic-account-archive')&&worker.includes('group_messages')&&worker.includes('quiz_duels')&&worker.includes('public_profile'),'Account export v2 includes chat, quiz-duel and public-profile records');
+assert.ok(worker.includes('cosmic_extension_install_metrics')&&worker.includes('installer_id')&&worker.includes('active_30_days'),'Creator analytics reports aggregate installs and active devices without exposing installer IDs');
+assert.ok(hub.includes('ACTIVITY_JOURNAL_THRESHOLD=80')&&hub.includes('migrateAranActivity')&&cc.includes('ACTIVITY_JOURNAL_THRESHOLD=80'),'Lazy activity journal is generalized beyond one username');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'Platform tour requests hand off to the dedicated Feature Center guide');
 const eightFeatureStart=updates.indexOf('<h2>Eight new Cosmic features</h2>');
 const eightFeatureEnd=updates.indexOf('</article>',eightFeatureStart);

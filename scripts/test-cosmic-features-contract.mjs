@@ -93,10 +93,10 @@ assert.ok(worker.includes('cosmic-account-archive')&&worker.includes('group_mess
 assert.ok(worker.includes('cosmic_extension_install_metrics')&&worker.includes('installer_id')&&worker.includes('active_30_days'),'Creator analytics reports aggregate installs and active devices without exposing installer IDs');
 assert.ok(hub.includes('ACTIVITY_JOURNAL_THRESHOLD=80')&&hub.includes('migrateAranActivity')&&cc.includes('ACTIVITY_JOURNAL_THRESHOLD=80'),'Lazy activity journal is generalized beyond one username');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'Platform tour requests hand off to the dedicated Feature Center guide');
-const earlierFeatureStart=updates.indexOf('<h2>Earlier Cosmic features</h2>');
+const earlierFeatureStart=updates.indexOf('<h2>6 Cosmic features</h2>');
 const earlierFeatureEnd=updates.indexOf('</article>',earlierFeatureStart);
 const earlierFeatureCard=updates.slice(earlierFeatureStart,earlierFeatureEnd);
-assert.equal((earlierFeatureCard.match(/<li>/gi)||[]).length,6,'Earlier Update News contains the six remaining features');
+assert.equal((earlierFeatureCard.match(/<li>/gi)||[]).length,6,'Update News contains all six earlier features');
 for(const featureName of ['Private group chats','Quiz attempts','Community Game Guides','Ban appeals','Browser notifications','AI Game Coach'])assert.ok(earlierFeatureCard.includes('<strong>'+featureName+':</strong>'),'Earlier Update News includes '+featureName);
 const nineFeatureStart=updates.indexOf('<h2>Nine new Cosmic features</h2>');
 const nineFeatureEnd=updates.indexOf('</article>',nineFeatureStart);

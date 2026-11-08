@@ -501,6 +501,7 @@
         const errors = {
           taken:'That username is already taken.',
           'request-pending':'A request for that username is already waiting for the owner to review.',
+          'signup-blocked':'The owner blocked account creation for this username. Contact the Cosmic owner if you think this was a mistake.',
           'invalid-request-message':'Keep your optional message under 280 characters and remove control characters.',
           'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
           'invalid-credentials':'Username or password is incorrect.',

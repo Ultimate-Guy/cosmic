@@ -89,12 +89,12 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
    if(query.startsWith("UPDATE cosmic_account_requests SET status='blocked'")){
     const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
     if(!row||!['pending','approving','approved'].includes(row.status))return result(0);
-    Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(1);
+    Object.assign(row,{status:'blocked',password_salt:'',password_hash:'',reviewed_at:reviewedAt,reviewed_by:reviewedBy,review_started_at:0});return result(options.requestUpdateRowsWritten??1);
    }
    if(query.startsWith("UPDATE cosmic_account_requests SET status='approved'")){
     const [reviewedAt,reviewedBy,id]=args,row=state.requests.get(id);
     if(!row||!['pending','approving','approved'].includes(row.status))return result(0);
-    Object.assign(row,{status:'approved',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(1);
+    Object.assign(row,{status:'approved',reviewed_at:row.reviewed_at||reviewedAt,reviewed_by:row.reviewed_by||reviewedBy,review_started_at:0});return result(options.requestUpdateRowsWritten??1);
    }
    if(query.startsWith('INSERT INTO accounts (username,created_at,account_token,password_salt,password_hash) VALUES')){
     const [username,createdAt,accountToken,passwordSalt,passwordHash]=args;
@@ -226,6 +226,24 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(state.accounts.size,1,'repeated approval must not create a second account');
 }
 
+// Cloudflare SQL can count table and index writes in rowsWritten. Both decisions
+// must succeed when one logical UPDATE reports multiple physical writes.
+{
+ const allowId='allow-multiple-index-writes';
+ const allowFixture=fixture([requestRow(allowId,'candidate_allow_many')],[],notices(allowId),'thedevilangel',{requestUpdateRowsWritten:3});
+ const allowed=await decide(allowFixture.instance,allowId,'allow');
+ assert.equal(allowed.status,200,'Allow verifies the persisted status instead of demanding rowsWritten === 1');
+ assert.equal(allowed.body.status,'approved');
+ assert.equal(allowFixture.state.accounts.has('candidate_allow_many'),true);
+
+ const blockId='block-multiple-index-writes';
+ const blockFixture=fixture([requestRow(blockId,'candidate_block_many')],[],notices(blockId),'thedevilangel',{requestUpdateRowsWritten:3});
+ const blocked=await decide(blockFixture.instance,blockId,'block');
+ assert.equal(blocked.status,200,'Block verifies the persisted status instead of demanding rowsWritten === 1');
+ assert.equal(blocked.body.status,'blocked');
+ assert.equal(blockFixture.state.requests.get(blockId).status,'blocked');
+}
+
 // A fresh-looking claim with an already-created account is an interrupted
 // post-insert approval. Recover it immediately instead of making the owner wait.
 {
@@ -342,5 +360,30 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(missing.status,404);
  assert.equal(missing.body.error,'request-not-found');
  assert.equal(state.accounts.size,1,'only the retryable request creates an account');
+}
+// A blocked username cannot immediately submit a second signup request.
+{
+ const reserveStart=worker.indexOf('  async reserve(username');
+ const reserveEnd=worker.indexOf('\\n  async accountLogin(',reserveStart);
+ assert.ok(reserveStart>=0&&reserveEnd>reserveStart,'signup reserve method must be present');
+ const reserveSource=worker.slice(reserveStart,reserveEnd).trim();
+ const normalize=value=>(typeof value==='string'?value.normalize('NFC').trim():'');
+ const key=value=>normalize(value).toLowerCase();
+ const privateName=value=>value===undefined||value===null||value===''?'':typeof value==='string'?value.normalize('NFC').trim():null;
+ const valid=value=>{const name=normalize(value);return Array.from(name).length>=1&&Array.from(name).length<=128&&!/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(name);};
+ const reserveMethods=new Function('crypto','normalizeCosmicUsername','cosmicUsernameKey','normalizeCosmicPrivateName','isValidCosmicUsername','return ({'+reserveSource+'})')(
+  webcrypto,normalize,key,privateName,valid
+ );
+ const blockedSql={
+  exec(query){
+   if(query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE'))return {toArray:()=>[]};
+   if(query.includes("status='blocked'"))return {toArray:()=>[{id:'prior-block'}]};
+   throw new Error('Unexpected blocked-signup SQL: '+query);
+  }
+ };
+ const blockedInstance={state:{storage:{sql:blockedSql}},json(body,status=200){return {body,status};}};
+ const denied=await reserveMethods.reserve.call(blockedInstance,'candidate_block','signup-password');
+ assert.equal(denied.status,403);
+ assert.equal(denied.body.error,'signup-blocked');
 }
 console.log('Cosmic account-request regression tests passed: allow, block, duplicate notifications, idempotency, stale approvals with and without account creation, active claims, cancelled, and missing requests.');

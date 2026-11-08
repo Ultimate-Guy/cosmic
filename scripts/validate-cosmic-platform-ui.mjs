@@ -184,24 +184,31 @@ try{
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
   const expectedFeatureSteps=[
-    'Feature 1 of 18 · Achievements & XP',
-    'Feature 2 of 18 · Accessibility Profiles',
-    'Feature 3 of 18 · Community quizzes and attempts',
-    'Feature 4 of 18 · Support Tickets & Reports',
-    'Feature 5 of 18 · YouTube Library',
-    'Feature 6 of 18 · Sync Preferences',
-    'Feature 7 of 18 · Cosmic Spaces Workspaces',
-    'Feature 8 of 18 · Public Profile',
-    'Feature 9 of 18 · Notifications and browser push',
-    'Feature 10 of 18 · Developer Dashboard',
-    'Feature 11 of 18 · Private group conversations',
-    'Feature 12 of 18 · Quiz attempts and score history',
-    'Feature 13 of 18 · Community Game Guides',
-    'Feature 14 of 18 · Permanent-ban appeals',
-    'Feature 15 of 18 · Browser push notifications',
-    'Feature 16 of 18 · Extension releases',
-    'Feature 17 of 18 · Submission preflight',
-    'Feature 18 of 18 · AI Game Coach'
+    'Feature 1 of 25 · Achievements & XP',
+    'Feature 2 of 25 · Accessibility Profiles',
+    'Feature 3 of 25 · Community quizzes and attempts',
+    'Feature 4 of 25 · Support Tickets & Reports',
+    'Feature 5 of 25 · YouTube Library',
+    'Feature 6 of 25 · Sync Preferences',
+    'Feature 7 of 25 · Cosmic Spaces Workspaces',
+    'Feature 8 of 25 · Public Profile',
+    'Feature 9 of 25 · Notifications and browser push',
+    'Feature 10 of 25 · Developer Dashboard',
+    'Feature 11 of 25 · Private group conversations',
+    'Feature 12 of 25 · Quiz attempts and score history',
+    'Feature 13 of 25 · Community Game Guides',
+    'Feature 14 of 25 · Permanent-ban appeals',
+    'Feature 15 of 25 · Browser push notifications',
+    'Feature 16 of 25 · AI Game Coach',
+    'Feature 17 of 25 · Live Chat',
+    'Feature 18 of 25 · Cosmic YouTube Discussions',
+    'Feature 19 of 25 · Continue Watching',
+    'Feature 20 of 25 · Friends Activity Feed',
+    'Feature 21 of 25 · Cosmic Hub + Apps Activity Feed',
+    'Feature 22 of 25 · Quiz Duels',
+    'Feature 23 of 25 · Account Archive',
+    'Feature 24 of 25 · Creator Analytics',
+    'Feature 25 of 25 · Scalable Activity Journal'
   ];
   const verifyAllFeatureStops=async()=>{
     await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
@@ -210,7 +217,7 @@ try{
       if(i>0)await featurePage.locator('#cfc-tour-next').click();
       const expected=expectedFeatureSteps[i];
       await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:8000});
-      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-extension-releases','feature-submission-preflight','feature-ai-coach'][i];
+      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-ai-coach','feature-group-dms','youtube-community','continue-watching','social-activity','cosmic-hub-feed','quiz-duels','account-export','creator-analytics','activity-journal'][i];
       const visible=await featurePage.evaluate(id=>{
         const target=document.getElementById(id),box=document.getElementById('cosmic-feature-tour-box');
         if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
@@ -222,7 +229,7 @@ try{
       assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
       assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
       const counter=await featurePage.locator('#cfc-tour-counter').innerText();
-      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 18','feature-tour counter aligns for '+expected);
+      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 25','feature-tour counter aligns for '+expected);
     }
   };
   // Visit one: the guide must auto-open; do not press the manual tour button.

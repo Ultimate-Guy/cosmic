@@ -132,8 +132,8 @@ for (const [source, invariant, label] of invariants) {
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const featureCount=(weeklySource.match(/title:'Feature \\d+ of 26 · /g)||[]).length;
-if(featureCount!==18)throw new Error('Weekly tour must include all 18 current Feature Center stops; found '+featureCount);
+const featureCount=(weeklySource.match(/title:'Feature \d+ of 26 · /g)||[]).length;
+if(featureCount!==26)throw new Error('Weekly tour must include all 26 current Feature Center stops; found '+featureCount);
 if(!weeklySource.includes("title:'Feature 18 of 26 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
    !weeklySource.includes('title:"Cosmic Studio · This is the Studio button"')) {
@@ -148,4 +148,4 @@ if(!weeklySource.includes("selector:'#cosmic-platform-panel #cp-user'")||
 }
 if(!studio.includes('id="delete-account"'))throw new Error('Studio must retain its separate Account Security & Data delete control.');
 
-console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 18 Feature Center summaries, Platform panel controls, and Studio account-data controls, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');
+console.log('Cosmic tests passed: manifest/source validation, sandbox security, touch controls, expanded Platform/Studio tour, feedback routing to Studio (no Google Forms), removed picker feedback buttons, exact game-name prefills, moderator-only inbox UI, status-filtered moderation history, removed Command Center Portals, fully expanding and scrollable update history, 26 Feature Center summaries, Platform panel controls, and Studio account-data controls, panel-open navigation, step counter/exit control, Studio popup layout, report prefills, and obsolete portal-step removal.');

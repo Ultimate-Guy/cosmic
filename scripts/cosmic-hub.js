@@ -26,7 +26,8 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
   const currentUser = () => { try { return localStorage.getItem(SESSION) || 'Guest'; } catch (_) { return 'Guest'; } };
   const profileKey = () => `cosmicProfile:${currentUser()}`;
-  const isAranProfile=()=>String(currentUser()).normalize('NFC').trim().toLowerCase()==='aran';
+  const ACTIVITY_JOURNAL_THRESHOLD=80;
+  const isAranProfile=()=>String(currentUser()).normalize('NFC').trim().toLowerCase()==='aran'||load(activityMigrationKey(),0)===2;
   const activityScope=()=>encodeURIComponent(String(currentUser()).normalize('NFC').trim().toLowerCase());
   const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
   const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
@@ -102,7 +103,7 @@
     return summary;
   }
   function migrateAranActivity(p,key=profileKey()){
-    if(!isAranProfile())return p;
+    if(!isAranProfile()&&Object.keys(p.stats||{}).length<ACTIVITY_JOURNAL_THRESHOLD)return p;
     if(load(activityMigrationKey(),0)===2){
       const recent=load(activityRecentKey(),null);
       p.recent=Array.isArray(recent)?recent:[];

@@ -32,6 +32,7 @@ jobs:
           set -euo pipefail
           python3 scripts/test-import-cosmicgames2.py
           python3 scripts/test-import-petezah-games.py
+          python3 scripts/test-game-import-automation.py
           python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
           python3 scripts/build-catalog-provenance.py
@@ -71,6 +72,7 @@ jobs:
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
            node scripts/test-cosmic-chat.mjs
+           node scripts/test-cosmic-chat-streak.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs
           node scripts/test-cosmic-profile-schema.mjs

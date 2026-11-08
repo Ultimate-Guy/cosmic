@@ -87,7 +87,10 @@ try{
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
-  assert.equal(tourCounter.toLowerCase(),'step 5 of 38','Platform tour should contain the expanded 38-card route, including all 18 feature stops');
+  const routeMatch=tourCounter.toLowerCase().trim().match(/^step\s+5\s+of\s+(\d+)$/);
+  assert.ok(routeMatch,'Platform tour must expose its current step and full route length');
+  const tourTotal=Number(routeMatch[1]);
+  assert.ok(tourTotal>=45,'Platform tour must retain the expanded 45-step route or later additions');
   const expectedEngineeringSteps=[
     '01 · Canary Releases',
     '02 · Compatibility Corpus',
@@ -103,7 +106,7 @@ try{
     const expected=expectedEngineeringSteps[i];
     await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
     const counter=await page.locator('#cst-counter').innerText();
-    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of 38','Engineering tour counter must stay aligned with the expanded 38-card sequence');
+    assert.equal(counter.toLowerCase(),'step '+(i+6)+' of '+tourTotal,'Engineering tour counter must stay aligned with the full route');
   }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->

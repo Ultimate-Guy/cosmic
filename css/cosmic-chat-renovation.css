@@ -1568,3 +1568,16 @@ button, .server-rail-item, .channel-button, .dm-button, .message-action, .modal-
   .message-actions { gap: 5px; }
   .message-action { min-height: 34px; padding: 7px 10px; }
 }
+
+
+/* Daily streak popup */
+.streak-card{display:flex;align-items:center;gap:16px;margin:14px 0 10px;padding:18px;border:1px solid rgba(255,150,70,.25);border-radius:14px;background:linear-gradient(125deg,rgba(255,135,65,.11),rgba(169,157,255,.055))}
+.streak-flame{display:grid;place-items:center;flex:0 0 62px;width:62px;height:62px;border:1px solid rgba(255,160,80,.26);border-radius:18px;background:rgba(255,145,65,.09);font-size:34px}
+.streak-card-copy{display:grid;gap:3px}
+.streak-count{font-size:clamp(25px,5vw,34px);line-height:1.1;color:var(--cc-text)}
+.streak-card-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cc-muted);font-weight:800}
+.streak-note{margin:12px 0 4px;color:var(--cc-text);font-size:13px;line-height:1.55}
+.streak-time-note{margin:0 0 14px;color:var(--cc-muted);font-size:10px}
+.streak-claim-button{min-height:40px}
+#chat-open-streak{color:#ffad65}
+#chat-open-streak:hover,#chat-open-streak:focus-visible{color:#ffd2a4}

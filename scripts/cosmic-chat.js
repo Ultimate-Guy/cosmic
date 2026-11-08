@@ -857,6 +857,7 @@
     {target:'#chat-open-dms',title:'Your direct message inbox',text:'Open your one-to-one conversations here, or search for a member to start a direct message. Cosmic does not create group DMs.'},
     {target:'#chat-open-friends',title:'Friends and requests',text:'Add people, accept or decline incoming requests, cancel requests you sent, open someone’s profile, DM them, or unfriend them. Your privacy settings control who can request you.'},
     {target:'#chat-open-leaderboard',title:'Community leaderboards',text:'Compare highest level, most messages, and highest streak. Select a person in the ranking to open their profile. Sending chat messages adds a small amount of XP.'},
+    {target:'#chat-open-streak',title:'Your daily streak',text:'Open the fire button to see your current streak and claim today. You can claim once per day; chat activity also keeps your streak active.'},
     {target:'#chat-open-settings',title:'Profile and chat settings',text:'Change your display name, description, profile picture, name color, theme, font, message size, DM/friend-request privacy, password, backup codes, blocked members, or delete your account. Save changes to keep them on your Cosmic account.'},
     {target:'#chat-open-mentions',title:'Mentions',text:'Find messages that mention your display name/username or use @everyone. You can jump directly to the matching channel.'},
     {target:'#chat-open-notifications',title:'Notifications',text:'Review account notifications such as warnings and friend requests, mark them as read, and open linked sections.'},
@@ -1323,6 +1324,32 @@
     };
     draw('levels');
   }
+  async function showStreakPanel(){
+    const content=openModal('🔥 Your daily streak','See your current streak and claim today once per day.');
+    content.appendChild(element('p','placeholder','Loading your streak…'));
+    const render=data=>{
+      const days=Math.max(0,Math.floor(Number(data.streak_days)||0));
+      content.replaceChildren();
+      const card=element('section','streak-card');
+      card.appendChild(element('div','streak-flame','🔥'));
+      const copy=element('div','streak-card-copy');
+      copy.appendChild(element('strong','streak-count',days+' day'+(days===1?'':'s')));
+      copy.appendChild(element('span','streak-card-label','current streak'));
+      card.appendChild(copy);content.appendChild(card);
+      const status=data.claimed_today?"Today's streak is claimed. Come back tomorrow to keep it going.":days>0?'Your streak is active. Claim today to keep it going.':'Claim today to start a new streak.';
+      content.appendChild(element('p','streak-note',status));
+      content.appendChild(element('p','streak-time-note','Daily claims reset at midnight UTC.'));
+      const claim=button(data.claimed_today?'✓ Claimed today':"🔥 Claim today's streak",'modal-button primary streak-claim-button',async()=>{
+        if(claim.disabled)return;
+        claim.disabled=true;claim.textContent='Claiming…';
+        try{render(await request('streak-claim'));}
+        catch(error){claim.disabled=false;claim.textContent="🔥 Claim today's streak";showRequestError(error);}
+      });
+      claim.disabled=!!data.claimed_today;content.appendChild(claim);
+    };
+    try{render(await request('streak-status'));}
+    catch(error){content.replaceChildren(element('p','placeholder',messageFor(error)));}
+  }
   async function showFriendsPanel(){
     const content=openModal('Friends & requests','Your friends, incoming requests, sent requests, and the full Cosmic member directory. DMs are always one-to-one.');
     const data=await request('friend-list');
@@ -1518,6 +1545,7 @@
   $('chat-open-dms').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-open-friends').addEventListener('click',()=>showFriendsPanel().catch(showRequestError));
   $('chat-open-leaderboard').addEventListener('click',()=>showLeaderboard().catch(showRequestError));
+  $('chat-open-streak').addEventListener('click',()=>showStreakPanel().catch(showRequestError));
   $('chat-open-settings').addEventListener('click',showChatSettings);
   $('chat-toggle-online').addEventListener('click',()=>{
     const panel=$('chat-members-panel');if(!panel)return;

@@ -95,6 +95,8 @@ jobs:
           node scripts/test-cosmic-platform-visibility.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
+          node scripts/test-cosmic-chat-streak.mjs
+          python3 scripts/test-game-import-automation.py
           node scripts/test-cosmic-compatibility-corpus.cjs
           node scripts/test-cosmic-ugs-proxy.cjs
           node scripts/test-cosmic-iframe-validation-utils.cjs

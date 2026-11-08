@@ -311,4 +311,8 @@ assert.ok(worker.includes("async chatGroupAction(auth,body,action)")&&worker.inc
 assert.ok(worker.includes("group_dm_invite")&&worker.includes("group_dm_joined"),'group invitations and accepted memberships create account notifications');
 assert.ok(worker.includes("if(channel.startsWith('group:'))")&&worker.includes("membership.status!=='accepted'"),'group message reads and sends require accepted membership');
 assert.ok(worker.indexOf("if(action==='group-invites'){")<worker.indexOf("if(!id)return this.json({ok:false,error:'missing-group-id'}"),'group invite listing does not require a group ID');
+assert.ok(worker.includes("function cosmicChatStreakState(profile,today,yesterday)"),'streaks share a server-side state rule');
+assert.ok(worker.includes("if(action==='streak-status')")&&worker.includes("if(action==='streak-claim')"),'streak status and claim use authenticated Worker actions');
+assert.ok(worker.includes("streak_claim_day TEXT NOT NULL DEFAULT ''")&&worker.includes("ALTER TABLE cosmic_chat_profiles ADD COLUMN streak_claim_day"),'existing chat profiles migrate to daily claims');
+assert.ok(worker.includes("this.state.storage.transactionSync(()=>{")&&worker.includes("streak-claim-not-saved"),'claims are atomic and verified from stored data');
 console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, roles, hierarchy, channel-safe edits/deletes, member search, commands, and responsive layout.');

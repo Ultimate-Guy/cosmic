@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const chat=await readFile(new URL('./cosmic-chat.js',import.meta.url),'utf8');
+const html=await readFile(new URL('../chat.html',import.meta.url),'utf8');
+const source=worker.match(/function cosmicChatStreakState\(profile,today,yesterday\) \{[\s\S]*?\n\}/);
+assert.ok(source,'Worker streak state helper exists');
+const streak=vm.runInNewContext('('+source[0]+')');
+const today='2026-11-08',yesterday='2026-11-07',expired='2026-11-05';
+let s=streak({streak_days:4,last_message_day:yesterday,streak_claim_day:''},today,yesterday);
+assert.equal(s.streak_days,4);assert.equal(s.next_streak_days,5);assert.equal(s.can_claim,true);
+s=streak({streak_days:5,last_message_day:today,streak_claim_day:''},today,yesterday);
+assert.equal(s.next_streak_days,5,'claiming after activity must not double count');
+s=streak({streak_days:5,last_message_day:today,streak_claim_day:today},today,yesterday);
+assert.equal(s.claimed_today,true);assert.equal(s.can_claim,false);
+s=streak({streak_days:12,last_message_day:expired,streak_claim_day:''},today,yesterday);
+assert.equal(s.streak_days,0);assert.equal(s.next_streak_days,1);
+s=streak({},today,yesterday);assert.equal(s.next_streak_days,1);
+assert.ok(worker.includes("if(action==='streak-status')")&&worker.includes("if(action==='streak-claim')"));
+assert.ok(worker.includes('this.state.storage.transactionSync(()=>{')&&worker.includes('streak-claim-not-saved'));
+assert.ok(chat.includes("request('streak-status')")&&chat.includes("request('streak-claim')"));
+assert.ok(html.includes('id="chat-open-streak"'));
+console.log('Cosmic Chat streak tests passed.');

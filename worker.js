@@ -31,6 +31,14 @@ function cosmicChatMessageReward(channel,peer='') {
   const isGeneral=canonical==='general'&&!hasPeer;
   return {levelXp:isGeneral?1:0,chatMessageAchievement:isGeneral?1:0,dmMessageAchievement:isPrivate?1:0};
 }
+function cosmicChatStreakState(profile,today,yesterday) {
+  const lastDay=String(profile?.last_message_day||'');
+  const stored=Math.max(0,Math.floor(Number(profile?.streak_days)||0));
+  const current=(lastDay===today||lastDay===yesterday)?stored:0;
+  const claimed=String(profile?.streak_claim_day||'')===today;
+  const next=lastDay===today?Math.max(1,stored):lastDay===yesterday?Math.max(1,stored+1):1;
+  return {streak_days:current,claimed_today:claimed,can_claim:!claimed,next_streak_days:next,advances_streak:lastDay!==today};
+}
 function cosmicAchievementXpAward(triggerType,xp) {
   return triggerType==='dm_message'?0:Math.max(0,Number(xp)||0);
 }
@@ -726,7 +734,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_roles (username TEXT PRIMARY KEY, role TEXT NOT NULL, expires_at INTEGER, assigned_by TEXT NOT NULL, updated_at INTEGER NOT NULL)"
       );
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_profiles (username TEXT PRIMARY KEY, display_name TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', avatar_data TEXT NOT NULL DEFAULT '', name_color TEXT NOT NULL DEFAULT '#c52ac5', title TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL DEFAULT 'light', font_family TEXT NOT NULL DEFAULT 'system', message_size TEXT NOT NULL DEFAULT 'medium', dm_policy TEXT NOT NULL DEFAULT 'everyone', friend_policy TEXT NOT NULL DEFAULT 'everyone', xp INTEGER NOT NULL DEFAULT 0, messages_sent INTEGER NOT NULL DEFAULT 0, streak_days INTEGER NOT NULL DEFAULT 0, last_message_day TEXT NOT NULL DEFAULT '', profile_views INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_profiles (username TEXT PRIMARY KEY, display_name TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', avatar_data TEXT NOT NULL DEFAULT '', name_color TEXT NOT NULL DEFAULT '#c52ac5', title TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL DEFAULT 'light', font_family TEXT NOT NULL DEFAULT 'system', message_size TEXT NOT NULL DEFAULT 'medium', dm_policy TEXT NOT NULL DEFAULT 'everyone', friend_policy TEXT NOT NULL DEFAULT 'everyone', xp INTEGER NOT NULL DEFAULT 0, messages_sent INTEGER NOT NULL DEFAULT 0, streak_days INTEGER NOT NULL DEFAULT 0, last_message_day TEXT NOT NULL DEFAULT '', streak_claim_day TEXT NOT NULL DEFAULT '', profile_views INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+      const chatProfileColumns=await this.state.storage.sql.exec('PRAGMA table_info(cosmic_chat_profiles)').toArray();
+      if(!chatProfileColumns.some(column=>column.name==='streak_claim_day'))await this.state.storage.sql.exec("ALTER TABLE cosmic_chat_profiles ADD COLUMN streak_claim_day TEXT NOT NULL DEFAULT ''");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_nicknames (owner_username TEXT NOT NULL, target_username TEXT NOT NULL, nickname TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(owner_username,target_username))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friends (user_a TEXT NOT NULL, user_b TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(user_a,user_b))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friend_requests (sender TEXT NOT NULL, recipient TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(sender,recipient))");
@@ -3280,6 +3290,26 @@ class UsernameRegistry {
     if(action==='bootstrap'){
       const data=await this.chatBootstrap(auth,role);
       return this.json(data,data.ok?200:403);
+    }
+    if(action==='streak-status'){
+      const profile=await this.ensureChatProfile(user)||{};
+      const today=new Date(now).toISOString().slice(0,10),yesterday=new Date(now-86400000).toISOString().slice(0,10);
+      const streak=cosmicChatStreakState(profile,today,yesterday);
+      return this.json({ok:true,streak_days:streak.streak_days,claimed_today:streak.claimed_today,can_claim:streak.can_claim,next_streak_days:streak.next_streak_days});
+    }
+    if(action==='streak-claim'){
+      await this.ensureChatProfile(user);
+      const today=new Date(now).toISOString().slice(0,10),yesterday=new Date(now-86400000).toISOString().slice(0,10);
+      const result=this.state.storage.transactionSync(()=>{
+        const profile=this.state.storage.sql.exec('SELECT streak_days,last_message_day,streak_claim_day FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0]||{};
+        const streak=cosmicChatStreakState(profile,today,yesterday);
+        if(streak.claimed_today)return {streak_days:streak.streak_days,claimed_today:true,can_claim:false,already_claimed:true,advanced:false};
+        this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET streak_days=?,last_message_day=?,streak_claim_day=?,updated_at=? WHERE username=?',streak.next_streak_days,today,today,now,user);
+        const saved=this.state.storage.sql.exec('SELECT streak_days,last_message_day,streak_claim_day FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0]||{};
+        if(String(saved.streak_claim_day||'')!==today||String(saved.last_message_day||'')!==today)throw new Error('streak-claim-not-saved');
+        return {streak_days:Math.max(0,Number(saved.streak_days)||0),claimed_today:true,can_claim:false,already_claimed:false,advanced:streak.advances_streak};
+      });
+      return this.json({ok:true,...result});
     }
     if(['group-list','group-invites','group-create','group-accept','group-decline','group-invite','group-remove','group-leave','group-rename'].includes(action)){
       return this.chatGroupAction(auth,body,action);

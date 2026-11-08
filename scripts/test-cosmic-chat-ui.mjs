@@ -37,7 +37,7 @@ for (const id of [
   'chat-channel-nav','chat-dm-list','chat-messages','chat-compose','chat-message-input',
   'chat-send','chat-reply-bar','chat-pins','chat-member-list','chat-member-search',
   'chat-image-button','chat-image-input','chat-attachment-preview',
-  'chat-open-staff','chat-sign-out','chat-tour-start'
+  'chat-open-staff','chat-sign-out','chat-tour-start','chat-open-streak'
 ]) assert.ok(html.includes('id="'+id+'"'), 'existing chat control must remain present: '+id);
 
 for (const selector of [
@@ -65,7 +65,7 @@ assert.ok(renovationCss.includes('body[data-chat-theme="light"]'),
 for (const hook of [
   "function renderSidebar()", "function renderMessages(forceScroll=false)",
   "function sendMessage(event)", "function openDM(peer)", "function showStaffConsole",
-  "function startChatTour()", "window.addEventListener('cosmic-account-logged-out',activateAccount)"
+  "function startChatTour()", "async function showStreakPanel()", "window.addEventListener('cosmic-account-logged-out',activateAccount)"
 ]) assert.ok(js.includes(hook), 'existing chat behavior must remain: '+hook);
 
 assert.ok(js.includes("const TOUR_AUTO_OPEN_LIMIT = 2"), 'guided tour must auto-launch for exactly the first two authenticated visits');
@@ -75,6 +75,9 @@ assert.ok(js.includes("Cosmic automatically starts this tour until you finish or
 assert.ok(js.includes("localStorage.getItem(TOUR_KEY)==='1'"), 'a completed tour must not auto-open again');
 assert.ok(js.includes("localStorage.setItem(key,String(opened+1))"), 'authenticated chat visits must be counted before auto-launch');
 assert.ok(html.includes('title="Replay the guided tour any time"'), 'Tour button should tell users it can be replayed');
+assert.ok(html.includes('id="chat-open-streak"')&&html.includes('>🔥</button>'),'Cosmic Chat includes the fire streak action');
+assert.ok(js.includes("request('streak-status')")&&js.includes("request('streak-claim')"),'the fire popup uses authenticated streak endpoints');
+assert.ok(renovationCss.includes('.streak-card')&&renovationCss.includes('.streak-claim-button'),'the streak popup has its own styling');
 assert.ok(js.includes("{target:'.server-rail',title:'Find Games, YouTube, and Apps'"), 'tour must directly spotlight the space switcher');
 for (const name of ['Click 🎮 for Games','▶ for Cosmic YouTube','▦ for Apps','✧ for Cosmic Studio','☄ to return to Chat','this same icon rail sits just above the channel list']) {
   assert.ok(js.includes(name), 'tour must explain navigation option: '+name);

@@ -1673,7 +1673,7 @@ class UsernameRegistry {
       notifications:notifications.map(row=>({...row,details:scrub((()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})())}))
     };
     const pagedArrays=[
-      activity,submissions,reviews,locks,chatMessages,groups,groupMessages,friends,friendRequests,blocks,quizAttempts,guides,playlists,youtubeItems,workspaces,accessibility,achievements,socialActivity,sessions,chatMessages,groups,groupMessages,friends,friendRequests,blocks,quizAttempts,guides,playlists,youtubeItems,workspaces,accessibility,achievements,socialActivity,notifications,chatBookmarks,chatNicknames,profileLikes,featureFavorites,ownComments,commentReactions,quizDuels,supportTickets,siteBanAppeals,chatBadges,chatReactions,profileLikesGiven,warnings,mutes,chatBans,roleSuspensions,customAchievements,guideRevisions,commentReports,hiddenActivity
+      activity,submissions,reviews,locks,chatMessages,groups,groupMessages,friends,friendRequests,blocks,quizAttempts,guides,playlists,youtubeItems,workspaces,accessibility,achievements,socialActivity,notifications,chatBookmarks,chatNicknames,profileLikes,featureFavorites,ownComments,commentReactions,quizDuels,supportTickets,siteBanAppeals,chatBadges,chatReactions,profileLikesGiven,warnings,mutes,chatBans,roleSuspensions,customAchievements,guideRevisions,commentReports,hiddenActivity,sessions
     ];
     archive.pagination={page,page_size:pageSize,has_more:pagedArrays.some(rows=>rows.length===pageSize),next_page:page+1};
     return this.json(scrub({ok:true,exported_at:exportedAt,archive}));

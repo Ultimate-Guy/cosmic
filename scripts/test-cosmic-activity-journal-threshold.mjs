@@ -60,6 +60,7 @@ assert.equal(api.readActivitySummary().totalOpens,3240,'summary includes all 80 
 assert.equal(migrated.stats['game:42'].highScore,'1042','high scores survive lazy migration');
 assert.deepEqual(migrated.recent,['game:79','game:78'],'recent activity survives lazy migration');
 store.reads.length=0;
+store.reads.length=0;
 assert.equal(migrated.stats['game:42'].opens,43);
 assert.deepEqual(store.reads,['cosmicHubActivityV1:large:game%3A42'],'an individual stat loads lazily');
 

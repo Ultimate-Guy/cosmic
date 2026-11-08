@@ -38,6 +38,13 @@
  <div class="row"><button class="primary" id="publish-extension-release" type="button">Submit release for review</button><button id="refresh-extension-releases" type="button">Load release history</button></div>
  <div id="extension-release-status" class="status" role="status"></div><div id="extension-release-list" class="list"></div>
 </div>
+<div id="creator-analytics" class="item">
+ <h4>Creator Analytics · Extension performance</h4>
+ <p class="muted">See aggregate installs, active installations in the last 30 days, and version adoption for your approved extensions. Cosmic never exposes installer usernames or browsing history.</p>
+ <label for="creator-analytics-extension-id">Your approved extension ID</label><input id="creator-analytics-extension-id" maxlength="100" placeholder="Extension catalog ID">
+ <div class="row"><button id="creator-analytics-load" type="button">Load analytics</button></div>
+ <div id="creator-analytics-status" class="status" role="status"></div><div id="creator-analytics-results" class="list"></div>
+</div>
 <div class="notice">Runtime security boundary: extensions use <code>sandbox="allow-scripts"</code> only. This creates an opaque iframe origin, so the host uses a per-load random channel token plus the iframe's exact Window reference; it never grants same-origin access, top navigation, pop-ups, forms, downloads, or clipboard permissions. Each request is checked against the manifest and high-risk actions require user approval.</div><h4>Saved extensions on this device</h4><div id="installed-extensions" class="list"><div class="item muted">No saved extensions yet.</div></div><div class="status" id="extension-list-status" role="status"></div><div id="extension-runtime-panel" hidden style="margin-top:14px"><div class="row"><strong id="extension-runtime-title">Extension runtime</strong><button id="stop-extension" type="button">Stop extension</button></div><p id="extension-runtime-status" class="muted" role="status">No extension is running.</p><div id="extension-navigation-prompt" class="item" hidden><strong>Extension requests navigation</strong><p id="extension-navigation-url" style="overflow-wrap:anywhere"></p><p class="muted">This link will open only after you press Open link. Cosmic does not navigate automatically.</p><div class="row"><button id="extension-navigation-open" class="primary" type="button">Open link</button><button id="extension-navigation-reject" type="button">Reject</button></div></div><div id="extension-frame-host" style="margin-top:10px"></div></div></section>
 <section class="card" id="permissions"><div class="row"><span class="num">7</span><span class="badge">ISOLATION</span></div><h3>Per-Game Permissions</h3><p>Choose the iframe permissions Cosmic should grant when this game next launches. Profiles apply to fullscreen, autoplay, clipboard, and gamepad capabilities; browser and site restrictions still take precedence.</p><label for="permission-game">Game name or ID</label><input id="permission-game" maxlength="100" placeholder="Game name"><div class="split"><label><input id="perm-fullscreen" type="checkbox" checked style="width:auto"> Allow fullscreen</label><label><input id="perm-autoplay" type="checkbox" style="width:auto"> Allow autoplay</label><label><input id="perm-clipboard" type="checkbox" style="width:auto"> Allow clipboard</label><label><input id="perm-gamepad" type="checkbox" checked style="width:auto"> Allow gamepad</label></div><div class="row"><button class="primary" id="save-permissions">Save profile</button><button id="show-permissions">Show saved profiles</button></div><pre id="permission-preview"></pre><div class="status" id="permission-status" role="status"></div></section>
 <section class="card" id="controller"><div class="row"><span class="num">8</span><span class="badge">INPUT LAB</span></div><h3>Controller & Touch Hub</h3><p>Connect a controller, press buttons, and inspect axes. Press any controller button if it is not detected automatically.</p><div class="row"><button class="primary" id="scan-gamepad">Scan controllers</button><button id="calibrate-gamepad">Calibrate neutral</button></div><div id="gamepad-list" class="list"><div class="item">No controller scan yet.</div></div><div class="meter"><span id="gamepad-meter"></span></div><p class="muted" id="gamepad-status">Gamepad API support: checking…</p><div class="notice">The game shell now includes an on-screen direction pad and action buttons. They send keyboard events only when the game frame is same-origin and accessible to Cosmic. Cross-origin UGS games remain unsupported because browser isolation blocks safe input injection, and some same-origin games may ignore synthetic keys or need custom mappings.</div></section>
@@ -326,7 +333,7 @@ function validateExtensionManifest(input){
  if(input.isolation?.mode!=='iframe'||input.isolation?.sandbox!=='allow-scripts'||input.isolation?.sameOrigin!==false)throw Error('The manifest must use the strict opaque-origin sandbox settings.');
  if(input.enabledByDefault===true)throw Error('Extensions cannot request automatic enablement.');
  if(input.reviewRequired===false)throw Error('Extension catalog publication must remain review-gated.');
- return {manifestVersion:1,name,version,entry:entry.href,permissions,isolation:{mode:'iframe',sandbox:'allow-scripts',sameOrigin:false},enabledByDefault:false,reviewRequired:true};
+ return {manifestVersion:1,name,version,entry:entry.href,permissions,isolation:{mode:'iframe',sandbox:'allow-scripts',sameOrigin:false},enabledByDefault:false,reviewRequired:true,...(typeof input.catalogId==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(input.catalogId)?{catalogId:input.catalogId}:{})};
 }
 function buildExtensionManifest(){
  const entry=$('ext-url').value.trim();
@@ -355,7 +362,7 @@ function renderInstalledExtensions(){
   const detail=document.createElement('small');detail.textContent=item.entry+' · '+item.permissions.length+' capability request(s)';
   const buttons=document.createElement('div');buttons.className='row';
   const run=document.createElement('button');run.type='button';run.className='primary';run.textContent='Run sandboxed';
-  run.addEventListener('click',()=>{try{startExtension(items[index],true)}catch(e){status('extension-list-status',e.message,true)}});
+  run.addEventListener('click',async()=>{try{startExtension(items[index],true);if(items[index].catalogId){try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:items[index].catalogId,version:items[index].version,event:'active'}})}catch(_){}}}catch(e){status('extension-list-status',e.message,true)}});
   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';
   remove.addEventListener('click',()=>{
    if(activeExtension?.entry===item.entry)stopExtension('Extension removed.');
@@ -387,6 +394,27 @@ $('publish-extension-release').onclick=async()=>{
  finally{button.disabled=false}
 };
 $('refresh-extension-releases').onclick=()=>loadExtensionReleases().catch(error=>status('extension-release-status',error.message,true));
+
+$('creator-analytics-load')?.addEventListener('click',async()=>{
+ const id=$('creator-analytics-extension-id').value.trim(),button=$('creator-analytics-load'),host=$('creator-analytics-results');
+ if(!id){$('creator-analytics-status').textContent='Enter an approved extension ID first.';return;}
+ button.disabled=true;$('creator-analytics-status').textContent='Loading private creator metrics…';host.replaceChildren();
+ try{
+  const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_get',extension_id:id}});
+  const metrics=data.metrics||{},rows=[
+   ['Total installations',metrics.total_installs||0],
+   ['Active in the last 30 days',metrics.active_30_days||0],
+   ['Latest catalog version',data.extension?.version||'Unknown']
+  ];
+  rows.forEach(([label,value])=>{const card=document.createElement('article');card.className='item';const strong=document.createElement('strong');strong.textContent=label;const small=document.createElement('p');small.textContent=String(value);card.append(strong,small);host.appendChild(card)});
+  const h=document.createElement('h4');h.textContent='Version adoption';host.appendChild(h);
+  (metrics.versions||[]).forEach(row=>{const line=document.createElement('article');line.className='item';line.textContent='v'+row.version+' · '+row.installs+' installation(s)';host.appendChild(line)});
+  if(!(metrics.versions||[]).length){const empty=document.createElement('p');empty.className='muted';empty.textContent='No installation versions have been recorded yet.';host.appendChild(empty)}
+  $('creator-analytics-status').textContent=data.privacy||'Aggregated metrics only.';
+ }catch(error){$('creator-analytics-status').textContent=error.message;}
+ finally{button.disabled=false;}
+});
+
 async function loadExtensionCatalog(){
  const host=$('extension-catalog-list'),query=$('extension-catalog-search').value.trim().toLowerCase();
  host.replaceChildren();
@@ -410,6 +438,19 @@ async function loadExtensionCatalog(){
    const link=document.createElement('a');link.href=item.entry;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open entry page';link.addEventListener('click',e=>{if(!confirm('Open the extension publisher’s external entry URL? Cosmic has not independently audited its code.'))e.preventDefault()});
    const sourceLink=document.createElement('a');
    if(item.source_repository&&item.source_commit){sourceLink.href=String(item.source_repository).replace(/\/+$/,'')+'/commit/'+encodeURIComponent(item.source_commit);sourceLink.target='_blank';sourceLink.rel='noopener noreferrer';sourceLink.textContent='Review pinned source';}
+   const install=document.createElement('button');install.type='button';install.textContent='Save to Cosmic';install.addEventListener('click',async()=>{
+    try{
+     const m=validateExtensionManifest({...item.manifest,catalogId:item.id});
+     const saved=getSavedExtensions();
+     const next=saved.filter(x=>x.catalogId!==item.id&&x.entry!==m.entry);
+     if(next.length>=20)throw Error('You can save up to 20 extension manifests in this browser.');
+     next.unshift(m);if(!saveExtensions(next))throw Error('Browser storage could not save this extension.');
+     renderInstalledExtensions();
+     try{await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'creator_analytics_event',extension_id:item.id,version:item.version,event:'install'}})}catch(_){}
+     status('extension-list-status','Extension saved locally. It will not run until you choose Run sandboxed.');
+    }catch(error){status('extension-catalog-status',error.message,true)}
+   });
+   actions.append(install);
    const use=document.createElement('button');use.type='button';use.textContent='Review manifest';use.addEventListener('click',()=>{
     try{
      const m=validateExtensionManifest(item.manifest);

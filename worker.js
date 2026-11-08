@@ -647,10 +647,6 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_push_subscriptions (id TEXT PRIMARY KEY, username TEXT NOT NULL, endpoint TEXT NOT NULL UNIQUE, subscription TEXT NOT NULL, created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_push_subscriptions_user ON cosmic_push_subscriptions(username)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_push_preferences (username TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_extension_releases (id TEXT PRIMARY KEY, extension_id TEXT NOT NULL, username TEXT NOT NULL, version TEXT NOT NULL, source_url TEXT NOT NULL, source_commit TEXT NOT NULL, sha256 TEXT NOT NULL, changelog TEXT NOT NULL, permissions TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewer TEXT NOT NULL DEFAULT '', review_note TEXT NOT NULL DEFAULT '', UNIQUE(extension_id,version))");
-      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_extension_releases_extension ON cosmic_extension_releases(extension_id,status,created_at)");
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_submission_preflight (id TEXT PRIMARY KEY, submission_id TEXT NOT NULL, username TEXT NOT NULL, source_url TEXT NOT NULL, report TEXT NOT NULL, created_at INTEGER NOT NULL, UNIQUE(submission_id,username))");
-
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_support_tickets_user_updated ON cosmic_support_tickets(username, updated_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_playlists (id TEXT PRIMARY KEY, username TEXT NOT NULL, title TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_youtube_items (username TEXT NOT NULL, video_id TEXT NOT NULL, title TEXT NOT NULL, channel TEXT NOT NULL DEFAULT '', url TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'watchlist', playlist_id TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, position INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(username, video_id, kind, playlist_id))");
@@ -784,6 +780,7 @@ class UsernameRegistry {
         "CREATE INDEX IF NOT EXISTS cosmic_chat_reports_status_created ON cosmic_chat_reports(status, created_at)"
       );
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_migrations (id TEXT PRIMARY KEY, applied_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_visits (username TEXT NOT NULL, visit_date TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username,visit_date))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_ws_tickets (ticket_hash TEXT PRIMARY KEY, username TEXT NOT NULL, session_id TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_ws_tickets_expiry ON cosmic_chat_ws_tickets(expires_at)");
       const chatXpMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='general-only-chat-xp-v1'").toArray()[0];
@@ -2518,7 +2515,7 @@ class UsernameRegistry {
     const friends=await this.chatIsFriend(viewer,target);
     const requests=await this.state.storage.sql.exec('SELECT sender,recipient FROM cosmic_chat_friend_requests WHERE (sender=? AND recipient=?) OR (sender=? AND recipient=?)',viewer,target,target,viewer).toArray();
     const role=await this.chatRole(target),account=await this.state.storage.sql.exec('SELECT created_at FROM accounts WHERE username=?',target).toArray()[0],level=await this.featureProgress(target);
-    return {ok:true,profile:{username:target,display_name:p?.display_name||target,bio:p?.bio||'',avatar_data:p?.avatar_data||'',name_color:p?.name_color||'#c52ac5',title:p?.title||'',role,role_badge:cosmicChatRoleBadge(role),xp:level.xp,level:level.level,xp_into_level:level.level_xp,xp_to_next:Math.max(0,level.level_required-level.level_xp),level_required:level.level_required,progress:level.progress,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,profile_views:Number(p?.profile_views)||0,likes,liked,joined_at:Number(p?.joined_at||account?.created_at||0),is_self:viewer===target,friends,request_sent:requests.some(r=>r.sender===viewer&&r.recipient===target),request_received:requests.some(r=>r.sender===target&&r.recipient===viewer)}};
+    return {ok:true,profile:{username:target,display_name:p?.display_name||target,bio:p?.bio||'',avatar_data:p?.avatar_data||'',name_color:p?.name_color||'#c52ac5',title:p?.title||'',role,role_badge:cosmicChatRoleBadge(role),xp:level.xp,xp_breakdown:level.xp_breakdown,level:level.level,xp_into_level:level.level_xp,xp_to_next:Math.max(0,level.level_required-level.level_xp),level_required:level.level_required,progress:level.progress,messages_sent:Number(p?.messages_sent)||0,streak_days:Number(p?.streak_days)||0,profile_views:Number(p?.profile_views)||0,likes,liked,joined_at:Number(p?.joined_at||account?.created_at||0),is_self:viewer===target,friends,request_sent:requests.some(r=>r.sender===viewer&&r.recipient===target),request_received:requests.some(r=>r.sender===target&&r.recipient===viewer)}};
   }
   async chatSaveProfile(username,body) {
     const old=await this.ensureChatProfile(username);
@@ -2618,7 +2615,7 @@ class UsernameRegistry {
     return {
       ok:true,
       user,role,role_badge:cosmicChatRoleBadge(role),
-      profile:myProfile?{username:user,display_name:myProfile.display_name||user,bio:myProfile.bio||'',has_avatar:!!myProfile.avatar_data,name_color:myProfile.name_color||'#c52ac5',title:myProfile.title||'',theme:myProfile.theme||'light',font_family:myProfile.font_family||'system',message_size:myProfile.message_size||'medium',dm_policy:myProfile.dm_policy||'everyone',friend_policy:myProfile.friend_policy||'everyone',xp:progress.xp,level:progress.level,xp_into_level:progress.level_xp,xp_to_next:Math.max(0,progress.level_required-progress.level_xp),level_required:progress.level_required,progress:progress.progress,messages_sent:Number(myProfile.messages_sent)||0,streak_days:Number(myProfile.streak_days)||0,profile_views:Number(myProfile.profile_views)||0,joined_at:Number(myProfile.joined_at)||now}:null,
+      profile:myProfile?{username:user,display_name:myProfile.display_name||user,bio:myProfile.bio||'',has_avatar:!!myProfile.avatar_data,name_color:myProfile.name_color||'#c52ac5',title:myProfile.title||'',theme:myProfile.theme||'light',font_family:myProfile.font_family||'system',message_size:myProfile.message_size||'medium',dm_policy:myProfile.dm_policy||'everyone',friend_policy:myProfile.friend_policy||'everyone',xp:progress.xp,xp_breakdown:progress.xp_breakdown,level:progress.level,xp_into_level:progress.level_xp,xp_to_next:Math.max(0,progress.level_required-progress.level_xp),level_required:progress.level_required,progress:progress.progress,messages_sent:Number(myProfile.messages_sent)||0,streak_days:Number(myProfile.streak_days)||0,profile_views:Number(myProfile.profile_views)||0,joined_at:Number(myProfile.joined_at)||now}:null,
       progress,achievement_admin:user==='thedevilangel',
       badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
       badge_catalog:COSMIC_CHAT_BADGES,
@@ -3602,7 +3599,13 @@ class UsernameRegistry {
       'SELECT COALESCE((SELECT SUM(xp_awarded) FROM cosmic_user_achievements WHERE username=?),0) AS achievement_xp, COALESCE((SELECT xp FROM cosmic_chat_profiles WHERE username=?),0) AS profile_xp, COALESCE((SELECT SUM(delta) FROM cosmic_chat_xp_adjustments WHERE username=?),0) AS adjustment_xp',
       username,username,username
     ).toArray()[0];
-    return cosmicLevelForXp(cosmicChatEffectiveXp(row?.profile_xp,row?.achievement_xp,row?.adjustment_xp));
+    const messageXp=Math.max(0,Math.floor(Number(row?.profile_xp)||0));
+    const achievementXp=Math.max(0,Math.floor(Number(row?.achievement_xp)||0));
+    const ownerAdjustments=Math.floor(Number(row?.adjustment_xp)||0);
+    const totalXp=cosmicChatEffectiveXp(messageXp,achievementXp,ownerAdjustments);
+    return {...cosmicLevelForXp(totalXp),xp_breakdown:{
+      chat_messages:messageXp,achievements:achievementXp,owner_adjustments:ownerAdjustments,total:totalXp
+    }};
   }
 
   async pushHkdfExtract(salt,ikm){
@@ -3689,6 +3692,25 @@ class UsernameRegistry {
     const notification={id,username,type,title:String(title||'').slice(0,100),body:String(body||'').slice(0,500),href:String(href||'').slice(0,300),details,created_at:now,read_at:null};
     try{await this.deliverWebPush(username,notification);}catch(_){}
     return notification;
+  }
+  async featureVisitOncePerDay(username) {
+    const visitDate=new Date().toISOString().slice(0,10),now=Date.now();
+    const firstVisit=this.state.storage.transactionSync(()=>{
+      const existing=this.state.storage.sql.exec(
+        'SELECT username FROM cosmic_feature_visits WHERE username=? AND visit_date=?',
+        username,visitDate
+      ).toArray()[0];
+      if(existing)return false;
+      this.state.storage.sql.exec(
+        'INSERT OR IGNORE INTO cosmic_feature_visits(username,visit_date,created_at) VALUES (?,?,?)',
+        username,visitDate,now
+      );
+      return !!this.state.storage.sql.exec(
+        'SELECT username FROM cosmic_feature_visits WHERE username=? AND visit_date=?',
+        username,visitDate
+      ).toArray()[0];
+    });
+    return firstVisit?this.featureCounter(username,'visit',1,false):[];
   }
   async featureCounter(username,event,delta=1,absolute=false) {
     if(!COSMIC_ACHIEVEMENT_TRIGGERS.has(event))return [];
@@ -3985,7 +4007,7 @@ class UsernameRegistry {
           :undefined},status);
       }
     }
-    const actionFlag = action.startsWith('achievement_') ? 'achievements'
+    const actionFlag = action.startsWith('achievement_')&&action!=='achievement_create' ? 'achievements'
       : action.startsWith('accessibility_') ? 'accessibility'
       : action.startsWith('quiz_pack_') ? 'quiz_packs'
       : action.startsWith('support_ticket_') ? 'help_tickets'
@@ -4000,7 +4022,7 @@ class UsernameRegistry {
       if(flag&&Number(flag.enabled)!==1)return this.json({ok:false,error:'feature-disabled',feature:actionFlag},404);
     }
     if(action==='achievement_list'){
-      const unlocked=await this.featureCounter(user,'visit',1,false);
+      const unlocked=await this.featureVisitOncePerDay(user);
       const progress=await this.featureProgress(user),achievements=await this.featureCatalog(user);
       return this.json({ok:true,progress,achievements,newly_unlocked:unlocked,admin:user==='thedevilangel'});
     }
@@ -4416,67 +4438,6 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('INSERT INTO cosmic_push_preferences(username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,JSON.stringify(safe),now);
       return this.json({ok:true,preferences:safe,updated_at:now});
     }
-    if(action==='extension_release_publish'){
-      if(!(await this.consumeRateLimit('extension-release:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
-      const extensionId=String(body.extension_id||'').trim().slice(0,100),version=String(body.version||'').trim().slice(0,64),sourceUrl=String(body.source_url||'').trim(),commit=String(body.source_commit||'').trim(),digest=String(body.sha256||'').trim().toLowerCase(),changelog=String(body.changelog||'').trim().slice(0,2000);
-      let parsed;try{parsed=new URL(sourceUrl)}catch(_){return this.json({ok:false,error:'invalid-release-source'},400);}
-      if(!extensionId||parsed.protocol!=='https:'||!/^[0-9a-f]{40}$/i.test(commit)||!sourceUrl.includes('@'+commit+'/')||!/^[0-9a-f]{64}$/.test(digest)||!/^[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z.-]+)?$/.test(version)||!changelog)return this.json({ok:false,error:'invalid-extension-release'},400);
-      const parent=await this.state.storage.sql.exec("SELECT id,username,status,kind FROM community_submissions WHERE id=?",extensionId).toArray()[0];
-      if(!parent||parent.kind!=='extension'||parent.status!=='approved'||parent.username!==user)return this.json({ok:false,error:'approved-extension-required'},403);
-      let manifest={};try{manifest=JSON.parse(parent.notes||'{}').manifest||{}}catch(_){}
-      const submitted=Array.isArray(body.permissions)?body.permissions:[];
-      const allowed=new Set(['cosmic.profile.read','cosmic.navigation.request']);
-      if(submitted.length>2||submitted.some(x=>!allowed.has(String(x))))return this.json({ok:false,error:'invalid-release-permissions'},400);
-      const existing=await this.state.storage.sql.exec('SELECT version,permissions FROM cosmic_extension_releases WHERE extension_id=? ORDER BY created_at DESC LIMIT 1',extensionId).toArray()[0];
-      if(existing&&String(version).localeCompare(String(existing.version),undefined,{numeric:true,sensitivity:'base'})<=0)return this.json({ok:false,error:'release-version-not-increasing'},409);
-      const releaseId='release_'+crypto.randomUUID(),now=Date.now();
-      await this.state.storage.sql.exec("INSERT INTO cosmic_extension_releases(id,extension_id,username,version,source_url,source_commit,sha256,changelog,permissions,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,'pending',?)",releaseId,extensionId,user,version,sourceUrl,commit,digest,changelog,JSON.stringify([...new Set(submitted)]),now);
-      return this.json({ok:true,release:{id:releaseId,extension_id:extensionId,version,status:'pending',permission_changes:submitted.filter(x=>!(manifest.permissions||[]).includes(x))}},201);
-    }
-    if(action==='extension_release_list'){
-      const extensionId=String(body.extension_id||'').trim().slice(0,100);
-      const rows=await this.state.storage.sql.exec("SELECT id,extension_id,username,version,source_url,source_commit,sha256,changelog,permissions,status,created_at,reviewed_at,review_note FROM cosmic_extension_releases WHERE extension_id=? AND (status='approved' OR username=?) ORDER BY created_at DESC LIMIT 30",extensionId,user).toArray();
-      return this.json({ok:true,releases:rows.map(x=>({...x,permissions:(()=>{try{return JSON.parse(x.permissions||'[]')}catch(_){return []}})(),created_at:Number(x.created_at),reviewed_at:Number(x.reviewed_at)||null}))});
-    }
-    if(action==='extension_release_queue'){
-      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
-      const rows=await this.state.storage.sql.exec("SELECT id,extension_id,username,version,source_url,source_commit,sha256,changelog,permissions,status,created_at FROM cosmic_extension_releases WHERE status='pending' ORDER BY created_at ASC LIMIT 100").toArray();
-      return this.json({ok:true,releases:rows.map(x=>({...x,permissions:(()=>{try{return JSON.parse(x.permissions||'[]')}catch(_){return []}})(),created_at:Number(x.created_at)||0}))});
-    }
-    if(action==='extension_release_review'){
-      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
-      const id=String(body.id||'').slice(0,100),status=String(body.status||''),note=String(body.note||'').trim().slice(0,500);
-      if(!id||!['approved','rejected'].includes(status))return this.json({ok:false,error:'invalid-release-review'},400);
-      const row=await this.state.storage.sql.exec("SELECT username,version FROM cosmic_extension_releases WHERE id=? AND status='pending'",id).toArray()[0];
-      if(!row)return this.json({ok:false,error:'pending-release-not-found'},404);
-      const now=Date.now();
-      await this.state.storage.sql.exec('UPDATE cosmic_extension_releases SET status=?,reviewed_at=?,reviewer=?,review_note=? WHERE id=?',status,now,user,note,id);
-      await this.featureNotify(row.username,'extension_release_review','Extension release '+status,'Your extension release '+row.version+' was '+status+'.','cosmic-studio.html',{release_id:id,status});
-      return this.json({ok:true,id,status});
-    }
-    if(action==='submission_preflight_save'){
-      const submissionId=String(body.submission_id||'').trim().slice(0,100),sourceUrl=String(body.source_url||'').trim();
-      const report=body.report&&typeof body.report==='object'?body.report:{};
-      const submission=await this.state.storage.sql.exec("SELECT id,username,source_url,status FROM community_submissions WHERE id=? AND kind IN ('game','app')",submissionId).toArray()[0];
-      if(!submission||submission.username!==user||submission.status!=='pending'||sourceUrl!==submission.source_url)return this.json({ok:false,error:'pending-submission-required'},403);
-      const safeChecks=Array.isArray(report.checks)?report.checks.slice(0,20).map(x=>({name:String(x?.name||'').slice(0,80),status:['passed','failed','blocked','manual'].includes(x?.status)?x.status:'manual',detail:String(x?.detail||'').slice(0,300)})):[];
-      const safeReport={candidate_url:sourceUrl,checks:safeChecks,previewed:report.previewed===true,limitations:'Client-side preview results are advisory and cannot verify cross-origin behavior or guarantee safety.'};
-      const encoded=JSON.stringify(safeReport);
-      if(encoded.length>7000)return this.json({ok:false,error:'preflight-report-too-large'},413);
-      const id='preflight_'+crypto.randomUUID(),now=Date.now();
-      await this.state.storage.sql.exec('INSERT INTO cosmic_submission_preflight(id,submission_id,username,source_url,report,created_at) VALUES (?,?,?,?,?,?) ON CONFLICT(submission_id,username) DO UPDATE SET id=excluded.id,source_url=excluded.source_url,report=excluded.report,created_at=excluded.created_at',id,submissionId,user,sourceUrl,encoded,now);
-      return this.json({ok:true,id,submission_id:submissionId,report:safeReport,created_at:now});
-    }
-    if(action==='submission_preflight_list'){
-      const submissionId=String(body.submission_id||'').trim().slice(0,100);
-      const sub=await this.state.storage.sql.exec('SELECT username FROM community_submissions WHERE id=?',submissionId).toArray()[0];
-      if(!sub)return this.json({ok:false,error:'submission-not-found'},404);
-      if(sub.username!==user&&user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
-      const row=await this.state.storage.sql.exec('SELECT id,username,source_url,report,created_at FROM cosmic_submission_preflight WHERE submission_id=?',submissionId).toArray()[0];
-      let report={};try{report=JSON.parse(row?.report||'{}')}catch(_){}
-      return this.json({ok:true,preflight:row?{...row,report,created_at:Number(row.created_at)}:null});
-    }
-
     if(action==='site_ban_appeals_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const rows=await this.state.storage.sql.exec('SELECT id,username,ban_created_at,reason,status,created_at,reviewed_at,review_note FROM cosmic_site_ban_appeals ORDER BY created_at DESC LIMIT 100').toArray();

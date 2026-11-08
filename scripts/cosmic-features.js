@@ -41,6 +41,7 @@ function friendlyCloudError(error){
  return key||'Cosmic Cloud could not complete that request. Please retry.';
 }
 async function call(action,extra={}){
+  if(['account_requests_list','account_request_decide','achievement_create','feature_flags_get','feature_flag_set','admin_diagnostics'].includes(action))account=readAccount();
   if(!account&&action!=='public_profile_get')throw new Error('No signed-in Cosmic Cloud account is connected in this browser. Open Games, sign in, then return here.');
   const body={action,...extra};
   if(account){body.username=account.username;body.account_token=account.account_token;}
@@ -200,15 +201,6 @@ async function loadGuideModeration(){
  host.querySelectorAll('[data-guide-review]').forEach(b=>b.addEventListener('click',async()=>{
   const note=prompt('Moderator note (optional):','')||'';
   await call('guide_review',{id:b.dataset.id,status:b.dataset.guideReview,note});await loadGuideModeration();
- }));
-}
-async function loadReleaseModeration(){
- if(!isOwner())throw new Error('Owner account required.');
- const host=$('release-moderation-queue'),data=await call('extension_release_queue');
- host.innerHTML=(data.releases||[]).map(r=>item(r.extension_id+' · v'+r.version,'@'+r.username+' · '+r.changelog+' · commit '+r.source_commit,'<button data-release-review="approved" data-id="'+safe(r.id)+'">Approve release</button><button data-release-review="rejected" data-id="'+safe(r.id)+'">Reject</button>')).join('')||'<p class="muted">No pending extension releases.</p>';
- host.querySelectorAll('[data-release-review]').forEach(b=>b.addEventListener('click',async()=>{
-  const note=prompt('Moderator note (optional):','')||'';
-  await call('extension_release_review',{id:b.dataset.id,status:b.dataset.releaseReview,note});await loadReleaseModeration();
  }));
 }
 function base64UrlBytes(value){
@@ -552,32 +544,31 @@ async function renderPublicProfile(username){
 }
 
 const FEATURE_TOUR_STEPS=[
- {id:'achievements',title:'Feature 1 of 26 · Achievements & XP',text:'Review your account XP, level, unlocks, and progress. Refresh progress to reload your saved state. Game-reported scores are untrusted and do not automatically grant XP.'},
- {id:'accessibility',title:'Feature 2 of 26 · Accessibility Profiles',text:'Save per-game touch scale, contrast, reduced-motion preferences, and supported key remaps. Sign in to save profiles to Cosmic Cloud. Cross-origin games keep their browser security boundaries.'},
- {id:'quizzes',title:'Feature 3 of 26 · Community quizzes and attempts',text:'Create quiz drafts, submit packs for approval, play published quizzes, and review your server-graded score history.'},
- {id:'support',title:'Feature 4 of 26 · Support Tickets & Reports',text:'Submit help requests, bug reports, content reports, or feature suggestions. Your tickets and reply threads appear in this section, with status updates where supported.'},
- {id:'youtube-library',title:'Feature 5 of 26 · YouTube Library',text:'Save videos to Watch Later or History, create playlists, add videos to a playlist, open saved videos, and remove items.'},
- {id:'sync-controls',title:'Feature 6 of 26 · Sync Preferences',text:'Choose which categories to include in your Cloud Profile sync flow. Saving preferences does not automatically overwrite local or Cloud data.'},
- {id:'spaces-workspaces',title:'Feature 7 of 26 · Cosmic Spaces Workspaces',text:'Save named layouts of Cosmic surfaces, then stage and apply them in Cosmic Spaces. Refresh or delete your saved workspaces here.'},
- {id:'public-profile',title:'Feature 8 of 26 · Public Profile',text:'Set a display name, bio, and avatar color. Public profiles remain private until you enable sharing and save. Never put sensitive information in a public bio.'},
- {id:'notifications',title:'Feature 9 of 26 · Notifications and browser push',text:'See in-app updates and account notices, enable browser push when the Worker keys are configured, and choose which notification categories can reach each subscribed device.'},
- {id:'developer',title:'Feature 10 of 26 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, aggregate diagnostics, and moderation queues. The backend independently enforces these permissions.'},
- {id:'feature-group-dms',title:'Feature 11 of 26 · Private group conversations',text:'Open Cosmic Chat from the card to create a group with two to fourteen people. Invited members must accept before they can see the private group history.'},
- {id:'quiz-attempts',title:'Feature 12 of 26 · Quiz attempts and score history',text:'Start an approved quiz, answer its shuffled questions, and submit it. Cosmic Cloud grades the attempt and stores your score and result history.'},
- {id:'game-guides',title:'Feature 13 of 26 · Community Game Guides',text:'Browse approved guides, open their text, report content, or save your own guide drafts and submit them for moderation. Spoilers can be flagged.'},
- {id:'feature-ban-appeals',title:'Feature 14 of 26 · Permanent-ban appeals',text:'Banned members can request a review from their Cosmic access-restricted screen. The owner appeal queue is in the Developer Dashboard; overturning a decision clears the related ban records.'},
- {id:'push-controls',title:'Feature 15 of 26 · Browser push notifications',text:'Enable push only after the server has its VAPID keys configured and you grant browser permission. Choose which account event categories can reach each subscribed device.'},
- {id:'feature-extension-releases',title:'Feature 16 of 26 · Extension releases',text:'Use the Studio Extension SDK link to submit a version update for an approved extension. Release submissions require an immutable commit, SHA-256 digest, changelog, and owner review.'},
- {id:'feature-submission-preflight',title:'Feature 17 of 26 · Submission preflight',text:'Use the Studio Submission Inbox link to save a non-executing checklist for your pending game or app suggestion. It records known checks and explicitly preserves unknowns for moderator review.'},
- {id:'feature-ai-coach',title:'Feature 18 of 26 · AI Game Coach',text:'Open a game and press the Game Coach button in its Cosmic game shell. Ask for help with rules, controls, or hints. The coach receives the game title and your question only; it cannot see or control the game.'},
- {id:'feature-group-dms',title:'Feature 19 of 26 · Live Chat',text:'Cosmic Chat uses a live connection for new messages, edits, reactions, and typing indicators. It reconnects when needed and falls back to polling if a live connection is unavailable. Group conversations remain private to accepted members.'},
- {id:'youtube-community',title:'Feature 20 of 26 · Cosmic YouTube Discussions',text:'Open a video in Cosmic YouTube to comment below the player, reply, react, edit or delete your own recent comments, and report comments. These are separate from YouTube’s own comment system.'},
- {id:'continue-watching',title:'Feature 21 of 26 · Continue Watching',text:'Signed-in accounts save playback position and duration to the existing YouTube cloud library. Unfinished videos appear in Continue Watching, with a prompt to resume from the last saved position.'},
- {id:'social-activity',title:'Feature 22 of 26 · Friends Activity Feed',text:'Activity sharing is off by default. Choose whether friends can see recent games, achievements, or published content. Pause or clear your activity, or hide individual feed items. Only accepted friends can view shared activity.'},
- {id:'quiz-duels',title:'Feature 23 of 26 · Quiz Duels',text:'Challenge an accepted friend using an approved quiz. Both players receive the same shuffled question order, can submit one attempt each, and see server-graded scores after both finish.'},
- {id:'account-export',title:'Feature 24 of 26 · Account Archive',text:'In Cosmic Studio → Account Security & Data, export your existing cloud and local data as a versioned JSON archive. It includes supported chat, social, quiz, guide, YouTube, Spaces, accessibility, support, appeal, and profile records. Studio follows 500-row pages until every collection is downloaded; credentials are redacted.'},
- {id:'creator-analytics',title:'Feature 25 of 26 · Creator Analytics',text:'Owners of approved Cosmic extensions can see aggregate installation counts, active installations during the last 30 days, and version adoption in Studio. Installer identities are hashed and not shown to publishers.'},
- {id:'activity-journal',title:'Feature 26 of 26 · Scalable Activity Journal',text:'Large game-activity profiles are automatically moved to a per-account lazy journal at a size threshold. Cosmic preserves existing stats and recent activity, loads records as needed, and keeps the old profile recoverable if storage fails.'}
+ {id:'achievements',title:'Feature 1 of 25 · Achievements & XP',text:'Review your account XP, level, unlocks, and progress. Refresh progress to reload your saved state. Game-reported scores are untrusted and do not automatically grant XP.'},
+ {id:'accessibility',title:'Feature 2 of 25 · Accessibility Profiles',text:'Save per-game touch scale, contrast, reduced-motion preferences, and supported key remaps. Sign in to save profiles to Cosmic Cloud. Cross-origin games keep their browser security boundaries.'},
+ {id:'quizzes',title:'Feature 3 of 25 · Community quizzes and attempts',text:'Create quiz drafts, submit packs for approval, play published quizzes, and review your server-graded score history.'},
+ {id:'support',title:'Feature 4 of 25 · Support Tickets & Reports',text:'Submit help requests, bug reports, content reports, or feature suggestions. Your tickets and reply threads appear in this section, with status updates where supported.'},
+ {id:'youtube-library',title:'Feature 5 of 25 · YouTube Library',text:'Save videos to Watch Later or History, create playlists, add videos to a playlist, open saved videos, and remove items.'},
+ {id:'sync-controls',title:'Feature 6 of 25 · Sync Preferences',text:'Choose which categories to include in your Cloud Profile sync flow. Saving preferences does not automatically overwrite local or Cloud data.'},
+ {id:'spaces-workspaces',title:'Feature 7 of 25 · Cosmic Spaces Workspaces',text:'Save named layouts of Cosmic surfaces, then stage and apply them in Cosmic Spaces. Refresh or delete your saved workspaces here.'},
+ {id:'public-profile',title:'Feature 8 of 25 · Public Profile',text:'Set a display name, bio, and avatar color. Public profiles remain private until you enable sharing and save. Never put sensitive information in a public bio.'},
+ {id:'notifications',title:'Feature 9 of 25 · Notifications and browser push',text:'See in-app updates and account notices, enable browser push when the Worker keys are configured, and choose which notification categories can reach each subscribed device.'},
+ {id:'developer',title:'Feature 10 of 25 · Developer Dashboard',text:'Owner-only tools include custom achievement definitions, feature flags, aggregate diagnostics, and moderation queues. The backend independently enforces these permissions.'},
+ {id:'feature-group-dms',title:'Feature 11 of 25 · Private group conversations',text:'Open Cosmic Chat from the card to create a group with two to fourteen people. Invited members must accept before they can see the private group history.'},
+ {id:'quiz-attempts',title:'Feature 12 of 25 · Quiz attempts and score history',text:'Start an approved quiz, answer its shuffled questions, and submit it. Cosmic Cloud grades the attempt and stores your score and result history.'},
+ {id:'game-guides',title:'Feature 13 of 25 · Community Game Guides',text:'Browse approved guides, open their text, report content, or save your own guide drafts and submit them for moderation. Spoilers can be flagged.'},
+ {id:'feature-ban-appeals',title:'Feature 14 of 25 · Permanent-ban appeals',text:'Banned members can request a review from their Cosmic access-restricted screen. The owner appeal queue is in the Developer Dashboard; overturning a decision clears the related ban records.'},
+ {id:'push-controls',title:'Feature 15 of 25 · Browser push notifications',text:'Enable push only after the server has its VAPID keys configured and you grant browser permission. Choose which account event categories can reach each subscribed device.'},
+ {id:'feature-ai-coach',title:'Feature 16 of 25 · AI Game Coach',text:'Open a game and press the Game Coach button in its Cosmic game shell. Ask for help with rules, controls, or hints. The coach receives the game title and your question only; it cannot see or control the game.'},
+ {id:'feature-group-dms',title:'Feature 17 of 25 · Live Chat',text:'Cosmic Chat uses a live connection for new messages, edits, reactions, and typing indicators. It reconnects when needed and falls back to polling if a live connection is unavailable. Group conversations remain private to accepted members.'},
+ {id:'youtube-community',title:'Feature 18 of 25 · Cosmic YouTube Discussions',text:'Open a video in Cosmic YouTube to comment below the player, reply, react, edit or delete your own recent comments, and report comments. These are separate from YouTube’s own comment system.'},
+ {id:'continue-watching',title:'Feature 19 of 25 · Continue Watching',text:'Signed-in accounts save playback position and duration to the existing YouTube cloud library. Unfinished videos appear in Continue Watching, with a prompt to resume from the last saved position.'},
+ {id:'social-activity',title:'Feature 20 of 25 · Friends Activity Feed',text:'Activity sharing is off by default. Choose whether friends can see recent games, achievements, or published content. Pause or clear your activity, or hide individual feed items. Only accepted friends can view shared activity.'},
+ {id:'cosmic-hub-feed',title:'Feature 21 of 25 · Cosmic Hub + Apps Activity Feed',text:'The opt-in friends feed also appears in Cosmic Hub and Apps, so you can see accepted friends’ updates without opening the Feature Center. Sharing stays off until each person turns it on.'},
+ {id:'quiz-duels',title:'Feature 22 of 25 · Quiz Duels',text:'Challenge an accepted friend using an approved quiz. Both players receive the same shuffled question order, can submit one attempt each, and see server-graded scores after both finish.'},
+ {id:'account-export',title:'Feature 23 of 25 · Account Archive',text:'In Cosmic Studio → Account Security & Data, export your existing cloud and local data as a versioned JSON archive. It includes supported chat, social, quiz, guide, YouTube, Spaces, accessibility, support, appeal, and profile records. Studio follows 500-row pages until every collection is downloaded; credentials are redacted.'},
+ {id:'creator-analytics',title:'Feature 24 of 25 · Creator Analytics',text:'Owners of approved Cosmic extensions can see aggregate installation counts, active installations during the last 30 days, and version adoption in Studio. Installer identities are hashed and not shown to publishers.'},
+ {id:'activity-journal',title:'Feature 25 of 25 · Scalable Activity Journal',text:'Large game-activity profiles are automatically moved to a per-account lazy journal at a size threshold. Cosmic preserves existing stats and recent activity, loads records as needed, and keeps the old profile recoverable if storage fails.'}
 ];
 let featureTourRoot=null,featureTourIndex=0,featureTourTarget=null;
 function stopFeatureGuide(){
@@ -612,7 +603,7 @@ function startFeatureGuide(){
  featureTourRoot=document.createElement('div');
  featureTourRoot.id='cosmic-feature-tour-overlay';
  featureTourRoot.setAttribute('role','region');
- featureTourRoot.setAttribute('aria-label','Cosmic 26-feature guided tour');
+ featureTourRoot.setAttribute('aria-label','Cosmic 25-feature guided tour');
  featureTourRoot.innerHTML='<section id="cosmic-feature-tour-box" role="dialog" aria-modal="false" aria-labelledby="cfc-tour-title" style="position:fixed;right:18px;bottom:18px;width:min(420px,calc(100vw - 28px));max-height:calc(100vh - 36px);overflow:auto;z-index:2147483647;box-sizing:border-box;padding:18px;border:1px solid #2dccff;border-radius:16px;background:rgba(5,14,22,.98);color:#effaff;box-shadow:0 22px 70px #000b;font:14px/1.5 system-ui,sans-serif"><div style="display:flex;justify-content:space-between;gap:12px;color:#2dccff;font-weight:900;letter-spacing:.1em;font-size:10px"><span>COSMIC FEATURE GUIDE</span><span id="cfc-tour-counter"></span></div><h2 id="cfc-tour-title" style="font-size:18px;margin:8px 0;color:#f6fcff"></h2><p id="cfc-tour-text" style="margin:0;color:#bfd2dd"></p><div style="display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:16px"><button id="cfc-tour-back" type="button">Back</button><button id="cfc-tour-exit" type="button">Exit tour</button><button id="cfc-tour-next" class="primary" type="button">Next</button></div></section>';
  document.body.appendChild(featureTourRoot);
  featureTourRoot.querySelectorAll('button').forEach(button=>{button.style.cssText+=';padding:8px 12px;border:1px solid #31718d;border-radius:9px;background:#0b2533;color:#e9faff;font:750 12px system-ui;cursor:pointer';});
@@ -626,7 +617,19 @@ window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide);
 
 function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(fn).catch(reportError));}
 bind('start-feature-tour',startFeatureGuide);
-bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('load-release-queue',()=>run('extension_release_queue',{},loadReleaseModeration));bind('create-custom-achievement',async()=>{const achievement={title:$('custom-achievement-title').value,description:$('custom-achievement-description').value,xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};await call('achievement_create',achievement);status('Custom achievement definition created.');await loadAchievements();});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
+bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('create-custom-achievement',async()=>{
+ if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.');
+ const button=$('create-custom-achievement');button.disabled=true;
+ try{
+  const achievement={title:$('custom-achievement-title').value.trim(),description:$('custom-achievement-description').value.trim(),xp:Number($('custom-achievement-xp').value),trigger_type:$('custom-achievement-trigger').value,threshold:Number($('custom-achievement-threshold').value),secret:$('custom-achievement-secret').checked};
+  if(!achievement.title||!achievement.description||!Number.isFinite(achievement.xp)||!Number.isFinite(achievement.threshold))throw new Error('Add a title, description, XP amount, and threshold first.');
+  const result=await call('achievement_create',achievement);
+  if(!result.achievement?.id)throw new Error('Cosmic Cloud did not confirm that the achievement was saved.');
+  status('Achievement created: '+result.achievement.title+'.');
+  $('custom-achievement-title').value='';$('custom-achievement-description').value='';
+  await loadAchievements();
+ }finally{button.disabled=false;}
+});bind('load-diagnostics',async()=>{$('diagnostics').textContent=JSON.stringify(await call('admin_diagnostics'),null,2);});
 window.addEventListener('storage',e=>{if(!e.key||e.key===ACCOUNT_KEY)refreshAll();});
 window.addEventListener('cosmic-account-changed',()=>{account=readAccount();refreshAll();});
 window.addEventListener('cosmic-account-authenticated',()=>{account=readAccount();refreshAll();});
@@ -647,14 +650,21 @@ document.addEventListener('DOMContentLoaded',()=>{
  const autoKey='cosmicFeatureCenterAutoTourCountV1::'+tourAccount;
  let opens=0;
  try{opens=Math.max(0,Number(localStorage.getItem(autoKey))||0)}catch(_){}
- // If the 38-step Platform tour intentionally brought the visitor to one of
- // its ten Feature Center steps, let that tour own the screen for this visit.
+ // The Platform tour owns its Feature Center handoff while its saved step is
+ // inside the Feature Center section. A URL handoff starts this guide explicitly.
  let platformTourOwnsFeatureStep=false;
  try{
   const weekly=JSON.parse(localStorage.getItem('cosmicWeeklyTourState')||'null');
-  platformTourOwnsFeatureStep=!!(weekly?.active&&Number(weekly.step)>=21&&Number(weekly.step)<=38);
+  platformTourOwnsFeatureStep=!!(weekly?.active&&Number(weekly.step)>=20&&Number(weekly.step)<=44);
  }catch(_){}
- if(opens<2&&!platformTourOwnsFeatureStep){
+ const platformTourHandoff=new URLSearchParams(location.search).get('cosmicPlatformTour')==='1';
+ if(platformTourHandoff){
+  setTimeout(()=>{
+   if(window.CosmicStartFeatureCenterTour)window.CosmicStartFeatureCenterTour();
+   else startFeatureGuide();
+   try{const nextUrl=new URL(location.href);nextUrl.searchParams.delete('cosmicPlatformTour');history.replaceState(null,'',nextUrl.href)}catch(_){}
+  },900);
+ }else if(opens<2&&!platformTourOwnsFeatureStep){
   try{localStorage.setItem(autoKey,String(opens+1))}catch(_){}
   setTimeout(startFeatureGuide,750);
  }

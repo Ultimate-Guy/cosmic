@@ -18,26 +18,13 @@
 <section class="card" id="offline"><div class="row"><span class="num">1</span><span class="badge">OFFLINE</span></div><h3>Offline Game Packs</h3><p>Choose a local Cosmic game to cache its entry file for offline testing. Packs are opt-in and removable.</p><label for="pack-game">Available local games</label><select id="pack-game"><option>Loading game list…</option></select><div class="row"><button class="primary" id="install-pack">Install entry pack</button><button id="remove-packs">Remove installed packs</button></div><div class="meter"><span id="pack-meter"></span></div><p class="muted" id="pack-size">Pack sizes are measured from fetched entry files where supported.</p><div class="list" id="pack-list"></div><div class="status" id="pack-status" role="status"></div></section>
 <section class="card" id="source-locks"><div class="row"><span class="num">2</span><span class="badge">REPRODUCIBILITY</span></div><h3>Game Source Lockfiles</h3><p>Generate an auditable lockfile from the current game registry. External mutable branches are flagged so they can be pinned before an approved update.</p><div class="row"><button class="primary" id="build-lockfile">Build source audit</button><button id="download-lockfile">Download JSON</button><button id="track-lockfile">Track snapshot in Cloud</button><button id="load-lockfiles">Load history</button></div><p class="muted">Cloud snapshots preserve audit history for review and rollback proposals. Approving a snapshot does not deploy new code.</p><pre id="lock-preview">Build a lockfile to inspect source URLs and revision status.</pre><div class="list" id="lockfile-history"></div><div class="status" id="lock-status" role="status"></div></section>
 <section class="card" id="capture"><div class="row"><span class="num">3</span><span class="badge">CREATOR TOOLS</span></div><h3>Capture Studio</h3><p>Capture this Cosmic tab after you choose the browser's screen-sharing source. A visible indicator remains while recording.</p><div class="row"><button class="primary" id="start-record">Start tab recording</button><button id="stop-record" disabled>Stop & save clip</button><button id="screenshot">Screenshot help</button></div><p class="muted" id="capture-indicator">Not recording.</p><video id="preview" controls playsinline style="display:none;width:100%;max-height:230px;border-radius:10px;background:#000"></video><div class="status" id="capture-status" role="status"></div></section>
-<section class="card" id="submissions"><div class="row"><span class="num">4</span><span class="badge">COMMUNITY</span></div><h3>Submission Inbox</h3><p>Submit a suggestion to Cosmic’s server-backed moderation queue. Submitted source code is stored as a URL only—it is never executed automatically.</p><label for="submit-kind">Submission type</label><select id="submit-kind"><option value="game">Game</option><option value="app">App</option></select><label for="submit-name">Game or app name</label><input id="submit-name" maxlength="80" placeholder="Name"><label for="submit-url">Source URL</label><input id="submit-url" type="url" maxlength="500" placeholder="https://…"><label for="submit-notes">Why should Cosmic add it?</label><textarea id="submit-notes" maxlength="1200" placeholder="Description, controls, and source ownership/permission"></textarea><div class="row"><button class="primary" id="save-submission">Submit for review</button><button id="save-submission-local">Save local draft</button><button id="export-submissions">Export drafts</button><button id="load-submissions">Refresh server queue</button></div><div class="list" id="submission-list"></div><div class="list" id="server-submission-list"></div><div class="item" id="preflight-status" role="status" aria-live="polite">Preflight is an advisory checklist only. Cosmic does not execute submitted source code.</div><div class="status" id="submission-status" role="status"></div></section>
+<section class="card" id="submissions"><div class="row"><span class="num">4</span><span class="badge">COMMUNITY</span></div><h3>Submission Inbox</h3><p>Submit a suggestion to Cosmic’s server-backed moderation queue. Submitted source code is stored as a URL only—it is never executed automatically.</p><label for="submit-kind">Submission type</label><select id="submit-kind"><option value="game">Game</option><option value="app">App</option></select><label for="submit-name">Game or app name</label><input id="submit-name" maxlength="80" placeholder="Name"><label for="submit-url">Source URL</label><input id="submit-url" type="url" maxlength="500" placeholder="https://…"><label for="submit-notes">Why should Cosmic add it?</label><textarea id="submit-notes" maxlength="1200" placeholder="Description, controls, and source ownership/permission"></textarea><div class="row"><button class="primary" id="save-submission">Submit for review</button><button id="save-submission-local">Save local draft</button><button id="export-submissions">Export drafts</button><button id="load-submissions">Refresh server queue</button></div><div class="list" id="submission-list"></div><div class="list" id="server-submission-list"></div><div class="status" id="submission-status" role="status"></div></section>
 <section class="card" id="reviews"><div class="row"><span class="num">5</span><span class="badge">PLAYER FEEDBACK</span></div><h3>Reviews & Play Reports</h3><p>Submit account-backed ratings and structured play reports. All new or edited reports remain pending until reviewed by a Cosmic moderator.</p><label for="review-game">Game name</label><input id="review-game" maxlength="100" placeholder="Game name"><div class="split"><div><label for="review-rating">Rating</label><select id="review-rating"><option value="5">5 — Great</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Broken</option></select></div><div><label for="review-result">Play result</label><select id="review-result"><option value="worked">Worked</option><option value="partial">Partly worked</option><option value="broken">Did not work</option></select></div></div><label for="review-text">Brief review</label><textarea id="review-text" maxlength="1000" placeholder="What worked well? Any loading or control issues?"></textarea><div class="row"><button class="primary" id="save-review">Submit report for review</button><button id="save-review-local">Save local draft</button><button id="load-public-reviews">Load approved reviews</button><button id="export-reviews">Export reports</button></div><div class="list" id="review-list"></div><div class="list" id="public-review-list"></div><div class="status" id="review-status" role="status"></div></section>
 <section class="card" id="extensions"><div class="row"><span class="num">6</span><span class="badge">DEVELOPER SDK</span></div><h3>Cosmic Extension SDK</h3><p>Create and save an extension manifest in this browser, then launch the entry page inside a sandboxed iframe. Extensions are optional and require your confirmation to run. They receive no direct access to Cosmic's page, password, or account token; manifest capabilities are narrowly mediated by the host.</p><label for="ext-name">Extension name</label><input id="ext-name" maxlength="80" value="Example Cosmic Extension"><label for="ext-url">Extension entry URL (pinned jsDelivr HTML)</label><input id="ext-url" type="url" maxlength="2048" placeholder="https://cdn.jsdelivr.net/gh/owner/repo@FULL_40_CHAR_SHA/extension.html"><p class="muted">For catalog publication, the entry URL must resolve to an HTML file at the exact GitHub commit you submit below. Local manifests can still use other HTTPS hosts.</p><label for="ext-version">Extension version</label><input id="ext-version" maxlength="64" value="0.1.0" placeholder="1.0.0"><label for="ext-source-repo">Public GitHub source repository</label><input id="ext-source-repo" type="url" maxlength="300" placeholder="https://github.com/owner/extension"><label for="ext-source-commit">Immutable source commit SHA (40 characters)</label><input id="ext-source-commit" maxlength="40" spellcheck="false" placeholder="Full 40-character Git commit"><div class="row"><button id="audit-extension-source" type="button">Scan pinned source</button></div><pre id="extension-source-audit-result">Source scanning is advisory. A GitHub commit is verified and bounded source files are scanned without executing them.</pre><div class="split"><label><input id="ext-perm-profile" type="checkbox" checked style="width:auto"> Allow minimal profile read</label><label><input id="ext-perm-navigation" type="checkbox" checked style="width:auto"> Allow user-confirmed navigation requests</label></div><div class="row"><button class="primary" id="make-manifest">Generate manifest</button><button id="save-extension">Save extension locally</button><button id="download-manifest">Download manifest</button><button id="run-extension">Run in sandbox</button></div><pre id="manifest-preview">Generate a manifest to review the exact entry URL and permissions.</pre><div class="status" id="ext-status" role="status"></div>
 <h4>Community Extension Catalog</h4><p>Browse extensions whose metadata was approved by a Cosmic moderator. Approval does not mean the third-party code was audited. Catalog entries are not run automatically.</p>
 <div class="row"><input id="extension-catalog-search" maxlength="100" placeholder="Search approved extensions" aria-label="Search approved extensions"><button id="load-extension-catalog" type="button">Refresh catalog</button><button id="submit-extension-catalog" class="primary" type="button">Submit current manifest for review</button></div>
 <div class="notice">Submitting requires a Cosmic Cloud account. New listings remain pending until moderation. Cosmic stores only a validated manifest and entry URL; it does not fetch, host, or execute submitted source code. Avoid submitting extensions that contain private information.</div>
 <div id="extension-catalog-status" class="status" role="status" aria-live="polite"></div><div id="extension-catalog-list" class="list"><div class="item muted">Loading approved extension metadata…</div></div>
-<div id="extension-releases" class="item">
- <h4>Versioned Extension Releases</h4>
- <p class="muted">Only the owner of an approved extension listing can publish its next version. Releases use an immutable Git commit and a SHA-256 digest; they remain pending until a moderator reviews the release.</p>
- <label for="release-extension-id">Approved extension ID</label><input id="release-extension-id" maxlength="100" placeholder="Select Use in release form on your approved catalog listing">
- <label for="release-version">New semantic version</label><input id="release-version" maxlength="64" placeholder="1.2.0">
- <label for="release-source-url">Pinned release entry URL</label><input id="release-source-url" type="url" maxlength="2048" placeholder="https://cdn.jsdelivr.net/gh/owner/repo@FULL_40_CHAR_SHA/extension.html">
- <label for="release-source-commit">Full 40-character source commit</label><input id="release-source-commit" maxlength="40" spellcheck="false">
- <label for="release-sha256">SHA-256 digest (64 hexadecimal characters)</label><input id="release-sha256" maxlength="64" spellcheck="false" placeholder="Digest of the exact release artifact">
- <label for="release-changelog">Changelog</label><textarea id="release-changelog" maxlength="2000" placeholder="What changed in this version?"></textarea>
- <div class="split"><label><input id="release-perm-profile" type="checkbox" style="width:auto"> Request profile read</label><label><input id="release-perm-navigation" type="checkbox" style="width:auto"> Request user-confirmed navigation</label></div>
- <div class="row"><button class="primary" id="publish-extension-release" type="button">Submit release for review</button><button id="refresh-extension-releases" type="button">Load release history</button></div>
- <div id="extension-release-status" class="status" role="status"></div><div id="extension-release-list" class="list"></div>
-</div>
 <div id="creator-analytics" class="item">
  <h4>Creator Analytics · Extension performance</h4>
  <p class="muted">See aggregate installs, active installations in the last 30 days, and version adoption for your approved extensions. Cosmic never exposes installer usernames or browsing history.</p>
@@ -130,38 +117,8 @@ function renderDrafts(){
  $('submission-list').querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{const a=read(SUB,[]);a.splice(+b.dataset.delSub,1);write(SUB,a);renderDrafts()});
  $('review-list').querySelectorAll('[data-del-rev]').forEach(b=>b.onclick=()=>{const a=read(REV,[]);a.splice(+b.dataset.delRev,1);write(REV,a);renderDrafts()});
 }
-async function runSubmissionPreflight(submissionId,sourceUrl){
- const checks=[];
- let parsed=null;
- try{parsed=new URL(sourceUrl)}catch(_){}
- checks.push({name:'Source URL format',status:parsed&&['https:','http:'].includes(parsed.protocol)&&!parsed.username&&!parsed.password?'passed':'failed',detail:parsed?'URL parsed without embedded credentials.':'The source URL could not be parsed safely.'});
- const pinned=!!(parsed&&(/@([a-f0-9]{40})(?:\/|$)/i.test(parsed.href)||/\/commit\/[a-f0-9]{40}(?:\/|$)/i.test(parsed.pathname)));
- checks.push({name:'Immutable source revision',status:pinned?'passed':'manual',detail:pinned?'A full 40-character commit reference appears in the URL. The source still needs independent review.':'No full immutable Git revision was detected; a moderator should confirm the exact source revision.'});
- checks.push({name:'Source execution',status:'blocked',detail:'Preflight did not load or execute the submitted code.'});
- checks.push({name:'Ownership, license, and content review',status:'manual',detail:'Confirm source ownership or permission, license compatibility, age-appropriate content, and any external dependencies during moderation.'});
- const report={checks,previewed:false,limitations:'Static URL checks only. Cross-origin behavior, dependencies, ownership, license, malware, and runtime safety are not certified.'};
- const result=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'submission_preflight_save',submission_id:submissionId,source_url:sourceUrl,report}});
- $('preflight-status').textContent='Preflight report saved for submission '+submissionId+'. '+checks.filter(x=>x.status==='passed').length+' passed, '+checks.filter(x=>x.status==='manual').length+' need manual review, and submitted code was not executed.';
- return result;
-}
-async function showSubmissionPreflight(submissionId){
- const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'submission_preflight_list',submission_id:submissionId}});
- $('preflight-status').textContent=data.preflight?'Saved preflight report for '+submissionId+': '+JSON.stringify(data.preflight.report,null,2):'No preflight report has been saved for this submission.';
-}
 function renderServerSubmissions(items){
- $('server-submission-list').innerHTML=items.map(x=>{
-  const canPreflight=['game','app'].includes(x.kind)&&x.status==='pending';
-  const actions=canPreflight?'<div class="row"><button data-preflight-run="'+esc(x.id)+'" data-url="'+esc(x.source_url)+'" type="button">Run non-executing preflight</button><button data-preflight-view="'+esc(x.id)+'" type="button">View saved report</button></div>':'';
-  return '<div class="item"><strong>'+esc(x.name)+' <span class="badge">'+esc(x.kind)+' · '+esc(x.status)+'</span></strong><small>'+esc(x.source_url)+' · '+esc(new Date(Number(x.created_at)||Date.now()).toLocaleDateString())+'</small><p>'+esc(x.notes||'')+'</p>'+(x.review_note?'<small>Moderator note: '+esc(x.review_note)+'</small>':'')+actions+'</div>';
- }).join('')||'<div class="item muted">No server submissions yet.</div>';
- $('server-submission-list').querySelectorAll('[data-preflight-run]').forEach(button=>button.onclick=async()=>{
-  button.disabled=true;
-  try{await runSubmissionPreflight(button.dataset.preflightRun,button.dataset.url)}catch(error){status('preflight-status',error.message,true)}
-  finally{button.disabled=false}
- });
- $('server-submission-list').querySelectorAll('[data-preflight-view]').forEach(button=>button.onclick=async()=>{
-  button.disabled=true;try{await showSubmissionPreflight(button.dataset.preflightView)}catch(error){status('preflight-status',error.message,true)}finally{button.disabled=false}
- });
+ $('server-submission-list').innerHTML=(items||[]).map(x=>'<div class="item"><strong>'+esc(x.name)+' <span class="badge">'+esc(x.kind)+' · '+esc(x.status)+'</span></strong><small>'+esc(x.source_url)+' · '+esc(new Date(Number(x.created_at)||Date.now()).toLocaleDateString())+'</small><p>'+esc(x.notes||'')+'</p>'+(x.review_note?'<small>Moderator note: '+esc(x.review_note)+'</small>':'')+'</div>').join('')||'<div class="item muted">No server submissions yet.</div>';
 }
 async function loadSubmissions(){
  const d=await apiRequest('/api/community/submissions');
@@ -411,29 +368,6 @@ function renderInstalledExtensions(){
   buttons.append(run,remove);card.append(title,detail,buttons);host.appendChild(card);
  });
 }
-async function loadExtensionReleases(){
- const id=$('release-extension-id').value.trim();if(!id)throw Error('Select or enter the approved extension ID first.');
- const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'extension_release_list',extension_id:id}});
- $('extension-release-list').innerHTML=(data.releases||[]).map(r=>'<div class="item"><strong>v'+esc(r.version)+' · '+esc(r.status)+'</strong><small>'+esc(r.source_commit)+' · '+new Date(Number(r.created_at)||Date.now()).toLocaleString()+'</small><p>'+esc(r.changelog||'')+'</p>'+(r.review_note?'<small>Review note: '+esc(r.review_note)+'</small>':'')+'</div>').join('')||'<div class="item muted">No releases are recorded for this extension yet.</div>';
- status('extension-release-status','Loaded '+(data.releases||[]).length+' release record(s).');
-}
-$('publish-extension-release').onclick=async()=>{
- const button=$('publish-extension-release');button.disabled=true;
- try{
-  const extension_id=$('release-extension-id').value.trim(),version=$('release-version').value.trim(),source_url=$('release-source-url').value.trim(),source_commit=$('release-source-commit').value.trim(),sha256=$('release-sha256').value.trim().toLowerCase(),changelog=$('release-changelog').value.trim();
-  if(!extension_id||!version||!source_url||!source_commit||!sha256||!changelog)throw Error('Complete the extension ID, version, pinned source URL, commit, digest, and changelog.');
-  if(!/^[a-f0-9]{40}$/i.test(source_commit)||!source_url.includes('@'+source_commit+'/'))throw Error('The source URL must include the same full 40-character commit SHA.');
-  if(!/^[a-f0-9]{64}$/.test(sha256))throw Error('SHA-256 must contain exactly 64 hexadecimal characters.');
-  const permissions=[];if($('release-perm-profile').checked)permissions.push('cosmic.profile.read');if($('release-perm-navigation').checked)permissions.push('cosmic.navigation.request');
-  const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'extension_release_publish',extension_id,version,source_url,source_commit,sha256,changelog,permissions}});
-  status('extension-release-status','Release v'+data.release.version+' submitted for owner review. It is not published until approved.');
-  $('release-version').value='';$('release-changelog').value='';
-  await loadExtensionReleases();
- }catch(error){status('extension-release-status',error.message,true)}
- finally{button.disabled=false}
-};
-$('refresh-extension-releases').onclick=()=>loadExtensionReleases().catch(error=>status('extension-release-status',error.message,true));
-
 $('creator-analytics-load')?.addEventListener('click',async()=>{
  const id=$('creator-analytics-extension-id').value.trim(),button=$('creator-analytics-load'),host=$('creator-analytics-results');
  if(!id){$('creator-analytics-status').textContent='Enter an approved extension ID first.';return;}
@@ -505,17 +439,7 @@ async function loadExtensionCatalog(){
    actions.append(link);if(sourceLink.href)actions.append(sourceLink);actions.append(use);
    if(item.owner===cloudAccount().username){
     const analytics=document.createElement('button');analytics.type='button';analytics.textContent='Creator analytics';analytics.addEventListener('click',()=>{$('creator-analytics-extension-id').value=item.id;$('creator-analytics').scrollIntoView({behavior:'smooth',block:'center'});$('creator-analytics-load').click();});actions.append(analytics);
-    const release= document.createElement('button');release.type='button';release.textContent='Use in release form';
-    release.addEventListener('click',()=>{
-     $('release-extension-id').value=item.id;
-     $('release-version').value='';$('release-source-url').value=item.entry;
-     $('release-source-commit').value=item.source_commit||'';
-     $('release-perm-profile').checked=(item.permissions||[]).includes('cosmic.profile.read');
-     $('release-perm-navigation').checked=(item.permissions||[]).includes('cosmic.navigation.request');
-     $('extension-releases').scrollIntoView({behavior:'smooth',block:'center'});
-     status('extension-release-status','Approved listing selected. Enter a higher version, pinned release URL, SHA-256 digest, and changelog.');
-    });
-    actions.append(release);
+
    }
    card.append(title,audit,detail,actions);host.appendChild(card);
   }
@@ -800,5 +724,5 @@ $('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account')
 $('refresh').click();initGames();renderDrafts();handleStudioDeepLink();if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
 })();
 </script>
-<script src="scripts/cosmic-site-tour.js?v=19-feature-center-button-pointer"></script>
+<script src="scripts/cosmic-site-tour.js?v=20-feature-center-handoff"></script>
 </body></html>

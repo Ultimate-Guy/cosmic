@@ -46,6 +46,10 @@ jobs:
           node --check scripts/cosmic-cloud-profile.js
           node --check scripts/cosmic-platform-enhancements.js
           node --check scripts/cosmic-chat.js
+          node --check scripts/cosmic-expanded-community.js
+          node --check scripts/cosmic-youtube-community.js
+          node --check scripts/cosmic-social-hub.js
+          node --check scripts/test-cosmic-activity-journal-threshold.mjs
           node --check scripts/cosmic-command-center.js
           node --check scripts/cosmic-site-tour.js
           node --check scripts/cosmic-required-account.js
@@ -71,6 +75,7 @@ jobs:
           node scripts/test-cosmic-cloud-sync.mjs
           node scripts/test-cosmic-profile-schema.mjs
           node scripts/test-cosmic-aran-profile-journal.mjs
+          node scripts/test-cosmic-activity-journal-threshold.mjs
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-platform-visibility.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs

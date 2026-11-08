@@ -14,7 +14,8 @@ const user=()=>localStorage.getItem(SESSION)||'Guest';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
 const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran';
+const ACTIVITY_JOURNAL_THRESHOLD=80;
+const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'||load(activityMigrationKey(),0)===2;
 const activityScope=()=>encodeURIComponent(String(user()).normalize('NFC').trim().toLowerCase());
 const activityIndexKey=()=>`cosmicHubActivityIndexV1:${activityScope()}`;
 const activityRecentKey=()=>`cosmicHubRecentV1:${activityScope()}`;
@@ -64,7 +65,7 @@ function readActivitySummary(ids=readActivityIndex()){
  const summary={totalOpens};localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));return summary;
 }
 function migrateAranActivity(p,key=profileKey()){
- if(!isAranProfile())return p;
+ if(!isAranProfile()&&Object.keys(p.stats||{}).length<ACTIVITY_JOURNAL_THRESHOLD)return p;
  if(load(activityMigrationKey(),0)===2){
   const recent=load(activityRecentKey(),null);
   p.recent=Array.isArray(recent)?recent:[];

@@ -57,31 +57,39 @@ const featureCenterRoute=tour.indexOf("targetPage==='features'?base+'cosmic-feat
 assert.ok(featureCenterTourGuard>=0&&featureCenterRoute>featureCenterTourGuard,'weekly tour exits before the route that would open Feature Center');
 assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=19-feature-center-button-pointer'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'"),'Feature Center automatic-tour release has a fresh version');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-07-cosmic-community-expansion-tour-v1'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
 assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');
 assert.ok(featureClient.includes('function startFeatureGuide()')&&featureClient.includes("window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide)"),'manual tour and Platform handoff use the dedicated guide');
 
 const featureSteps=[
- ['Feature 1 of 18 · Achievements & XP','#achievements'],
- ['Feature 2 of 18 · Accessibility Profiles','#accessibility'],
- ['Feature 3 of 18 · Community quizzes and attempts','#quizzes'],
- ['Feature 4 of 18 · Support Tickets & Reports','#support'],
- ['Feature 5 of 18 · YouTube Library','#youtube-library'],
- ['Feature 6 of 18 · Sync Preferences','#sync-controls'],
- ['Feature 7 of 18 · Cosmic Spaces Workspaces','#spaces-workspaces'],
- ['Feature 8 of 18 · Public Profile','#public-profile'],
- ['Feature 9 of 18 · Notifications and browser push','#notifications'],
- ['Feature 10 of 18 · Developer Dashboard','#developer'],
- ['Feature 11 of 18 · Private group conversations','#feature-group-dms'],
- ['Feature 12 of 18 · Quiz attempts and score history','#quiz-attempts'],
- ['Feature 13 of 18 · Community Game Guides','#game-guides'],
- ['Feature 14 of 18 · Permanent-ban appeals','#feature-ban-appeals'],
- ['Feature 15 of 18 · Browser push notifications','#push-controls'],
- ['Feature 16 of 18 · Extension releases','#feature-extension-releases'],
- ['Feature 17 of 18 · Submission preflight','#feature-submission-preflight'],
- ['Feature 18 of 18 · AI Game Coach','#feature-ai-coach']
+ ['Feature 1 of 26 · Achievements & XP','#achievements'],
+ ['Feature 2 of 26 · Accessibility Profiles','#accessibility'],
+ ['Feature 3 of 26 · Community quizzes and attempts','#quizzes'],
+ ['Feature 4 of 26 · Support Tickets & Reports','#support'],
+ ['Feature 5 of 26 · YouTube Library','#youtube-library'],
+ ['Feature 6 of 26 · Sync Preferences','#sync-controls'],
+ ['Feature 7 of 26 · Cosmic Spaces Workspaces','#spaces-workspaces'],
+ ['Feature 8 of 26 · Public Profile','#public-profile'],
+ ['Feature 9 of 26 · Notifications and browser push','#notifications'],
+ ['Feature 10 of 26 · Developer Dashboard','#developer'],
+ ['Feature 11 of 26 · Private group conversations','#feature-group-dms'],
+ ['Feature 12 of 26 · Quiz attempts and score history','#quiz-attempts'],
+ ['Feature 13 of 26 · Community Game Guides','#game-guides'],
+ ['Feature 14 of 26 · Permanent-ban appeals','#feature-ban-appeals'],
+ ['Feature 15 of 26 · Browser push notifications','#push-controls'],
+ ['Feature 16 of 26 · Extension releases','#feature-extension-releases'],
+ ['Feature 17 of 26 · Submission preflight','#feature-submission-preflight'],
+ ['Feature 18 of 26 · AI Game Coach','#feature-ai-coach'],
+ ['Feature 19 of 26 · Live Chat','#feature-group-dms'],
+ ['Feature 20 of 26 · Cosmic YouTube Discussions','#youtube-community'],
+ ['Feature 21 of 26 · Continue Watching','#continue-watching'],
+ ['Feature 22 of 26 · Friends Activity Feed','#social-activity'],
+ ['Feature 23 of 26 · Quiz Duels','#quiz-duels'],
+ ['Feature 24 of 26 · Account Archive','#account-export'],
+ ['Feature 25 of 26 · Creator Analytics','#creator-analytics'],
+ ['Feature 26 of 26 · Scalable Activity Journal','#activity-journal']
 ];
 for(const [title,selector] of featureSteps){
  assert.ok(featureClient.includes("title:'"+title+"'"),'dedicated Platform tour contains '+title);

@@ -31,6 +31,7 @@ assert.ok(client.includes("call('account_request_decide',{request_id:requestId,d
 assert.ok(worker.includes('xp_breakdown:{')&&worker.includes('chat_messages:messageXp')&&worker.includes('achievements:achievementXp')&&worker.includes('owner_adjustments:ownerAdjustments'),'Chat XP totals include a traceable breakdown');
 assert.ok(chat.includes('profile-xp-breakdown')&&chat.includes('XP sources · Chat:'),'Chat profiles display the XP source breakdown');
 assert.ok(worker.includes('cosmic_feature_flags'),'Feature flags must be persisted');
+for(const action of ['quiz_attempt_start','quiz_attempt_submit','quiz_attempt_history','guide_list','guide_get','guide_save','guide_submit','guide_report','guide_queue_list','guide_review','site_ban_appeals_list','site_ban_appeal_review','push_config','push_subscription_save','push_preferences_get','push_preferences_save']){
  assert.ok(worker.includes("action==='"+action+"'"),'Worker must expose '+action);
 }
 assert.ok(chat.includes("request('group-create'")&&chat.includes("request('group-invites'")&&chat.includes("async function openGroup(group)"),'Cosmic Chat exposes group creation, invite acceptance flow, and group threads');

@@ -4785,7 +4785,7 @@ class UsernameRegistry {
     if(row.session_id&&!account)return this.json({ok:false,error:'session-revoked'},401);
     const role=await this.chatRole(row.username),pair=new WebSocketPair(),client=pair[0],server=pair[1];
     this.state.acceptWebSocket(server);
-    server.serializeAttachment({username:row.username,role,channel:'',peer:'',lastTypingAt:0});
+    server.serializeAttachment({username:row.username,role,sessionId:row.session_id||'',channel:'',peer:'',lastTypingAt:0});
     return new Response(null,{status:101,webSocket:client});
   }
   async webSocketMessage(socket,message){
@@ -4793,6 +4793,9 @@ class UsernameRegistry {
     const attachment=socket.deserializeAttachment()||{},username=String(attachment.username||''),role=attachment.role||'member';
     if(!username)return socket.close(1008,'unauthorized');
     const now=Date.now();
+    const banned=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_site_bans WHERE username=? UNION SELECT username FROM cosmic_chat_bans WHERE username=? LIMIT 1',username,username).toArray()[0];
+    if(banned)return socket.close(1008,'banned');
+    if(attachment.sessionId){const session=await this.state.storage.sql.exec('SELECT id FROM account_sessions WHERE id=? AND username=? AND revoked_at IS NULL',attachment.sessionId,username).toArray()[0];if(!session)return socket.close(1008,'session-revoked');}
     if(data?.type==='subscribe'){
       const result=await this.chatReadMessages({key:username},role,data.channel||'general',data.peer||'');
       if(!result.ok){socket.send(JSON.stringify({type:'error',error:result.error}));return;}

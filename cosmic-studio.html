@@ -57,6 +57,12 @@
  <div class="row"><select id="moderator-status-filter" style="max-width:220px;margin:0"><option value="pending">Pending review</option><option value="all">All statuses</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><button class="primary" id="moderator-load" type="button">Load inbox</button><button id="moderator-export" type="button">Export all records</button></div>
  <div class="status" id="moderator-status" role="status" aria-live="polite" style="margin:10px 0"></div>
  <div class="list" id="moderator-queue-list"></div>
+ <section class="item" id="youtube-comment-moderation">
+  <h4>Cosmic YouTube comment reports</h4><p class="muted">Review reports from Cosmic-owned video discussions. Dismiss keeps a comment visible; Remove hides it from the discussion.</p>
+  <div class="row"><button id="moderator-load-youtube-comments" type="button">Load comment reports</button></div>
+  <div id="moderator-youtube-comment-list" class="list"></div>
+  <div id="moderator-youtube-comment-status" class="status" role="status"></div>
+ </section>
 </section>
 <footer>Cosmic Studio • Optional tools are user-initiated. Local drafts and offline caches remain on this device until you remove or export them.</footer>
 </main>
@@ -304,6 +310,36 @@ async function loadAdminQueue(){
 }
 $('moderator-access').onclick=()=>loadAdminQueue().catch(e=>status('moderator-status',e.message,true));
 $('moderator-load').onclick=()=>loadAdminQueue().catch(e=>status('moderator-status',e.message,true));
+$('moderator-load-youtube-comments').onclick=async()=>{
+ const button=$('moderator-load-youtube-comments'),host=$('moderator-youtube-comment-list');
+ button.disabled=true;host.textContent='Loading comment reports…';
+ try{
+  const data=await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'youtube_comment_reports'}});
+  host.replaceChildren();
+  if(!(data.reports||[]).length)host.textContent='No open Cosmic YouTube comment reports.';
+  for(const item of data.reports||[]){
+   const card=document.createElement('article');card.className='item';
+   const title=document.createElement('strong');title.textContent='Video '+item.video_id+' · @'+item.username;
+   const comment=document.createElement('p');comment.textContent=item.content||'[comment removed]';
+   const reason=document.createElement('small');reason.textContent='Reported by @'+item.reporter+' · '+item.reason;
+   const actions=document.createElement('div');actions.className='row';
+   for(const decision of ['dismiss','remove']){
+    const action=document.createElement('button');action.type='button';action.textContent=decision==='remove'?'Remove comment':'Dismiss report';
+    action.addEventListener('click',async()=>{
+     action.disabled=true;
+     try{
+      await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'youtube_comment_report_review',comment_id:item.comment_id,decision}});
+      card.remove();$('moderator-youtube-comment-status').textContent='Report '+decision+'d.';
+     }catch(error){action.disabled=false;$('moderator-youtube-comment-status').textContent=error.message}
+    });
+    actions.appendChild(action);
+   }
+   card.append(title,comment,reason,actions);host.appendChild(card);
+  }
+  $('moderator-youtube-comment-status').textContent=(data.reports||[]).length+' open report(s).';
+ }catch(error){host.textContent=error.message;$('moderator-youtube-comment-status').textContent=error.message;}
+ finally{button.disabled=false;}
+};
 $('moderator-export').onclick=async()=>{
  try{
   const result=await fetchAdminQueue('all');

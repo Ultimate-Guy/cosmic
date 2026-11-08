@@ -691,10 +691,34 @@ function localAccountData(){
  for(const k of keys){try{const v=localStorage.getItem(k);if(v!==null){if(k==='cosmicCloudAccountV1'){const p=JSON.parse(v)||{};out.items[k]={username:p.username||null,hasAccountToken:!!p.account_token,syncStatus:'not independently verified'};}else out.items[k]=JSON.parse(v)}}catch(_){}}
  return out;
 }
-async function fetchFullAccountData(){const cloud=await apiRequest('/api/accounts/data');return {exportedAt:new Date().toISOString(),cloud,local:localAccountData()};}
+function mergeAccountArchivePage(target,source){
+ for(const [key,value] of Object.entries(source||{})){
+  if(key==='manifest')continue;
+  if(key==='pagination'){target.pagination=value;continue;}
+  if(Array.isArray(value)){target[key]=[...(Array.isArray(target[key])?target[key]:[]),...value];continue;}
+  if(value&&typeof value==='object'){target[key]=mergeAccountArchivePage(target[key]&&typeof target[key]==='object'&&!Array.isArray(target[key])?target[key]:{},value);continue;}
+  if(target[key]===undefined)target[key]=value;
+ }
+ return target;
+}
+async function fetchFullAccountData(){
+ const cloud=await apiRequest('/api/accounts/data?page=0');
+ if(!cloud.archive?.pagination)return {exportedAt:new Date().toISOString(),cloud,local:localAccountData()};
+ const archive=cloud.archive;let page=0,hasMore=archive.pagination.has_more===true;
+ while(hasMore&&page<200){
+  page++;
+  const next=await apiRequest('/api/accounts/data?page='+page);
+  if(!next.archive?.pagination)throw Error('Cloud export pagination was interrupted. Retry the export; no partial file was downloaded.');
+  mergeAccountArchivePage(archive,next.archive);
+  hasMore=next.archive.pagination.has_more===true;
+ }
+ if(hasMore)throw Error('Cloud export exceeded the safety limit of 200 pages. The export was not marked complete.');
+ cloud.archive=archive;cloud.pages_downloaded=page+1;
+ return {exportedAt:new Date().toISOString(),cloud,local:localAccountData()};
+}
 $('refresh-account').onclick=async()=>{
  $('refresh-account').disabled=true;
- try{const data=await fetchFullAccountData();$('account-preview').textContent=JSON.stringify(data,null,2);status('account-status','Loaded server-side profile, activity, submissions, reports, and source history, plus browser-local data. Secrets and account tokens are omitted.');}
+ try{const data=await fetchFullAccountData();$('account-preview').textContent=JSON.stringify(data,null,2);status('account-status','Loaded all pages of your Cloud archive, including supported account, chat, social, quiz, guide, YouTube, Spaces, accessibility, support, and profile records, plus browser-local data. Credentials and tokens are omitted.');}
  catch(e){$('account-preview').textContent=JSON.stringify(localAccountData(),null,2);status('account-status',e.message+' Showing browser-local data only.',true);}
  finally{$('refresh-account').disabled=false}
 };

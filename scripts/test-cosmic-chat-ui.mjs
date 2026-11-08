@@ -12,7 +12,7 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-owner-xp-v16'), 'chat must load the date-and-time message renderer with a fresh cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-daily-streak-v17'), 'chat must load the date-and-time message renderer with a fresh cache version');
 assert.ok(js.includes("dateStyle:'medium',timeStyle:'short'"), 'every message timestamp must visibly include both its sent date and local time');
 assert.ok(js.includes('function chatDisplayName(')&&js.includes("request('nickname-save'")&&js.includes("request('nickname-delete'"),
   'chat must offer viewer-private personal nicknames and allow removing them');
@@ -20,7 +20,7 @@ assert.ok(js.includes('personal_nicknames')&&worker.includes('cosmic_chat_nickna
   'private nicknames must be fetched only for their viewer and stored separately from public profiles');
 assert.ok(js.includes('chatDisplayName(message.username')&&js.includes('chatDisplayName(member.username'),
   'private nicknames must appear in chat messages and member rows');
-assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v3-message-actions'), 'chat must load the touch-friendly message action layout');
+assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v4-streak'), 'chat must load the touch-friendly message action layout');
 assert.ok(html.includes('aria-haspopup="true"')&&html.includes('aria-controls="chat-emoji-picker"'), 'emoji control must expose an accessible picker state');
 assert.ok(!html.includes('cosmic-chat-renovation-v2-float-panels'), 'chat must not reference the superseded floating-panel renovation stylesheet; the current v3 stylesheet is checked above');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');
@@ -115,5 +115,5 @@ assert.ok(js.includes("const requestGeneration=++state.channelGeneration;")&&js.
 assert.ok(js.includes("async function openGroup(group)")&&js.includes("request('group-create'")&&js.includes("request('group-invites'"),'Chat exposes real group conversation creation, opening, and invitation lists');
 assert.ok(js.includes("request('group-accept'")&&js.includes("request('group-decline'")&&js.includes("request('group-rename'")&&js.includes("request('group-leave'"),'Chat group invitations, rename, and leave actions are wired');
 assert.ok(!js.includes('Group DMs are not supported.'),'Chat no longer advertises group DMs as unsupported');
-assert.ok(html.includes('PRIVATE CONVERSATIONS')&&html.includes('cosmic-chat-owner-xp-v16'),'Chat page exposes and cache-versions the group conversation UI');
+assert.ok(html.includes('PRIVATE CONVERSATIONS')&&html.includes('cosmic-chat-daily-streak-v17'),'Chat page exposes and cache-versions the group conversation UI');
 console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits, touch actions, emoji picker, and async UI checks passed.');

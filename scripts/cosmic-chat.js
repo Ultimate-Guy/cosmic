@@ -635,7 +635,19 @@
       else if(['message','message-updated','message-deleted','reaction-updated'].includes(data.type)){state.lastRealtimeSync=Date.now();loadMessages(false).catch(showRequestError);}
       else if(data.type==='typing'&&data.username!==state.boot?.user){const label=chatDisplayName(data.username,data.username);$('chat-compose-note').textContent=data.active?'@'+label+' is typing…':'';if(state.typingTimer)clearTimeout(state.typingTimer);state.typingTimer=setTimeout(()=>{if($('chat-compose-note').textContent==='@'+label+' is typing…')renderChannelHeader()},2400);}
     });
-    socket.addEventListener('close',()=>{if(generation!==state.socketGeneration||!state.initialized||state.banned)return;state.socket=null;setConnection('Reconnecting · polling fallback active',false);state.socketRetry=setTimeout(()=>connectRealtime().catch(()=>{}),1800);});
+    socket.addEventListener('close',event=>{
+      if(generation!==state.socketGeneration||!state.initialized||state.banned)return;
+      state.socket=null;
+      if(event.code===1008){
+        state.socketGeneration++;
+        state.initialized=false;
+        setConnection('Session ended · sign in again');
+        banner('Cosmic Chat closed this live session because the account or session is no longer authorized. Sign out and sign in again to reconnect.',true,0);
+        return;
+      }
+      setConnection('Reconnecting · polling fallback active',false);
+      state.socketRetry=setTimeout(()=>connectRealtime().catch(()=>{}),1800);
+    });
     socket.addEventListener('error',()=>{try{socket.close()}catch(_){}});
   }
   function sendRealtimeTyping(active=true){const socket=state.socket;if(socket?.readyState===WebSocket.OPEN)try{socket.send(JSON.stringify({type:'typing',active:!!active}))}catch(_){}}

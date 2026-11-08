@@ -44,7 +44,7 @@ const below=storage({'cosmicProfile:small':JSON.stringify(makeProfile(79))});
 const smallApi=makeApi('small',below),smallProfile=JSON.parse(below.values.get('cosmicProfile:small'));
 const untouched=smallApi.migrateAranActivity(smallProfile,'cosmicProfile:small');
 assert.deepEqual(Object.keys(untouched.stats).length,79);
-assert.equal(below.values.has('cosmicHubActivityMigrationV2:small'),'false'==='true' ? true : false);
+assert.equal(below.values.has('cosmicHubActivityMigrationV2:small'),false);
 assert.equal(below.writes.length,0,'profiles below threshold remain unchanged');
 
 const original=makeProfile(80),serialized=JSON.stringify(original);

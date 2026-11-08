@@ -36,6 +36,10 @@ assert.ok(worker.includes('INSERT OR IGNORE INTO cosmic_chat_bans')===false || w
 assert.ok(worker.includes('cosmic_quiz_packs')&&worker.includes("status='pending'"),'Quiz review queue needs pending approval state');
 assert.ok(worker.includes('cosmic_support_tickets')&&worker.includes('ticket-thread-limit'),'Support replies must be bounded');
 assert.ok(worker.includes('cosmic_youtube_playlists')&&worker.includes('youtube-nocookie.com'),'YouTube library must validate video URL hosts');
+assert.ok(worker.includes('pageSize=500,offset=page*pageSize,limit=pageSize')&&worker.includes('archive.pagination={page,page_size:pageSize,has_more:pagedArrays.some(rows=>rows.length===pageSize),next_page:page+1}'),'Cloud account archive uses bounded pagination with next-page metadata');
+assert.ok(studio.includes('function mergeAccountArchivePage')&&studio.includes("while(hasMore&&page<200)")&&studio.includes("'/api/accounts/data?page='+page"),'Studio fetches and merges every account archive page before exporting');
+assert.ok(worker.includes('cosmic_support_tickets')&&worker.includes('cosmic_site_ban_appeals'),'Account archive includes support tickets and account ban appeals');
+
 assert.ok(worker.includes("action==='public_profile_get'")&&worker.includes("if(!auth&&action!=='public_profile_get')"),'Public profile reads may be anonymous while writes still need authentication');
 assert.ok(page.includes('id="achievements"')&&page.includes('id="developer"'),'Feature Center must expose progress and owner tools');
 assert.ok(page.includes('Enable public profile'),'Profile sharing must be opt-in');

@@ -4772,7 +4772,7 @@ class UsernameRegistry {
       const videoId=String(body.video_id||'').trim(),title=String(body.title||'').trim().slice(0,180)||'YouTube video',channel=String(body.channel||'').trim().slice(0,120)||'YouTube';
       const playback=Math.max(0,Math.min(86400,Number(body.playback_seconds)||0)),duration=Math.max(0,Math.min(86400,Number(body.duration_seconds)||0));
       if(!/^[a-z0-9_-]{11}$/i.test(videoId))return this.json({ok:false,error:'invalid-video'},400);
-      if(!(await this.consumeRateLimit('youtube-progress:'+user,80,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      if(!(await this.consumeRateLimit('youtube-progress:'+user,100,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const completed=duration>0&&playback>=Math.max(0,duration-30),now=Date.now();
       await this.state.storage.sql.exec("INSERT INTO cosmic_youtube_items(username,video_id,title,channel,url,kind,playlist_id,created_at,position,playback_seconds,duration_seconds,completed_at) VALUES (?,?,?,?,?,'history','',?,0,?,?,?) ON CONFLICT(username,video_id,kind,playlist_id) DO UPDATE SET title=excluded.title,channel=excluded.channel,url=excluded.url,created_at=excluded.created_at,playback_seconds=excluded.playback_seconds,duration_seconds=excluded.duration_seconds,completed_at=excluded.completed_at",user,videoId,title,channel,'https://www.youtube.com/watch?v='+videoId,now,playback,duration,completed?now:null);
       return this.json({ok:true,playback_seconds:playback,duration_seconds:duration,completed});

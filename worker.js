@@ -666,6 +666,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_social_preferences (username TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '{}', updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_social_activity (id TEXT PRIMARY KEY, username TEXT NOT NULL, event_type TEXT NOT NULL, details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_social_activity_user_time ON cosmic_social_activity(username,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_social_hidden_items (username TEXT NOT NULL, activity_id TEXT NOT NULL, hidden_at INTEGER NOT NULL, PRIMARY KEY(username,activity_id))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_social_hidden_user ON cosmic_social_hidden_items(username,hidden_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_quiz_challenges (id TEXT PRIMARY KEY, pack_id TEXT NOT NULL, challenger TEXT NOT NULL, opponent TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', question_order TEXT NOT NULL, challenger_answers TEXT, opponent_answers TEXT, challenger_score INTEGER, opponent_score INTEGER, created_at INTEGER NOT NULL, accepted_at INTEGER, completed_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_quiz_challenges_people ON cosmic_quiz_challenges(challenger,opponent,status,created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_extension_install_metrics (extension_id TEXT NOT NULL, installer_hash TEXT NOT NULL, installed_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, version TEXT NOT NULL DEFAULT '', PRIMARY KEY(extension_id,installer_hash))");
@@ -1618,6 +1620,15 @@ class UsernameRegistry {
     const socialPreferences=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_social_preferences WHERE username=?',username).toArray()[0]||null;
     const socialActivity=await this.state.storage.sql.exec('SELECT event_type,details,created_at FROM cosmic_social_activity WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
     const notifications=await this.state.storage.sql.exec('SELECT type,title,body,href,details,created_at,read_at FROM cosmic_notifications WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
+    const chatProfile=await this.state.storage.sql.exec("SELECT display_name,bio,avatar_data,name_color,title,theme,font_family,message_size,dm_policy,friend_policy,xp,messages_sent,streak_days,last_message_day,profile_views,joined_at,updated_at FROM cosmic_chat_profiles WHERE username=?",username).toArray()[0]||null;
+    const chatBookmarks=await this.state.storage.sql.exec('SELECT message_id,channel,created_at FROM cosmic_chat_bookmarks WHERE username=? ORDER BY created_at DESC LIMIT 1000',username).toArray();
+    const chatNicknames=await this.state.storage.sql.exec('SELECT target_username,nickname,updated_at FROM cosmic_chat_nicknames WHERE owner_username=? ORDER BY updated_at DESC LIMIT 500',username).toArray();
+    const profileLikes=await this.state.storage.sql.exec('SELECT liked_username,created_at FROM cosmic_chat_profile_likes WHERE username=? ORDER BY created_at DESC LIMIT 500',username).toArray();
+    const publicProfile=await this.state.storage.sql.exec('SELECT enabled,display_name,bio,avatar_color,selected_badges,show_favorites,updated_at FROM cosmic_profile_public WHERE username=?',username).toArray()[0]||null;
+    const featureFavorites=await this.state.storage.sql.exec('SELECT item_id,item_name,kind,created_at FROM cosmic_feature_favorites WHERE username=? ORDER BY created_at DESC LIMIT 1000',username).toArray();
+    const ownComments=await this.state.storage.sql.exec('SELECT id,video_id,parent_id,content,created_at,edited_at,deleted_at FROM cosmic_youtube_comments WHERE username=? ORDER BY created_at DESC LIMIT 1000',username).toArray();
+    const commentReactions=await this.state.storage.sql.exec('SELECT comment_id,emoji,created_at FROM cosmic_youtube_comment_reactions WHERE username=? ORDER BY created_at DESC LIMIT 1000',username).toArray();
+    const quizDuels=await this.state.storage.sql.exec('SELECT id,pack_id,challenger,opponent,status,question_order,challenger_answers,opponent_answers,challenger_score,opponent_score,created_at,accepted_at,completed_at FROM cosmic_quiz_challenges WHERE challenger=? OR opponent=? ORDER BY created_at DESC LIMIT 500',username,username).toArray();
     let profile={};try{profile=JSON.parse(profileRow?.value||'{}')||{}}catch(_){}
     const scrub=value=>{
       if(Array.isArray(value))return value.map(scrub);
@@ -1634,14 +1645,16 @@ class UsernameRegistry {
     const exportedAt=new Date().toISOString();
     const archive={
       format:'cosmic-account-archive',version:2,exported_at:exportedAt,
-      manifest:{sections:['account','profile','game_activity','chat_messages','groups','friends','friend_requests','blocks','quiz_attempts','guides','youtube_playlists','youtube_items','spaces_workspaces','accessibility_profiles','sync_preferences','achievements','counters','social_preferences','social_activity','notifications','submissions','reviews','source_lockfiles'],limits:{chat_messages:2000,group_messages:2000,quiz_attempts:1000,guides:500,youtube_items:2000,notifications:500,activity:500}},
+      manifest:{sections:['account','profile','game_activity','chat_messages','groups','chat_preferences','chat_bookmarks','chat_nicknames','profile_likes','friends','friend_requests','blocks','quiz_attempts','quiz_duels','guides','youtube_playlists','youtube_items','youtube_comments','spaces_workspaces','accessibility_profiles','sync_preferences','achievements','counters','social_preferences','social_activity','notifications','public_profile','favorites','submissions','reviews','source_lockfiles'],limits:{chat_messages:2000,group_messages:2000,quiz_attempts:1000,quiz_duels:500,guides:500,youtube_items:2000,youtube_comments:1000,notifications:500,activity:500}},
       account:{username:auth.account.username,created_at:auth.account.created_at},
       profile:scrub(profile),profile_updated_at:profileRow?.updated_at||null,activity,submissions,reviews,
       source_lockfiles:locks.map(row=>({...row,lockfile:(()=>{try{return JSON.parse(row.value)}catch(_){return {}}})(),value:undefined})),
-      chat:{messages:chatMessages,group_messages:groupMessages,groups},friends:friends.map(row=>({...row,friend:row.user_a===username?row.user_b:row.user_a})),friend_requests:friendRequests,blocks,
-      quiz_attempts:quizAttempts,guides,youtube:{playlists,items:youtubeItems},spaces_workspaces:workspaces,
+      chat:{profile:chatProfile?{...chatProfile,avatar_data:chatProfile.avatar_data||''}:null,messages:chatMessages,group_messages:groupMessages,groups,bookmarks:chatBookmarks,nicknames:chatNicknames,profile_likes:profileLikes},friends:friends.map(row=>({...row,friend:row.user_a===username?row.user_b:row.user_a})),friend_requests:friendRequests,blocks,
+      quiz_attempts:quizAttempts,quiz_duels:quizDuels,guides,youtube:{playlists,items:youtubeItems,comments:ownComments,reactions:commentReactions},spaces_workspaces:workspaces,
       accessibility_profiles:accessibility,sync_preferences:syncRow?{preferences:scrub((()=>{try{return JSON.parse(syncRow.value)}catch(_){return {}}})()),updated_at:syncRow.updated_at}:null,
       achievements,counters,social:{preferences:socialPreferences?scrub((()=>{try{return JSON.parse(socialPreferences.value)}catch(_){return {}}})()):null,activity:socialActivity.map(row=>({...row,details:scrub((()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})())}))},
+      public_profile:publicProfile?{...publicProfile,selected_badges:(()=>{try{return JSON.parse(publicProfile.selected_badges||'[]')}catch(_){return []}})()}:null,
+      favorites:featureFavorites,
       notifications:notifications.map(row=>({...row,details:scrub((()=>{try{return JSON.parse(row.details||'{}')}catch(_){return {}}})())}))
     };
     return this.json(scrub({ok:true,exported_at:exportedAt,archive}));
@@ -4646,9 +4659,16 @@ class UsernameRegistry {
       const friends=rows.map(row=>row.user_a===user?row.user_b:row.user_a).filter(Boolean);
       if(!friends.length)return this.json({ok:true,items:[],has_more:false});
       const marks=friends.map(()=>'?').join(',');
-      const activity=await this.state.storage.sql.exec('SELECT a.id,a.username,a.event_type,a.details,a.created_at,p.display_name,p.name_color FROM cosmic_social_activity a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE a.username IN ('+marks+') AND a.created_at>=? ORDER BY a.created_at DESC LIMIT ?',...friends,since,limit+1).toArray();
+      const activity=await this.state.storage.sql.exec('SELECT a.id,a.username,a.event_type,a.details,a.created_at,p.display_name,p.name_color FROM cosmic_social_activity a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE a.username IN ('+marks+') AND a.created_at>=? AND NOT EXISTS (SELECT 1 FROM cosmic_social_hidden_items h WHERE h.username=? AND h.activity_id=a.id) ORDER BY a.created_at DESC LIMIT ?',...friends,since,user,limit+1).toArray();
       const filtered=[];for(const row of activity){if(await this.chatBlocked(user,row.username))continue;let details={};try{details=JSON.parse(row.details||'{}')}catch(_){}filtered.push({id:row.id,username:row.username,display_name:row.display_name||row.username,name_color:row.name_color||'#c52ac5',event_type:row.event_type,details,created_at:Number(row.created_at)||0});}
       return this.json({ok:true,items:filtered.slice(0,limit),has_more:filtered.length>limit});
+    }
+    if(action==='social_activity_hide'){
+      const id=String(body.activity_id||'').trim().slice(0,100);
+      const row=await this.state.storage.sql.exec('SELECT id FROM cosmic_social_activity WHERE id=?',id).toArray()[0];
+      if(!row)return this.json({ok:false,error:'activity-not-found'},404);
+      await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_social_hidden_items(username,activity_id,hidden_at) VALUES (?,?,?)',user,id,Date.now());
+      return this.json({ok:true,hidden:true});
     }
     if(action==='social_activity_clear'){await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);return this.json({ok:true,cleared:true});}
     if(action==='creator_analytics_event'){
@@ -4676,8 +4696,9 @@ class UsernameRegistry {
     if(action==='youtube_comments_list'){
       const videoId=String(body.video_id||'').trim();
       if(!/^[a-z0-9_-]{11}$/i.test(videoId))return this.json({ok:false,error:'invalid-video'},400);
-      const before=Math.max(0,Number(body.before)||0),limit=Math.max(1,Math.min(40,Math.floor(Number(body.limit)||25)));
-      const rows=await this.state.storage.sql.exec("SELECT id,video_id,username,parent_id,content,created_at,edited_at,deleted_at,pinned FROM cosmic_youtube_comments WHERE video_id=? AND parent_id='' AND ( ?=0 OR created_at<? ) ORDER BY pinned DESC,created_at DESC LIMIT ?",videoId,before,before,limit+1).toArray();
+      const before=Math.max(0,Number(body.before)||0),limit=Math.max(1,Math.min(40,Math.floor(Number(body.limit)||25))),sort=String(body.sort||'newest')==='popular'?'popular':'newest';
+      const commentOrder=sort==='popular'?"(SELECT COUNT(*) FROM cosmic_youtube_comment_reactions r WHERE r.comment_id=cosmic_youtube_comments.id) DESC,created_at DESC":"created_at DESC";
+      const rows=await this.state.storage.sql.exec("SELECT id,video_id,username,parent_id,content,created_at,edited_at,deleted_at,pinned FROM cosmic_youtube_comments WHERE video_id=? AND parent_id='' AND ( ?=0 OR created_at<? ) ORDER BY pinned DESC,"+commentOrder+" LIMIT ?",videoId,before,before,limit+1).toArray();
       const selected=rows.slice(0,limit),ids=selected.map(x=>x.id),replies=ids.length?await this.state.storage.sql.exec('SELECT id,video_id,username,parent_id,content,created_at,edited_at,deleted_at,pinned FROM cosmic_youtube_comments WHERE parent_id IN ('+ids.map(()=>'?').join(',')+') ORDER BY created_at ASC',...ids).toArray():[];
       const all=[...selected,...replies],allIds=all.map(x=>x.id);
       const reactions=allIds.length?await this.state.storage.sql.exec('SELECT comment_id,emoji,COUNT(*) AS count,MAX(CASE WHEN username=? THEN 1 ELSE 0 END) AS mine FROM cosmic_youtube_comment_reactions WHERE comment_id IN ('+allIds.map(()=>'?').join(',')+') GROUP BY comment_id,emoji',user,...allIds).toArray():[];

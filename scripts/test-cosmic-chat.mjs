@@ -42,7 +42,7 @@ assert.ok(worker.includes('function cosmicChatEffectiveXp('),'all XP displays sh
 assert.ok(worker.includes('cosmicChatEffectiveXp(p?.xp,achievementXp.get(username),xpAdjustments.get(username))'),'member list totals include owner XP adjustments');
 assert.ok(worker.includes('cosmicChatEffectiveXp(profileMap.get(name)?.xp,achievementXpMap.get(name),xpAdjustmentMap.get(name))'),'message-level XP includes owner adjustments');
 assert.ok(worker.includes('cosmicChatEffectiveXp(row.xp,row.achievement_xp,row.xp_adjustment)'),'leaderboard XP includes owner adjustments');
-assert.ok(worker.includes('cosmicChatEffectiveXp(row?.profile_xp,row?.achievement_xp,row?.adjustment_xp)'),'profile progress includes owner adjustments');
+assert.ok(worker.includes('cosmicChatEffectiveXp(messageXp,achievementXp,ownerAdjustments)')&&worker.includes('owner_adjustments:ownerAdjustments'),'profile progress includes owner adjustments');
 assert.ok(worker.includes('ORDER BY MAX(0,p.xp+COALESCE(a.achievement_xp,0)+COALESCE(x.xp_adjustment,0)) DESC'),'the leaderboard sorts by adjusted total XP');
 const xpCommandStart=worker.indexOf("if(command==='removexp'){");
 const xpCommandEnd=worker.indexOf("if(command==='dm')",xpCommandStart);

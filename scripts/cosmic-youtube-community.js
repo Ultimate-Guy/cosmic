@@ -100,7 +100,7 @@ function formatTime(value){const n=Math.max(0,Math.floor(Number(value)||0)),m=Ma
 async function saveProgress(force=false){
  if(!auth()||!state.current?.id||!state.player?.getCurrentTime)return;
  let playback=0,duration=0;try{playback=Number(state.player.getCurrentTime())||0;duration=Number(state.player.getDuration())||0}catch(_){}
- if(duration<=0)return;const now=Date.now();if(!force&&now-state.lastSaved<12000)return;state.lastSaved=now;
+ if(duration<=0)return;const now=Date.now();if(!force&&now-state.lastSaved<27000)return;state.lastSaved=now;
  try{await call('youtube_progress',{video_id:state.current.id,title:state.current.title,channel:state.current.channel,playback_seconds:playback,duration_seconds:duration});renderContinueWatching();}catch(_){}
 }
 function initPlayerApi(){
@@ -114,7 +114,7 @@ function buildPlayer(){
  if(state.player||!$('youtubePlayer')||!window.YT?.Player)return;
  try{
   state.player=new YT.Player('youtubePlayer',{events:{
-   onReady:()=>{state.ready=true;if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),15000);},
+   onReady:()=>{state.ready=true;if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),30000);},
    onStateChange:e=>{if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)saveProgress(true);if(e.data===YT.PlayerState.ENDED)renderContinueWatching();}
   }});
  }catch(_){state.player=null;}

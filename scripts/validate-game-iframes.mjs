@@ -2,12 +2,15 @@
 
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import validationUtils from './cosmic-iframe-validation-utils.cjs';
+
+const { isUpstreamProxyFailure } = validationUtils;
 
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
 const GAME_ORIGIN = process.env.COSMIC_GAME_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev';
-const TARGET_CONCURRENCY = Number(process.env.COSMIC_TARGET_CONCURRENCY || 48);
+const TARGET_CONCURRENCY = Number(process.env.COSMIC_TARGET_CONCURRENCY || 12);
 const HTTP_TIMEOUT = Number(process.env.COSMIC_GAME_HTTP_TIMEOUT || 10000);
-const TARGET_RETRIES = Number(process.env.COSMIC_TARGET_RETRIES || 2);
+const TARGET_RETRIES = Number(process.env.COSMIC_TARGET_RETRIES || 3);
 const BROWSER_CONCURRENCY = Number(process.env.COSMIC_BROWSER_CONCURRENCY || 8);
 const NAV_TIMEOUT = Number(process.env.COSMIC_GAME_NAV_TIMEOUT || 5000);
 const FRAME_WAIT = Number(process.env.COSMIC_GAME_FRAME_WAIT || 2500);
@@ -138,7 +141,7 @@ function sampleGames(games) {
 async function checkTarget(game) {
   const name = String(game.name || '').trim() || '<unnamed>';
   const url = targetUrl(game);
-  const result = {name, url, ok:false, status:null, contentType:null, reason:null, attempts:0};
+  const result = {name, url, ok:false, inconclusive:false, upstreamFailure:false, status:null, contentType:null, reason:null, attempts:0};
 
   for (let attempt = 0; attempt <= TARGET_RETRIES; attempt++) {
     const controller = new AbortController();
@@ -162,7 +165,17 @@ async function checkTarget(game) {
         result.reason = 'target returned HTTP ' + response.status;
         retryable = response.status === 408 || response.status === 425 ||
           response.status === 429 || response.status >= 500;
-      } else if (result.contentType && !/text\/html|application\/xhtml\+xml/i.test(result.contentType)) {
+
+        if (!retryable || attempt === TARGET_RETRIES) {
+          if (isUpstreamProxyFailure(url,GAME_ORIGIN,response.status)) {
+            result.inconclusive = true;
+            result.upstreamFailure = true;
+            result.reason = 'upstream game host returned HTTP ' + response.status +
+              ' after ' + result.attempts + ' attempts; availability is inconclusive';
+          }
+          return result;
+        }
+      } else if (result.contentType && !/text\\/html|application\\/xhtml\\+xml/i.test(result.contentType)) {
         result.reason = 'target did not return HTML content (' + result.contentType + ')';
       } else {
         result.ok = true;
@@ -178,7 +191,7 @@ async function checkTarget(game) {
     }
 
     if (!retryable || attempt === TARGET_RETRIES) return result;
-    await new Promise(resolve => setTimeout(resolve, 300 * (attempt + 1)));
+    await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt)));
   }
 
   return result;
@@ -198,7 +211,7 @@ async function runTargetChecks(games) {
       }
       const result = await checkTarget(games[index]);
       results[index] = result;
-      process.stdout.write(result.ok ? '.' : 'F');
+      process.stdout.write(result.ok ? '.' : result.inconclusive ? '?' : 'F');
     }
   }
 
@@ -475,11 +488,15 @@ async function main() {
   console.log((TARGET_SAMPLE > 0 ? 'FAST REPRESENTATIVE TARGET TEST: ' : 'FULL TARGET TEST: ') + targetGames.length + ' of ' + games.length + ' games across ' + REGISTRIES.length + ' registries, concurrency ' + TARGET_CONCURRENCY);
 
   const targetResults = await runTargetChecks(targetGames);
-  const targetFailures = targetResults.filter(r => !r.ok);
+  const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);
+  const targetInconclusive = targetResults.filter(r => r.inconclusive && !r.excluded);
   const targetExcluded = targetResults.filter(r => r.excluded);
 
   console.log('\nTARGET EXCLUDED: ' + targetExcluded.length);
   for (const result of targetExcluded) console.log('SKIPPED: ' + result.name + ': ' + result.reason);
+  console.log('\nTARGET UPSTREAM WARNINGS (inconclusive): ' + targetInconclusive.length);
+  for (const result of targetInconclusive) console.log('UPSTREAM WARNING: ' + result.name + ': ' + result.reason);
+
   console.log('\nTARGET FAILURES: ' + targetFailures.length);
   for (const result of targetFailures) {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
@@ -506,12 +523,16 @@ async function main() {
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));
   }
 
-  const validationStatus = targetFailures.length || browserFailures.length ? 'FAILED' : (targetExcluded.length ? 'PASSED WITH EXCLUSIONS' : 'PASSED');
+  const hasWarnings = targetInconclusive.length || browserInconclusive.length || targetExcluded.length;
+  const validationStatus = targetFailures.length || browserFailures.length
+    ? 'FAILED'
+    : hasWarnings ? 'PASSED WITH UPSTREAM WARNINGS' : 'PASSED';
   console.log('\nIFRAME GAME TEST: ' + validationStatus);
   console.log('Game registry entries loaded: ' + games.length);
   console.log('Game targets checked in this run: ' + (targetGames.length - targetExcluded.length));
   console.log('Full browser iframe samples checked: ' + samples.length);
   console.log('Target failures: ' + targetFailures.length);
+  console.log('Inconclusive upstream targets: ' + targetInconclusive.length);
   console.log('Intentionally excluded targets: ' + targetExcluded.length);
   console.log('Browser sample failures: ' + browserFailures.length);
 

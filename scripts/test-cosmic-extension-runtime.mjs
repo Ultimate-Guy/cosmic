@@ -132,7 +132,7 @@ for (const [source, invariant, label] of invariants) {
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const featureCount=(weeklySource.match(/title:'Feature \d+ of 26 · /g)||[]).length;
+const featureCount=(weeklySource.match(/title:'Feature \d+ of 25 · /g)||[]).length;
 if(featureCount!==25)throw new Error('Weekly tour must include all 25 current Feature Center stops; found '+featureCount);
 if(!weeklySource.includes("title:'Feature 16 of 25 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||

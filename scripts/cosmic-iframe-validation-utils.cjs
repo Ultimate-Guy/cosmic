@@ -24,11 +24,22 @@ function isUpstreamProxyFailure(targetUrl, firstPartyOrigin, status) {
   if (target.origin !== firstParty.origin) return true;
 
   const path = target.pathname.toLowerCase();
-  if (/^\\/(?:ugs|ugs-cdn|ugs-repo)\\//.test(path)) return true;
+  if (
+    path.startsWith('/ugs/') ||
+    path.startsWith('/ugs-cdn/') ||
+    path.startsWith('/ugs-repo/')
+  ) return true;
 
   // /gfiles/ returns upstream GitHub HTTP 502 responses verbatim, but 503
   // means Cosmic's GFILES_READ_TOKEN/repository configuration is unavailable.
-  return code === 502 && /^\\/gfiles\\/(?:gfiles|gfiles2|gfiles3|gfiles4|gfiles5)\\//.test(path);
+  const gfilesPrefixes = [
+    '/gfiles/gfiles/',
+    '/gfiles/gfiles2/',
+    '/gfiles/gfiles3/',
+    '/gfiles/gfiles4/',
+    '/gfiles/gfiles5/'
+  ];
+  return code === 502 && gfilesPrefixes.some(prefix => path.startsWith(prefix));
 }
 
 module.exports = { isUpstreamProxyFailure };

@@ -57,7 +57,7 @@ const featureCenterRoute=tour.indexOf("targetPage==='features'?base+'cosmic-feat
 assert.ok(featureCenterTourGuard>=0&&featureCenterRoute>featureCenterTourGuard,'weekly tour exits before the route that would open Feature Center');
 assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=19-feature-center-button-pointer'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-03-cosmic-feature-center-pointer-only-v2'"),'Feature Center automatic-tour release has a fresh version');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-07-cosmic-community-expansion-tour-v1'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
 assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');

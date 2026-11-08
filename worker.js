@@ -4757,7 +4757,7 @@ class UsernameRegistry {
     }
     if(action==='youtube_comment_reports'){
       const role=await this.chatRole(user);if(!['owner','admin','mod'].includes(role))return this.json({ok:false,error:'forbidden'},403);
-      const rows=await this.state.storage.sql.exec("SELECT r.comment_id,r.reporter,r.reason,r.created_at,c.video_id,c.username,c.content FROM cosmic_youtube_comment_reports r JOIN cosmic_youtube_comments c ON c.id=r.comment_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").toArray();
+      const rows=await this.state.storage.sql.exec("SELECT r.comment_id,r.reporter,r.reason,r.created_at,c.video_id,c.username,c.content,c.pinned FROM cosmic_youtube_comment_reports r JOIN cosmic_youtube_comments c ON c.id=r.comment_id WHERE r.status='open' ORDER BY r.created_at ASC LIMIT 100").toArray();
       return this.json({ok:true,reports:rows.map(row=>({...row,created_at:Number(row.created_at)||0}))});
     }
     if(action==='youtube_comment_report_review'){

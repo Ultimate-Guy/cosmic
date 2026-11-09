@@ -110,7 +110,6 @@ function sampleTargetGames(games,count) {
 }
 
 function sampleGames(games) {
-  if (games.length <= BROWSER_SAMPLE) return games;
   const chosen = [];
   const seen = new Set();
   const add = (game) => {
@@ -119,9 +118,16 @@ function sampleGames(games) {
     chosen.push(game);
   };
 
-  // Keep known UGS iframe failures in every smoke run; uniform sampling alone
-  // repeatedly missed them, allowing a broken UGS launch path to pass.
+  // Browser-test every first-party local game, not just a rotating sample.
+  // This guarantees reported local regressions such as Bee Swarm stay covered.
+  const localGames = games.filter(game =>
+    game.__registry === REGISTRIES[0] ||
+    (!game.source && /^pages\/lessons\//i.test(String(game.path || '')))
+  );
+  for (const game of localGames) add(game);
+
   const regressions = [
+    'Bee Swarm Simulator',
     "Friday Night Funkin': Vs. Dave and Bambi v3", '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
     'goodbigtowertinysquare', 'googledino', 'pvz',
     'soccerbros', 'tailsskypatrol', '100in1nes',
@@ -129,13 +135,17 @@ function sampleGames(games) {
   ];
   for (const name of regressions) add(games.find(game => game.name === name));
 
-  add(games[0]);
-  add(games[games.length - 1]);
-
-  const remaining = Math.max(0, BROWSER_SAMPLE - chosen.length);
-  const step = Math.max(1, Math.floor(games.length / Math.max(1, remaining)));
-  for (let i = 0; i < games.length && chosen.length < BROWSER_SAMPLE; i += step) add(games[i]);
-  return chosen.slice(0, BROWSER_SAMPLE);
+  // Every catalog entry receives the HTTP target check; browser-test a stable
+  // imported sample in addition to all first-party local games.
+  const imported = games.filter(game =>
+    game.__registry === REGISTRIES[1] && !isExcludedCatalogEntry(game)
+  );
+  const importedCount = () => chosen.filter(game => game.__registry === REGISTRIES[1]).length;
+  const importedTarget = Math.min(imported.length, Math.max(0, BROWSER_SAMPLE));
+  const remaining = Math.max(0, importedTarget - importedCount());
+  const step = Math.max(1, Math.floor(imported.length / Math.max(1, remaining)));
+  for (let i = 0; i < imported.length && importedCount() < importedTarget; i += step) add(imported[i]);
+  return chosen;
 }
 
 async function checkTarget(game) {
@@ -235,6 +245,7 @@ async function inspectBrowserGame(browser, game) {
   });
   const errors = [];
   const failed = [];
+  const httpErrors = [];
   const sourceName=String(game.source||'').toUpperCase();
   const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES';
 
@@ -250,6 +261,13 @@ async function inspectBrowserGame(browser, game) {
         url: r.url(),
         error: r.failure()?.errorText || 'request failed'
       });
+    }
+  });
+  page.on('response', response => {
+    if (response.status() >= 400 &&
+        /cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(response.url()) &&
+        httpErrors.length < 12) {
+      httpErrors.push({url:response.url(),status:response.status()});
     }
   });
 
@@ -346,7 +364,11 @@ async function inspectBrowserGame(browser, game) {
             visibleSurfaceCount: visibleSurfaces,
             visibleLargeElementCount: visibleLargeElements,
             visibleTextLength: visibleText.length,
-            visibleText: visibleText.slice(0, 220)
+            visibleText: visibleText.slice(0, 220),
+            mainFunction: typeof window.main === 'function',
+            loadedBssResources: performance.getEntriesByType('resource')
+              .map(entry => entry.name)
+              .filter(url => /cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(url))
           };
         });
 
@@ -375,6 +397,26 @@ async function inspectBrowserGame(browser, game) {
     }
 
     result.iframe = state;
+
+    const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (normalizedName === 'beeswarmsimulator') {
+      const requiredBssResources = [
+        'gl-matrix-min.js', 'cannon.min.js', 'canvg.min.js', 'dialogue.js',
+        'textures.js', 'playerGear.js', 'MathHelper.js', 'GLSLShaders.js',
+        'mapMesh.js', 'thumbnail.js', 'index.js'
+      ];
+      const missingBssResources = requiredBssResources.filter(file =>
+        !(state.loadedBssResources || []).some(url => url.toLowerCase().endsWith('/' + file.toLowerCase()))
+      );
+      if (!state.mainFunction || missingBssResources.length || httpErrors.length) {
+        result.reason = 'Bee Swarm Simulator startup dependencies did not all load' +
+          (!state.mainFunction ? '; main() was not defined' : '') +
+          (missingBssResources.length ? '; missing resources: ' + missingBssResources.join(', ') : '') +
+          (httpErrors.length ? '; failed CDN responses: ' + JSON.stringify(httpErrors) : '');
+        result.failed.push(...httpErrors.map(item => ({url:item.url,error:'HTTP ' + item.status})));
+        return result;
+      }
+    }
 
     if (String(game.source||'').toLowerCase()==='petezahgames' &&
         !/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(state.contentType||'')) {
@@ -503,8 +545,11 @@ async function main() {
   }
 
   const samples = sampleGames(games);
-  console.log('\nBROWSER IFRAME SAMPLE: ' + samples.length + ' games, concurrency ' + BROWSER_CONCURRENCY);
-  console.log('Sample includes the catalog edges and evenly spaced games.');
+  const localBrowserCount = samples.filter(game => game.__registry === REGISTRIES[0]).length;
+  const importedBrowserCount = samples.length - localBrowserCount;
+  console.log('\nBROWSER IFRAME CHECK: ' + samples.length + ' games (' + localBrowserCount +
+    ' first-party local + ' + importedBrowserCount + ' imported), concurrency ' + BROWSER_CONCURRENCY);
+  console.log('Every first-party local game is browser-tested; every catalog entry receives an HTTP target check.');
 
   const browserResults = await runBrowserChecks(samples);
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);

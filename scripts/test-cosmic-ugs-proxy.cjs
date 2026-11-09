@@ -66,6 +66,31 @@ vm.runInNewContext(worker.slice(excludedStart,excludedEnd+2)+'\nmodule.exports=i
 assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'866.html']),true,'restricted source path must be rejected');
 assert.equal(excludedRuntime.module.exports(['gh','Ultimate-Guy','cosmicgames2@'+'a'.repeat(40),'ordinary.html']),false,'unrelated pinned sources remain available');
 
+
+// Browser sample regression: every local Cosmic game is checked, including Bee Swarm.
+const sampleStart=validator.indexOf('function sampleGames(games) {');
+const sampleEnd=validator.indexOf('\n}',sampleStart);
+assert.ok(sampleStart>=0&&sampleEnd>sampleStart,'browser sample selector must be extractable');
+const sampleRuntime={
+  module:{exports:{}},
+  BROWSER_SAMPLE:2,
+  REGISTRIES:['pages/lessons/games.json','pages/lessons/ugs-games.json'],
+  isExcludedCatalogEntry:game=>String(game.source||'').toLowerCase()==='ugs2'&&String(game.source_path||'').toLowerCase()==='cosmicgames2/866.html'
+};
+vm.runInNewContext(validator.slice(sampleStart,sampleEnd+2)+'\nmodule.exports=sampleGames;',sampleRuntime);
+const sample=sampleRuntime.module.exports([
+  {name:'Bee Swarm Simulator',path:'pages/lessons/Bee%20Swarm%20Simulator/index.html',__registry:'pages/lessons/games.json'},
+  {name:'Another Local Game',path:'pages/lessons/Another/index.html',__registry:'pages/lessons/games.json'},
+  {name:'Imported One',source:'UGS2',path:'https://example.test/one.html',__registry:'pages/lessons/ugs-games.json'},
+  {name:'Imported Two',source:'UGS2',path:'https://example.test/two.html',__registry:'pages/lessons/ugs-games.json'},
+  {name:'Imported Three',source:'UGS2',path:'https://example.test/three.html',__registry:'pages/lessons/ugs-games.json'}
+]);
+assert.ok(sample.some(game=>game.name==='Bee Swarm Simulator'),'Bee Swarm Simulator must always receive a browser iframe check');
+assert.ok(sample.some(game=>game.name==='Another Local Game'),'every first-party local game must be included in browser checks');
+assert.equal(sample.filter(game=>game.__registry==='pages/lessons/games.json').length,2,'all local Cosmic games must be browser-tested');
+assert.equal(sample.filter(game=>game.__registry==='pages/lessons/ugs-games.json').length,2,'imported browser coverage must respect the configured sample size');
+assert.ok(validator.includes('requiredBssResources'),'Bee Swarm validation must verify its actual CDN startup dependencies');
+
 const fetchStart=worker.indexOf('async function fetchUgsCandidate(');
 const fetchEnd=worker.indexOf('\n}',fetchStart);
 assert.ok(fetchStart>=0&&fetchEnd>fetchStart,'retry helper must be extractable');

@@ -491,6 +491,13 @@
     "featured": false
   },
   {
+    "name": "Bee Swarm Simulator",
+    "path": "pages/lessons/Bee%20Swarm%20Simulator/index.html",
+    "category": "Arcade",
+    "tags": [],
+    "featured": false
+  },
+  {
     "name": "Bit Planes",
     "path": "pages/lessons/Bit%20Planes/index.html",
     "category": "Arcade",

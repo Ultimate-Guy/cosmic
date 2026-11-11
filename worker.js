@@ -5668,25 +5668,46 @@ function isExcludedUgsCatalogSource(parts) {
 }
 
 let COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = null;
+let COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = 0;
 
 async function loadStableGameSourceManifest(env, requestUrl) {
-  if (COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE) return COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE;
+  const now = Date.now();
+  // Refresh periodically even if a Worker isolate survives a static-only deploy.
+  if (COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE &&
+      now - COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT < 15000) {
+    return COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE;
+  }
   const empty = {schemaVersion:2,paths:{},repositories:{},fileAliases:[]};
   try {
-    if (!env?.ASSETS?.fetch) return empty;
+    if (!env?.ASSETS?.fetch) {
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = empty;
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = now;
+      return empty;
+    }
     const manifestUrl = new URL('/pages/lessons/game-stable-launch-paths.json', requestUrl);
     const response = await env.ASSETS.fetch(new Request(manifestUrl.href, {
       method:'GET',
-      headers:{'Accept':'application/json'}
+      headers:{'Accept':'application/json','Cache-Control':'no-cache'}
     }));
-    if (!response.ok) return empty;
+    if (!response.ok) {
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = empty;
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = now;
+      return empty;
+    }
     const value = await response.json();
     if (!value || value.schemaVersion !== 2 ||
         !value.repositories || typeof value.repositories !== 'object' ||
-        !Array.isArray(value.fileAliases)) return empty;
+        !Array.isArray(value.fileAliases)) {
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = empty;
+      COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = now;
+      return empty;
+    }
     COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = value;
+    COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = now;
     return value;
   } catch (_) {
+    COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = empty;
+    COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE_AT = now;
     return empty;
   }
 }

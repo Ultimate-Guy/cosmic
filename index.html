@@ -1,6 +1,31 @@
 <!doctype html><html lang="en"><head>
   <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>
 <script src="scripts/cosmic-panic.js?v=panic-v1"></script>
-</head><body><div id="cc-root"></div><script src="scripts/cosmic-command-center.js?build=cc-entry-aran-profile-journal-v8"></script><script src="scripts/cosmic-dev-tools.js?build=dev-global"></script><script src="scripts/cosmic-global-state.js?v=global-state"></script>
+<script>
+(() => {
+  const entryUrl = new URL((location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'pages/lessons/lessons.html', location.origin);
+  let ready = false;
+  try {
+    const account = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+    const token = String(account?.account_token || account?.accountToken || '');
+    ready = sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
+      sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1' &&
+      !!account?.username && !!token;
+  } catch (_) {}
+  if (!ready) {
+    try { sessionStorage.setItem('cosmicPendingProtectedDestinationV1', location.href); } catch (_) {}
+    location.replace(entryUrl.href);
+  }
+})();
+</script>
+</head><body><div id="cc-root" style="visibility:hidden"></div>
+<script src="scripts/cosmic-required-account.js?v=cosmic-entry-account-gate-v1"></script>
+<script>
+window.addEventListener('cosmic-account-authenticated', () => {
+  const root = document.getElementById('cc-root');
+  if (root) root.style.visibility = 'visible';
+});
+</script>
+<script src="scripts/cosmic-command-center.js?build=cc-entry-aran-profile-journal-v8"></script><script src="scripts/cosmic-dev-tools.js?build=dev-global"></script><script src="scripts/cosmic-global-state.js?v=global-state"></script>
 <script src="scripts/cosmic-site-tour.js?v=20-feature-center-handoff"></script>
 </body></html>

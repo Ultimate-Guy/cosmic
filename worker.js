@@ -6196,7 +6196,7 @@ export default {
         if (gfiles) return cosmicWithDeviceCookie(gfiles,request);
       }
       if (url.pathname.startsWith('/ugs-cdn/')) {
-        const asset = await serveUgsCdn(request);
+        const asset = await serveUgsCdn(request, env);
         if (asset) return cosmicWithDeviceCookie(asset,request);
       }
       if (url.pathname.startsWith('/ugs-repo/')) {

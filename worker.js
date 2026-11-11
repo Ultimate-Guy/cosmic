@@ -863,7 +863,7 @@ class UsernameRegistry {
       if(!sourceCountMigration){
         // Freeze each existing custom definition's absolute-counter baseline at
         // migration time. This avoids granting historical favorites/bookmarks.
-        const definitions=cosmicUniqueCustomAchievements(await this.state.storage.sql.exec('SELECT id,trigger_type FROM cosmic_custom_achievements').toArray());
+        const definitions=cosmicUniqueCustomAchievements(await this.state.storage.sql.exec('SELECT id,title,trigger_type,created_at FROM cosmic_custom_achievements').toArray());
         for(const definition of definitions){
           await this.state.storage.sql.exec(
             'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at) SELECT username,?,0,count,? FROM cosmic_user_counters WHERE event=? ON CONFLICT(username,achievement_id) DO UPDATE SET source_count=MAX(cosmic_custom_achievement_progress.source_count,excluded.source_count),updated_at=excluded.updated_at',

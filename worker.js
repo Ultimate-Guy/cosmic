@@ -840,7 +840,17 @@ class UsernameRegistry {
             );
           }
           for(const duplicate of rows.slice(1)){
-            if(key!=='becoming a mod')await this.state.storage.sql.exec('DELETE FROM cosmic_user_achievements WHERE achievement_id=?',duplicate.id);
+            if(key!=='becoming a mod'){
+              await this.state.storage.sql.exec(
+                'INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) SELECT username,?,?,xp_awarded FROM cosmic_user_achievements WHERE achievement_id=?',
+                keep.id,Date.now(),duplicate.id
+              );
+              await this.state.storage.sql.exec(
+                'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,updated_at) SELECT username,?,MAX(count),MAX(updated_at) FROM cosmic_custom_achievement_progress WHERE achievement_id=? GROUP BY username ON CONFLICT(username,achievement_id) DO UPDATE SET count=MAX(cosmic_custom_achievement_progress.count,excluded.count),updated_at=MAX(cosmic_custom_achievement_progress.updated_at,excluded.updated_at)',
+                keep.id,duplicate.id
+              );
+            }
+            await this.state.storage.sql.exec('DELETE FROM cosmic_user_achievements WHERE achievement_id=?',duplicate.id);
             await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievement_progress WHERE achievement_id=?',duplicate.id);
             await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievements WHERE id=?',duplicate.id);
           }

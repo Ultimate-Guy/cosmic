@@ -133,6 +133,7 @@ def pinned_source_info(game):
     parts=entry_path.split('/')
     if not entry_path or any(part in {'','.','..'} for part in parts):
         return None
+    entry_path='/'.join(urllib.parse.unquote(part) for part in entry_path.split('/'))
     return {
         'owner':owner,
         'repository':repository,

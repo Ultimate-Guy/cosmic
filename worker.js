@@ -571,7 +571,19 @@ const COSMIC_ACHIEVEMENTS = [
     "secret": true
   }
 ];
-const COSMIC_ACHIEVEMENT_TRIGGERS = new Set(["visit","chat_message","game_open","unique_game","favorite","bookmark","search","profile_saved","profile_public","profile_complete","cloud_sync","report","workspace","chat_reaction","dm_message","notification_read"]);
+const COSMIC_ACHIEVEMENT_TRIGGERS = new Set(["visit","chat_message","game_open","unique_game","favorite","bookmark","search","profile_saved","profile_public","profile_complete","cloud_sync","report","workspace","chat_reaction","dm_message","notification_read","moderator_role"]);
+function cosmicAchievementTitleKey(value) {
+  return String(value||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+}
+function cosmicUniqueCustomAchievements(rows) {
+  const seen=new Set();
+  return [...(Array.isArray(rows)?rows:[])].sort((a,b)=>(Number(a.created_at)||0)-(Number(b.created_at)||0)||String(a.id||'').localeCompare(String(b.id||''))).filter(row=>{
+    const key=cosmicAchievementTitleKey(row?.title);
+    if(!key||seen.has(key))return false;
+    seen.add(key);
+    return true;
+  });
+}
 function cosmicLevelForXp(rawXp) {
   const xp=Math.max(0,Math.floor(Number(rawXp)||0));
   let level=1,spent=0;
@@ -626,6 +638,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_xp_adjustments (id TEXT PRIMARY KEY, username TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec('CREATE INDEX IF NOT EXISTS cosmic_chat_xp_adjustments_user_created ON cosmic_chat_xp_adjustments(username,created_at)');
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievements (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, xp INTEGER NOT NULL, trigger_type TEXT NOT NULL, threshold INTEGER NOT NULL, secret INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, ai_polished INTEGER NOT NULL DEFAULT 0)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress (username TEXT NOT NULL, achievement_id TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(username,achievement_id))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_custom_achievement_progress_user ON cosmic_custom_achievement_progress(username,achievement_id)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_notifications (id TEXT PRIMARY KEY, username TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, read_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_notifications_user_created ON cosmic_notifications(username, created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_bookmarks (username TEXT NOT NULL, message_id TEXT NOT NULL, channel TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username,message_id))");
@@ -793,6 +807,40 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_visits (username TEXT NOT NULL, visit_date TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username,visit_date))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_ws_tickets (ticket_hash TEXT PRIMARY KEY, username TEXT NOT NULL, session_id TEXT NOT NULL DEFAULT '', expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_ws_tickets_expiry ON cosmic_chat_ws_tickets(expires_at)");
+      const customAchievementMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='custom-achievement-earned-progress-v2'").toArray()[0];
+      if(!customAchievementMigration){
+        const customRows=await this.state.storage.sql.exec("SELECT id,title,description,xp,trigger_type,threshold,secret,created_by,created_at,ai_polished FROM cosmic_custom_achievements").toArray();
+        const groups=new Map();
+        for(const row of customRows){
+          const key=cosmicAchievementTitleKey(row.title);
+          if(!key)continue;
+          if(!groups.has(key))groups.set(key,[]);
+          groups.get(key).push(row);
+        }
+        for(const [key,rows] of groups){
+          rows.sort((a,b)=>(Number(a.created_at)||0)-(Number(b.created_at)||0)||String(a.id).localeCompare(String(b.id)));
+          const keep=rows[0];
+          if(key==='becoming a mod'){
+            // The old custom version could be tied to unrelated lifetime counters.
+            // Clear those false unlocks, keep one definition, and make the award
+            // depend only on a real Mod-role assignment (or an existing Mod role).
+            for(const row of rows){
+              await this.state.storage.sql.exec('DELETE FROM cosmic_user_achievements WHERE achievement_id=?',row.id);
+              await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievement_progress WHERE achievement_id=?',row.id);
+            }
+            await this.state.storage.sql.exec(
+              "UPDATE cosmic_custom_achievements SET trigger_type='moderator_role',threshold=1,description='Become a Cosmic Chat moderator.' WHERE id=?",
+              keep.id
+            );
+          }
+          for(const duplicate of rows.slice(1)){
+            if(key!=='becoming a mod')await this.state.storage.sql.exec('DELETE FROM cosmic_user_achievements WHERE achievement_id=?',duplicate.id);
+            await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievement_progress WHERE achievement_id=?',duplicate.id);
+            await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievements WHERE id=?',duplicate.id);
+          }
+        }
+        await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('custom-achievement-earned-progress-v2',?)",Date.now());
+      }
       const chatXpMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='general-only-chat-xp-v1'").toArray()[0];
       if(!chatXpMigration){
         const migratedAt=Date.now();
@@ -3131,6 +3179,7 @@ class UsernameRegistry {
         expiresAt=Date.now()+duration;
       }
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_roles (username,role,expires_at,assigned_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET role=excluded.role,expires_at=excluded.expires_at,assigned_by=excluded.assigned_by,updated_at=excluded.updated_at',target.key,newRole,expiresAt,actor,Date.now());
+      if(newRole==='mod'&&target.role!=='mod')await this.featureCounter(target.key,'moderator_role',1,false);
       await log('role-set',target.key,newRole,expiresAt?'expires_at='+expiresAt:'permanent');
       await announceSystem('@'+target.key+' was assigned the '+(newRole==='temp_mod'?'Temp Mod':newRole==='admin'?'Admin':'Mod')+' role by @'+actor+'.');
       return reply('@'+target.key+' is now '+(newRole==='temp_mod'?'Temp Mod until '+new Date(expiresAt).toLocaleString():newRole==='admin'?'Admin':'Mod')+'.');
@@ -3751,23 +3800,47 @@ class UsernameRegistry {
   async featureCounter(username,event,delta=1,absolute=false) {
     if(!COSMIC_ACHIEVEMENT_TRIGGERS.has(event))return [];
     const now=Date.now(),amount=Math.max(0,Math.min(100000,Math.floor(Number(delta)||0)));
+    const priorRow=await this.state.storage.sql.exec(
+      'SELECT count FROM cosmic_user_counters WHERE username=? AND event=?',username,event
+    ).toArray()[0];
+    const priorCount=Math.max(0,Number(priorRow?.count)||0);
+    const earnedDelta=absolute?Math.max(0,amount-priorCount):amount;
     await this.state.storage.sql.exec(
       'INSERT INTO cosmic_user_counters (username,event,count,updated_at) VALUES (?,?,?,?) ON CONFLICT(username,event) DO UPDATE SET count = CASE WHEN ? THEN excluded.count ELSE cosmic_user_counters.count + excluded.count END, updated_at=excluded.updated_at',
       username,event,amount,now,absolute?1:0
     );
+    // Custom achievements have their own counter. A definition starts at zero
+    // for every user when it is created; a user's lifetime history is never
+    // retroactively counted toward a new custom achievement.
+    if(earnedDelta>0){
+      const rows=await this.state.storage.sql.exec(
+        'SELECT id,title,created_at FROM cosmic_custom_achievements WHERE trigger_type=? AND created_at<=?',
+        event,now
+      ).toArray();
+      for(const achievement of cosmicUniqueCustomAchievements(rows)){
+        await this.state.storage.sql.exec(
+          'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,updated_at) VALUES (?,?,?,?) ON CONFLICT(username,achievement_id) DO UPDATE SET count=cosmic_custom_achievement_progress.count+excluded.count,updated_at=excluded.updated_at',
+          username,achievement.id,earnedDelta,now
+        );
+      }
+    }
     return this.featureEvaluateAchievements(username);
   }
   async featureEvaluateAchievements(username) {
     const builtIn=COSMIC_ACHIEVEMENTS;
-    const customRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements').toArray();
+    const rawCustomRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements').toArray();
+    const customRows=cosmicUniqueCustomAchievements(rawCustomRows);
     const catalog=[...builtIn,...customRows.map(row=>({...row,xp:Number(row.xp),threshold:Number(row.threshold),secret:!!row.secret,custom:true,created_at:Number(row.created_at)}))];
     const counters=await this.state.storage.sql.exec('SELECT event,count,updated_at FROM cosmic_user_counters WHERE username=?',username).toArray();
     const countByEvent=new Map(counters.map(row=>[row.event,{count:Number(row.count)||0,updated_at:Number(row.updated_at)||0}]));
+    const customProgressRows=await this.state.storage.sql.exec('SELECT achievement_id,count FROM cosmic_custom_achievement_progress WHERE username=?',username).toArray();
+    const customProgress=new Map(customProgressRows.map(row=>[row.achievement_id,Number(row.count)||0]));
     const earned=await this.state.storage.sql.exec('SELECT achievement_id,xp_awarded FROM cosmic_user_achievements WHERE username=?',username).toArray();
     const already=new Map(earned.map(row=>[row.achievement_id,{xp_awarded:Number(row.xp_awarded)||0}]));
     const unlocked=[];
     for(const achievement of catalog){
       const counter=countByEvent.get(achievement.trigger_type);
+      const current=achievement.custom?(customProgress.get(achievement.id)||0):(counter?.count||0);
       const threshold=Math.max(1,Number(achievement.threshold)||1);
       if(already.has(achievement.id)){
         const prior=already.get(achievement.id);
@@ -3778,8 +3851,7 @@ class UsernameRegistry {
         }
         continue;
       }
-      if(!counter||counter.count<threshold)continue;
-      if(achievement.custom&&counter.updated_at<Number(achievement.created_at||0))continue;
+      if(current<threshold)continue;
       const now=Date.now(),xpAwarded=cosmicAchievementXpAward(achievement.trigger_type,achievement.xp);
       const result=await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_user_achievements (username,achievement_id,unlocked_at,xp_awarded) VALUES (?,?,?,?)',username,achievement.id,now,xpAwarded);
       if(Number(result?.rowsWritten||0)>0){
@@ -3798,10 +3870,13 @@ class UsernameRegistry {
     const values=new Map(counters.map(row=>[row.event,Number(row.count)||0]));
     const awards=await this.state.storage.sql.exec('SELECT achievement_id,unlocked_at,xp_awarded FROM cosmic_user_achievements WHERE username=?',username).toArray();
     const earned=new Map(awards.map(row=>[row.achievement_id,{unlocked_at:Number(row.unlocked_at),xp_awarded:Number(row.xp_awarded)}]));
-    const customRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements ORDER BY created_at DESC').toArray();
+    const rawCustomRows=await this.state.storage.sql.exec('SELECT id,title,description,xp,trigger_type,threshold,secret,created_at,ai_polished FROM cosmic_custom_achievements ORDER BY created_at ASC,id ASC').toArray();
+    const customRows=cosmicUniqueCustomAchievements(rawCustomRows);
+    const customProgressRows=await this.state.storage.sql.exec('SELECT achievement_id,count FROM cosmic_custom_achievement_progress WHERE username=?',username).toArray();
+    const customProgress=new Map(customProgressRows.map(row=>[row.achievement_id,Number(row.count)||0]));
     const all=[...COSMIC_ACHIEVEMENTS,...customRows.map(row=>({...row,xp:Number(row.xp),threshold:Number(row.threshold),secret:!!row.secret,custom:true,created_at:Number(row.created_at)}))];
     return all.map(item=>{
-      const award=earned.get(item.id),current=values.get(item.trigger_type)||0,threshold=Math.max(1,Number(item.threshold)||1);
+      const award=earned.get(item.id),current=item.custom?(customProgress.get(item.id)||0):(values.get(item.trigger_type)||0),threshold=Math.max(1,Number(item.threshold)||1);
       const hidden=!!item.secret&&!award;
       return {id:item.id,title:hidden?'???':item.title,description:hidden?'A hidden achievement. Discover how to unlock it.':item.description,xp:Number(item.xp)||0,trigger_type:item.trigger_type,threshold,secret:!!item.secret,custom:!!item.custom,unlocked:!!award,unlocked_at:award?.unlocked_at||null,xp_awarded:award?.xp_awarded||0,progress:hidden?null:Math.min(current,threshold),progress_percent:hidden?null:Math.max(0,Math.min(100,Math.floor(current/threshold*100)))};
     });
@@ -4056,6 +4131,8 @@ class UsernameRegistry {
       if(flag&&Number(flag.enabled)!==1)return this.json({ok:false,error:'feature-disabled',feature:actionFlag},404);
     }
     if(action==='achievement_list'){
+      const currentRole=await this.chatRole(user);
+      if(currentRole==='mod')await this.featureCounter(user,'moderator_role',1,false);
       const unlocked=await this.featureVisitOncePerDay(user);
       const progress=await this.featureProgress(user),achievements=await this.featureCatalog(user);
       return this.json({ok:true,progress,achievements,newly_unlocked:unlocked,admin:user==='thedevilangel'});
@@ -4067,9 +4144,30 @@ class UsernameRegistry {
       const xp=Math.floor(Number(body.xp)||0),trigger=String(body.trigger_type||''),threshold=Math.floor(Number(body.threshold)||0),secret=!!body.secret;
       if(!title||!description)return this.json({ok:false,error:'missing-fields'},400);
       if(!Number.isInteger(xp)||xp<1||xp>1000||!Number.isInteger(threshold)||threshold<1||threshold>10000||!COSMIC_ACHIEVEMENT_TRIGGERS.has(trigger))return this.json({ok:false,error:'invalid-achievement-config'},400);
-      const id='custom_'+crypto.randomUUID(),now=Date.now();
-      await this.state.storage.sql.exec('INSERT INTO cosmic_custom_achievements (id,title,description,xp,trigger_type,threshold,secret,created_by,created_at,ai_polished) VALUES (?,?,?,?,?,?,?,?,?,?)',id,title,description,xp,trigger,threshold,secret?1:0,user,now,body.ai_polished===true?1:0);
-      return this.json({ok:true,achievement:{id,title,description,xp,trigger_type:trigger,threshold,secret,custom:true,created_at:now},created_at:now});
+      const id='custom_'+crypto.randomUUID(),now=Date.now(),titleKey=cosmicAchievementTitleKey(title);
+      let saved;
+      try{
+        saved=this.state.storage.transactionSync(()=>{
+          const existing=this.state.storage.sql.exec('SELECT id,title,created_at FROM cosmic_custom_achievements').toArray();
+          if(existing.some(row=>cosmicAchievementTitleKey(row.title)===titleKey))return {duplicate:true};
+          this.state.storage.sql.exec(
+            'INSERT INTO cosmic_custom_achievements (id,title,description,xp,trigger_type,threshold,secret,created_by,created_at,ai_polished) VALUES (?,?,?,?,?,?,?,?,?,?)',
+            id,title,description,xp,trigger,threshold,secret?1:0,user,now,body.ai_polished===true?1:0
+          );
+          const row=this.state.storage.sql.exec(
+            'SELECT id,title,description,xp,trigger_type,threshold,secret,created_by,created_at,ai_polished FROM cosmic_custom_achievements WHERE id=?',
+            id
+          ).toArray()[0];
+          if(!row)throw new Error('achievement-write-not-confirmed');
+          return row;
+        });
+      }catch(error){
+        console.error('Custom achievement creation failed:',String(error?.name||'Error'));
+        return this.json({ok:false,error:'achievement-write-unavailable'},503);
+      }
+      if(saved?.duplicate)return this.json({ok:false,error:'achievement-title-exists'},409);
+      if(!saved)return this.json({ok:false,error:'achievement-write-not-confirmed'},503);
+      return this.json({ok:true,achievement:{id:saved.id,title:saved.title,description:saved.description,xp:Number(saved.xp),trigger_type:saved.trigger_type,threshold:Number(saved.threshold),secret:!!Number(saved.secret),custom:true,created_at:Number(saved.created_at)}});
     }
     if(action==='notifications_list'){
       const rows=await this.state.storage.sql.exec('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications WHERE username=? ORDER BY created_at DESC LIMIT 100',user).toArray();

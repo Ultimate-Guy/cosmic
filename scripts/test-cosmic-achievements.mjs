@@ -96,6 +96,8 @@ await methodModule.featureCounter.call(instance,'alice','favorite',6,true);
 assert.equal(progress.get('alice|custom_favorites').count,3,'after a decrease, only the new all-time high adds one more progress point');
 
 assert.ok(worker.includes("featureCounter(target.key,'moderator_role',1,false)"),'a real owner-assigned Mod promotion advances the moderator achievement');
+assert.ok(worker.includes("SELECT id,title,trigger_type,created_at FROM cosmic_custom_achievements"),
+  'source-baseline migration must load titles so duplicate definitions are normalized and snapshotted');
 assert.ok(worker.includes("trigger_type='moderator_role'"),'legacy Becoming a Mod definitions migrate to the dedicated role trigger');
 assert.ok(worker.includes("SELECT username,?,1,? FROM cosmic_chat_roles WHERE role='mod'"),'the one-time migration preserves the achievement for current Mods without recurring awards');
 assert.ok(!worker.includes("featureCounter(user,'moderator_role',1,false)"),'opening or refreshing the achievement list must not award a new Mod event');

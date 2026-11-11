@@ -67,9 +67,14 @@ const sql={
       return {toArray:()=>row?[{source_count:row.source_count}]:[]};
     }
     if(query.startsWith('INSERT INTO cosmic_custom_achievement_progress')){
-      const [username,id,amount,sourceCount]=args,key=username+'|'+id;
+      const [username,id,amount]=args,key=username+'|'+id;
       const prior=progress.get(key)||{count:0,source_count:0};
-      progress.set(key,{count:prior.count+amount,source_count:Math.max(prior.source_count,sourceCount)});
+      if(query.includes('VALUES (?,?,?,0,?)')){
+        progress.set(key,{count:prior.count+amount,source_count:prior.source_count});
+      }else{
+        const sourceCount=args[3];
+        progress.set(key,{count:prior.count+amount,source_count:Math.max(prior.source_count,sourceCount)});
+      }
       return {rowsWritten:1,toArray:()=>[]};
     }
     throw new Error('Unexpected achievement test SQL: '+query);

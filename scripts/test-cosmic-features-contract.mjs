@@ -46,6 +46,8 @@ assert.ok(worker.includes("trigger_type='moderator_role'")&&worker.includes("fea
   worker.includes("SELECT username,?,1,? FROM cosmic_chat_roles WHERE role='mod'")&&
   !worker.includes("featureCounter(user,'moderator_role',1,false)"),
   'Becoming a Mod is awarded only on a real promotion, with a one-time migration for existing Mods');
+assert.ok(worker.includes("source_count INTEGER NOT NULL DEFAULT 0")&&worker.includes("source_count=MAX(cosmic_custom_achievement_progress.source_count,excluded.source_count)"),
+  'absolute custom-achievement counters keep a high-water mark so toggling favorites cannot farm progress');
 assert.ok(worker.includes("Number(saved.xp)")&&worker.includes("WHERE id=?")&&worker.includes("achievement-write-not-confirmed"),
   'owner creation reads the inserted achievement back before reporting success');
 assert.ok(page.includes('<option>moderator_role</option>'),'the owner achievement editor exposes the moderator-role trigger');

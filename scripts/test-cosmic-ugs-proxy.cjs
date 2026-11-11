@@ -96,7 +96,7 @@ const stableResolverStart=worker.indexOf('function resolveStableGameSource(parts
 const stableResolverEnd=worker.indexOf('\n}',stableResolverStart);
 assert.ok(stableResolverStart>=0&&stableResolverEnd>stableResolverStart,'stable source resolver must be extractable');
 const stableRuntime={module:{exports:{}}};
-vm.runInNewContext(worker.slice(stableResolverStart,stableResolverEnd+2)+'\\nmodule.exports=resolveStableGameSource;',stableRuntime);
+vm.runInNewContext(worker.slice(stableResolverStart,stableResolverEnd+2)+'\nmodule.exports=resolveStableGameSource;',stableRuntime);
 const stableResolver=stableRuntime.module.exports;
 const oldRevision='a'.repeat(40),newRevision='b'.repeat(40);
 const stableManifest={
@@ -111,7 +111,6 @@ assert.equal(renamedTarget.relativePath,'new-entry.html','renamed upstream entry
 assert.equal(stableResolver(['gh','Ultimate-Guy','cosmicgames2@'+oldRevision,'../private.html'],stableManifest),null,'stable source resolver must reject traversal paths');
 assert.ok(worker.includes("headers.set('Cache-Control','no-store, no-cache, must-revalidate')"),'stable game URLs must not cache an old response behind an unchanged URL');
 
-// Imported game URLs stay fixed while the repository revision advances.
 const fetchStart=worker.indexOf('async function fetchUgsCandidate(');
 const fetchEnd=worker.indexOf('\n}',fetchStart);
 assert.ok(fetchStart>=0&&fetchEnd>fetchStart,'retry helper must be extractable');

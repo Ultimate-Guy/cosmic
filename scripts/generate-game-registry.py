@@ -7,7 +7,7 @@ import unicodedata
 import urllib.parse
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
-LESSONS_DIR=ROOT/'pages'/'lessons'; OUTPUT=LESSONS_DIR/'games.json'; UGS_OUTPUT=LESSONS_DIR/'ugs-games.json'; INDEX_OUTPUT=LESSONS_DIR/'games-search-index.json'; LESSONS_PAGE=LESSONS_DIR/'lessons.html'; APPS_PAGE=ROOT/'apps'/'apps.html'
+LESSONS_DIR=ROOT/'pages'/'lessons'; OUTPUT=LESSONS_DIR/'games.json'; UGS_OUTPUT=LESSONS_DIR/'ugs-games.json'; INDEX_OUTPUT=LESSONS_DIR/'games-search-index.json'; STABLE_PATHS_OUTPUT=LESSONS_DIR/'game-stable-launch-paths.json'; LESSONS_PAGE=LESSONS_DIR/'lessons.html'; APPS_PAGE=ROOT/'apps'/'apps.html'
 IMAGE_EXTENSIONS={'.gif','.jpeg','.jpg','.png','.svg','.webp'}; EXCLUDED_FOLDERS={'img','apps'}
 LESSONS_LOADERS={'cosmic-dev-tools.js':'../../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../../scripts/cosmic-hub.js?build=flex-accounts-v8-aran-profile-compaction','cosmic-admin-guard.js':'../../scripts/cosmic-admin-guard.js?v=3','cosmic-launch-fix.js':'../../scripts/cosmic-launch-fix.js?v=3','cosmic-feedback.js':'../../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../../scripts/cosmic-profile-widget.js?v=2'}
 APPS_LOADERS={'cosmic-dev-tools.js':'../scripts/cosmic-dev-tools.js?build=dev-commands-v4','cosmic-hub.js':'../scripts/cosmic-hub.js?build=flex-accounts-v8-aran-profile-compaction','cosmic-admin-guard.js':'../scripts/cosmic-admin-guard.js?v=3','cosmic-pwa.js':'../scripts/cosmic-pwa.js?v=3','cosmic-feedback.js':'../scripts/cosmic-feedback.js?v=3','cosmic-profile-widget.js':'../scripts/cosmic-profile-widget.js?v=2'}
@@ -118,8 +118,50 @@ def normalize_search_text(value):
     text=unicodedata.normalize('NFKD',str(value or ''))
     text=''.join(char for char in text if not unicodedata.combining(char)).lower()
     return re.sub(r'\s+',' ',re.sub(r'[^\w]+',' ',text,flags=re.UNICODE)).strip()
-def build_search_index(local_games,ugs_games):
-    records=[]; identity_counts={}
+def pinned_source_info(game):
+    """Extract a fully pinned upstream source from an imported launch URL."""
+    source=str(game.get('source') or '').strip().casefold()
+    if source not in {'ugs2','petezahgames','gn-math'}:
+        return None
+    raw=str(game.get('path') or '').strip().replace('\\','/')
+    match=re.search(r'(?:^|/)gh/([^/]+)/([^/@]+)@([a-f0-9]{40})/(.+)$',raw,re.I)
+    if not match:
+        return None
+    owner,repository,revision,entry_path=match.groups()
+    if not re.fullmatch(r'[A-Za-z0-9_.-]{1,39}',owner) or not re.fullmatch(r'[A-Za-z0-9_.-]{1,100}',repository):
+        return None
+    parts=entry_path.split('/')
+    if not entry_path or any(part in {'','.','..'} for part in parts):
+        return None
+    return {
+        'owner':owner,
+        'repository':repository,
+        'revision':revision.lower(),
+        'entryPath':entry_path,
+        'repoKey':(owner+'/'+repository).casefold()
+    }
+
+def stable_game_name_key(source,name):
+    return str(source or '').casefold()+'|'+re.sub(r'[^a-z0-9]+','',normalize_search_text(name))
+
+def source_path_key(source,source_path):
+    return str(source or '').casefold()+'|'+str(source_path or '').replace('\\','/').strip('/')
+
+def build_search_index(local_games,ugs_games,stable_manifest=None):
+    manifest=stable_manifest if isinstance(stable_manifest,dict) else {}
+    paths=manifest.setdefault('paths',{})
+    by_name=manifest.setdefault('byName',{})
+    by_source_path=manifest.setdefault('bySourcePath',{})
+    repositories=manifest.setdefault('repositories',{})
+    file_aliases=manifest.setdefault('fileAliases',[])
+    if not isinstance(paths,dict): paths={}
+    if not isinstance(by_name,dict): by_name={}
+    if not isinstance(by_source_path,dict): by_source_path={}
+    if not isinstance(repositories,dict): repositories={}
+    if not isinstance(file_aliases,list): file_aliases=[]
+    previous_path_to_id={str(value):str(key) for key,value in paths.items() if isinstance(value,str)}
+    records=[]; identity_counts={}; used_stable_ids=set()
+    seen_file_aliases={(str(x.get('repoKey','')).casefold(),str(x.get('fromEntry',''))):x for x in file_aliases if isinstance(x,dict)}
     for kind,source_games in (('local',local_games),('ugs',ugs_games)):
         for game in source_games:
             path=str(game.get('path') or '')
@@ -138,6 +180,50 @@ def build_search_index(local_games,ugs_games):
             identity_counts[identity]=occurrence
             unique_identity=identity if occurrence==1 else f'{identity}#duplicate:{occurrence}'
             stable_id='g_'+hashlib.sha256(unique_identity.encode('utf-8')).hexdigest()[:20]
+
+            pinned=pinned_source_info(game) if kind=='ugs' else None
+            stable_path=path
+            if pinned:
+                # Reuse the previous ID/path by name when an upstream file is renamed.
+                alias_path=by_name.get(stable_game_name_key(source,game.get('name')))
+                if not alias_path:
+                    alias_path=by_source_path.get(source_path_key(source,source_path))
+                alias_id=previous_path_to_id.get(str(alias_path or ''))
+                if alias_id and alias_id not in used_stable_ids:
+                    stable_id=alias_id
+
+                # The first URL remains the browser-visible URL forever. The Worker
+                # rewrites its embedded revision to the current repository revision.
+                stable_path=str(paths.get(stable_id) or alias_path or path)
+                paths.setdefault(stable_id,stable_path)
+                by_name[stable_game_name_key(source,game.get('name'))]=stable_path
+                by_source_path[source_path_key(source,source_path)]=stable_path
+                repositories[pinned['repoKey']]={
+                    'owner':pinned['owner'],
+                    'repository':pinned['repository'],
+                    'revision':pinned['revision']
+                }
+
+                stable_info=pinned_source_info({'source':source,'path':stable_path})
+                if stable_info and stable_info['repoKey']==pinned['repoKey'] and stable_info['entryPath']!=pinned['entryPath']:
+                    alias_key=(pinned['repoKey'],stable_info['entryPath'])
+                    alias={
+                        'repoKey':pinned['repoKey'],
+                        'fromEntry':stable_info['entryPath'],
+                        'toEntry':pinned['entryPath'],
+                        'fromDirectory':stable_info['entryPath'].rsplit('/',1)[0] if '/' in stable_info['entryPath'] else '',
+                        'toDirectory':pinned['entryPath'].rsplit('/',1)[0] if '/' in pinned['entryPath'] else ''
+                    }
+                    prior_alias=seen_file_aliases.get(alias_key)
+                    if prior_alias:
+                        prior_alias.update(alias)
+                    else:
+                        file_aliases.append(alias)
+                        seen_file_aliases[alias_key]=alias
+
+            if stable_id in used_stable_ids:
+                raise ValueError(f'duplicate stable game identity {stable_id} for {game.get("name")!r}')
+            used_stable_ids.add(stable_id)
             raw_tags=game.get('tags',[])
             if not isinstance(raw_tags,list): raw_tags=[raw_tags]
             tags=[str(tag) for tag in raw_tags if tag is not None]
@@ -149,14 +235,21 @@ def build_search_index(local_games,ugs_games):
                 'category':category,
                 'tags':tags,
                 'featured':bool(game.get('featured',False)),
-                'path':path,
+                'path':stable_path,
                 'searchText':normalize_search_text(' '.join([name,category,*tags]))
             }
             for field in ('entry','image'):
                 if game.get(field) not in (None,''):
                     record[field]=str(game[field])
             records.append(record)
+    manifest['schemaVersion']=2
+    manifest['paths']=paths
+    manifest['byName']=by_name
+    manifest['bySourcePath']=by_source_path
+    manifest['repositories']=repositories
+    manifest['fileAliases']=file_aliases
     return {'schemaVersion':1,'localCount':len(local_games),'importedCount':len(ugs_games),'games':records}
+
 def main():
     fix_updates_flow(); games=[]
     if LESSONS_DIR.is_dir():
@@ -171,7 +264,15 @@ def main():
         raise ValueError(f'{UGS_OUTPUT} must contain a JSON array')
     OUTPUT.parent.mkdir(parents=True,exist_ok=True)
     OUTPUT.write_text(json.dumps(games,indent=2)+'\n',encoding='utf-8')
-    index=build_search_index(games,ugs_games)
+    stable_manifest={}
+    if STABLE_PATHS_OUTPUT.is_file():
+        try:
+            loaded=json.loads(STABLE_PATHS_OUTPUT.read_text(encoding='utf-8'))
+            if isinstance(loaded,dict) and loaded.get('schemaVersion') in (1,2): stable_manifest=loaded
+        except (OSError,ValueError):
+            stable_manifest={}
+    index=build_search_index(games,ugs_games,stable_manifest)
     INDEX_OUTPUT.write_text(json.dumps(index,ensure_ascii=False,separators=(',',':'))+'\n',encoding='utf-8')
-    print(f"Generated {len(games)} local + {len(ugs_games)} imported game entries ({len(index['games'])} total); search index {INDEX_OUTPUT.stat().st_size:,} bytes")
+    STABLE_PATHS_OUTPUT.write_text(json.dumps(stable_manifest,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
+    print(f"Generated {len(games)} local + {len(ugs_games)} imported game entries ({len(index['games'])} total); search index {INDEX_OUTPUT.stat().st_size:,} bytes; stable imported paths {len(stable_manifest.get('paths',{}))}.")
 if __name__=='__main__':main()

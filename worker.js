@@ -638,7 +638,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_xp_adjustments (id TEXT PRIMARY KEY, username TEXT NOT NULL, delta INTEGER NOT NULL, reason TEXT NOT NULL DEFAULT '', actor TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec('CREATE INDEX IF NOT EXISTS cosmic_chat_xp_adjustments_user_created ON cosmic_chat_xp_adjustments(username,created_at)');
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievements (id TEXT PRIMARY KEY, title TEXT NOT NULL, description TEXT NOT NULL, xp INTEGER NOT NULL, trigger_type TEXT NOT NULL, threshold INTEGER NOT NULL, secret INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at INTEGER NOT NULL, ai_polished INTEGER NOT NULL DEFAULT 0)");
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress (username TEXT NOT NULL, achievement_id TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(username,achievement_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress (username TEXT NOT NULL, achievement_id TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 0, source_count INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL, PRIMARY KEY(username,achievement_id))");
+      const customProgressColumns=await this.state.storage.sql.exec('PRAGMA table_info(cosmic_custom_achievement_progress)').toArray();
+      if(!customProgressColumns.some(column=>column.name==='source_count'))await this.state.storage.sql.exec("ALTER TABLE cosmic_custom_achievement_progress ADD COLUMN source_count INTEGER NOT NULL DEFAULT 0");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_custom_achievement_progress_user ON cosmic_custom_achievement_progress(username,achievement_id)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_notifications (id TEXT PRIMARY KEY, username TEXT NOT NULL, type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, href TEXT NOT NULL DEFAULT '', details TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL, read_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_notifications_user_created ON cosmic_notifications(username, created_at)");
@@ -856,6 +858,19 @@ class UsernameRegistry {
           }
         }
         await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('custom-achievement-earned-progress-v2',?)",Date.now());
+      }
+      const sourceCountMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='custom-achievement-source-count-v1'").toArray()[0];
+      if(!sourceCountMigration){
+        // Freeze each existing custom definition's absolute-counter baseline at
+        // migration time. This avoids granting historical favorites/bookmarks.
+        const definitions=cosmicUniqueCustomAchievements(await this.state.storage.sql.exec('SELECT id,trigger_type FROM cosmic_custom_achievements').toArray());
+        for(const definition of definitions){
+          await this.state.storage.sql.exec(
+            'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at) SELECT username,?,0,count,? FROM cosmic_user_counters WHERE event=? ON CONFLICT(username,achievement_id) DO UPDATE SET source_count=MAX(cosmic_custom_achievement_progress.source_count,excluded.source_count),updated_at=excluded.updated_at',
+            definition.id,Date.now(),definition.trigger_type
+          );
+        }
+        await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('custom-achievement-source-count-v1',?)",Date.now());
       }
       const chatXpMigration=await this.state.storage.sql.exec("SELECT id FROM cosmic_feature_migrations WHERE id='general-only-chat-xp-v1'").toArray()[0];
       if(!chatXpMigration){
@@ -3834,10 +3849,23 @@ class UsernameRegistry {
         event,now
       ).toArray();
       for(const achievement of cosmicUniqueCustomAchievements(rows)){
-        await this.state.storage.sql.exec(
-          'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,updated_at) VALUES (?,?,?,?) ON CONFLICT(username,achievement_id) DO UPDATE SET count=cosmic_custom_achievement_progress.count+excluded.count,updated_at=excluded.updated_at',
-          username,achievement.id,earnedDelta,now
-        );
+        if(absolute){
+          const existingProgress=await this.state.storage.sql.exec(
+            'SELECT source_count FROM cosmic_custom_achievement_progress WHERE username=? AND achievement_id=?',
+            username,achievement.id
+          ).toArray()[0];
+          const baseline=existingProgress?Math.max(0,Number(existingProgress.source_count)||0):priorCount;
+          const progressDelta=Math.max(0,amount-baseline);
+          await this.state.storage.sql.exec(
+            'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(username,achievement_id) DO UPDATE SET count=cosmic_custom_achievement_progress.count+excluded.count,source_count=MAX(cosmic_custom_achievement_progress.source_count,excluded.source_count),updated_at=excluded.updated_at',
+            username,achievement.id,progressDelta,Math.max(baseline,amount),now
+          );
+        }else{
+          await this.state.storage.sql.exec(
+            'INSERT INTO cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at) VALUES (?,?,?,0,?) ON CONFLICT(username,achievement_id) DO UPDATE SET count=cosmic_custom_achievement_progress.count+excluded.count,updated_at=excluded.updated_at',
+            username,achievement.id,earnedDelta,now
+          );
+        }
       }
     }
     return this.featureEvaluateAchievements(username);
@@ -4173,6 +4201,10 @@ class UsernameRegistry {
             id
           ).toArray()[0];
           if(!row)throw new Error('achievement-write-not-confirmed');
+          this.state.storage.sql.exec(
+            'INSERT OR IGNORE INTO cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at) SELECT username,?,0,count,? FROM cosmic_user_counters WHERE event=?',
+            id,now,trigger
+          );
           return row;
         });
       }catch(error){

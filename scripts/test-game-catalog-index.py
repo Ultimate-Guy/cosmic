@@ -40,8 +40,14 @@ def main():
     ids=[game.get('id') for game in games]
     assert all(isinstance(value,str) and re.fullmatch(r'g_[a-f0-9]{20}',value) for value in ids), 'every game must have a stable-format ID'
     assert len(set(ids))==len(ids), 'game IDs must be unique'
+    stable_path_file=ROOT/'pages'/'lessons'/'game-stable-launch-paths.json'
+    with stable_path_file.open(encoding='utf-8') as fh:
+        stable_manifest=json.load(fh)
+    assert stable_manifest.get('schemaVersion')==2, 'stable game source manifest must use schema v2'
+    assert isinstance(stable_manifest.get('repositories'),dict), 'stable source revisions must be recorded by repository'
     for source,indexed in zip(local+imported,games):
-        assert indexed['path']==source.get('path'), f'launch path changed for {source.get("name")}'
+        expected_path=stable_manifest.get('paths',{}).get(indexed['id'],source.get('path'))
+        assert indexed['path']==expected_path, f'launch path changed for {source.get("name")}'
         assert indexed['name']==str(source.get('name') or 'Untitled Game')
         assert indexed['category']==str(source.get('category') or 'Unknown')
         expected_tags=source.get('tags',[])
@@ -77,6 +83,28 @@ def main():
     assert one==two, 'upstream source revision changes must not replace a game identity'
     duplicate=generator.build_search_index([], [first,second])['games']
     assert len({item['id'] for item in duplicate})==2, 'duplicate source rows must not create duplicate IDs'
+
+    # Revision updates must keep the original browser-visible URL and ID while
+    # moving the Worker source map to the latest immutable repository commit.
+    sha_a='a'*40; sha_b='b'*40
+    worker_path=lambda sha,file:f'https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@{sha}/{file}'
+    stable_manifest={'schemaVersion':1,'paths':{},'byName':{},'bySourcePath':{},'repositories':{},'fileAliases':[]}
+    imported_a={'name':'Save Test Game','source':'UGS2','source_path':'cosmicgames2/old-entry.html','revision':sha_a,'path':worker_path(sha_a,'old-entry.html')}
+    first_index=generator.build_search_index([], [imported_a], stable_manifest)['games'][0]
+    first_id=first_index['id']; first_path=first_index['path']
+    imported_b={**imported_a,'revision':sha_b,'path':worker_path(sha_b,'old-entry.html')}
+    second_index=generator.build_search_index([], [imported_b], stable_manifest)['games'][0]
+    assert second_index['id']==first_id, 'repository revisions must not change the stable game ID'
+    assert second_index['path']==first_path, 'repository revisions must not change the browser-visible save URL'
+    assert stable_manifest['repositories']['ultimate-guy/cosmicgames2']['revision']==sha_b, 'Worker source manifest must advance to the latest repo revision'
+
+    # A filename change with the same displayed game name preserves its original
+    # launch URL and records an entry-file alias to the new upstream path.
+    imported_renamed={**imported_b,'source_path':'cosmicgames2/new-entry.html','path':worker_path(sha_b,'new-entry.html')}
+    renamed_index=generator.build_search_index([], [imported_renamed], stable_manifest)['games'][0]
+    assert renamed_index['id']==first_id and renamed_index['path']==first_path, 'upstream file renames must not change the stable game URL'
+    assert any(alias['fromEntry']=='old-entry.html' and alias['toEntry']=='new-entry.html' for alias in stable_manifest['fileAliases']), 'renamed source files must receive a Worker path alias'
+
     combined_bytes=(ROOT/'pages'/'lessons'/'games.json').stat().st_size+(ROOT/'pages'/'lessons'/'ugs-games.json').stat().st_size
     index_bytes=index_path.stat().st_size
     assert index_bytes<combined_bytes, f'compact index ({index_bytes} bytes) should be smaller than both pretty-printed registries ({combined_bytes} bytes)'

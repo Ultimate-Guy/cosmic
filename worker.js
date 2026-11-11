@@ -832,6 +832,12 @@ class UsernameRegistry {
               "UPDATE cosmic_custom_achievements SET trigger_type='moderator_role',threshold=1,description='Become a Cosmic Chat moderator.' WHERE id=?",
               keep.id
             );
+            // Preserve legitimate existing Mod awards for this migrated legacy
+            // definition only. New moderator-role definitions always start at 0.
+            await this.state.storage.sql.exec(
+              "INSERT OR IGNORE INTO cosmic_custom_achievement_progress (username,achievement_id,count,updated_at) SELECT username,?,1,? FROM cosmic_chat_roles WHERE role='mod'",
+              keep.id,Date.now()
+            );
           }
           for(const duplicate of rows.slice(1)){
             if(key!=='becoming a mod')await this.state.storage.sql.exec('DELETE FROM cosmic_user_achievements WHERE achievement_id=?',duplicate.id);
@@ -4131,8 +4137,6 @@ class UsernameRegistry {
       if(flag&&Number(flag.enabled)!==1)return this.json({ok:false,error:'feature-disabled',feature:actionFlag},404);
     }
     if(action==='achievement_list'){
-      const currentRole=await this.chatRole(user);
-      if(currentRole==='mod')await this.featureCounter(user,'moderator_role',1,false);
       const unlocked=await this.featureVisitOncePerDay(user);
       const progress=await this.featureProgress(user),achievements=await this.featureCatalog(user);
       return this.json({ok:true,progress,achievements,newly_unlocked:unlocked,admin:user==='thedevilangel'});

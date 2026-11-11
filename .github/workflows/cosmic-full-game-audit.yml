@@ -8,6 +8,7 @@ on:
       - "pages/lessons/games.json"
       - "pages/lessons/ugs-games.json"
       - "pages/lessons/games-search-index.json"
+      - "pages/lessons/game-stable-launch-paths.json"
       - "catalog-provenance.json"
       - "scripts/validate-games.py"
       - "scripts/test-game-catalog-index.py"
@@ -37,11 +38,15 @@ jobs:
       - name: Validate catalog registries and compact index
         run: |
           set -euo pipefail
+          # Regenerate the derived index and stable source map from the committed registries,
+          # just as the static deployment does before validating the catalog.
+          python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
           python3 scripts/validate-games.py
           python3 -m json.tool pages/lessons/games.json >/dev/null
           python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
           python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool pages/lessons/game-stable-launch-paths.json >/dev/null
 
       - name: Validate catalog provenance and verified metadata
         run: |

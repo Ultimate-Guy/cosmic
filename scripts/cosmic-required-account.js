@@ -25,8 +25,12 @@
   function sendToEntry(returnTo) {
     try {
       const destination=new URL(returnTo||location.href,location.href);
+      const destinationPath=destination.pathname.replace(/\\/+$/,'');
+      const entryPath=new URL(canonicalEntryUrl()).pathname.replace(/\\/+$/,'');
+      const bareEntryPath=entryPath.replace(/\\.html$/i,'');
       if(destination.origin===location.origin &&
-         !/\\/pages\\/lessons\\/lessons(?:\\.html)?\\/?$/i.test(destination.pathname)) {
+         destinationPath!==entryPath &&
+         destinationPath!==bareEntryPath) {
         sessionStorage.setItem(PENDING_DESTINATION_KEY,destination.href);
       }
     } catch (_) {}

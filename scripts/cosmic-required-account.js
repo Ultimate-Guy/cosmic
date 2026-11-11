@@ -25,9 +25,10 @@
   function sendToEntry(returnTo) {
     try {
       const destination=new URL(returnTo||location.href,location.href);
-      const destinationPath=destination.pathname.replace(/\\/+$/,'');
-      const entryPath=new URL(canonicalEntryUrl()).pathname.replace(/\\/+$/,'');
-      const bareEntryPath=entryPath.replace(/\\.html$/i,'');
+      const trimTrailingSlashes=value=>{let path=String(value||'');while(path.endsWith('/'))path=path.slice(0,-1);return path;};
+      const destinationPath=trimTrailingSlashes(destination.pathname);
+      const entryPath=trimTrailingSlashes(new URL(canonicalEntryUrl()).pathname);
+      const bareEntryPath=entryPath.endsWith('.html')?entryPath.slice(0,-5):entryPath;
       if(destination.origin===location.origin &&
          destinationPath!==entryPath &&
          destinationPath!==bareEntryPath) {

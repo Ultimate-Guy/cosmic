@@ -34,6 +34,22 @@ assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_feature_visits')&&w
 assert.ok(worker.includes("action.startsWith('achievement_')&&action!=='achievement_create'"),'owner achievement creation is not blocked by the ordinary achievement-use feature flag');
 assert.ok(client.includes("account=readAccount();")&&client.includes("'account_requests_list','account_request_decide','achievement_create'"),'owner actions refresh the persisted account token before calling Cloud');
 assert.ok(client.includes("if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.')")&&client.includes("if(!result.achievement?.id)"),'custom achievement creation verifies owner identity and server confirmation');
+assert.ok(worker.includes("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress")&&worker.includes("cosmic_custom_achievement_progress (username,achievement_id,count,updated_at)"),
+  'custom achievements must store per-user progress independently from lifetime counters');
+assert.ok(worker.includes("const current=achievement.custom?(customProgress.get(achievement.id)||0)")&&
+  !worker.includes("if(achievement.custom&&counter.updated_at<Number(achievement.created_at||0))"),
+  'custom achievements must never unlock from pre-existing lifetime counters');
+assert.ok(worker.includes("function cosmicUniqueCustomAchievements(rows)")&&
+  worker.includes("achievement-title-exists")&&worker.includes("DELETE FROM cosmic_custom_achievements WHERE id=?"),
+  'duplicate custom definitions are rejected and existing duplicate titles are migrated away');
+assert.ok(worker.includes("trigger_type='moderator_role'")&&worker.includes("featureCounter(target.key,'moderator_role',1,false)")&&
+  worker.includes("featureCounter(user,'moderator_role',1,false)"),
+  'Becoming a Mod is awarded only on a real promotion or reconciliation of a current Mod');
+assert.ok(worker.includes("Number(saved.xp)")&&worker.includes("WHERE id=?")&&worker.includes("achievement-write-not-confirmed"),
+  'owner creation reads the inserted achievement back before reporting success');
+assert.ok(page.includes('<option>moderator_role</option>'),'the owner achievement editor exposes the moderator-role trigger');
+assert.ok(client.includes('An achievement with that title already exists')&&client.includes('Cosmic Cloud could not confirm the achievement was saved'),
+  'the owner sees actionable achievement creation errors instead of a misleading success');
 assert.ok(client.includes("call('account_request_decide',{request_id:requestId,decision})")&&client.includes("result.account_verified!==true")&&client.includes("result.status!=='blocked'"),'Allow and Block wait for verified Worker confirmation before reporting success');
 assert.ok(worker.includes('xp_breakdown:{')&&worker.includes('chat_messages:messageXp')&&worker.includes('achievements:achievementXp')&&worker.includes('owner_adjustments:ownerAdjustments'),'Chat XP totals include a traceable breakdown');
 assert.ok(chat.includes('profile-xp-breakdown')&&chat.includes('XP sources · Chat:'),'Chat profiles display the XP source breakdown');

@@ -17,6 +17,23 @@
   const LOCAL_ACCOUNTS_KEY = 'cosmicAccountsV1';
   const CURRENT_USER_KEY = 'cosmicCurrentUserV1';
   const LEGACY_GUEST_KEY = 'cosmicGuestModeV1';
+  const PENDING_DESTINATION_KEY = 'cosmicPendingProtectedDestinationV1';
+  function canonicalEntryUrl() {
+    const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
+    return new URL(base+'pages/lessons/lessons.html',location.origin).href;
+  }
+  function sendToEntry(returnTo) {
+    try {
+      const destination=new URL(returnTo||location.href,location.href);
+      if(destination.origin===location.origin &&
+         !/\\/pages\\/lessons\\/lessons(?:\\.html)?\\/?$/i.test(destination.pathname)) {
+        sessionStorage.setItem(PENDING_DESTINATION_KEY,destination.href);
+      }
+    } catch (_) {}
+    const target=canonicalEntryUrl();
+    if(location.href!==target) location.replace(target);
+  }
+
   const API = 'https://cosmicv2.v75ultimate.workers.dev';
   const DEVICE_KEY='cosmicDeviceIdV1';
   function getCosmicDeviceId(){
@@ -514,9 +531,14 @@
     const forceEntry = options.forceEntry === true || entryReady;
     const siteBanned=await (siteBanPromise || (siteBanPromise=enforcePermanentSiteBan()));
     if(siteBanned||generation!==authGeneration)return;
-    // Old guest-mode session flags are no longer accepted. Every visitor must
-    // authenticate a Cloud account before Cosmic content is unlocked.
+    // A protected Cosmic route cannot be opened until the current tab has
+    // completed Entry. Preserve its same-origin destination and send the user
+    // through Entry + account verification instead of rendering the page.
     try { sessionStorage.removeItem(LEGACY_GUEST_KEY); } catch (_) {}
+    if (!isEntryPage && !hasEntry()) {
+      sendToEntry(location.href);
+      return;
+    }
     // Restore the account form immediately while a stored token is checked.
     // A slow profile endpoint must not leave the Games page on an empty screen.
     if (isEntryPage && hasEntry() && !forceEntry) mount();
@@ -531,6 +553,9 @@
       !!existingToken && existingToken === latestToken;
     if (verified && sameStoredAccount) {
       setActive(existing);
+      if (!isEntryPage && hasEntry()) {
+        try { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); } catch (_) {}
+      }
       dismissOverlay();
       window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
       try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
@@ -553,7 +578,10 @@
     authGeneration += 1;
     entryReady = false;
     clearEntrySession();
-    if (isEntryPage && !hasEntry()) return;
+    if (!isEntryPage) {
+      sendToEntry(location.href);
+      return;
+    }
     mount();
   }
 

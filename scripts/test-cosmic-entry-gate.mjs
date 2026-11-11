@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
@@ -11,37 +11,34 @@ const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPa
   read('./cosmic-hub.js'),
   read('./cosmic-command-center.js'),
   read('../apps/app.html'),
-  read('../apps/apps.html')
+  read('../apps/apps.html'),
+  read('../index.html')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
 const loginRevealAt=lessons.indexOf('function revealGamesAfterLogin()');
-const guestRevealAt=lessons.indexOf('function revealGamesAsGuest()');
 const finishAt=lessons.indexOf('async function finishEntry()');
-assert.ok(beginAt>=0&&loginRevealAt>beginAt&&guestRevealAt>loginRevealAt&&finishAt>guestRevealAt,
-  'Entry, verified-login and guest reveal handlers must be defined in order');
+assert.ok(beginAt>=0&&loginRevealAt>beginAt&&finishAt>loginRevealAt,
+  'Entry and verified-login handlers must be defined in order');
 
 const begin=lessons.slice(beginAt,loginRevealAt);
-const loginReveal=lessons.slice(loginRevealAt,guestRevealAt);
-const guestReveal=lessons.slice(guestRevealAt,finishAt);
+const loginReveal=lessons.slice(loginRevealAt,finishAt);
 assert.ok(begin.includes("document.getElementById('site-content').style.display='none'"),
-  'the catalog stays hidden until Entry has succeeded and the user chooses account or guest access');
-assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("new Event('cosmic-entry-ready')"),
-  'Entry resets catalog state and announces the accepted Entry event');
-assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&loginReveal.includes('showGames();loadRegistry();'),
+  'the catalog stays hidden until Entry and a verified account are complete');
+assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("dispatchCosmicEntryReady()")&&begin.includes("openAdminGate('warp')"),
+  'Entry keeps the catalog hidden and enforces the additional admin-password check for Warp');
+assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&loginReveal.includes('showGames();'),
   'verified account login grants session access and reveals the catalog');
-assert.ok(guestReveal.includes('!accountGatePending')&&guestReveal.includes('!isUnlocked()')&&guestReveal.includes('gamesRevealed'),
-  'guest reveal is also session-gated and idempotent');
-assert.ok(guestReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&guestReveal.includes('showGames();loadRegistry();')&&guestReveal.includes('__COSMIC_ACCOUNT_GUEST__=true'),
-  'explicit guest continuation grants session access without authenticating an account');
-assert.ok(lessons.includes("window.addEventListener('cosmic-account-guest-continued',revealGamesAsGuest)"),
-  'the account form guest action releases the catalog gate');
-assert.ok(gate.includes("const GUEST_KEY = 'cosmicGuestModeV1'")&&gate.includes("new Event('cosmic-account-guest-continued')"),
-  'account gate stores a tab-scoped guest choice and passes it to the Games page');
-assert.ok(gate.includes('guestButton.hidden = !isEntryPage'),
-  'guest bypass is only offered on the Games Entry page, not on Chat or other account-protected pages');
+assert.ok(loginReveal.includes('continueToPendingDestination()'),
+  'successful account verification resumes the protected route or pending Warp target');
+assert.ok(!lessons.includes('function revealGamesAsGuest')&&!lessons.includes('cosmic-account-guest-continued')&&
+  !gate.includes('data-guest')&&!gate.includes('Continue as guest'),
+  'guest continuation is removed so a new visitor must submit a Cloud account request');
 assert.ok(gate.includes('account-request-timeout')&&gate.includes('clearTimeout(timer)'),
   'Cloud account requests time out and display a recoverable error instead of waiting indefinitely');
+assert.ok(gate.includes('const PENDING_DESTINATION_KEY')&&gate.includes('sendToEntry(location.href)')&&
+  gate.includes('if (!isEntryPage && !hasEntry())'),
+  'all protected non-Entry routes return through Entry and preserve their intended destination');
 
 const finish=lessons.slice(finishAt,lessons.indexOf('function restoreAccountAfterAdminGate(',finishAt));
 assert.ok(finish.includes('beginAccountGate()')&&!finish.includes('showGames()')&&!finish.includes('loadRegistry()'),
@@ -56,9 +53,9 @@ assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>
   'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
   'admin password appears above the accounts dialog and can be cancelled back to account login');
-assert.ok(lessons.includes("if(adminGateContext==='entry')")&&
-  lessons.includes("if(entry)entry.style.display='grid'"),
-  'cancelling the first-time Entry admin gate returns to the Entry form instead of leaving a blank screen');
+assert.ok(lessons.includes("if(adminGateContext==='entry'||adminGateContext==='warp')")&&
+  lessons.includes("if(entry)entry.style.display='grid'")&&lessons.includes("sessionStorage.removeItem(WARP_ADMIN_KEY)"),
+  'cancelling Entry or Warp admin verification returns to the Entry form without granting access');
 assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
   gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
   'new first-time users see Create Account immediately after Entry; returning users see login first');
@@ -80,10 +77,10 @@ assert.ok(gate.includes("let mode = firstAccountSetup ? 'create' : 'login';")&&
 const createBranch=gate.slice(gate.indexOf("if (mode === 'create') {"),gate.indexOf("const data = await request('/api/usernames/reserve'"));
 assert.ok(createBranch.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__')&&createBranch.includes('await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()'),
   'new users must pass admin password before the Cloud signup request can run');
-assert.ok(lessons.includes("if(isUnlocked())beginAccountGate();else{document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}")&&!lessons.includes('returningFromGame'),
-  'returning to Games cannot manufacture the Entry-unlocked flag');
+assert.ok(lessons.includes("if(isUnlocked()){beginAccountGate();}else{try{sessionStorage.removeItem(ACCESS_KEY);sessionStorage.removeItem('cosmicGuestModeV1');}catch(e){}document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}")&&!lessons.includes('returningFromGame'),
+  'returning to Games cannot manufacture the Entry-unlocked flag or reuse legacy guest access');
 assert.ok(lessons.includes("if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;")&&lessons.includes("function renderNextBatch(){\n            if(!gamesRevealed||!isAccessGranted()||!isUnlocked()){loadMoreButton.hidden=true;return;}"),
-  'Search, catalog loading and More remain locked until account/guest continuation');
+  'Search, catalog loading and More remain locked until verified account authentication');
 assert.ok(gate.includes("window.dispatchEvent(new Event('cosmic-account-authenticated'))"),
   'verified account login remains the only path that dispatches authentication');
 assert.ok(gate.includes('dismissOverlay(overlay);')&&gate.includes("new Event('cosmic-account-authenticated')"),
@@ -111,4 +108,14 @@ assert.ok(requiredAccount.includes("request('/site-ban-appeals'")&&requiredAccou
 assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
 assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');
 assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
+assert.ok(rootPage.includes('cosmic-required-account.js?v=cosmic-entry-account-gate-v1')&&
+  rootPage.includes("sessionStorage.getItem('cosmicGamesUnlocked') === '1'")&&
+  rootPage.includes("location.replace(entryUrl.href)"),
+  'direct Cosmic Dashboard navigation must return to Entry and load the verified account gate before rendering');
+assert.ok(commandCenter.includes("sessionStorage.setItem('cosmicWarpRequireAdminV1','1')")&&
+  commandCenter.includes("sessionStorage.removeItem('cosmicGamesUnlocked')")&&
+  commandCenter.includes("location.href=dashboardTarget()")&&commandCenter.includes("params.get('cosmicWarp')==='resume'"),
+  'Warp must clear old Entry access, require fresh admin verification, and resume only after account authentication');
+assert.ok(commandCenter.includes('function hasVerifiedEntryAccess()')&&commandCenter.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),
+  'game launches must require both the current Entry session and a verified Cloud account session');
 console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

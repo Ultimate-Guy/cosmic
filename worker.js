@@ -5667,21 +5667,108 @@ function isExcludedUgsCatalogSource(parts) {
     String(parts[3]).toLowerCase()==='866.html';
 }
 
-async function serveUgsCdn(request) {
+let COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = null;
+
+async function loadStableGameSourceManifest(env, requestUrl) {
+  if (COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE) return COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE;
+  const empty = {schemaVersion:2,paths:{},repositories:{},fileAliases:[]};
+  try {
+    if (!env?.ASSETS?.fetch) return empty;
+    const manifestUrl = new URL('/pages/lessons/game-stable-launch-paths.json', requestUrl);
+    const response = await env.ASSETS.fetch(new Request(manifestUrl.href, {
+      method:'GET',
+      headers:{'Accept':'application/json'}
+    }));
+    if (!response.ok) return empty;
+    const value = await response.json();
+    if (!value || value.schemaVersion !== 2 ||
+        !value.repositories || typeof value.repositories !== 'object' ||
+        !Array.isArray(value.fileAliases)) return empty;
+    COSMIC_STABLE_GAME_SOURCE_MANIFEST_CACHE = value;
+    return value;
+  } catch (_) {
+    return empty;
+  }
+}
+
+function resolveStableGameSource(parts, manifest) {
+  if (!Array.isArray(parts) || parts.length < 4 || parts[0] !== 'gh') return null;
+  const owner = String(parts[1] || '');
+  const repositoryRef = /^([A-Za-z0-9_.-]+)@([a-f0-9]{40})$/i.exec(String(parts[2] || ''));
+  if (!/^[A-Za-z0-9_.-]{1,39}$/.test(owner) || !repositoryRef) return null;
+  const repository = repositoryRef[1];
+  const repoKey = (owner + '/' + repository).toLowerCase();
+  const configured = manifest?.repositories?.[repoKey];
+  const revision = String(configured?.revision || '');
+  if (!/^[a-f0-9]{40}$/i.test(revision)) return null;
+
+  let relativePath = parts.slice(3).join('/');
+  for (const alias of manifest.fileAliases || []) {
+    if (!alias || String(alias.repoKey || '').toLowerCase() !== repoKey) continue;
+    const fromEntry = String(alias.fromEntry || '');
+    const toEntry = String(alias.toEntry || '');
+    if (!fromEntry || !toEntry) continue;
+    if (relativePath === fromEntry) {
+      relativePath = toEntry;
+      continue;
+    }
+    const fromDirectory = String(alias.fromDirectory || '');
+    const toDirectory = String(alias.toDirectory || '');
+    if (fromDirectory && relativePath.startsWith(fromDirectory + '/')) {
+      relativePath = toDirectory
+        ? toDirectory + relativePath.slice(fromDirectory.length)
+        : relativePath.slice(fromDirectory.length + 1);
+    }
+  }
+  const safeParts = relativePath.split('/');
+  if (!relativePath || safeParts.some(part => !part || part === '.' || part === '..')) return null;
+  return {owner,repository,revision:revision.toLowerCase(),relativePath};
+}
+
+async function serveUgsCdn(request, env) {
   const prefix='/ugs-cdn/',url=new URL(request.url);
   if(!url.pathname.startsWith(prefix))return null;
   const parts=decodeSafeUgsPath(url.pathname.slice(prefix.length),null);
   if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404);
+  if(!parts)return ugsError('Invalid UGS asset path.');
+
+  const manifest = await loadStableGameSourceManifest(env, url.href);
+  const stable = resolveStableGameSource(parts, manifest);
+  let effectiveParts = parts;
+  let effectiveRequest = request;
+  if (stable) {
+    effectiveParts = [
+      'gh',
+      stable.owner,
+      stable.repository + '@' + stable.revision,
+      ...stable.relativePath.split('/')
+    ];
+    const rewrittenUrl = new URL(url.href);
+    rewrittenUrl.pathname = prefix + effectiveParts.map(encodeUgsPathPart).join('/');
+    effectiveRequest = new Request(rewrittenUrl.href, request);
+  }
+
   let fallback=null;
   // Only accept a raw-GitHub fallback when the CDN path has owner/repo plus
   // an immutable 40-character Git SHA. Mutable branches never get this route.
-  if(parts&&parts[0]==='gh'&&parts.length>=4){
-    const owner=parts[1],match=/^([A-Za-z0-9_.-]+)@([a-f0-9]{40})$/i.exec(parts[2]);
+  if(effectiveParts[0]==='gh'&&effectiveParts.length>=4){
+    const owner=effectiveParts[1],match=/^([A-Za-z0-9_.-]+)@([a-f0-9]{40})$/i.exec(effectiveParts[2]);
     if(/^[A-Za-z0-9_.-]{1,39}$/.test(owner)&&match){
-      fallback={base:'https://raw.githubusercontent.com/'+owner+'/'+match[1]+'/'+match[2]+'/',parts:parts.slice(3)};
+      fallback={base:'https://raw.githubusercontent.com/'+owner+'/'+match[1]+'/'+match[2]+'/',parts:effectiveParts.slice(3)};
     }
   }
-  return proxyUgsAsset(request,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  const response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  if (!stable || !response) return response;
+
+  // The URL is intentionally stable so games that key local saves by pathname
+  // keep their original identity. Do not let a browser cache the old revision
+  // behind that same URL; the immutable upstream URL is still edge-cacheable.
+  const headers = new Headers(response.headers);
+  headers.set('Cache-Control','no-store, no-cache, must-revalidate');
+  headers.set('CDN-Cache-Control','no-store');
+  headers.set('Pragma','no-cache');
+  headers.set('Expires','0');
+  return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 
 async function serveUgsRepoAsset(request) {

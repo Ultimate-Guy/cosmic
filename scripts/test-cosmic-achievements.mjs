@@ -18,7 +18,9 @@ const deduped=cosmicUniqueCustomAchievements([
   {id:'older',title:'Becoming a Mod',created_at:100},
   {id:'other',title:'First Cloud Sync',created_at:150}
 ]);
-assert.deepEqual(deduped.map(row=>row.id),['older','other'],'same-title custom achievements must collapse to the oldest canonical definition');
+assert.equal(deduped.length,2,'same-title custom achievements must collapse to one canonical definition');
+assert.equal(deduped[0].id,'older');
+assert.equal(deduped[1].id,'other');
 
 const counterStart=worker.indexOf('  async featureCounter(username,event,delta=1,absolute=false) {');
 const counterEnd=worker.indexOf('  async featureEvaluateAchievements(username) {',counterStart);
@@ -35,7 +37,10 @@ const counters=new Map([
   ['alice|chat_message',100],
   ['alice|favorite',3]
 ]);
-const progress=new Map();
+const progress=new Map([
+  ['alice|custom_chat',{count:0,source_count:100}],
+  ['alice|custom_favorites',{count:0,source_count:3}]
+]);
 const customRows=[
   {id:'custom_chat',title:'Fresh Chat Challenge',trigger_type:'chat_message',created_at:Date.now()-1000},
   {id:'custom_favorites',title:'Fresh Favorite Challenge',trigger_type:'favorite',created_at:Date.now()-1000}
@@ -57,9 +62,14 @@ const sql={
       const [event,now]=args;
       return {toArray:()=>customRows.filter(row=>row.trigger_type===event&&row.created_at<=now)};
     }
+    if(query.startsWith('SELECT source_count FROM cosmic_custom_achievement_progress')){
+      const [username,id]=args,row=progress.get(username+'|'+id);
+      return {toArray:()=>row?[{source_count:row.source_count}]:[]};
+    }
     if(query.startsWith('INSERT INTO cosmic_custom_achievement_progress')){
-      const [username,id,amount]=args,key=username+'|'+id;
-      progress.set(key,(progress.get(key)||0)+amount);
+      const [username,id,amount,sourceCount]=args,key=username+'|'+id;
+      const prior=progress.get(key)||{count:0,source_count:0};
+      progress.set(key,{count:prior.count+amount,source_count:Math.max(prior.source_count,sourceCount)});
       return {rowsWritten:1,toArray:()=>[]};
     }
     throw new Error('Unexpected achievement test SQL: '+query);
@@ -71,14 +81,14 @@ const instance={
 };
 await methodModule.featureCounter.call(instance,'alice','chat_message',1,false);
 assert.equal(counters.get('alice|chat_message'),101,'the lifetime chat counter still increments normally');
-assert.equal(progress.get('alice|custom_chat'),1,'a newly created custom achievement starts from zero instead of inheriting 100 old messages');
+assert.equal(progress.get('alice|custom_chat').count,1,'a newly created custom achievement starts from zero instead of inheriting 100 old messages');
 
 await methodModule.featureCounter.call(instance,'alice','favorite',5,true);
-assert.equal(progress.get('alice|custom_favorites'),2,'absolute counters add only the real increase from 3 to 5');
+assert.equal(progress.get('alice|custom_favorites').count,2,'absolute counters add only the real increase from the creation baseline 3 to 5');
 await methodModule.featureCounter.call(instance,'alice','favorite',2,true);
-assert.equal(progress.get('alice|custom_favorites'),2,'decreasing an absolute counter does not award more progress');
+assert.equal(progress.get('alice|custom_favorites').count,2,'decreasing an absolute counter does not award more progress');
 await methodModule.featureCounter.call(instance,'alice','favorite',6,true);
-assert.equal(progress.get('alice|custom_favorites'),3,'only the next genuine increase adds one more progress point');
+assert.equal(progress.get('alice|custom_favorites').count,3,'after a decrease, only the new all-time high adds one more progress point');
 
 assert.ok(worker.includes("featureCounter(target.key,'moderator_role',1,false)"),'a real owner-assigned Mod promotion advances the moderator achievement');
 assert.ok(worker.includes("trigger_type='moderator_role'"),'legacy Becoming a Mod definitions migrate to the dedicated role trigger');

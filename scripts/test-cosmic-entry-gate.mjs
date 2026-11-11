@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage, gameShell] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
@@ -12,7 +12,8 @@ const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPa
   read('./cosmic-command-center.js'),
   read('../apps/app.html'),
   read('../apps/apps.html'),
-  read('../index.html')
+  read('../index.html'),
+  read('../pages/lessons/game-shell.html')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
@@ -89,13 +90,13 @@ assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEnt
   'the account gate mounts immediately after successful Entry and checks saved accounts');
 assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
   'Entry restores page scrolling');
-assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102")&&
+assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v2-20261111")&&
   /scripts\/cosmic-hub\.js\?build=[^"']+/.test(lessons),
   'Games page requests the current account gate and a versioned Hub script (the deploy workflow may rewrite its build tag)');
 assert.ok(hub.includes("#cosmic-account{position:fixed;left:12px;top:82px;right:auto;") &&
   hub.includes("function addAccountButton()"),
   'the account button must be restored at the upper-left of the game page');
-assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=cosmic-site-ban-screen-v1-20261102'),
+assert.ok(chatPage.includes('scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v2-20261111'),
   'chat must request the current account gate script');
 assert.ok(chatPage.includes('scripts/cosmic-chat.js?build=cosmic-chat-daily-streak-v17'),
   'chat should use the current authenticated-friend-action client build');
@@ -108,7 +109,7 @@ assert.ok(requiredAccount.includes("request('/site-ban-appeals'")&&requiredAccou
 assert.ok(appShell.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appShell.includes("location.replace('../pages/lessons/lessons.html')"), 'direct app-wrapper URLs must return to Entry before setting iframe src');
 assert.ok(appsPage.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&appsPage.includes("location.replace('../pages/lessons/lessons.html')"), 'direct Apps catalog access must return to Entry');
 assert.ok(commandCenter.includes('function resolveLaunchTarget(x)')&&commandCenter.includes("u.searchParams.set('shell','cosmic-loader-v11-recovery-rearm')"), 'Command Center recent/pinned launches must use the guarded shell and handle absolute imported-game URLs');
-assert.ok(rootPage.includes('cosmic-required-account.js?v=cosmic-entry-account-gate-v1')&&
+assert.ok(rootPage.includes('cosmic-required-account.js?v=cosmic-entry-account-gate-v2-20261111')&&
   rootPage.includes("sessionStorage.getItem('cosmicGamesUnlocked') === '1'")&&
   rootPage.includes("location.replace(entryUrl.href)"),
   'direct Cosmic Dashboard navigation must return to Entry and load the verified account gate before rendering');
@@ -118,4 +119,11 @@ assert.ok(commandCenter.includes("sessionStorage.setItem('cosmicWarpRequireAdmin
   'Warp must clear old Entry access, require fresh admin verification, and resume only after account authentication');
 assert.ok(commandCenter.includes('function hasVerifiedEntryAccess()')&&commandCenter.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),
   'game launches must require both the current Entry session and a verified Cloud account session');
+assert.ok(gameShell.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'")&&
+  gameShell.includes("cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null')")&&
+  gameShell.includes("if(!entryAccessGranted||!cloudAccount?.username||!cloudToken)"),
+  'direct game-shell URLs must require the Entry session, access grant, and Cloud account token');
+assert.ok(lessons.includes("function hasCompletedAdminGate(){return adminGateCompleteInMemory;}")&&
+  !lessons.includes("localStorage.getItem(ADMIN_SEEN_KEY)"),
+  'admin-password verification must not be bypassed by a stale browser-wide remembered flag');
 console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

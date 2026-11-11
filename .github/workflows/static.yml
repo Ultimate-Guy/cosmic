@@ -62,6 +62,7 @@ jobs:
           node --check sw.js
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-features-contract.mjs
+          node scripts/test-cosmic-achievements.mjs
           node scripts/test-cosmic-game-shell-controls.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-studio-home-nav.mjs

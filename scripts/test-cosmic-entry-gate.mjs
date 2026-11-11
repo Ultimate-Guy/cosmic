@@ -66,8 +66,17 @@ assert.ok(gate.includes("if(isEntryPage&&hasEntry())void maybePromptPrivateIdent
 assert.ok(gate.includes("if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account)"),'manual existing-account login also triggers prompt');
 assert.ok(gate.includes('private_name:privateName'),'signup transmits optional private name');
 assert.ok(gate.includes('please do not enter your full legal name'),'privacy copy recommends a nickname or first name');
-assert.ok(gate.includes("await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()"),
-  'new users must pass admin password after the Create Account form is shown and before the Cloud signup request can run');
+const createBranchStart=gate.indexOf("if (mode === 'create') {");
+const createBranchEnd=gate.indexOf("} else {",createBranchStart);
+const createBranch=gate.slice(createBranchStart,createBranchEnd);
+assert.ok(createBranch.includes("request('/api/usernames/reserve'")&&createBranch.includes('savePendingRequest('),
+  'the signup request must be persisted into the owner queue before the admin-password step');
+assert.ok(createBranch.indexOf("request('/api/usernames/reserve'")<createBranch.indexOf("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__")&&
+  createBranch.indexOf('savePendingRequest(')<createBranch.indexOf("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__"),
+  'admin password is required only after the request is saved and visible to the owner');
+assert.ok(createBranch.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__('signup')")&&
+  createBranch.includes('Admin verification was cancelled; you cannot access the site until approval'),
+  'cancelling the post-request admin check leaves the request pending and access locked');
 assert.ok(gate.includes("credentials:'include'")&&gate.includes("headers: cosmicDeviceHeaders("),
   'account requests send the persistent first-party device identifier and credentials');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
@@ -75,9 +84,7 @@ assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function can
 assert.ok(gate.includes("let mode = firstAccountSetup ? 'create' : 'login';")&&
   gate.includes("modeButtons.find(button => button.dataset.mode === mode)?.click()"),
   'Cosmic Accounts defaults to account creation after first-time admin verification and login for returning users');
-const createBranch=gate.slice(gate.indexOf("if (mode === 'create') {"),gate.indexOf("const data = await request('/api/usernames/reserve'"));
-assert.ok(createBranch.includes('window.__COSMIC_REQUIRE_ADMIN_PASSWORD__')&&createBranch.includes('await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__()'),
-  'new users must pass admin password before the Cloud signup request can run');
+
 assert.ok(lessons.includes("if(isUnlocked()){beginAccountGate();}else{try{sessionStorage.removeItem(ACCESS_KEY);sessionStorage.removeItem('cosmicGuestModeV1');}catch(e){}document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}")&&!lessons.includes('returningFromGame'),
   'returning to Games cannot manufacture the Entry-unlocked flag or reuse legacy guest access');
 assert.ok(lessons.includes("if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;")&&lessons.includes("function renderNextBatch(){\n            if(!gamesRevealed||!isAccessGranted()||!isUnlocked()){loadMoreButton.hidden=true;return;}"),

@@ -43,8 +43,9 @@ assert.ok(worker.includes("function cosmicUniqueCustomAchievements(rows)")&&
   worker.includes("achievement-title-exists")&&worker.includes("DELETE FROM cosmic_custom_achievements WHERE id=?"),
   'duplicate custom definitions are rejected and existing duplicate titles are migrated away');
 assert.ok(worker.includes("trigger_type='moderator_role'")&&worker.includes("featureCounter(target.key,'moderator_role',1,false)")&&
-  worker.includes("featureCounter(user,'moderator_role',1,false)"),
-  'Becoming a Mod is awarded only on a real promotion or reconciliation of a current Mod');
+  worker.includes("SELECT username,?,1,? FROM cosmic_chat_roles WHERE role='mod'")&&
+  !worker.includes("featureCounter(user,'moderator_role',1,false)"),
+  'Becoming a Mod is awarded only on a real promotion, with a one-time migration for existing Mods');
 assert.ok(worker.includes("Number(saved.xp)")&&worker.includes("WHERE id=?")&&worker.includes("achievement-write-not-confirmed"),
   'owner creation reads the inserted achievement back before reporting success');
 assert.ok(page.includes('<option>moderator_role</option>'),'the owner achievement editor exposes the moderator-role trigger');

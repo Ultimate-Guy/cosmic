@@ -45,6 +45,11 @@ jobs:
               assert len(names)==len(set(names)), f'{f} contains duplicate names'
               if f.name in ('games.json','ugs-games.json'): catalog.extend(data)
           index=json.loads(Path('pages/lessons/games-search-index.json').read_text(encoding='utf-8'))
+          stable=json.loads(Path('pages/lessons/game-stable-launch-paths.json').read_text(encoding='utf-8'))
+          assert stable.get('schemaVersion')==2, 'stable game source manifest schema is missing or stale'
+          assert isinstance(stable.get('paths'),dict) and isinstance(stable.get('repositories'),dict)
+          assert all(game.get('path')==stable['paths'].get(game.get('id'),game.get('path')) for game in index['games'])
+          print(f"Stable game launch manifest verified: {len(stable.get('paths',{}))} preserved launch URLs, {len(stable.get('repositories',{}))} source repositories.")
           assert index.get('schemaVersion')==1
           assert len(index.get('games',[]))==len(catalog)==int(index.get('localCount',-1))+int(index.get('importedCount',-1))
           assert all(game.get('id') and game.get('path') for game in index['games'])

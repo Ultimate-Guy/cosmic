@@ -67,7 +67,7 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>' +
       '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
       '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad" src=' + target + '></iframe>' +
-      '<script>window.addEventListener("message",function(event){if(event&&event.data&&event.data.type==="cosmic-dashboard"){var frame=document.getElementById("cosmic-entry-frame");if(frame)frame.src=' + target + ';}});<\\/script></body></html>';
+      '<script>window.addEventListener("message",function(event){if(event&&event.data&&event.data.type==="cosmic-dashboard"){var frame=document.getElementById("cosmic-entry-frame");if(frame)frame.src=' + target + ';}});</scr' + 'ipt></body></html>';
   }
 
   function openCloaked(type) {

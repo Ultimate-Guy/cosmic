@@ -17,8 +17,16 @@ assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scri
 assert.ok(entryCloak.includes("const PREF_KEY = 'cosmicAutoCloakV3'")&&
   entryCloak.includes("const PROMPT_KEY = 'cosmicAutoCloakPromptV3'"),
   'the pre-Entry launcher must use the same saved Auto Cloak preference as Settings');
-assert.ok(entryCloak.includes('if (enabled) return;')&&entryCloak.indexOf('if (enabled) return;')<entryCloak.indexOf("const panel = document.createElement('section')"),
-  'the cloak chooser is not shown when Auto Cloak preference is enabled');
+assert.ok(entryCloak.includes("if (enabled) {")&&
+  entryCloak.includes("document.addEventListener('click', launchFromEntry, true)")&&
+  entryCloak.includes("document.addEventListener('keydown', launchFromEntry, true)")&&
+  entryCloak.includes("if (openCloaked(preference.type))"),
+  'Auto Cloak launches from an explicit Entry click/Enter key without showing the chooser');
+assert.ok(entryCloak.includes("#password-gate button[onclick*=\"checkPass\"]")&&
+  entryCloak.includes("event.key === 'Enter' && event.target?.id === 'pass-field'"),
+  'both Entry button clicks and Enter-key submission can activate the saved cloak');
+assert.ok(entryCloak.includes('if (panel)')&&entryCloak.includes('cosmic-auto-cloak-status'),
+  'popup blocking leaves normal Cosmic Entry usable and displays an inline status');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&
   entryCloak.includes("src=' + target"),
   'the cloaked window must load the Cosmic Entry page before the user enters credentials');

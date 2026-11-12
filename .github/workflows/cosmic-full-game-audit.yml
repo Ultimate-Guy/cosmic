@@ -10,6 +10,9 @@ on:
       - "pages/lessons/games-search-index.json"
       - "pages/lessons/game-stable-launch-paths.json"
       - "catalog-provenance.json"
+      - "verified-game-metadata.json"
+      - "scripts/build-catalog-provenance.py"
+      - "scripts/build-verified-game-metadata.py"
       - "scripts/validate-games.py"
       - "scripts/test-game-catalog-index.py"
       - "scripts/test-catalog-provenance.py"
@@ -48,12 +51,19 @@ jobs:
           python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
           python3 -m json.tool pages/lessons/game-stable-launch-paths.json >/dev/null
 
+      - name: Rebuild provenance and verified metadata from the current catalog
+        run: |
+          set -euo pipefail
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+
       - name: Validate catalog provenance and verified metadata
         run: |
           set -euo pipefail
           python3 scripts/test-catalog-provenance.py
           python3 scripts/test-verified-game-metadata.py
           python3 -m json.tool catalog-provenance.json >/dev/null
+          python3 -m json.tool verified-game-metadata.json >/dev/null
 
       - name: Report audit scope
         run: |

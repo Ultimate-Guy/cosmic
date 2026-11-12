@@ -23,6 +23,21 @@ async function main(){
     const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'allow'});
     const page=await context.newPage();
     page.setDefaultTimeout(10000);
+    // Use a fake account only inside this isolated browser context. Route its
+    // profile checks locally so this smoke test exercises the authenticated
+    // Entry flow without creating a real account or depending on live tokens.
+    await page.addInitScript(()=>{
+      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({
+        username:'CosmicCatalogSmoke',
+        account_token:'catalog-smoke-test-token'
+      }));
+    });
+    await page.route('https://cosmicv2.v75ultimate.workers.dev/api/cosmic-profile*',route=>route.fulfill({
+      status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username:'CosmicCatalogSmoke'}})
+    }));
+    await page.route('https://cosmicv2.v75ultimate.workers.dev/api/private-identity*',route=>route.fulfill({
+      status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Catalog Smoke'})
+    }));
     page.on('pageerror',e=>report.errors.push(String(e?.stack||e)));
     page.on('response',res=>{
       if(res.request().resourceType()==='script'&&res.status()>=400)report.errors.push('Script HTTP '+res.status()+' '+res.url());
@@ -46,9 +61,7 @@ async function main(){
     assert.equal(pre.hidden,true,'Platform launcher must remain hidden before accepted Entry');
     assert.equal(pre.width,0,'hidden launcher must have no hitbox before Entry');
     await page.evaluate(()=>window.finishEntry());
-    await page.waitForSelector('#cosmic-required-account [data-guest]:not([hidden])',{state:'visible',timeout:10000});
-    const guestClickedAt=Date.now();
-    await page.locator('#cosmic-required-account [data-guest]').click();
+    const accountFlowStartedAt=Date.now();
     await page.waitForFunction(count=>{
       const label=document.getElementById('game-count')?.textContent||'';
       const m=label.match(/([\d,]+)\s+games?/i);
@@ -62,7 +75,7 @@ async function main(){
         ids:cards.map(card=>card.dataset.gameId||''),lazyImages:[...document.querySelectorAll('#gamesgrid img.game-thumb')].every(image=>image.loading==='lazy'&&image.decoding==='async'&&image.getAttribute('width')==='320'&&image.getAttribute('height')==='320')};
     });
     assert.equal(initial.renderedCards,Math.min(80,expectedCount),'initial render must be bounded to 80 cards');
-    assert.equal(initial.launcherVisible,true,'accepted Entry must reveal the Platform button to guests');
+    assert.equal(initial.launcherVisible,true,'accepted Entry plus a verified Cloud account must reveal the Platform button');
     assert.ok(initial.ids.every(Boolean)&&new Set(initial.ids).size===initial.ids.length,'initial card IDs must be present and unique');
     assert.equal(initial.lazyImages,true,'rendered thumbnails must be lazy and have reserved dimensions');
 
@@ -93,7 +106,7 @@ async function main(){
     }));
     assert.equal(afterMore.rendered,Math.min(160,expectedCount),'Load more must append the next catalog batch');
     assert.ok(afterMore.ids.every(Boolean)&&new Set(afterMore.ids).size===afterMore.ids.length,'Load more must not duplicate cards');
-    report.checks={passed:true,preEntry:pre,afterEntryMs:Date.now()-guestClickedAt,elapsedMs:Date.now()-started,
+    report.checks={passed:true,preEntry:pre,afterEntryMs:Date.now()-accountFlowStartedAt,elapsedMs:Date.now()-started,
       expectedCount,initialRenderedCards:initial.renderedCards,initialDomNodes:initial.domNodeCount,
       deepSearch:{...deepSearch,latencyMs:searchMs},afterLoadMore:afterMore.rendered,indexContentLength:indexBytes,
       launcherVisibleAfterEntry:initial.launcherVisible,lazyImages:initial.lazyImages,errors:report.errors};

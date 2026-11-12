@@ -6032,6 +6032,14 @@ async function serveUgs(request, env) {
     }
   }
 
+  // Deadplate's RPG Maker/Pixi browser bundle expects a small subset of
+  // Node's process global. Provide a browser-safe shim before its game scripts
+  // execute; this is scoped to this one upstream entry.
+  if(parts[0].toLowerCase()==='cldeadplate.html'&&!/data-cosmic-deadplate-process-shim/i.test(html)){
+    const shim='<script data-cosmic-deadplate-process-shim>(function(g){if(!g.process){g.process={browser:true,env:{NODE_ENV:"production"},versions:{},version:"",nextTick:function(callback){return Promise.resolve().then(callback)},cwd:function(){return "/"},umask:function(){return 0}};}})(globalThis);</script>';
+    html=html.replace(/<body\b[^>]*>/i,match=>match+'\n'+shim);
+  }
+
   // Keep the original upstream base URL. Rewriting all nested CDN assets
   // through the Worker changed package paths and broke games that worked
   // when loaded directly from jsDelivr.

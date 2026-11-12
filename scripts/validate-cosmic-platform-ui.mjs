@@ -8,23 +8,27 @@ assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
 
 const browser=await chromium.launch({headless:true,executablePath:CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']});
 const failures=[];
+async function installTestAccount(page,username,entrySession=false){
+  await page.addInitScript(({username,entrySession})=>{
+    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username,account_token:'cosmic-ui-smoke-token'}));
+    localStorage.setItem('cosmicAutoCloakPromptV3','true');
+    localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+    if(entrySession){
+      sessionStorage.setItem('cosmicGamesUnlocked','1');
+      sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+    }
+  },{username,entrySession});
+  await page.route('**/api/cosmic-profile*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username}})
+  }));
+  await page.route('**/api/private-identity*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Smoke Test'})
+  }));
+}
 try{
   const context=await browser.newContext({viewport:{width:1365,height:768}});
   const page=await context.newPage();
-  // Give the isolated browser run a mocked verified account; no real account
-  // request, signup, or production user state is created by this UI test.
-  await page.addInitScript(()=>{
-    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({
-      username:'CosmicPlatformSmoke',
-      account_token:'platform-smoke-test-token'
-    }));
-  });
-  await page.route('https://cosmicv2.v75ultimate.workers.dev/api/cosmic-profile*',route=>route.fulfill({
-    status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username:'CosmicPlatformSmoke'}})
-  }));
-  await page.route('https://cosmicv2.v75ultimate.workers.dev/api/private-identity*',route=>route.fulfill({
-    status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Platform Smoke'})
-  }));
+  await installTestAccount(page,'CosmicPlatformSmoke');
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
   let firstMainFrameNavigation=true;
@@ -127,6 +131,7 @@ try{
   // successful Entry -> panel opens without a second click -> tour tooltip visibly appears.
   const flowContext=await browser.newContext({viewport:{width:1365,height:768}});
   const flowPage=await flowContext.newPage();
+  await installTestAccount(flowPage,'CosmicPlatformFlow',true);
   flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
@@ -176,6 +181,7 @@ try{
   // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
   const staleContext=await browser.newContext({viewport:{width:1365,height:768}});
   const stalePage=await staleContext.newPage();
+  await installTestAccount(stalePage,'CosmicPlatformStale',true);
   stalePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await stalePage.addInitScript(()=>{
     try{localStorage.setItem('cosmicSiteTourV6State',JSON.stringify({version:2,opens:2,active:true,step:2,awaitingEntry:false,mode:'weekly'}));}catch(_){}
@@ -198,6 +204,7 @@ try{
 
   const featureContext=await browser.newContext({viewport:{width:1365,height:768}});
   const featurePage=await featureContext.newPage();
+  await installTestAccount(featurePage,'CosmicFeatureTourSmoke',true);
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
   const expectedFeatureSteps=[

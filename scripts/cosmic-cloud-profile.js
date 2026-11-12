@@ -58,6 +58,11 @@ async function setPassword(password){const p=local();if(!p.username||!p.account_
 function syncMetaKey(username){return 'cosmicCloudSyncMetaV1:'+encodeURIComponent(String(username||'').normalize('NFC').toLowerCase())}
 function readSyncMeta(username){try{return JSON.parse(localStorage.getItem(syncMetaKey(username)))||{}}catch(_){return {}}}
 function writeSyncMeta(username,value){try{localStorage.setItem(syncMetaKey(username),JSON.stringify(value))}catch(_){}}
+async function snapshotHash(bundle){
+  const bytes=new TextEncoder().encode(JSON.stringify(bundle||{}));
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest)).map(value=>value.toString(16).padStart(2,'0')).join('');
+}
 async function sync(){
   const p=local();
   if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
@@ -70,15 +75,23 @@ async function sync(){
   const meta=readSyncMeta(p.username);
   const remoteAt=Number(remote.syncUpdatedAt||0);
   const syncedAt=Number(meta.syncedAt||0);
-
-  // On first sync for an account, prefer an existing Cloud backup. A blank
-  // local snapshot must never overwrite stored Cloud data.
-  if(remoteHasData&&(!syncedAt||remoteAt>syncedAt||!localHasData)){
+  const localHash=await snapshotHash(localBundle);
+  const baselineHash=String(meta.localHash||'');
+  // A newer Cloud snapshot must not replace this browser's newer/unknown local
+  // state. Older clients have no baseline hash, so treat their local data as
+  // changed until a successful sync establishes one.
+  const localChanged=localHasData&&(!baselineHash||baselineHash!==localHash);
+  if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged){
+    return {direction:'conflict',updatedAt:remoteAt,localPreserved:true,cloudPreserved:true};
+  }
+  // Download only when this browser has no data, or when its local snapshot is
+  // unchanged since the last acknowledged sync.
+  if(remoteHasData&&(!localHasData||remoteAt>syncedAt)){
     applySnapshot(remoteBundle);
-    writeSyncMeta(p.username,{syncedAt:remoteAt});
+    const restoredHash=await snapshotHash(snapshotLocal());
+    writeSyncMeta(p.username,{syncedAt:remoteAt,localHash:restoredHash});
     return {direction:'download',updatedAt:remoteAt};
   }
-  // Avoid creating or uploading an empty snapshot when both sides have no data.
   if(!localHasData)return {direction:'noop',updatedAt:remoteAt};
 
   const now=Math.max(Date.now(),remoteAt+1);
@@ -88,15 +101,14 @@ async function sync(){
     body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:localBundle,syncUpdatedAt:now,syncBaseUpdatedAt:remoteAt}})
   });
   const accepted=saved.profile&&typeof saved.profile==='object'&&!Array.isArray(saved.profile)?saved.profile:null;
-  const acceptedBundle=accepted?.syncBundle&&typeof accepted.syncBundle==='object'&&!Array.isArray(accepted.syncBundle)?accepted.syncBundle:null;
   const acceptedAt=Number(accepted?.syncUpdatedAt||0);
-  if(saved.syncConflict&&acceptedBundle){
-    applySnapshot(acceptedBundle);
-    writeSyncMeta(p.username,{syncedAt:acceptedAt});
-    return {direction:'download',updatedAt:acceptedAt};
+  // The Worker detected a concurrent Cloud write. Keep the current browser
+  // snapshot untouched; the server still retains the newer Cloud snapshot.
+  if(saved.syncConflict){
+    return {direction:'conflict',updatedAt:acceptedAt||remoteAt,localPreserved:true,cloudPreserved:true};
   }
-  writeSyncMeta(p.username,{syncedAt:acceptedAt||now});
+  writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash});
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
 })();

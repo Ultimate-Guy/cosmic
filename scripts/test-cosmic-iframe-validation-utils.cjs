@@ -57,7 +57,7 @@ const writeEnd = smashKarts.indexOf('");' + String.fromCharCode(10) + 'document.
 assert.ok(writeStart >= 0 && writeEnd > writeValueStart,
   'Smash Karts embedded HTML document.write call remains present');
 const embeddedHtmlLiteral = smashKarts.slice(writeValueStart, writeEnd);
-assert.ok(!/[\\r\\n]/.test(embeddedHtmlLiteral),
+assert.ok(!/[\r\n]/.test(embeddedHtmlLiteral),
   'Smash Karts document.write string contains escaped, not literal, line terminators');
 new Function('document', smashKarts.slice(writeStart, writeEnd + 3));
 

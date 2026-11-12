@@ -43,6 +43,8 @@ assert.ok(worker.includes("return ugsError('Pinned game entry did not return a v
 assert.ok(worker.includes('if (candidate.error) lastError = candidate.error'), 'network exceptions must be captured while trying alternate origins');
 assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404)"), 'the excluded legacy source must be blocked by the Worker');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
+assert.ok(worker.includes("parts[0].toLowerCase()==='cldeadplate.html'")&&worker.includes('data-cosmic-deadplate-process-shim')&&worker.includes('NODE_ENV:"production"'),
+  'Deadplate receives its scoped browser process shim before its RPG Maker scripts run');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
 
 // The live validator must label the restricted catalog source as skipped.

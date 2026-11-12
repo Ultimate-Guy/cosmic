@@ -39,4 +39,26 @@ assert.ok(validator.includes('const targetInconclusive = targetResults.filter(r 
 assert.ok(validator.includes('const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);'));
 assert.ok(validator.includes('if (targetFailures.length || browserFailures.length) process.exit(1);'));
 
-console.log('Cosmic iframe validator upstream-failure classification tests passed.');
+
+// Regressions found by the live browser sweep:
+// 8 Ball Classic has an external <base href>, so Cosmic runtime scripts must
+// use absolute first-party URLs instead of resolving against the game CDN.
+const ballClassic = fs.readFileSync('pages/lessons/8 Ball Classic/index.html', 'utf8');
+assert.ok(ballClassic.includes('script.src = new URL(root + file, location.origin).href;'),
+  '8 Ball Classic runtime scripts resolve against the Cosmic origin despite its external base href');
+
+// Smash Karts embeds its Unity HTML in a document.write string. Literal source
+// line breaks inside that double-quoted JavaScript string made the page fail
+// at parse time before its Unity loader could start.
+const smashKarts = fs.readFileSync('pages/lessons/Smash Karts (May not work at school)/index.html', 'utf8');
+const writeStart = smashKarts.indexOf('document.write("');
+const writeValueStart = writeStart + 'document.write("'.length;
+const writeEnd = smashKarts.indexOf('");' + String.fromCharCode(10) + 'document.close()', writeValueStart);
+assert.ok(writeStart >= 0 && writeEnd > writeValueStart,
+  'Smash Karts embedded HTML document.write call remains present');
+const embeddedHtmlLiteral = smashKarts.slice(writeValueStart, writeEnd);
+assert.ok(!/[\\r\\n]/.test(embeddedHtmlLiteral),
+  'Smash Karts document.write string contains escaped, not literal, line terminators');
+new Function('document', smashKarts.slice(writeStart, writeEnd + 3));
+
+console.log('Cosmic iframe validator and game-source regression tests passed.');

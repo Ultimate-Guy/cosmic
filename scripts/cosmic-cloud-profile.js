@@ -59,7 +59,8 @@ function syncMetaKey(username){return 'cosmicCloudSyncMetaV1:'+encodeURIComponen
 function readSyncMeta(username){try{return JSON.parse(localStorage.getItem(syncMetaKey(username)))||{}}catch(_){return {}}}
 function writeSyncMeta(username,value){try{localStorage.setItem(syncMetaKey(username),JSON.stringify(value))}catch(_){}}
 async function snapshotHash(bundle){
-  const bytes=new TextEncoder().encode(JSON.stringify(bundle||{}));
+  const stable=Object.keys(bundle||{}).sort().map(key=>[key,String(bundle[key])]);
+  const bytes=new TextEncoder().encode(JSON.stringify(stable));
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest)).map(value=>value.toString(16).padStart(2,'0')).join('');
 }

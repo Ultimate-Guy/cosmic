@@ -54,6 +54,7 @@ jobs:
           node --check scripts/cosmic-command-center.js
           node --check scripts/cosmic-site-tour.js
           node --check scripts/cosmic-required-account.js
+          node --check scripts/cosmic-entry-cloak.js
           node --check scripts/cosmic-features.js
           node --check scripts/cosmic-game-bridge.js
           node --check worker.js
@@ -67,6 +68,7 @@ jobs:
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-studio-home-nav.mjs
           node scripts/test-cosmic-entry-gate.mjs
+          node scripts/test-cosmic-entry-cloak.mjs
           node scripts/test-cosmic-account-api.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs

@@ -1071,7 +1071,6 @@ class UsernameRegistry {
     catch(error){console.error('Cosmic account request credential hashing failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-crypto-unavailable'},503);}
     try{
       if(findAccount())return this.json({ok:false,error:'taken'},409);
-      if(findBlocked())return this.json({ok:false,error:'signup-blocked',message:'This username was blocked from creating a Cosmic account. Contact the Cosmic owner if you believe this was a mistake.'},403);
       if(findPending())return this.json({ok:false,error:'request-pending'},409);
       this.state.storage.sql.exec("INSERT INTO cosmic_account_requests (id,request_token_hash,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",requestId,requestTokenHash,key,salt,passwordHash,privateName,privateNamePrompted?1:0,message,'pending',now);
     }catch(error){try{this.state.storage.sql.exec('DELETE FROM cosmic_account_requests WHERE id=?',requestId);}catch(_){}console.error('Cosmic account request could not be saved:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-write-unavailable'},503);}

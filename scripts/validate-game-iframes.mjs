@@ -237,11 +237,14 @@ async function inspectBrowserGame(browser, game) {
   const url = shellUrl(game);
   const target = browserTargetUrl(game);
   const page = await browser.newPage({viewport:{width:1365,height:768}});
-  // The smoke harness jumps straight to the shell, whereas real users arrive
-  // after the Games Entry + account/guest flow. Simulate only that session grant
-  // so this test measures game startup rather than intentionally testing the gate.
+  // The smoke harness jumps straight to the game shell. Simulate the two
+  // session flags that the real Entry + verified-account flow establishes,
+  // without creating a real account or testing the account form here.
   await page.addInitScript(() => {
-    try { sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1'); } catch (_) {}
+    try {
+      sessionStorage.setItem('cosmicGamesUnlocked', '1');
+      sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+    } catch (_) {}
   });
   const errors = [];
   const failed = [];

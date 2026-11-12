@@ -331,6 +331,9 @@ assert.ok(cloudProfile.includes("if(saved.syncConflict){") && cloudProfile.inclu
   worker.includes('profile:existing,syncConflict:true'),
   'Cloud sync must detect concurrent writes and preserve both local and server snapshots instead of overwriting either copy');
 const cloudReserveStart=cloudProfile.indexOf('async function reserve('),cloudLoginStart=cloudProfile.indexOf('async function login(');
+assert.ok(cloudProfile.includes("window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()})") &&
+  cloudProfile.includes('async function syncAfterAuthentication()'),
+  'successful sign-in automatically synchronizes Cloud saves with conflict protection');
 assert.ok(cloudProfile.includes('function saveAuthenticated(account)')&&cloudReserveStart>=0&&cloudLoginStart>cloudReserveStart&&
   cloudProfile.slice(cloudLoginStart).includes('return saveAuthenticated(p)')&&
   !cloudProfile.slice(cloudReserveStart,cloudLoginStart).includes('return saveAuthenticated(p)')&&

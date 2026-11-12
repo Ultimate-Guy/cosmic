@@ -261,7 +261,9 @@ document.close()
   ];
   for (const file of files) {
     const script = document.createElement('script');
-    script.src = root + file;
+    // This game declares an external <base href>; resolve Cosmic's shared
+    // runtime against the first-party origin rather than the game CDN.
+    script.src = new URL(root + file, location.origin).href;
     script.async = false;
     (document.body || document.documentElement).appendChild(script);
   }

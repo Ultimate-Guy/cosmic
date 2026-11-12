@@ -325,8 +325,11 @@ assert.ok(platform.includes("'cosmic-cloud-unavailable':'Cosmic Cloud hit a temp
   'Platform account connect must explain backend errors rather than label every error as network unavailable');
 assert.ok(cloudProfile.includes('function syncMetaKey(username)') && cloudProfile.includes("if(!localHasData)return {direction:'noop',updatedAt:remoteAt}"),
   'Cloud sync must use account-scoped metadata and must not overwrite Cloud with an empty local snapshot');
-assert.ok(cloudProfile.includes('if(saved.syncConflict&&acceptedBundle)') && cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') && worker.includes('profile:existing,syncConflict:true'),
-  'Cloud sync must detect newer server snapshots and return them instead of accepting stale uploads');
+assert.ok(cloudProfile.includes("if(saved.syncConflict){") && cloudProfile.includes("return {direction:'conflict'") &&
+  cloudProfile.includes('syncBaseUpdatedAt:remoteAt') && cloudProfile.includes('snapshotHash') &&
+  worker.includes('if(existingBundle&&Number.isFinite(expectedAt)&&existingAt>expectedAt)') &&
+  worker.includes('profile:existing,syncConflict:true'),
+  'Cloud sync must detect concurrent writes and preserve both local and server snapshots instead of overwriting either copy');
 const cloudReserveStart=cloudProfile.indexOf('async function reserve('),cloudLoginStart=cloudProfile.indexOf('async function login(');
 assert.ok(cloudProfile.includes('function saveAuthenticated(account)')&&cloudReserveStart>=0&&cloudLoginStart>cloudReserveStart&&
   cloudProfile.slice(cloudLoginStart).includes('return saveAuthenticated(p)')&&

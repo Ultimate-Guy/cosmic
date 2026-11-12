@@ -26,7 +26,11 @@
 
   const enabled = !!(preference && preference.enabled &&
     (preference.type === 'blank' || preference.type === 'blob'));
-  if (!enabled && promptSeen) return;
+  // Do not display a chooser when Auto Cloak is enabled. The Entry page
+  // remains visible and available; hidden/automatic cloaked launches are not
+  // started by this pre-entry helper.
+  if (enabled) return;
+  if (promptSeen) return;
 
   const entryUrl = new URL('lessons.html', location.href);
   entryUrl.searchParams.set('cosmicCloakShell', '1');

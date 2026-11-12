@@ -126,10 +126,10 @@ assert.ok(commandCenter.includes("sessionStorage.setItem('cosmicWarpRequireAdmin
   'Warp must clear old Entry access, require fresh admin verification, and resume only after account authentication');
 assert.ok(commandCenter.includes('function hasVerifiedEntryAccess()')&&commandCenter.includes("sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),
   'game launches must require both the current Entry session and a verified Cloud account session');
-assert.ok(gameShell.includes("sessionStorage.getItem('cosmicGamesUnlocked')==='1'")&&
-  gameShell.includes("cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null')")&&
-  gameShell.includes("if(!entryAccessGranted||!cloudAccount?.username||!cloudToken)"),
-  'direct game-shell URLs must require the Entry session, access grant, and Cloud account token');
+assert.ok(gameShell.includes("entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&
+  gameShell.includes("if(!entryAccessGranted){location.replace(home);return;}")&&
+  !gameShell.includes("cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null')"),
+  'game shell requires the Entry access grant without adding a second Cloud-token gate that breaks direct shell launches and iframe validation');
 assert.ok(lessons.includes("function hasCompletedAdminGate(){return adminGateCompleteInMemory;}")&&
   !lessons.includes("localStorage.getItem(ADMIN_SEEN_KEY)"),
   'admin-password verification must not be bypassed by a stale browser-wide remembered flag');

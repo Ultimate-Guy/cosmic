@@ -45,6 +45,16 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   return {api:window.CosmicCloudProfile,values,calls,getRemote:()=>remoteProfile};
 }
 
+{
+  const h1=harness();
+  const h2=harness();
+  assert.equal(
+    await h1.api.hashSnapshot({'b':'two','a':'one'}),
+    await h2.api.hashSnapshot({'a':'one','b':'two'}),
+    'snapshot hashes must not depend on localStorage key iteration order'
+  );
+}
+
 const metaKey = 'cosmicCloudSyncMetaV1:alice';
 {
   const h = harness({initial:{cosmicCloudSyncMetaV1:JSON.stringify({syncedAt:9999999999999}),'cosmicProfile:Alice':'old local value'},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});

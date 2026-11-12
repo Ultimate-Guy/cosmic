@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import {webcrypto} from 'node:crypto';
 
 const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
 
@@ -39,7 +40,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   // doesn't wait for these timers; it only needs a real AbortController object
   // and window timeout functions to exist in the VM sandbox.
   const window = {setTimeout,clearTimeout};
-  const context = {window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,encodeURIComponent,console,AbortController,setTimeout,clearTimeout};
+  const context = {window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
   return {api:window.CosmicCloudProfile,values,calls,getRemote:()=>remoteProfile};
 }
@@ -48,16 +49,34 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
 {
   const h = harness({initial:{cosmicCloudSyncMetaV1:JSON.stringify({syncedAt:9999999999999}),'cosmicProfile:Alice':'old local value'},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});
   const result = await h.api.sync();
-  assert.equal(result.direction,'download');
-  assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud backup');
+  assert.equal(result.direction,'conflict','legacy local data without a baseline is preserved rather than overwritten by Cloud');
+  assert.equal(result.localPreserved,true);
+  assert.equal(h.values.get('cosmicProfile:Alice'),'old local value');
   assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
-  assert.equal(JSON.parse(h.values.get(metaKey)).syncedAt,500);
 }
 {
   const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:9999})},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});
   const result = await h.api.sync();
   assert.equal(result.direction,'download');
   assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud backup');
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+}
+{
+  const cloudCopy={'cosmicProfile:Alice':'Previous snapshot'};
+  const localHash=await harness().api.hashSnapshot(cloudCopy);
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100,localHash}),'cosmicProfile:Alice':'Unchanged local copy'},remote:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer Cloud copy'}}});
+  const result=await h.api.sync();
+  assert.equal(result.direction,'download','a newer Cloud snapshot downloads when local data still matches its sync baseline');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Newer Cloud copy');
+}
+{
+  const cloudCopy={'cosmicProfile:Alice':'Previous snapshot'};
+  const localHash=await harness().api.hashSnapshot(cloudCopy);
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100,localHash}),'cosmicProfile:Alice':'New local progress'},remote:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer Cloud progress'}}});
+  const result=await h.api.sync();
+  assert.equal(result.direction,'conflict');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'New local progress','local game data must remain untouched when both copies changed');
+  assert.equal(h.getRemote().syncBundle['cosmicProfile:Alice'],'Newer Cloud progress','Cloud game data must remain untouched too');
   assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
 }
 {
@@ -69,13 +88,13 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   assert.equal(post.body.profile.syncBundle['cosmicProfile:Alice'],'Local change');
   assert.ok(post.body.profile.syncUpdatedAt>100);
   assert.equal(post.body.profile.syncBaseUpdatedAt,100);
+  assert.ok(JSON.parse(h.values.get(metaKey)).localHash,'successful uploads save a compact baseline hash');
 }
 {
-  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Stale local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Old Cloud data'}},postResponse:()=>({ok:true,syncConflict:true,profile:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer server data'}}})});
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Old Cloud data'}},postResponse:()=>({ok:true,syncConflict:true,profile:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer server data'}}})});
   const result = await h.api.sync();
-  assert.equal(result.direction,'download');
-  assert.equal(h.values.get('cosmicProfile:Alice'),'Newer server data');
-  assert.equal(JSON.parse(h.values.get(metaKey)).syncedAt,300);
+  assert.equal(result.direction,'conflict');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Local change','a concurrent server conflict must not overwrite the current browser');
 }
 {
   const h = harness({remote:{}});
@@ -83,4 +102,4 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   assert.equal(result.direction,'noop');
   assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
 }
-console.log('Cosmic Cloud snapshot conflict and empty-data protection tests passed (5 scenarios).');
+console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, and empty-data protection.');

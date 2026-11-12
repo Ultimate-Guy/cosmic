@@ -771,12 +771,5 @@
     "category": "Arcade",
     "tags": [],
     "featured": false
-  },
-  {
-    "name": "Futurniture",
-    "path": "pages/lessons/futurniture/index.html",
-    "category": "Arcade",
-    "tags": [],
-    "featured": false
   }
 ]

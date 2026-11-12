@@ -27,8 +27,12 @@ assert.ok(gate.includes("document.getElementById('cosmic-required-account-style'
   'the login overlay must be able to mount again after a successful login/logout cycle');
 assert.ok(gate.includes('dismissOverlay(overlay);'), 'successful account auth must reset the overlay-mounted flag');
 
-assert.ok(hub.includes('function logoutAccount()')&&hub.includes('if(window.CosmicAccount?.logout)window.CosmicAccount.logout()'),
-  'Cosmic Hub must use the shared logout function');
+assert.ok(hub.includes('async function logoutAccount()')&&hub.includes('await window.CosmicAccount.logout()')&&hub.includes("error?.message==='account-sync-conflict'"),
+  'Cosmic Hub must await a safe Cloud sync and stay signed in on conflicts');
+assert.ok(gate.includes('async function ensureCloudProfileForLogout()')&&gate.includes('const result=await cloud.sync()')&&gate.includes("if(result?.direction==='conflict')"),
+  'shared account logout backs up progress and refuses to clear the session on sync conflict');
+assert.ok(chat.includes("$('chat-sign-out').addEventListener('click',async()=>{")&&chat.includes('await window.CosmicAccount.logout()')&&chat.includes('Sign-out paused'),
+  'Chat logout waits for sync and keeps the account signed in when backup fails or conflicts');
 assert.ok(!hub.includes("localStorage.removeItem(SESSION);location.reload();"),
   'username-only logout must be removed');
 assert.ok(hub.includes("e.key==='cosmicCloudAccountV1'"), 'the hub identity must react to cross-tab token changes');

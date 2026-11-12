@@ -31,6 +31,8 @@ async function main(){
         username:'CosmicCatalogSmoke',
         account_token:'catalog-smoke-test-token'
       }));
+      localStorage.setItem('cosmicAutoCloakPromptV3','true');
+      localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
     });
     await page.route('https://cosmicv2.v75ultimate.workers.dev/api/cosmic-profile*',route=>route.fulfill({
       status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username:'CosmicCatalogSmoke'}})

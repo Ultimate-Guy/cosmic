@@ -111,5 +111,18 @@ async function sync(){
   writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash});
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
+async function syncAfterAuthentication(){
+  try{
+    const result=await sync();
+    const eventName=result?.direction==='conflict'?'cosmic-cloud-sync-conflict':'cosmic-cloud-sync-complete';
+    try{window.dispatchEvent(new Event(eventName));}catch(_){}
+    return result;
+  }catch(error){
+    try{window.dispatchEvent(new Event('cosmic-cloud-sync-error'));}catch(_){}
+    console.warn('Cosmic Cloud automatic profile sync could not complete:',error?.message||'unknown-error');
+    return null;
+  }
+}
+window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()});
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
 })();

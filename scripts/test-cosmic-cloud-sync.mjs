@@ -74,7 +74,7 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
 {
   const cloudCopy={'cosmicProfile:Alice':'Previous snapshot'};
   const localHash=await harness().api.hashSnapshot(cloudCopy);
-  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100,localHash}),'cosmicProfile:Alice':'Unchanged local copy'},remote:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer Cloud copy'}}});
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100,localHash}),'cosmicProfile:Alice':'Previous snapshot'},remote:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Newer Cloud copy'}}});
   const result=await h.api.sync();
   assert.equal(result.direction,'download','a newer Cloud snapshot downloads when local data still matches its sync baseline');
   assert.equal(h.values.get('cosmicProfile:Alice'),'Newer Cloud copy');

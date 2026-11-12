@@ -27,6 +27,17 @@ const publicUpdatesPoll=response=>{
  try{return response.url().includes('/pages/lessons/updates.html')&&new URL(response.url()).searchParams.has('cosmicToast')}catch(_){return false}
 };
 const responseBody=(route,data,contentType='application/json')=>route.fulfill({status:200,contentType,body:contentType.includes('json')?JSON.stringify(data):data});
+const installVerifiedAccount=async(scope,username)=>{
+ await scope.addInitScript(name=>{
+  localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:name,account_token:'cosmic-notification-smoke-token'}));
+  localStorage.setItem('cosmicAutoCloakPromptV3','true');
+  localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+  sessionStorage.setItem('cosmicGamesUnlocked','1');
+  sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+ },username);
+ await scope.route('**/api/cosmic-profile*',route=>responseBody(route,{ok:true,profile:{username}}));
+ await scope.route('**/api/private-identity*',route=>responseBody(route,{ok:true,preferred_name:'Notification Smoke'}));
+};
 const oldNotification=()=>({id:'old-notification',type:'achievement',title:'Old achievement',body:'This predates this page.',href:'cosmic-features.html#notifications',created_at:Date.now()-120000});
 const updateCard=(date,title,body)=>'<article class="update"><span class="update-date">'+date+'</span><h2>'+title+'</h2><p>'+body+'</p></article>';
 
@@ -37,6 +48,7 @@ try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   contexts.push(context);
   const page=await context.newPage();
+  await installVerifiedAccount(page,'__cosmic_notification_ui_test__');
   let listCalls=0,readIds=[];
   let publicCalls=0,updatesCalls=0;
   let siteState={ok:true,global:{}};
@@ -63,7 +75,6 @@ try{
    await responseBody(route,updatesHtml,'text/html; charset=utf-8');
   });
   await page.addInitScript(()=>{
-   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_notification_ui_test__',account_token:'__cosmic_notification_ui_test_token__'}))}catch(_){}
    let visibility='visible';
    try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility})}catch(_){}
    window.__setToastVisibility=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'))};
@@ -112,6 +123,7 @@ try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   contexts.push(context);
   const page=await context.newPage();
+  await installVerifiedAccount(page,'__cosmic_public_notice_test__');
   let publicCalls=0,updatesCalls=0;
   let siteState={ok:true,global:{}};
   let updatesHtml=updateCard('Oct 20, 2026','Existing update','Already published before this visit.');
@@ -157,6 +169,7 @@ try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   contexts.push(context);
   const page=await context.newPage();
+  await installVerifiedAccount(page,'__cosmic_hidden_test__');
   let listCalls=0;
   let hiddenNotification=null;
   await page.route('**/api/cosmic-features',async route=>{
@@ -169,7 +182,6 @@ try{
   await page.route('**/api/site-state*',async route=>await responseBody(route,{ok:true,global:{}}));
   await page.route('**/pages/lessons/updates.html*',async route=>await responseBody(route,updateCard('Oct 20, 2026','Existing update','Old.'),'text/html; charset=utf-8'));
   await page.addInitScript(()=>{
-   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_hidden_test__',account_token:'__cosmic_hidden_token__'}))}catch(_){}
    let visibility='hidden';
    try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>visibility})}catch(_){}
    window.__setCosmicNotificationVisibility=value=>{visibility=value;document.dispatchEvent(new Event('visibilitychange'))};
@@ -192,10 +204,10 @@ try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   contexts.push(context);
   const first=await context.newPage(),second=await context.newPage();
+  await installVerifiedAccount(context,'__cosmic_multitab_test__');
   let listCalls=0,deliver=false;
   const event={id:'shared-tab-notification',type:'achievement',title:'One notification across tabs',body:'The account should not get duplicate popups.',href:'cosmic-features.html#notifications',created_at:Date.now()};
   await context.addInitScript(()=>{
-   try{localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'__cosmic_multitab_test__',account_token:'__cosmic_multitab_token__'}))}catch(_){}
    try{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=> 'visible'})}catch(_){}
   });
   await context.route('**/api/cosmic-features',async route=>{

@@ -127,7 +127,7 @@ function sampleGames(games) {
   for (const game of localGames) add(game);
 
   const regressions = [
-    'Bee Swarm Simulator',
+    'Bee Swarm Simulator', 'Deadplate',
     "Friday Night Funkin': Vs. Dave and Bambi v3", '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
     'goodbigtowertinysquare', 'googledino', 'pvz',
     'soccerbros', 'tailsskypatrol', '100in1nes',

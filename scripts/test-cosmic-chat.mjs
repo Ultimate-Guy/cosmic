@@ -108,6 +108,10 @@ assert.ok(worker.includes('aria-label="Warning">⚠️</div>'),'the server-rende
 assert.ok(worker.includes("if(command==='suspendmod')"),'staff roles can be temporarily suspended');
 assert.ok(worker.includes("if(command==='unsuspendmod')"),'temporary staff suspensions can be lifted');
 assert.ok(worker.includes("exclusive_network_keys_blocked"),'site bans record and report exclusive known-network blocks');
+assert.ok(worker.includes('lookupUnavailable:true')&&worker.includes("error:'moderation-check-unavailable'"),
+  'site-wide ban enforcement fails closed when the moderation database cannot be checked');
+assert.ok(worker.includes("const body=await request.clone().json();")&&worker.includes("target.searchParams.set('username',username)"),
+  'site-ban checks resolve the submitted account username on signup and account API requests');
 assert.ok(worker.includes("cosmicDeviceIdFromRequest(request)"),'moderation uses a random first-party device identifier rather than browser hardware fingerprinting');
 assert.ok(worker.includes("INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at)"),'verified requests register each known browser profile for an account');
 assert.ok(worker.includes("SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?"),'/ban finds the target’s known browser profiles');

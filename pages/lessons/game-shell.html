@@ -180,14 +180,9 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   const params=new URLSearchParams(location.search);
   const game=params.get('game');
   if(!game){location.replace(home);return;}
-  let entryAccessGranted=false,cloudAccount=null;
-  try{
-    entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1' &&
-      sessionStorage.getItem('cosmicGamesUnlocked')==='1';
-    cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
-  }catch(_){}
-  const cloudToken=String(cloudAccount?.account_token||cloudAccount?.accountToken||'');
-  if(!entryAccessGranted||!cloudAccount?.username||!cloudToken){location.replace(home);return;}
+  let entryAccessGranted=false;
+  try{entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch(_){}
+  if(!entryAccessGranted){location.replace(home);return;}
 
   try{
     let url=new URL(game,location.href);

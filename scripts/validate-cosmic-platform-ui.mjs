@@ -11,6 +11,20 @@ const failures=[];
 try{
   const context=await browser.newContext({viewport:{width:1365,height:768}});
   const page=await context.newPage();
+  // Give the isolated browser run a mocked verified account; no real account
+  // request, signup, or production user state is created by this UI test.
+  await page.addInitScript(()=>{
+    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({
+      username:'CosmicPlatformSmoke',
+      account_token:'platform-smoke-test-token'
+    }));
+  });
+  await page.route('https://cosmicv2.v75ultimate.workers.dev/api/cosmic-profile*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username:'CosmicPlatformSmoke'}})
+  }));
+  await page.route('https://cosmicv2.v75ultimate.workers.dev/api/private-identity*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Platform Smoke'})
+  }));
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
   let firstMainFrameNavigation=true;

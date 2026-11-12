@@ -39,7 +39,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   // Model the browser APIs now used to bound Cloud requests. The sync test
   // doesn't wait for these timers; it only needs a real AbortController object
   // and window timeout functions to exist in the VM sandbox.
-  const window = {setTimeout,clearTimeout};
+  const window = {setTimeout,clearTimeout,addEventListener(){},dispatchEvent(){}};
   const context = {window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
   return {api:window.CosmicCloudProfile,values,calls,getRemote:()=>remoteProfile};

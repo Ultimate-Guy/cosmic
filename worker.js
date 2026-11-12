@@ -5156,15 +5156,24 @@ function cosmicWithDeviceCookie(response,request) {
 async function cosmicLookupSiteBan(request,env) {
   try{
     const registry=env?.USERNAME_REGISTRY;
-    if(!registry)return null;
+    if(!registry)return {lookupUnavailable:true};
     const headers=new Headers();
     for(const name of ['Cookie','CF-Connecting-IP','X-Cosmic-Device']){const value=request.headers.get(name);if(value)headers.set(name,value);}
+    let username=String(new URL(request.url).searchParams.get('username')||'').trim();
+    if(!username&&request.method==='POST'){
+      try{
+        const body=await request.clone().json();
+        username=String(body?.username||'').trim();
+      }catch(_){}
+    }
     const target=new URL('/site-ban-check',request.url);
+    if(username)target.searchParams.set('username',username);
     const internal=await registry.get(registry.idFromName('global')).fetch(new Request(target,{method:'GET',headers}));
-    if(!internal.ok)return null;
+    if(!internal.ok)return {lookupUnavailable:true,status:internal.status};
     const result=await internal.json();
-    return result?.banned?result:null;
-  }catch(_){return null;}
+    if(!result||result.ok!==true)return {lookupUnavailable:true};
+    return result.banned?result:null;
+  }catch(_){return {lookupUnavailable:true};}
 }
 function cosmicSiteBanResponse(request,ban) {
   const reason=String(ban?.reason||'No reason was supplied.').slice(0,500);
@@ -6223,6 +6232,7 @@ export default {
     const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
     if(!isSiteBanCheck&&!isSiteBanAppeal&&request.method!=='OPTIONS'){
       const siteBan=await cosmicLookupSiteBan(request,env);
+      if(siteBan?.lookupUnavailable)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
       if(siteBan)return cosmicSiteBanResponse(request,siteBan);
     }
     if (url.pathname === '/api/admin/session') return handleAdminSession(request, env);

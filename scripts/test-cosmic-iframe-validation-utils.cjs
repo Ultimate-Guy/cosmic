@@ -38,6 +38,8 @@ assert.ok(validator.includes('isUpstreamProxyFailure(url,GAME_ORIGIN,response.st
 assert.ok(validator.includes('const targetInconclusive = targetResults.filter(r => r.inconclusive && !r.excluded);'));
 assert.ok(validator.includes('const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);'));
 assert.ok(validator.includes('if (targetFailures.length || browserFailures.length) process.exit(1);'));
+assert.ok(validator.includes("'Bee Swarm Simulator', 'Deadplate'"),
+  'Deadplate must always receive a browser iframe startup check');
 
 
 // Regressions found by the live browser sweep:

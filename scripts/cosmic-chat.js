@@ -1598,14 +1598,27 @@
   window.addEventListener('cosmic-account-changed',handleAccountChanged);
   window.addEventListener('cosmic-account-logged-out',activateAccount);
   window.addEventListener('storage',event=>{if(event.key===ACCOUNT_KEY||event.key==='cosmicCurrentUserV1'||event.key===null)activateAccount();});
-  $('chat-sign-out').addEventListener('click',()=>{
-    if(window.CosmicAccount?.logout)window.CosmicAccount.logout();
-    else{
-      try{localStorage.removeItem(ACCOUNT_KEY);localStorage.removeItem('cosmicCurrentUserV1');sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
-      window.dispatchEvent(new Event('cosmic-account-logged-out'));
-      window.dispatchEvent(new Event('cosmic-account-changed'));
+  $('chat-sign-out').addEventListener('click',async()=>{
+    const button=$('chat-sign-out');
+    button.disabled=true;
+    try{
+      if(window.CosmicAccount?.logout)await window.CosmicAccount.logout();
+      else{
+        if(window.CosmicCloudProfile?.sync){
+          const result=await window.CosmicCloudProfile.sync();
+          if(result?.direction==='conflict')throw new Error('account-sync-conflict');
+        }
+        try{localStorage.removeItem(ACCOUNT_KEY);localStorage.removeItem('cosmicCurrentUserV1');sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
+        window.dispatchEvent(new Event('cosmic-account-logged-out'));
+        window.dispatchEvent(new Event('cosmic-account-changed'));
+      }
+      location.href='pages/lessons/lessons.html';
+    }catch(error){
+      button.disabled=false;
+      banner(error?.message==='account-sync-conflict'
+        ?'Sign-out paused: this browser and Cosmic Cloud both have newer progress. Both copies were kept, and you are still signed in.'
+        :'Sign-out paused because Cosmic could not back up your progress. You are still signed in; check your connection and retry.',true);
     }
-    location.href='pages/lessons/lessons.html';
   });
   window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);state.socketGeneration++;if(state.socketRetry)clearTimeout(state.socketRetry);try{state.socket?.close(1000,'page-unload')}catch(_){}});
   init();

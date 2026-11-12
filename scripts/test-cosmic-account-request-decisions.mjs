@@ -361,12 +361,16 @@ async function decide(instance,requestId,decision='allow'){
  assert.equal(missing.body.error,'request-not-found');
  assert.equal(state.accounts.size,1,'only the retryable request creates an account');
 }
-// A blocked username cannot immediately submit a second signup request.
+// A Block decision applies to one signup request only. It does not ban a
+// device, IP address, or even permanently reject a later request for that username.
+// Owner notification delivery is best-effort after the pending request is saved.
 {
  const reserveStart=worker.indexOf('  async reserve(username');
  const reserveEnd=worker.indexOf('  async accountLogin(',reserveStart);
  assert.ok(reserveStart>=0&&reserveEnd>reserveStart,'signup reserve method must be present');
  const reserveSource=worker.slice(reserveStart,reserveEnd).trim();
+ assert.ok(!reserveSource.includes("status='blocked'")&&!reserveSource.includes('findBlocked'),
+  'a request-level Block must not become a username/device-wide signup ban');
  const normalize=value=>(typeof value==='string'?value.normalize('NFC').trim():'');
  const key=value=>normalize(value).toLowerCase();
  const privateName=value=>value===undefined||value===null||value===''?'':typeof value==='string'?value.normalize('NFC').trim():null;
@@ -374,16 +378,39 @@ async function decide(instance,requestId,decision='allow'){
  const reserveMethods=new Function('crypto','normalizeCosmicUsername','cosmicUsernameKey','normalizeCosmicPrivateName','isValidCosmicUsername','return ({'+reserveSource+'})')(
   webcrypto,normalize,key,privateName,valid
  );
- const blockedSql={
-  exec(query){
-   if(query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE'))return {toArray:()=>[]};
-   if(query.includes("status='blocked'"))return {toArray:()=>[{id:'prior-block'}]};
-   throw new Error('Unexpected blocked-signup SQL: '+query);
+ const requests=new Map([['prior-block',{id:'prior-block',username:'candidate_block',status:'blocked'}]]);
+ const rows=values=>({toArray:()=>values.map(value=>({...value}))});
+ const result=(rowsWritten=1)=>({rowsWritten,toArray:()=>[]});
+ const sql={
+  exec(query,...args){
+   if(query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE'))return rows([]);
+   if(query.startsWith("SELECT id FROM cosmic_account_requests WHERE username=? AND status IN ('pending','approving')")){
+    return rows([...requests.values()].filter(row=>row.username===args[0]&&['pending','approving'].includes(row.status)));
+   }
+   if(query.startsWith('INSERT INTO cosmic_account_requests')){
+    const [id,requestTokenHash,username,passwordSalt,passwordHash,preferredName,privatePrompted,requestMessage,status,createdAt]=args;
+    requests.set(id,{id,request_token_hash:requestTokenHash,username,password_salt:passwordSalt,password_hash:passwordHash,preferred_name:preferredName,private_name_prompted:privatePrompted,request_message:requestMessage,status,created_at:createdAt});
+    return result(1);
+   }
+   if(query.startsWith('DELETE FROM cosmic_account_requests WHERE id=?')){
+    requests.delete(args[0]);return result(1);
+   }
+   throw new Error('Unexpected signup SQL: '+query);
   }
  };
- const blockedInstance={state:{storage:{sql:blockedSql}},json(body,status=200){return {body,status};}};
- const denied=await reserveMethods.reserve.call(blockedInstance,'candidate_block','signup-password');
- assert.equal(denied.status,403);
- assert.equal(denied.body.error,'signup-blocked');
+ const instance={
+  state:{storage:{sql}},
+  json(body,status=200){return {body,status};},
+  async passwordHash(){return 'password-hash';},
+  async hashSessionToken(){return 'request-token-hash';},
+  async featureNotify(){throw new Error('simulated notification outage');}
+ };
+ const response=await reserveMethods.reserve.call(instance,'candidate_block','new-password');
+ assert.equal(response.status,200,'a previous request Block must not reject a new signup request');
+ assert.equal(response.body.pending,true,'the new signup stays pending for owner approval');
+ assert.equal(requests.get('prior-block').status,'blocked','the old request remains blocked');
+ const latest=[...requests.values()].find(row=>row.id!=='prior-block'&&row.status==='pending');
+ assert.ok(latest,'a fresh pending request is saved even when the owner notification service is unavailable');
+ assert.equal(latest.username,'candidate_block','the same username can submit a new request because Block applies to one request only');
 }
 console.log('Cosmic account-request regression tests passed: allow, block, duplicate notifications, idempotency, stale approvals with and without account creation, active claims, cancelled, and missing requests.');

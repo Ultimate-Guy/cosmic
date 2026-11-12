@@ -291,7 +291,33 @@
     mounted = !!document.getElementById('cosmic-required-account');
   }
 
-  function logout() {
+  async function ensureCloudProfileForLogout() {
+    if(window.CosmicCloudProfile?.sync)return window.CosmicCloudProfile;
+    const base=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=base+'scripts/cosmic-cloud-profile.js?build=cosmic-cloud-sync-safe-v3';
+      script.async=true;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('save-sync-unavailable'));
+      (document.head||document.documentElement).appendChild(script);
+    });
+    if(!window.CosmicCloudProfile?.sync)throw new Error('save-sync-unavailable');
+    return window.CosmicCloudProfile;
+  }
+
+  async function logout() {
+    const account=read(ACCOUNT_KEY,{});
+    const token=String(account?.account_token||account?.accountToken||'');
+    if(account?.username&&token){
+      const cloud=await ensureCloudProfileForLogout();
+      const result=await cloud.sync();
+      if(result?.direction==='conflict'){
+        const error=new Error('account-sync-conflict');
+        error.syncResult=result;
+        throw error;
+      }
+    }
     try {
       localStorage.removeItem(ACCOUNT_KEY);
       localStorage.removeItem(CURRENT_USER_KEY);
@@ -299,6 +325,7 @@
     clearEntrySession();
     try { window.dispatchEvent(new Event('cosmic-account-logged-out')); } catch (_) {}
     try { window.dispatchEvent(new Event('cosmic-account-changed')); } catch (_) {}
+    return true;
   }
 
   window.CosmicAccount = Object.freeze({

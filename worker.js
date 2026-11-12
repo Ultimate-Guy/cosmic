@@ -1059,11 +1059,9 @@ class UsernameRegistry {
     if(privateName===null)return this.json({ok:false,error:'invalid-private-name'},400);
     if(Array.from(message).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(message))return this.json({ok:false,error:'invalid-request-message'},400);
     const findAccount=()=>this.state.storage.sql.exec('SELECT username FROM accounts WHERE username=? COLLATE NOCASE',key).toArray()[0]||null;
-    const findBlocked=()=>this.state.storage.sql.exec("SELECT id FROM cosmic_account_requests WHERE username=? COLLATE NOCASE AND status='blocked' LIMIT 1",key).toArray()[0]||null;
     const findPending=()=>this.state.storage.sql.exec("SELECT id FROM cosmic_account_requests WHERE username=? AND status IN ('pending','approving')",key).toArray()[0]||null;
     try{
       if(findAccount())return this.json({ok:false,error:'taken'},409);
-      if(findBlocked())return this.json({ok:false,error:'signup-blocked',message:'This username was blocked from creating a Cosmic account. Contact the Cosmic owner if you believe this was a mistake.'},403);
       if(findPending())return this.json({ok:false,error:'request-pending'},409);
     }
     catch(error){console.error('Cosmic account request lookup failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-read-unavailable'},503);}
@@ -1076,8 +1074,13 @@ class UsernameRegistry {
       if(findBlocked())return this.json({ok:false,error:'signup-blocked',message:'This username was blocked from creating a Cosmic account. Contact the Cosmic owner if you believe this was a mistake.'},403);
       if(findPending())return this.json({ok:false,error:'request-pending'},409);
       this.state.storage.sql.exec("INSERT INTO cosmic_account_requests (id,request_token_hash,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",requestId,requestTokenHash,key,salt,passwordHash,privateName,privateNamePrompted?1:0,message,'pending',now);
+    }catch(error){try{this.state.storage.sql.exec('DELETE FROM cosmic_account_requests WHERE id=?',requestId);}catch(_){}console.error('Cosmic account request could not be saved:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-write-unavailable'},503);}
+    // The request is already durably pending. A notification outage must not
+    // delete or reject an otherwise valid signup; the owner queue also reads
+    // the pending request directly from Cosmic Cloud.
+    try{
       await this.featureNotify('thedevilangel','account_signup_request','New Cosmic account request','@'+normalized+' requested permission to create a Cosmic account.','cosmic-features.html#notifications',{request_id:requestId,username:normalized,request_message:message,request_created_at:now});
-    }catch(error){try{this.state.storage.sql.exec('DELETE FROM cosmic_account_requests WHERE id=?',requestId);}catch(_){}console.error('Cosmic account request could not be saved or notified:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-write-unavailable'},503);}
+    }catch(error){console.warn('Cosmic account request was saved, but its owner notification could not be sent:',String(error?.name||'Error'));}
     return this.json({ok:true,pending:true,request_id:requestId,request_token:requestToken,username:normalized});
   }
 

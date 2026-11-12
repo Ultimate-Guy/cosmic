@@ -57,6 +57,30 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
 
 const metaKey = 'cosmicCloudSyncMetaV1:alice';
 {
+  const h = harness({initial:{'cosmicProfile:Alice':'local save'},remote:{syncUpdatedAt:500,syncBundle:{}}});
+  const result=await h.api.syncAfterAuthentication();
+  assert.equal(result.direction,'upload','successful account authentication automatically uploads the local save snapshot when Cloud is empty');
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,1);
+}
+{
+  const h = harness({remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud save'}}});
+  const result=await h.api.syncAfterAuthentication();
+  assert.equal(result.direction,'download','successful account authentication restores a Cloud save when the browser has no local save data');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud save');
+}
+{
+  const cloudCopy={'cosmicProfile:Alice':'Previous save'};
+  const localHash=await harness().api.hashSnapshot(cloudCopy);
+  const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100,localHash}),'cosmicProfile:Alice':'Changed local save'},remote:{syncUpdatedAt:300,syncBundle:{'cosmicProfile:Alice':'Changed Cloud save'}}});
+  const result=await h.api.syncAfterAuthentication();
+  assert.equal(result.direction,'conflict','automatic login sync must not overwrite either changed copy');
+  assert.equal(h.values.get('cosmicProfile:Alice'),'Changed local save');
+  assert.equal(h.getRemote().syncBundle['cosmicProfile:Alice'],'Changed Cloud save');
+}
+assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()})"),
+  'successful account authentication automatically starts the safe Cloud snapshot sync');
+
+{
   const h = harness({initial:{cosmicCloudSyncMetaV1:JSON.stringify({syncedAt:9999999999999}),'cosmicProfile:Alice':'old local value'},remote:{syncUpdatedAt:500,syncBundle:{'cosmicProfile:Alice':'Cloud backup'}}});
   const result = await h.api.sync();
   assert.equal(result.direction,'conflict','legacy local data without a baseline is preserved rather than overwritten by Cloud');

@@ -261,18 +261,30 @@
       window.addEventListener('cosmic-account-logged-out',refreshAccountButton);
     }
   }
-  function logoutAccount(){
+  async function logoutAccount(){
     try{
-      if(window.CosmicAccount?.logout)window.CosmicAccount.logout();
+      if(window.CosmicAccount?.logout)await window.CosmicAccount.logout();
       else{
+        const cloud=window.CosmicCloudProfile;
+        if(cloud?.sync){
+          const result=await cloud.sync();
+          if(result?.direction==='conflict')throw new Error('account-sync-conflict');
+        }
         localStorage.removeItem('cosmicCloudAccountV1');
         localStorage.removeItem(SESSION);
         try{sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
         window.dispatchEvent(new Event('cosmic-account-logged-out'));
         window.dispatchEvent(new Event('cosmic-account-changed'));
       }
-    }catch(_){}
+    }catch(error){
+      const message=error?.message==='account-sync-conflict'
+        ?'Both this browser and Cosmic Cloud have newer progress. You are still signed in, and neither copy was overwritten. Keep using this device until the conflict can be reviewed.'
+        :'Cosmic could not safely back up your progress. You are still signed in. Check your connection and try signing out again.';
+      window.alert(message);
+      return false;
+    }
     if(!isGames)location.reload();
+    return true;
   }
   function hasCloudAccount(){const account=load('cosmicCloudAccountV1',{});return !!(account?.username&&(account.account_token||account.accountToken));}
   function accountModal(){const logged=hasCloudAccount();openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}

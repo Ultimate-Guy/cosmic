@@ -6040,6 +6040,15 @@ async function serveUgs(request, env) {
     html=html.replace(/<body\b[^>]*>/i,match=>match+'\n'+shim);
   }
 
+  // Deadplate's source repo is far larger than jsDelivr's supported package size.
+  // Keep its own files on a narrow same-origin Worker route instead of its CDN base.
+  if(parts[0].toLowerCase()==='cldeadplate.html'){
+    html=html.replace(
+      /https:\/\/cdn\.jsdelivr\.net\/gh\/bubblfan\/web-port@main\/dead-plate\//gi,
+      url.origin+'/deadplate-assets/'
+    );
+  }
+
   // Keep the original upstream base URL. Rewriting all nested CDN assets
   // through the Worker changed package paths and broke games that worked
   // when loaded directly from jsDelivr.
@@ -6058,6 +6067,83 @@ async function serveUgs(request, env) {
   html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
+}
+
+
+async function serveDeadplateAsset(request) {
+  const url = new URL(request.url);
+  const prefix = '/deadplate-assets/';
+  if (!url.pathname.startsWith(prefix)) return null;
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method not allowed.', {
+      status: 405,
+      headers: {'Allow':'GET, HEAD','Cache-Control':'no-store'}
+    });
+  }
+
+  // This endpoint is deliberately pinned to one public repository subfolder.
+  // decodeSafeUgsPath rejects traversal, encoded slashes, and backslashes.
+  const parts = decodeSafeUgsPath(url.pathname.slice(prefix.length));
+  if (!parts || !parts.length) return ugsError('Invalid Deadplate asset path.');
+
+  const upstreamUrl = new URL(
+    'https://raw.githubusercontent.com/bubblfan/web-port/main/dead-plate/' +
+    parts.map(encodeUgsPathPart).join('/')
+  );
+  upstreamUrl.search = url.search;
+  const upstream = await fetch(upstreamUrl.href, {
+    method: request.method,
+    headers: {'User-Agent':'Cosmic-Deadplate-Asset-Proxy/1.0','Accept':'*/*'},
+    cf: {cacheTtl:3600,cacheEverything:true}
+  });
+
+  if (!upstream.ok) {
+    return new Response('Deadplate asset not found.', {
+      status:upstream.status,
+      headers:{'Content-Type':'text/plain; charset=UTF-8','Cache-Control':'no-store'}
+    });
+  }
+
+  const headers = new Headers(upstream.headers);
+  const extension = String(parts[parts.length - 1].split('.').pop() || '').toLowerCase();
+  const mimeTypes = {
+    js:'text/javascript; charset=UTF-8',
+    mjs:'text/javascript; charset=UTF-8',
+    css:'text/css; charset=UTF-8',
+    json:'application/json; charset=UTF-8',
+    html:'text/html; charset=UTF-8',
+    htm:'text/html; charset=UTF-8',
+    xml:'application/xml; charset=UTF-8',
+    svg:'image/svg+xml',
+    png:'image/png',
+    jpg:'image/jpeg',
+    jpeg:'image/jpeg',
+    gif:'image/gif',
+    webp:'image/webp',
+    ico:'image/x-icon',
+    woff:'font/woff',
+    woff2:'font/woff2',
+    ttf:'font/ttf',
+    otf:'font/otf',
+    mp3:'audio/mpeg',
+    ogg:'audio/ogg',
+    wav:'audio/wav',
+    m4a:'audio/mp4',
+    mp4:'video/mp4',
+    webm:'video/webm',
+    wasm:'application/wasm'
+  };
+  if (mimeTypes[extension]) headers.set('Content-Type', mimeTypes[extension]);
+  headers.set('Cache-Control','public, max-age=3600, s-maxage=86400');
+  headers.delete('Set-Cookie');
+  headers.delete('X-Frame-Options');
+  headers.delete('Content-Security-Policy');
+  headers.delete('Content-Security-Policy-Report-Only');
+  return new Response(upstream.body, {
+    status:upstream.status,
+    statusText:upstream.statusText,
+    headers
+  });
 }
 
 
@@ -6375,6 +6461,10 @@ export default {
         /^(\/scripts\/cosmic-dev-tools\.js|\/worker\.js|\/sw\.js)$/i.test(url.pathname);
       if (maintenance && !bypass && !isMaintenanceAsset && !url.pathname.startsWith('/api/')) {
         return new Response(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic • Maintenance</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050c12;color:#f2f7fa;font:16px system-ui,sans-serif;text-align:center}main{max-width:560px;padding:32px;border:1px solid #2dccff;border-radius:22px;background:#07131a;box-shadow:0 25px 80px rgba(0,0,0,.55)}h1{color:#2dccff}</style></head><body><main><div style="font-size:48px">☄</div><h1>Cosmic is under maintenance</h1><p>${await getMaintenanceMessage(env)}</p></main></body></html>`,{status:503,headers:{'Content-Type':'text/html; charset=UTF-8','Cache-Control':'no-store'}});
+      }
+      if (url.pathname.startsWith('/deadplate-assets/')) {
+        const asset = await serveDeadplateAsset(request);
+        if (asset) return cosmicWithDeviceCookie(asset,request);
       }
       if (url.pathname.startsWith('/gfiles/')) {
         const gfiles = await serveGfiles(request, env);

@@ -45,6 +45,11 @@ assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError(
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
 assert.ok(worker.includes("parts[0].toLowerCase()==='cldeadplate.html'")&&worker.includes('data-cosmic-deadplate-process-shim')&&worker.includes('NODE_ENV:"production"'),
   'Deadplate receives its scoped browser process shim before its RPG Maker scripts run');
+assert.ok(worker.includes('async function serveDeadplateAsset(request)'), 'Deadplate assets must use the dedicated Worker proxy');
+assert.ok(worker.includes('https://raw.githubusercontent.com/bubblfan/web-port/main/dead-plate/'), 'Deadplate proxy must be pinned to its one upstream asset directory');
+assert.ok(worker.includes("url.origin+'/deadplate-assets/'"), 'Deadplate HTML must rewrite its oversized jsDelivr base to the Worker route');
+assert.ok(worker.includes("url.pathname.startsWith(prefix)") && worker.includes('decodeSafeUgsPath(url.pathname.slice(prefix.length))'), 'Deadplate proxy must validate and constrain asset paths');
+assert.ok(wrangler.includes('"/deadplate-assets/*"'), 'Workers Assets must route Deadplate assets through the Worker');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
 
 // The live validator must label the restricted catalog source as skipped.

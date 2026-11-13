@@ -6340,20 +6340,15 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
     const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
-    const isApiRequest=url.pathname.startsWith('/api/');
-    // Run moderation checks for actual page navigations and API calls, not for
-    // every CSS/JS/image/font request. A page commonly loads dozens of assets;
-    // sending each one through the Durable Object can overwhelm the registry.
+    // Check page navigations and API requests, not every CSS/JS/image/font
+    // request. Static assets do not create duplicate Durable Object traffic;
+    // page access itself remains fail-closed when a ban cannot be verified.
     if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url)){
       const siteBan=await cosmicLookupSiteBan(request,env);
       if(siteBan?.lookupUnavailable){
-        // Never block public HTML delivery because the moderation service is
-        // having an outage. Authenticated/API operations still fail closed.
-        if(isApiRequest)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
-        console.warn('Cosmic moderation lookup unavailable during page navigation; continuing with public content.');
-      }else if(siteBan){
-        return cosmicSiteBanResponse(request,siteBan);
+        return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
       }
+      if(siteBan)return cosmicSiteBanResponse(request,siteBan);
     }
     if (url.pathname === '/api/admin/session') return handleAdminSession(request, env);
     if (url.pathname === '/api/site-ban-appeals' && ['GET','POST'].includes(request.method)) return forwardRegistryPath(request,env,'/site-ban-appeals');

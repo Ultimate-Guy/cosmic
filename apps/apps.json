@@ -6,7 +6,11 @@
     "entry": "",
     "icon": "fas fa-robot",
     "category": "AI",
-    "tags": ["ai", "chat", "utility"],
+    "tags": [
+      "ai",
+      "chat",
+      "utility"
+    ],
     "featured": true
   },
   {
@@ -16,7 +20,25 @@
     "entry": "",
     "icon": "",
     "category": "Pr-xy",
-    "tags": ["pr-xy", "by-pass", "utility"],
+    "tags": [
+      "pr-xy",
+      "by-pass",
+      "utility"
+    ],
+    "featured": true
+  },
+  {
+    "name": "Futurniture",
+    "description": "A multi-tab tools workspace. Static edition: backend-only features are unavailable.",
+    "path": "futurniture/index.html",
+    "entry": "",
+    "icon": "fas fa-couch",
+    "category": "Productivity",
+    "tags": [
+      "productivity",
+      "tools",
+      "study"
+    ],
     "featured": true
   }
 ]

@@ -17,6 +17,7 @@ assert.ok(bundle.includes('class="cn-browser"'), "Notes must render the direct b
 assert.ok(bundle.includes('const frames=new Map(),BOOKMARK_KEY="cosmicFuturnitureBookmarksV1";'), "Notes browser must instantiate its iframe registry (not use the Map constructor directly)");
 assert.ok(bundle.includes("tab.historyIndex") && bundle.includes("function back()") && bundle.includes("function forward()"), "Browser navigation must track URL history per tab");
 assert.ok(bundle.includes('id="cn-open-outside"') && bundle.includes("function openOutside()"), "Pages that block embedding must have a direct open-in-browser fallback");
+assert.ok(bundle.includes('window.open(tab.url,"_blank")') && bundle.includes("opened.opener=null"), "The open-in-browser fallback must detect popup blocking without a noopener null-return false positive");
 for (const marker of ['id="cn-tabs"','id="cn-address"','id="cn-back"','id="cn-forward"','id="cn-reload"','id="cn-home"','id="cn-bookmark"','id="cn-open-outside"','id="cn-fullscreen"','id="cn-bookmarks"']) {
   assert.ok(bundle.includes(marker), "Notes browser missing " + marker);
 }

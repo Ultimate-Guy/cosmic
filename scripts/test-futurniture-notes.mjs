@@ -20,7 +20,7 @@ for (const marker of ['id="cn-tabs"','id="cn-address"','id="cn-back"','id="cn-fo
 assert.ok(bundle.includes('function jsdProxyBase(){return JSD_ORIGIN}'), "GN-Math must use jsDelivr directly");
 assert.ok(bundle.includes('embedUrl:`./tools/${t.id}/index.html`'), "Tool pages should point to local app files");
 assert.ok(html.indexOf('src="../../scripts/cosmic-cloud-profile.js"') < html.indexOf('src="./static-api.js"'), "Cosmic Cloud client must load before the adapter");
-assert.ok(bundle.includes("window.CosmicCloudProfile.reserve"), "Signup should enter the Cosmic owner-approval queue");
+assert.ok(bundle.includes("cloud.reserve(r,e,"), "Signup should enter the Cosmic owner-approval queue");
 assert.ok(!bundle.includes("getRegistrations()") && !bundle.includes("unregister()"), "Futurniture must not unregister Cosmic's service worker");
 assert.ok(api.includes('status: 204'), "Notes availability must return HTTP 204");
 assert.ok(api.includes('}, 410)'), "Legacy Notes proxy must remain disabled");

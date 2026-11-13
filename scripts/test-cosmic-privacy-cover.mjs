@@ -114,4 +114,29 @@ assert.ok(settingsHtml.includes('id="privacyCoverToggle"')&&settingsHtml.include
 assert.ok(settingsJs.includes('CosmicPrivacyCover.setEnabled(privacyCoverToggle.checked)')&&settingsJs.includes('CosmicPrivacyCover.activate()'),'Cosmic Settings controls the shared privacy-cover implementation');
 assert.ok(source.includes('@media(prefers-reduced-motion:reduce)'),'The privacy-cover transition respects reduced-motion preferences');
 
-console.log('Cosmic Auto Privacy Cover enable/disable, visibility, manual activation, reveal, focus management, and session preservation tests passed.');
+
+
+// Returning from a game is an intentional navigation, not a privacy-cover
+// trigger. Verify both the API and the real Home-button ordering in the shell.
+const gameShell=await readFile(new URL('../pages/lessons/game-shell.html',import.meta.url),'utf8');
+const homeClick=gameShell.match(/homeButton\\.addEventListener\\('click',function\\(\\)\\{([\\s\\S]*?)\\}\\);/)?.[1]||'';
+assert.ok(homeClick.includes('window.CosmicPrivacyCover?.prepareForNavigation?.()')&&
+  homeClick.indexOf('window.CosmicPrivacyCover?.prepareForNavigation?.()')<homeClick.indexOf('location.assign(home)'),
+  'the game Home action marks its intentional navigation before leaving the shell');
+assert.equal(typeof privacy.prepareForNavigation,'function','the shared privacy-cover API exposes a navigation handoff');
+assert.equal(windowListeners.beforeunload.length,1,'the cover recognizes document unload navigation');
+assert.equal(windowListeners.pagehide.length,1,'the cover recognizes pagehide navigation');
+
+privacy.setEnabled(true);
+privacy.prepareForNavigation();
+document.visibilityState='hidden';
+onVisibilityChange();
+assert.equal(privacy.isActive(),false,'the privacy cover stays inactive during an intentional game Home navigation');
+windowListeners.pageshow[0]({});
+document.visibilityState='hidden';
+onVisibilityChange();
+assert.equal(privacy.isActive(),true,'the cover still activates normally after a page is restored');
+cover.children[0].children.at(-1).listeners.click[0]();
+await new Promise(resolve=>setTimeout(resolve,0));
+
+console.log('Cosmic Auto Privacy Cover and game Home navigation regression tests passed.');

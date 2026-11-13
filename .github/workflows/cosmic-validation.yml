@@ -102,6 +102,7 @@ jobs:
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-entry-cloak.mjs
+          node scripts/test-cosmic-privacy-cover.mjs
           node scripts/test-cosmic-chat-streak.mjs
           python3 scripts/test-game-import-automation.py
           node scripts/test-cosmic-compatibility-corpus.cjs

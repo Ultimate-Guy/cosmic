@@ -66,6 +66,7 @@
   function goHome(event) {
     if (event) event.preventDefault();
     const home = getHomeUrl();
+    window.CosmicPrivacyCover?.prepareForNavigation?.();
     try { window.top.location.href = home; } catch (_) { window.location.href = home; }
   }
 
@@ -182,7 +183,7 @@
     const root = cosmicRoot();
     const files = [
       'scripts/cosmic-wrapper-controls.js?v=wrapper-v9-stable-drag-size',
-      'scripts/cosmic-global-state.js?v=global-state',
+      'scripts/cosmic-global-state.js?v=global-state-v5-nav-safe',
       'scripts/cosmic-dev-tools.js?build=dev-commands'
     ];
     files.forEach(file => {

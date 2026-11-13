@@ -67,6 +67,7 @@ jobs:
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-achievements.mjs
           node scripts/test-cosmic-game-shell-controls.mjs
+          node scripts/test-cosmic-privacy-cover.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-studio-home-nav.mjs
           node scripts/test-cosmic-entry-gate.mjs

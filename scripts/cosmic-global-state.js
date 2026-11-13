@@ -20,7 +20,7 @@
   function installPrivacyCover(){
     if(window.__COSMIC_PRIVACY_COVER__) return;
     window.__COSMIC_PRIVACY_COVER__ = true;
-    let cover=null,revealButton=null,active=false,hideTimer=null,previousFocus=null;
+    let cover=null,revealButton=null,active=false,hideTimer=null,previousFocus=null,navigationPending=false;
     const enabled=()=>{
       try{return localStorage.getItem(PRIVACY_COVER_KEY)==='true';}
       catch(error){console.error('Could not read Auto Privacy Cover preference.',error);return false;}
@@ -91,17 +91,27 @@
     function setEnabled(value){
       if(typeof value!=='boolean')throw new TypeError('Auto Privacy Cover must be enabled or disabled with a boolean value.');
       localStorage.setItem(PRIVACY_COVER_KEY,value?'true':'false');
-      if(value&&document.visibilityState==='hidden')activate();
+      if(value&&!navigationPending&&document.visibilityState==='hidden')activate();
     }
+    function prepareForNavigation(){
+      navigationPending=true;
+    }
+    // A deliberate page transition (including the in-game Home action) must
+    // not be mistaken for a request to cover the page. pageshow resets this
+    // guard when the browser restores the page from its back/forward cache.
+    window.addEventListener('beforeunload',prepareForNavigation,{capture:true});
+    window.addEventListener('pagehide',prepareForNavigation,{capture:true});
+    window.addEventListener('pageshow',()=>{navigationPending=false;});
     document.addEventListener('visibilitychange',()=>{
-      if(document.visibilityState==='hidden'&&enabled())activate();
+      if(!navigationPending&&document.visibilityState==='hidden'&&enabled())activate();
     });
     window.addEventListener('storage',event=>{
-      if(event.key===PRIVACY_COVER_KEY&&event.newValue==='true'&&document.visibilityState==='hidden')activate();
+      if(!navigationPending&&event.key===PRIVACY_COVER_KEY&&event.newValue==='true'&&document.visibilityState==='hidden')activate();
     });
     window.CosmicPrivacyCover={
       activate,
       reveal,
+      prepareForNavigation,
       isActive:()=>active,
       isEnabled:()=>enabled(),
       setEnabled

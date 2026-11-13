@@ -540,7 +540,7 @@
     if(pendingRequest){
       message.textContent='Your account request is waiting for the Cosmic owner.';
       void pollPendingRequest();
-      pendingPollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingRequest();},6000);
+      pendingPollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingRequest();},30000);
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();

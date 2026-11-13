@@ -17,6 +17,21 @@
   }
   installPanicKey();
   const API = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev' : location.origin;
+  async function fetchSharedCosmicSiteState(url) {
+    const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
+      (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
+    if(cache.inFlight)return cache.inFlight;
+    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    cache.inFlight=(async()=>{
+      const response=await fetch(url,{cache:'no-store'});
+      if(!response.ok)throw new Error('site-state-unavailable');
+      const data=await response.json();
+      cache.data=data;
+      cache.updatedAt=Date.now();
+      return data;
+    })();
+    try{return await cache.inFlight;}finally{cache.inFlight=null;}
+  }
   const DISMISS_PREFIX = 'cosmicGlobalMessageDismissedV4';
   const ANNOUNCEMENT_SESSION_KEY = 'cosmicAnnouncementSessionV1';
   function sessionStart(){
@@ -83,9 +98,8 @@
     lastSyncAt=now;
     syncInFlight=(async()=>{
       try{
-        const response=await fetch(API+'/api/site-state',{cache:'no-store'});
-        if(!response.ok)return;
-        const data=await response.json();
+        const data=await fetchSharedCosmicSiteState(API+'/api/site-state');
+        if(!data)return;
         renderMessages(data);
         renderExtras(data);
       }catch(_){}

@@ -452,11 +452,25 @@
     }
   }
 
+  async function fetchSharedCosmicSiteState(url) {
+    const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
+      (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
+    if(cache.inFlight)return cache.inFlight;
+    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    cache.inFlight=(async()=>{
+      const response=await fetch(url,{cache:'no-store'});
+      if(!response.ok)throw new Error('site-state-unavailable');
+      const data=await response.json();
+      cache.data=data;
+      cache.updatedAt=Date.now();
+      return data;
+    })();
+    try{return await cache.inFlight;}finally{cache.inFlight=null;}
+  }
   async function syncGlobalState(){
     try{
-      const response=await fetch(API+'/api/site-state?global-sync='+Date.now(),{cache:'no-store'});
-      if(!response.ok)return;
-      const data=await response.json();
+      const data=await fetchSharedCosmicSiteState(API+'/api/site-state');
+      if(!data)return;
       renderGlobalState(data);
       const g=data?.global||{};
       setGlobalToggleState('/maintenance','',g.mode?.value==='maintenance');
@@ -1140,8 +1154,9 @@
 
     document.body.append(fab,panel);
     refreshDevCommandButtons();
-  syncGlobalState();
-  setInterval(syncGlobalState,5000);
+  if(document.visibilityState==='visible')void syncGlobalState();
+  setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},60000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void syncGlobalState();});
     dragElement(fab);
     const header=panel.querySelector('.dev-head');
     if(header)dragElement(panel,header);

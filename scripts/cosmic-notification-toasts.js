@@ -9,10 +9,26 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
-  const POLL_EVERY_MS = 4000;
+  const POLL_EVERY_MS = 30000;
+  const PUBLIC_POLL_EVERY_MS = 60000;
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
-  let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0;
+  let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0;
   const active = () => document.visibilityState === 'visible';
+  async function fetchSharedCosmicSiteState(url) {
+    const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
+      (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
+    if(cache.inFlight)return cache.inFlight;
+    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    cache.inFlight=(async()=>{
+      const response=await fetch(url,{cache:'no-store'});
+      if(!response.ok)throw new Error('site-state-unavailable');
+      const data=await response.json();
+      cache.data=data;
+      cache.updatedAt=Date.now();
+      return data;
+    })();
+    try{return await cache.inFlight;}finally{cache.inFlight=null;}
+  }
   const tabId = 'toast-tab-' + (window.crypto?.randomUUID?.() || (Date.now() + '-' + Math.random().toString(36).slice(2)));
   const activeToasts = new Map();
   const readStore = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; } };
@@ -178,8 +194,9 @@
     updates.add(item.id);writeStore(publicSeenKey,{...store,updates:Array.from(updates).slice(0,220)});
   }
   async function pollAccount() {
-    if(accountBusy||!active())return;
-    const a=account();if(!a)return;accountBusy=true;
+    if(accountBusy||!active()||Date.now()-lastAccountPoll<POLL_EVERY_MS-1000)return;
+    const a=account();if(!a)return;
+    accountBusy=true;lastAccountPoll=Date.now();
     const key=seenKey(a.username);
     try{
       const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'notifications_list',username:a.username,account_token:a.account_token})});
@@ -269,9 +286,10 @@
     if(publicBusy||!active())return;publicBusy=true;lastPublicPoll=Date.now();
     try{
       const [site,news]=await Promise.all([
-        fetch(siteApi+'?cosmicToast='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('site-state');return r.json()}),
+        fetchSharedCosmicSiteState(siteApi),
         updates()
       ]);
+      if(!site)throw new Error('site-state');
       if(!active())return;
       const currentGlobal=Object.fromEntries(globals(site).map(n=>[n.key,n.signature]));
       const currentUpdates=news.map(n=>n.id);
@@ -314,7 +332,7 @@
   async function pollAll() {
     if(!active())return;
     await pollAccount();
-    if(Date.now()-lastPublicPoll>=35000)await pollPublic();
+    if(Date.now()-lastPublicPoll>=PUBLIC_POLL_EVERY_MS)await pollPublic();
   }
   function start() {
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
@@ -324,7 +342,7 @@
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     document.addEventListener('visibilitychange',()=>{
-      if(active()){lastPublicPoll=0;pollAll().catch(()=>{});}
+      if(active())pollAll().catch(()=>{});
     });
     window.addEventListener('pagehide',clearTransientToasts);
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});

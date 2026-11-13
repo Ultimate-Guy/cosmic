@@ -407,16 +407,26 @@
         m.querySelector('#cc-pass').value='';m.querySelector('#cc-pass2').value='';m.querySelector('#cc-request-message').value='';
         msg.textContent='Your request was sent. The owner must approve it before your account is created.';
         go.textContent='Request sent';go.disabled=true;
+        let pollBusy=false,pollTimer=0;
+        const onVisibility=()=>{if(document.visibilityState==='visible')void poll();};
         const poll=async()=>{
-          if(!m.isConnected){clearInterval(pollTimer);return;}
+          if(!m.isConnected){
+            clearInterval(pollTimer);
+            document.removeEventListener('visibilitychange',onVisibility);
+            return;
+          }
+          if(document.visibilityState!=='visible'||pollBusy)return;
+          pollBusy=true;
           try{
             const state=await accountApi('/api/cosmic-features',{action:'account_request_status',request_id:pending.request_id,request_token:pending.request_token});
-            if(state.status==='approved'){clearInterval(pollTimer);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='Approved! Your account is ready. Close this window and log in with your username and password.';}
-            else if(state.status==='blocked'){clearInterval(pollTimer);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='The owner did not approve this request.';}
+            if(state.status==='approved'){clearInterval(pollTimer);document.removeEventListener('visibilitychange',onVisibility);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='Approved! Your account is ready. Close this window and log in with your username and password.';}
+            else if(state.status==='blocked'){clearInterval(pollTimer);document.removeEventListener('visibilitychange',onVisibility);try{sessionStorage.removeItem('cosmicAccountSignupPendingV1')}catch(_){}msg.textContent='The owner did not approve this request.';}
             else if(state.status==='approving')msg.textContent='The owner is processing your request…';
-          }catch(_){}
+          }catch(_){}finally{pollBusy=false;}
         };
-        const pollTimer=setInterval(poll,6000);void poll();
+        pollTimer=setInterval(poll,30000);
+        document.addEventListener('visibilitychange',onVisibility);
+        void poll();
       }catch(error){msg.textContent=accountErrorText(error);go.disabled=false;}
     };
   }

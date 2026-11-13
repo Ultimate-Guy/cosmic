@@ -5158,7 +5158,7 @@ function shouldCheckGlobalSiteBan(request,url) {
   if(path.startsWith('/api/'))return true;
   if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
   const accept=String(request?.headers?.get('Accept')||'');
-  return request?.mode==='navigate'||/\\btext\\/html\\b/i.test(accept);
+  return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
 }
 
 async function cosmicLookupSiteBan(request,env) {

@@ -631,7 +631,10 @@
   });
   window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
   window.addEventListener('cosmic-entry-ready', handleEntryReady);
-  siteBanPromise=enforcePermanentSiteBan();
+  // The Worker checks each HTML navigation before serving it. Avoid repeating
+  // the same Durable Object lookup immediately from the page's account script.
+  const workerCheckedNavigation=location.hostname==='cosmicv2.v75ultimate.workers.dev';
+  siteBanPromise=workerCheckedNavigation?Promise.resolve(false):enforcePermanentSiteBan();
   if (!isEntryPage || hasEntry()) start();
   window.addEventListener('storage', event => {
     if ((event.key === ACCOUNT_KEY && !event.newValue) || event.key === null) {

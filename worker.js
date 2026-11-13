@@ -5153,6 +5153,16 @@ function cosmicWithDeviceCookie(response,request) {
   headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=Lax');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
+function shouldCheckGlobalSiteBan(request,url) {
+  const path=String(url?.pathname||'');
+  // Keep API operations protected, but do not spend Durable Object requests
+  // on every static resource loaded by a page.
+  if(path.startsWith('/api/'))return true;
+  if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
+  const accept=String(request?.headers?.get('Accept')||'');
+  return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
+}
+
 async function cosmicLookupSiteBan(request,env) {
   try{
     const registry=env?.USERNAME_REGISTRY;
@@ -6324,10 +6334,18 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
     const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
-    if(!isSiteBanCheck&&!isSiteBanAppeal&&request.method!=='OPTIONS'){
+    const isApiRequest=url.pathname.startsWith('/api/');
+    // Check page navigations and APIs, not every stylesheet, script, image, or font.
+    // If moderation is temporarily unavailable, public HTML may still render;
+    // account and other API operations continue to fail closed.
+    if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url)){
       const siteBan=await cosmicLookupSiteBan(request,env);
-      if(siteBan?.lookupUnavailable)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
-      if(siteBan)return cosmicSiteBanResponse(request,siteBan);
+      if(siteBan?.lookupUnavailable){
+        if(isApiRequest)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
+        console.warn('Cosmic moderation lookup unavailable during page navigation; continuing with public content.');
+      }else if(siteBan){
+        return cosmicSiteBanResponse(request,siteBan);
+      }
     }
     if (url.pathname === '/api/admin/session') return handleAdminSession(request, env);
     if (url.pathname === '/api/site-ban-appeals' && ['GET','POST'].includes(request.method)) return forwardRegistryPath(request,env,'/site-ban-appeals');

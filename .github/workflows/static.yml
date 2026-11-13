@@ -77,6 +77,7 @@ jobs:
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
            node scripts/test-cosmic-chat.mjs
+           node scripts/test-cosmic-site-availability.mjs
            node scripts/test-cosmic-chat-streak.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs

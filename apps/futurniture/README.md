@@ -9,7 +9,7 @@ This app is adapted for Cosmic's static Worker hosting.
 - **GN-Math:** loaded directly from jsDelivr.
 - **Calculator:** uses Cosmic's existing AI endpoint with an educational prompt.
 - **Account and cloud saves:** reuse Cosmic Cloud account sign-in, its owner-approved signup queue, and existing profile sync. No separate Futurniture account or cloud-save database is created.
-- **Settings:** local preferences remain stored in this browser.
+- **Settings:** local preferences remain stored in this browser. Cosmic's optional Auto Privacy Cover can cover the visible page when it becomes hidden; it does not hide network activity or website-side information.
 
 ## Backend-dependent feature
 

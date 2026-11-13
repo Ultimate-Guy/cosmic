@@ -42,7 +42,7 @@ assert.ok(gate.includes('if(verified===null&&sameStoredAccount){')&&
   'saved sessions are retained during temporary service failures');
 assert.ok(gate.includes('void start({forceVerify:true})'),
   'users can retry saved-session verification');
-assert.ok(worker.includes("if(path.startsWith('/api/'))return false;'),
+assert.ok(worker.includes(`if(path.startsWith('/api/'))return false;`),
   'API handlers avoid a duplicate global ban lookup');
 assert.ok(globalState.includes('window.setInterval(()=>void sync(),60000)')&&
   globalState.includes('if(syncInFlight)return syncInFlight;')&&

@@ -5398,18 +5398,10 @@ async function forwardRegistryPath(request, env, path) {
     // Always return JSON + correct CORS headers for browser account clients.
     // An uncaught Durable Object exception otherwise looks like a network/CORS
     // failure and the UI cannot distinguish it from an offline connection.
-    const validationProbe=path==='/site-ban-check'&&
-      new URL(request.url).searchParams.get('username')==='__cosmic_validation__';
-    const errorName=String(error?.name||'Error').slice(0,80);
-    const errorMessage=String(error?.message||'').slice(0,200);
     console.error('Cosmic Durable Object request failed:', {
-      path, method: request.method, errorName, ...(validationProbe?{errorMessage}:{})
+      path, method: request.method, errorName: String(error?.name || 'Error')
     });
-    return jsonResponse(request, {
-      ok:false,
-      error:'cosmic-cloud-unavailable',
-      ...(validationProbe?{diagnostic:{error_name:errorName,error_message:errorMessage}}:{})
-    },503);
+    return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);
   }
 }
 

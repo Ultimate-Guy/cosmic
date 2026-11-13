@@ -40,8 +40,8 @@ for(const [path,accept] of [
 ]) {
   assert.equal(shouldCheckGlobalSiteBan(request(path,{accept}),url(path)),false,path+' skips the global moderation lookup');
 }
-assert.equal(shouldCheckGlobalSiteBan(request('/api/site-ban-check'),url('/api/site-ban-check')),true,
-  'the dedicated site-ban endpoint is classified as an API and is separately exempted by the Worker handler');
+assert.equal(shouldCheckGlobalSiteBan(request('/api/site-ban-check'),url('/api/site-ban-check')),false,
+  'the client-facing ban-status endpoint is handled once by its explicit Worker route, not by the global navigation check');
 
 // Verify both HTML navigations and API calls fail closed when a ban cannot
 // be verified, while static assets avoid duplicate Durable Object checks.
@@ -56,4 +56,21 @@ assert.ok(!handler.includes('continuing with public content.'),
 assert.ok(handler.includes('if(siteBan)return cosmicSiteBanResponse(request,siteBan);'),
   'confirmed site bans still block page navigations and API requests');
 
-console.log('Cosmic site-ban middleware tests passed: navigations fail closed, API routes use endpoint-level checks, static assets skip duplicate lookups, and confirmed bans still block.');
+
+// API route authorization still enforces bans where the operation is handled.
+const tokenCheckStart=worker.indexOf('async accountForToken(username, token, request=null)');
+const tokenCheckEnd=worker.indexOf('async reserve(username',tokenCheckStart);
+assert.ok(tokenCheckStart>=0&&tokenCheckEnd>tokenCheckStart&&
+  worker.slice(tokenCheckStart,tokenCheckEnd).includes('cosmicSiteBanForUsername(key,request)'),
+  'authenticated API operations check account, device, and network bans inside the registry');
+const loginStart=worker.indexOf('async accountLogin(request)');
+const loginEnd=worker.indexOf('async accountPassword(',loginStart);
+assert.ok(loginStart>=0&&loginEnd>loginStart&&
+  worker.slice(loginStart,loginEnd).includes('cosmicSiteBanForUsername(key,request)'),
+  'login checks bans inside the registry without a duplicate Worker-level API check');
+const accountGate=await readFile(new URL('../scripts/cosmic-required-account.js',import.meta.url),'utf8');
+assert.ok(accountGate.includes("location.hostname==='cosmicv2.v75ultimate.workers.dev'")&&
+  accountGate.includes('siteBanPromise=workerAlreadyCheckedNavigation?Promise.resolve(false):enforcePermanentSiteBan()'),
+  'Worker pages do not immediately repeat the navigation check from the account script');
+
+console.log('Cosmic site-ban middleware tests passed: navigations fail closed, API routes enforce bans once at the endpoint, and static assets skip duplicate lookups.');

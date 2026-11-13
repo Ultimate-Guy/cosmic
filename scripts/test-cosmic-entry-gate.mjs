@@ -62,7 +62,7 @@ assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT
   'new first-time users see Create Account immediately after Entry; returning users see login first');
 assert.ok(gate.includes('name="private_name"')&&gate.includes('Only the Cosmic owner can view this in private developer Accounts'),'signup form offers optional private nickname');
 assert.ok(gate.includes('async function maybePromptPrivateIdentity(account)')&&gate.includes("action:'dismiss'")&&gate.includes("action:'save'"),'existing users receive a skippable prompt after Entry');
-assert.ok(gate.includes("if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(existing)"),'signed-in users are prompted on the Games page after Entry');
+assert.ok(gate.includes("if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(activeAccount)"),'signed-in users with a normalized saved token are prompted on the Games page after Entry');
 assert.ok(gate.includes("if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account)"),'manual existing-account login also triggers prompt');
 assert.ok(gate.includes('private_name:privateName'),'signup transmits optional private name');
 assert.ok(gate.includes('please do not enter your full legal name'),'privacy copy recommends a nickname or first name');

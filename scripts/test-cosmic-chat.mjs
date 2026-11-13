@@ -117,8 +117,9 @@ assert.ok(worker.includes("INSERT INTO cosmic_chat_device_sessions(username,devi
 assert.ok(worker.includes("SELECT device_key FROM cosmic_chat_device_sessions WHERE username=?"),'/ban finds the target’s known browser profiles');
 assert.ok(worker.includes("INSERT OR REPLACE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at)"),'/ban permanently blocks exclusive browser profiles');
 assert.ok(worker.includes("DELETE FROM cosmic_chat_device_bans WHERE username = ?"),'/unban removes the target’s browser-profile bans');
-assert.ok(worker.includes("if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url))"),'the Worker checks page navigations and API requests without sending static assets through moderation');
-assert.ok(worker.includes("return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503)"),'page and API requests remain fail-closed when moderation cannot be verified');
+assert.ok(worker.includes("if(shouldCheckGlobalSiteBan(request,url))"),'the global Worker moderation check runs only for HTML page navigations');
+assert.ok(worker.includes("return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503)"),'HTML page navigations remain fail-closed when moderation cannot be verified');
+assert.ok(worker.includes("if(path.startsWith('/api/'))return false;"),'API routes rely on endpoint-level ban checks instead of duplicating a global Durable Object request');
 assert.ok(!worker.includes('continuing with public content.'),'page requests are never allowed through when moderation cannot be verified');
 assert.ok(worker.includes("accept.toLowerCase().includes('text/html')"),'HTML document requests still receive a site-ban check');
 assert.ok(worker.includes("const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));"),'only the dedicated site-ban appeal endpoint bypasses the site-ban response gate');

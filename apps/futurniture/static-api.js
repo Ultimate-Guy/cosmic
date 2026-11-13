@@ -28,7 +28,7 @@
 
     const path = url.pathname;
     if (path === "/api/notes/ok") {
-      return Promise.resolve(new Response(null, { status: 404 }));
+      return Promise.resolve(new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } }));
     }
     if (path === "/api/res/index.json") {
       return nativeFetch(localTools.href, { cache: "no-store" });
@@ -45,7 +45,7 @@
     if (path === "/api/motd") return Promise.resolve(new Response(null, { status: 204 }));
     if (path === "/api/grids/v1/grid") return Promise.resolve(json([]));
     if (path === "/api/notes" || path.startsWith("/api/notes/")) {
-      return Promise.resolve(json({ error: "The Notes proxy is disabled in this static app." }, 410));
+      return Promise.resolve(json({ error: "External website browsing is not part of local Notes. Your notes are saved in this browser." }, 410));
     }
     if (path === "/api/calculator") return Promise.resolve(unavailable("The AI Calculator"));
     if (path.startsWith("/api/accs/v1")) return Promise.resolve(unavailable("Account sign-in"));

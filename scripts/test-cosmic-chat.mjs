@@ -123,7 +123,7 @@ assert.ok(worker.includes("if(await this.cosmicSiteBanForUsername(key,request))r
 assert.ok(worker.includes("const usernameBan=await this.cosmicSiteBanForUsername(username,request);"),'signup checks permanent bans within the existing account request');
 assert.ok(worker.includes("continuing with public content."),'public pages still render during a moderation-service outage');
 assert.ok(account.includes("siteBanPromise=workerCheckedNavigation?Promise.resolve(false):enforcePermanentSiteBan()"),'Worker-served pages do not repeat the site-ban lookup from the account script');
-assert.ok(worker.includes("const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));"),'only the dedicated site-ban appeal endpoint bypasses the site-ban response gate');
+assert.ok(worker.includes("if (url.pathname === '/api/site-ban-appeals' && ['GET','POST'].includes(request.method))"),'site-ban appeals are explicitly routed to the registry handler where the account is authenticated');
 assert.ok(worker.includes("You are banned from Cosmic"),'banned visitors receive a standalone no-controls page');
 assert.ok(account.includes("window.__COSMIC_SHOW_SITE_BAN__=showPermanentSiteBan"),'the account gate can replace its current page with the permanent ban state');
 assert.ok(worker.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL"),'/ban revokes all active account sessions');

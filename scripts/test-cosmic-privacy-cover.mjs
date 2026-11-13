@@ -119,7 +119,9 @@ assert.ok(source.includes('@media(prefers-reduced-motion:reduce)'),'The privacy-
 // Returning from a game is an intentional navigation, not a privacy-cover
 // trigger. Verify both the API and the real Home-button ordering in the shell.
 const gameShell=await readFile(new URL('../pages/lessons/game-shell.html',import.meta.url),'utf8');
-const homeClick=gameShell.match(/homeButton\\.addEventListener\\('click',function\\(\\)\\{([\\s\\S]*?)\\}\\);/)?.[1]||'';
+const homeStart=gameShell.indexOf("homeButton.addEventListener('click',function(){");
+const homeEnd=gameShell.indexOf('});',homeStart);
+const homeClick=homeStart>=0&&homeEnd>homeStart?gameShell.slice(homeStart,homeEnd):'';
 assert.ok(homeClick.includes('window.CosmicPrivacyCover?.prepareForNavigation?.()')&&
   homeClick.indexOf('window.CosmicPrivacyCover?.prepareForNavigation?.()')<homeClick.indexOf('location.assign(home)'),
   'the game Home action marks its intentional navigation before leaving the shell');
@@ -127,6 +129,7 @@ assert.equal(typeof privacy.prepareForNavigation,'function','the shared privacy-
 assert.equal(windowListeners.beforeunload.length,1,'the cover recognizes document unload navigation');
 assert.equal(windowListeners.pagehide.length,1,'the cover recognizes pagehide navigation');
 
+document.visibilityState='visible';
 privacy.setEnabled(true);
 privacy.prepareForNavigation();
 document.visibilityState='hidden';

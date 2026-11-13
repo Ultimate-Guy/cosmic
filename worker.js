@@ -5040,6 +5040,8 @@ class UsernameRegistry {
       const password = typeof body?.password === 'string' ? body.password : '';
       if (!isValidCosmicUsername(username)) return this.json({ ok: false, error: 'invalid-username' }, 400);
       if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);
+      const usernameBan=await this.cosmicSiteBanForUsername(username,request);
+      if(usernameBan)return this.json({ok:false,error:'site-banned',reason:usernameBan.reason,banned_by:usernameBan.banned_by,created_at:usernameBan.created_at},403);
       const deviceKey=await this.cosmicDeviceKey(request);
       if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
@@ -5155,9 +5157,9 @@ function cosmicWithDeviceCookie(response,request) {
 }
 function shouldCheckGlobalSiteBan(request,url) {
   const path=String(url?.pathname||'');
-  // Keep API operations protected, but do not spend Durable Object requests
-  // on every static resource loaded by a page.
-  if(path.startsWith('/api/'))return true;
+  // API handlers check bans inside the operation they perform. A second
+  // global lookup before every API call doubles Durable Object traffic.
+  if(path.startsWith('/api/'))return false;
   if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
   const accept=String(request?.headers?.get('Accept')||'');
   return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
@@ -5502,6 +5504,11 @@ async function handleAI(request, env) {
   let isGameCoach=false;
   try {
     isGameCoach=body?.mode==='game_coach';
+    if(!isGameCoach){
+      const siteBan=await cosmicLookupSiteBan(request,env);
+      if(siteBan?.lookupUnavailable)return jsonResponse(request,{error:'moderation-check-unavailable'},503);
+      if(siteBan)return cosmicSiteBanResponse(request,siteBan);
+    }
     let messages=Array.isArray(body?.messages)?body.messages.slice(0,12):[];
     let outbound;
     if(isGameCoach){
@@ -6332,16 +6339,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
-    const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
-    const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
-    const isApiRequest=url.pathname.startsWith('/api/');
-    // Check page navigations and APIs, not every stylesheet, script, image, or font.
-    // If moderation is temporarily unavailable, public HTML may still render;
-    // account and other API operations continue to fail closed.
-    if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url)){
+    // The global site-ban lookup runs for HTML navigations only. API routes
+    // enforce bans inside their own account/feature handlers; static resources
+    // never make a separate moderation request.
+    if(shouldCheckGlobalSiteBan(request,url)){
       const siteBan=await cosmicLookupSiteBan(request,env);
       if(siteBan?.lookupUnavailable){
-        if(isApiRequest)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
         console.warn('Cosmic moderation lookup unavailable during page navigation; continuing with public content.');
       }else if(siteBan){
         return cosmicSiteBanResponse(request,siteBan);
@@ -6444,8 +6447,13 @@ export default {
         const internalUrl=new URL('/profile',request.url);
         internalUrl.searchParams.set('username',username);
         internalUrl.searchParams.set('account_token',token);
+        const internalHeaders=new Headers();
+        for(const name of ['Cookie','CF-Connecting-IP','X-Cosmic-Device']){
+          const value=request.headers.get(name);
+          if(value)internalHeaders.set(name,value);
+        }
         const internal = await env.USERNAME_REGISTRY.get(id).fetch(
-          new Request(internalUrl,{method:'GET'})
+          new Request(internalUrl,{method:'GET',headers:internalHeaders})
         );
         return forwardJsonResponse(request, internal);
       } catch (error) {

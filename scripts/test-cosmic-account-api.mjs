@@ -62,6 +62,13 @@ assert.ok(worker.includes("iterations:100000,hash:'SHA-256'") &&
   accountGate.includes("iterations:100000,hash:'SHA-256'") &&
   hub.includes("iterations:100000,hash:'SHA-256'"),
   'Worker, account gate, and Hub must use Cloudflare-supported matching PBKDF2 iterations');
+
+assert.ok(worker.includes("new Request(internalUrl,{method:'GET',headers:internalHeaders})") &&
+  worker.includes("for(const name of ['Cookie','CF-Connecting-IP','X-Cosmic-Device'])"),
+  'profile verification carries the original device and network identity to accountForToken');
+assert.ok(worker.includes("const usernameBan=await this.cosmicSiteBanForUsername(username,request);"),
+  'signup checks permanent and migrated bans within its existing Durable Object request');
+
 assert.ok(worker.includes('account-storage-read-unavailable') &&
   worker.includes('account-storage-write-unavailable') &&
   worker.includes('account-crypto-unavailable'),

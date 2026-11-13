@@ -206,20 +206,50 @@
     return data;
   }
 
-  async function verify(account) {
-    if (!account?.username || !account?.account_token) return false;
-    try {
-      await request('/api/cosmic-profile?username=' + encodeURIComponent(account.username) +
-        '&account_token=' + encodeURIComponent(account.account_token));
-      return true;
-    } catch (_) { return false; }
+  const accountVerificationCache=new Map();
+  const ACCOUNT_VERIFICATION_CACHE_MS=15000;
+  function savedAccountToken(account) {
+    return String(account?.account_token||account?.accountToken||'').trim();
+  }
+  function isTransientAccountVerificationFailure(error) {
+    const status=Number(error?.status)||0;
+    return status===0||status===408||status===429||status>=500||
+      ['account-service-unavailable','account-request-timeout','moderation-check-unavailable','cosmic-cloud-unavailable'].includes(String(error?.message||''));
+  }
+  async function verify(account,options={}) {
+    const username=String(account?.username||'').trim();
+    const token=savedAccountToken(account);
+    if(!username||!token)return false;
+    const cacheKey=username.toLowerCase()+'\\n'+token;
+    if(options.force)accountVerificationCache.delete(cacheKey);
+    const cached=accountVerificationCache.get(cacheKey);
+    if(cached&&cached.expiresAt>Date.now())return cached.promise;
+    const entry={expiresAt:Date.now()+ACCOUNT_VERIFICATION_CACHE_MS,promise:null};
+    entry.promise=(async()=>{
+      try{
+        await request('/api/cosmic-profile?username='+encodeURIComponent(username)+
+          '&account_token='+encodeURIComponent(token));
+        return true;
+      }catch(error){
+        return isTransientAccountVerificationFailure(error)?null:false;
+      }
+    })();
+    accountVerificationCache.set(cacheKey,entry);
+    const result=await entry.promise;
+    if(result===false){
+      if(accountVerificationCache.get(cacheKey)===entry)accountVerificationCache.delete(cacheKey);
+    }else{
+      entry.expiresAt=Date.now()+(result===true?ACCOUNT_VERIFICATION_CACHE_MS:5000);
+    }
+    return result;
   }
 
   async function maybePromptPrivateIdentity(account) {
-    if(!isEntryPage||!hasEntry()||!account?.username||!account?.account_token||privateIdentityPromptOpen||privateIdentityCheckPending||document.getElementById('cosmic-private-identity-prompt'))return;
+    const accountToken=savedAccountToken(account);
+    if(!isEntryPage||!hasEntry()||!account?.username||!accountToken||window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__||privateIdentityPromptOpen||privateIdentityCheckPending||document.getElementById('cosmic-private-identity-prompt'))return;
     privateIdentityCheckPending=true;
     try{
-      const query='?username='+encodeURIComponent(account.username)+'&account_token='+encodeURIComponent(account.account_token);
+      const query='?username='+encodeURIComponent(account.username)+'&account_token='+encodeURIComponent(accountToken);
       const response=await fetch(API+'/api/private-identity'+query,{method:'GET',headers:cosmicDeviceHeaders(),credentials:'include',cache:'no-store'});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.ok||data.preferred_name||data.prompt_dismissed)return;
@@ -240,12 +270,12 @@
         if(!preferredName){message.textContent='Enter a name or nickname, or choose Not now.';return;}
         if(Array.from(preferredName).length>60||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(preferredName)){message.textContent='Use up to 60 characters without control characters.';return;}
         save.disabled=skip.disabled=true;message.textContent='Saving privately…';
-        try{await request('/api/private-identity',{action:'save',username:account.username,account_token:account.account_token,preferred_name:preferredName});finish();}
+        try{await request('/api/private-identity',{action:'save',username:account.username,account_token:accountToken,preferred_name:preferredName});finish();}
         catch(_){message.textContent='Could not save that right now. Please try again.';save.disabled=skip.disabled=false;}
       });
       skip.addEventListener('click',async()=>{
         save.disabled=skip.disabled=true;message.textContent='Saving your choice…';
-        try{await request('/api/private-identity',{action:'dismiss',username:account.username,account_token:account.account_token});finish();}
+        try{await request('/api/private-identity',{action:'dismiss',username:account.username,account_token:accountToken});finish();}
         catch(_){message.textContent='Could not save your choice. Please try again.';save.disabled=skip.disabled=false;}
       });
       input.focus();
@@ -254,14 +284,16 @@
   }
 
   function setActive(account) {
-    write(ACCOUNT_KEY, {username:account.username, account_token:account.account_token});
+    const token=savedAccountToken(account);
+    if(!account?.username||!token)return;
+    write(ACCOUNT_KEY, {username:account.username, account_token:token});
     try { localStorage.setItem(CURRENT_USER_KEY, account.username); } catch (_) {}
     try {
       const accounts = read(LOCAL_ACCOUNTS_KEY, {});
       const key = account.username.toLowerCase();
       const previous=Object.prototype.hasOwnProperty.call(accounts,key)?accounts[key]:{};
       Object.defineProperty(accounts,key,{value:{...previous,username:account.username,
-        accountToken:account.account_token,account_token:account.account_token},
+        accountToken:token,account_token:token},
         configurable:true,enumerable:true,writable:true});
       write(LOCAL_ACCOUNTS_KEY, accounts);
     } catch (_) {}
@@ -277,6 +309,8 @@
   function clearEntrySession() {
     window.__COSMIC_ENTRY_ACCEPTED__ = false;
     window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
+    window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ = false;
+    hideAccountVerificationPending();
     try {
       sessionStorage.removeItem('cosmicGamesUnlocked');
       sessionStorage.removeItem('cosmicReturnFromGame');
@@ -285,6 +319,41 @@
     } catch (_) {}
   }
 
+  function hideAccountVerificationPending() {
+    document.getElementById('cosmic-account-verification-pending')?.remove();
+  }
+  function showAccountVerificationPending() {
+    if(document.getElementById('cosmic-account-verification-pending'))return;
+    const notice=document.createElement('aside');
+    notice.id='cosmic-account-verification-pending';
+    notice.setAttribute('role','status');
+    notice.setAttribute('aria-live','polite');
+    notice.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147482999;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;max-width:760px;margin:0 auto;padding:14px 16px;border:1px solid rgba(45,204,255,.55);border-radius:14px;background:rgba(5,15,23,.97);box-shadow:0 14px 45px #0009;color:#eaf8ff;font:13px/1.5 system-ui,sans-serif';
+    const copy=document.createElement('div');
+    const heading=document.createElement('strong');
+    heading.textContent='Your saved Cosmic sign-in is being kept';
+    heading.style.cssText='display:block;color:#56d8ff;font-size:14px;margin-bottom:3px';
+    const description=document.createElement('span');
+    description.textContent='Cosmic Cloud is temporarily unavailable, so your session cannot be checked right now. You have not been signed out. Some online features may be unavailable until Cloud recovers.';
+    description.style.cssText='display:block;color:#c4d7e2';
+    copy.append(heading,description);
+    const retry=document.createElement('button');
+    retry.type='button';
+    retry.textContent='Retry verification';
+    retry.style.cssText='flex:0 0 auto;padding:9px 12px;border:1px solid #2dccff;border-radius:9px;background:#0b2632;color:#56d8ff;font:700 13px system-ui,sans-serif;cursor:pointer';
+    retry.addEventListener('click',()=>{
+      retry.disabled=true;
+      retry.textContent='Checking…';
+      void start({forceVerify:true}).finally(()=>{
+        if(notice.isConnected&&window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__){
+          retry.disabled=false;
+          retry.textContent='Retry verification';
+        }
+      });
+    });
+    notice.append(copy,retry);
+    document.body.appendChild(notice);
+  }
   function dismissOverlay(overlay) {
     const target = overlay || document.getElementById('cosmic-required-account');
     if (target) target.remove();
@@ -433,7 +502,7 @@
       }catch(error){if(error?.message==='invalid-request'){savePendingRequest(null);message.textContent='This account request could not be found. You can submit a new request.';}}
       finally{pendingPollBusy=false;if(pendingRequest&&mode==='create'){submit.disabled=true;submit.textContent='Request pending';}}
     };
-    const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true && !Object.keys(read(LOCAL_ACCOUNTS_KEY, {})).length && !read(ACCOUNT_KEY, null)?.account_token;
+    const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true && !Object.keys(read(LOCAL_ACCOUNTS_KEY, {})).length && !savedAccountToken(read(ACCOUNT_KEY, null));
     window.__COSMIC_FIRST_ACCOUNT_SETUP__ = false;
     let mode = firstAccountSetup ? 'create' : 'login';
     modeButtons.forEach(button => button.addEventListener('click', () => {
@@ -584,22 +653,33 @@
     if (isEntryPage && hasEntry() && !forceEntry) mount();
     if (isEntryPage && !hasEntry() && !forceEntry) return;
     const existing = read(ACCOUNT_KEY, {});
-    const verified = await verify(existing);
+    const existingToken=savedAccountToken(existing);
+    const verified = await verify(existing,{force:options.forceVerify===true});
     if (generation !== authGeneration) return;
     const latest = read(ACCOUNT_KEY, {});
-    const existingToken = String(existing?.account_token || existing?.accountToken || '');
-    const latestToken = String(latest?.account_token || latest?.accountToken || '');
+    const latestToken = savedAccountToken(latest);
     const sameStoredAccount = !!existing?.username && existing.username === latest?.username &&
       !!existingToken && existingToken === latestToken;
+    if(verified===null&&sameStoredAccount){
+      setActive({...existing,account_token:existingToken});
+      window.__COSMIC_ACCOUNT_AUTHENTICATED__=false;
+      window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=true;
+      dismissOverlay();
+      showAccountVerificationPending();
+      return;
+    }
+    window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=false;
+    hideAccountVerificationPending();
     if (verified && sameStoredAccount) {
-      setActive(existing);
+      const activeAccount={...existing,account_token:existingToken};
+      setActive(activeAccount);
       if (!isEntryPage && hasEntry()) {
         try { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); } catch (_) {}
       }
       dismissOverlay();
       window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
       try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
-      if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(existing);
+      if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(activeAccount);
       return;
     }
     if (generation === authGeneration) mount();

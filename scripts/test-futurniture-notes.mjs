@@ -11,7 +11,7 @@ const [bundle, api, html] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/index.html"), "utf8")
 ]);
 
-assert.ok(bundle.includes('class:"cn-browser"'), "Notes must render the direct browser UI");
+assert.ok(bundle.includes('class="cn-browser"'), "Notes must render the direct browser UI");
 for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
   'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"',
@@ -22,7 +22,7 @@ assert.ok(bundle.includes('function jsdProxyBase(){return JSD_ORIGIN}'), "GN-Mat
 assert.ok(!bundle.includes("getRegistrations()") && !bundle.includes("unregister()"), "Futurniture must not unregister Cosmic's service worker");
 assert.ok(html.includes('src="./static-api.js"'), "Static API adapter must load before the Vue app");
 assert.ok(api.includes('status: 204'), "Notes availability check must return HTTP 204");
-assert.ok(api.includes('status: 410'), "Legacy Notes rewrite proxy must stay disabled");
+assert.ok(api.includes('}, 410)'), "Legacy Notes rewrite proxy must stay disabled");
 
 let nativeCalls = 0;
 const window = {

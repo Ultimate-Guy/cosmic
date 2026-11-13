@@ -20,7 +20,7 @@ assert.ok(!bundle.includes('async function n(){if("serviceWorker"in navigator)tr
 let networkCalls = 0;
 const window = { fetch: async () => { networkCalls += 1; return new Response("native"); } };
 const document = { baseURI: "https://cosmic.example/apps/futurniture/" };
-const sandbox = { window, document, location: { href: "https://cosmic.example/apps/futurniture/" }, URL, Request, Response, Promise, JSON, String };
+const sandbox = { window, document, location: { href: "https://cosmic.example/apps/futurniture/", origin: "https://cosmic.example" }, URL, Request, Response, Promise, JSON, String };
 vm.runInNewContext(api, sandbox);
 const available = await window.fetch("https://cosmic.example/api/notes/ok", { cache: "no-store" });
 assert.equal(available.status, 204, "Notes must be enabled in the static app");

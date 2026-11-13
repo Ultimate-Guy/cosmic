@@ -118,6 +118,18 @@ jobs:
         timeout-minutes: 1
         run: python3 scripts/validate-games.py
 
+      - name: Diagnose direct site-ban Durable Object route
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+        run: |
+          set +e
+          body="$(mktemp)"
+          headers="$(mktemp)"
+          status="$(curl -sS --max-time 15 -D "$headers" -o "$body" -w "%{http_code}" "$COSMIC_API_ORIGIN/api/site-ban-check?username=__cosmic_validation__")"
+          echo "Direct site-ban check status: $status"
+          echo "Direct site-ban check content-type: $(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
+          cat "$body"
+          echo
       - name: Verify Cosmic Cloud API
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev

@@ -44,7 +44,7 @@ setStatus(tab.loading?"Loading "+hostName(tab.url)+"…":"Viewing "+hostName(tab
 function getFrame(tab){
 if(frames.has(tab.id))return frames.get(tab.id);
 const frame=document.createElement("iframe");
-frame.className="cn-frame";frame.title="Cosmic Notes browser page";
+frame.className="cn-frame";frame.title="Cosmic Browser browser page";
 frame.referrerPolicy="strict-origin-when-cross-origin";
 frame.allow="fullscreen; autoplay; clipboard-read; clipboard-write";
 frame.addEventListener("load",()=>{
@@ -164,12 +164,12 @@ style.textContent=[
 document.head.appendChild(style);
 host.innerHTML=[
 '<section class="cn-browser" id="cn-browser">',
-'<header class="cn-header"><div class="cn-brand"><div class="cn-mark">C</div><div><div class="cn-title">Cosmic Notes</div><div class="cn-subtitle">Futurniture-style direct browser</div></div></div><div class="cn-header-actions"><button class="cn-btn" id="cn-open-outside" type="button">Open in browser ↗</button><button class="cn-btn" id="cn-fullscreen" type="button">⛶</button></div></header>',
+'<header class="cn-header"><div class="cn-brand"><div class="cn-mark">C</div><div><div class="cn-title">Cosmic Browser</div><div class="cn-subtitle">Cosmic browser · direct mode</div></div></div><div class="cn-header-actions"><button class="cn-btn" id="cn-open-outside" type="button">Open in browser ↗</button><button class="cn-btn" id="cn-fullscreen" type="button">⛶</button></div></header>',
 '<div class="cn-tabs" id="cn-tabs" role="tablist" aria-label="Browser tabs"></div>',
 '<div class="cn-toolbar"><button class="cn-tool" id="cn-back" type="button" title="Back">‹</button><button class="cn-tool" id="cn-forward" type="button" title="Forward">›</button><button class="cn-tool" id="cn-reload" type="button" title="Reload">↻</button><button class="cn-tool" id="cn-home" type="button" title="Home">⌂</button><button class="cn-tool" id="cn-bookmark" type="button" title="Save bookmark">☆</button><form class="cn-address-wrap" id="cn-address-form"><span>⌕</span><input class="cn-address" id="cn-address" placeholder="Search or enter website address" spellcheck="false" autocomplete="off"><button class="cn-go" type="submit">Go</button></form></div>',
 '<nav class="cn-bookmarks" id="cn-bookmarks" aria-label="Bookmarks"></nav>',
 '<main class="cn-view" id="cn-view"><div class="cn-start" id="cn-start"><div class="cn-start-mark">C</div><h2>Where to?</h2><p>Search the web or enter a website address.</p><form class="cn-start-form" id="cn-start-form"><input id="cn-start-search" placeholder="Search or enter address" autocomplete="off"><button class="cn-go" type="submit">Search</button></form><div class="cn-start-links" id="cn-start-links"></div></div></main>',
-'<footer class="cn-status"><span id="cn-status">Ready</span><strong>Direct browsing · for blocked pages, use Open in browser</strong></footer></section>'
+'<footer class="cn-status"><span id="cn-status">Ready</span><strong>Direct connection · some sites require a new tab</strong></footer></section>'
 ].join("");
 try{const saved=JSON.parse(localStorage.getItem(BOOKMARK_KEY)||"null");bookmarks=Array.isArray(saved)?saved.filter(item=>item&&typeof item.url==="string"&&typeof item.label==="string").slice(0,24):defaults.slice()}catch(_){bookmarks=defaults.slice()}
 for(const item of defaults){const button=document.createElement("button");button.type="button";button.className="cn-start-link";button.textContent=item.label;button.addEventListener("click",()=>navigate(item.url));host.querySelector("#cn-start-links").appendChild(button)}

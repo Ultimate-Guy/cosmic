@@ -5155,7 +5155,11 @@ function cosmicWithDeviceCookie(response,request) {
 }
 function shouldCheckGlobalSiteBan(request,url) {
   const path=String(url?.pathname||'');
-  if(path.startsWith('/api/'))return true;
+  // API handlers already enforce the account/device/network ban inside the
+  // registry operation that they perform. Running a second global lookup
+  // before every API call doubles Durable Object traffic and can exhaust the
+  // free-tier request allowance.
+  if(path.startsWith('/api/'))return false;
   if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
   const accept=String(request?.headers?.get('Accept')||'');
   return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
@@ -6338,12 +6342,10 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
-    const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
-    const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
-    // Check page navigations and API requests, not every CSS/JS/image/font
-    // request. Static assets do not create duplicate Durable Object traffic;
-    // page access itself remains fail-closed when a ban cannot be verified.
-    if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url)){
+    // HTML page navigations need the site-wide gate. API handlers perform
+    // their own account/device/network ban checks inside the relevant registry
+    // operation, so do not double-charge the Durable Object before each API.
+    if(shouldCheckGlobalSiteBan(request,url)){
       const siteBan=await cosmicLookupSiteBan(request,env);
       if(siteBan?.lookupUnavailable){
         return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);

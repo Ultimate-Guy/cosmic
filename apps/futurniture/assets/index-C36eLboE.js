@@ -131,7 +131,7 @@ const tab=activeTab();if(!tab){setStatus("No active tab.");return}
 try{const frame=frames.get(activeId);if(frame?.contentWindow?.history?.length>1){frame.contentWindow.history.forward();setStatus("Going forward…");return}}catch(_){}
 if(tab.historyIndex>=0&&tab.historyIndex<tab.history.length-1){tab.historyIndex++;navigate(tab.history[tab.historyIndex],true)}else setStatus("No next page in this tab.")
 }
-function openOutside(){const tab=activeTab();if(!tab?.url){setStatus("Enter a website address first.");return}const opened=window.open(tab.url,"_blank","noopener");if(!opened)setStatus("Your browser blocked the new tab. Allow pop-ups for Cosmic, then try again.")}
+function openOutside(){const tab=activeTab();if(!tab?.url){setStatus("Enter a website address first.");return}const opened=window.open(tab.url,"_blank");if(!opened){setStatus("Your browser blocked the new tab. Allow pop-ups for Cosmic, then try again.");return}try{opened.opener=null}catch(_){}setStatus("Opened in a new browser tab.")}
 function fullScreen(){const view=root.value?.querySelector("#cn-browser");if(!view)return;if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});else view.requestFullscreen?.().catch(()=>{})}
 onMounted(()=>{
 const host=root.value;if(!host)return;

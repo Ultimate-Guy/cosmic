@@ -27,30 +27,6 @@ document.addEventListener('DOMContentLoaded', () => {
   study.checked=localStorage.getItem('disableStudyCloak')==='true';
   study.addEventListener('change',()=>{localStorage.setItem('disableStudyCloak',study.checked);settings.applyStudyCloak();});
 
-  const privacyCoverToggle=document.getElementById('privacyCoverToggle');
-  const privacyCoverStatus=document.getElementById('privacyCoverStatus');
-  const activatePrivacyCoverBtn=document.getElementById('activatePrivacyCoverBtn');
-  privacyCoverToggle.checked=window.CosmicPrivacyCover?.isEnabled()===true;
-  privacyCoverToggle.addEventListener('change',()=>{
-    try{
-      window.CosmicPrivacyCover.setEnabled(privacyCoverToggle.checked);
-      privacyCoverStatus.textContent=privacyCoverToggle.checked
-        ?'Auto Privacy Cover is on. The cover appears when Cosmic becomes hidden.'
-        :'Auto Privacy Cover is off.';
-    }catch(error){
-      privacyCoverToggle.checked=!privacyCoverToggle.checked;
-      privacyCoverStatus.textContent=error instanceof Error?error.message:'Could not update Auto Privacy Cover.';
-      console.error('Could not update Auto Privacy Cover.',error);
-    }
-  });
-  activatePrivacyCoverBtn.addEventListener('click',()=>{
-    if(!window.CosmicPrivacyCover){
-      privacyCoverStatus.textContent='Privacy Cover is not available on this page. Reload Cosmic and try again.';
-      return;
-    }
-    window.CosmicPrivacyCover.activate();
-  });
-
   const bgInput=document.getElementById('bgImageInput');
   const bgPreview=document.getElementById('bgImagePreview');
   const savedImage=localStorage.getItem('cosmic-bg-image');

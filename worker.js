@@ -5153,18 +5153,6 @@ function cosmicWithDeviceCookie(response,request) {
   headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=Lax');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
-function shouldCheckGlobalSiteBan(request,url) {
-  const path=String(url?.pathname||'');
-  // API handlers already enforce the account/device/network ban inside the
-  // registry operation that they perform. Running a second global lookup
-  // before every API call doubles Durable Object traffic and can exhaust the
-  // free-tier request allowance.
-  if(path.startsWith('/api/'))return false;
-  if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
-  const accept=String(request?.headers?.get('Accept')||'');
-  return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
-}
-
 async function cosmicLookupSiteBan(request,env) {
   try{
     const registry=env?.USERNAME_REGISTRY;
@@ -6334,14 +6322,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
-    // HTML page navigations need the site-wide gate. API handlers perform
-    // their own account/device/network ban checks inside the relevant registry
-    // operation, so do not double-charge the Durable Object before each API.
-    if(shouldCheckGlobalSiteBan(request,url)){
+    const isSiteBanCheck=url.pathname==='/api/site-ban-check'&&request.method==='GET';
+    const isSiteBanAppeal=(url.pathname==='/api/site-ban-appeals'&&['GET','POST'].includes(request.method));
+    if(!isSiteBanCheck&&!isSiteBanAppeal&&request.method!=='OPTIONS'){
       const siteBan=await cosmicLookupSiteBan(request,env);
-      if(siteBan?.lookupUnavailable){
-        return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
-      }
+      if(siteBan?.lookupUnavailable)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503);
       if(siteBan)return cosmicSiteBanResponse(request,siteBan);
     }
     if (url.pathname === '/api/admin/session') return handleAdminSession(request, env);

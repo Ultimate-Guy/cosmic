@@ -53,7 +53,7 @@ assert.ok(worker.includes("'INSERT OR IGNORE INTO usernames (username, created_a
   'signup must recover from stale username reservation rows instead of failing with an uncaught unique-key error');
 assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
   worker.includes("return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);"),
-  'Durable Object failures return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
+  'Durable Object failures must return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
 const reserveStart=worker.indexOf('async reserve(username');
 const hashBeforeWrites=worker.indexOf('passwordHash=await this.passwordHash(password,salt);',reserveStart);
 const firstReservationWrite=worker.indexOf('INSERT INTO cosmic_account_requests',reserveStart);

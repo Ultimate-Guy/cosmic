@@ -631,11 +631,7 @@
   });
   window.addEventListener('cosmic-account-logged-out', handleLoggedOut);
   window.addEventListener('cosmic-entry-ready', handleEntryReady);
-  // Cloudflare Worker-served HTML is already checked before it is returned.
-  // Do not issue the same Durable Object ban lookup again from this page script.
-  // The GitHub Pages mirror has no Worker navigation gate, so retain its check.
-  const workerAlreadyCheckedNavigation=location.hostname==='cosmicv2.v75ultimate.workers.dev';
-  siteBanPromise=workerAlreadyCheckedNavigation?Promise.resolve(false):enforcePermanentSiteBan();
+  siteBanPromise=enforcePermanentSiteBan();
   if (!isEntryPage || hasEntry()) start();
   window.addEventListener('storage', event => {
     if ((event.key === ACCOUNT_KEY && !event.newValue) || event.key === null) {

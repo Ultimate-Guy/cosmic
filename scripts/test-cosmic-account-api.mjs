@@ -41,7 +41,7 @@ assert.ok(profileGetRoute.includes('return forwardJsonResponse(request, internal
   'new-account profile verification must add browser-facing CORS headers');
 assert.ok(profileGetRoute.includes("internalUrl.searchParams.set('username',username)") &&
   profileGetRoute.includes("internalUrl.searchParams.set('account_token',token)") &&
-  profileGetRoute.includes("new Request(internalUrl,{method:'GET'})") &&
+  profileGetRoute.includes("new Request(internalUrl,{method:'GET',headers:internalHeaders})") &&
   !profileGetRoute.includes("method:'POST'"),
   'Cloud profile reads must remain GET requests inside the Durable Object and must never trigger profile writes');
 assert.ok(!worker.includes("return env.USERNAME_REGISTRY.get(id).fetch(new Request(new URL('/login',request.url),request));"),

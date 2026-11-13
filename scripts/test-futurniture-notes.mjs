@@ -5,14 +5,18 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const [bundle, api, html, catalogText] = await Promise.all([
+const [bundle, api, html, catalogText, browserCss] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/assets/index-C36eLboE.js"), "utf8"),
   readFile(path.join(root, "apps/futurniture/static-api.js"), "utf8"),
   readFile(path.join(root, "apps/futurniture/index.html"), "utf8"),
-  readFile(path.join(root, "apps/futurniture/tools.json"), "utf8")
+  readFile(path.join(root, "apps/futurniture/tools.json"), "utf8"),
+  readFile(path.join(root, "apps/futurniture/browser.css"), "utf8")
 ]);
 const catalog = JSON.parse(catalogText);
 assert.equal(catalog.length, 4, "Four local Futurniture tools must be available");
+assert.ok(html.includes('href="./browser.css"'), "Cosmic Browser polish stylesheet must be loaded");
+assert.ok(browserCss.includes(".cn-address-wrap:focus-within") && browserCss.includes("@media (max-width: 700px)"), "Browser controls must have focus and mobile styling");
+assert.ok(bundle.includes("Cosmic Browser") && bundle.includes("some sites require a new tab"), "Notes should be clearly branded as Cosmic Browser with an honest embed fallback note");
 assert.ok(bundle.includes('class="cn-browser"'), "Notes must render the direct browser UI");
 assert.ok(bundle.includes('const frames=new Map(),BOOKMARK_KEY="cosmicFuturnitureBookmarksV1";'), "Notes browser must instantiate its iframe registry (not use the Map constructor directly)");
 assert.ok(bundle.includes("tab.historyIndex") && bundle.includes("function back()") && bundle.includes("function forward()"), "Browser navigation must track URL history per tab");

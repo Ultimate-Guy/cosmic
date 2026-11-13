@@ -1,1 +1,56 @@
-[]
+[
+  {
+    "id": 1,
+    "title": "NRoGBQ9PLAcIDBoKBRsAFA==",
+    "categories": [
+      "KQ4bDg=="
+    ],
+    "searchTerms": [
+      "BR0GEgwCChINDA==",
+      "Bw4DBREDDhIB",
+      "ARcfFAEcHA8LAQ=="
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": 2,
+    "title": "MQEGEkQsAAgSCh0SAR0=",
+    "categories": [
+      "MRsGCg0bBgMX"
+    ],
+    "searchTerms": [
+      "CAoBARAH",
+      "CQ4cFQ==",
+      "EAoCFgEdDhIRHQo=",
+      "EAYCAw=="
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": 3,
+    "title": "IgAMExdPOw8JCh0=",
+    "categories": [
+      "NB0AAhEMGw8SBhsf"
+    ],
+    "searchTerms": [
+      "FAACCQAAHQk=",
+      "AgAMExc=",
+      "FxsaAh0="
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": 4,
+    "title": "MwAdAkQsABMKGwoU",
+    "categories": [
+      "Mx0GEg0BCA=="
+    ],
+    "searchTerms": [
+      "EwAdAhc=",
+      "BwcOFAUMGwMWHA==",
+      "EAoXEg==",
+      "BwAaCBBPGAkWCxw="
+    ],
+    "isFeatured": false
+  }
+]

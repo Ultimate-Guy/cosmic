@@ -19,11 +19,12 @@ function request(path,{method='GET',accept='*/*',mode='cors'}={}) {
 }
 function url(path){return new URL('https://cosmic.example'+path);}
 
-// Every API call still passes through server-side moderation enforcement,
-// regardless of its Accept header or HTTP method.
-assert.equal(shouldCheckGlobalSiteBan(request('/api/cosmic-profile'),url('/api/cosmic-profile')),true);
-assert.equal(shouldCheckGlobalSiteBan(request('/api/chat',{method:'POST'}),url('/api/chat')),true);
-assert.equal(shouldCheckGlobalSiteBan(request('/api/site-state',{accept:'application/json'}),url('/api/site-state')),true);
+// API routes use their existing endpoint-level account/device/network checks.
+// The global middleware must not make a second Durable Object request first.
+assert.equal(shouldCheckGlobalSiteBan(request('/api/cosmic-profile'),url('/api/cosmic-profile')),false);
+assert.equal(shouldCheckGlobalSiteBan(request('/api/chat',{method:'POST'}),url('/api/chat')),false);
+assert.equal(shouldCheckGlobalSiteBan(request('/api/site-state',{accept:'application/json'}),url('/api/site-state')),false);
+assert.equal(shouldCheckGlobalSiteBan(request('/api/site-ban-check'),url('/api/site-ban-check')),false);
 
 // Full HTML page navigations are checked when the registry is healthy.
 assert.equal(shouldCheckGlobalSiteBan(request('/pages/lessons/lessons.html',{accept:'text/html,application/xhtml+xml'}),url('/pages/lessons/lessons.html')),true);
@@ -46,13 +47,13 @@ assert.equal(shouldCheckGlobalSiteBan(request('/api/site-ban-check'),url('/api/s
 // be verified, while static assets avoid duplicate Durable Object checks.
 const handlerStart=worker.indexOf('export default {');
 const handler=worker.slice(handlerStart);
-assert.ok(handler.includes('if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url))'),
-  'the Worker checks actual navigations and API requests');
+assert.ok(handler.includes('if(shouldCheckGlobalSiteBan(request,url))'),
+  'the Worker applies its global check only to page navigations');
 assert.ok(handler.includes("return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503)"),
-  'page and API requests both remain blocked when moderation cannot be verified');
+  'page navigations remain blocked when moderation cannot be verified');
 assert.ok(!handler.includes('continuing with public content.'),
   'a moderation outage never grants public page access');
 assert.ok(handler.includes('if(siteBan)return cosmicSiteBanResponse(request,siteBan);'),
   'confirmed site bans still block page navigations and API requests');
 
-console.log('Cosmic site-ban middleware tests passed: page/API checks fail closed, static assets skip duplicate lookups, and confirmed bans still block.');
+console.log('Cosmic site-ban middleware tests passed: navigations fail closed, API routes use endpoint-level checks, static assets skip duplicate lookups, and confirmed bans still block.');

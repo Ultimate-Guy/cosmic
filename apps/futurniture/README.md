@@ -1,20 +1,21 @@
 # Futurniture — Cosmic App
 
-This folder contains the standalone Vue app registered in `../apps.json`.
+This app is adapted for Cosmic's static Worker hosting.
 
-## Static edition
+## Working features
 
-- The captured Vue interface and stylesheet are retained.
-- **Notes** is a local notebook with multiple notes, search, automatic saving in this browser, and TXT/JSON export.
-- Notes are stored only in this browser profile. Use **Export all** to keep a portable backup; local notes are not synced to a server.
-- The old Notes browser/proxy route is intentionally unavailable in this static copy.
-- `tools.json` is the local Futurniture Tools catalog. Add local tool pages under `tools/<id>/index.html` and optional portraits at `tools/<id>/vert.jpg`.
-- GN-Math is loaded directly from jsDelivr; the old jsDelivr proxy toggle no longer routes through Notes.
-- Tutoring displays a local notice because the original Matrix chat service is not included.
-- The AI Calculator, Futurniture account authentication, and Futurniture cloud saves require the original backend and return a clear unavailable response.
-- Futurniture's captured service-worker cleanup was disabled so it cannot unregister Cosmic's service worker.
-- KaTeX font-face declarations were removed because the captured package did not include those font files; math layout falls back to system fonts.
+- **Notes:** direct mini browser with tabs, address/search, back/forward/reload, Home, bookmarks, shortcuts, fullscreen, and open-in-new-tab fallback. It does not use a URL-rewriting proxy; websites that block embedding must be opened in a normal browser tab. It does not bypass site sign-ins, browser security, or content restrictions.
+- **Tools:** Quick Calculator, Unit Converter, Focus Timer, and Word Counter are bundled in the local Tools catalog.
+- **GN-Math:** loaded directly from jsDelivr.
+- **Calculator:** uses Cosmic's existing AI endpoint with an educational prompt.
+- **Account and cloud saves:** reuse Cosmic Cloud account sign-in, its owner-approved signup queue, and existing profile sync. No separate Futurniture account or cloud-save database is created.
+- **Settings:** local preferences remain stored in this browser.
 
-## Local tools catalog
+## Backend-dependent feature
 
-The Vue bundle decodes `title`, `categories`, `searchTerms`, and optional `externalLink` using Base64 plus an XOR key of `doof`. The initial catalog is an empty array. Never put secrets or API keys in this directory because static files are public.
+- **Tutoring:** the original Matrix/Cinny server and room details were not included in the capture. The fallback page links to a Matrix client but does not claim to connect to the original room.
+- The old Futurniture Notes rewrite-proxy endpoint remains disabled.
+- Futurniture's captured service-worker cleanup is disabled so it cannot unregister Cosmic's service worker.
+- The captured package did not include KaTeX font files, so math typography falls back to system fonts.
+
+Never put passwords or private API keys in this folder; static app files are public.

@@ -5,39 +5,96 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const [bundle, api, html] = await Promise.all([
+const [bundle, api, html, catalogText] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/assets/index-C36eLboE.js"), "utf8"),
   readFile(path.join(root, "apps/futurniture/static-api.js"), "utf8"),
-  readFile(path.join(root, "apps/futurniture/index.html"), "utf8")
+  readFile(path.join(root, "apps/futurniture/index.html"), "utf8"),
+  readFile(path.join(root, "apps/futurniture/tools.json"), "utf8")
 ]);
-
+const catalog = JSON.parse(catalogText);
+assert.equal(catalog.length, 4, "Four local Futurniture tools must be available");
 assert.ok(bundle.includes('class="cn-browser"'), "Notes must render the direct browser UI");
-for (const marker of [
-  'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
-  'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"',
-  'id="cn-open-outside"', 'id="cn-fullscreen"', 'id="cn-bookmarks"'
-]) assert.ok(bundle.includes(marker), "Notes browser missing " + marker);
-assert.ok(!bundle.includes('STORAGE_KEY="futurnitureLocalNotesV1"'), "Notes must not be a notebook");
+for (const marker of ['id="cn-tabs"','id="cn-address"','id="cn-back"','id="cn-forward"','id="cn-reload"','id="cn-home"','id="cn-bookmark"','id="cn-open-outside"','id="cn-fullscreen"','id="cn-bookmarks"']) {
+  assert.ok(bundle.includes(marker), "Notes browser missing " + marker);
+}
 assert.ok(bundle.includes('function jsdProxyBase(){return JSD_ORIGIN}'), "GN-Math must use jsDelivr directly");
+assert.ok(bundle.includes('embedUrl:`./tools/${t.id}/index.html`'), "Tool pages should point to local app files");
+assert.ok(html.indexOf('src="../../scripts/cosmic-cloud-profile.js"') < html.indexOf('src="./static-api.js"'), "Cosmic Cloud client must load before the adapter");
+assert.ok(bundle.includes("window.CosmicCloudProfile.reserve"), "Signup should enter the Cosmic owner-approval queue");
 assert.ok(!bundle.includes("getRegistrations()") && !bundle.includes("unregister()"), "Futurniture must not unregister Cosmic's service worker");
-assert.ok(html.includes('src="./static-api.js"'), "Static API adapter must load before the Vue app");
-assert.ok(api.includes('status: 204'), "Notes availability check must return HTTP 204");
-assert.ok(api.includes('}, 410)'), "Legacy Notes rewrite proxy must stay disabled");
+assert.ok(api.includes('status: 204'), "Notes availability must return HTTP 204");
+assert.ok(api.includes('}, 410)'), "Legacy Notes proxy must remain disabled");
+assert.ok(api.includes('new URL("/api/ai", location.origin)'), "Calculator must be routed to Cosmic AI");
+assert.ok(api.includes("function savedataRoute") && api.includes("window.CosmicCloudProfile.sync"), "Cloud saves should use Cosmic's profile sync");
 
-let nativeCalls = 0;
-const window = {
-  fetch: async () => { nativeCalls++; return new Response("native"); }
+let account = { username: "tester", account_token: "cosmic-test-token" };
+let syncCalls = 0;
+let aiBody = null;
+const storage = new Map();
+const localStorage = {
+  getItem: key => storage.has(key) ? storage.get(key) : null,
+  setItem: (key,value) => storage.set(key,String(value)),
+  removeItem: key => storage.delete(key)
 };
-const document = { baseURI: "https://cosmic.example/apps/futurniture/" };
+const cloud = {
+  local: () => account,
+  reserve: async () => ({pending:true,request_id:"pending-1",request_token:"request-token"}),
+  login: async () => account,
+  sync: async () => { syncCalls++; return {direction:"upload"}; }
+};
+const cookieLines = [];
+const document = {
+  baseURI: "https://cosmic.example/apps/futurniture/",
+  get cookie() { return cookieLines.join("; "); },
+  set cookie(value) { cookieLines.push(String(value)); }
+};
+async function nativeFetch(input,init={}) {
+  const url = new URL(input instanceof Request ? input.url : String(input), "https://cosmic.example");
+  if (url.pathname === "/apps/futurniture/tools.json") {
+    return new Response(catalogText,{status:200,headers:{"Content-Type":"application/json"}});
+  }
+  if (url.pathname === "/api/ai") {
+    aiBody = JSON.parse(init.body);
+    return new Response(JSON.stringify({choices:[{message:{role:"assistant",content:"Calculator response"}}]}),{status:200,headers:{"Content-Type":"application/json"}});
+  }
+  return new Response(JSON.stringify({ok:true}),{status:200,headers:{"Content-Type":"application/json"}});
+}
+const window = {fetch:nativeFetch,CosmicCloudProfile:cloud,addEventListener:()=>{}};
 const sandbox = {
-  window, document,
-  location: { href: "https://cosmic.example/apps/futurniture/", origin: "https://cosmic.example" },
-  URL, Request, Response, Promise, JSON, String
+  window,document,localStorage,
+  location:{href:"https://cosmic.example/apps/futurniture/",origin:"https://cosmic.example"},
+  URL,Request,Response,Headers,Promise,JSON,String,TextEncoder,btoa,encodeURIComponent,Date,Math
 };
-vm.runInNewContext(api, sandbox);
-const available = await window.fetch("https://cosmic.example/api/notes/ok", { cache: "no-store" });
-assert.equal(available.status, 204, "Notes tab must be enabled");
+vm.runInNewContext(api,sandbox);
+
+const notesAvailable = await window.fetch("https://cosmic.example/api/notes/ok",{cache:"no-store"});
+assert.equal(notesAvailable.status,204,"Notes tab must be enabled");
 const legacyProxy = await window.fetch("https://cosmic.example/api/notes/p/dGVzdA/");
-assert.equal(legacyProxy.status, 410, "Unrestricted proxy route must remain disabled");
-assert.equal(nativeCalls, 0, "Notes check and disabled proxy route should be handled locally");
-console.log("Futurniture direct Notes browser and GN-Math compatibility tests passed.");
+assert.equal(legacyProxy.status,410,"Unrestricted Notes proxy route must remain disabled");
+const toolResponse = await window.fetch("https://cosmic.example/api/res/index.json");
+assert.equal(toolResponse.status,200,"Local tool catalog must load");
+assert.equal((await toolResponse.json()).length,4,"Four bundled tools must be returned");
+const login = await window.fetch("https://cosmic.example/api/accs/v1/authModules/password/login",{
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:"tester",password:"pw"})
+});
+assert.equal(login.status,200,"Futurniture login adapter should reuse Cosmic Cloud");
+assert.ok(document.cookie.includes("amethyst_access="),"Legacy access cookie should be bridged");
+const refresh = await window.fetch("https://cosmic.example/api/accs/v1/refresh",{
+  method:"GET",headers:{Authorization:"Bearer cosmic-test-token"}
+});
+assert.equal(refresh.status,200,"Futurniture access token should refresh from the Cosmic session");
+const save = await window.fetch("https://cosmic.example/api/save/v1/12",{
+  method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({data:{level:7}})
+});
+assert.equal(save.status,200,"Game save should sync through Cosmic Cloud");
+assert.equal(JSON.parse(localStorage.getItem("savedata_cache"))["12"].level,7,"Local game save should be retained");
+assert.ok(syncCalls>0,"Cosmic Cloud profile sync should be called");
+const calculator = await window.fetch("https://cosmic.example/api/calculator",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({messages:[{role:"system",content:"captured third-party prompt"},{role:"user",content:"What is 2 + 2?"}]})
+});
+assert.equal(calculator.status,200,"Calculator should route to Cosmic AI");
+assert.equal(aiBody.messages[0].role,"system");
+assert.ok(aiBody.messages[0].content.includes("Cosmic Calculator"));
+assert.ok(!aiBody.messages.some(m=>m.content==="captured third-party prompt"),"Captured system prompt must be discarded");
+console.log("Futurniture Notes, Tools, Calculator, Cosmic Account, and Cloud Save integration tests passed.");

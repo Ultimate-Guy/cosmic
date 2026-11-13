@@ -1233,13 +1233,13 @@
       if(state.rosterPolling)clearInterval(state.rosterPolling);
       state.polling=setInterval(()=>{
         if(document.visibilityState!=='visible')return;
-        if(!state.socket||state.socket.readyState!==WebSocket.OPEN||Date.now()-state.lastRealtimeSync>60000){
+        if(!state.socket||state.socket.readyState!==WebSocket.OPEN||Date.now()-state.lastRealtimeSync>240000){
           loadMessages(false).catch(error=>{if(error?.status===403||['chat-banned','site-banned'].includes(error?.message)||['chat-banned','site-banned'].includes(error?.payload?.error))showRequestError(error);});
         }
-      },30000);
+      },120000);
       state.rosterPolling=setInterval(()=>{
         if(document.visibilityState==='visible')refreshBootstrap(false).catch(showRequestError);
-      },60000);
+      },300000);
     }catch(error){
       if(generation!==state.authGeneration)return;
       if(['chat-banned','site-banned'].includes(error?.payload?.error)||['chat-banned','site-banned'].includes(error?.message)){

@@ -456,7 +456,7 @@
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
       (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
     if(cache.inFlight)return cache.inFlight;
-    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    if(cache.data&&Date.now()-cache.updatedAt<295000)return cache.data;
     cache.inFlight=(async()=>{
       const response=await fetch(url,{cache:'no-store'});
       if(!response.ok)throw new Error('site-state-unavailable');
@@ -1155,7 +1155,7 @@
     document.body.append(fab,panel);
     refreshDevCommandButtons();
   if(document.visibilityState==='visible')void syncGlobalState();
-  setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},60000);
+  setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},300000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void syncGlobalState();});
     dragElement(fab);
     const header=panel.querySelector('.dev-head');

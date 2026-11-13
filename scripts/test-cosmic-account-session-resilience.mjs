@@ -54,21 +54,21 @@ const hub=await readFile(new URL('../scripts/cosmic-hub.js',import.meta.url),'ut
 const accountGate=gate;
 const toast=await readFile(new URL('../scripts/cosmic-notification-toasts.js',import.meta.url),'utf8');
 const devTools=await readFile(new URL('../scripts/cosmic-dev-tools.js',import.meta.url),'utf8');
-assert.ok(chat.includes('},30000);')&&chat.includes('},60000);')&&chat.includes("if(document.visibilityState!=='visible')return;"),
+assert.ok(chat.includes('},120000);')&&chat.includes('},300000);')&&chat.includes("if(document.visibilityState!=='visible')return;"),
   'chat polling is slower and pauses in hidden tabs');
-assert.ok(hub.includes('pollTimer=setInterval(poll,30000)')&&hub.includes("document.visibilityState!=='visible'"),
+assert.ok(hub.includes('pollTimer=setInterval(poll,60000)')&&hub.includes("document.visibilityState!=='visible'"),
   'signup approval polling is slower, visibility-aware, and coalesced');
-assert.ok(accountGate.includes('},30000);')&&accountGate.includes('pendingPollBusy'),
+assert.ok(accountGate.includes('},60000);')&&accountGate.includes('pendingPollBusy'),
   'account approval polling is slower and uses an in-flight guard');
-assert.ok(toast.includes('const POLL_EVERY_MS = 30000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 60000;'),
+assert.ok(toast.includes('const POLL_EVERY_MS = 300000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 300000;'),
   'notification account/public polling use bounded intervals');
 assert.ok(toast.includes('lastAccountPoll')&&toast.includes('POLL_EVERY_MS-1000'),
   'manual focus refreshes share the notification poll budget');
 for(const source of [globalState,toast,devTools]){
-  assert.ok(source.includes('window.__COSMIC_SITE_STATE_REQUEST_CACHE__')&&source.includes('cache.inFlight')&&source.includes('Date.now()-cache.updatedAt<55000'),
+  assert.ok(source.includes('window.__COSMIC_SITE_STATE_REQUEST_CACHE__')&&source.includes('cache.inFlight')&&source.includes('Date.now()-cache.updatedAt<295000'),
     'banner, notification and developer panels share one cached site-state response');
 }
-assert.ok(devTools.includes("setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},60000)"),
+assert.ok(devTools.includes("setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},300000)"),
   'developer site-state polling is slow and does not run while hidden');
 
 console.log('Cosmic account-session resilience and Durable Object request-budget tests passed.');

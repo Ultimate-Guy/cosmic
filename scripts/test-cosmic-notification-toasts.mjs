@@ -18,8 +18,8 @@ assert.ok(toast.includes("action:'notifications_list'"), 'polls the shared per-a
 assert.ok(toast.includes("action:'notification_read'")&&toast.includes('onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}'), 'only explicit × dismissal marks an account notification read');
 assert.ok(toast.includes("t.includes('achievement')") && toast.includes("t.includes('direct_message')"), 'achievement and direct-message notifications get suitable popup handling');
 assert.ok(toast.includes("const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features'"), 'account notifications use an absolute same-origin API path outside GitHub Pages');
-assert.ok(toast.includes('const POLL_EVERY_MS = 30000'), 'account notifications are checked every 30 seconds while Cosmic is open');
-assert.ok(toast.includes('const PUBLIC_POLL_EVERY_MS = 60000'), 'public notification state is checked every 60 seconds');
+assert.ok(toast.includes('const POLL_EVERY_MS = 300000'), 'account notifications are checked every five minutes while Cosmic is open');
+assert.ok(toast.includes('const PUBLIC_POLL_EVERY_MS = 300000'), 'public notification state is checked every five minutes');
 assert.ok(toast.includes('fetchSharedCosmicSiteState(siteApi)'), 'public notifications share the in-page site-state cache');
 assert.ok(toast.includes("window.addEventListener('cosmic-account-changed'"), 'account changes trigger immediate notification refresh');
 assert.ok(toast.includes("const active = () => document.visibilityState === 'visible'"), 'embedded-game focus cannot suppress visible top-level popups');

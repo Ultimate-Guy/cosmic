@@ -21,7 +21,7 @@
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
       (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
     if(cache.inFlight)return cache.inFlight;
-    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    if(cache.data&&Date.now()-cache.updatedAt<295000)return cache.data;
     cache.inFlight=(async()=>{
       const response=await fetch(url,{cache:'no-store'});
       if(!response.ok)throw new Error('site-state-unavailable');
@@ -109,7 +109,7 @@
   function boot(){
     if(!document.body){document.addEventListener('DOMContentLoaded',boot,{once:true});return;}
     void sync(true);
-    window.setInterval(()=>void sync(),60000);
+    window.setInterval(()=>void sync(),300000);
     window.addEventListener('focus',()=>void sync());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void sync();});
   }

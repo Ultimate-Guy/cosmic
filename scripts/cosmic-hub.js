@@ -424,7 +424,7 @@
             else if(state.status==='approving')msg.textContent='The owner is processing your request…';
           }catch(_){}finally{pollBusy=false;}
         };
-        pollTimer=setInterval(poll,30000);
+        pollTimer=setInterval(poll,60000);
         document.addEventListener('visibilitychange',onVisibility);
         void poll();
       }catch(error){msg.textContent=accountErrorText(error);go.disabled=false;}

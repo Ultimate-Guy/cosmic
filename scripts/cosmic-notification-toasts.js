@@ -9,8 +9,8 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
-  const POLL_EVERY_MS = 30000;
-  const PUBLIC_POLL_EVERY_MS = 60000;
+  const POLL_EVERY_MS = 300000;
+  const PUBLIC_POLL_EVERY_MS = 300000;
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0;
   const active = () => document.visibilityState === 'visible';

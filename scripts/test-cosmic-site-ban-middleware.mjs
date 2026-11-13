@@ -42,18 +42,17 @@ for(const [path,accept] of [
 assert.equal(shouldCheckGlobalSiteBan(request('/api/site-ban-check'),url('/api/site-ban-check')),true,
   'the dedicated site-ban endpoint is classified as an API and is separately exempted by the Worker handler');
 
-// Verify the live request handler retains fail-closed API behavior while
-// allowing public document delivery during a moderation-service outage.
+// Verify both HTML navigations and API calls fail closed when a ban cannot
+// be verified, while static assets avoid duplicate Durable Object checks.
 const handlerStart=worker.indexOf('export default {');
 const handler=worker.slice(handlerStart);
 assert.ok(handler.includes('if(!isSiteBanCheck&&!isSiteBanAppeal&&shouldCheckGlobalSiteBan(request,url))'),
-  'the Worker only checks actual navigations and API requests');
-assert.ok(handler.includes("if(isApiRequest)return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503)"),
-  'API requests remain blocked when moderation cannot be verified');
-assert.ok(handler.includes('continuing with public content.'),
-  'a moderation outage no longer replaces public page responses with JSON errors');
-assert.ok(handler.includes('if(siteBan){\n        return cosmicSiteBanResponse(request,siteBan);')||
-  handler.includes('}else if(siteBan){'),
+  'the Worker checks actual navigations and API requests');
+assert.ok(handler.includes("return jsonResponse(request,{ok:false,error:'moderation-check-unavailable'},503)"),
+  'page and API requests both remain blocked when moderation cannot be verified');
+assert.ok(!handler.includes('continuing with public content.'),
+  'a moderation outage never grants public page access');
+assert.ok(handler.includes('if(siteBan)return cosmicSiteBanResponse(request,siteBan);'),
   'confirmed site bans still block page navigations and API requests');
 
-console.log('Cosmic site-ban middleware tests passed: document checks retained, static assets bypass the Durable Object, public pages survive lookup outages, and APIs fail closed.');
+console.log('Cosmic site-ban middleware tests passed: page/API checks fail closed, static assets skip duplicate lookups, and confirmed bans still block.');

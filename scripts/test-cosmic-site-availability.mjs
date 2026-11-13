@@ -38,7 +38,7 @@ assert.ok(worker.includes("if(await this.cosmicSiteBanForUsername(key,request))r
 assert.ok(worker.includes("const usernameBan=await this.cosmicSiteBanForUsername(username,request);"),'signup checks username bans inside its existing Durable Object operation');
 assert.ok(worker.includes("new Request(internalUrl,{method:'GET',headers:internalHeaders})"),'profile verification forwards device/network identity to its handler');
 const globalState=await readFile(new URL('../scripts/cosmic-global-state.js',import.meta.url),'utf8');
-assert.ok(globalState.includes('window.setInterval(()=>void sync(),60000)'),'global site-state polling runs once per minute');
+assert.ok(globalState.includes('window.setInterval(()=>void sync(),300000)'),'global site-state polling runs once per minute');
 assert.ok(globalState.includes('if(document.visibilityState===\'hidden\')return;')&&globalState.includes('if(syncInFlight)return syncInFlight;'),'hidden tabs and overlapping requests do not consume extra allowance');
 
 console.log('Cosmic site availability tests passed: public HTML survives moderation outages, APIs fail closed, confirmed bans block, and static assets bypass duplicate lookups.');

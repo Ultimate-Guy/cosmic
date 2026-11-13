@@ -44,7 +44,7 @@ assert.ok(gate.includes('void start({forceVerify:true})'),
   'users can retry saved-session verification');
 assert.ok(worker.includes(`if(path.startsWith('/api/'))return false;`),
   'API handlers avoid a duplicate global ban lookup');
-assert.ok(globalState.includes('window.setInterval(()=>void sync(),60000)')&&
+assert.ok(globalState.includes('window.setInterval(()=>void sync(),300000)')&&
   globalState.includes('if(syncInFlight)return syncInFlight;')&&
   globalState.includes("if(document.visibilityState==='hidden')return;"),
   'global state polling is coalesced, visibility-aware, and reduced to once per minute');

@@ -25,7 +25,7 @@ assert.ok(!bundle.includes("getRegistrations()") && !bundle.includes("unregister
 assert.ok(api.includes('status: 204'), "Notes availability must return HTTP 204");
 assert.ok(api.includes('}, 410)'), "Legacy Notes proxy must remain disabled");
 assert.ok(api.includes('new URL("/api/ai", location.origin)'), "Calculator must be routed to Cosmic AI");
-assert.ok(api.includes("function savedataRoute") && api.includes("window.CosmicCloudProfile.sync"), "Cloud saves should use Cosmic's profile sync");
+assert.ok(api.includes("function savedataRoute") && api.includes("cloud.sync"), "Cloud saves should use Cosmic's profile sync");
 
 let account = { username: "tester", account_token: "cosmic-test-token" };
 let syncCalls = 0;

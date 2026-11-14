@@ -386,3 +386,619 @@
   .cn-proxy-fallback-button { min-height: 29px; padding: 4px 7px; font-size: 10px; }
   .notes-proxy-settings { right: 10px; bottom: 10px; width: calc(100vw - 20px); }
 }
+
+
+/* --------------------------------------------------------------------------
+   Cosmic Browser layout refresh
+   Keep the Vue browser inside the app's available space instead of allowing
+   the original fixed-width shell to force horizontal clipping.
+   -------------------------------------------------------------------------- */
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(22, 94, 140, .17), transparent 42%),
+    radial-gradient(ellipse at 100% 100%, rgba(51, 65, 170, .12), transparent 44%),
+    #050d18 !important;
+}
+
+#app {
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#app > .flex.m-3 {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 12px !important;
+  width: calc(100% - 24px) !important;
+  height: calc(100dvh - 24px) !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 12px !important;
+  overflow: hidden !important;
+}
+
+#sidebar {
+  box-sizing: border-box !important;
+  flex: 0 0 78px !important;
+  width: 78px !important;
+  min-width: 78px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 12px 9px !important;
+  align-items: center !important;
+  gap: 11px !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  border: 1px solid rgba(126, 169, 206, .15) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(15, 31, 51, .98), rgba(8, 19, 33, .98)) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .22), inset 0 1px rgba(255,255,255,.035) !important;
+}
+
+#sidebar > img:first-child {
+  width: 42px !important;
+  height: 42px !important;
+  margin: 0 0 7px !important;
+  padding: 2px !important;
+  object-fit: contain !important;
+}
+
+#sidebar > .group {
+  display: flex !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  justify-content: center !important;
+  margin: 0 !important;
+}
+
+#sidebar .styled-icon-btn,
+#sidebar .styled-btn-selected {
+  display: grid !important;
+  width: 48px !important;
+  height: 48px !important;
+  place-items: center !important;
+  border: 1px solid rgba(117, 161, 199, .16) !important;
+  border-radius: 14px !important;
+  background: rgba(25, 48, 72, .55) !important;
+  outline: none !important;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease, box-shadow .16s ease !important;
+}
+
+#sidebar .styled-icon-btn:hover,
+#sidebar .styled-btn-selected {
+  border-color: rgba(56, 189, 248, .44) !important;
+  background: linear-gradient(145deg, rgba(14, 116, 144, .72), rgba(29, 78, 216, .48)) !important;
+  box-shadow: 0 7px 20px rgba(14, 165, 233, .13), inset 0 1px rgba(255,255,255,.08) !important;
+  transform: translateY(-1px);
+}
+
+#sidebar .styled-icon-btn img,
+#sidebar .styled-btn-selected img {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 10px !important;
+  object-fit: contain !important;
+}
+
+#sidebar .tooltip {
+  z-index: 100 !important;
+  border: 1px solid rgba(117, 161, 199, .18) !important;
+  background: #101e30 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28) !important;
+}
+
+#page {
+  box-sizing: border-box !important;
+  flex: 1 1 0% !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(108, 153, 190, .2) !important;
+  border-radius: 20px !important;
+  background: linear-gradient(160deg, rgba(13, 29, 48, .99), rgba(6, 16, 29, .99)) !important;
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .24), inset 0 1px rgba(255,255,255,.025) !important;
+}
+
+#page > * {
+  min-width: 0;
+}
+
+#page .cn-root {
+  box-sizing: border-box !important;
+  display: flex !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  border: 0 !important;
+  border-radius: inherit !important;
+  background: #071321 !important;
+}
+
+.cn-root,
+.cn-root * {
+  box-sizing: border-box;
+}
+
+.cn-browser {
+  display: flex !important;
+  flex: 1 1 0% !important;
+  flex-direction: column !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  border-radius: inherit !important;
+}
+
+.cn-header {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  min-height: 66px !important;
+  padding: 11px 16px !important;
+  flex-wrap: wrap !important;
+  row-gap: 8px !important;
+  background: linear-gradient(105deg, #0c1b2d 0%, #102b46 58%, #0b2238 100%) !important;
+}
+
+.cn-brand {
+  flex: 1 1 190px !important;
+  min-width: 0 !important;
+}
+
+.cn-mark {
+  flex: 0 0 40px !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 13px !important;
+}
+
+.cn-title {
+  line-height: 1.15 !important;
+  font-size: 16px !important;
+}
+
+.cn-subtitle {
+  line-height: 1.3 !important;
+}
+
+.cn-header-actions {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  min-width: 0 !important;
+}
+
+.cn-tabs {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  min-height: 45px !important;
+  padding: 7px 12px 0 !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.cn-tab {
+  flex: 0 0 150px !important;
+  width: 150px !important;
+  max-width: min(220px, 42vw) !important;
+  min-width: 96px !important;
+}
+
+.cn-tab-select {
+  min-width: 0 !important;
+}
+
+.cn-toolbar {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  padding: 9px 12px !important;
+  gap: 6px !important;
+}
+
+.cn-tool {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  height: 34px !important;
+  font-size: 19px !important;
+}
+
+.cn-address-wrap {
+  flex: 1 1 180px !important;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 40px !important;
+}
+
+.cn-address {
+  min-width: 0 !important;
+  height: 38px !important;
+  font-size: 13px !important;
+}
+
+.cn-go {
+  flex: 0 0 auto !important;
+  min-width: 48px !important;
+}
+
+.cn-bookmarks {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  min-height: 43px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.cn-view {
+  position: relative !important;
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  background: #f8fafc !important;
+}
+
+.cn-frame {
+  position: absolute !important;
+  inset: 0 !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  border: 0 !important;
+  background: #fff !important;
+}
+
+.cn-start {
+  overflow: auto !important;
+  padding: clamp(18px, 4vw, 42px) !important;
+}
+
+.cn-start h2 {
+  line-height: 1.1 !important;
+}
+
+.cn-start p {
+  line-height: 1.6 !important;
+}
+
+.cn-start-form {
+  box-sizing: border-box !important;
+  min-width: 0 !important;
+}
+
+.cn-start-form input {
+  min-width: 0 !important;
+}
+
+.cn-status {
+  display: flex !important;
+  flex: 0 0 auto !important;
+  flex-wrap: wrap !important;
+  min-width: 0 !important;
+  min-height: 34px !important;
+  padding: 7px 12px !important;
+  line-height: 1.35 !important;
+}
+
+.cn-status > span {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+
+.cn-proxy-fallback {
+  max-width: calc(100% - 20px) !important;
+  flex-wrap: wrap !important;
+}
+
+.cn-proxy-fallback-message {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+
+.notes-proxy-settings {
+  box-sizing: border-box !important;
+  max-width: calc(100vw - 24px) !important;
+}
+
+@media (max-width: 760px) {
+  #app > .flex.m-3 {
+    gap: 8px !important;
+  }
+
+  #sidebar {
+    flex-basis: 66px !important;
+    width: 66px !important;
+    min-width: 66px !important;
+    padding: 9px 6px !important;
+    gap: 9px !important;
+  }
+
+  #sidebar .styled-icon-btn,
+  #sidebar .styled-btn-selected {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  #sidebar .styled-icon-btn img,
+  #sidebar .styled-btn-selected img {
+    width: 42px !important;
+    height: 42px !important;
+    padding: 9px !important;
+  }
+
+  .cn-header {
+    padding: 9px 11px !important;
+  }
+
+  .cn-toolbar {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    padding: 7px !important;
+  }
+
+  .cn-tool {
+    flex-basis: 32px !important;
+    width: 32px !important;
+    height: 32px !important;
+  }
+
+  .cn-address-wrap {
+    order: 2 !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .cn-bookmarks {
+    min-height: 39px !important;
+    padding: 6px 8px !important;
+  }
+
+  .cn-status {
+    align-items: flex-start !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+  }
+}
+
+@media (max-width: 580px) {
+  #app > .flex.m-3 {
+    flex-direction: column !important;
+    gap: 8px !important;
+  }
+
+  #sidebar {
+    flex: 0 0 62px !important;
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 62px !important;
+    min-height: 62px !important;
+    padding: 6px 8px !important;
+    gap: 7px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none;
+  }
+
+  #sidebar::-webkit-scrollbar {
+    display: none;
+  }
+
+  #sidebar > img:first-child {
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    margin: 0 5px 0 1px !important;
+  }
+
+  #sidebar > .group {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  #sidebar .styled-icon-btn,
+  #sidebar .styled-btn-selected {
+    width: 42px !important;
+    height: 42px !important;
+    border-radius: 12px !important;
+  }
+
+  #sidebar .styled-icon-btn img,
+  #sidebar .styled-btn-selected img {
+    width: 40px !important;
+    height: 40px !important;
+    padding: 9px !important;
+  }
+
+  #sidebar .tooltip {
+    display: none !important;
+  }
+
+  #page {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  #page .cn-root,
+  .cn-root,
+  .cn-browser {
+    min-height: 0 !important;
+  }
+
+  .cn-header {
+    min-height: 56px !important;
+  }
+
+  .cn-header-actions .cn-btn:first-child {
+    min-height: 32px !important;
+    padding: 6px 9px !important;
+    font-size: 11px !important;
+  }
+
+  .cn-mark {
+    width: 35px !important;
+    height: 35px !important;
+    flex-basis: 35px !important;
+    border-radius: 11px !important;
+  }
+
+  .cn-title {
+    font-size: 14px !important;
+  }
+
+  .cn-tabs {
+    min-height: 40px !important;
+    padding: 5px 7px 0 !important;
+  }
+
+  .cn-tab {
+    flex-basis: 125px !important;
+    width: 125px !important;
+  }
+
+  .cn-start {
+    gap: 12px !important;
+    padding: 20px 14px !important;
+  }
+
+  .cn-start-mark {
+    width: 58px !important;
+    height: 58px !important;
+    border-radius: 18px !important;
+    font-size: 27px !important;
+  }
+
+  .cn-start h2 {
+    font-size: 23px !important;
+  }
+
+  .cn-start p {
+    max-width: 340px !important;
+    font-size: 12px !important;
+  }
+
+  .cn-start-form {
+    min-height: 48px !important;
+  }
+
+  .cn-start-link {
+    min-width: 92px !important;
+    padding: 10px 12px !important;
+  }
+}
+
+@media (max-width: 390px) {
+  #sidebar > img:first-child {
+    display: none !important;
+  }
+
+  #sidebar {
+    justify-content: space-around !important;
+  }
+
+  .cn-header {
+    align-items: flex-start !important;
+  }
+
+  .cn-header-actions {
+    gap: 5px !important;
+  }
+
+  .cn-header-actions .cn-btn {
+    min-height: 30px !important;
+    padding: 5px 7px !important;
+    font-size: 10px !important;
+  }
+
+  .cn-toolbar {
+    gap: 2px !important;
+  }
+
+  .cn-tool {
+    flex-basis: 29px !important;
+    width: 29px !important;
+    height: 30px !important;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 581px) {
+  #sidebar {
+    gap: 5px !important;
+    padding-block: 6px !important;
+  }
+
+  #sidebar > img:first-child {
+    width: 32px !important;
+    height: 32px !important;
+    margin-bottom: 2px !important;
+  }
+
+  #sidebar .styled-icon-btn,
+  #sidebar .styled-btn-selected {
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  #sidebar .styled-icon-btn img,
+  #sidebar .styled-btn-selected img {
+    width: 38px !important;
+    height: 38px !important;
+    padding: 8px !important;
+  }
+
+  .cn-root,
+  .cn-browser {
+    min-height: 0 !important;
+  }
+
+  .cn-header {
+    min-height: 52px !important;
+    padding-block: 6px !important;
+  }
+
+  .cn-tabs,
+  .cn-bookmarks {
+    min-height: 34px !important;
+  }
+
+  .cn-toolbar {
+    padding-block: 5px !important;
+  }
+}

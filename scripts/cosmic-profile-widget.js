@@ -5,7 +5,8 @@
 
   const setup = () => {
     const button = document.getElementById('cosmic-account');
-    if (!button || button.dataset.profileWidgetReady) return;
+    if (!button) return false;
+    if (button.dataset.profileWidgetReady) return true;
     button.dataset.profileWidgetReady = '1';
     button.style.position = 'fixed';
     button.style.left = '12px';
@@ -75,11 +76,15 @@
 
     // Keep the profile control persistent. Launches navigate away naturally,
     // so there is no need to hide the button and risk leaving it stuck hidden.
+    return true;
   };
 
-  const observer = new MutationObserver(setup);
+  let observer;
   const start = () => {
-    setup();
+    if (setup()) return;
+    observer = new MutationObserver(() => {
+      if (setup()) observer.disconnect();
+    });
     observer.observe(document.body, { childList: true, subtree: true });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });

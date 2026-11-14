@@ -1210,18 +1210,15 @@
   // The games Hub has a real entry gate that reveals the game list later.
   // Re-check when that gate changes instead of trying to race it.
   window.addEventListener('cosmic-entry-ready',syncDeveloperMenu);
+  window.addEventListener('cosmic-account-authenticated',syncDeveloperMenu);
+  window.addEventListener('cosmic-games-page-ready',syncDeveloperMenu);
   window.addEventListener('cosmic-account-changed',syncDeveloperMenu);
   window.addEventListener('storage',e=>{
     if(e.key===SESSION_KEY || e.key===TOKEN_KEY || e.key===null) syncDeveloperMenu();
   });
   window.addEventListener('pageshow',syncDeveloperMenu);
-  let devMenuObserver;
-  try {
-    devMenuObserver=new MutationObserver(()=>{
-      syncDeveloperMenu();
-    });
-    devMenuObserver.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
-  } catch (_) {}
+  // Entry and account lifecycle events cover the Hub gate; avoid a page-wide
+  // style/class observer that wakes for every animation and card mutation.
 
   window.CosmicDevTools={isDeveloper,commands:COMMANDS,runCommand,getHubCommands,adminToken,showToast};
 })();

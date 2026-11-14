@@ -655,7 +655,7 @@
   }
   function rebuildCardItemIndexes(){gameItemsByName=new Map();appItemsByName=new Map();games.forEach(raw=>{const item=normalize({...raw,kind:'game'}),name=String(item.name||'').trim().toLowerCase();if(name&&!gameItemsByName.has(name))gameItemsByName.set(name,item);});apps.forEach(raw=>{const item=normalize({...raw,kind:'app'}),name=String(item.name||'').trim().toLowerCase();if(name&&!appItemsByName.has(name))appItemsByName.set(name,item);});}
   function refreshFromPageCatalog(){if(!isGames||!Array.isArray(window.__COSMIC_GAME_CATALOG__)||!window.__COSMIC_GAME_CATALOG__.length)return;games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string').map(x=>({...x,kind:'game'}));rebuildCardItemIndexes();allItems=buildItemData();try{renderHubSections();mission();wireExistingCards();}catch(error){console.warn('Cosmic favorite stars could not refresh from the full game catalog:',error);}}
-  function wireExistingCards(){const index=isGames?gameItemsByName:appItemsByName;const cards=document.querySelectorAll(isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])');cards.forEach(card=>{const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
+  function wireExistingCards(root=document){const index=isGames?gameItemsByName:appItemsByName;const selector=isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])';const cards=[];if(root?.nodeType===1&&root.matches?.(selector))cards.push(root);root?.querySelectorAll?.(selector).forEach(card=>cards.push(card));cards.forEach(card=>{const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
   window.addEventListener('cosmic-game-catalog-ready',refreshFromPageCatalog);
   function installShortcuts(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(e.key==='Escape'){document.querySelectorAll('.cosmic-modal').forEach(x=>x.style.display='none');return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();commandPalette();return;}if(e.key==='/'&&!['input','textarea'].includes(tag)){e.preventDefault();const s=document.querySelector('#gamesearchinput,#search');if(s){s.focus();s.select();}else commandPalette();}if(e.key==='?'&&!['input','textarea'].includes(tag)){e.preventDefault();helpModal();}});}
   async function boot(){
@@ -686,11 +686,16 @@
     try{rebuildCardItemIndexes();allItems=buildItemData();}catch(_){allItems=[];}
     try{mission();}catch(error){console.warn('Cosmic Hub cards could not render:',error);}
     try{renderHubSections();}catch(error){console.warn('Cosmic Hub pinned/recent cards could not render:',error);}
-    const observer=new MutationObserver(()=>{try{wireExistingCards();}catch(_){}});
-    observer.observe(document.body,{childList:true,subtree:true});
-    try{enhanceCards();wireExistingCards();enhanceCards();}catch(error){console.warn('Cosmic game-card enhancements could not render:',error);}
-    const search=document.querySelector('#gamesearchinput,#search');
-    search?.addEventListener('input',()=>setTimeout(()=>{try{wireExistingCards();}catch(_){}},0));
+    const cardRoot=document.getElementById(isGames?'gamesgrid':'appsgrid');
+    if(cardRoot){
+      const observer=new MutationObserver(records=>{
+        for(const record of records)for(const node of record.addedNodes||[]){
+          if(node.nodeType===1){try{wireExistingCards(node);}catch(_){}}
+        }
+      });
+      observer.observe(cardRoot,{childList:true,subtree:true});
+    }
+    try{enhanceCards();wireExistingCards(cardRoot||document);enhanceCards();}catch(error){console.warn('Cosmic game-card enhancements could not render:',error);}
     window.addEventListener('message',e=>{
       if(e.data?.type!=='cosmic-score')return;
       const name=e.data.name||document.title,id=`game:${name}`,p=profile();

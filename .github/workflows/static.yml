@@ -152,6 +152,14 @@ jobs:
           command_center_marker="const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';"
           if command_center_text.count(command_center_marker)!=1: raise SystemExit('Command Center catalog build marker is missing or duplicated')
           command_center.write_text(command_center_text.replace(command_center_marker, f"const COMMAND_CENTER_CATALOG_BUILD='{build_tag}';", 1), encoding='utf-8')
+          # Root index.html uses a root-relative script path, unlike nested pages
+          # handled by script_pat below. Version it explicitly on each deploy.
+          index_page=site/'index.html'
+          index_html=index_page.read_text(encoding='utf-8')
+          index_cc_pattern=re.compile(r'(?P<prefix>scripts/cosmic-command-center\\.js)(?:\\?[^"\\']*)?(?P<suffix>["\\'])')
+          index_html,count=index_cc_pattern.subn(f"scripts/cosmic-command-center.js?build={build_tag}",index_html,count=1)
+          if count!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
+          index_page.write_text(index_html,encoding='utf-8')
           required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]
           if absent: raise SystemExit('Cloudflare staging is missing hub assets: '+', '.join(absent))

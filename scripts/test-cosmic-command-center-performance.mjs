@@ -29,6 +29,7 @@ assert.ok(workflow.includes("'cosmic-command-center.js':build_tag"),
   'deploy build versions the Command Center script so browsers receive catalog loader updates');
 assert.ok(workflow.includes("command_center_marker=\"const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';\""),
   'deploy build injects the exact build tag into the Command Center catalog URL');
-assert.ok(workflow.includes("index_cc_pattern.subn(f\"scripts/cosmic-command-center.js?build={build_tag}\""),
-  'root index.html receives a build-specific Command Center script URL');
+assert.ok(workflow.includes('index_cc_pattern=re.compile(r"scripts/cosmic-command-center\\.js') &&
+  workflow.includes("index_cc_pattern.subn(f\"scripts/cosmic-command-center.js?build={build_tag}\""),
+  'root index.html receives a correctly matched, build-specific Command Center script URL');
 console.log('Cosmic Command Center interaction/performance regression tests passed.');

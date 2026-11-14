@@ -156,7 +156,7 @@ jobs:
           # handled by script_pat below. Version it explicitly on each deploy.
           index_page=site/'index.html'
           index_html=index_page.read_text(encoding='utf-8')
-          index_cc_pattern=re.compile(r'(?P<prefix>scripts/cosmic-command-center\\.js)(?:\\?[^"\\']*)?(?P<suffix>["\\'])')
+          index_cc_pattern=re.compile(r"scripts/cosmic-command-center\\.js(?:\\?[^\\\"']*)?")
           index_html,count=index_cc_pattern.subn(f"scripts/cosmic-command-center.js?build={build_tag}",index_html,count=1)
           if count!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
           index_page.write_text(index_html,encoding='utf-8')

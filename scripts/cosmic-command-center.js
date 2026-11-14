@@ -4,6 +4,7 @@ if(window.__COSMIC_COMMAND_CENTER__) return;
 window.__COSMIC_COMMAND_CENTER__=true;
 
 const BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
+const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';
 const SESSION='cosmicCurrentUserV1';
 const AUTO_CLOAK_PREF='cosmicAutoCloakV3';
 const AUTO_CLOAK_PROMPT='cosmicAutoCloakPromptV3';
@@ -374,6 +375,43 @@ function registryPreview(){
   if(!commandCenterDeveloper())return;
   let box=document.getElementById('cosmic-registry-preview');if(!box){box=document.createElement('div');box.id='cosmic-registry-preview';box.style.cssText='position:fixed;inset:0;z-index:2147483005;display:none;place-items:center;background:rgba(0,0,0,.78);padding:20px';box.innerHTML='<div style="width:min(760px,95vw);max-height:90vh;overflow:auto;background:#07131a;color:#fff;border:1px solid #2dccff;border-radius:20px;padding:22px"><button id="crp-close" style="float:right">×</button><h2 style="color:#2dccff">Registry Entry Preview</h2><textarea id="crp-json" style="width:100%;height:240px;background:#02070b;color:#fff;border:1px solid #2dccff;border-radius:10px;padding:10px" placeholder="{&quot;name&quot;:&quot;My Game&quot;,&quot;path&quot;:&quot;pages/lessons/My Game/&quot;,&quot;category&quot;:&quot;Arcade&quot;,&quot;tags&quot;:[&quot;keyboard&quot;]}"></textarea><button id="crp-preview" style="margin-top:10px">Preview & Validate</button><pre id="crp-result" style="white-space:pre-wrap"></pre></div>';document.body.appendChild(box);box.querySelector('#crp-close').onclick=()=>box.style.display='none';box.querySelector('#crp-preview').onclick=()=>{try{const x=JSON.parse(box.querySelector('#crp-json').value);const valid=!!x.name&&!!x.path;box.querySelector('#crp-result').textContent=valid?'✓ Valid entry\n\n'+JSON.stringify({name:x.name,category:x.category||'Arcade',tags:x.tags||[],path:x.path,image:x.image||''},null,2):'✕ Missing required name or path';}catch(e){box.querySelector('#crp-result').textContent='✕ Invalid JSON: '+e.message;}};}box.style.display='grid';
 }
-async function boot(){const [g,u,a]=await Promise.all([json(BASE+'pages/lessons/games.json',[]),json(BASE+'pages/lessons/ugs-games.json',[]),json(BASE+'apps/apps.json',[])]);const localGames=Array.isArray(g)?g:[],ugsGames=Array.isArray(u)?u:[];gameCount=localGames.length+ugsGames.length;items=[...localGames.map(x=>normalize(x,'game')),...ugsGames.map(x=>normalize(x,'game')),...(Array.isArray(a)?a:[]).map(x=>normalize(x,'app'))];news=await loadUpdates();render();resetInitialCommandCenterScroll(true);window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);const p=profile();resetInitialCommandCenterScroll(true);const params=new URLSearchParams(location.search);if(params.get('cosmicWarp')==='resume'){params.delete('cosmicWarp');history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);performWarp();return;}/* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */}
+async function boot(){
+ const [localData,indexData,appData]=await Promise.all([
+  json(BASE+'pages/lessons/games.json',[]),
+  json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),
+  json(BASE+'apps/apps.json',[])
+ ]);
+ const localGames=Array.isArray(localData)?localData:[];
+ const indexedGames=Array.isArray(indexData?.games)?indexData.games:[];
+ let dashboardGames;
+ if(indexedGames.length){
+  const localByName=new Map(localGames.map(game=>[String(game?.name||'').trim().toLowerCase(),game]));
+  dashboardGames=indexedGames.map(game=>{
+   const local=localByName.get(String(game?.name||'').trim().toLowerCase())||{};
+   return normalize({...local,...game,description:game.description||local.description||''},'game');
+  });
+ }else{
+  // Recovery path only: use the larger imported registry if the compact index
+  // is unavailable, keeping the dashboard usable during an index outage.
+  const imported=await json(BASE+'pages/lessons/ugs-games.json',[]);
+  dashboardGames=[...localGames,...(Array.isArray(imported)?imported:[])].map(game=>normalize(game,'game'));
+ }
+ const apps=Array.isArray(appData)?appData:[];
+ gameCount=dashboardGames.length;
+ items=[...dashboardGames,...apps.map(x=>normalize(x,'app'))];
+ news=await loadUpdates();
+ render();
+ resetInitialCommandCenterScroll(true);
+ window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});
+ setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);
+ const p=profile();resetInitialCommandCenterScroll(true);
+ const params=new URLSearchParams(location.search);
+ if(params.get('cosmicWarp')==='resume'){
+  params.delete('cosmicWarp');
+  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);
+  performWarp();return;
+ }
+ /* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */
+}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();quick()}if(e.key==='Escape')document.getElementById('cc-modal')?.classList.remove('show')});boot();
 })();

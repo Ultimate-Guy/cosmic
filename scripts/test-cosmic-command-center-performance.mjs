@@ -11,4 +11,17 @@ assert.ok(commandCenter.includes("setInterval(()=>{if(document.visibilityState==
 assert.ok(!commandCenter.includes("setInterval(()=>{if(items.length>1){featured=(featured+1)%items.length;render()}},7000)"),
   'the seven-second full-page DOM rebuild loop is removed');
 
+assert.ok(commandCenter.includes("const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';"),
+  'Command Center catalog URL receives a build-specific version token');
+assert.ok(commandCenter.includes("json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]})"),
+  'Command Center loads the compact, version-cached catalog instead of the full imported registry');
+assert.ok(!commandCenter.includes("json(BASE+'pages/lessons/ugs-games.json',[])"),
+  'normal Command Center startup does not download the 1.1 MB imported registry');
+assert.ok(commandCenter.includes("json(BASE+'pages/lessons/ugs-games.json',[])")===false,
+  'large imported registry remains out of the normal startup request path');
+const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
+assert.ok(workflow.includes("'cosmic-command-center.js':build_tag"),
+  'deploy build versions the Command Center script so browsers receive catalog loader updates');
+assert.ok(workflow.includes("command_center_marker=\"const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';\""),
+  'deploy build injects the exact build tag into the Command Center catalog URL');
 console.log('Cosmic Command Center interaction/performance regression tests passed.');

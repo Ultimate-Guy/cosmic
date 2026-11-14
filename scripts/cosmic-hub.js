@@ -433,7 +433,7 @@
   function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
   function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();persistActivity(p,id);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
   function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);persistActivity(q,id);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
-  function buildItemData(){return [...games.map(x=>normalize({...x,kind:'game'})),...apps.map(x=>normalize({...x,kind:'app'}))];}
+  
   let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
   function gameSourceUrl(item){
     const raw=String(item?.path||'').trim(),entry=String(item?.entry||'').trim();
@@ -481,16 +481,17 @@
   function smartPick(){
     if(!allItems.length)return null;
     const p=profile(), recent=new Set(p.recent||[]), fav=new Set(p.favorites||[]);
-    const scored=allItems.map(item=>{
+    let bestItem=allItems[0],bestScore=-Infinity;
+    for(const item of allItems){
       const id=itemId(item),s=p.stats[id]||{};
       let score=Math.random()*4;
       if(recent.has(id))score-=7;
       if(fav.has(id))score+=5;
       score+=Math.min(Number(s.opens||0),5);
       if(item.kind==='game')score+=2;
-      return {item,score};
-    }).sort((a,b)=>b.score-a.score);
-    return scored[0]?.item||allItems[0];
+      if(score>bestScore){bestScore=score;bestItem=item;}
+    }
+    return bestItem;
   }
 
   function launchItem(item){
@@ -600,7 +601,14 @@
   }
 
   function filters(){const form=isGames?document.getElementById('gamesearchform'):document.querySelector('.toolbar');if(!form)return;let box=document.getElementById('cosmic-filters');if(box)return;box=document.createElement('div');box.id='cosmic-filters';box.className='cosmic-filters';['All','Arcade','Multiplayer','Puzzle','Utility','AI','New'].forEach(c=>{const b=document.createElement('button');b.className='cosmic-filter'+(c==='All'?' active':'');b.textContent=c;b.onclick=()=>{box.querySelectorAll('button').forEach(x=>x.classList.remove('active'));b.classList.add('active');filterCards(c);};box.appendChild(b);});form.insertAdjacentElement('afterend',box);}
-  function filterCards(category){document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{const name=card.querySelector('.game-title,.app-title')?.textContent||'';const item=allItems.find(x=>x.kind===(isGames?'game':'app')&&x.name.toLowerCase()===name.toLowerCase());card.style.display=!item||category==='All'||item.category===category?'':'none';});}
+  function filterCards(category){
+    const index=isGames?gameItemsByName:appItemsByName;
+    document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{
+      const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
+      const item=index.get(name);
+      card.style.display=!item||category==='All'||item.category===category?'':'none';
+    });
+  }
   function developerExtraCommands(){return window.CosmicDevTools?.isDeveloper?.() ? window.CosmicDevTools.getHubCommands() : [];}
   const isDeveloper = () => currentUser() === ADMIN_NAME;
   async function developerSession(){const password=window.prompt('Developer password:');if(!password)return null;try{const r=await fetch(apiBase+'/api/admin/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok){alert('Developer authentication failed.');return null;}return d.token;}catch(_){alert('Could not reach the Cosmic developer service.');return null;}}
@@ -653,8 +661,20 @@
     document.getElementById('cosmic-help-btn').onclick=helpModal;
     document.getElementById('cosmic-collections-btn').onclick=collectionsModal;
   }
-  function rebuildCardItemIndexes(){gameItemsByName=new Map();appItemsByName=new Map();games.forEach(raw=>{const item=normalize({...raw,kind:'game'}),name=String(item.name||'').trim().toLowerCase();if(name&&!gameItemsByName.has(name))gameItemsByName.set(name,item);});apps.forEach(raw=>{const item=normalize({...raw,kind:'app'}),name=String(item.name||'').trim().toLowerCase();if(name&&!appItemsByName.has(name))appItemsByName.set(name,item);});}
-  function refreshFromPageCatalog(){if(!isGames||!Array.isArray(window.__COSMIC_GAME_CATALOG__)||!window.__COSMIC_GAME_CATALOG__.length)return;games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string').map(x=>({...x,kind:'game'}));rebuildCardItemIndexes();allItems=buildItemData();try{renderHubSections();mission();wireExistingCards();}catch(error){console.warn('Cosmic favorite stars could not refresh from the full game catalog:',error);}}
+  function rebuildCardItemIndexes(){
+    gameItemsByName=new Map();
+    appItemsByName=new Map();
+    allItems=[];
+    const addItem=(raw,kind,index)=>{
+      const item=normalize({...raw,kind});
+      allItems.push(item);
+      const name=String(item.name||'').trim().toLowerCase();
+      if(name&&!index.has(name))index.set(name,item);
+    };
+    games.forEach(raw=>addItem(raw,'game',gameItemsByName));
+    apps.forEach(raw=>addItem(raw,'app',appItemsByName));
+  }
+  function refreshFromPageCatalog(){if(!isGames||!Array.isArray(window.__COSMIC_GAME_CATALOG__)||!window.__COSMIC_GAME_CATALOG__.length)return;games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string');rebuildCardItemIndexes();try{renderHubSections();mission();wireExistingCards();}catch(error){console.warn('Cosmic favorite stars could not refresh from the full game catalog:',error);}}
   function wireExistingCards(root=document){const index=isGames?gameItemsByName:appItemsByName;const selector=isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])';const cards=[];if(root?.nodeType===1&&root.matches?.(selector))cards.push(root);root?.querySelectorAll?.(selector).forEach(card=>cards.push(card));cards.forEach(card=>{const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
   window.addEventListener('cosmic-game-catalog-ready',refreshFromPageCatalog);
   function installShortcuts(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(e.key==='Escape'){document.querySelectorAll('.cosmic-modal').forEach(x=>x.style.display='none');return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();commandPalette();return;}if(e.key==='/'&&!['input','textarea'].includes(tag)){e.preventDefault();const s=document.querySelector('#gamesearchinput,#search');if(s){s.focus();s.select();}else commandPalette();}if(e.key==='?'&&!['input','textarea'].includes(tag)){e.preventDefault();helpModal();}});}
@@ -682,8 +702,8 @@
     games=Array.isArray(data[0])?data[0]:[];
     apps=Array.isArray(data[1])?data[1]:[];
     collections=Array.isArray(data[2])?data[2]:[];
-    if(isGames&&Array.isArray(window.__COSMIC_GAME_CATALOG__)&&window.__COSMIC_GAME_CATALOG__.length)games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string').map(x=>({...x,kind:'game'}));
-    try{rebuildCardItemIndexes();allItems=buildItemData();}catch(_){allItems=[];}
+    if(isGames&&Array.isArray(window.__COSMIC_GAME_CATALOG__)&&window.__COSMIC_GAME_CATALOG__.length)games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string');
+    try{rebuildCardItemIndexes();}catch(_){allItems=[];gameItemsByName=new Map();appItemsByName=new Map();}
     try{mission();}catch(error){console.warn('Cosmic Hub cards could not render:',error);}
     try{renderHubSections();}catch(error){console.warn('Cosmic Hub pinned/recent cards could not render:',error);}
     const cardRoot=document.getElementById(isGames?'gamesgrid':'appsgrid');

@@ -95,6 +95,8 @@ jobs:
           node scripts/test-cosmic-activity-journal-threshold.mjs
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-platform-visibility.mjs
+          node --check scripts/cosmic-spaces.js
+          node scripts/test-cosmic-spaces-lazy-loading.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node --check scripts/validate-game-iframes.mjs

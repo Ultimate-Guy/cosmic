@@ -16,6 +16,9 @@
     },true);
   }
   installPanicKey();
+  // Auto Privacy Cover was removed; discard its retired preference so older
+  // cached settings cannot re-enable it after the runtime is refreshed.
+  try{localStorage.removeItem('cosmic-auto-privacy-cover-v1');}catch(_){}
   const API = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev' : location.origin;
   async function fetchSharedCosmicSiteState(url) {
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||

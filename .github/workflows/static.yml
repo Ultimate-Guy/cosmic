@@ -86,6 +86,7 @@ jobs:
            node scripts/test-cosmic-chat.mjs
            node scripts/test-cosmic-site-availability.mjs
            node scripts/test-cosmic-account-session-resilience.mjs
+          node scripts/test-cosmic-global-state-cache-busting.mjs
            node scripts/test-cosmic-chat-streak.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs
@@ -168,8 +169,9 @@ jobs:
           local_assets={'cosmic-command-center.js':build_tag,'cosmic-runtime.js':build_tag,'cosmic-spaces.js':build_tag,'cosmic-features.js':build_tag,'cosmic-game-bridge.js':build_tag,'cosmic-cloud-profile.js':build_tag,'cosmic-foundry.js':build_tag,'cosmic-compatibility.js':build_tag,'cosmic-deployment-shield.js':build_tag,'cosmic-events.js':build_tag,'cosmic-rooms.js':build_tag,'cosmic-runtime-manifest.js':build_tag,'cosmic-platform.js':build_tag,'cosmic-platform-enhancements.js':build_tag,'cosmic-dev-tools.js':build_tag,'cosmic-hub.js':build_tag,'cosmic-hub-preflight.js':build_tag,'cosmic-hub-repair.js':build_tag,'cosmic-admin-guard.js':build_tag,'cosmic-launch-fix.js':build_tag,'cosmic-feedback.js':build_tag,'cosmic-profile-widget.js':build_tag,'cosmic-pwa.js':build_tag,'settings-engine.js':build_tag}
           script_pat=re.compile(r'(?P<prefix>(?:\.\./)+scripts/(?P<name>[^"\']+?\.js))(?:\?[^"\']*)?(?P<suffix>["\'])',re.I)
           settings_pat=re.compile(r'(?P<prefix>(?:\.\./)+settings/(?P<name>settings-engine\.js))(?:\?[^"\']*)?(?P<suffix>["\'])',re.I)
+          global_state_pat=re.compile(r"""(?P<prefix>(?:\.\./)*scripts/cosmic-global-state\.js)(?:\?[^\s"'<>]*)?""",re.I)
           for p in site.rglob('*'):
-              if not p.is_file() or p.suffix.lower() not in {'.html','.htm'}: continue
+              if not p.is_file() or p.suffix.lower() not in {'.html','.htm','.js','.mjs'}: continue
               try: value=p.read_text(encoding='utf-8')
               except UnicodeDecodeError: continue
               original=value
@@ -178,6 +180,10 @@ jobs:
                   return f"{m.group('prefix')}?build={build_tag}{m.group('suffix')}" if name in local_assets else m.group(0)
               value=script_pat.sub(replace_script,value)
               value=settings_pat.sub(lambda m:f"{m.group('prefix')}?build={build_tag}{m.group('suffix')}",value)
+              # The shared global-state file previously kept a stable URL across
+              # the Auto Privacy Cover addition and its rollback. Rewrite every
+              # HTML and JavaScript reference, including dynamic game loaders.
+              value=global_state_pat.sub(lambda m:f"{m.group('prefix')}?build={build_tag}",value)
               if value!=original: p.write_text(value,encoding='utf-8')
 
           text=lessons.read_text(encoding='utf-8')

@@ -21,7 +21,7 @@ const listAction=response=>{
  try{return JSON.parse(response.request().postData()||'{}').action==='notifications_list'}catch(_){return false}
 };
 const publicSitePoll=response=>{
- try{return response.url().includes('/api/site-state')&&new URL(response.url()).searchParams.has('cosmicToast')}catch(_){return false}
+  try{return new URL(response.url()).pathname==='/api/site-state'}catch(_){return false}
 };
 const publicUpdatesPoll=response=>{
  try{return response.url().includes('/pages/lessons/updates.html')&&new URL(response.url()).searchParams.has('cosmicToast')}catch(_){return false}
@@ -67,7 +67,7 @@ try{
    await responseBody(route,{ok:true,notifications:[]});
   });
   await page.route('**/api/site-state*',async route=>{
-   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))publicCalls++}catch(_){}
+    try{if(new URL(route.request().url()).pathname==='/api/site-state')publicCalls++}catch(_){}
    await responseBody(route,siteState);
   });
   await page.route('**/pages/lessons/updates.html*',async route=>{
@@ -129,7 +129,7 @@ try{
   let updatesHtml=updateCard('Oct 20, 2026','Existing update','Already published before this visit.');
   await page.route('**/api/cosmic-features',async route=>await responseBody(route,{ok:true,notifications:[]}));
   await page.route('**/api/site-state*',async route=>{
-   try{if(new URL(route.request().url()).searchParams.has('cosmicToast'))publicCalls++}catch(_){}
+    try{if(new URL(route.request().url()).pathname==='/api/site-state')publicCalls++}catch(_){}
    await responseBody(route,siteState);
   });
   await page.route('**/pages/lessons/updates.html*',async route=>{

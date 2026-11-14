@@ -621,7 +621,12 @@ class UsernameRegistry {
       );
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_account_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, preferred_name TEXT NOT NULL DEFAULT '', private_name_prompted INTEGER NOT NULL DEFAULT 0, request_message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '', review_started_at INTEGER NOT NULL DEFAULT 0)");
       try { await this.state.storage.sql.exec("ALTER TABLE cosmic_account_requests ADD COLUMN review_started_at INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
-      await this.state.storage.sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS cosmic_account_requests_pending_username ON cosmic_account_requests(username) WHERE status='pending'");
+      // Do not make this lookup index unique: existing request rows may contain
+      // legacy duplicates from pre-index releases. A failed CREATE UNIQUE INDEX
+      // inside blockConcurrencyWhile would terminate the whole Durable Object,
+      // making every Cloud API return 503 on every wake, even after quota resets.
+      // reserve() performs duplicate checks before and after password hashing.
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_account_requests_pending_username_lookup ON cosmic_account_requests(username,status,created_at)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_account_requests_status_created ON cosmic_account_requests(status,created_at)");
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS account_sessions (id TEXT PRIMARY KEY, username TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, device_label TEXT NOT NULL DEFAULT 'Web browser', user_agent TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, revoked_at INTEGER)"
@@ -5399,7 +5404,8 @@ async function forwardRegistryPath(request, env, path) {
     // An uncaught Durable Object exception otherwise looks like a network/CORS
     // failure and the UI cannot distinguish it from an offline connection.
     console.error('Cosmic Durable Object request failed:', {
-      path, method: request.method, errorName: String(error?.name || 'Error')
+      path, method: request.method, errorName: String(error?.name || 'Error'),
+      errorMessage: String(error?.message || '').slice(0,240)
     });
     return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);
   }
@@ -6457,7 +6463,10 @@ export default {
         );
         return forwardJsonResponse(request, internal);
       } catch (error) {
-        console.error('Cosmic profile verification request failed:', String(error?.name || 'Error'));
+        console.error('Cosmic profile verification request failed:', {
+          errorName: String(error?.name || 'Error'),
+          errorMessage: String(error?.message || '').slice(0,240)
+        });
         return jsonResponse(request,{ok:false,error:'cosmic-cloud-unavailable'},503);
       }
     }

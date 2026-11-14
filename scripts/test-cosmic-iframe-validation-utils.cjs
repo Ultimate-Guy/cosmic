@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { isUpstreamProxyFailure } = require('./cosmic-iframe-validation-utils.cjs');
+const { isUpstreamProxyFailure, sampleBrowserGames } = require('./cosmic-iframe-validation-utils.cjs');
 
 const firstParty = 'https://cosmicv2.v75ultimate.workers.dev';
 
@@ -39,7 +39,48 @@ assert.ok(validator.includes('const targetInconclusive = targetResults.filter(r 
 assert.ok(validator.includes('const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);'));
 assert.ok(validator.includes('if (targetFailures.length || browserFailures.length) process.exit(1);'));
 assert.ok(validator.includes("'Bee Swarm Simulator', 'Deadplate'"),
-  'Deadplate must always receive a browser iframe startup check');
+  'Deadplate remains included in the explicit full browser audit');
+
+const localRegistry = 'pages/lessons/games.json';
+const importedRegistry = 'pages/lessons/ugs-games.json';
+const synthetic = [
+  {name:'2048',__registry:importedRegistry},
+  {name:'ballistic',__registry:importedRegistry},
+  {name:'blockysnakes',__registry:importedRegistry},
+  {name:'soccerbros',__registry:importedRegistry},
+  {name:'Local A',__registry:localRegistry},
+  {name:'Local B',__registry:localRegistry},
+  {name:'Local C',__registry:localRegistry},
+  {name:'Local D',__registry:localRegistry},
+  {name:'Local E',__registry:localRegistry},
+  {name:'Deadplate',__registry:importedRegistry}
+];
+const routineSample = sampleBrowserGames(synthetic,{
+  fullAudit:false,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2
+});
+assert.ok(routineSample.length <= 8,'routine browser sample stays bounded');
+assert.ok(['2048','ballistic','blockysnakes','soccerbros'].every(name=>routineSample.some(game=>game.name===name)),
+  'routine browser sample keeps its small critical smoke set');
+assert.ok(!routineSample.some(game=>game.name==='Deadplate'),
+  'asset-heavy Deadplate is reserved for the explicitly requested full audit');
+assert.ok(routineSample.filter(game=>game.__registry===localRegistry).length <= 2,
+  'routine local browser sample respects its configured bound');
+assert.ok(routineSample.filter(game=>game.__registry===importedRegistry).length <= 4,
+  'routine imported browser sample respects its configured bound');
+
+const fullSample = sampleBrowserGames(synthetic,{
+  fullAudit:true,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2
+});
+assert.ok(fullSample.some(game=>game.name==='Deadplate'),
+  'manual full browser audit retains the heavy Deadplate regression check');
+assert.ok(synthetic.filter(game=>game.__registry===localRegistry).every(game=>fullSample.includes(game)),
+  'manual full browser audit still covers every local game');
+
+const workflow = fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
+assert.ok(workflow.includes("COSMIC_TARGET_SAMPLE: \${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '60' }}"),
+  'routine deployments sample target checks instead of scanning all 3,186 catalog entries');
+assert.ok(workflow.includes('full_catalog_audit:') && workflow.includes('COSMIC_FULL_BROWSER_AUDIT:'),
+  'full catalog and browser audits remain explicitly available by manual dispatch');
 
 
 // Regressions found by the live browser sweep:

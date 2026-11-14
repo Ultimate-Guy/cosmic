@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
 
-const { isUpstreamProxyFailure } = validationUtils;
+const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames } = validationUtils;
 
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
 const GAME_ORIGIN = process.env.COSMIC_GAME_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev';
@@ -15,7 +15,9 @@ const BROWSER_CONCURRENCY = Number(process.env.COSMIC_BROWSER_CONCURRENCY || 8);
 const NAV_TIMEOUT = Number(process.env.COSMIC_GAME_NAV_TIMEOUT || 5000);
 const FRAME_WAIT = Number(process.env.COSMIC_GAME_FRAME_WAIT || 2500);
 const LOAD_WAIT = Number(process.env.COSMIC_GAME_LOAD_WAIT || 500);
-const BROWSER_SAMPLE = Number(process.env.COSMIC_BROWSER_SAMPLE || 12);
+const BROWSER_SAMPLE = Number(process.env.COSMIC_BROWSER_SAMPLE || 4);
+const LOCAL_BROWSER_SAMPLE = Number(process.env.COSMIC_LOCAL_BROWSER_SAMPLE || 4);
+const FULL_BROWSER_AUDIT = process.env.COSMIC_FULL_BROWSER_AUDIT === '1';
 const TARGET_SAMPLE = Number(process.env.COSMIC_TARGET_SAMPLE || 0);
 const EXPECTED_COMMIT = process.env.COSMIC_EXPECTED_DEPLOYMENT_COMMIT || '';
 const DEPLOYMENT_URL = process.env.COSMIC_DEPLOYMENT_URL || GAME_ORIGIN.replace(/\/+$/, '') + '/deployment.json';
@@ -110,42 +112,14 @@ function sampleTargetGames(games,count) {
 }
 
 function sampleGames(games) {
-  const chosen = [];
-  const seen = new Set();
-  const add = (game) => {
-    if (!game || isExcludedCatalogEntry(game) || seen.has(game.name)) return;
-    seen.add(game.name);
-    chosen.push(game);
-  };
-
-  // Browser-test every first-party local game, not just a rotating sample.
-  // This guarantees reported local regressions such as Bee Swarm stay covered.
-  const localGames = games.filter(game =>
-    game.__registry === REGISTRIES[0] ||
-    (!game.source && /^pages\/lessons\//i.test(String(game.path || '')))
-  );
-  for (const game of localGames) add(game);
-
-  const regressions = [
-    'Bee Swarm Simulator', 'Deadplate',
-    "Friday Night Funkin': Vs. Dave and Bambi v3", '2048', 'ballistic', 'blockysnakes', 'unpkg', 'golfsunday',
-    'goodbigtowertinysquare', 'googledino', 'pvz',
-    'soccerbros', 'tailsskypatrol', '100in1nes',
-    '0.5.2', 'Animal Arena', 'Level Devil', 'Polytrack', 's l o w r o a d s'
-  ];
-  for (const name of regressions) add(games.find(game => game.name === name));
-
-  // Every catalog entry receives the HTTP target check; browser-test a stable
-  // imported sample in addition to all first-party local games.
-  const imported = games.filter(game =>
-    game.__registry === REGISTRIES[1] && !isExcludedCatalogEntry(game)
-  );
-  const importedCount = () => chosen.filter(game => game.__registry === REGISTRIES[1]).length;
-  const importedTarget = Math.min(imported.length, Math.max(0, BROWSER_SAMPLE));
-  const remaining = Math.max(0, importedTarget - importedCount());
-  const step = Math.max(1, Math.floor(imported.length / Math.max(1, remaining)));
-  for (let i = 0; i < imported.length && importedCount() < importedTarget; i += step) add(imported[i]);
-  return chosen;
+  return chooseBrowserGames(games, {
+    fullAudit:FULL_BROWSER_AUDIT,
+    localSampleCount:LOCAL_BROWSER_SAMPLE,
+    importedSampleCount:BROWSER_SAMPLE,
+    localRegistry:REGISTRIES[0],
+    importedRegistry:REGISTRIES[1],
+    isExcluded:isExcludedCatalogEntry
+  });
 }
 
 async function checkTarget(game) {
@@ -573,7 +547,7 @@ async function main() {
   const importedBrowserCount = samples.length - localBrowserCount;
   console.log('\nBROWSER IFRAME CHECK: ' + samples.length + ' games (' + localBrowserCount +
     ' first-party local + ' + importedBrowserCount + ' imported), concurrency ' + BROWSER_CONCURRENCY);
-  console.log('Every first-party local game is browser-tested; every catalog entry receives an HTTP target check.');
+  console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded, distributed production sample; full audit is manual.');
 
   const browserResults = await runBrowserChecks(samples);
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);

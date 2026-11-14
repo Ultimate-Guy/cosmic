@@ -16,6 +16,20 @@ const catalog = JSON.parse(catalogText);
 assert.equal(catalog.length, 4, "Four local Futurniture tools must be available");
 assert.ok(html.includes('href="./browser.css"'), "Cosmic Browser polish stylesheet must be loaded");
 assert.ok(browserCss.includes(".cn-address-wrap:focus-within") && browserCss.includes("@media (max-width: 700px)"), "Browser controls must have focus and mobile styling");
+
+assert.ok(browserCss.includes("Cosmic Browser layout refresh"), "The refreshed app/browser layout must be present");
+for (const marker of [
+  "#app > .flex.m-3",
+  "flex: 1 1 0% !important",
+  "#page .cn-root",
+  ".cn-toolbar",
+  ".cn-view",
+  "@media (max-width: 580px)",
+  "@media (max-height: 520px)"
+]) {
+  assert.ok(browserCss.includes(marker), "Responsive browser layout missing " + marker);
+}
+
 assert.ok(bundle.includes("Cosmic Browser") && bundle.includes("some sites require a new tab"), "Notes should be clearly branded as Cosmic Browser with an honest embed fallback note");
 assert.ok(bundle.includes('class="cn-browser"'), "Notes must render the direct browser UI");
 assert.ok(bundle.includes('const frames=new Map(),BOOKMARK_KEY="cosmicFuturnitureBookmarksV1";'), "Notes browser must instantiate its iframe registry (not use the Map constructor directly)");

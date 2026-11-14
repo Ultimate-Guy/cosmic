@@ -316,6 +316,19 @@ function fitNewsViewport(feed){
  // Fit the latest four whole cards where screen space allows; constrain the feed on small screens.
  feed.style.maxHeight=Math.min(Math.max(1,window.innerHeight*.7),640,targetHeight)+'px';
 }
+function updateFeaturedCard(){
+ const root=document.getElementById('cc-root');
+ const card=root?.querySelector('.cc-feature');
+ if(!card)return;
+ const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.slice(0,8);
+ const item=pool[featured%Math.max(1,pool.length)]||items[0];
+ const title=card.querySelector('h2');
+ const description=card.querySelector('p');
+ const launchButton=card.querySelector('#cc-feature-launch');
+ if(title)title.textContent=item?.name||'Explore Cosmic';
+ if(description)description.textContent=item?.description||'A rotating pick from the Cosmic library.';
+ if(launchButton)launchButton.onclick=()=>{if(item)launch(item);};
+}
 function render(){
 const root=document.getElementById('cc-root');
 if(!root)return;
@@ -349,7 +362,7 @@ root.querySelectorAll('[data-launch]').forEach(b=>b.onclick=()=>launch(findItem(
 root.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(findItem(b.dataset.detail)));
 root.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>pin(findItem(b.dataset.pin)));
 document.getElementById('cc-feature-launch').onclick=()=>f&&launch(f);
-document.getElementById('cc-next').onclick=()=>{featured++;render()};
+document.getElementById('cc-next').onclick=()=>{featured++;updateFeaturedCard()};
 if(showQuickLaunch){
   document.getElementById('cc-blank').onclick=()=>cloak('blank');
   document.getElementById('cc-blob').onclick=()=>cloak('blob');
@@ -361,6 +374,6 @@ function registryPreview(){
   if(!commandCenterDeveloper())return;
   let box=document.getElementById('cosmic-registry-preview');if(!box){box=document.createElement('div');box.id='cosmic-registry-preview';box.style.cssText='position:fixed;inset:0;z-index:2147483005;display:none;place-items:center;background:rgba(0,0,0,.78);padding:20px';box.innerHTML='<div style="width:min(760px,95vw);max-height:90vh;overflow:auto;background:#07131a;color:#fff;border:1px solid #2dccff;border-radius:20px;padding:22px"><button id="crp-close" style="float:right">×</button><h2 style="color:#2dccff">Registry Entry Preview</h2><textarea id="crp-json" style="width:100%;height:240px;background:#02070b;color:#fff;border:1px solid #2dccff;border-radius:10px;padding:10px" placeholder="{&quot;name&quot;:&quot;My Game&quot;,&quot;path&quot;:&quot;pages/lessons/My Game/&quot;,&quot;category&quot;:&quot;Arcade&quot;,&quot;tags&quot;:[&quot;keyboard&quot;]}"></textarea><button id="crp-preview" style="margin-top:10px">Preview & Validate</button><pre id="crp-result" style="white-space:pre-wrap"></pre></div>';document.body.appendChild(box);box.querySelector('#crp-close').onclick=()=>box.style.display='none';box.querySelector('#crp-preview').onclick=()=>{try{const x=JSON.parse(box.querySelector('#crp-json').value);const valid=!!x.name&&!!x.path;box.querySelector('#crp-result').textContent=valid?'✓ Valid entry\n\n'+JSON.stringify({name:x.name,category:x.category||'Arcade',tags:x.tags||[],path:x.path,image:x.image||''},null,2):'✕ Missing required name or path';}catch(e){box.querySelector('#crp-result').textContent='✕ Invalid JSON: '+e.message;}};}box.style.display='grid';
 }
-async function boot(){const [g,u,a]=await Promise.all([json(BASE+'pages/lessons/games.json',[]),json(BASE+'pages/lessons/ugs-games.json',[]),json(BASE+'apps/apps.json',[])]);const localGames=Array.isArray(g)?g:[],ugsGames=Array.isArray(u)?u:[];gameCount=localGames.length+ugsGames.length;items=[...localGames.map(x=>normalize(x,'game')),...ugsGames.map(x=>normalize(x,'game')),...(Array.isArray(a)?a:[]).map(x=>normalize(x,'app'))];news=await loadUpdates();render();resetInitialCommandCenterScroll(true);window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});setInterval(()=>{if(items.length>1){featured=(featured+1)%items.length;render()}},7000);const p=profile();resetInitialCommandCenterScroll(true);const params=new URLSearchParams(location.search);if(params.get('cosmicWarp')==='resume'){params.delete('cosmicWarp');history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);performWarp();return;}/* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */}
+async function boot(){const [g,u,a]=await Promise.all([json(BASE+'pages/lessons/games.json',[]),json(BASE+'pages/lessons/ugs-games.json',[]),json(BASE+'apps/apps.json',[])]);const localGames=Array.isArray(g)?g:[],ugsGames=Array.isArray(u)?u:[];gameCount=localGames.length+ugsGames.length;items=[...localGames.map(x=>normalize(x,'game')),...ugsGames.map(x=>normalize(x,'game')),...(Array.isArray(a)?a:[]).map(x=>normalize(x,'app'))];news=await loadUpdates();render();resetInitialCommandCenterScroll(true);window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);const p=profile();resetInitialCommandCenterScroll(true);const params=new URLSearchParams(location.search);if(params.get('cosmicWarp')==='resume'){params.delete('cosmicWarp');history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);performWarp();return;}/* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();quick()}if(e.key==='Escape')document.getElementById('cc-modal')?.classList.remove('show')});boot();
 })();

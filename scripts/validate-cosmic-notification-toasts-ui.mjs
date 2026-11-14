@@ -88,6 +88,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===1,{timeout:5000});
   assert.ok((await page.locator('.cosmic-site-toast').allTextContents()).some(text=>text.includes('Old achievement')),'older server-unread notifications still popup on first visit');
   const secondList=page.waitForResponse(r=>listAction(r)&&listCalls>=2,{timeout:12000});
+  await page.evaluate(()=>{const advanced=Date.now()+300001;Date.now=()=>advanced;window.dispatchEvent(new Event('focus'));});
   await secondList;
   await page.waitForFunction(()=>document.querySelectorAll('.cosmic-site-toast').length===3,{timeout:5000});
   const toastText=await page.locator('.cosmic-site-toast').allTextContents();
@@ -143,13 +144,9 @@ try{
   await Promise.all([firstSite,firstUpdate]);
   siteState={ok:true,global:{global_notice:{text:'A new global notice was published.',created_at:Date.now(),updated_at:Date.now()}}};
   updatesHtml+=updateCard('Oct 25, 2026','New Update Posted','A new update card just appeared.');
-  await page.evaluate(()=>{
-   const realNow=Date.now.bind(Date);
-   window.__cosmicToastRealNow=realNow;
-   window.__cosmicToastFakeNow=realNow()+40000;
-   Date.now=()=>window.__cosmicToastFakeNow;
-  });
+  await page.evaluate(()=>{const advanced=Date.now()+300001;Date.now=()=>advanced;});
   const nextSite=page.waitForResponse(r=>publicSitePoll(r)&&publicCalls>=2,{timeout:12000});
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await nextSite;
   await page.waitForFunction(()=>{
    const texts=Array.from(document.querySelectorAll('.cosmic-site-toast-title')).map(el=>el.textContent);
@@ -231,6 +228,7 @@ try{
   ]);
   await waitUntil(()=>listCalls>=2,15000,'initial polls in both tabs');
   deliver=true;
+  await Promise.all([first,second].map(page=>page.evaluate(()=>{const advanced=Date.now()+300001;Date.now=()=>advanced;window.dispatchEvent(new Event('focus'));})));
   await waitUntil(()=>listCalls>=4,12000,'next account poll in both tabs');
   await waitUntil(async()=>{
    const a=await first.locator('.cosmic-site-toast').count();

@@ -59,6 +59,7 @@ jobs:
           node --check scripts/cosmic-profile-widget.js
           node --check scripts/cosmic-admin-guard.js
           node scripts/test-cosmic-dom-performance-guards.mjs
+          node scripts/test-cosmic-command-center-performance.mjs
           node --check scripts/cosmic-entry-cloak.js
           node --check scripts/cosmic-features.js
           node --check scripts/cosmic-game-bridge.js

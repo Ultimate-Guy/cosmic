@@ -159,7 +159,7 @@ jobs:
           index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v9'
           if index_html.count(index_cc_old)!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
-          if count!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
+
           index_page.write_text(index_html,encoding='utf-8')
           required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]

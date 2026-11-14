@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const { sampleBrowserGames } = require('./cosmic-iframe-validation-utils.cjs');
 
 const worker = fs.readFileSync('worker.js', 'utf8');
 const wrangler = fs.readFileSync('wrangler.jsonc', 'utf8');
@@ -80,6 +81,9 @@ const sampleEnd=validator.indexOf('\n}',sampleStart);
 assert.ok(sampleStart>=0&&sampleEnd>sampleStart,'browser sample selector must be extractable');
 const sampleRuntime={
   module:{exports:{}},
+  chooseBrowserGames:sampleBrowserGames,
+  FULL_BROWSER_AUDIT:true,
+  LOCAL_BROWSER_SAMPLE:2,
   BROWSER_SAMPLE:2,
   REGISTRIES:['pages/lessons/games.json','pages/lessons/ugs-games.json'],
   isExcludedCatalogEntry:game=>String(game.source||'').toLowerCase()==='ugs2'&&String(game.source_path||'').toLowerCase()==='cosmicgames2/866.html'

@@ -250,16 +250,25 @@ async function inspectBrowserGame(browser, game) {
   const failed = [];
   const httpErrors = [];
   const sourceName=String(game.source||'').toUpperCase();
+  const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const isDeadplate=normalizedGameName==='deadplate';
   const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES';
 
   page.on('pageerror', e => {
-    if (errors.length < 5) errors.push('pageerror: ' + e.message);
+    if (errors.length < 8) {
+      const stack=String(e.stack||'').split('\n').slice(0,4).join(' | ');
+      errors.push('pageerror: ' + e.message + (stack?' | '+stack:''));
+    }
   });
   page.on('console', m => {
-    if (m.type() === 'error' && errors.length < 5) errors.push('console: ' + m.text());
+    if (m.type() === 'error' && errors.length < 8) {
+      const location=m.location?.()||{};
+      const where=location.url?(' @ '+location.url+':'+(location.lineNumber||0)+':'+(location.columnNumber||0)):'';
+      errors.push('console: ' + m.text() + where);
+    }
   });
   page.on('requestfailed', r => {
-    if (failed.length < 5) {
+    if (failed.length < (isDeadplate?16:5)) {
       failed.push({
         url: r.url(),
         error: r.failure()?.errorText || 'request failed'
@@ -267,10 +276,21 @@ async function inspectBrowserGame(browser, game) {
     }
   });
   page.on('response', response => {
-    if (response.status() >= 400 &&
-        /cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(response.url()) &&
-        httpErrors.length < 12) {
-      httpErrors.push({url:response.url(),status:response.status()});
+    const status=response.status();
+    const responseUrl=response.url();
+    const isBeeSwarmAsset=/cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(responseUrl);
+    if(status>=400&&httpErrors.length<(isDeadplate?24:12)&&(isBeeSwarmAsset||isDeadplate)){
+      const request=response.request();
+      let frameUrl='';
+      try{frameUrl=request.frame().url();}catch(_){}
+      const headers=response.headers();
+      httpErrors.push({
+        url:responseUrl,
+        status,
+        resourceType:request.resourceType(),
+        contentType:headers['content-type']||'',
+        frameUrl
+      });
     }
   });
 
@@ -283,6 +303,7 @@ async function inspectBrowserGame(browser, game) {
     iframe:null,
     errors,
     failed,
+    httpErrors,
     reason:null
   };
 
@@ -569,6 +590,7 @@ async function main() {
     if (result.iframe) console.log('  iframe: ' + JSON.stringify(result.iframe));
     if (result.errors.length) console.log('  errors: ' + JSON.stringify(result.errors));
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));
+    if (result.httpErrors.length) console.log('  HTTP error responses: ' + JSON.stringify(result.httpErrors));
   }
 
   const hasWarnings = targetInconclusive.length || browserInconclusive.length || targetExcluded.length;

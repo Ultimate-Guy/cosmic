@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v10';
+const CACHE = 'cosmic-shell-v11';
 const OFFLINE_URL = './offline.html';
 const STATIC_ASSETS = [OFFLINE_URL];
 
@@ -97,7 +97,7 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(new Request(event.request, { cache: 'no-store' }))
+      fetch(event.request)
         .catch(async () => {
           // Prefer an explicitly installed offline game entry before the
           // generic offline page. This makes the Studio's opt-in pack cache
@@ -110,7 +110,7 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    fetch(new Request(event.request, { cache: 'no-store' }))
+    fetch(event.request)
       .catch(() => caches.match(event.request).then(cached => cached || Response.error()))
   );
 });

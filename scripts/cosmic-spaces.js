@@ -38,10 +38,21 @@ function boot(){
  let root=document.getElementById('cosmic-spaces');
  if(!root){root=document.createElement('div');root.id='cosmic-spaces';document.body.appendChild(root)}
  const applied=applyPendingWorkspace();
- render();
  if(applied)root.classList.add('show');
+ render();
 }
 function persistBounds(id,w){CosmicRuntime.update(id,{x:parseInt(w.style.left)||0,y:parseInt(w.style.top)||46,w:w.offsetWidth,h:w.offsetHeight})}
+function loadVisibleFrames(){
+ const root=document.getElementById('cosmic-spaces');
+ if(!root||!root.classList.contains('show'))return;
+ root.querySelectorAll('iframe.cs-frame[data-cosmic-src]').forEach(frame=>{
+  if(frame.dataset.cosmicLoaded==='1')return;
+  const url=frame.dataset.cosmicSrc;
+  if(!url)return;
+  frame.dataset.cosmicLoaded='1';
+  frame.src=url;
+ });
+}
 function render(){
  const root=document.getElementById('cosmic-spaces'),s=CosmicRuntime.save();
  root.innerHTML='<div class="cs-top"><span class="cs-title">Cosmic Spaces</span><span class="cs-hint">Drag, resize, minimize, or switch surfaces</span><button class="cs-btn" id="cs-close">Close</button></div>';
@@ -50,7 +61,7 @@ function render(){
   w.style.left=x.x+'px';w.style.top=x.y+'px';w.style.width=x.w+'px';w.style.height=x.h+'px';
   w.innerHTML='<div class="cs-head"><span class="cs-name"></span><button class="cs-btn" data-min aria-label="Minimize">—</button><button class="cs-btn" data-close aria-label="Close">×</button></div><iframe class="cs-frame" allow="fullscreen"></iframe>';
   w.querySelector('.cs-name').textContent=x.name;
-  w.querySelector('.cs-frame').src=x.url;
+  const frame=w.querySelector('.cs-frame');frame.dataset.cosmicSrc=x.url;
   const focus=()=>{CosmicRuntime.activate(x.id);root.querySelectorAll('.cs-win').forEach(el=>el.classList.remove('active'));w.classList.add('active')};
   w.addEventListener('pointerdown',focus,{passive:true});
   w.querySelector('[data-close]').onclick=()=>{CosmicRuntime.close(x.id);render()};
@@ -78,8 +89,9 @@ function render(){
  const dock=document.createElement('div');dock.className='cs-dock';
  s.items.forEach(x=>{const b=document.createElement('button');b.className='cs-btn';b.textContent=(x.minimized?'↗ ':'')+x.name;b.title=x.minimized?'Restore '+x.name:'Focus '+x.name;b.onclick=()=>{CosmicRuntime.activate(x.id);render()};dock.appendChild(b)});
  root.appendChild(dock);
+ loadVisibleFrames();
  root.querySelector('#cs-close').onclick=()=>root.classList.remove('show');
 }
-window.CosmicSpaces={open:x=>{CosmicRuntime.open(x);document.getElementById('cosmic-spaces')?.classList.add('show');render()},show:()=>{document.getElementById('cosmic-spaces')?.classList.add('show');render()},hide:()=>document.getElementById('cosmic-spaces')?.classList.remove('show')};
+window.CosmicSpaces={open:x=>{CosmicRuntime.open(x);const root=document.getElementById('cosmic-spaces');root?.classList.add('show');render()},show:()=>{const root=document.getElementById('cosmic-spaces');if(!root)return;root.classList.add('show');loadVisibleFrames()},hide:()=>document.getElementById('cosmic-spaces')?.classList.remove('show')};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

@@ -14,7 +14,7 @@ const [bundle, api, html, catalogText, browserCss] = await Promise.all([
 ]);
 const catalog = JSON.parse(catalogText);
 assert.equal(catalog.length, 4, "Four local Futurniture tools must be available");
-assert.ok(html.includes('href="./browser.css"'), "Cosmic Browser polish stylesheet must be loaded");
+assert.ok(html.includes('href="./browser.css?v=cosmic-browser-layout-v2"'), "Cosmic Browser polish stylesheet must be loaded");
 assert.ok(browserCss.includes(".cn-address-wrap:focus-within") && browserCss.includes("@media (max-width: 700px)"), "Browser controls must have focus and mobile styling");
 
 assert.ok(browserCss.includes("Cosmic Browser layout refresh"), "The refreshed app/browser layout must be present");

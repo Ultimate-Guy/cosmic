@@ -38,4 +38,19 @@ assert.ok(adminGuard.includes('for (const node of record.addedNodes || []) clean
   !adminGuard.includes('new MutationObserver(clean)'),
   'Admin guard cleans only inserted subtrees, not the entire document after every mutation');
 
+
+assert.ok(hub.includes('allItems.push(item)') &&
+  !hub.includes('function buildItemData()') &&
+  !hub.includes('allItems=buildItemData()'),
+  'Hub normalizes each catalog record once and shares the normalized item between its list and lookup indexes');
+
+assert.ok(hub.includes('const index=isGames?gameItemsByName:appItemsByName;') &&
+  hub.includes('const item=index.get(name);') &&
+  !hub.includes("allItems.find(x=>x.kind===(isGames?'game':'app')"),
+  'Hub category filters use prebuilt O(1) name indexes instead of rescanning the full catalog for each visible card');
+
+assert.ok(hub.includes('let bestItem=allItems[0],bestScore=-Infinity;') &&
+  !hub.includes('.sort((a,b)=>b.score-a.score)'),
+  'Hub smart-pick selects the best candidate in one pass without sorting and allocating a second full catalog array');
+
 console.log('Cosmic DOM performance guard tests passed.');

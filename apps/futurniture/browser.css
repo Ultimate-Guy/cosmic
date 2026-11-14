@@ -302,3 +302,87 @@
     animation-duration: .01ms !important;
   }
 }
+
+.cn-proxy-fallback {
+  position: absolute;
+  z-index: 20;
+  top: 10px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(620px, calc(100% - 24px));
+  padding: 8px 10px 8px 13px;
+  border: 1px solid rgba(148, 183, 207, .35);
+  border-radius: 12px;
+  background: rgba(5, 17, 29, .9);
+  color: #d7e8f5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+  font-size: 11px;
+  backdrop-filter: blur(12px);
+}
+.cn-proxy-fallback[hidden] { display: none !important; }
+.cn-proxy-fallback-message { min-width: 0; }
+.cn-proxy-fallback-button {
+  flex: 0 0 auto;
+  min-height: 31px;
+  padding: 5px 10px;
+  border: 1px solid rgba(56, 189, 248, .45);
+  border-radius: 9px;
+  background: linear-gradient(135deg, #087fa7, #2563b9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.cn-proxy-fallback-button:hover { filter: brightness(1.12); }
+
+.notes-proxy-settings {
+  position: fixed;
+  z-index: 10000;
+  right: 20px;
+  bottom: 20px;
+  width: min(420px, calc(100vw - 40px));
+  max-height: min(80vh, 560px);
+  overflow: auto;
+  padding: 20px;
+  border: 1px solid rgba(91, 143, 180, .4);
+  border-radius: 16px;
+  background: #0b1c2d;
+  color: #eaf4ff;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .45);
+  font: 13px/1.5 system-ui, sans-serif;
+}
+.notes-proxy-settings[hidden] { display: none !important; }
+.notes-proxy-settings h2 { margin: 0 0 7px; color: #f5faff; font-size: 16px; }
+.notes-proxy-settings p { margin: 0 0 12px; color: #a2bbcf; }
+.notes-proxy-settings label { display: block; margin: 12px 0 5px; color: #dceeff; font-weight: 700; }
+.notes-proxy-settings input {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid rgba(117, 165, 197, .35);
+  border-radius: 10px;
+  background: #071827;
+  color: #f0f8ff;
+  font: inherit;
+}
+.notes-proxy-settings button {
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #0891b2, #2563b9);
+  color: white;
+  font: 750 12px system-ui, sans-serif;
+  cursor: pointer;
+}
+.notes-proxy-settings button:disabled { opacity: .6; cursor: wait; }
+.notes-proxy-settings .notes-proxy-settings-status { margin: 12px 0 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .cn-proxy-fallback { top: 6px; right: 6px; gap: 6px; padding: 6px; font-size: 10px; }
+  .cn-proxy-fallback-button { min-height: 29px; padding: 4px 7px; font-size: 10px; }
+  .notes-proxy-settings { right: 10px; bottom: 10px; width: calc(100vw - 20px); }
+}

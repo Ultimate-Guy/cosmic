@@ -73,7 +73,7 @@ function sampleBrowserGames(games, options = {}) {
   };
   const localGames = games.filter(game =>
     game.__registry === localRegistry ||
-    (!game.source && /^pages\\/lessons\\//i.test(String(game.path || '')))
+    (!game.source && String(game.path || '').startsWith('pages/lessons/'))
   );
   const importedGames = games.filter(game =>
     game.__registry === importedRegistry && !isExcluded(game)

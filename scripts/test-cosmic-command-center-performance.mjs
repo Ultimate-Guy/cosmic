@@ -15,10 +15,15 @@ assert.ok(commandCenter.includes("const COMMAND_CENTER_CATALOG_BUILD='catalog-v1
   'Command Center catalog URL receives a build-specific version token');
 assert.ok(commandCenter.includes("json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]})"),
   'Command Center loads the compact, version-cached catalog instead of the full imported registry');
-assert.ok(!commandCenter.includes("json(BASE+'pages/lessons/ugs-games.json',[])"),
-  'normal Command Center startup does not download the 1.1 MB imported registry');
-assert.ok(commandCenter.includes("json(BASE+'pages/lessons/ugs-games.json',[])")===false,
-  'large imported registry remains out of the normal startup request path');
+const bootStart=commandCenter.indexOf('async function boot(){');
+const bootEnd=commandCenter.indexOf("\ndocument.addEventListener('keydown'",bootStart);
+assert.ok(bootStart>=0&&bootEnd>bootStart,'Command Center boot function remains extractable');
+const boot=commandCenter.slice(bootStart,bootEnd);
+const initialRequests=boot.slice(0,boot.indexOf('const localGames='));
+assert.ok(!initialRequests.includes('ugs-games.json'),
+  'normal Command Center startup does not request the 1.1 MB imported registry');
+assert.ok(boot.includes("json(BASE+'pages/lessons/ugs-games.json',[])"),
+  'large imported registry remains available as a failure-only recovery fallback');
 const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
 assert.ok(workflow.includes("'cosmic-command-center.js':build_tag"),
   'deploy build versions the Command Center script so browsers receive catalog loader updates');

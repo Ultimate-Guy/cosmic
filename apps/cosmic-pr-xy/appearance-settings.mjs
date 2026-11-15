@@ -322,7 +322,7 @@ function stopBackground() {
 }
 
 function backgroundShouldAnimate() {
-  return preferences.effect !== "none" &&
+  return !["none", "gradient"].includes(preferences.effect) &&
     preferences.animateBackground &&
     !preferences.reduceMotion &&
     document.visibilityState !== "hidden";

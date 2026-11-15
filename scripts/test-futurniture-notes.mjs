@@ -19,7 +19,7 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [
   bundle, api, futurnitureHtml, toolsText, prxyHtml, browserJs,
-  browserCss, proxyRuntime, proxyContract, appCatalogText
+  browserCss, proxyRuntime, proxyContract, appCatalogText, wrapperControls
 ] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/assets/index-C36eLboE.js"), "utf8"),
   readFile(path.join(root, "apps/futurniture/static-api.js"), "utf8"),
@@ -30,7 +30,8 @@ const [
   readFile(path.join(root, "apps/cosmic-pr-xy/browser.css"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-runtime.mjs"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-contract.mjs"), "utf8"),
-  readFile(path.join(root, "apps/apps.json"), "utf8")
+  readFile(path.join(root, "apps/apps.json"), "utf8"),
+  readFile(path.join(root, "scripts/cosmic-wrapper-controls.js"), "utf8")
 ]);
 
 const tools = JSON.parse(toolsText);
@@ -247,11 +248,22 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v7"'), "Standalone app must load its versioned browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v9"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
+  "Cosmic Pr-xy must include an accessible loading indicator");
+assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
+  browserJs.includes("function failLoading(tab)"),
+  "Browser navigation must expose loading, complete, and error states");
+assert.ok(browserJs.includes("Still waiting for ") && browserJs.includes("Page responded · "),
+  "Loading feedback must distinguish a slow response from a completed navigation");
+assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
+  browserCss.includes("@keyframes cn-loading-sweep") &&
+  browserCss.includes("@media(prefers-reduced-motion:reduce)"),
+  "The loading bar must animate and respect reduced-motion preferences");
 assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v7"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v2"'), "Standalone app must load its own visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v4"'), "Standalone app must load its updated visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");
 assert.ok(!futurnitureHtml.includes("browser.css"),
@@ -296,6 +308,15 @@ assert.ok(proxyRuntime.includes("window.COSMIC_PRXY") &&
   "Standalone proxy runtime must expose proxy routing and its own settings UI");
 assert.ok(proxyContract.includes('"cosmicPrxyProxyOptionV1"'),
   "Proxy settings must use Cosmic Pr-xy-specific local storage");
+assert.ok(wrapperControls.includes("const wrappedUrl = new URLSearchParams(location.search).get('url')") &&
+  wrapperControls.includes("/apps/cosmic-pr-xy/index\\.html") &&
+  wrapperControls.includes("return;"),
+  "The four shared game-wrapper controls must be skipped for Cosmic Pr-xy");
+assert.ok(wrapperControls.includes("add('⛶', 'Fullscreen'") &&
+  wrapperControls.includes("add('↻', 'Reload'") &&
+  wrapperControls.includes("add('↗', 'Pop out'") &&
+  wrapperControls.includes("add('⚠', 'Report this game'"),
+  "The shared toolbar controls must remain defined for other apps and games");
 
 assert.ok(futurnitureHtml.indexOf('src="../../scripts/cosmic-cloud-profile.js"') <
   futurnitureHtml.indexOf('src="./static-api.js"'),

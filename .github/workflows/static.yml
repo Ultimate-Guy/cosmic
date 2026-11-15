@@ -49,8 +49,7 @@ jobs:
           node --check scripts/cosmic-chat.js
           node --check scripts/cosmic-expanded-community.js
           node --check scripts/cosmic-youtube-community.js
-          node --check scripts/cosmic-youtube-prxy-fallback.mjs
-          node scripts/test-cosmic-youtube-prxy-fallback.mjs
+          node scripts/test-cosmic-youtube-embed-errors.mjs
           node --check scripts/cosmic-social-hub.js
           node --check scripts/test-cosmic-activity-journal-threshold.mjs
           node --check scripts/cosmic-command-center.js

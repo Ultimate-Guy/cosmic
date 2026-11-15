@@ -10,13 +10,11 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 - Saved bookmarks and quick shortcuts
 - Fullscreen mode
 - Four configurable proxy options with sequential endpoint failover
-- The configured options also power automatic Cosmic YouTube retries for blocked embeds
-- YouTube fallback opens only the selected video's embed player, hides the Desync shell toolbar, and clears the proxy frame when leaving the video
 - Direct iframe mode when a proxy is unavailable
 
 ## Notes
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. The Desync and Math S3 options load the Desync `/s` shell with an encoded destination URL. Because those pages are cross-origin, Cosmic cannot hide their controls directly; when Desync has no saved favorites, its 34px favorites row collapses, so Cosmic offsets the shell by 88px to hide the 38px tabs and 50px toolbar without cropping the destination page. This depends on the hosted shell keeping the same layout and favorites state. S3 availability checks can confirm only that the route is reachable, not that the destination will render. No proxy can guarantee every site works or override a site's framing policy.
+This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. The Desync and Math S3 options load the Desync `/s` shell with an encoded destination URL. Because those pages are cross-origin, Cosmic cannot hide their controls directly; when Desync has no saved favorites, its 34px favorites row collapses, so Cosmic offsets the shell by 88px to hide the 38px tabs and 50px toolbar without cropping the destination page. This depends on the hosted shell keeping the same layout and favorites state. S3 availability checks can confirm only that the route is reachable, not that the destination will render. YouTube embeds are not routed through these proxies because the available wrappers rewrite or nest player requests and can trigger YouTube error 153. No proxy can guarantee every site works or override a site's framing policy.
 
 ## Updating the S3 shells
 

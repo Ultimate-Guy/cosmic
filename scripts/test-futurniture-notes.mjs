@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   DEFAULT_NOTES_PROXY_OPTION,
+  decodeToken,
+  encodeTarget,
+  normalizeProxyOption,
   NOTES_PROXY_OPTIONS,
   NOTES_PROXY_OPTION_STORAGE_KEY,
   NOTES_PROXY_TEST_URL,
@@ -96,7 +99,99 @@ assert.ok(!proxyRuntime.includes("new MutationObserver") && !proxyRuntime.includ
 assert.ok(proxyRuntime.includes("function updateSettingsPage()") && proxyRuntime.includes('data-proxy-option'),
   "Proxy options must update on the dedicated Settings page");
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v2"'), "Standalone app must load its browser controller");
+assert.ok(proxyRuntime.includes("function scheduleReconcile()"),
+  "Proxy iframe navigation must define its reconciliation callback");
+
+const runtimeSourceForTest = proxyRuntime.replace(
+  /^import\\s+\\{[\\s\\S]*?\\}\\s+from\\s+["']\\.\\/notes-proxy-contract\\.mjs["'];\\s*/,
+  ""
+);
+assert.notEqual(runtimeSourceForTest, proxyRuntime,
+  "The proxy runtime import must be removable for isolated navigation testing");
+
+const proxyFramesForTest = [];
+class ProxyTestIframeElement {
+  constructor() {
+    this.className = "cn-frame";
+    this.classList = { contains: name => this.className.split(/\\s+/).includes(name) };
+    this.dataset = {};
+    this.style = { display: "none" };
+    this.attributes = { src: "about:blank" };
+  }
+  getAttribute(name) {
+    return Object.prototype.hasOwnProperty.call(this.attributes, name) ? this.attributes[name] : null;
+  }
+  removeAttribute(name) {
+    delete this.attributes[name];
+    if (name === "data-cosmic-notes-target") delete this.dataset.cosmicNotesTarget;
+  }
+  closest() { return null; }
+}
+Object.defineProperty(ProxyTestIframeElement.prototype, "src", {
+  configurable: true,
+  get() { return this.attributes.src || ""; },
+  set(value) { this.attributes.src = String(value); }
+});
+
+const proxyWindowForTest = {
+  fetch: async () => new Response("<!doctype html><html><title>Example Domain</title></html>", {
+    status: 200,
+    headers: { "Content-Type": "text/html" }
+  })
+};
+const proxyStorageForTest = new Map();
+const proxyDocumentForTest = {
+  baseURI: "https://cosmic.example/apps/cosmic-pr-xy/",
+  getElementById: () => null,
+  querySelectorAll: () => proxyFramesForTest
+};
+const runtimeSandboxForTest = {
+  window: proxyWindowForTest,
+  document: proxyDocumentForTest,
+  localStorage: {
+    getItem: key => proxyStorageForTest.has(key) ? proxyStorageForTest.get(key) : null,
+    setItem: (key, value) => proxyStorageForTest.set(key, String(value))
+  },
+  HTMLIFrameElement: ProxyTestIframeElement,
+  DEFAULT_NOTES_PROXY_OPTION,
+  NOTES_PROXY_OPTION_STORAGE_KEY,
+  NOTES_PROXY_OPTIONS,
+  decodeToken,
+  encodeTarget,
+  normalizeProxyOption,
+  toProxyOptionUrl,
+  verifyProxyOption,
+  URL,
+  TextEncoder,
+  TextDecoder,
+  btoa,
+  atob,
+  AbortController,
+  Response,
+  setTimeout,
+  clearTimeout,
+  queueMicrotask,
+  console
+};
+vm.runInNewContext(runtimeSourceForTest, runtimeSandboxForTest);
+
+const proxyFrameForTest = new ProxyTestIframeElement();
+proxyFramesForTest.push(proxyFrameForTest);
+assert.doesNotThrow(() => {
+  proxyFrameForTest.src = "about:blank";
+  proxyFrameForTest.src = "https://example.com/";
+}, "Submitting an address must not throw while resetting the iframe before navigation");
+
+const proxyVerifiedForTest = await proxyWindowForTest.COSMIC_PRXY.checkAvailable();
+assert.equal(proxyVerifiedForTest, true, "The test proxy should verify before the frame is routed");
+assert.equal(proxyFrameForTest.dataset.cosmicNotesTarget, "https://example.com/",
+  "The iframe must retain the original target URL");
+assert.equal(proxyFrameForTest.getAttribute("src"), toProxyOptionUrl("ikun", "https://example.com/"),
+  "The iframe must switch to the selected proxy URL after proxy verification");
+
+
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v3"'), "Standalone app must load its versioned browser controller");
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v3"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v2"'), "Standalone app must load its own visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");

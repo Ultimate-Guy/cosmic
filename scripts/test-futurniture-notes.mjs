@@ -263,11 +263,11 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
 assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v8"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v5"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v6"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
-  browserCss.includes("height:calc(100% + 122px);transform:translateY(-122px)"),
-  "Cosmic Pr-xy must crop the Desync shell toolbar in both S3 routes");
+  browserCss.includes("height:calc(100% + 116px);transform:translateY(-116px)"),
+  "Cosmic Pr-xy must crop the Desync shell toolbar while retaining a content safety margin");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");
 assert.ok(!futurnitureHtml.includes("browser.css"),

@@ -11,10 +11,12 @@
 
   // The cloak shell loads this same Entry page in an iframe. Mark the tab as
   // cloaked before the account/Entry scripts run, then avoid launching again.
-  if (params.get('cosmicCloakShell') === '1') {
+  const isCloakShell = params.get('cosmicCloakShell') === '1';
+  if (isCloakShell) {
     try { sessionStorage.setItem(CLOAK_SESSION_KEY, '1'); } catch (_) {}
+    document.getElementById('pass-field')?.focus();
   }
-  if (window.top !== window.self || params.get('cosmicCloakShell') === '1') return;
+  if (window.top !== window.self || isCloakShell) return;
 
   let preference = null;
   let promptSeen = false;
@@ -85,16 +87,18 @@
     }
   }
 
-  // Browsers require a real user gesture for a new window. When Auto Cloak is
-  // enabled, use the Entry button/Enter key as that gesture, without showing
-  // the chooser. If pop-ups are blocked, leave the normal Entry action intact.
+  // Open the cloak on the first Entry interaction so password entry happens
+  // inside it; a real gesture is required for the popup.
   if (enabled) {
+    let keyboardLaunchAttempted = false;
     const launchFromEntry = event => {
-      const buttonClick = event.type === 'click' &&
-        !!event.target?.closest?.('#password-gate button[onclick*="checkPass"]');
-      const enterKey = event.type === 'keydown' &&
-        event.key === 'Enter' && event.target?.id === 'pass-field';
-      if (!buttonClick && !enterKey) return;
+      const entryClick = event.type === 'click' &&
+        !!event.target?.closest?.('#password-gate');
+      const passwordKey = event.type === 'keydown' &&
+        event.target?.id === 'pass-field' &&
+        (!keyboardLaunchAttempted || event.key === 'Enter');
+      if (!entryClick && !passwordKey) return;
+      if (passwordKey) keyboardLaunchAttempted = true;
       if (openCloaked(preference.type)) {
         event.preventDefault();
         event.stopImmediatePropagation();

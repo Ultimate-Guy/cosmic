@@ -9,7 +9,7 @@ const [entryCloak,lessons,commandCenter,gameShell]=await Promise.all([
   read('../pages/lessons/game-shell.html')
 ]);
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v2'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v3'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -21,10 +21,13 @@ assert.ok(entryCloak.includes("if (enabled) {")&&
   entryCloak.includes("document.addEventListener('click', launchFromEntry, true)")&&
   entryCloak.includes("document.addEventListener('keydown', launchFromEntry, true)")&&
   entryCloak.includes("if (openCloaked(preference.type))"),
-  'Auto Cloak launches from an explicit Entry click/Enter key without showing the chooser');
-assert.ok(entryCloak.includes("#password-gate button[onclick*=\"checkPass\"]")&&
-  entryCloak.includes("event.key === 'Enter' && event.target?.id === 'pass-field'"),
-  'both Entry button clicks and Enter-key submission can activate the saved cloak');
+  'Auto Cloak launches on the first Entry interaction without showing the chooser');
+assert.ok(entryCloak.includes("event.target?.closest?.('#password-gate')")&&
+  entryCloak.includes("event.target?.id === 'pass-field'")&&
+  !entryCloak.includes("button[onclick*=\"checkPass\"]"),
+  'the first Entry interaction launches the saved cloak before password submission');
+assert.ok(entryCloak.includes("document.getElementById('pass-field')?.focus()"),
+  'the cloaked Entry screen focuses the password field for typing');
 assert.ok(entryCloak.includes('if (panel)')&&entryCloak.includes('cosmic-auto-cloak-status'),
   'popup blocking leaves normal Cosmic Entry usable and displays an inline status');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&

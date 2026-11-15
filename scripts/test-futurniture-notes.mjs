@@ -103,7 +103,7 @@ assert.ok(proxyRuntime.includes("function scheduleReconcile()"),
   "Proxy iframe navigation must define its reconciliation callback");
 
 const runtimeSourceForTest = proxyRuntime.replace(
-  /^import\\s+\\{[\\s\\S]*?\\}\\s+from\\s+["']\\.\\/notes-proxy-contract\\.mjs["'];\\s*/,
+  /^import\s+\{[\s\S]*?\}\s+from\s+["']\.\/notes-proxy-contract\.mjs["'];\s*/,
   ""
 );
 assert.notEqual(runtimeSourceForTest, proxyRuntime,
@@ -113,7 +113,7 @@ const proxyFramesForTest = [];
 class ProxyTestIframeElement {
   constructor() {
     this.className = "cn-frame";
-    this.classList = { contains: name => this.className.split(/\\s+/).includes(name) };
+    this.classList = { contains: name => this.className.split(/\s+/).includes(name) };
     this.dataset = {};
     this.style = { display: "none" };
     this.attributes = { src: "about:blank" };
@@ -143,6 +143,7 @@ const proxyStorageForTest = new Map();
 const proxyDocumentForTest = {
   baseURI: "https://cosmic.example/apps/cosmic-pr-xy/",
   getElementById: () => null,
+  querySelector: () => null,
   querySelectorAll: () => proxyFramesForTest
 };
 const runtimeSandboxForTest = {

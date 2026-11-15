@@ -32,7 +32,7 @@ function notify() {
   for (const listener of listeners) listener({ ...state });
   applyFrameMode();
   updateBrowserFallback();
-  updateSettingsPanel();
+  updateSettingsPage();
 }
 
 function activeFrame() {
@@ -107,138 +107,54 @@ function updateBrowserFallback() {
   const mode = state.available ? "Cosmic Pr-xy · proxy mode" : "Cosmic Pr-xy · direct mode";
   if (subtitle && subtitle.textContent !== mode) subtitle.textContent = mode;
 
-  const view = document.querySelector("#cn-browser #cn-view");
+  const view = document.getElementById("cn-view");
   if (!view) return;
-
-  let bar = view.querySelector(":scope > .cn-proxy-fallback");
-  if (!bar) {
-    bar = document.createElement("aside");
-    bar.className = "cn-proxy-fallback";
-    bar.setAttribute("role", "region");
-    bar.setAttribute("aria-label", "Browser navigation fallback");
-
-    const message = document.createElement("span");
-    message.className = "cn-proxy-fallback-message";
-    message.setAttribute("role", "status");
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "cn-proxy-fallback-button";
-    button.textContent = "Open in New Tab";
-    button.addEventListener("click", () => {
-      const target = activeFrame()?.dataset.cosmicNotesTarget;
-      if (!target) return;
-      window.open(target, "_blank", "noopener,noreferrer");
-    });
-
-    bar.append(message, button);
-    view.appendChild(bar);
+  let notice = view.querySelector(":scope > .cn-proxy-fallback");
+  if (!notice) {
+    notice = document.createElement("aside");
+    notice.className = "cn-proxy-fallback";
+    notice.setAttribute("role", "status");
+    view.appendChild(notice);
   }
-
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
-  bar.hidden = !target;
-  const message = bar.querySelector(".cn-proxy-fallback-message");
-  const text = state.available
-    ? `${NOTES_PROXY_OPTIONS[state.proxyOption].label} active. If the page is blocked, try opening it directly.`
-    : `Direct mode: ${NOTES_PROXY_OPTIONS[state.proxyOption].label} is unavailable. Some sites block iframe embedding.`;
-  if (message.textContent !== text) message.textContent = text;
-}
-
-function settingsPageVisible() {
-  const toggle = document.getElementById("cn-proxy-settings-toggle");
-  if (toggle) return toggle.getAttribute("aria-expanded") === "true";
-  const heading = document.querySelector("#page h1");
-  return heading?.textContent.trim().toLowerCase() === "settings";
+  notice.hidden = !target;
+  const message = state.available
+    ? "Proxy connected. Some websites may still block embedded viewing."
+    : "Proxy unavailable. Direct mode is active; some websites may not allow embedded viewing.";
+  if (notice.textContent !== message) notice.textContent = message;
 }
 
 function settingsStatus() {
   const option = NOTES_PROXY_OPTIONS[state.proxyOption];
-  if (state.checking) return `Checking ${option.label}…`;
-  if (state.available) return `${option.label} verified (${option.description}).`;
-  if (state.error) return `Proxy inactive: ${state.error}`;
-  return `${option.label} is not verified; direct browsing remains active.`;
+  if (state.checking) return "Checking " + option.label + "…";
+  if (state.available) return option.label + " verified (" + option.description + ").";
+  if (state.error) return "Proxy inactive: " + state.error;
+  return option.label + " is not verified. Direct mode remains active.";
 }
 
-function updateSettingsPanel() {
-  const panel = document.getElementById("notes-proxy-settings");
-  if (!panel) return;
-  panel.hidden = !settingsPageVisible();
-
-  const status = panel.querySelector(".notes-proxy-settings-status");
-  const text = settingsStatus();
-  if (status.textContent !== text) status.textContent = text;
-  for (const button of panel.querySelectorAll("[data-proxy-option]")) {
+function updateSettingsPage() {
+  const page = document.getElementById("cn-settings-page");
+  if (!page) return;
+  const status = document.getElementById("cn-settings-status");
+  const message = settingsStatus();
+  if (status && status.textContent !== message) status.textContent = message;
+  for (const button of page.querySelectorAll("[data-proxy-option]")) {
     const selected = button.dataset.proxyOption === state.proxyOption;
     button.setAttribute("aria-pressed", String(selected));
-    button.classList.toggle("selected", selected);
     button.disabled = state.checking;
   }
-  const testButton = panel.querySelector("#notes-proxy-test");
+  const testButton = document.getElementById("notes-proxy-test");
   if (testButton) testButton.disabled = state.checking;
 }
 
-function createSettingsPanel() {
-  if (document.getElementById("notes-proxy-settings") || !document.body) return;
-
-  const panel = document.createElement("aside");
-  panel.id = "notes-proxy-settings";
-  panel.className = "notes-proxy-settings";
-  panel.setAttribute("aria-label", "Cosmic Pr-xy proxy settings");
-
-  const toggle = document.getElementById("cn-proxy-settings-toggle");
-  if (toggle && toggle.dataset.proxySettingsBound !== "true") {
-    toggle.dataset.proxySettingsBound = "true";
-    toggle.addEventListener("click", () => {
-      const open = toggle.getAttribute("aria-expanded") !== "true";
-      toggle.setAttribute("aria-expanded", String(open));
-      updateSettingsPanel();
-    });
+function bindSettingsControls() {
+  const page = document.getElementById("cn-settings-page");
+  if (!page || page.dataset.proxyControlsBound === "true") return;
+  page.dataset.proxyControlsBound = "true";
+  for (const button of page.querySelectorAll("[data-proxy-option]")) {
+    button.addEventListener("click", () => selectProxyOption(button.dataset.proxyOption));
   }
-
-  const close = document.createElement("button");
-  close.type = "button";
-  close.className = "notes-proxy-close";
-  close.textContent = "Close";
-  close.addEventListener("click", () => {
-    if (toggle) toggle.setAttribute("aria-expanded", "false");
-    updateSettingsPanel();
-  });
-
-  const title = document.createElement("h2");
-  title.textContent = "Proxy settings";
-  const help = document.createElement("p");
-  help.textContent = "Choose which proxy Cosmic Pr-xy uses. Option 1 is the query-based proxy; Option 2 is the Cosmic Worker.";
-  const choices = document.createElement("div");
-  choices.className = "notes-proxy-choices";
-  choices.setAttribute("role", "group");
-  choices.setAttribute("aria-label", "Proxy option");
-  for (const [id, option] of Object.entries(NOTES_PROXY_OPTIONS)) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.proxyOption = id;
-    button.textContent = `${option.label} · ${option.description}`;
-    button.addEventListener("click", () => selectProxyOption(id));
-    choices.appendChild(button);
-  }
-  const button = document.createElement("button");
-  button.id = "notes-proxy-test";
-  button.type = "button";
-  button.textContent = "Test Selected";
-  button.addEventListener("click", () => checkAvailable());
-  const status = document.createElement("p");
-  status.className = "notes-proxy-settings-status";
-  status.setAttribute("role", "status");
-
-  panel.append(close, title, help, choices, button, status);
-  document.body.appendChild(panel);
-  updateSettingsPanel();
-}
-
-function scheduleReconcile() {
-  queueMicrotask(() => {
-    createSettingsPanel();
-    updateBrowserFallback();
-    updateSettingsPanel();
-  });
+  document.getElementById("notes-proxy-test")?.addEventListener("click", () => checkAvailable());
 }
 
 async function checkAvailable() {
@@ -308,13 +224,7 @@ window.COSMIC_PRXY = Object.freeze({
 });
 
 patchFrameNavigation();
-const observer = new MutationObserver(scheduleReconcile);
-observer.observe(document.documentElement, {
-  childList: true,
-  subtree: true,
-  attributes: true,
-  attributeFilter: ["style", "data-cosmic-notes-target"]
-});
-createSettingsPanel();
-scheduleReconcile();
+bindSettingsControls();
+updateBrowserFallback();
+updateSettingsPage();
 checkAvailable();

@@ -7,8 +7,8 @@
   <meta name="description" content="Cosmic Pr-xy — a full-screen multi-tab browser with configurable proxy routing.">
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
-  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v2">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v7"></script>
+  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v3">
+  <script type="module" src="./browser.js?v=cosmic-prxy-v8"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -49,6 +49,13 @@
         <nav class="cn-bookmarks" id="cn-bookmarks" aria-label="Bookmarks"></nav>
 
         <main class="cn-view" id="cn-view">
+          <div class="cn-load-indicator" id="cn-load-indicator" hidden role="status" aria-live="polite">
+            <div class="cn-load-track"><span class="cn-load-bar"></span></div>
+            <div class="cn-load-message">
+              <span class="cn-load-spinner" aria-hidden="true"></span>
+              <span id="cn-load-label">Loading page…</span>
+            </div>
+          </div>
           <section class="cn-start" id="cn-start">
             <div class="cn-start-content">
               <div class="cn-start-mark" aria-hidden="true">C</div>

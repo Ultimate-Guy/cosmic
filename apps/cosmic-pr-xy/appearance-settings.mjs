@@ -44,6 +44,7 @@ const appRoot = document.getElementById("cn-root");
 let canvas = null;
 let context = null;
 let animationFrame = 0;
+let lastFrameAt = 0;
 let particles = [];
 let splash = null;
 let activeLoadingLabel = "";
@@ -317,6 +318,7 @@ function drawBackground(time) {
 function stopBackground() {
   if (animationFrame) cancelAnimationFrame(animationFrame);
   animationFrame = 0;
+  lastFrameAt = 0;
 }
 
 function backgroundShouldAnimate() {
@@ -332,6 +334,13 @@ function animate(time) {
     drawBackground(0);
     return;
   }
+  // Cap decorative canvas drawing at about 30fps to keep laptop fan and
+  // battery use reasonable while leaving tab/page navigation untouched.
+  if (time - lastFrameAt < 33) {
+    animationFrame = requestAnimationFrame(animate);
+    return;
+  }
+  lastFrameAt = time;
   drawBackground(time);
   animationFrame = requestAnimationFrame(animate);
 }

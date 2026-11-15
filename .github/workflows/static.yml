@@ -62,6 +62,7 @@ jobs:
           node scripts/test-cosmic-command-center-performance.mjs
           node scripts/test-cosmic-service-worker-cache.mjs
           node --check scripts/cosmic-entry-cloak.js
+          node --check scripts/cosmic-wrapper-controls.js
           node --check scripts/cosmic-features.js
           node --check scripts/cosmic-game-bridge.js
           node --check worker.js

@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = file => readFile(path.join(root, file), "utf8");
+const [dev, globalState, toasts, worker, workflow, index] = await Promise.all([
+  read("scripts/cosmic-dev-tools.js"),
+  read("scripts/cosmic-global-state.js"),
+  read("scripts/cosmic-notification-toasts.js"),
+  read("worker.js"),
+  read(".github/workflows/static.yml"),
+  read("index.html")
+]);
+
+// Dev Commands must expose and execute the Global Notice command.
+assert.ok(dev.includes("['/globalnotice [text]'"),
+  "Dev Commands must list /globalnotice");
+assert.ok(dev.includes("case '/globalnotice':"),
+  "The command dispatcher must route /globalnotice");
+assert.ok(dev.includes("body=!raw&&globalToggleIsOn('/globalnotice','')?{action:'global_notice_clear'}:{action:'global_notice_set',text:raw}"),
+  "The Global Notice command must send the exact set/clear action and submitted text");
+assert.ok(dev.includes("SITE_STATE_GLOBAL_MUTATIONS.has(command)") &&
+  dev.includes("API+'/api/admin/site-state'"),
+  "Global Notice must use the authenticated site-state mutation endpoint");
+assert.equal(
+  [...dev.matchAll(/function setGlobalToggleState\(command,args,on\)/g)].length,
+  1,
+  "Only one setGlobalToggleState implementation may exist; duplicate declarations silently override the correct version"
+);
+
+// A successful mutation must replace the five-minute stale cache with the
+// server's newly returned snapshot and notify the live page immediately.
+assert.ok(dev.includes("function publishSharedSiteStateSnapshot(data)"),
+  "Dev Commands must publish the server-returned site-state snapshot");
+assert.ok(dev.includes("window.__COSMIC_SITE_STATE_REQUEST_CACHE__={") &&
+  dev.includes("updatedAt:Date.now()") &&
+  dev.includes("window.dispatchEvent(new CustomEvent('cosmic-site-state-updated'"),
+  "Fresh state must replace the shared cache and announce the update");
+assert.ok(dev.includes("if(publishSharedSiteStateSnapshot(data)) renderGlobalState(data)") &&
+  dev.includes("await syncGlobalState()"),
+  "A successful global command must render the returned state before syncing other controls");
+
+// The shared banner and notification toast runtime must both consume the
+// same immediate event rather than waiting for the five-minute polling timer.
+assert.ok(globalState.includes("window.addEventListener('cosmic-site-state-updated'") &&
+  globalState.includes("renderMessages(data)") &&
+  globalState.includes("renderExtras(data)"),
+  "The persistent Global Notice banner must render immediately after a publish");
+assert.ok(toasts.includes("window.addEventListener('cosmic-site-state-updated'") &&
+  toasts.includes("lastPublicPoll=0") &&
+  toasts.includes("pollPublic().catch(()=>{})"),
+  "Public-notice toasts must refresh immediately after a global state update");
+
+// Confirm the full server-side request path: signed developer session,
+// admin route, Durable Object action, and persistent state write.
+const adminSiteRoute = worker.slice(
+  worker.indexOf("async function handleAdminSiteState(request, env)"),
+  worker.indexOf("async function handleAdminAccounts(request, env)")
+);
+assert.ok(adminSiteRoute.includes("verifyAdminSession(request, env)") &&
+  adminSiteRoute.includes("new URL('/admin-site-state', request.url)"),
+  "The admin site-state route must verify a developer session before forwarding");
+assert.ok(worker.includes("if (url.pathname === '/api/admin/site-state') return handleAdminSiteState(request, env)"),
+  "The Worker router must expose /api/admin/site-state");
+const noticeWrite = worker.slice(
+  worker.indexOf("async adminSharedState(request)"),
+  worker.indexOf("\n  async ", worker.indexOf("async adminSharedState(request)") + 10)
+);
+assert.ok(noticeWrite.includes("action==='global_notice_set'") &&
+  noticeWrite.includes("global[key]={text,created_at:now}") &&
+  noticeWrite.includes("await this.sharedStateWrite(state)"),
+  "The Durable Object must persist Global Notice text to shared global state");
+assert.ok(worker.includes("username !== COSMIC_DEVELOPER_USERNAME") &&
+  worker.includes("payload.username !== COSMIC_DEVELOPER_USERNAME"),
+  "Developer login and mutation authorization must remain owner-account restricted");
+
+// Every deployment must version root-relative and nested Dev Tools script URLs.
+// The root index currently uses scripts/...; game pages use ../../scripts/....
+const deployRewriteLine = workflow.split("\n").find(line => line.includes("script_pat=re.compile"));
+assert.ok(deployRewriteLine && deployRewriteLine.includes("(?:\\.\\./)*scripts/"),
+  "The deploy-time script rewrite must match zero or more ../ segments, including root scripts");
+assert.ok(workflow.includes("'cosmic-dev-tools.js':build_tag"),
+  "cosmic-dev-tools.js must be in the deployment cache-busting asset map");
+const rootScriptReference = '<script src="scripts/cosmic-dev-tools.js?build=dev-global"></script>';
+const nestedScriptReference = '<script src="../../scripts/cosmic-dev-tools.js?build=dev-commands-v5"></script>';
+const simulateDeployVersion = (html, buildTag) => html.replace(
+  /((?:\.\.\/)*scripts\/([^"' ]+?\.js))(?:\?[^"']*)?(?=["'])/g,
+  (match, prefix, file) => /(^|\/)scripts\//.test(prefix)
+    ? prefix + "?build=" + buildTag
+    : match
+);
+assert.ok(simulateDeployVersion(rootScriptReference, "testbuild").includes("scripts/cosmic-dev-tools.js?build=testbuild"),
+  "A root-relative Dev Tools script reference must receive the current build tag");
+assert.ok(simulateDeployVersion(nestedScriptReference, "testbuild").includes("../../scripts/cosmic-dev-tools.js?build=testbuild"),
+  "A nested game Dev Tools script reference must receive the current build tag");
+assert.ok(index.includes("scripts/cosmic-dev-tools.js?build=dev-global"),
+  "The root Command Center must keep its Dev Tools script reference for deploy rewriting");
+
+console.log("Cosmic Dev Commands, Global Notice persistence, immediate refresh, and root/nested cache-busting tests passed.");

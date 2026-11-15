@@ -1,0 +1,225 @@
+export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV1";
+export const DEFAULT_NOTES_PROXY_OPTION = "ikun";
+export const NOTES_PROXY_OPTIONS = Object.freeze({
+  ikun: {
+    label: "Option 1",
+    description: "Query proxy",
+    baseUrl: "https://proxy.ikunbeautiful.workers.dev"
+  },
+  cosmic: {
+    label: "Option 2",
+    description: "Cosmic Worker",
+    baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
+  }
+});
+export const NOTES_PROXY_TEST_URL = "https://example.com";
+
+export function encodeTarget(value) {
+  const target = String(value);
+  const parsed = new URL(target);
+  if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+    throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
+  }
+
+  const bytes = new TextEncoder().encode(target);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+export function decodeToken(token) {
+  const value = String(token);
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new TypeError("The proxy URL token is not valid URL-safe Base64.");
+  }
+
+  const base64 = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64 + "=".repeat((4 - base64.length % 4) % 4);
+  let decoded;
+  try {
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new TypeError("The proxy URL token could not be decoded as UTF-8.");
+  }
+
+  if (!/^https?:\/\//i.test(decoded)) {
+    throw new TypeError("The decoded target must begin with http:// or https://.");
+  }
+  return decoded;
+}
+
+export function normalizeProxyBaseUrl(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+
+  let base;
+  try {
+    base = new URL(raw);
+  } catch {
+    throw new TypeError("Enter a complete proxy URL, such as https://proxy.example.");
+  }
+
+  if (base.protocol !== "https:") {
+    throw new TypeError("The proxy URL must use HTTPS.");
+  }
+  if (base.username || base.password || base.search || base.hash) {
+    throw new TypeError("The proxy URL cannot include credentials, a query, or a fragment.");
+  }
+
+  const path = base.pathname.replace(/\/+$/, "");
+  return base.origin + path;
+}
+
+export function toProxyDocumentUrl(baseUrl, targetUrl) {
+  const base = normalizeProxyBaseUrl(baseUrl);
+  if (!base) throw new TypeError("Configure a proxy base URL first.");
+  return `${base}/p/${encodeTarget(targetUrl)}/`;
+}
+
+export function toProxyRawUrl(baseUrl, targetUrl) {
+  const base = normalizeProxyBaseUrl(baseUrl);
+  if (!base) throw new TypeError("Configure a proxy base URL first.");
+  return `${base}/raw/${encodeTarget(targetUrl)}/`;
+}
+
+export function normalizeProxyOption(value) {
+  return Object.prototype.hasOwnProperty.call(NOTES_PROXY_OPTIONS, value)
+    ? value
+    : DEFAULT_NOTES_PROXY_OPTION;
+}
+
+export function toProxyOptionUrl(optionId, targetUrl) {
+  const option = NOTES_PROXY_OPTIONS[normalizeProxyOption(optionId)];
+  if (optionId === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+
+  const url = new URL(option.baseUrl);
+  url.searchParams.set("url", String(targetUrl));
+  return url.href;
+}
+
+async function readResponsePrefix(response, maxBytes = 32768) {
+  if (!response.body?.getReader) {
+    return (await response.clone().text()).slice(0, maxBytes);
+  }
+
+  const reader = response.clone().body.getReader();
+  const chunks = [];
+  let length = 0;
+  try {
+    while (length < maxBytes) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value.subarray(0, maxBytes - length);
+      chunks.push(chunk);
+      length += chunk.length;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function isFuturnitureAppShell(contentType, bodyPrefix) {
+  const html = /text\/html/i.test(String(contentType || "")) ||
+    /^\s*(?:<!doctype html|<html\b)/i.test(String(bodyPrefix || ""));
+  if (!html) return false;
+
+  const body = String(bodyPrefix || "");
+  return /<title>\s*Futurniture\b/i.test(body) &&
+    (/\bid=["']app["']/i.test(body) || /(?:static-api\.js|assets\/index-[^"' ]+\.js)/i.test(body));
+}
+
+export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
+  const base = normalizeProxyBaseUrl(baseUrl);
+  if (!base) throw new TypeError("Configure a proxy base URL first.");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  const options = {
+    mode: "cors",
+    cache: "no-store",
+    credentials: "omit",
+    signal: controller.signal
+  };
+
+  try {
+    const health = await fetchImpl(`${base}/ok`, options);
+    if (health.status !== 204) {
+      throw new Error(`Proxy health check returned HTTP ${health.status}; expected 204.`);
+    }
+
+    const document = await fetchImpl(
+      `${base}/p/${encodeTarget(NOTES_PROXY_TEST_URL)}/`,
+      options
+    );
+    if (!document.ok) {
+      throw new Error(`Proxy document check returned HTTP ${document.status}.`);
+    }
+
+    const contentType = document.headers?.get("content-type") || "";
+    const bodyPrefix = await readResponsePrefix(document);
+    if (isFuturnitureAppShell(contentType, bodyPrefix)) {
+      throw new Error("The proxy document route returned the Futurniture app shell, not the requested page.");
+    }
+
+    return { baseUrl: base, contentType };
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("The proxy check timed out after 12 seconds.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function verifyProxyOption(optionId, fetchImpl = fetch) {
+  const id = normalizeProxyOption(optionId);
+  const option = NOTES_PROXY_OPTIONS[id];
+  if (id === "cosmic") return verifyProxyContract(option.baseUrl, fetchImpl);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetchImpl(
+      toProxyOptionUrl(id, NOTES_PROXY_TEST_URL),
+      {
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`Option 1 proxy check returned HTTP ${response.status}.`);
+    }
+
+    const contentType = response.headers?.get("content-type") || "";
+    const bodyPrefix = await readResponsePrefix(response);
+    if (isFuturnitureAppShell(contentType, bodyPrefix)) {
+      throw new Error("Option 1 returned the Futurniture app shell, not the requested page.");
+    }
+    if (!contentType || /image\/gif/i.test(contentType)) {
+      throw new Error("Option 1 did not return a proxied document.");
+    }
+
+    return { optionId: id, baseUrl: option.baseUrl, contentType };
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Option 1 proxy check timed out after 12 seconds.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}

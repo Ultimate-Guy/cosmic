@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v4";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v5";
 
 (() => {
   "use strict";

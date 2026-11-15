@@ -3,15 +3,15 @@ export const DEFAULT_NOTES_PROXY_OPTION = "desync";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
   desync: {
     label: "Option 1",
-    description: "Desync Tutoring",
-    baseUrl: "https://s3.amazonaws.com/desynctutoring/index.html",
-    contract: "hash-shell"
+    description: "Desync embedded browser",
+    baseUrl: "https://s3.amazonaws.com/desynctutoring/s",
+    contract: "desync-browser"
   },
   math: {
     label: "Option 2",
-    description: "Math proxy",
-    baseUrl: "https://s3.amazonaws.com/math/index.html",
-    contract: "hash-shell"
+    description: "Math embedded browser",
+    baseUrl: "https://s3.amazonaws.com/math/s",
+    contract: "desync-browser"
   },
   query: {
     label: "Option 3",
@@ -108,7 +108,7 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
   if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
-  if (option.contract === "hash-shell") {
+  if (option.contract === "desync-browser") {
     const rawTarget = String(targetUrl);
     const target = new URL(rawTarget);
     if (target.protocol !== "http:" && target.protocol !== "https:") {
@@ -214,7 +214,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    if (option.contract === "hash-shell") {
+    if (option.contract === "desync-browser") {
       const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
         mode: "no-cors",
         cache: "no-store",
@@ -224,7 +224,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
       if (response.type !== "opaque" && !response.ok) {
         throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
       }
-      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque HTML shell" };
+      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque Desync browser page" };
     }
 
     const response = await fetchImpl(

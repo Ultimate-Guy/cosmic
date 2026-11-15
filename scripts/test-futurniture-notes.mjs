@@ -43,12 +43,12 @@ assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
 
 assert.equal(
   toProxyOptionUrl("desync", NOTES_PROXY_TEST_URL),
-  "https://s3.amazonaws.com/desynctutoring/index.html#https%3A%2F%2Fexample.com",
+  "https://s3.amazonaws.com/desynctutoring/s#https%3A%2F%2Fexample.com",
   "Option 1 should use the Desync hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("math", NOTES_PROXY_TEST_URL),
-  "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com",
+  "https://s3.amazonaws.com/math/s#https%3A%2F%2Fexample.com",
   "Option 2 should use the Math hash-target URL"
 );
 assert.equal(
@@ -67,20 +67,16 @@ assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("q
 const shellOptions = [];
 const optionOneCheck = await verifyProxyOption("desync", async (url, options) => {
   shellOptions.push({url, mode: options.mode});
-  return new Response("<!doctype html><title>Proxy shell</title>", {
-    status: 200, headers: { "Content-Type": "text/html" }
-  });
+  return new Response("<!doctype html><title>Desync browser</title>", { status: 200 });
 });
-assert.equal(optionOneCheck.optionId, "desync", "Option 1 health check should accept a reachable proxy shell");
+assert.equal(optionOneCheck.optionId, "desync", "Option 1 health check should accept a reachable Desync browser route");
 assert.deepEqual(shellOptions, [{
-  url: "https://s3.amazonaws.com/desynctutoring/index.html#https%3A%2F%2Fexample.com",
+  url: "https://s3.amazonaws.com/desynctutoring/s#https%3A%2F%2Fexample.com",
   mode: "no-cors"
 }]);
 assert.equal((await verifyProxyOption("math", async () =>
-  new Response("<!doctype html><title>Proxy shell</title>", {
-    status: 200, headers: { "Content-Type": "text/html" }
-  })
-)).optionId, "math", "Option 2 health check should accept a reachable proxy shell");
+  new Response("<!doctype html><title>Desync browser</title>", { status: 200 })
+)).optionId, "math", "Option 2 health check should accept a reachable Desync browser route");
 assert.equal((await verifyProxyOption("query", async () =>
   new Response("<!doctype html><title>Example Domain</title>", {
     status: 200, headers: { "Content-Type": "text/html" }
@@ -111,8 +107,9 @@ const fallbackResult = await verifyProxyOptions("desync", async (url) => {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(fallbackResult.optionId, "math", "Failover should use Option 2 when Option 1 is unreachable");
-assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy option");
+assert.equal(fallbackResult.optionId, "math", "Failover should use Option 2 when the Desync route is unavailable");
+assert.deepEqual(fallbackResult.attempted, ["desync", "math"]);
+assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy route");
 await assert.rejects(
   verifyProxyOptions("desync", async () => { throw new TypeError("network unavailable"); }),
   /All four proxy options failed/
@@ -238,18 +235,21 @@ assert.doesNotThrow(() => {
 
 const proxyVerifiedForTest = await proxyWindowForTest.COSMIC_PRXY.checkAvailable();
 assert.equal(proxyVerifiedForTest, true, "The test proxy should verify before the frame is routed");
+assert.equal(proxyWindowForTest.COSMIC_PRXY.state.proxyOption, "math",
+  "The browser must keep the selected healthy Math route");
 assert.ok(proxyFetchUrls.length > 0 && proxyFetchUrls.every(url =>
-  url === "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com"
-), "Option 2 must check the S3 URL including the target fragment");
+  url === "https://s3.amazonaws.com/math/s#https%3A%2F%2Fexample.com"
+), "The selected Math browser route must be checked with the target fragment");
 assert.equal(proxyFrameForTest.dataset.cosmicNotesTarget, "https://example.com/",
   "The iframe must retain the original target URL");
-assert.equal(proxyFrameForTest.getAttribute("src"), "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com%2F",
-  "The iframe must navigate to Option 2 with the exact user target in its fragment");
+assert.equal(proxyFrameForTest.getAttribute("src"),
+  "https://s3.amazonaws.com/math/s#https%3A%2F%2Fexample.com%2F",
+  "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v6"'), "Standalone app must load its versioned browser controller");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v6"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v6"'),
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v7"'), "Standalone app must load its versioned browser controller");
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v7"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v2"'), "Standalone app must load its own visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),

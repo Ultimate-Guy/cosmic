@@ -14,10 +14,10 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 
 ## Notes
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. For the two S3-hosted HTML shells, browser CORS prevents inspection of the response, so the check can only confirm that the shell request completed; it cannot detect whether the shell successfully loaded its hash-target page. Proxy availability checks do not prove that a destination site will render, and no proxy can guarantee every site works or override a site's framing policy.
+This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. The Desync and Math S3 options use the Desync `/s` browser route, which reads an encoded destination URL from its hash and loads it through Desync's proxy engine. S3 availability checks can confirm only that the route is reachable, not that the destination will render. No proxy can guarantee every site works or override a site's framing policy.
 
 ## Updating the S3 shells
 
-The S3 URLs in Settings point to static website shells. The replacement shell source is in `s3-shell/`. To make those hosted URLs load the destination after `#`, upload both `s3-shell/index.html` and `s3-shell/target-shell.js` to each bucket prefix (`desynctutoring/` and `math/`), replacing the existing `index.html` and adding `target-shell.js`. This repository does not deploy or update those S3 objects automatically.
+The optional replacement shell source is in `s3-shell/`. It can replace the existing Desync app page in the `desynctutoring/` and `math/` S3 prefixes if you control those buckets. This repository does not deploy or update those S3 objects automatically.
 
 The shell reads the URL fragment and embeds that destination directly in an iframe; it is not a server-side proxy. Sites that disallow iframe embedding can still refuse to display.

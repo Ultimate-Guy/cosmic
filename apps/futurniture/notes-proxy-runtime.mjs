@@ -1,16 +1,16 @@
 import {
-  NOTES_PROXY_DEFAULT_BASE_URL,
-  NOTES_PROXY_STORAGE_KEY,
+  DEFAULT_NOTES_PROXY_OPTION,
+  NOTES_PROXY_OPTION_STORAGE_KEY,
+  NOTES_PROXY_OPTIONS,
   decodeToken,
   encodeTarget,
-  normalizeProxyBaseUrl,
-  toProxyDocumentUrl,
-  toProxyRawUrl,
-  verifyProxyContract
+  normalizeProxyOption,
+  toProxyOptionUrl,
+  verifyProxyOption
 } from "./notes-proxy-contract.mjs";
 
 const state = {
-  proxyBaseUrl: NOTES_PROXY_DEFAULT_BASE_URL,
+  proxyOption: DEFAULT_NOTES_PROXY_OPTION,
   available: false,
   checking: false,
   error: ""
@@ -21,14 +21,9 @@ let nativeFrameSrc;
 let frameRoutingInstalled = false;
 
 try {
-  const savedProxyBaseUrl = localStorage.getItem(NOTES_PROXY_STORAGE_KEY);
-  if (savedProxyBaseUrl !== null) {
-    if (savedProxyBaseUrl.trim().replace(/\/+$/, "") === "https://f.ayoni.net") {
-      localStorage.setItem(NOTES_PROXY_STORAGE_KEY, NOTES_PROXY_DEFAULT_BASE_URL);
-    } else {
-      state.proxyBaseUrl = savedProxyBaseUrl;
-    }
-  }
+  state.proxyOption = normalizeProxyOption(
+    localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY) || DEFAULT_NOTES_PROXY_OPTION
+  );
 } catch (error) {
   state.error = `Could not read the saved proxy setting: ${error.message}`;
 }
@@ -50,7 +45,7 @@ function applyFrameMode() {
   for (const frame of document.querySelectorAll("#cn-browser .cn-frame[data-cosmic-notes-target]")) {
     const target = frame.dataset.cosmicNotesTarget;
     const nextUrl = state.available
-      ? toProxyDocumentUrl(state.proxyBaseUrl, target)
+      ? toProxyOptionUrl(state.proxyOption, target)
       : target;
     if (frame.getAttribute("src") !== nextUrl) nativeFrameSrc.set.call(frame, nextUrl);
   }
@@ -99,7 +94,7 @@ function patchFrameNavigation() {
       const startPage = this.closest("#cn-browser")?.querySelector("#cn-start");
       if (startPage) startPage.hidden = true;
       const nextUrl = state.available
-        ? toProxyDocumentUrl(state.proxyBaseUrl, target)
+        ? toProxyOptionUrl(state.proxyOption, target)
         : target;
       descriptor.set.call(this, nextUrl);
       scheduleReconcile();
@@ -143,10 +138,8 @@ function updateBrowserFallback() {
   bar.hidden = !target;
   const message = bar.querySelector(".cn-proxy-fallback-message");
   const text = state.available
-    ? "Proxy enabled. If this page is blank, try opening it directly."
-    : state.proxyBaseUrl
-      ? "Direct mode: the configured proxy is unavailable. Some sites block iframe embedding."
-      : "Direct mode: some sites block iframe embedding.";
+    ? `${NOTES_PROXY_OPTIONS[state.proxyOption].label} active. If the page is blocked, try opening it directly.`
+    : `Direct mode: ${NOTES_PROXY_OPTIONS[state.proxyOption].label} is unavailable. Some sites block iframe embedding.`;
   if (message.textContent !== text) message.textContent = text;
 }
 
@@ -156,11 +149,11 @@ function settingsPageVisible() {
 }
 
 function settingsStatus() {
-  if (state.checking) return "Checking /ok and /p/…";
-  if (state.available) return "Proxy verified. Document paths use /p/{token}/; the proxy must rewrite assets to /raw/{token}/.";
+  const option = NOTES_PROXY_OPTIONS[state.proxyOption];
+  if (state.checking) return `Checking ${option.label}…`;
+  if (state.available) return `${option.label} verified (${option.description}).`;
   if (state.error) return `Proxy inactive: ${state.error}`;
-  if (state.proxyBaseUrl) return "Proxy is not verified; direct browsing remains active.";
-  return "No proxy configured. Direct browsing is active.";
+  return `${option.label} is not verified; direct browsing remains active.`;
 }
 
 function updateSettingsPanel() {
@@ -171,8 +164,14 @@ function updateSettingsPanel() {
   const status = panel.querySelector(".notes-proxy-settings-status");
   const text = settingsStatus();
   if (status.textContent !== text) status.textContent = text;
-  const button = panel.querySelector("button");
-  if (button) button.disabled = state.checking;
+  for (const button of panel.querySelectorAll("[data-proxy-option]")) {
+    const selected = button.dataset.proxyOption === state.proxyOption;
+    button.setAttribute("aria-pressed", String(selected));
+    button.classList.toggle("selected", selected);
+    button.disabled = state.checking;
+  }
+  const testButton = panel.querySelector("#notes-proxy-test");
+  if (testButton) testButton.disabled = state.checking;
 }
 
 function createSettingsPanel() {
@@ -186,33 +185,29 @@ function createSettingsPanel() {
   const title = document.createElement("h2");
   title.textContent = "External browser proxy";
   const help = document.createElement("p");
-  help.textContent = "Optional. Use an HTTPS base URL with GET /ok, /p/{base64url}/ for documents, and /raw/{base64url}/ for rewritten assets.";
-  const label = document.createElement("label");
-  label.htmlFor = "notes-proxy-base-url";
-  label.textContent = "Proxy base URL";
-  const input = document.createElement("input");
-  input.id = "notes-proxy-base-url";
-  input.type = "url";
-  input.autocomplete = "url";
-  input.spellcheck = false;
-  input.placeholder = "https://proxy.example";
-  input.value = state.proxyBaseUrl;
+  help.textContent = "Choose a proxy. Option 1 uses the HTTPS query proxy; Option 2 uses the Cosmic Worker contract.";
+  const choices = document.createElement("div");
+  choices.className = "notes-proxy-choices";
+  choices.setAttribute("role", "group");
+  choices.setAttribute("aria-label", "Proxy option");
+  for (const [id, option] of Object.entries(NOTES_PROXY_OPTIONS)) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.proxyOption = id;
+    button.textContent = `${option.label} · ${option.description}`;
+    button.addEventListener("click", () => selectProxyOption(id));
+    choices.appendChild(button);
+  }
   const button = document.createElement("button");
+  button.id = "notes-proxy-test";
   button.type = "button";
-  button.textContent = "Save & Test";
-  button.addEventListener("click", async () => {
-    button.disabled = true;
-    try {
-      await configureProxy(input.value);
-    } finally {
-      button.disabled = state.checking;
-    }
-  });
+  button.textContent = "Test Selected";
+  button.addEventListener("click", () => checkAvailable());
   const status = document.createElement("p");
   status.className = "notes-proxy-settings-status";
   status.setAttribute("role", "status");
 
-  panel.append(title, help, label, input, button, status);
+  panel.append(title, help, choices, button, status);
   document.body.appendChild(panel);
   updateSettingsPanel();
 }
@@ -227,14 +222,6 @@ function scheduleReconcile() {
 
 async function checkAvailable() {
   const id = ++checkId;
-  if (!state.proxyBaseUrl) {
-    state.available = false;
-    state.checking = false;
-    state.error = "";
-    notify();
-    return false;
-  }
-
   state.available = false;
   state.checking = true;
   state.error = "";
@@ -244,7 +231,7 @@ async function checkAvailable() {
     if (!frameRoutingInstalled) {
       throw new Error("Proxy navigation could not be installed in this browser.");
     }
-    await verifyProxyContract(state.proxyBaseUrl, window.fetch.bind(window));
+    await verifyProxyOption(state.proxyOption, window.fetch.bind(window));
     if (id !== checkId) return false;
     state.available = true;
     state.error = "";
@@ -252,7 +239,7 @@ async function checkAvailable() {
   } catch (error) {
     if (id !== checkId) return false;
     state.available = false;
-    state.error = error.message || "The proxy contract check failed.";
+    state.error = error.message || "The proxy check failed.";
     console.warn("Futurniture proxy check failed:", error);
     return false;
   } finally {
@@ -263,42 +250,29 @@ async function checkAvailable() {
   }
 }
 
-async function configureProxy(value) {
+function selectProxyOption(optionId) {
   ++checkId;
-  let base;
   try {
-    base = normalizeProxyBaseUrl(value);
+    state.proxyOption = normalizeProxyOption(optionId);
+    localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, state.proxyOption);
   } catch (error) {
     state.available = false;
     state.checking = false;
-    state.error = error.message;
+    state.error = `Could not save the proxy option: ${error.message}`;
     notify();
-    return false;
+    return;
   }
-
-  try {
-    localStorage.setItem(NOTES_PROXY_STORAGE_KEY, base);
-  } catch (error) {
-    state.available = false;
-    state.checking = false;
-    state.error = `Could not save the proxy setting: ${error.message}`;
-    notify();
-    return false;
-  }
-
-  ++checkId;
-  state.proxyBaseUrl = base;
   state.available = false;
   state.error = "";
   notify();
-  return base ? checkAvailable() : true;
+  checkAvailable();
 }
 
 window.COSMIC_NOTES_PROXY = Object.freeze({
   get state() {
     return { ...state };
   },
-  configure: configureProxy,
+  select: selectProxyOption,
   checkAvailable,
   subscribe(listener) {
     listeners.add(listener);
@@ -306,12 +280,10 @@ window.COSMIC_NOTES_PROXY = Object.freeze({
   },
   encodeTarget,
   decodeToken,
-  toDocumentUrl(targetUrl) {
-    return toProxyDocumentUrl(state.proxyBaseUrl, targetUrl);
+  toUrl(targetUrl) {
+    return toProxyOptionUrl(state.proxyOption, targetUrl);
   },
-  toRawUrl(targetUrl) {
-    return toProxyRawUrl(state.proxyBaseUrl, targetUrl);
-  }
+  options: NOTES_PROXY_OPTIONS
 });
 
 patchFrameNavigation();
@@ -324,4 +296,4 @@ observer.observe(document.documentElement, {
 });
 createSettingsPanel();
 scheduleReconcile();
-if (state.proxyBaseUrl) checkAvailable();
+checkAvailable();

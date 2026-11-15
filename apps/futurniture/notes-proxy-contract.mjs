@@ -1,5 +1,17 @@
-export const NOTES_PROXY_STORAGE_KEY = "cosmicNotesProxyBaseUrlV1";
-export const NOTES_PROXY_DEFAULT_BASE_URL = "https://cosmicpr0xy.v75ultimate.workers.dev";
+export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicNotesProxyOptionV1";
+export const DEFAULT_NOTES_PROXY_OPTION = "ikun";
+export const NOTES_PROXY_OPTIONS = Object.freeze({
+  ikun: {
+    label: "Option 1",
+    description: "Query proxy",
+    baseUrl: "https://proxy.ikunbeautiful.workers.dev"
+  },
+  cosmic: {
+    label: "Option 2",
+    description: "Cosmic Worker",
+    baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
+  }
+});
 export const NOTES_PROXY_TEST_URL = "https://example.com";
 
 export function encodeTarget(value) {
@@ -70,6 +82,21 @@ export function toProxyRawUrl(baseUrl, targetUrl) {
   const base = normalizeProxyBaseUrl(baseUrl);
   if (!base) throw new TypeError("Configure a proxy base URL first.");
   return `${base}/raw/${encodeTarget(targetUrl)}/`;
+}
+
+export function normalizeProxyOption(value) {
+  return Object.prototype.hasOwnProperty.call(NOTES_PROXY_OPTIONS, value)
+    ? value
+    : DEFAULT_NOTES_PROXY_OPTION;
+}
+
+export function toProxyOptionUrl(optionId, targetUrl) {
+  const option = NOTES_PROXY_OPTIONS[normalizeProxyOption(optionId)];
+  if (optionId === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+
+  const url = new URL(option.baseUrl);
+  url.searchParams.set("url", String(targetUrl));
+  return url.href;
 }
 
 async function readResponsePrefix(response, maxBytes = 32768) {
@@ -149,6 +176,47 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
   } catch (error) {
     if (error?.name === "AbortError") {
       throw new Error("The proxy check timed out after 12 seconds.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export async function verifyProxyOption(optionId, fetchImpl = fetch) {
+  const id = normalizeProxyOption(optionId);
+  const option = NOTES_PROXY_OPTIONS[id];
+  if (id === "cosmic") return verifyProxyContract(option.baseUrl, fetchImpl);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetchImpl(
+      toProxyOptionUrl(id, NOTES_PROXY_TEST_URL),
+      {
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      }
+    );
+    if (!response.ok) {
+      throw new Error(`Option 1 proxy check returned HTTP ${response.status}.`);
+    }
+
+    const contentType = response.headers?.get("content-type") || "";
+    const bodyPrefix = await readResponsePrefix(response);
+    if (isFuturnitureAppShell(contentType, bodyPrefix)) {
+      throw new Error("Option 1 returned the Futurniture app shell, not the requested page.");
+    }
+    if (!contentType || /image\/gif/i.test(contentType)) {
+      throw new Error("Option 1 did not return a proxied document.");
+    }
+
+    return { optionId: id, baseUrl: option.baseUrl, contentType };
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Option 1 proxy check timed out after 12 seconds.");
     }
     throw error;
   } finally {

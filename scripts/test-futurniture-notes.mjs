@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import {
+  DEFAULT_NOTES_PROXY_OPTION,
+  NOTES_PROXY_OPTIONS,
+  NOTES_PROXY_TEST_URL,
+  toProxyOptionUrl,
+  verifyProxyOption
+} from "../apps/futurniture/notes-proxy-contract.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [bundle, api, html, catalogText, browserCss] = await Promise.all([
@@ -14,6 +21,38 @@ const [bundle, api, html, catalogText, browserCss] = await Promise.all([
 ]);
 const catalog = JSON.parse(catalogText);
 assert.equal(catalog.length, 4, "Four local Futurniture tools must be available");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "ikun", "Option 1 should be the default proxy");
+assert.equal(
+  toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL),
+  "https://proxy.ikunbeautiful.workers.dev/?url=https%3A%2F%2Fexample.com",
+  "Option 1 should use its HTTPS query URL contract"
+);
+assert.equal(
+  toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL),
+  `${NOTES_PROXY_OPTIONS.cosmic.baseUrl}/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/`,
+  "Option 2 should use the Cosmic /p/ URL contract"
+);
+assert.ok(html.includes('src="./notes-proxy-runtime.mjs"'), "Proxy option runtime must load in Futurniture");
+const optionOneCheck = await verifyProxyOption("ikun", async () =>
+  new Response("<!doctype html><title>Example Domain</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  })
+);
+assert.equal(optionOneCheck.optionId, "ikun", "Option 1 health check should accept a proxied document");
+const cosmicRequests = [];
+const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
+  cosmicRequests.push(url);
+  return String(url).endsWith("/ok")
+    ? new Response(null, { status: 204 })
+    : new Response("<!doctype html><title>Example Domain</title>", {
+      status: 200, headers: { "Content-Type": "text/html" }
+    });
+});
+assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl, "Option 2 health check should verify the Cosmic Worker");
+assert.deepEqual(cosmicRequests, [
+  `${NOTES_PROXY_OPTIONS.cosmic.baseUrl}/ok`,
+  `${NOTES_PROXY_OPTIONS.cosmic.baseUrl}/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/`
+]);
 assert.ok(html.includes('href="./browser.css?v=cosmic-browser-layout-v2"'), "Cosmic Browser polish stylesheet must be loaded");
 assert.ok(browserCss.includes(".cn-address-wrap:focus-within") && browserCss.includes("@media (max-width: 700px)"), "Browser controls must have focus and mobile styling");
 

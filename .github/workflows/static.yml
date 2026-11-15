@@ -56,6 +56,8 @@ jobs:
           node --check scripts/cosmic-required-account.js
           node --check scripts/cosmic-platform-enhancements.js
           node --check scripts/cosmic-dev-tools.js
+          node --check scripts/cosmic-global-state.js
+          node --check scripts/cosmic-notification-toasts.js
           node scripts/test-cosmic-dev-command-flow.mjs
           node --check scripts/cosmic-profile-widget.js
           node --check scripts/cosmic-admin-guard.js

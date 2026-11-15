@@ -143,7 +143,7 @@ function settingsStatus() {
   if (state.available) {
     return state.error
       ? state.error
-      : option.label + " verified (" + option.description + ").";
+      : option.label + " verified.";
   }
   if (state.error) return "Proxy inactive: " + state.error;
   return option.label + " is not verified. Direct mode remains active.";

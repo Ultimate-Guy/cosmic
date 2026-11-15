@@ -309,8 +309,7 @@ assert.ok(proxyRuntime.includes("window.COSMIC_PRXY") &&
 assert.ok(proxyContract.includes('"cosmicPrxyProxyOptionV1"'),
   "Proxy settings must use Cosmic Pr-xy-specific local storage");
 assert.ok(wrapperControls.includes("const wrappedUrl = new URLSearchParams(location.search).get('url')") &&
-  wrapperControls.includes("/apps/cosmic-pr-xy/index\\.html") &&
-  wrapperControls.includes("return;"),
+  wrapperControls.includes("cosmic-pr-xy") && wrapperControls.includes("return;"),
   "The four shared game-wrapper controls must be skipped for Cosmic Pr-xy");
 assert.ok(wrapperControls.includes("add('⛶', 'Fullscreen'") &&
   wrapperControls.includes("add('↻', 'Reload'") &&

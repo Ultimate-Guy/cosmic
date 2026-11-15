@@ -4,7 +4,7 @@ This app is adapted for Cosmic's static Worker hosting.
 
 ## Working features
 
-- **Notes / Cosmic Browser:** responsive browser with tabs, address/search, back/forward/reload, Home, bookmarks, shortcuts, fullscreen, and an open-in-new-tab fallback. Settings offers Option 1 (the HTTPS `proxy.ikunbeautiful.workers.dev` query proxy) and Option 2 (the Cosmic Worker `/ok` and `/p/` contract). Option 1 is selected by default; each option is checked before proxy navigation is enabled. Direct iframe browsing remains available if a check fails; sites that block embedding can be opened in a new tab.
+- **Browser:** moved into the standalone Cosmic Pr-xy app. Futurniture now focuses on its study tools and account/settings features.
 - **Tools:** Quick Calculator, Unit Converter, Focus Timer, and Word Counter are bundled in the local Tools catalog.
 - **GN-Math:** loaded directly from jsDelivr.
 - **Calculator:** uses Cosmic's existing AI endpoint with an educational prompt.

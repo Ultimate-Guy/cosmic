@@ -249,7 +249,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v12"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v13"'), "Standalone app must load its updated browser controller");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -264,7 +264,7 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
 assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v9"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v11"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v12"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
   browserCss.includes("height:calc(100% + 88px);transform:translateY(-88px)"),
@@ -297,7 +297,7 @@ for (const shape of ["boxed","pill","circle"]) {
   assert.ok(prxyHtml.includes(`data-interface-shape="${shape}"`),
     "Appearance Settings is missing interface shape " + shape);
 }
-assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v1"'),
+assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2"'),
   "The browser must load the appearance settings runtime");
 assert.ok(appearanceSettings.includes('"cosmicPrxyAppearanceV1"') &&
   appearanceSettings.includes("localStorage.setItem(STORAGE_KEY") &&

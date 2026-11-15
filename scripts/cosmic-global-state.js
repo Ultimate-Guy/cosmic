@@ -85,6 +85,12 @@
     });
     if(!stack.children.length)stack.remove();
   }
+  window.addEventListener('cosmic-site-state-updated',event=>{
+    const data=event?.detail;
+    if(!data||data.ok!==true)return;
+    renderMessages(data);
+    renderExtras(data);
+  });
   function renderExtras(data){
     const global=data?.global||{};
     let badge=document.getElementById('cosmic-global-badge');

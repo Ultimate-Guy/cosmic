@@ -19,7 +19,7 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [
   bundle, api, futurnitureHtml, toolsText, prxyHtml, browserJs,
-  browserCss, proxyRuntime, proxyContract, appCatalogText, wrapperControls
+  browserCss, proxyRuntime, proxyContract, appearanceSettings, appCatalogText, wrapperControls
 ] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/assets/index-C36eLboE.js"), "utf8"),
   readFile(path.join(root, "apps/futurniture/static-api.js"), "utf8"),
@@ -30,6 +30,7 @@ const [
   readFile(path.join(root, "apps/cosmic-pr-xy/browser.css"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-runtime.mjs"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-contract.mjs"), "utf8"),
+  readFile(path.join(root, "apps/cosmic-pr-xy/appearance-settings.mjs"), "utf8"),
   readFile(path.join(root, "apps/apps.json"), "utf8"),
   readFile(path.join(root, "scripts/cosmic-wrapper-controls.js"), "utf8")
 ]);
@@ -248,7 +249,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v10"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v12"'), "Standalone app must load its updated browser controller");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -260,10 +261,10 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v8"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v9"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v9"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v11"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
   browserCss.includes("height:calc(100% + 88px);transform:translateY(-88px)"),
@@ -277,6 +278,44 @@ for (const label of ["Option 1", "Option 2", "Option 3", "Option 4"]) {
   assert.ok(!prxyHtml.slice(optionIndex, optionEnd).includes("<small>"),
     `${label} must not include a description in proxy settings`);
 }
+
+assert.ok(!proxyContract.includes("description:") && !proxyRuntime.includes("option.description"),
+  "Proxy options must not define or display descriptions anywhere in Settings");
+
+for (const control of [
+  "cn-accent-picker", "cn-accent-hex", "cn-accent-reset",
+  "cn-background-picker", "cn-background-hex", "cn-background-reset",
+  "cn-reduced-motion", "cn-animate-background", "cn-loading-screen"
+]) {
+  assert.ok(prxyHtml.includes(`id="${control}"`), "Appearance Settings is missing " + control);
+}
+for (const effect of ["none","gradient","flow","meteors","aurora","plasma","waves","starfall"]) {
+  assert.ok(prxyHtml.includes(`data-background-effect="${effect}"`),
+    "Appearance Settings is missing background effect " + effect);
+}
+for (const shape of ["boxed","pill","circle"]) {
+  assert.ok(prxyHtml.includes(`data-interface-shape="${shape}"`),
+    "Appearance Settings is missing interface shape " + shape);
+}
+assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v1"'),
+  "The browser must load the appearance settings runtime");
+assert.ok(appearanceSettings.includes('"cosmicPrxyAppearanceV1"') &&
+  appearanceSettings.includes("localStorage.setItem(STORAGE_KEY") &&
+  appearanceSettings.includes("applySettings()"),
+  "Appearance settings must persist locally and apply on startup");
+assert.ok(appearanceSettings.includes("requestAnimationFrame(animate)") &&
+  appearanceSettings.includes("document.visibilityState !== \"hidden\"") &&
+  appearanceSettings.includes("preferences.reduceMotion"),
+  "Decorative background effects must pause when hidden or reduced motion is enabled");
+assert.ok(appearanceSettings.includes("cosmic-prxy-loading-start") &&
+  appearanceSettings.includes("cosmic-prxy-loading-end") &&
+  browserJs.includes("cosmic-prxy-loading-start"),
+  "The loading screen setting must be connected to actual browser navigation");
+assert.ok(browserCss.includes(".cn-background-canvas") &&
+  browserCss.includes(".cn-page-splash") &&
+  browserCss.includes("--accent-rgb") &&
+  browserCss.includes('[data-interface-shape="circle"]'),
+  "Appearance styles must include the background canvas, splash, accent theme and layout shapes");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");
 assert.ok(!futurnitureHtml.includes("browser.css"),

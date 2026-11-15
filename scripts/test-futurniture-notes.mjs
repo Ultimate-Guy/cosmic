@@ -96,8 +96,8 @@ assert.ok(!proxyRuntime.includes("new MutationObserver") && !proxyRuntime.includ
 assert.ok(proxyRuntime.includes("function updateSettingsPage()") && proxyRuntime.includes('data-proxy-option'),
   "Proxy options must update on the dedicated Settings page");
 
-assert.ok(prxyHtml.includes('src="./browser.js"'), "Standalone app must load its browser controller");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v1"'), "Standalone app must load its own visual design");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v2"'), "Standalone app must load its browser controller");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v2"'), "Standalone app must load its own visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");
 assert.ok(!futurnitureHtml.includes("browser.css"),

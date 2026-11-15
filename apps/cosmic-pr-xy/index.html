@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="Cosmic Pr-xy — a Cosmic-branded multi-tab web browser with configurable proxy routing.">
+  <title>Cosmic Pr-xy</title>
+  <link rel="icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v1">
+  <script type="module" src="./browser.js"></script>
+</head>
+<body>
+  <main class="prxy-app">
+    <section class="cn-root" id="cn-root">
+      <div class="cn-browser" id="cn-browser">
+        <header class="cn-header">
+          <div class="cn-brand">
+            <div class="cn-mark" aria-hidden="true">C</div>
+            <div>
+              <div class="cn-title">Cosmic Pr-xy</div>
+              <div class="cn-subtitle">Checking proxy connection…</div>
+            </div>
+          </div>
+          <div class="cn-header-actions">
+            <span class="cn-proxy-state is-checking" id="cn-proxy-state" role="status">Checking proxy…</span>
+            <button class="cn-btn" id="cn-proxy-settings-toggle" type="button" aria-expanded="false">⚙ Proxy settings</button>
+            <button class="cn-btn" id="cn-open-outside" type="button">Open in new tab ↗</button>
+            <button class="cn-btn" id="cn-fullscreen" type="button" aria-label="Toggle fullscreen">⛶ Fullscreen</button>
+          </div>
+        </header>
+
+        <div class="cn-tabs" id="cn-tabs" role="tablist" aria-label="Browser tabs"></div>
+
+        <div class="cn-toolbar">
+          <button class="cn-tool" id="cn-back" type="button" title="Back" aria-label="Back">‹</button>
+          <button class="cn-tool" id="cn-forward" type="button" title="Forward" aria-label="Forward">›</button>
+          <button class="cn-tool" id="cn-reload" type="button" title="Reload" aria-label="Reload">↻</button>
+          <button class="cn-tool" id="cn-home" type="button" title="Home" aria-label="Home">⌂</button>
+          <button class="cn-tool" id="cn-bookmark" type="button" title="Bookmark this page" aria-label="Bookmark this page">☆</button>
+          <form class="cn-address-wrap" id="cn-address-form">
+            <span aria-hidden="true">⌕</span>
+            <input class="cn-address" id="cn-address" type="text" placeholder="Search or enter a website address" spellcheck="false" autocomplete="off" autocapitalize="off">
+            <button class="cn-go" type="submit">Go</button>
+          </form>
+        </div>
+
+        <nav class="cn-bookmarks" id="cn-bookmarks" aria-label="Bookmarks"></nav>
+
+        <main class="cn-view" id="cn-view">
+          <section class="cn-start" id="cn-start">
+            <div class="cn-start-mark" aria-hidden="true">C</div>
+            <h2>Where to?</h2>
+            <p>Search the web or enter a website address.</p>
+            <form class="cn-start-form" id="cn-start-form">
+              <input id="cn-start-search" type="text" placeholder="Search or enter address" autocomplete="off" spellcheck="false">
+              <button class="cn-go" type="submit">Search</button>
+            </form>
+            <div class="cn-start-shortcuts-label">Quick shortcuts</div>
+            <div class="cn-start-links" id="cn-start-links"></div>
+            <p class="cn-start-note">Cosmic Pr-xy displays pages inside a browser frame. Some websites block embedded viewing; use “Open in new tab” when a page does not load.</p>
+          </section>
+        </main>
+
+        <footer class="cn-status">
+          <span id="cn-status">Ready</span>
+          <strong id="cn-status-mode">Proxy check in progress…</strong>
+        </footer>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,13 +1,25 @@
 export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV1";
-export const DEFAULT_NOTES_PROXY_OPTION = "ikun";
+export const DEFAULT_NOTES_PROXY_OPTION = "desync";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
-  ikun: {
+  desync: {
     label: "Option 1",
+    description: "Desync Tutoring",
+    baseUrl: "https://s3.amazonaws.com/desynctutoring/index.html",
+    contract: "hash-shell"
+  },
+  math: {
+    label: "Option 2",
+    description: "Math proxy",
+    baseUrl: "https://s3.amazonaws.com/math/index.html",
+    contract: "hash-shell"
+  },
+  query: {
+    label: "Option 3",
     description: "Query proxy",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 2",
+    label: "Option 4",
     description: "Cosmic Worker",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
@@ -85,14 +97,22 @@ export function toProxyRawUrl(baseUrl, targetUrl) {
 }
 
 export function normalizeProxyOption(value) {
+  if (value === "ikun") return "query";
+  if (value === "cosmic") return "cosmic";
   return Object.prototype.hasOwnProperty.call(NOTES_PROXY_OPTIONS, value)
     ? value
     : DEFAULT_NOTES_PROXY_OPTION;
 }
 
 export function toProxyOptionUrl(optionId, targetUrl) {
-  const option = NOTES_PROXY_OPTIONS[normalizeProxyOption(optionId)];
-  if (optionId === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+  const id = normalizeProxyOption(optionId);
+  const option = NOTES_PROXY_OPTIONS[id];
+  if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+  if (option.contract === "hash-shell") {
+    const url = new URL(option.baseUrl);
+    url.hash = String(targetUrl);
+    return url.href;
+  }
 
   const url = new URL(option.baseUrl);
   url.searchParams.set("url", String(targetUrl));
@@ -191,6 +211,21 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
+    if (option.contract === "hash-shell") {
+      const shellUrl = new URL(option.baseUrl);
+      shellUrl.hash = NOTES_PROXY_TEST_URL;
+      const response = await fetchImpl(shellUrl.href, {
+        mode: "no-cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+      if (response.type !== "opaque" && !response.ok) {
+        throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
+      }
+      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque HTML shell" };
+    }
+
     const response = await fetchImpl(
       toProxyOptionUrl(id, NOTES_PROXY_TEST_URL),
       {
@@ -201,25 +236,47 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
       }
     );
     if (!response.ok) {
-      throw new Error(`Option 1 proxy check returned HTTP ${response.status}.`);
+      throw new Error(`${option.label} proxy check returned HTTP ${response.status}.`);
     }
 
     const contentType = response.headers?.get("content-type") || "";
     const bodyPrefix = await readResponsePrefix(response);
     if (isFuturnitureAppShell(contentType, bodyPrefix)) {
-      throw new Error("Option 1 returned the Futurniture app shell, not the requested page.");
+      throw new Error(`${option.label} returned the Futurniture app shell, not the requested page.`);
     }
     if (!contentType || /image\/gif/i.test(contentType)) {
-      throw new Error("Option 1 did not return a proxied document.");
+      throw new Error(`${option.label} did not return a proxied document.`);
     }
 
     return { optionId: id, baseUrl: option.baseUrl, contentType };
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("Option 1 proxy check timed out after 12 seconds.");
+      throw new Error(`${option.label} proxy check timed out after 12 seconds.`);
     }
     throw error;
   } finally {
     clearTimeout(timeout);
   }
+}
+
+export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
+  const preferred = normalizeProxyOption(preferredOption);
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS);
+  const start = optionIds.indexOf(preferred);
+  const orderedOptions = [
+    ...optionIds.slice(start),
+    ...optionIds.slice(0, start)
+  ];
+  const failures = [];
+
+  for (const optionId of orderedOptions) {
+    try {
+      const result = await verifyProxyOption(optionId, fetchImpl);
+      return { ...result, attempted: orderedOptions.slice(0, failures.length + 1), failures };
+    } catch (error) {
+      failures.push(`${NOTES_PROXY_OPTIONS[optionId].label}: ${error.message}`);
+    }
+  }
+
+  throw new Error(`All four proxy options failed their availability checks. ${failures.join(" ")}`);
 }

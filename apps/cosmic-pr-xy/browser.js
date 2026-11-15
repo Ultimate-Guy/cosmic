@@ -87,6 +87,7 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v3";
     frame.addEventListener("error", () => {
       tab.loading = false;
       tab.error = true;
+      window.COSMIC_PRXY && window.COSMIC_PRXY.reportFailure();
       if (activeId === tab.id) setStatus("This page could not load here. Try opening it in a new tab.");
       renderTabs();
     });
@@ -461,11 +462,15 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v3";
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
       proxyState.textContent = (option && option.label || "Proxy") + " active";
       proxyState.classList.add("is-ready");
-      statusMode.textContent = "Proxy verified. Some websites may still block embedded pages.";
+      statusMode.textContent = state.error
+        ? state.error + " Some websites may still block embedded pages."
+        : "Proxy verified. Some websites may still block embedded pages.";
     } else {
       proxyState.textContent = "Direct mode";
       proxyState.classList.add("is-direct");
-      statusMode.textContent = "Proxy unavailable; direct iframe mode is being used.";
+      statusMode.textContent = state.error
+        ? state.error + " Direct mode is active."
+        : "All proxy checks failed; direct iframe mode is being used.";
     }
   }
 

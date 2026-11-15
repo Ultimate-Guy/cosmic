@@ -12,7 +12,8 @@ import {
   NOTES_PROXY_OPTION_STORAGE_KEY,
   NOTES_PROXY_TEST_URL,
   toProxyOptionUrl,
-  verifyProxyOption
+  verifyProxyOption,
+  verifyProxyOptions
 } from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,28 +37,55 @@ const tools = JSON.parse(toolsText);
 const apps = JSON.parse(appCatalogText);
 
 assert.equal(tools.length, 4, "Four local Futurniture tools must remain available");
-assert.equal(DEFAULT_NOTES_PROXY_OPTION, "ikun", "Option 1 should remain the default proxy");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "desync", "Option 1 should be the default proxy");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 assert.equal(
-  toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL),
+  toProxyOptionUrl("desync", NOTES_PROXY_TEST_URL),
+  "https://s3.amazonaws.com/desynctutoring/index.html#https://example.com",
+  "Option 1 should use the Desync hash-target URL"
+);
+assert.equal(
+  toProxyOptionUrl("math", NOTES_PROXY_TEST_URL),
+  "https://s3.amazonaws.com/math/index.html#https://example.com",
+  "Option 2 should use the Math hash-target URL"
+);
+assert.equal(
+  toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
   "https://proxy.ikunbeautiful.workers.dev/?url=https%3A%2F%2Fexample.com",
-  "Option 1 should use its HTTPS query URL contract"
+  "Option 3 should use its HTTPS query URL contract"
 );
 assert.equal(
   toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL),
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/",
-  "Option 2 should use the Cosmic /p/ URL contract"
+  "Option 4 should use the Cosmic /p/ URL contract"
 );
+assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
+  "Existing Option 1 selections should migrate to the new Option 3");
 
-const optionOneCheck = await verifyProxyOption("ikun", async () =>
+const shellOptions = [];
+const optionOneCheck = await verifyProxyOption("desync", async (url, options) => {
+  shellOptions.push({url, mode: options.mode});
+  return new Response("<!doctype html><title>Proxy shell</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  });
+});
+assert.equal(optionOneCheck.optionId, "desync", "Option 1 health check should accept a reachable proxy shell");
+assert.deepEqual(shellOptions, [{
+  url: "https://s3.amazonaws.com/desynctutoring/index.html#https://example.com",
+  mode: "no-cors"
+}]);
+assert.equal((await verifyProxyOption("math", async () =>
+  new Response("<!doctype html><title>Proxy shell</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  })
+)).optionId, "math", "Option 2 health check should accept a reachable proxy shell");
+assert.equal((await verifyProxyOption("query", async () =>
   new Response("<!doctype html><title>Example Domain</title>", {
     status: 200, headers: { "Content-Type": "text/html" }
   })
-);
-assert.equal(optionOneCheck.optionId, "ikun", "Option 1 health check should accept a proxied document");
-
+)).optionId, "query", "Option 3 health check should accept a proxied document");
 const cosmicRequests = [];
 const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
   cosmicRequests.push(url);
@@ -68,11 +96,27 @@ const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
     });
 });
 assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl,
-  "Option 2 health check should verify the Cosmic Worker");
+  "Option 4 health check should verify the Cosmic Worker");
 assert.deepEqual(cosmicRequests, [
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/ok",
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/"
 ]);
+const fallbackCalls = [];
+const fallbackResult = await verifyProxyOptions("desync", async (url) => {
+  fallbackCalls.push(String(url));
+  if (String(url).startsWith(NOTES_PROXY_OPTIONS.desync.baseUrl)) {
+    throw new TypeError("network unavailable");
+  }
+  return new Response("<!doctype html><title>Proxy shell</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  });
+});
+assert.equal(fallbackResult.optionId, "math", "Failover should use Option 2 when Option 1 is unreachable");
+assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy option");
+await assert.rejects(
+  verifyProxyOptions("desync", async () => { throw new TypeError("network unavailable"); }),
+  /All four proxy options failed/
+);
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
   "Cosmic Pr-xy must be registered as a standalone Cosmic app");
@@ -81,6 +125,9 @@ assert.ok(apps.some(item => item.name === "Futurniture" && item.path === "futurn
 assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser must have its own app document");
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
+for (const option of ["desync", "math", "query", "cosmic"]) {
+  assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
+}
 assert.ok(prxyHtml.includes('id="cn-proxy-settings-toggle" type="button">Settings</button>'),
   "The browser header must label the settings action simply Settings");
 assert.ok(!prxyHtml.includes("cn-open-outside") && !prxyHtml.includes("Open in new tab"),
@@ -162,6 +209,7 @@ const runtimeSandboxForTest = {
   normalizeProxyOption,
   toProxyOptionUrl,
   verifyProxyOption,
+  verifyProxyOptions,
   URL,
   TextEncoder,
   TextDecoder,
@@ -187,7 +235,7 @@ const proxyVerifiedForTest = await proxyWindowForTest.COSMIC_PRXY.checkAvailable
 assert.equal(proxyVerifiedForTest, true, "The test proxy should verify before the frame is routed");
 assert.equal(proxyFrameForTest.dataset.cosmicNotesTarget, "https://example.com/",
   "The iframe must retain the original target URL");
-assert.equal(proxyFrameForTest.getAttribute("src"), toProxyOptionUrl("ikun", "https://example.com/"),
+assert.equal(proxyFrameForTest.getAttribute("src"), toProxyOptionUrl("desync", "https://example.com/"),
   "The iframe must switch to the selected proxy URL after proxy verification");
 
 

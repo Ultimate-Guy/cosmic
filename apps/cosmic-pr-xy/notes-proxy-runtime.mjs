@@ -6,7 +6,7 @@ import {
   encodeTarget,
   normalizeProxyOption,
   toProxyOptionUrl,
-  verifyProxyOption
+  verifyProxyOptions
 } from "./notes-proxy-contract.mjs";
 
 const state = {
@@ -140,7 +140,11 @@ function updateBrowserFallback() {
 function settingsStatus() {
   const option = NOTES_PROXY_OPTIONS[state.proxyOption];
   if (state.checking) return "Checking " + option.label + "…";
-  if (state.available) return option.label + " verified (" + option.description + ").";
+  if (state.available) {
+    return state.error
+      ? state.error
+      : option.label + " verified (" + option.description + ").";
+  }
   if (state.error) return "Proxy inactive: " + state.error;
   return option.label + " is not verified. Direct mode remains active.";
 }
@@ -181,10 +185,20 @@ async function checkAvailable() {
     if (!frameRoutingInstalled) {
       throw new Error("Proxy navigation could not be installed in this browser.");
     }
-    await verifyProxyOption(state.proxyOption, window.fetch.bind(window));
+    const result = await verifyProxyOptions(state.proxyOption, window.fetch.bind(window));
     if (id !== checkId) return false;
+    state.proxyOption = result.optionId;
+    try {
+      localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, state.proxyOption);
+    } catch (error) {
+      state.available = false;
+      state.error = `Proxy works, but the selected option could not be saved: ${error.message}`;
+      return false;
+    }
     state.available = true;
-    state.error = "";
+    state.error = result.failures.length
+      ? `${result.failures.join(" ")} Using ${NOTES_PROXY_OPTIONS[result.optionId].label}.`
+      : "";
     return true;
   } catch (error) {
     if (id !== checkId) return false;
@@ -218,12 +232,18 @@ function selectProxyOption(optionId) {
   checkAvailable();
 }
 
+function reportFailure() {
+  if (state.checking) return;
+  checkAvailable();
+}
+
 window.COSMIC_PRXY = Object.freeze({
   get state() {
     return { ...state };
   },
   select: selectProxyOption,
   checkAvailable,
+  reportFailure,
   subscribe(listener) {
     listeners.add(listener);
     return () => listeners.delete(listener);

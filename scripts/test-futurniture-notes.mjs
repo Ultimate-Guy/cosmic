@@ -76,6 +76,26 @@ assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmi
 assert.ok(apps.some(item => item.name === "Futurniture" && item.path === "futurniture/index.html"),
   "Futurniture must remain registered independently");
 assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser must have its own app document");
+assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
+  "Settings must be a full in-app page with a back button");
+assert.ok(prxyHtml.includes('id="cn-proxy-settings-toggle" type="button">Settings</button>'),
+  "The browser header must label the settings action simply Settings");
+assert.ok(!prxyHtml.includes("cn-open-outside") && !prxyHtml.includes("Open in new tab"),
+  "Cosmic Pr-xy must not show an open-in-new-tab control");
+assert.ok(!browserJs.includes("window.open(") && !browserJs.includes("openOutside"),
+  "Browser controller must not provide open-in-new-tab actions");
+assert.ok(browserJs.includes("function openSettings()") && browserJs.includes("function closeSettings()"),
+  "Settings must navigate to and from the dedicated in-app page");
+assert.ok(browserJs.includes('const target = document.documentElement;'),
+  "Fullscreen control must use the full document viewport");
+assert.ok(browserCss.includes("position:fixed;inset:0") && browserCss.includes("width:100vw") &&
+  browserCss.includes("height:100dvh") && browserCss.includes(".cn-settings-page"),
+  "The browser and Settings must use the full-screen horizontal app layout");
+assert.ok(!proxyRuntime.includes("new MutationObserver") && !proxyRuntime.includes("createSettingsPanel"),
+  "Settings must not be implemented as a popup or use an unnecessary page observer");
+assert.ok(proxyRuntime.includes("function updateSettingsPage()") && proxyRuntime.includes('data-proxy-option'),
+  "Proxy options must update on the dedicated Settings page");
+
 assert.ok(prxyHtml.includes('src="./browser.js"'), "Standalone app must load its browser controller");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v1"'), "Standalone app must load its own visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
@@ -95,7 +115,7 @@ assert.ok(bundle.includes('pageName:"Study Tools"') && bundle.includes('pageName
 for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
   'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"',
-  'id="cn-open-outside"', 'id="cn-fullscreen"', 'id="cn-bookmarks"',
+'id="cn-fullscreen"', 'id="cn-bookmarks"',
   'id="cn-proxy-settings-toggle"'
 ]) {
   assert.ok(prxyHtml.includes(marker), "Cosmic Pr-xy HTML is missing " + marker);

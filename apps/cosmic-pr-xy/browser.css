@@ -46,7 +46,7 @@ button{color:inherit;cursor:pointer}
 .cn-go{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;min-width:58px;min-height:32px;padding:0 14px;border:0;border-radius:8px;background:linear-gradient(135deg,#0895b8,#326fe0);box-shadow:0 4px 12px rgba(12,135,198,.2);color:#fff;cursor:pointer;font-size:12px;font-weight:850}
 .cn-go:hover{filter:brightness(1.1)}
 .cn-bookmark-tool{margin-left:0}
-.cn-bookmarks{display:flex;flex:0 0 39px;align-items:center;gap:7px;min-width:0;min-height:39px;padding:0 17px;overflow-x:auto;overflow-y:hidden;border-bottom:1px solid rgba(145,176,203,.1);background:#0c1b2c;scrollbar-width:thin}
+.cn-bookmarks{display:none}
 .cn-bookmark{display:flex;flex:0 0 auto;align-items:center;overflow:hidden;border:1px solid rgba(125,165,196,.16);border-radius:999px;background:rgba(24,48,71,.72)}
 .cn-bookmark:hover{border-color:rgba(74,178,222,.36);background:#193a56}
 .cn-bookmark-open{min-height:27px;padding:0 10px;border:0;background:transparent;color:#c0d2e3;cursor:pointer;font-size:11px;font-weight:700}

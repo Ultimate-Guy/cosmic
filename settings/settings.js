@@ -99,7 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(autoCloakStatus){
       autoCloakStatus.textContent=current==='off'
         ?'Auto cloak is off. Cosmic will open normally.'
-        :'Auto cloak: '+(current==='blank'?'About:Blank':'Blob')+'. The first Entry interaction opens the cloak before password entry.';
+        :'Auto cloak: '+(current==='blank'?'About:Blank':'Blob')+'. Cosmic attempts to open the cloak immediately; a click may be required if popups are blocked.';
     }
   }
   autoCloakGrid?.querySelectorAll('[data-auto-cloak]').forEach(card=>{

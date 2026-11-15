@@ -87,9 +87,11 @@
     }
   }
 
-  // Open the cloak on the first Entry interaction so password entry happens
-  // inside it; a real gesture is required for the popup.
+  // Try immediately; browsers that block automatic popups can retry from the
+  // first Entry interaction, which supplies the required user gesture.
   if (enabled) {
+    if (openCloaked(preference.type)) return;
+
     let keyboardLaunchAttempted = false;
     const launchFromEntry = event => {
       const entryClick = event.type === 'click' &&

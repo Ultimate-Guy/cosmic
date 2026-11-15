@@ -18,10 +18,11 @@ assert.ok(entryCloak.includes("const PREF_KEY = 'cosmicAutoCloakV3'")&&
   entryCloak.includes("const PROMPT_KEY = 'cosmicAutoCloakPromptV3'"),
   'the pre-Entry launcher must use the same saved Auto Cloak preference as Settings');
 assert.ok(entryCloak.includes("if (enabled) {")&&
+  entryCloak.includes("if (openCloaked(preference.type)) return;")&&
   entryCloak.includes("document.addEventListener('click', launchFromEntry, true)")&&
   entryCloak.includes("document.addEventListener('keydown', launchFromEntry, true)")&&
   entryCloak.includes("if (openCloaked(preference.type))"),
-  'Auto Cloak launches on the first Entry interaction without showing the chooser');
+  'Auto Cloak attempts to launch immediately and retries on Entry interaction if blocked');
 assert.ok(entryCloak.includes("event.target?.closest?.('#password-gate')")&&
   entryCloak.includes("event.target?.id === 'pass-field'")&&
   !entryCloak.includes("button[onclick*=\"checkPass\"]"),
@@ -53,8 +54,10 @@ assert.ok(entryCloak.includes("if (error) {")&&
 assert.ok(commandCenter.includes("sessionStorage.getItem('cosmicCloakSessionV1')==='1'"),
   'Command Center recognizes the cloak session created before Entry');
 const boot=commandCenter.slice(commandCenter.lastIndexOf('async function boot()'));
-assert.ok(!boot.includes('setTimeout(()=>autoCloak(')&&!boot.includes('setTimeout(autoCloakPrompt'),
-  'Command Center must never start Auto Cloak after Cosmic Entry');
+assert.ok(boot.includes("const savedAutoCloak=autoCloakPreference()")&&
+  boot.includes("!isCloakShell()&&savedAutoCloak?.enabled")&&
+  boot.includes("autoCloak(savedAutoCloak.type)"),
+  'Command Center attempts the saved cloak immediately on startup, but never inside a cloak shell');
 assert.ok(commandCenter.includes("launchCloakShell(type,true,true)"),
   'a manually selected cloak from an explicit user click must preserve popup activation');
 

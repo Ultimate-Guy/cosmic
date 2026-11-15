@@ -18,6 +18,22 @@ function clearPlayerTimers(){
  if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}
  if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}
 }
+function clearPrxyFallback(){
+ if(!state.fallbackActive)return;
+ const wrapper=$('playerWrap'),oldFrame=$('youtubePlayer');
+ if(state.player){try{state.player.destroy()}catch(_){}}
+ state.player=null;state.ready=false;state.apiLoading=false;state.fallbackActive=false;state.fallbackAttemptedFor=null;
+ if(oldFrame)oldFrame.remove();
+ if(wrapper){
+  wrapper.classList.remove('prxy-shell-fallback');
+  const frame=document.createElement('iframe');
+  frame.id='youtubePlayer';frame.title='YouTube video player';
+  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';frame.src='about:blank';
+  wrapper.appendChild(frame);
+ }
+ setFallbackNotice('','');
+}
 async function tryAutomaticPrxyFallback(reason){
  const item=state.current;
  if(!item?.id||state.fallbackAttemptedFor===item.id||state.fallbackActive)return;
@@ -25,7 +41,7 @@ async function tryAutomaticPrxyFallback(reason){
  clearPlayerTimers();
  setFallbackNotice('YouTube could not play this video. Checking Cosmic Pr-xy…','working');
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v2');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v3');
   const route=await buildYouTubePrxyFallback(item.id,{storage:window.localStorage,fetchImpl:window.fetch.bind(window)});
   if(state.current?.id!==item.id)return;
   const wrapper=$('playerWrap');if(!wrapper)throw new Error('The video player area is unavailable.');
@@ -40,7 +56,12 @@ async function tryAutomaticPrxyFallback(reason){
   frame.allowFullscreen=true;
   frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.src=route.url;
+  if(route.optionId==='desync'||route.optionId==='math'){
+   frame.style.height='calc(100% + 88px)';
+   frame.style.transform='translateY(-88px)';
+  }
   wrapper.appendChild(frame);
+  wrapper.classList.toggle('prxy-shell-fallback',route.optionId==='desync'||route.optionId==='math');
   state.fallbackActive=true;
   setFallbackNotice('Switched to Cosmic Pr-xy ('+route.optionLabel+'). The site may still restrict playback inside an embedded browser.','active');
  }catch(error){
@@ -55,7 +76,7 @@ async function handleYouTubePlayerError(code){
  const value=Number(code);
  const videoId=state.current?.id;
  try{
-  const {shouldFallbackForYouTubeError}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v2');
+  const {shouldFallbackForYouTubeError}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v3');
   if(state.current?.id!==videoId)return;
   if(shouldFallbackForYouTubeError(value)){
    void tryAutomaticPrxyFallback('YouTube player error '+value);
@@ -209,8 +230,7 @@ async function watch(item){
  if(state.current?.id!==item.id||state.fallbackActive){
   clearPlayerTimers();
   state.fallbackAttemptedFor=null;
-  state.fallbackActive=false;
-  setFallbackNotice('','');
+  clearPrxyFallback();
  }
  state.pendingResume=0;
  state.current=item;renderComposer();loadComments(false);initPlayerApi();
@@ -224,7 +244,8 @@ async function watch(item){
  }catch(_){}
  if(state.player&&state.ready){const resumeTo=state.pendingResume;state.pendingResume=0;try{state.player.loadVideoById(item.id);if(resumeTo>0)state.player.seekTo(resumeTo,true)}catch(_){}} 
 }
-window.CosmicYoutubeCommunity={watch,loadComments,saveProgress,renderContinueWatching};
+function leave(){clearPlayerTimers();clearPrxyFallback();}
+window.CosmicYoutubeCommunity={watch,leave,loadComments,saveProgress,renderContinueWatching};
 window.addEventListener('pagehide',()=>{if(state.progressTimer)clearInterval(state.progressTimer);saveProgress(true)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{ensureCommentsPanel();renderContinueWatching()},{once:true});else{ensureCommentsPanel();renderContinueWatching();}
 })();

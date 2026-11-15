@@ -11,6 +11,15 @@ assert.match(communityScript, /shouldFallbackForYouTubeError\(value\)/,
   "The live YouTube player handler should use the shared tested error-code policy");
 assert.doesNotMatch(communityScript, /\[5,101,150,153\]\.includes\(value\)/,
   "The player handler must not retain a stale duplicate error-code list");
+assert.match(communityScript, /prxy-shell-fallback/,
+  "The Desync and Math fallback shell chrome should be hidden in the player");
+assert.match(communityScript, /function leave\(\)\{clearPlayerTimers\(\);clearPrxyFallback\(\);\}/,
+  "Leaving the video view should remove the active proxy iframe");
+assert.match(communityScript, /style\.transform='translateY\(-88px\)'/,
+  "The Desync and Math shell toolbar should be cropped even if stylesheet rules are cached");
+const youtubeScript = await readFile(new URL("../youtube/youtube.js", import.meta.url), "utf8");
+assert.match(youtubeScript, /name!=='watch'\)window\.CosmicYoutubeCommunity\?\.leave\?\.\(\)/,
+  "YouTube navigation should notify the fallback player when the user leaves Watch");
 
 for (const code of YOUTUBE_PRXY_FALLBACK_ERROR_CODES) {
   assert.equal(shouldFallbackForYouTubeError(code), true, `error ${code} should trigger fallback`);
@@ -38,7 +47,11 @@ const result = await buildYouTubePrxyFallback("dQw4w9WgXcQ", { storage, fetchImp
 assert.match(checkedUrl, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\?cosmic=1#/);
 assert.equal(result.optionId, "desync");
 assert.equal(result.optionLabel, "Option 1");
-assert.match(result.url, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\?cosmic=1#https%3A%2F%2Fwww\.youtube\.com%2Fwatch%3Fv%3DdQw4w9WgXcQ$/);
+assert.equal(
+  decodeURIComponent(new URL(result.url).hash.slice(1)),
+  "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&controls=1",
+  "The proxy should open only the requested video's embed player, not the YouTube watch site"
+);
 assert.equal(storage.getItem("cosmicPrxyProxyOptionV1"), "desync");
 
 await assert.rejects(

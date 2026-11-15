@@ -11,6 +11,7 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 - Fullscreen mode
 - Four configurable proxy options with sequential endpoint failover
 - The configured options also power automatic Cosmic YouTube retries for blocked embeds
+- YouTube fallback opens only the selected video's embed player, hides the Desync shell toolbar, and clears the proxy frame when leaving the video
 - Direct iframe mode when a proxy is unavailable
 
 ## Notes

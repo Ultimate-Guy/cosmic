@@ -42,7 +42,7 @@ export async function buildYouTubePrxyFallback(videoId, options = {}) {
     // The route can still be used for this video even if the preference cannot be saved.
   }
 
-  const target = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  const target = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1&controls=1`;
   return {
     url: toProxyOptionUrl(result.optionId, target),
     optionId: result.optionId,

@@ -159,3 +159,4 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--yt-accent);outl
 
 /* Automatic YouTube → Cosmic Pr-xy fallback status */
 .yt-fallback-status{margin-top:10px;padding:10px 13px;border:1px solid var(--yt-border);border-radius:10px;background:var(--yt-surface);color:var(--yt-muted);font-size:12px;line-height:1.5}.yt-fallback-status.is-working{color:var(--yt-accent);border-color:color-mix(in srgb,var(--yt-accent) 55%,transparent)}.yt-fallback-status.is-active{color:var(--yt-text);border-color:color-mix(in srgb,var(--yt-accent) 55%,transparent);background:var(--yt-soft)}.yt-fallback-status.is-error{color:#ffb7b7;border-color:rgba(255,100,100,.45);background:rgba(90,18,18,.2)}
+.player-wrap.prxy-shell-fallback iframe{height:calc(100% + 88px);transform:translateY(-88px)}

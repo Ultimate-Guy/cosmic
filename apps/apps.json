@@ -28,6 +28,21 @@
     "featured": true
   },
   {
+    "name": "Cosmic Pr-xy",
+    "description": "Cosmic's standalone multi-tab browser with configurable proxy routing.",
+    "path": "cosmic-pr-xy/index.html",
+    "entry": "",
+    "icon": "fas fa-globe",
+    "category": "Pr-xy",
+    "tags": [
+      "browser",
+      "pr-xy",
+      "tabs",
+      "utility"
+    ],
+    "featured": true
+  },
+  {
     "name": "Futurniture",
     "description": "A multi-tab tools workspace. Static edition: backend-only features are unavailable.",
     "path": "futurniture/index.html",

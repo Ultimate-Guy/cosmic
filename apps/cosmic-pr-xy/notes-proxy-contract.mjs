@@ -4,13 +4,13 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
   desync: {
     label: "Option 1",
     description: "Desync embedded browser",
-    baseUrl: "https://s3.amazonaws.com/desynctutoring/s",
+    baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
     contract: "desync-browser"
   },
   math: {
     label: "Option 2",
     description: "Math embedded browser",
-    baseUrl: "https://s3.amazonaws.com/math/s",
+    baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
     contract: "desync-browser"
   },
   query: {

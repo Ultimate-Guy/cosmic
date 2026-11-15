@@ -14,7 +14,7 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 
 ## Notes
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. The Desync and Math S3 options use the Desync `/s` browser route, which reads an encoded destination URL from its hash and loads it through Desync's proxy engine. S3 availability checks can confirm only that the route is reachable, not that the destination will render. No proxy can guarantee every site works or override a site's framing policy.
+This is a browser interface running inside Cosmic, not a standalone Chromium browser. At startup it checks the selected proxy and then tries the remaining options in order, saving the first reachable option. The Desync and Math S3 options use the Desync `/s?cosmic=1` browser route, which reads an encoded destination URL from its hash, loads it through Desync's proxy engine, and hides Desync's controls for Cosmic embeds. S3 availability checks can confirm only that the route is reachable, not that the destination will render. No proxy can guarantee every site works or override a site's framing policy.
 
 ## Updating the S3 shells
 

@@ -3,24 +3,20 @@ export const DEFAULT_NOTES_PROXY_OPTION = "desync";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
   desync: {
     label: "Option 1",
-    description: "Desync embedded browser",
     baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
     contract: "desync-browser"
   },
   math: {
     label: "Option 2",
-    description: "Math embedded browser",
     baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
     contract: "desync-browser"
   },
   query: {
     label: "Option 3",
-    description: "Query proxy",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
     label: "Option 4",
-    description: "Cosmic Worker",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });

@@ -72,7 +72,16 @@
         cache:'no-store'
       });
       const data=await response.json().catch(()=>({}));
-      if(!response.ok||!data.ok||!data.token){alert(data.error==='server-not-configured'?'Developer service is not configured on the server.':'Developer authentication failed.');return null;}
+      if(!response.ok||!data.ok||!data.token){
+        const reasons={
+          'server-not-configured':'Developer service is not configured on the server.',
+          'developer-account-required':'Sign in with the Cosmic owner account before using Dev Commands.',
+          'invalid-password':'The developer password was not accepted.',
+          'rate-limited':'Too many developer sign-in attempts. Try again later.'
+        };
+        alert(reasons[data.error]||('Developer authentication failed: '+String(data.error||('HTTP '+response.status))));
+        return null;
+      }
       try{sessionStorage.setItem(TOKEN_KEY,data.token)}catch(_){}
       return data.token;
     } catch (_) {
@@ -467,6 +476,19 @@
     })();
     try{return await cache.inFlight;}finally{cache.inFlight=null;}
   }
+  function publishSharedSiteStateSnapshot(data) {
+    if(!data || data.ok!==true || !data.global || typeof data.global!=='object')return false;
+    // Replace the cache object instead of mutating a possibly in-flight stale
+    // request. Any older request can finish, but cannot overwrite this snapshot.
+    window.__COSMIC_SITE_STATE_REQUEST_CACHE__={
+      data,
+      updatedAt:Date.now(),
+      inFlight:null
+    };
+    window.dispatchEvent(new CustomEvent('cosmic-site-state-updated',{detail:data}));
+    return true;
+  }
+
   async function syncGlobalState(){
     try{
       const data=await fetchSharedCosmicSiteState(API+'/api/site-state');
@@ -857,7 +879,6 @@
     devToggleState[toggleKey(command,effective)]=!!on;
     if(on && effective) setStoredToggleArg(command,effective);
   }
-  function setGlobalToggleState(command,args,on){devToggleState[toggleKey(command,args)]=!!on;}
 
   const SITE_STATE_GLOBAL_MUTATIONS=new Set([
     '/announcement','/globalnotice','/clearnotice','/sitebanner','/sitemode',
@@ -959,6 +980,9 @@
       if(!response.ok||!data.ok) throw new Error(data.error||('Request failed with HTTP '+response.status));
 
       if(DEV_GLOBAL_TOGGLES.has(command)) syncGlobalToggleState(command,args,data);
+      // Mutation routes return the updated shared state. Publish that exact
+      // response immediately instead of reading the five-minute-old cache.
+      if(publishSharedSiteStateSnapshot(data)) renderGlobalState(data);
       await syncGlobalState();
 
       if(command==='/globalreload') location.reload();

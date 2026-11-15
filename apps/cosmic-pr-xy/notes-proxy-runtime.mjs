@@ -7,7 +7,7 @@ import {
   normalizeProxyOption,
   toProxyOptionUrl,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v8";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v9";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,

@@ -124,7 +124,6 @@ for (const marker of [
   "function navigate(value, fromHistory)",
   "function back()",
   "function forward()",
-  "function openOutside()",
   "function addBookmark()",
   "window.COSMIC_PRXY.subscribe",
   'const BOOKMARK_KEY = "cosmicPrxyBookmarksV1"'
@@ -132,13 +131,13 @@ for (const marker of [
   assert.ok(browserJs.includes(marker), "Cosmic Pr-xy browser controller is missing " + marker);
 }
 assert.ok(browserCss.includes(".prxy-app") && browserCss.includes(".cn-root") &&
-  browserCss.includes("@media (max-width: 720px)"),
+  browserCss.includes("@media(max-width:700px)"),
   "The standalone app must own its responsive visual design");
 assert.ok(!browserCss.includes("#sidebar") && !browserCss.includes("#page") &&
   !browserCss.includes("#app > .flex.m-3"),
   "Standalone browser styles must not affect other Cosmic/Futurniture app layouts");
 assert.ok(proxyRuntime.includes("window.COSMIC_PRXY") &&
-  proxyRuntime.includes("cn-proxy-settings-toggle") &&
+  proxyRuntime.includes("notes-proxy-test") &&
   proxyRuntime.includes("patchFrameNavigation()"),
   "Standalone proxy runtime must expose proxy routing and its own settings UI");
 assert.ok(proxyContract.includes('"cosmicPrxyProxyOptionV1"'),

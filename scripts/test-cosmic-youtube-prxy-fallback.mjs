@@ -25,10 +25,10 @@ const fetchImpl = async (url, options) => {
 };
 
 const result = await buildYouTubePrxyFallback("dQw4w9WgXcQ", { storage, fetchImpl });
-assert.match(checkedUrl, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\/\?cosmic=1#/);
+assert.match(checkedUrl, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\?cosmic=1#/);
 assert.equal(result.optionId, "desync");
 assert.equal(result.optionLabel, "Option 1");
-assert.match(result.url, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\/\?cosmic=1#https%3A%2F%2Fwww\.youtube\.com%2Fwatch%3Fv%3DdQw4w9WgXcQ$/);
+assert.match(result.url, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\?cosmic=1#https%3A%2F%2Fwww\.youtube\.com%2Fwatch%3Fv%3DdQw4w9WgXcQ$/);
 assert.equal(storage.getItem("cosmicPrxyProxyOptionV1"), "desync");
 
 await assert.rejects(

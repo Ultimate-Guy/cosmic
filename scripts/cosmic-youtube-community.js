@@ -3,10 +3,68 @@ if(window.__COSMIC_YOUTUBE_COMMUNITY__)return;window.__COSMIC_YOUTUBE_COMMUNITY_
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
 const ACCOUNT_KEY='cosmicCloudAccountV1', $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={player:null,apiLoading:false,ready:false,current:null,pendingResume:0,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false};
+const state={player:null,apiLoading:false,ready:false,current:null,pendingResume:0,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false,apiTimer:null,bufferTimer:null,fallbackAttemptedFor:null,fallbackActive:false};
 function auth(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x?.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null}
 async function call(action,extra={}){const a=auth();if(!a)throw Error('Sign in to a Cosmic account to use Cloud comments and resume.');const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,...a})});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw Error(d.message||d.error||('Request failed ('+r.status+')'));return d}
 function toast(text){const node=$('toast');if(node&&window.toast){window.toast(text);return;}if(node){node.textContent=text;node.classList.add('show');}}
+function setFallbackNotice(message,mode='info'){
+ const node=$('youtubeFallbackStatus');if(!node)return;
+ node.textContent=message||'';
+ node.classList.toggle('hidden',!message);
+ node.classList.remove('is-working','is-active','is-error');
+ if(message&&mode)node.classList.add('is-'+mode);
+}
+function clearPlayerTimers(){
+ if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}
+ if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}
+}
+async function tryAutomaticPrxyFallback(reason){
+ const item=state.current;
+ if(!item?.id||state.fallbackAttemptedFor===item.id||state.fallbackActive)return;
+ state.fallbackAttemptedFor=item.id;
+ clearPlayerTimers();
+ setFallbackNotice('YouTube could not play this video. Checking Cosmic Pr-xy…','working');
+ try{
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs');
+  const route=await buildYouTubePrxyFallback(item.id,{storage:window.localStorage,fetchImpl:window.fetch.bind(window)});
+  if(state.current?.id!==item.id)return;
+  const wrapper=$('playerWrap');if(!wrapper)throw new Error('The video player area is unavailable.');
+  if(state.progressTimer){clearInterval(state.progressTimer);state.progressTimer=null;}
+  const oldPlayer=state.player;state.player=null;state.ready=false;state.apiLoading=false;
+  if(oldPlayer){try{oldPlayer.destroy();}catch(_){}}
+  const oldFrame=$('youtubePlayer');if(oldFrame)oldFrame.remove();
+  const frame=document.createElement('iframe');
+  frame.id='youtubePlayer';
+  frame.title='YouTube video opened through Cosmic Pr-xy';
+  frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+  frame.allowFullscreen=true;
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.src=route.url;
+  wrapper.appendChild(frame);
+  state.fallbackActive=true;
+  setFallbackNotice('Switched to Cosmic Pr-xy ('+route.optionLabel+'). The site may still restrict playback inside an embedded browser.','active');
+ }catch(error){
+  if(state.current?.id!==item.id)return;
+  state.fallbackActive=false;
+  const detail=error?.message||'The proxy check failed.';
+  setFallbackNotice('Cosmic Pr-xy could not open this video: '+detail,'error');
+  console.warn('Cosmic YouTube automatic Pr-xy fallback failed:',reason,error);
+ }
+}
+function handleYouTubePlayerError(code){
+ const value=Number(code);
+ if([5,101,150,153].includes(value)){
+  void tryAutomaticPrxyFallback('YouTube player error '+value);
+  return;
+ }
+ if(value===100){
+  setFallbackNotice('This video is private, removed, or unavailable on YouTube. Cosmic Pr-xy cannot make an unavailable video accessible.','error');
+ }else if(value===2){
+  setFallbackNotice('YouTube rejected this video ID, so Cosmic Pr-xy was not started.','error');
+ }else{
+  setFallbackNotice('YouTube reported playback error '+value+'.','error');
+ }
+}
 function ensureCommentsPanel(){
  let host=$('cosmicYoutubeComments');if(host)return host;
  const old=document.querySelector('.comment-placeholder');if(!old)return null;
@@ -108,20 +166,43 @@ function initPlayerApi(){
  if(state.player||state.apiLoading)return;
  if(window.YT?.Player){buildPlayer();return;}
  state.apiLoading=true;const prior=window.onYouTubeIframeAPIReady;
- window.onYouTubeIframeAPIReady=()=>{state.apiLoading=false;try{prior?.()}catch(_){}buildPlayer();};
- const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;document.head.appendChild(script);
+ window.onYouTubeIframeAPIReady=()=>{state.apiLoading=false;clearPlayerTimers();try{prior?.()}catch(_){}buildPlayer();};
+ const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
+ script.onerror=()=>{state.apiLoading=false;clearPlayerTimers();void tryAutomaticPrxyFallback('YouTube player API failed to load');};
+ state.apiTimer=setTimeout(()=>{if(state.apiLoading&&!window.YT?.Player){state.apiLoading=false;void tryAutomaticPrxyFallback('YouTube player API timed out');}},12000);
+ document.head.appendChild(script);
 }
 function buildPlayer(){
  if(state.player||!$('youtubePlayer')||!window.YT?.Player)return;
  try{
   state.player=new YT.Player('youtubePlayer',{events:{
-   onReady:()=>{state.ready=true;if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),60000);},
-   onStateChange:e=>{if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)saveProgress(true);if(e.data===YT.PlayerState.ENDED)renderContinueWatching();}
+   onReady:()=>{state.ready=true;if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),60000);},
+   onStateChange:e=>{
+    if(e.data===YT.PlayerState.PLAYING){if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}if(!state.fallbackActive)setFallbackNotice('','');}
+    if(e.data===YT.PlayerState.BUFFERING){
+     if(state.bufferTimer)clearTimeout(state.bufferTimer);
+     const videoId=state.current?.id;
+     state.bufferTimer=setTimeout(()=>{
+      if(state.current?.id!==videoId||state.fallbackActive)return;
+      let stillBuffering=false;try{stillBuffering=state.player?.getPlayerState?.()===YT.PlayerState.BUFFERING}catch(_){}
+      if(stillBuffering)void tryAutomaticPrxyFallback('YouTube remained in buffering for 18 seconds');
+     },18000);
+    }else if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}
+    if(e.data===YT.PlayerState.PAUSED||e.data===YT.PlayerState.ENDED)saveProgress(true);
+    if(e.data===YT.PlayerState.ENDED)renderContinueWatching();
+   },
+   onError:e=>handleYouTubePlayerError(e.data)
   }});
- }catch(_){state.player=null;}
+ }catch(error){state.player=null;void tryAutomaticPrxyFallback('YouTube player could not initialize');}
 }
 async function watch(item){
  if(!item?.id)return;
+ if(state.current?.id!==item.id||state.fallbackActive){
+  clearPlayerTimers();
+  state.fallbackAttemptedFor=null;
+  state.fallbackActive=false;
+  setFallbackNotice('','');
+ }
  state.pendingResume=0;
  state.current=item;renderComposer();loadComments(false);initPlayerApi();
  try{

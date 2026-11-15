@@ -354,8 +354,7 @@ function restartBackground() {
 
 function ensureSplash() {
   if (splash) return;
-  const view = document.getElementById("cn-view");
-  if (!view) return;
+  if (!appRoot) return;
   splash = document.createElement("div");
   splash.className = "cn-page-splash";
   splash.hidden = true;
@@ -373,7 +372,7 @@ function ensureSplash() {
   spinner.className = "cn-page-splash-spinner";
   spinner.setAttribute("aria-hidden", "true");
   splash.append(mark, title, detail, spinner);
-  view.appendChild(splash);
+  appRoot.appendChild(splash);
 }
 
 function updateSplash() {

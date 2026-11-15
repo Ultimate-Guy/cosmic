@@ -1,6 +1,15 @@
 export function targetFromHash(hash) {
-  const raw = String(hash || "").replace(/^#/, "").trim();
-  if (!raw) return null;
+  const fragment = String(hash || "").replace(/^#/, "").trim();
+  if (!fragment) return null;
+
+  let raw = fragment;
+  if (!/^https?:\/\//i.test(raw)) {
+    try {
+      raw = decodeURIComponent(raw);
+    } catch {
+      throw new TypeError("The destination in the URL fragment is not valid URL encoding.");
+    }
+  }
 
   let target;
   try {

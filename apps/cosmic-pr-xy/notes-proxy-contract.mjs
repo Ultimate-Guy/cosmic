@@ -109,9 +109,12 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   const option = NOTES_PROXY_OPTIONS[id];
   if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
   if (option.contract === "hash-shell") {
-    const url = new URL(option.baseUrl);
-    url.hash = String(targetUrl);
-    return url.href;
+    const rawTarget = String(targetUrl);
+    const target = new URL(rawTarget);
+    if (target.protocol !== "http:" && target.protocol !== "https:") {
+      throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
+    }
+    return `${option.baseUrl}#${encodeURIComponent(rawTarget)}`;
   }
 
   const url = new URL(option.baseUrl);
@@ -212,9 +215,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     if (option.contract === "hash-shell") {
-      const shellUrl = new URL(option.baseUrl);
-      shellUrl.hash = NOTES_PROXY_TEST_URL;
-      const response = await fetchImpl(shellUrl.href, {
+      const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
         mode: "no-cors",
         cache: "no-store",
         credentials: "omit",

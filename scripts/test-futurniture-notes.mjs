@@ -43,12 +43,12 @@ assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
 
 assert.equal(
   toProxyOptionUrl("desync", NOTES_PROXY_TEST_URL),
-  "https://s3.amazonaws.com/desynctutoring/index.html#https://example.com",
+  "https://s3.amazonaws.com/desynctutoring/index.html#https%3A%2F%2Fexample.com",
   "Option 1 should use the Desync hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("math", NOTES_PROXY_TEST_URL),
-  "https://s3.amazonaws.com/math/index.html#https://example.com",
+  "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com",
   "Option 2 should use the Math hash-target URL"
 );
 assert.equal(
@@ -73,7 +73,7 @@ const optionOneCheck = await verifyProxyOption("desync", async (url, options) =>
 });
 assert.equal(optionOneCheck.optionId, "desync", "Option 1 health check should accept a reachable proxy shell");
 assert.deepEqual(shellOptions, [{
-  url: "https://s3.amazonaws.com/desynctutoring/index.html#https://example.com",
+  url: "https://s3.amazonaws.com/desynctutoring/index.html#https%3A%2F%2Fexample.com",
   mode: "no-cors"
 }]);
 assert.equal((await verifyProxyOption("math", async () =>
@@ -150,13 +150,14 @@ assert.ok(proxyRuntime.includes("function scheduleReconcile()"),
   "Proxy iframe navigation must define its reconciliation callback");
 
 const runtimeSourceForTest = proxyRuntime.replace(
-  /^import\s+\{[\s\S]*?\}\s+from\s+["']\.\/notes-proxy-contract\.mjs["'];\s*/,
+  /^import\s+\{[\s\S]*?\}\s+from\s+["']\.\/notes-proxy-contract\.mjs(?:\?v=[^"']*)?["'];\s*/,
   ""
 );
 assert.notEqual(runtimeSourceForTest, proxyRuntime,
   "The proxy runtime import must be removable for isolated navigation testing");
 
 const proxyFramesForTest = [];
+const proxyFetchUrls = [];
 class ProxyTestIframeElement {
   constructor() {
     this.className = "cn-frame";
@@ -181,12 +182,16 @@ Object.defineProperty(ProxyTestIframeElement.prototype, "src", {
 });
 
 const proxyWindowForTest = {
-  fetch: async () => new Response("<!doctype html><html><title>Example Domain</title></html>", {
-    status: 200,
-    headers: { "Content-Type": "text/html" }
-  })
+  fetch: async url => {
+    proxyFetchUrls.push(String(url));
+    return new Response("<!doctype html><html><title>Example Domain</title></html>", {
+      status: 200,
+      headers: { "Content-Type": "text/html" }
+    });
+  }
 };
 const proxyStorageForTest = new Map();
+proxyStorageForTest.set(NOTES_PROXY_OPTION_STORAGE_KEY, "math");
 const proxyDocumentForTest = {
   baseURI: "https://cosmic.example/apps/cosmic-pr-xy/",
   getElementById: () => null,
@@ -233,14 +238,19 @@ assert.doesNotThrow(() => {
 
 const proxyVerifiedForTest = await proxyWindowForTest.COSMIC_PRXY.checkAvailable();
 assert.equal(proxyVerifiedForTest, true, "The test proxy should verify before the frame is routed");
+assert.ok(proxyFetchUrls.length > 0 && proxyFetchUrls.every(url =>
+  url === "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com"
+), "Option 2 must check the S3 URL including the target fragment");
 assert.equal(proxyFrameForTest.dataset.cosmicNotesTarget, "https://example.com/",
   "The iframe must retain the original target URL");
-assert.equal(proxyFrameForTest.getAttribute("src"), toProxyOptionUrl("desync", "https://example.com/"),
-  "The iframe must switch to the selected proxy URL after proxy verification");
+assert.equal(proxyFrameForTest.getAttribute("src"), "https://s3.amazonaws.com/math/index.html#https%3A%2F%2Fexample.com%2F",
+  "The iframe must navigate to Option 2 with the exact user target in its fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v3"'), "Standalone app must load its versioned browser controller");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v3"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v4"'), "Standalone app must load its versioned browser controller");
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v4"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v4"'),
+  "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v2"'), "Standalone app must load its own visual design");
 assert.ok(!futurnitureHtml.includes("notes-proxy-runtime.mjs"),
   "Futurniture must no longer load the Notes proxy runtime");

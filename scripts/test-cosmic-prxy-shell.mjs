@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mountTarget, targetFromHash, watchHash } from "../apps/cosmic-pr-xy/s3-shell/target-shell.js";
 
 assert.equal(targetFromHash("#https://github.com/"), "https://github.com/");
+assert.equal(targetFromHash("#https%3A%2F%2Fgithub.com%2F"), "https://github.com/");
 assert.equal(
   targetFromHash("#https://poki.com/games?a=1#featured"),
   "https://poki.com/games?a=1#featured"

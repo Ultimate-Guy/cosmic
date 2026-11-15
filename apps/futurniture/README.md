@@ -14,7 +14,7 @@ This app is adapted for Cosmic's static Worker hosting.
 ## Backend-dependent feature
 
 - **Tutoring:** the original Matrix/Cinny server and room details were not included in the capture. The fallback page links to a Matrix client but does not claim to connect to the original room.
-- The Notes proxy choice is stored locally as `cosmicNotesProxyOptionV1`. Option 1 must serve CORS-enabled proxied documents at `https://proxy.ikunbeautiful.workers.dev/?url={target}`. Option 2 must provide CORS-enabled `GET /ok` (204), `GET /p/{base64url-target}/` for documents, and rewrite assets to `/raw/{base64url-target}/`. Futurniture tests the selected endpoint against `https://example.com` before proxy navigation. The static app does not provide a proxy backend or bypass browser embedding restrictions; sites may still require opening in a new tab.
+- Cosmic Pr-xy now owns browser navigation and proxy configuration. Futurniture no longer loads the browser or its proxy runtime.
 - Futurniture's captured service-worker cleanup is disabled so it cannot unregister Cosmic's service worker.
 - The captured package did not include KaTeX font files, so math typography falls back to system fonts.
 

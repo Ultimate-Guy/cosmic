@@ -14,6 +14,8 @@ assert.doesNotMatch(communityScript, /\[5,101,150,153\]\.includes\(value\)/,
   "The player handler must not retain a stale duplicate error-code list");
 assert.match(communityScript, /prxy-shell-fallback/,
   "The Desync and Math fallback shell chrome should be hidden in the player");
+assert.match(communityScript, /frame\.referrerPolicy='origin'/,
+  "The proxy wrapper navigation should retain an origin referrer");
 assert.match(communityScript, /function leave\(\)\{clearPlayerTimers\(\);clearPrxyFallback\(\);\}/,
   "Leaving the video view should remove the active proxy iframe");
 assert.match(communityScript, /style\.transform='translateY\(-88px\)'/,
@@ -51,21 +53,11 @@ assert.equal(result.optionLabel, "Option 1");
 const target = new URL(decodeURIComponent(new URL(result.url).hash.slice(1)));
 assert.equal(target.origin, "https://www.youtube-nocookie.com");
 assert.equal(target.pathname, "/embed/dQw4w9WgXcQ");
-assert.equal(target.searchParams.get("enablejsapi"), "1");
-assert.equal(target.searchParams.get("origin"), "https://s3.amazonaws.com",
-  "The proxy URL should identify the selected wrapper origin to the YouTube player");
-for (const [option, expectedOrigin] of [
-  ["desync", "https://s3.amazonaws.com"],
-  ["math", "https://s3.amazonaws.com"],
-  ["query", "https://proxy.ikunbeautiful.workers.dev"],
-  ["cosmic", "https://cosmicpr0xy.v75ultimate.workers.dev"]
-]) {
-  assert.equal(
-    new URL(youtubeProxyEmbedUrl("dQw4w9WgXcQ", option)).searchParams.get("origin"),
-    expectedOrigin,
-    `The YouTube origin should match the ${option} proxy wrapper`
-  );
-}
+assert.equal(target.searchParams.has("enablejsapi"), false,
+  "The nested player must not enable an API that the proxy wrapper does not control");
+assert.equal(target.searchParams.has("origin"), false,
+  "The nested player must not claim a proxy origin as its JavaScript API client");
+assert.equal(youtubeProxyEmbedUrl("dQw4w9WgXcQ"), target.href);
 assert.equal(storage.getItem("cosmicPrxyProxyOptionV1"), "desync");
 
 await assert.rejects(

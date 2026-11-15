@@ -541,3 +541,6 @@ button { cursor: pointer; }
   .cn-start { padding: 18px 12px !important; }
   .cn-start-links { gap: 7px !important; }
 }
+
+.cn-browser { min-height: 0 !important; }
+.cn-root { display: flex !important; min-height: 0 !important; }

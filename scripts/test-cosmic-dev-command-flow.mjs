@@ -14,6 +14,30 @@ const [dev, globalState, toasts, worker, workflow, index] = await Promise.all([
   read("index.html")
 ]);
 
+const groupsStart = dev.indexOf("const COMMAND_GROUPS = [");
+const groupsEnd = dev.indexOf("const COMMAND_DESCRIPTIONS", groupsStart);
+const dispatchStart = dev.indexOf("async function runCommand(command,args='')");
+const dispatchEnd = dev.indexOf("\\n  async function siteStateCommand", dispatchStart);
+assert.ok(groupsStart >= 0 && groupsEnd > groupsStart && dispatchStart >= 0 && dispatchEnd > dispatchStart,
+  "The Dev Commands menu and dispatcher must remain discoverable in the source");
+const menuSource = dev.slice(groupsStart, groupsEnd);
+const dispatchSource = dev.slice(dispatchStart, dispatchEnd);
+const menuCommands = [...menuSource.matchAll(/\\[['"]([^'"]+)['"]/g)]
+  .map(match => match[1].trim().split(/\\s+/)[0]);
+const routedCommands = new Set([...dispatchSource.matchAll(/case ['"]([^'"]+)['"]:/g)]
+  .map(match => match[1]));
+const missingDispatch = [...new Set(menuCommands)].filter(command => !routedCommands.has(command));
+assert.deepEqual(missingDispatch, [],
+  "Every command listed in the Dev Commands menu must have a dispatcher case");
+
+const calledHandlers = [...dispatchSource.matchAll(/return\\s+([A-Za-z_$][\\w$]*)\\s*\\(/g)]
+  .map(match => match[1]);
+const missingHandlers = [...new Set(calledHandlers)].filter(name =>
+  !new RegExp("(?:function\\\\s+" + name + "\\\\s*\\\\(|(?:const|let|var)\\\\s+" + name + "\\\\s*=)").test(dev)
+);
+assert.deepEqual(missingHandlers, [],
+  "Every direct function called by the Dev Commands dispatcher must have an implementation");
+
 // Dev Commands must expose and execute the Global Notice command.
 assert.ok(dev.includes("['/globalnotice [text]'"),
   "Dev Commands must list /globalnotice");

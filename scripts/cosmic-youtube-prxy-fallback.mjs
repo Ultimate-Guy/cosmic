@@ -1,0 +1,51 @@
+import {
+  DEFAULT_NOTES_PROXY_OPTION,
+  NOTES_PROXY_OPTIONS,
+  NOTES_PROXY_OPTION_STORAGE_KEY,
+  normalizeProxyOption,
+  toProxyOptionUrl,
+  verifyProxyOptions
+} from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs";
+
+const VIDEO_ID_PATTERN = /^[\\w-]{11}$/;
+export const YOUTUBE_PRXY_FALLBACK_ERROR_CODES = Object.freeze([5, 101, 150, 153]);
+
+export function shouldFallbackForYouTubeError(code) {
+  return YOUTUBE_PRXY_FALLBACK_ERROR_CODES.includes(Number(code));
+}
+
+export async function buildYouTubePrxyFallback(videoId, options = {}) {
+  const id = String(videoId || "").trim();
+  if (!VIDEO_ID_PATTERN.test(id)) {
+    throw new TypeError("A valid 11-character YouTube video ID is required.");
+  }
+
+  const storage = options.storage ?? globalThis.localStorage;
+  const fetchImpl = options.fetchImpl ?? globalThis.fetch?.bind(globalThis);
+  if (typeof fetchImpl !== "function") {
+    throw new TypeError("Fetch is not available for the Cosmic Pr-xy connection check.");
+  }
+
+  let storedOption = DEFAULT_NOTES_PROXY_OPTION;
+  try {
+    storedOption = storage?.getItem(NOTES_PROXY_OPTION_STORAGE_KEY) || DEFAULT_NOTES_PROXY_OPTION;
+  } catch {
+    // A blocked localStorage read should not prevent the default proxy from being tried.
+  }
+
+  const preferredOption = normalizeProxyOption(storedOption);
+  const result = await verifyProxyOptions(preferredOption, fetchImpl);
+
+  try {
+    storage?.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, result.optionId);
+  } catch {
+    // The route can still be used for this video even if the preference cannot be saved.
+  }
+
+  const target = `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+  return {
+    url: toProxyOptionUrl(result.optionId, target),
+    optionId: result.optionId,
+    optionLabel: NOTES_PROXY_OPTIONS[result.optionId]?.label || "Cosmic Pr-xy"
+  };
+}

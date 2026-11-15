@@ -51,10 +51,19 @@ async function tryAutomaticPrxyFallback(reason){
   console.warn('Cosmic YouTube automatic Pr-xy fallback failed:',reason,error);
  }
 }
-function handleYouTubePlayerError(code){
+async function handleYouTubePlayerError(code){
  const value=Number(code);
- if([5,101,150,153].includes(value)){
-  void tryAutomaticPrxyFallback('YouTube player error '+value);
+ const videoId=state.current?.id;
+ try{
+  const {shouldFallbackForYouTubeError}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v2');
+  if(state.current?.id!==videoId)return;
+  if(shouldFallbackForYouTubeError(value)){
+   void tryAutomaticPrxyFallback('YouTube player error '+value);
+   return;
+  }
+ }catch(error){
+  console.warn('Could not load Cosmic YouTube Pr-xy error handling:',error);
+  setFallbackNotice('Cosmic Pr-xy could not load its playback error handler.','error');
   return;
  }
  if(value===100){

@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   buildYouTubePrxyFallback,
   shouldFallbackForYouTubeError,
   YOUTUBE_PRXY_FALLBACK_ERROR_CODES
 } from "./cosmic-youtube-prxy-fallback.mjs";
+
+const communityScript = await readFile(new URL("./cosmic-youtube-community.js", import.meta.url), "utf8");
+assert.match(communityScript, /shouldFallbackForYouTubeError\(value\)/,
+  "The live YouTube player handler should use the shared tested error-code policy");
+assert.doesNotMatch(communityScript, /\[5,101,150,153\]\.includes\(value\)/,
+  "The player handler must not retain a stale duplicate error-code list");
 
 for (const code of YOUTUBE_PRXY_FALLBACK_ERROR_CODES) {
   assert.equal(shouldFallbackForYouTubeError(code), true, `error ${code} should trigger fallback`);

@@ -231,6 +231,7 @@ button{color:inherit;cursor:pointer}
 :root[data-interface-shape="boxed"] .cn-address-wrap,
 :root[data-interface-shape="boxed"] .cn-colour-inputs input{border-radius:7px}
 :root[data-interface-shape="pill"] .cn-settings-section{border-radius:24px}
+:root[data-interface-shape="pill"] .cn-proxy-option,:root[data-interface-shape="pill"] .cn-effect-choice,:root[data-interface-shape="pill"] .cn-toggle-row{border-radius:20px}
 :root[data-interface-shape="pill"] .cn-btn,
 :root[data-interface-shape="pill"] .cn-settings-back,
 :root[data-interface-shape="pill"] .cn-settings-primary,

@@ -216,7 +216,6 @@ button{color:inherit;cursor:pointer}
 .cn-page-splash strong{font-size:19px;font-weight:850;letter-spacing:-.03em}
 .cn-page-splash-detail{max-width:min(520px,90vw);color:#9cb2c7;font-size:12px;overflow-wrap:anywhere}
 .cn-page-splash-spinner{width:28px;height:28px;margin-top:7px;border:3px solid rgba(var(--accent-rgb),.17);border-top-color:var(--accent);border-radius:50%;animation:cn-loading-spin .8s linear infinite}
-.cn-page-splash:has(+ *){}
 .cn-page-splash[hidden]{display:none!important}
 
 /* Interface shape presets apply consistently without changing the wordmark. */

@@ -1,5 +1,5 @@
 import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9";
-import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v1";
+import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
   "use strict";

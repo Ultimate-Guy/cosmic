@@ -263,11 +263,11 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
 assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v8"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v7"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v8"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
-  browserCss.includes("height:calc(100% + 116px);transform:translateY(-116px)"),
-  "Cosmic Pr-xy must crop the Desync shell toolbar while retaining a content safety margin");
+  browserCss.includes("height:calc(100% + 122px);transform:translateY(-122px)"),
+  "Cosmic Pr-xy must exactly offset the current Desync tabs, toolbar, and favorites row");
 assert.ok(browserCss.includes(".cn-bookmarks{display:none}"),
   "Cosmic Pr-xy must hide its own saved-sites row so it does not consume viewport space");
 for (const label of ["Option 1", "Option 2", "Option 3", "Option 4"]) {

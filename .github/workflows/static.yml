@@ -72,6 +72,7 @@ jobs:
           node --check apps/futurniture/assets/index-C36eLboE.js
           node --check apps/cosmic-pr-xy/browser.js
           node --check apps/cosmic-pr-xy/notes-proxy-runtime.mjs
+          node --check apps/cosmic-pr-xy/appearance-settings.mjs
           node --check apps/cosmic-pr-xy/notes-proxy-contract.mjs
           node scripts/test-futurniture-notes.mjs
           # Keep the service worker (push events) and the permanent-ban appeal UI in syntax validation.

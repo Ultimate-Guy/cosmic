@@ -1,4 +1,5 @@
 import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8";
+import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v1";
 
 (() => {
   "use strict";
@@ -81,11 +82,22 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8";
     if (loadingLabel) loadingLabel.textContent = "Loading " + hostName(tab.url) + "…";
   }
 
+  function syncAppearanceLoading(tab) {
+    if (!tab || tab.id !== activeId || !tab.loading || !tab.url) {
+      window.dispatchEvent(new CustomEvent("cosmic-prxy-loading-end"));
+      return;
+    }
+    window.dispatchEvent(new CustomEvent("cosmic-prxy-loading-start", {
+      detail: { label: hostName(tab.url) }
+    }));
+  }
+
   function beginLoading(tab) {
     clearLoadingTimers();
     tab.loading = true;
     tab.error = false;
     showLoading(tab);
+    syncAppearanceLoading(tab);
     if (activeId === tab.id) setStatus("Loading " + hostName(tab.url) + "…");
     loadingWaitTimer = setTimeout(() => {
       loadingWaitTimer = 0;
@@ -101,6 +113,7 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8";
     if (!tab.url || !tab.loading) return;
     tab.loading = false;
     tab.error = false;
+    if (tab.id === activeId) syncAppearanceLoading(tab);
     if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
     loadingWaitTimer = 0;
     if (activeId === tab.id && loadingIndicator) {
@@ -126,6 +139,7 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8";
     if (!tab.url) return;
     tab.loading = false;
     tab.error = true;
+    if (tab.id === activeId) syncAppearanceLoading(tab);
     if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
     loadingWaitTimer = 0;
     if (activeId === tab.id && loadingIndicator) {
@@ -300,6 +314,7 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v8";
     }
 
     updateStatus(tab);
+    syncAppearanceLoading(tab);
     renderTabs();
   }
 

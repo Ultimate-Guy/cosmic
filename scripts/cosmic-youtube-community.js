@@ -25,7 +25,7 @@ async function tryAutomaticPrxyFallback(reason){
  clearPlayerTimers();
  setFallbackNotice('YouTube could not play this video. Checking Cosmic Pr-xy…','working');
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v2');
   const route=await buildYouTubePrxyFallback(item.id,{storage:window.localStorage,fetchImpl:window.fetch.bind(window)});
   if(state.current?.id!==item.id)return;
   const wrapper=$('playerWrap');if(!wrapper)throw new Error('The video player area is unavailable.');

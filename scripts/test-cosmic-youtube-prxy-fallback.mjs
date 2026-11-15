@@ -8,6 +8,9 @@ import {
 for (const code of YOUTUBE_PRXY_FALLBACK_ERROR_CODES) {
   assert.equal(shouldFallbackForYouTubeError(code), true, `error ${code} should trigger fallback`);
 }
+for (const code of [151, 152]) {
+  assert.equal(shouldFallbackForYouTubeError(code), true, `error ${code} should try Cosmic Pr-xy`);
+}
 for (const code of [0, 2, 100, 1010, NaN]) {
   assert.equal(shouldFallbackForYouTubeError(code), false, `error ${code} should not trigger fallback`);
 }

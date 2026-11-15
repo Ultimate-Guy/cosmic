@@ -8,7 +8,7 @@ import {
 } from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
-export const YOUTUBE_PRXY_FALLBACK_ERROR_CODES = Object.freeze([5, 101, 150, 153]);
+export const YOUTUBE_PRXY_FALLBACK_ERROR_CODES = Object.freeze([5, 101, 150, 151, 152, 153]);
 
 export function shouldFallbackForYouTubeError(code) {
   return YOUTUBE_PRXY_FALLBACK_ERROR_CODES.includes(Number(code));

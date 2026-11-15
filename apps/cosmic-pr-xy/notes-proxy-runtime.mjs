@@ -51,6 +51,19 @@ function applyFrameMode() {
   }
 }
 
+let reconcilePending = false;
+
+function scheduleReconcile() {
+  if (reconcilePending) return;
+  reconcilePending = true;
+  queueMicrotask(() => {
+    reconcilePending = false;
+    applyFrameMode();
+    updateBrowserFallback();
+    updateSettingsPage();
+  });
+}
+
 function patchFrameNavigation() {
   const descriptor = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "src");
   if (!descriptor?.set || !descriptor.configurable) {

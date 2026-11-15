@@ -1,0 +1,475 @@
+import "./notes-proxy-runtime.mjs";
+
+(() => {
+  "use strict";
+
+  const BOOKMARK_KEY = "cosmicPrxyBookmarksV1";
+  const MAX_TABS = 12;
+  const defaults = [
+    { label: "YouTube", url: "https://www.youtube.com/", icon: "▶" },
+    { label: "Discord", url: "https://discord.com/", icon: "◈" },
+    { label: "Wikipedia", url: "https://www.wikipedia.org/", icon: "W" },
+    { label: "GitHub", url: "https://github.com/", icon: "⌘" }
+  ];
+
+  const tabsHost = document.getElementById("cn-tabs");
+  const view = document.getElementById("cn-view");
+  const start = document.getElementById("cn-start");
+  const address = document.getElementById("cn-address");
+  const startSearch = document.getElementById("cn-start-search");
+  const status = document.getElementById("cn-status");
+  const statusMode = document.getElementById("cn-status-mode");
+  const proxyState = document.getElementById("cn-proxy-state");
+  const frames = new Map();
+
+  let nextId = 1;
+  let tabs = [];
+  let activeId = 0;
+  let bookmarks = [];
+
+  function activeTab() {
+    return tabs.find(tab => tab.id === activeId) || null;
+  }
+
+  function hostName(value) {
+    try { return new URL(value).hostname.replace(/^www\./, ""); }
+    catch { return String(value || "New tab"); }
+  }
+
+  function parseAddress(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return null;
+    try {
+      let target;
+      if (/^https?:\/\//i.test(raw)) target = new URL(raw);
+      else if (!/\s/.test(raw) && /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(raw)) target = new URL("https://" + raw);
+      else target = new URL("https://duckduckgo.com/?q=" + encodeURIComponent(raw));
+      if (target.protocol !== "https:" && target.protocol !== "http:") return null;
+      target.username = "";
+      target.password = "";
+      return target.href;
+    } catch {
+      return null;
+    }
+  }
+
+  function setStatus(message) {
+    if (status) status.textContent = String(message || "");
+  }
+
+  function updateStatus(tab) {
+    if (!tab || !tab.url) {
+      setStatus("Ready");
+      return;
+    }
+    setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : "Viewing " + hostName(tab.url));
+  }
+
+  function getFrame(tab) {
+    if (frames.has(tab.id)) return frames.get(tab.id);
+    const frame = document.createElement("iframe");
+    frame.className = "cn-frame";
+    frame.title = "Cosmic Pr-xy web page";
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    frame.allow = "fullscreen; autoplay";
+    frame.addEventListener("load", () => {
+      tab.loading = false;
+      try {
+        const title = frame.contentDocument && frame.contentDocument.title;
+        if (title && title.trim()) tab.title = title.trim().slice(0, 48);
+      } catch (_) {}
+      if (activeId === tab.id) updateStatus(tab);
+      renderTabs();
+    });
+    frame.addEventListener("error", () => {
+      tab.loading = false;
+      tab.error = true;
+      if (activeId === tab.id) setStatus("This page could not load here. Try opening it in a new tab.");
+      renderTabs();
+    });
+    frames.set(tab.id, frame);
+    return frame;
+  }
+
+  function renderTabs() {
+    if (!tabsHost) return;
+    tabsHost.replaceChildren();
+
+    for (const tab of tabs) {
+      const item = document.createElement("div");
+      item.className = "cn-tab" + (tab.id === activeId ? " active" : "");
+      item.setAttribute("role", "presentation");
+
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "cn-tab-select";
+      select.setAttribute("role", "tab");
+      select.setAttribute("aria-selected", String(tab.id === activeId));
+      select.textContent = (tab.loading ? "◌ " : "") + tab.title;
+      select.title = tab.url || "New tab";
+      select.addEventListener("click", () => selectTab(tab.id));
+
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "cn-tab-close";
+      close.textContent = "×";
+      close.title = "Close tab";
+      close.setAttribute("aria-label", "Close " + tab.title);
+      close.addEventListener("click", event => {
+        event.stopPropagation();
+        closeTab(tab.id);
+      });
+
+      item.append(select, close);
+      tabsHost.appendChild(item);
+    }
+
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "cn-add";
+    add.textContent = "+";
+    add.title = "New tab";
+    add.setAttribute("aria-label", "New tab");
+    add.disabled = tabs.length >= MAX_TABS;
+    add.addEventListener("click", () => newTab());
+    tabsHost.appendChild(add);
+  }
+
+  function renderBookmarks() {
+    const bar = document.getElementById("cn-bookmarks");
+    if (!bar) return;
+    bar.replaceChildren();
+
+    for (const item of bookmarks) {
+      const wrap = document.createElement("div");
+      wrap.className = "cn-bookmark";
+
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "cn-bookmark-open";
+      open.textContent = item.label;
+      open.title = item.url;
+      open.addEventListener("click", () => navigate(item.url));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "cn-bookmark-remove";
+      remove.textContent = "×";
+      remove.title = "Remove bookmark";
+      remove.setAttribute("aria-label", "Remove bookmark " + item.label);
+      remove.addEventListener("click", () => {
+        bookmarks = bookmarks.filter(entry => entry.url !== item.url);
+        saveBookmarks();
+        renderBookmarks();
+      });
+
+      wrap.append(open, remove);
+      bar.appendChild(wrap);
+    }
+  }
+
+  function saveBookmarks() {
+    try { localStorage.setItem(BOOKMARK_KEY, JSON.stringify(bookmarks)); }
+    catch (_) { setStatus("Could not save bookmarks in this browser."); }
+  }
+
+  function renderShortcuts() {
+    const host = document.getElementById("cn-start-links");
+    if (!host) return;
+    host.replaceChildren();
+    for (const item of defaults) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "cn-start-link";
+      const icon = document.createElement("span");
+      icon.textContent = item.icon;
+      const label = document.createElement("span");
+      label.textContent = item.label;
+      button.append(icon, label);
+      button.addEventListener("click", () => navigate(item.url));
+      host.appendChild(button);
+    }
+  }
+
+  function showTab() {
+    const tab = activeTab();
+    if (!tab) return;
+
+    if (address) address.value = tab.url || "";
+    if (start) start.hidden = !!tab.url;
+    if (startSearch) startSearch.value = "";
+
+    for (const current of tabs) {
+      const frame = getFrame(current);
+      frame.style.display = current.id === tab.id && current.url ? "block" : "none";
+      if (frame.parentElement !== view) view.appendChild(frame);
+    }
+
+    updateStatus(tab);
+    renderTabs();
+  }
+
+  function selectTab(id) {
+    activeId = id;
+    showTab();
+  }
+
+  function newTab(url) {
+    if (tabs.length >= MAX_TABS) {
+      setStatus("Cosmic Pr-xy supports up to " + MAX_TABS + " open tabs.");
+      return;
+    }
+    const tab = {
+      id: nextId++,
+      title: "New tab",
+      url: "",
+      loading: false,
+      error: false,
+      history: [],
+      historyIndex: -1
+    };
+    tabs.push(tab);
+    activeId = tab.id;
+    showTab();
+    if (url) navigate(url);
+  }
+
+  function closeTab(id) {
+    const index = tabs.findIndex(tab => tab.id === id);
+    if (index < 0) return;
+    const frame = frames.get(id);
+    if (frame) {
+      frame.src = "about:blank";
+      frame.remove();
+      frames.delete(id);
+    }
+    tabs.splice(index, 1);
+    if (!tabs.length) {
+      newTab();
+    } else if (activeId === id) {
+      activeId = tabs[Math.max(0, index - 1)].id;
+      showTab();
+    } else {
+      renderTabs();
+    }
+  }
+
+  function navigate(value, fromHistory) {
+    const url = parseAddress(value);
+    if (!url) {
+      setStatus("Enter an HTTP(S) address or a search phrase.");
+      return;
+    }
+
+    let tab = activeTab();
+    if (!tab) {
+      newTab();
+      tab = activeTab();
+    }
+    if (!tab) return;
+
+    if (!fromHistory) {
+      tab.history = tab.history.slice(0, tab.historyIndex + 1);
+      if (tab.history[tab.history.length - 1] !== url) {
+        tab.history.push(url);
+        tab.historyIndex = tab.history.length - 1;
+      }
+    }
+
+    tab.url = url;
+    tab.title = hostName(url);
+    tab.loading = true;
+    tab.error = false;
+
+    const frame = getFrame(tab);
+    frame.src = "about:blank";
+    frame.src = url;
+
+    if (address) address.value = url;
+    if (start) start.hidden = true;
+    updateStatus(tab);
+    renderTabs();
+  }
+
+  function home() {
+    const tab = activeTab();
+    if (!tab) return;
+    tab.url = "";
+    tab.title = "New tab";
+    tab.loading = false;
+    tab.error = false;
+    const frame = frames.get(tab.id);
+    if (frame) frame.src = "about:blank";
+    showTab();
+  }
+
+  function reload() {
+    const tab = activeTab();
+    if (!tab || !tab.url) return;
+    tab.loading = true;
+    const frame = getFrame(tab);
+    frame.src = tab.url;
+    updateStatus(tab);
+    renderTabs();
+  }
+
+  function back() {
+    const tab = activeTab();
+    if (!tab) return;
+    try {
+      const frame = frames.get(activeId);
+      if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
+        frame.contentWindow.history.back();
+        setStatus("Going back…");
+        return;
+      }
+    } catch (_) {}
+    if (tab.historyIndex > 0) {
+      tab.historyIndex -= 1;
+      navigate(tab.history[tab.historyIndex], true);
+    } else {
+      setStatus("No previous page in this tab.");
+    }
+  }
+
+  function forward() {
+    const tab = activeTab();
+    if (!tab) return;
+    try {
+      const frame = frames.get(activeId);
+      if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
+        frame.contentWindow.history.forward();
+        setStatus("Going forward…");
+        return;
+      }
+    } catch (_) {}
+    if (tab.historyIndex >= 0 && tab.historyIndex < tab.history.length - 1) {
+      tab.historyIndex += 1;
+      navigate(tab.history[tab.historyIndex], true);
+    } else {
+      setStatus("No next page in this tab.");
+    }
+  }
+
+  function openOutside() {
+    const tab = activeTab();
+    if (!tab || !tab.url) {
+      setStatus("Enter a website address first.");
+      return;
+    }
+    const opened = window.open(tab.url, "_blank");
+    if (!opened) {
+      setStatus("Your browser blocked the new tab. Allow pop-ups for Cosmic, then try again.");
+      return;
+    }
+    try { opened.opener = null; } catch (_) {}
+    setStatus("Opened directly in a new browser tab.");
+  }
+
+  function fullScreen() {
+    const target = document.getElementById("cn-browser");
+    if (!target) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen && document.exitFullscreen().catch(() => {});
+    } else if (target.requestFullscreen) {
+      target.requestFullscreen().catch(() => {});
+    }
+  }
+
+  function addBookmark() {
+    const tab = activeTab();
+    if (!tab || !tab.url) {
+      setStatus("Open a page before bookmarking it.");
+      return;
+    }
+    if (bookmarks.some(item => item.url === tab.url)) {
+      setStatus("This page is already bookmarked.");
+      return;
+    }
+    bookmarks.unshift({ label: hostName(tab.url), url: tab.url });
+    bookmarks = bookmarks.slice(0, 24);
+    saveBookmarks();
+    renderBookmarks();
+    setStatus("Bookmark saved.");
+  }
+
+  function bindControls() {
+    document.getElementById("cn-address-form").addEventListener("submit", event => {
+      event.preventDefault();
+      navigate(address.value);
+    });
+    document.getElementById("cn-start-form").addEventListener("submit", event => {
+      event.preventDefault();
+      navigate(startSearch.value);
+    });
+    document.getElementById("cn-open-outside").addEventListener("click", openOutside);
+    document.getElementById("cn-fullscreen").addEventListener("click", fullScreen);
+    document.getElementById("cn-back").addEventListener("click", back);
+    document.getElementById("cn-forward").addEventListener("click", forward);
+    document.getElementById("cn-reload").addEventListener("click", reload);
+    document.getElementById("cn-home").addEventListener("click", home);
+    document.getElementById("cn-bookmark").addEventListener("click", addBookmark);
+
+    window.addEventListener("keydown", event => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      const key = event.key.toLowerCase();
+      if (key === "l") {
+        event.preventDefault();
+        address.focus();
+        address.select();
+      } else if (key === "t") {
+        event.preventDefault();
+        newTab();
+      } else if (key === "w") {
+        event.preventDefault();
+        const tab = activeTab();
+        if (tab) closeTab(tab.id);
+      }
+    });
+  }
+
+  function loadBookmarks() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BOOKMARK_KEY) || "null");
+      bookmarks = Array.isArray(saved)
+        ? saved.filter(item => item && typeof item.url === "string" && typeof item.label === "string").slice(0, 24)
+        : defaults.map(item => ({ label: item.label, url: item.url }));
+    } catch (_) {
+      bookmarks = defaults.map(item => ({ label: item.label, url: item.url }));
+    }
+  }
+
+  function updateProxyState(snapshot) {
+    const state = snapshot || window.COSMIC_PRXY && window.COSMIC_PRXY.state || {};
+    if (!proxyState || !statusMode) return;
+
+    proxyState.classList.remove("is-ready", "is-direct", "is-checking");
+    if (state.checking) {
+      proxyState.textContent = "Checking proxy…";
+      proxyState.classList.add("is-checking");
+      statusMode.textContent = "Testing the selected proxy endpoint.";
+    } else if (state.available) {
+      const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
+      proxyState.textContent = (option && option.label || "Proxy") + " active";
+      proxyState.classList.add("is-ready");
+      statusMode.textContent = "Proxy verified. Some websites may still block embedded pages.";
+    } else {
+      proxyState.textContent = "Direct mode";
+      proxyState.classList.add("is-direct");
+      statusMode.textContent = "Proxy unavailable; direct iframe mode is being used.";
+    }
+  }
+
+  loadBookmarks();
+  renderBookmarks();
+  renderShortcuts();
+  bindControls();
+  newTab();
+
+  if (window.COSMIC_PRXY && typeof window.COSMIC_PRXY.subscribe === "function") {
+    window.COSMIC_PRXY.subscribe(updateProxyState);
+    updateProxyState(window.COSMIC_PRXY.state);
+  } else {
+    updateProxyState({ checking: false, available: false });
+  }
+})();

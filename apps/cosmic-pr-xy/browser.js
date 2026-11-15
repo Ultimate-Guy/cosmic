@@ -20,6 +20,10 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
   const status = document.getElementById("cn-status");
   const statusMode = document.getElementById("cn-status-mode");
   const proxyState = document.getElementById("cn-proxy-state");
+  const loadingIndicator = document.getElementById("cn-load-indicator");
+  const loadingLabel = document.getElementById("cn-load-label");
+  let loadingHideTimer = 0;
+  let loadingWaitTimer = 0;
   const browserPage = document.getElementById("cn-browser");
   const settingsPage = document.getElementById("cn-settings-page");
   const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
@@ -60,12 +64,99 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     if (status) status.textContent = String(message || "");
   }
 
+  function clearLoadingTimers() {
+    if (loadingHideTimer) clearTimeout(loadingHideTimer);
+    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
+    loadingHideTimer = 0;
+    loadingWaitTimer = 0;
+  }
+
+  function showLoading(tab) {
+    if (!loadingIndicator || !tab) return;
+    if (loadingHideTimer) clearTimeout(loadingHideTimer);
+    loadingHideTimer = 0;
+    loadingIndicator.hidden = false;
+    loadingIndicator.classList.remove("is-complete", "is-error");
+    loadingIndicator.classList.add("is-loading");
+    if (loadingLabel) loadingLabel.textContent = "Loading " + hostName(tab.url) + "…";
+  }
+
+  function beginLoading(tab) {
+    clearLoadingTimers();
+    tab.loading = true;
+    tab.error = false;
+    showLoading(tab);
+    if (activeId === tab.id) setStatus("Loading " + hostName(tab.url) + "…");
+    loadingWaitTimer = setTimeout(() => {
+      loadingWaitTimer = 0;
+      if (tab.loading && activeId === tab.id) {
+        if (loadingLabel) loadingLabel.textContent = "Still waiting for " + hostName(tab.url) + "…";
+        setStatus("Still loading. Some websites take longer to respond.");
+      }
+    }, 18000);
+    renderTabs();
+  }
+
+  function completeLoading(tab) {
+    if (!tab.url || !tab.loading) return;
+    tab.loading = false;
+    tab.error = false;
+    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
+    loadingWaitTimer = 0;
+    if (activeId === tab.id && loadingIndicator) {
+      loadingIndicator.hidden = false;
+      loadingIndicator.classList.remove("is-loading", "is-error");
+      loadingIndicator.classList.add("is-complete");
+      if (loadingLabel) loadingLabel.textContent = "Page responded · " + hostName(tab.url);
+      setStatus("Loaded " + hostName(tab.url));
+      if (loadingHideTimer) clearTimeout(loadingHideTimer);
+      loadingHideTimer = setTimeout(() => {
+        loadingHideTimer = 0;
+        if (activeId === tab.id && !tab.loading) {
+          loadingIndicator.hidden = true;
+          loadingIndicator.classList.remove("is-complete");
+          updateStatus(tab);
+        }
+      }, 1000);
+    }
+    renderTabs();
+  }
+
+  function failLoading(tab) {
+    if (!tab.url) return;
+    tab.loading = false;
+    tab.error = true;
+    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
+    loadingWaitTimer = 0;
+    if (activeId === tab.id && loadingIndicator) {
+      loadingIndicator.hidden = false;
+      loadingIndicator.classList.remove("is-loading", "is-complete");
+      loadingIndicator.classList.add("is-error");
+      if (loadingLabel) loadingLabel.textContent = "Could not load " + hostName(tab.url);
+      setStatus("Page load error. Check the selected proxy in Settings.");
+      if (loadingHideTimer) clearTimeout(loadingHideTimer);
+      loadingHideTimer = setTimeout(() => {
+        loadingHideTimer = 0;
+        if (activeId === tab.id && !tab.loading) {
+          loadingIndicator.hidden = true;
+          loadingIndicator.classList.remove("is-error");
+          updateStatus(tab);
+        }
+      }, 2600);
+    }
+    renderTabs();
+  }
+
   function updateStatus(tab) {
     if (!tab || !tab.url) {
       setStatus("Ready");
+      if (loadingIndicator) loadingIndicator.hidden = true;
       return;
     }
     setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : "Viewing " + hostName(tab.url));
+    if (tab.loading) showLoading(tab);
+    else if (loadingIndicator && !loadingIndicator.classList.contains("is-complete") &&
+      !loadingIndicator.classList.contains("is-error")) loadingIndicator.hidden = true;
   }
 
   function getFrame(tab) {
@@ -76,20 +167,18 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "fullscreen; autoplay";
     frame.addEventListener("load", () => {
-      tab.loading = false;
+      // Only a real target URL ends the loading state; blank/home resets do not.
+      if (!tab.url || !tab.loading) return;
       try {
         const title = frame.contentDocument && frame.contentDocument.title;
         if (title && title.trim()) tab.title = title.trim().slice(0, 48);
       } catch (_) {}
-      if (activeId === tab.id) updateStatus(tab);
-      renderTabs();
+      completeLoading(tab);
     });
     frame.addEventListener("error", () => {
-      tab.loading = false;
-      tab.error = true;
-      window.COSMIC_PRXY && window.COSMIC_PRXY.reportFailure();
-      if (activeId === tab.id) setStatus("This page could not load here. Try opening it in a new tab.");
-      renderTabs();
+      if (!tab.url || !tab.loading) return;
+      window.COSMIC_PRXY && window.COSMIC_PRXY.reportFailure?.();
+      failLoading(tab);
     });
     frames.set(tab.id, frame);
     return frame;
@@ -204,7 +293,8 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     if (startSearch) startSearch.value = "";
 
     for (const current of tabs) {
-      const frame = getFrame(current);
+      const frame = frames.get(current.id);
+      if (!frame) continue;
       frame.style.display = current.id === tab.id && current.url ? "block" : "none";
       if (frame.parentElement !== view) view.appendChild(frame);
     }
@@ -282,12 +372,13 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
 
     tab.url = url;
     tab.title = hostName(url);
-    tab.loading = true;
-    tab.error = false;
 
     const frame = getFrame(tab);
-    frame.src = "about:blank";
+    beginLoading(tab);
+    // One direct navigation avoids a blank-frame load racing the target page.
     frame.src = url;
+    frame.style.display = "block";
+    if (frame.parentElement !== view) view.appendChild(frame);
 
     if (address) address.value = url;
     if (start) start.hidden = true;
@@ -302,6 +393,8 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     tab.title = "New tab";
     tab.loading = false;
     tab.error = false;
+    clearLoadingTimers();
+    if (loadingIndicator) loadingIndicator.hidden = true;
     const frame = frames.get(tab.id);
     if (frame) frame.src = "about:blank";
     showTab();
@@ -310,11 +403,10 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
   function reload() {
     const tab = activeTab();
     if (!tab || !tab.url) return;
-    tab.loading = true;
     const frame = getFrame(tab);
+    beginLoading(tab);
     frame.src = tab.url;
     updateStatus(tab);
-    renderTabs();
   }
 
   function back() {
@@ -323,8 +415,9 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     try {
       const frame = frames.get(activeId);
       if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
+        beginLoading(tab);
         frame.contentWindow.history.back();
-        setStatus("Going back…");
+        setStatus("Loading previous page…");
         return;
       }
     } catch (_) {}
@@ -342,8 +435,9 @@ import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v7";
     try {
       const frame = frames.get(activeId);
       if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
+        beginLoading(tab);
         frame.contentWindow.history.forward();
-        setStatus("Going forward…");
+        setStatus("Loading next page…");
         return;
       }
     } catch (_) {}

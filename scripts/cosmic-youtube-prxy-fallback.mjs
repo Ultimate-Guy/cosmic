@@ -14,6 +14,23 @@ export function shouldFallbackForYouTubeError(code) {
   return YOUTUBE_PRXY_FALLBACK_ERROR_CODES.includes(Number(code));
 }
 
+export function youtubeProxyEmbedUrl(videoId, optionId) {
+  const id = String(videoId || "").trim();
+  if (!VIDEO_ID_PATTERN.test(id)) {
+    throw new TypeError("A valid 11-character YouTube video ID is required.");
+  }
+
+  const option = NOTES_PROXY_OPTIONS[normalizeProxyOption(optionId)];
+  const origin = new URL(option.baseUrl).origin;
+  const url = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`);
+  url.searchParams.set("rel", "0");
+  url.searchParams.set("playsinline", "1");
+  url.searchParams.set("controls", "1");
+  url.searchParams.set("enablejsapi", "1");
+  url.searchParams.set("origin", origin);
+  return url.href;
+}
+
 export async function buildYouTubePrxyFallback(videoId, options = {}) {
   const id = String(videoId || "").trim();
   if (!VIDEO_ID_PATTERN.test(id)) {
@@ -42,7 +59,7 @@ export async function buildYouTubePrxyFallback(videoId, options = {}) {
     // The route can still be used for this video even if the preference cannot be saved.
   }
 
-  const target = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&playsinline=1&controls=1`;
+  const target = youtubeProxyEmbedUrl(id, result.optionId);
   return {
     url: toProxyOptionUrl(result.optionId, target),
     optionId: result.optionId,

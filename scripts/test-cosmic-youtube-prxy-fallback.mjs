@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import {
   buildYouTubePrxyFallback,
   shouldFallbackForYouTubeError,
+  youtubeProxyEmbedUrl,
   YOUTUBE_PRXY_FALLBACK_ERROR_CODES
 } from "./cosmic-youtube-prxy-fallback.mjs";
 
@@ -47,11 +48,24 @@ const result = await buildYouTubePrxyFallback("dQw4w9WgXcQ", { storage, fetchImp
 assert.match(checkedUrl, /^https:\/\/s3\.amazonaws\.com\/desynctutoring\/s\?cosmic=1#/);
 assert.equal(result.optionId, "desync");
 assert.equal(result.optionLabel, "Option 1");
-assert.equal(
-  decodeURIComponent(new URL(result.url).hash.slice(1)),
-  "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&playsinline=1&controls=1",
-  "The proxy should open only the requested video's embed player, not the YouTube watch site"
-);
+const target = new URL(decodeURIComponent(new URL(result.url).hash.slice(1)));
+assert.equal(target.origin, "https://www.youtube-nocookie.com");
+assert.equal(target.pathname, "/embed/dQw4w9WgXcQ");
+assert.equal(target.searchParams.get("enablejsapi"), "1");
+assert.equal(target.searchParams.get("origin"), "https://s3.amazonaws.com",
+  "The proxy URL should identify the selected wrapper origin to the YouTube player");
+for (const [option, expectedOrigin] of [
+  ["desync", "https://s3.amazonaws.com"],
+  ["math", "https://s3.amazonaws.com"],
+  ["query", "https://proxy.ikunbeautiful.workers.dev"],
+  ["cosmic", "https://cosmicpr0xy.v75ultimate.workers.dev"]
+]) {
+  assert.equal(
+    new URL(youtubeProxyEmbedUrl("dQw4w9WgXcQ", option)).searchParams.get("origin"),
+    expectedOrigin,
+    `The YouTube origin should match the ${option} proxy wrapper`
+  );
+}
 assert.equal(storage.getItem("cosmicPrxyProxyOptionV1"), "desync");
 
 await assert.rejects(

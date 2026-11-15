@@ -41,7 +41,7 @@ async function tryAutomaticPrxyFallback(reason){
  clearPlayerTimers();
  setFallbackNotice('YouTube could not play this video. Checking Cosmic Pr-xy…','working');
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v3');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v4');
   const route=await buildYouTubePrxyFallback(item.id,{storage:window.localStorage,fetchImpl:window.fetch.bind(window)});
   if(state.current?.id!==item.id)return;
   const wrapper=$('playerWrap');if(!wrapper)throw new Error('The video player area is unavailable.');
@@ -63,7 +63,7 @@ async function tryAutomaticPrxyFallback(reason){
   wrapper.appendChild(frame);
   wrapper.classList.toggle('prxy-shell-fallback',route.optionId==='desync'||route.optionId==='math');
   state.fallbackActive=true;
-  setFallbackNotice('Switched to Cosmic Pr-xy ('+route.optionLabel+'). The site may still restrict playback inside an embedded browser.','active');
+  setFallbackNotice('Opened this video through Cosmic Pr-xy ('+route.optionLabel+'). YouTube must still allow embedded playback.','active');
  }catch(error){
   if(state.current?.id!==item.id)return;
   state.fallbackActive=false;
@@ -76,7 +76,7 @@ async function handleYouTubePlayerError(code){
  const value=Number(code);
  const videoId=state.current?.id;
  try{
-  const {shouldFallbackForYouTubeError}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v3');
+  const {shouldFallbackForYouTubeError}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v4');
   if(state.current?.id!==videoId)return;
   if(shouldFallbackForYouTubeError(value)){
    void tryAutomaticPrxyFallback('YouTube player error '+value);

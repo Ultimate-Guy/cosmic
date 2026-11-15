@@ -338,6 +338,11 @@
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
     buildHost();setTimeout(()=>pollAll().catch(()=>{}),900);
     setInterval(()=>pollAll().catch(()=>{}),POLL_EVERY_MS);
+    window.addEventListener('cosmic-site-state-updated',()=>{
+      if(!active())return;
+      lastPublicPoll=0;
+      pollPublic().catch(()=>{});
+    });
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));

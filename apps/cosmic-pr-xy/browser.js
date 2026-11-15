@@ -20,6 +20,9 @@ import "./notes-proxy-runtime.mjs";
   const status = document.getElementById("cn-status");
   const statusMode = document.getElementById("cn-status-mode");
   const proxyState = document.getElementById("cn-proxy-state");
+  const browserPage = document.getElementById("cn-browser");
+  const settingsPage = document.getElementById("cn-settings-page");
+  const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
   const frames = new Map();
 
   let nextId = 1;
@@ -351,23 +354,24 @@ import "./notes-proxy-runtime.mjs";
     }
   }
 
-  function openOutside() {
-    const tab = activeTab();
-    if (!tab || !tab.url) {
-      setStatus("Enter a website address first.");
-      return;
-    }
-    const opened = window.open(tab.url, "_blank");
-    if (!opened) {
-      setStatus("Your browser blocked the new tab. Allow pop-ups for Cosmic, then try again.");
-      return;
-    }
-    try { opened.opener = null; } catch (_) {}
-    setStatus("Opened directly in a new browser tab.");
+  function openSettings() {
+    if (!browserPage || !settingsPage) return;
+    browserPage.hidden = true;
+    settingsPage.hidden = false;
+    settingsToggle.setAttribute("aria-expanded", "true");
+    document.getElementById("cn-settings-back").focus();
+  }
+
+  function closeSettings() {
+    if (!browserPage || !settingsPage) return;
+    settingsPage.hidden = true;
+    browserPage.hidden = false;
+    settingsToggle.setAttribute("aria-expanded", "false");
+    settingsToggle.focus();
   }
 
   function fullScreen() {
-    const target = document.getElementById("cn-browser");
+    const target = document.documentElement;
     if (!target) return;
     if (document.fullscreenElement) {
       document.exitFullscreen && document.exitFullscreen().catch(() => {});
@@ -402,15 +406,20 @@ import "./notes-proxy-runtime.mjs";
       event.preventDefault();
       navigate(startSearch.value);
     });
-    document.getElementById("cn-open-outside").addEventListener("click", openOutside);
     document.getElementById("cn-fullscreen").addEventListener("click", fullScreen);
     document.getElementById("cn-back").addEventListener("click", back);
     document.getElementById("cn-forward").addEventListener("click", forward);
     document.getElementById("cn-reload").addEventListener("click", reload);
     document.getElementById("cn-home").addEventListener("click", home);
     document.getElementById("cn-bookmark").addEventListener("click", addBookmark);
+    settingsToggle.addEventListener("click", openSettings);
+    document.getElementById("cn-settings-back").addEventListener("click", closeSettings);
 
     window.addEventListener("keydown", event => {
+      if (event.key === "Escape" && settingsPage && !settingsPage.hidden) {
+        closeSettings();
+        return;
+      }
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
       if (key === "l") {

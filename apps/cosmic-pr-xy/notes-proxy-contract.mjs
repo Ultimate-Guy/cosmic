@@ -114,7 +114,7 @@ export function toProxyOptionUrl(optionId, targetUrl) {
     if (target.protocol !== "http:" && target.protocol !== "https:") {
       throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
     }
-    return `${option.baseUrl}#${rawTarget}`;
+    return `${option.baseUrl}#${encodeURIComponent(rawTarget)}`;
   }
 
   const url = new URL(option.baseUrl);

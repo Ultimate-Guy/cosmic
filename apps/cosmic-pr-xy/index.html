@@ -7,8 +7,8 @@
   <meta name="description" content="Cosmic Pr-xy — a full-screen multi-tab browser with configurable proxy routing.">
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
-  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v9">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v10"></script>
+  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v10">
+  <script type="module" src="./browser.js?v=cosmic-prxy-v11"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -92,6 +92,108 @@
             <h1 id="cn-settings-title">Settings</h1>
             <p>Manage the connection and browser preferences for Cosmic Pr-xy.</p>
           </div>
+          <section class="cn-settings-section" id="cn-appearance-settings" aria-labelledby="cn-theme-heading">
+            <div class="cn-settings-section-heading">
+              <div><h2 id="cn-theme-heading">Theme</h2><p>Make Cosmic Pr-xy feel like your own.</p></div>
+              <span class="cn-section-icon" aria-hidden="true">◐</span>
+            </div>
+            <div class="cn-setting-block">
+              <div class="cn-setting-label"><strong>Accent colour</strong><span>Sets the colour used across the app — buttons, selected options, focus rings and highlights. White is the default; the wordmark stays white either way.</span></div>
+              <div class="cn-setting-label"><strong>Presets</strong><span>Applies immediately. No reload needed.</span></div>
+              <div class="cn-swatch-row" role="group" aria-label="Accent colour presets">
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#ffffff" aria-label="White accent" aria-pressed="true"><i style="--swatch:#ffffff"></i><span>White</span></button>
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#55c9f2" aria-label="Sky accent" aria-pressed="false"><i style="--swatch:#55c9f2"></i><span>Sky</span></button>
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#a78bfa" aria-label="Violet accent" aria-pressed="false"><i style="--swatch:#a78bfa"></i><span>Violet</span></button>
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#48d7a1" aria-label="Mint accent" aria-pressed="false"><i style="--swatch:#48d7a1"></i><span>Mint</span></button>
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#ffb454" aria-label="Amber accent" aria-pressed="false"><i style="--swatch:#ffb454"></i><span>Amber</span></button>
+                <button class="cn-colour-swatch" type="button" data-accent-preset="#ff7d9b" aria-label="Rose accent" aria-pressed="false"><i style="--swatch:#ff7d9b"></i><span>Rose</span></button>
+              </div>
+              <div class="cn-setting-label"><strong>Custom colour</strong><span>Pick anything, or type a hex value like #ff9900.</span></div>
+              <div class="cn-colour-inputs">
+                <input id="cn-accent-picker" type="color" value="#ffffff" aria-label="Choose custom accent colour">
+                <input id="cn-accent-hex" type="text" value="#ffffff" inputmode="text" maxlength="7" spellcheck="false" aria-label="Accent colour hex value">
+                <button class="cn-settings-secondary" id="cn-accent-reset" type="button">Reset to default</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="cn-settings-section" aria-labelledby="cn-layout-heading">
+            <div class="cn-settings-section-heading">
+              <div><h2 id="cn-layout-heading">Layout</h2><p>Adjust the shape of Cosmic Pr-xy's interface.</p></div>
+              <span class="cn-section-icon" aria-hidden="true">▱</span>
+            </div>
+            <div class="cn-setting-block">
+              <div class="cn-setting-label"><strong>Interface shape</strong><span>How corners are drawn across the app — panels, buttons, inputs and the browser shell. Pill is the default.</span></div>
+              <div class="cn-setting-label"><strong>Style</strong><span>Applies immediately. No reload needed.</span></div>
+              <div class="cn-choice-row" role="group" aria-label="Interface shape">
+                <button class="cn-shape-choice" type="button" data-interface-shape="boxed" aria-pressed="false"><span class="cn-shape-preview boxed"></span><strong>Boxed</strong></button>
+                <button class="cn-shape-choice" type="button" data-interface-shape="pill" aria-pressed="true"><span class="cn-shape-preview pill"></span><strong>Pill</strong></button>
+                <button class="cn-shape-choice" type="button" data-interface-shape="circle" aria-pressed="false"><span class="cn-shape-preview circle"></span><strong>Boxed circle</strong></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="cn-settings-section" aria-labelledby="cn-background-heading">
+            <div class="cn-settings-section-heading">
+              <div><h2 id="cn-background-heading">Background</h2><p>Choose the app backdrop and the effect behind Cosmic Pr-xy's pages.</p></div>
+              <span class="cn-section-icon" aria-hidden="true">✧</span>
+            </div>
+            <div class="cn-setting-block">
+              <div class="cn-setting-label"><strong>App background</strong><span>Choose a base colour for the browser and Settings pages.</span></div>
+              <div class="cn-swatch-row" role="group" aria-label="App background presets">
+                <button class="cn-colour-swatch" type="button" data-background-preset="#080f1b" aria-label="Midnight background" aria-pressed="true"><i style="--swatch:#080f1b"></i><span>Midnight</span></button>
+                <button class="cn-colour-swatch" type="button" data-background-preset="#111827" aria-label="Slate background" aria-pressed="false"><i style="--swatch:#111827"></i><span>Slate</span></button>
+                <button class="cn-colour-swatch" type="button" data-background-preset="#05070d" aria-label="Black background" aria-pressed="false"><i style="--swatch:#05070d"></i><span>Black</span></button>
+                <button class="cn-colour-swatch" type="button" data-background-preset="#171126" aria-label="Plum background" aria-pressed="false"><i style="--swatch:#171126"></i><span>Plum</span></button>
+              </div>
+              <div class="cn-colour-inputs">
+                <input id="cn-background-picker" type="color" value="#080f1b" aria-label="Choose app background colour">
+                <input id="cn-background-hex" type="text" value="#080f1b" maxlength="7" spellcheck="false" aria-label="App background hex value">
+                <button class="cn-settings-secondary" id="cn-background-reset" type="button">Reset background</button>
+              </div>
+              <div class="cn-setting-label cn-setting-label-spaced"><strong>Background effect</strong><span>The effect drawn behind every app page, using your accent colour. Choose None to turn it off.</span></div>
+              <div class="cn-effect-grid" role="group" aria-label="Background effect">
+                <button class="cn-effect-choice" type="button" data-background-effect="none" aria-pressed="true"><span class="cn-effect-preview effect-none"></span><strong>None</strong><small>Background off</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="gradient" aria-pressed="false"><span class="cn-effect-preview effect-gradient"></span><strong>Gradient</strong><small>Accent glow</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="flow" aria-pressed="false"><span class="cn-effect-preview effect-flow"></span><strong>Flow field</strong><small>Drifting particles</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="meteors" aria-pressed="false"><span class="cn-effect-preview effect-meteors"></span><strong>Meteor Shower</strong><small>Falling stars</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="aurora" aria-pressed="false"><span class="cn-effect-preview effect-aurora"></span><strong>Aurora</strong><small>Shimmering veils</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="plasma" aria-pressed="false"><span class="cn-effect-preview effect-plasma"></span><strong>Plasma Ribbons</strong><small>Flowing bands</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="waves" aria-pressed="false"><span class="cn-effect-preview effect-waves"></span><strong>Wave Field</strong><small>Rolling waves</small></button>
+                <button class="cn-effect-choice" type="button" data-background-effect="starfall" aria-pressed="false"><span class="cn-effect-preview effect-starfall"></span><strong>Starfall</strong><small>Gentle star-rain</small></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="cn-settings-section" aria-labelledby="cn-motion-heading">
+            <div class="cn-settings-section-heading">
+              <div><h2 id="cn-motion-heading">Motion and effects</h2><p>Turn these off to save battery, or when motion gets in the way.</p></div>
+              <span class="cn-section-icon" aria-hidden="true">◌</span>
+            </div>
+            <label class="cn-toggle-row" for="cn-reduced-motion">
+              <span><strong>Reduce motion</strong><small>Pause animated backgrounds and shorten interface transitions.</small></span>
+              <input id="cn-reduced-motion" type="checkbox" data-appearance-control="reduceMotion">
+              <i aria-hidden="true"></i>
+            </label>
+            <label class="cn-toggle-row" for="cn-animate-background">
+              <span><strong>Animate background</strong><small>Allow the selected background effect to move.</small></span>
+              <input id="cn-animate-background" type="checkbox" data-appearance-control="animateBackground" checked>
+              <i aria-hidden="true"></i>
+            </label>
+          </section>
+
+          <section class="cn-settings-section" aria-labelledby="cn-loading-heading">
+            <div class="cn-settings-section-heading">
+              <div><h2 id="cn-loading-heading">Loading screen</h2><p>Choose whether to show the full-screen splash while a page loads.</p></div>
+              <span class="cn-section-icon" aria-hidden="true">◌</span>
+            </div>
+            <label class="cn-toggle-row" for="cn-loading-screen">
+              <span><strong>Show loading screen</strong><small>The full-screen splash shown while a page loads.</small></span>
+              <input id="cn-loading-screen" type="checkbox" data-appearance-control="loadingScreen" checked>
+              <i aria-hidden="true"></i>
+            </label>
+          </section>
+
           <section class="cn-settings-section" aria-labelledby="cn-proxy-heading">
             <div class="cn-settings-section-heading">
               <div><h2 id="cn-proxy-heading">Proxy connection</h2><p>Choose the proxy service used when loading pages inside the browser.</p></div>

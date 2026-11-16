@@ -21,7 +21,9 @@
     loading:false, preparingAttachment:false, pendingAttachment:null, attachmentCache:new Map(), avatarCache:new Map(), attachmentObserver:null, initialized:false, banned:false, historyAvailable:false, historyLoaded:false, historyLoading:false, loadedChannelKey:'', bannerTimer:null, modal:null,
     lastStaffData:null, pins:[], mobileMembers:false, tourSteps:[], tourIndex:0, tourCard:null, tourTarget:null, tourKeyHandler:null,
     authGeneration:0, channelGeneration:0, messageLoadSequence:0, historyLoadSequence:0, memberSearchSequence:0,
-    emojiPicker:null, emojiPickerOutsideHandler:null, emojiPickerKeyHandler:null
+    emojiPicker:null, emojiPickerOutsideHandler:null, emojiPickerKeyHandler:null,
+    voice:{callId:'',peer:'',role:'',pc:null,stream:null,polling:null,offerSent:false,answerSent:false,processing:false},
+    voiceListPoll:null,incomingVoicePrompt:''
   };
   const ROLE_BADGES = {
     owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
@@ -235,6 +237,37 @@
       if(channel.locked)row.appendChild(element('span','channel-meta','🔒'));
       nav.appendChild(row);
     }
+    const communityList=$('chat-community-list');
+    communityList.replaceChildren();
+    const communities=state.boot.communities||[];
+    if(!communities.length)communityList.appendChild(element('p','placeholder','Create a private community or accept an invitation.'));
+    communities.forEach(community=>{
+      communityList.appendChild(element('div','channel-category',community.name));
+      (community.channels||[]).forEach(channel=>{
+        const active=state.channel==='community:'+community.id+':'+channel.channel_id;
+        const node=button('','dm-button'+(active?' active':''),()=>setActiveChannel('community:'+community.id+':'+channel.channel_id));
+        node.appendChild(element('span','dm-avatar','🔒'));
+        node.appendChild(element('span','dm-name','#'+channel.name));
+        communityList.appendChild(node);
+      });
+    });
+    const pendingInvites=state.boot.community_invites||[];
+    if(pendingInvites.length){
+      communityList.appendChild(element('div','channel-category','COMMUNITY INVITES'));
+      pendingInvites.forEach(invite=>{
+        const row=element('div','friend-row');
+        row.appendChild(element('span','friend-handle',invite.name+' · from @'+invite.invited_by));
+        row.appendChild(button('Accept','modal-button primary',async()=>{
+          await request('community-accept',{community_id:invite.community_id,invite_id:invite.id});
+          await refreshBootstrap(false);banner('Joined '+invite.name+'.');renderSidebar();
+        }));
+        row.appendChild(button('Decline','modal-button',async()=>{
+          await request('community-decline',{community_id:invite.community_id,invite_id:invite.id});
+          await refreshBootstrap(false);renderSidebar();
+        }));
+        communityList.appendChild(row);
+      });
+    }
     const list=$('chat-dm-list');
     list.replaceChildren();
     const groups=state.boot.groups||[];
@@ -313,6 +346,9 @@
     const compose=$('chat-message-input');
     let activeChannel=(state.boot?.channels||[]).find(channel=>channel.id===state.channel);
     const activeGroup=state.channel.startsWith('group:')?(state.boot?.groups||[]).find(group=>group.id===state.channel.slice(6)&&group.status==='accepted'):null;
+    const communityParts=state.channel.startsWith('community:')?state.channel.split(':'):[];
+    const activeCommunity=communityParts.length===3?(state.boot?.communities||[]).find(item=>item.id===communityParts[1]):null;
+    const activeCommunityChannel=activeCommunity?(activeCommunity.channels||[]).find(item=>item.channel_id===communityParts[2]):null;
     if(state.peer){
       title.textContent=state.peer;
       icon.textContent='✉';
@@ -323,6 +359,11 @@
       icon.textContent='👥';
       $('chat-channel-topic').textContent='Private group conversation · only accepted members can read and send messages.';
       compose.placeholder='Message '+(activeGroup.name||'this group')+'…';
+    } else if(activeCommunity&&activeCommunityChannel){
+      title.textContent='#'+activeCommunityChannel.name;
+      icon.textContent='🔒';
+      $('chat-channel-topic').textContent=activeCommunity.name+' · '+(activeCommunityChannel.topic||'Private community channel · accepted members only.');
+      compose.placeholder='Message #'+activeCommunityChannel.name+'…';
     } else {
       title.textContent=activeChannel?.name||state.channel;
       icon.textContent=state.channel==='announcements'?'◈':state.channel==='mod-chat'?'♧':'#';
@@ -330,9 +371,13 @@
       compose.placeholder='Message #'+(activeChannel?.name||state.channel);
     }
     const isStaff=['owner','admin','mod','temp_mod'].includes(state.role);
-    const restricted=!state.peer&&!activeGroup&&((state.channel==='announcements'&&!['owner','admin'].includes(state.role))||(state.channel==='mod-chat'&&!isStaff));
+    const communityAnnouncementsBlocked=!!(activeCommunityChannel?.name==='announcements'&&!['owner','admin','mod'].includes(activeCommunity?.role));
+    const restricted=!state.peer&&!activeGroup&&((state.channel==='announcements'&&!['owner','admin'].includes(state.role))||(state.channel==='mod-chat'&&!isStaff)||communityAnnouncementsBlocked);
     const active=activeChannel;
-    const locked=!state.peer&&!activeGroup&&(active?.locked)&&!isStaff;
+    const locked=!state.peer&&!activeGroup&&!activeCommunity&&(active?.locked)&&!isStaff;
+    $('chat-voice-call').hidden=!state.peer||!!state.voice.callId;
+    $('chat-voice-end').hidden=!state.voice.callId;
+    $('chat-voice-status').textContent=state.voice.callId?('Audio call · '+state.voice.peer):'';
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
     const disabled=restricted||locked||muted||state.banned;
     compose.disabled=disabled;
@@ -343,7 +388,7 @@
     }else if(muted){
       $('chat-compose-note').textContent='Muted: '+(state.boot.mute.reason||'moderator action')+' · until '+fmtDate(state.boot.mute.expires_at);
     }else if(restricted){
-      $('chat-compose-note').textContent='Only Cosmic staff can post in this channel.';
+      $('chat-compose-note').textContent=communityAnnouncementsBlocked?'Only community moderators and administrators can post in this announcements channel.':'Only Cosmic staff can post in this channel.';
     }else if(locked){
       $('chat-compose-note').textContent='This channel is locked by the moderators.';
     }else if(active?.slowmode&&!isStaff&&!state.peer){
@@ -982,6 +1027,95 @@
     connectRealtime().catch(()=>{});
     $('chat-message-input').focus();
   }
+  async function showCommunityManager() {
+    const content=openModal('Cosmic Communities','Private, persistent text communities. Invitations are limited to accepted friends and must be accepted before access is granted.');
+    const createSection=element('section','friends-section');
+    createSection.appendChild(element('h3','settings-section-title','Create a community'));
+    const name=element('input','modal-input');name.placeholder='Community name';name.maxLength=60;
+    const description=element('textarea','modal-input');description.placeholder='Short description';description.maxLength=300;
+    const create=button('Create private community','modal-button primary',async()=>{
+      if(name.value.trim().length<2)throw new Error('Community names need at least two characters.');
+      create.disabled=true;
+      try{
+        const result=await request('community-create',{name:name.value.trim(),description:description.value.trim()});
+        await refreshBootstrap(false);renderSidebar();banner('Private community created.');
+        closeModal();setActiveChannel('community:'+result.community.id+':general');
+      }finally{create.disabled=false;}
+    });
+    createSection.append(name,description,create);content.appendChild(createSection);
+
+    const data=await request('community-list');
+    const inviteSection=element('section','friends-section');inviteSection.appendChild(element('h3','settings-section-title','Invitations'));
+    if(!(data.invites||[]).length)inviteSection.appendChild(element('p','placeholder','No pending community invitations.'));
+    (data.invites||[]).forEach(invite=>{
+      const row=element('div','friend-row');row.appendChild(element('span','friend-handle',invite.name+' · invited by @'+invite.invited_by));
+      row.appendChild(button('Accept','modal-button primary',async()=>{
+        await request('community-accept',{community_id:invite.community_id,invite_id:invite.id});
+        await refreshBootstrap(false);renderSidebar();closeModal();setActiveChannel('community:'+invite.community_id+':general');
+      }));
+      row.appendChild(button('Decline','modal-button',async()=>{
+        await request('community-decline',{community_id:invite.community_id,invite_id:invite.id});
+        await showCommunityManager();
+      }));
+      inviteSection.appendChild(row);
+    });
+    content.appendChild(inviteSection);
+
+    const listSection=element('section','friends-section');listSection.appendChild(element('h3','settings-section-title','Your communities'));
+    if(!(data.communities||[]).length)listSection.appendChild(element('p','placeholder','No communities yet.'));
+    (data.communities||[]).forEach(community=>{
+      const block=element('div','console-row');
+      const heading=element('strong','',community.name+' · '+community.role);
+      const about=element('p','',community.description||'Private community');
+      block.append(heading,about);
+      const actions=element('div','console-row');
+      actions.appendChild(button('Open #general','modal-button primary',()=>{closeModal();setActiveChannel('community:'+community.id+':general');}));
+      const canManage=['owner','admin'].includes(community.role);
+      if(canManage){
+        actions.appendChild(button('Invite friend','modal-button',async()=>{
+          const member=prompt('Invite an accepted Cosmic friend by username:','');if(!member?.trim())return;
+          const result=await request('community-invite',{community_id:community.id,member:member.trim()});
+          banner('Invitation sent to @'+result.invited+'.');await showCommunityManager();
+        }));
+        actions.appendChild(button('Add channel','modal-button',async()=>{
+          const channelName=prompt('New channel name (letters, numbers and hyphens):','projects');if(!channelName?.trim())return;
+          await request('community-channel-create',{community_id:community.id,name:channelName.trim()});
+          await refreshBootstrap(false);renderSidebar();banner('Community channel added.');await showCommunityManager();
+        }));
+        actions.appendChild(button('Rename','modal-button',async()=>{
+          const newName=prompt('Community name:',community.name);if(!newName?.trim())return;
+          await request('community-rename',{community_id:community.id,name:newName.trim(),description:community.description||''});
+          await refreshBootstrap(false);renderSidebar();await showCommunityManager();
+        }));
+        actions.appendChild(button('Change member role','modal-button',async()=>{
+          const member=prompt('Member username:', '');if(!member?.trim())return;
+          const role=prompt('Set role to admin, mod, or member:','mod');if(!role)return;
+          await request('community-role-set',{community_id:community.id,member:member.trim(),role:role.trim().toLowerCase()});
+          banner('Community role updated.');await showCommunityManager();
+        }));
+        actions.appendChild(button('Remove member','modal-button',async()=>{
+          const member=prompt('Remove member username:', '');if(!member?.trim())return;
+          if(!confirm('Remove @'+member.trim()+' from this community?'))return;
+          await request('community-member-remove',{community_id:community.id,member:member.trim()});
+          banner('Community member removed.');await showCommunityManager();
+        }));
+      } else {
+        actions.appendChild(button('Leave community','modal-button',async()=>{
+          if(!confirm('Leave '+community.name+'?'))return;
+          await request('community-leave',{community_id:community.id});
+          await refreshBootstrap(false);renderSidebar();await showCommunityManager();
+        }));
+      }
+      block.appendChild(actions);
+      const memberNames=(community.members||[]).map(member=>'@'+member.username+' · '+member.role).join('  •  ');
+      block.appendChild(element('small','',memberNames||'No member list available.'));
+      const channelNames=(community.channels||[]).map(channel=>'#'+channel.name).join('  ');
+      block.appendChild(element('small','',channelNames));
+      listSection.appendChild(block);
+    });
+    content.appendChild(listSection);
+  }
+
   async function showNewDM() {
     const content=openModal('Private conversations','Start a one-to-one DM or create a private group conversation. Everyone invited must accept before they can read or send group messages.');
     const groupsSection=element('section','friends-section');
@@ -1549,6 +1683,7 @@
   });
   $('chat-member-search').addEventListener('input',renderMembers);
   $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
+  $('chat-new-community').addEventListener('click',()=>showCommunityManager().catch(showRequestError));
   $('chat-open-dms').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-open-friends').addEventListener('click',()=>showFriendsPanel().catch(showRequestError));
   $('chat-open-leaderboard').addEventListener('click',()=>showLeaderboard().catch(showRequestError));

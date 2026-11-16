@@ -52,7 +52,7 @@ async function reserve(username,password,requestMessage=''){username=String(user
 async function load(){const p=local();if(!p.username||!p.account_token)return null;try{const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));if(d.profile&&typeof d.profile==='object'){save({...p,...d.profile,username:p.username,account_token:p.account_token});return {...p,...d.profile}}return p}catch(_){return p}}
 async function syncActivity(game_name){const p=local();if(!p.username||!p.account_token)return false;try{await requestJson(API+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,game_name})});return true}catch(_){return false}}
 function snapshotLocal(){const out={};const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1']);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||blocked.has(k)||k.startsWith('cosmicCloudSync'))continue;try{out[k]=localStorage.getItem(k)}catch(_){}}return out}
-function applySnapshot(bundle){if(!bundle||typeof bundle!=='object')return;const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);Object.entries(bundle).forEach(([k,v])=>{if(blocked.has(k))return;try{localStorage.setItem(k,String(v))}catch(_){}})}
+function applySnapshot(bundle){const result={applied:0,failed:[]};if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);Object.entries(bundle).forEach(([k,v])=>{if(blocked.has(k))return;try{localStorage.setItem(k,String(v));result.applied++}catch(_){result.failed.push(k)}});return result}
 async function login(username,password){const d=await requestJson(API+'/api/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const p={username:d.username,account_token:d.account_token};return saveAuthenticated(p)}
 async function setPassword(password){const p=local();if(!p.username||!p.account_token)throw new Error('Connect a Cosmic account first.');await requestJson(API+'/api/accounts/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,password})});}
 function syncMetaKey(username){return 'cosmicCloudSyncMetaV1:'+encodeURIComponent(String(username||'').normalize('NFC').toLowerCase())}
@@ -155,7 +155,16 @@ async function resolveConflict(choice,details){
     const bundle=profile.syncBundle&&typeof profile.syncBundle==='object'&&!Array.isArray(profile.syncBundle)?profile.syncBundle:{};
     // Cloud-only replacement is deliberately non-destructive: keys that exist
     // only on this device remain untouched and are reported in the review.
-    applySnapshot(bundle);
+    const applyResult=applySnapshot(bundle);
+    if(applyResult.failed.length){
+      // Best-effort restore of overlapping local values. Do not advance sync
+      // metadata: a later retry must still see the conflict instead of treating
+      // a partial localStorage write as a completed resolution.
+      const restore={};
+      for(const key of Object.keys(review.localBundle||{}))if(Object.prototype.hasOwnProperty.call(bundle,key))restore[key]=review.localBundle[key];
+      applySnapshot(restore);
+      throw new Error('Browser storage could not apply every Cloud value. The conflict remains unresolved; free browser storage space and retry. Local-only keys were not deleted.');
+    }
   }
   const localHash=await snapshotHash(snapshotLocal());
   const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);

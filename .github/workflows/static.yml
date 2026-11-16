@@ -47,6 +47,8 @@ jobs:
           node --check scripts/cosmic-cloud-profile.js
           node --check scripts/cosmic-platform-enhancements.js
           node --check scripts/cosmic-chat.js
+          node --check scripts/cosmic-features.js
+          node --check scripts/cosmic-repair.js
           node --check scripts/cosmic-expanded-community.js
           node --check scripts/cosmic-youtube-community.js
           node --check scripts/cosmic-youtube-prxy-fallback.mjs
@@ -84,6 +86,7 @@ jobs:
           node --check sw.js
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-features-contract.mjs
+          node scripts/test-cosmic-safe-upgrades.mjs
           node scripts/test-cosmic-achievements.mjs
           node scripts/test-cosmic-game-shell-controls.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs

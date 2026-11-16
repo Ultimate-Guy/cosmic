@@ -2985,6 +2985,7 @@ class UsernameRegistry {
       const updated=await this.state.storage.sql.exec('SELECT status FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
       if(updated?.status!==status)return this.json({ok:false,error:'voice-call-state-changed'},409);
       if(accept)await this.featureNotify(call.caller,'voice_call_accepted','Cosmic audio call accepted','@'+user+' accepted your audio call.','chat.html',{call_id:callId,callee:user});
+      else await this.featureNotify(call.caller,'voice_call_declined','Cosmic audio call declined','@'+user+' declined your audio call.','chat.html',{call_id:callId,callee:user});
       return this.json({ok:true,status,expires_at:expires});
     }
     if(action==='voice-call-end'){
@@ -2992,6 +2993,16 @@ class UsernameRegistry {
       await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE call_id=?',callId);
       await this.featureNotify(peer,'voice_call_ended','Cosmic audio call ended','The Cosmic audio call has ended.','chat.html',{call_id:callId});
       return this.json({ok:true,ended:true});
+    }
+    if(action==='voice-call-poll'){
+      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE expires_at<?',now);
+      const latest=await this.state.storage.sql.exec('SELECT status,expires_at FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
+      if(latest?.status!=='accepted'||Number(latest?.expires_at)<=now)return this.json({ok:true,call:{id:callId,status:latest?.status||'ended',expires_at:Number(latest?.expires_at)||0},signals:[]});
+      const rows=await this.state.storage.sql.exec('SELECT id,sender,kind,payload,created_at FROM cosmic_voice_signals WHERE call_id=? AND sender<>? AND expires_at>? ORDER BY created_at,id LIMIT 60',callId,user,now).toArray();
+      const ids=rows.map(row=>row.id);
+      for(const id of ids)await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE id=? AND call_id=?',id,callId);
+      const signals=rows.map(row=>{let payload={};try{payload=JSON.parse(row.payload||'{}')}catch(_){}return {id:row.id,sender:row.sender,kind:row.kind,payload,created_at:Number(row.created_at)||0};});
+      return this.json({ok:true,call:{id:callId,status:latest?.status||'ended',expires_at:Number(latest?.expires_at)||0},signals});
     }
     if(call.status!=='accepted'||Number(call.expires_at)<=now)return this.json({ok:false,error:'voice-call-not-active'},409);
     if(action==='voice-call-signal'){
@@ -3003,15 +3014,6 @@ class UsernameRegistry {
       const id='vsig_'+crypto.randomUUID();
       await this.state.storage.sql.exec('INSERT INTO cosmic_voice_signals(id,call_id,sender,kind,payload,created_at,expires_at) VALUES (?,?,?,?,?,?,?)',id,callId,user,kind,serialized,now,now+5*60*1000);
       return this.json({ok:true,signal_id:id});
-    }
-    if(action==='voice-call-poll'){
-      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE expires_at<?',now);
-      const rows=await this.state.storage.sql.exec('SELECT id,sender,kind,payload,created_at FROM cosmic_voice_signals WHERE call_id=? AND sender<>? AND expires_at>? ORDER BY created_at,id LIMIT 60',callId,user,now).toArray();
-      const ids=rows.map(row=>row.id);
-      for(const id of ids)await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE id=? AND call_id=?',id,callId);
-      const latest=await this.state.storage.sql.exec('SELECT status,expires_at FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
-      const signals=rows.map(row=>{let payload={};try{payload=JSON.parse(row.payload||'{}')}catch(_){}return {id:row.id,sender:row.sender,kind:row.kind,payload,created_at:Number(row.created_at)||0};});
-      return this.json({ok:true,call:{id:callId,status:latest?.status||'ended',expires_at:Number(latest?.expires_at)||0},signals});
     }
     return this.json({ok:false,error:'unknown-voice-call-action'},400);
   }
@@ -3072,6 +3074,10 @@ class UsernameRegistry {
       if(await this.chatBlocked(user,target)||await this.chatBlocked(target,user))return this.json({ok:false,error:'community-invite-blocked'},403);
       const existing=await this.state.storage.sql.exec("SELECT status FROM cosmic_chat_community_members WHERE community_id=? AND username=?",id,target).toArray()[0];
       if(existing?.status==='accepted')return this.json({ok:false,error:'already-community-member'},409);
+      if(existing?.status==='invited'){
+        const pending=await this.state.storage.sql.exec("SELECT id FROM cosmic_chat_community_invites WHERE community_id=? AND invitee=? AND status='pending' AND expires_at>? LIMIT 1",id,target,now).toArray()[0];
+        if(pending)return this.json({ok:false,error:'community-invite-already-pending'},409);
+      }
       const activeCount=Number((await this.state.storage.sql.exec("SELECT COUNT(*) AS n FROM cosmic_chat_community_members WHERE community_id=? AND status='accepted'",id).toArray()[0]?.n)||0);
       if(activeCount>=100)return this.json({ok:false,error:'community-member-limit'},409);
       const inviteId='cinvite_'+crypto.randomUUID();
@@ -4969,10 +4975,22 @@ class UsernameRegistry {
       if(existing&&existing.username!==user&&!collaborator)return this.json({ok:false,error:'guide-edit-forbidden'},403);
       if(existing&& !['draft','rejected'].includes(existing.status))return this.json({ok:false,error:'guide-not-editable'},409);
       if(existing&&Number(body.expected_revision||0)>0&&Number(body.expected_revision)!==Number(existing.revision))return this.json({ok:false,error:'guide-revision-conflict',current_revision:Number(existing.revision)},409);
-      const revision=Number(existing?.revision||0)+1;
-      if(existing)await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_game_guide_revisions(guide_id,revision,title,body,spoiler,updated_at) VALUES (?,?,?,?,?,?)',id,Number(existing.revision)||1,existing.title,existing.body,Number(existing.spoiler)||0,now);
-      await this.state.storage.sql.exec("INSERT INTO cosmic_game_guides(id,username,game_key,game_name,title,body,spoiler,status,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'draft',?,?,?) ON CONFLICT(id) DO UPDATE SET game_key=excluded.game_key,game_name=excluded.game_name,title=excluded.title,body=excluded.body,spoiler=excluded.spoiler,status='draft',revision=excluded.revision,updated_at=excluded.updated_at",id,user,gameKey,gameName,title,content,spoiler,revision,Number(existing?.created_at)||now,now);
-      return this.json({ok:true,id,status:'draft',revision,updated_at:now});
+      const expectedRevision=Number(existing?.revision||0);
+      const saved=this.state.storage.transactionSync(()=>{
+        const latest=this.state.storage.sql.exec('SELECT id,username,revision,status,title,body,spoiler,created_at FROM cosmic_game_guides WHERE id=?',id).toArray()[0];
+        if(Number(latest?.revision||0)!==expectedRevision||String(latest?.username||'')!==String(existing?.username||''))return {conflict:true,current_revision:Number(latest?.revision)||0};
+        if(latest&&latest.username!==user){
+          const activeCollaborator=this.state.storage.sql.exec("SELECT guide_id FROM cosmic_game_guide_collaborators WHERE guide_id=? AND collaborator_username=? AND owner_username=? AND status='accepted'",id,user,latest.username).toArray()[0];
+          if(!activeCollaborator)return {forbidden:true};
+        }
+        const revision=expectedRevision+1;
+        if(latest)this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_game_guide_revisions(guide_id,revision,title,body,spoiler,updated_at) VALUES (?,?,?,?,?,?)',id,expectedRevision||1,latest.title,latest.body,Number(latest.spoiler)||0,now);
+        this.state.storage.sql.exec("INSERT INTO cosmic_game_guides(id,username,game_key,game_name,title,body,spoiler,status,revision,created_at,updated_at) VALUES (?,?,?,?,?,?,?,'draft',?,?,?) ON CONFLICT(id) DO UPDATE SET game_key=excluded.game_key,game_name=excluded.game_name,title=excluded.title,body=excluded.body,spoiler=excluded.spoiler,status='draft',revision=excluded.revision,updated_at=excluded.updated_at",id,latest?.username||user,gameKey,gameName,title,content,spoiler,revision,Number(latest?.created_at)||now,now);
+        return {conflict:false,revision};
+      });
+      if(saved.forbidden)return this.json({ok:false,error:'guide-edit-forbidden'},403);
+      if(saved.conflict)return this.json({ok:false,error:'guide-revision-conflict',current_revision:saved.current_revision},409);
+      return this.json({ok:true,id,status:'draft',revision:saved.revision,updated_at:now});
     }
     if(action==='guide_submit'){
       const id=String(body.id||'').slice(0,100);

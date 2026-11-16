@@ -111,6 +111,58 @@ async function sync(){
   writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash});
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
+function conflictCategory(key){
+  const value=String(key||'').toLowerCase();
+  if(value.includes('youtube'))return 'YouTube';
+  if(value.includes('game')||value.includes('recent')||value.includes('favorite'))return 'Games';
+  if(value.includes('mission')||value.includes('quest'))return 'Missions';
+  if(value.includes('setting')||value.includes('theme')||value.includes('accessibility'))return 'Settings';
+  if(value.includes('space')||value.includes('workspace'))return 'Spaces';
+  if(value.includes('chat')||value.includes('friend')||value.includes('social'))return 'Community';
+  return 'Other / unclassified';
+}
+async function inspectConflict(){
+  const p=local();
+  if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
+  const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));
+  const profile=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
+  const cloudBundle=profile.syncBundle&&typeof profile.syncBundle==='object'&&!Array.isArray(profile.syncBundle)?profile.syncBundle:{};
+  const localBundle=snapshotLocal();
+  const localKeys=Object.keys(localBundle),cloudKeys=Object.keys(cloudBundle);
+  const localOnly=localKeys.filter(key=>!Object.prototype.hasOwnProperty.call(cloudBundle,key));
+  const cloudOnly=cloudKeys.filter(key=>!Object.prototype.hasOwnProperty.call(localBundle,key));
+  const different=localKeys.filter(key=>Object.prototype.hasOwnProperty.call(cloudBundle,key)&&String(localBundle[key])!==String(cloudBundle[key]));
+  const categories=[...new Set([...localOnly,...cloudOnly,...different].map(conflictCategory))].sort();
+  const baseline=readSyncMeta(p.username);
+  return {
+    username:p.username,cloudUpdatedAt:Number(profile.syncUpdatedAt||0),localSyncedAt:Number(baseline.syncedAt||0),
+    localCount:localKeys.length,cloudCount:cloudKeys.length,localOnlyCount:localOnly.length,cloudOnlyCount:cloudOnly.length,
+    differentCount:different.length,categories,hasCloudSnapshot:cloudKeys.length>0,
+    localBundle,cloudBundle
+  };
+}
+async function resolveConflict(choice,details){
+  if(!['keep-local','use-cloud'].includes(choice))throw new Error('Choose Keep this device or Use Cloud.');
+  const p=local();
+  if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
+  const review=details&&typeof details==='object'?details:await inspectConflict();
+  const expectedAt=Number(review.cloudUpdatedAt||0);
+  const body={username:p.username,account_token:p.account_token,choice,expected_updated_at:expectedAt};
+  if(choice==='keep-local')body.local_bundle=snapshotLocal();
+  const d=await requestJson(API+'/api/cosmic-profile/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const profile=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
+  if(choice==='use-cloud'){
+    const bundle=profile.syncBundle&&typeof profile.syncBundle==='object'&&!Array.isArray(profile.syncBundle)?profile.syncBundle:{};
+    // Cloud-only replacement is deliberately non-destructive: keys that exist
+    // only on this device remain untouched and are reported in the review.
+    applySnapshot(bundle);
+  }
+  const localHash=await snapshotHash(snapshotLocal());
+  const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);
+  writeSyncMeta(p.username,{syncedAt:updatedAt,localHash});
+  try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
+  return {choice,updatedAt,localPreserved:choice==='keep-local'||Number(review.localOnlyCount)>0,cloudPreserved:true};
+}
 async function syncAfterAuthentication(){
   try{
     const result=await sync();
@@ -124,5 +176,5 @@ async function syncAfterAuthentication(){
   }
 }
 window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()});
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,inspectConflict,resolveConflict,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
 })();

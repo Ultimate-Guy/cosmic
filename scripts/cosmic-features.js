@@ -155,17 +155,29 @@ async function loadAdminQuizQueue(){
  host.innerHTML='<h3>Staff quiz review queue</h3>'+((data.packs||[]).filter(x=>x.status==='pending').map(q=>item(q.title,q.description+' · by '+q.created_by,'<button data-quiz-approve="'+safe(q.id)+'">Approve</button><button data-quiz-reject="'+safe(q.id)+'">Reject</button>')).join('')||'<p class="muted">No pending quizzes.</p>');
  host.querySelectorAll('[data-quiz-approve],[data-quiz-reject]').forEach(b=>b.addEventListener('click',()=>run('quiz_pack_review',{id:b.dataset.quizApprove||b.dataset.quizReject,status:b.hasAttribute('data-quiz-approve')?'approved':'rejected'},loadQuizzes)));
 }
-let lastGuideDraftId='';
+let lastGuideDraftId='',lastGuideRevision=0;
+async function openGuideDraft(id){
+ const response=await call('guide_get',{id}),g=response.guide;
+ $('guide-game-name').value=g.game_name||'';
+ $('guide-game-key').value=g.game_key||'';
+ $('guide-title').value=g.title||'';
+ $('guide-body').value=g.body||'';
+ $('guide-spoiler').checked=!!g.spoiler;
+ lastGuideDraftId=g.id;lastGuideRevision=Number(g.revision)||0;
+ const isGuideOwner=String(g.username||'').toLowerCase()===String(account?.username||'').toLowerCase();
+ $('submit-guide').disabled=!isGuideOwner;
+ status((isGuideOwner?'Your guide draft':'Collaborative guide draft')+' loaded at revision '+lastGuideRevision+'.');
+ $('game-guides').scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function loadGuides(){
- const host=$('guide-list'),search=String($('guide-search')?.value||'').trim().toLowerCase();
- if(!host)return;
- const data=await call('guide_list');
+ const host=$('guide-list');if(!host)return;
+ const search=String($('guide-search')?.value||'').trim().toLowerCase();
+ const [data,collabs]=await Promise.all([call('guide_list'),call('guide_collaborator_list')]);
  const guides=(data.guides||[]).filter(x=>!search||[x.game_name,x.game_key,x.title].join(' ').toLowerCase().includes(search));
  host.innerHTML=guides.map(g=>item(g.game_name+' · '+g.title,(g.spoiler?'Spoiler · ':'')+'by @'+g.username+' · revision '+g.revision,'<button data-guide-read="'+safe(g.id)+'">Read guide</button><button data-guide-report="'+safe(g.id)+'">Report</button>')).join('')||'<p class="muted">No published guides match that search. You can submit the first guide for a game.</p>';
  host.querySelectorAll('[data-guide-read]').forEach(b=>b.addEventListener('click',async()=>{
   const response=await call('guide_get',{id:b.dataset.guideRead}),g=response.guide;
-  let reader=$('guide-reader');
-  if(!reader){reader=document.createElement('article');reader.id='guide-reader';reader.className='item';host.after(reader);}
+  let reader=$('guide-reader');if(!reader){reader=document.createElement('article');reader.id='guide-reader';reader.className='item';host.after(reader);}
   reader.replaceChildren();
   const title=document.createElement('h3');title.textContent=g.game_name+' · '+g.title+(g.spoiler?' · Spoilers':'');
   const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=g.body;
@@ -175,15 +187,120 @@ async function loadGuides(){
   const reason=prompt('Why should this guide be reviewed?','');if(!reason?.trim())return;
   await run('guide_report',{id:b.dataset.guideReport,reason:reason.trim()},loadGuides);
  }));
- $('guide-my-list').innerHTML=(data.mine||[]).map(g=>item(g.title,g.game_name+' · '+g.status+' · revision '+g.revision,g.status==='draft'||g.status==='rejected'?'<button data-guide-submit="'+safe(g.id)+'">Submit for review</button>':'')).join('')||'<p class="muted">Your drafts and pending guides will appear here.</p>';
+ const mine=Array.isArray(data.mine)?data.mine:[];
+ $('guide-my-list').innerHTML=mine.map(g=>item(g.title,g.game_name+' · '+g.status+' · revision '+g.revision,
+  (g.status==='draft'||g.status==='rejected'?'<button data-guide-edit="'+safe(g.id)+'">Open draft</button><button data-guide-invite="'+safe(g.id)+'">Invite friend</button>':'')+
+  (g.status==='draft'||g.status==='rejected'?'<button data-guide-submit="'+safe(g.id)+'">Submit for review</button>':''))).join('')||'<p class="muted">Your drafts and pending guides will appear here.</p>';
+ $('guide-my-list').querySelectorAll('[data-guide-edit]').forEach(b=>b.addEventListener('click',()=>openGuideDraft(b.dataset.guideEdit).catch(reportError)));
+ $('guide-my-list').querySelectorAll('[data-guide-invite]').forEach(b=>b.addEventListener('click',async()=>{
+  const member=prompt('Invite an accepted Cosmic friend by username:','');if(!member?.trim())return;
+  try{await call('guide_collaborator_invite',{id:b.dataset.guideInvite,member:member.trim()});status('Guide collaboration invitation sent.');await loadGuides();}
+  catch(error){status(error.message||'Could not invite that collaborator.',true);}
+ }));
  $('guide-my-list').querySelectorAll('[data-guide-submit]').forEach(b=>b.addEventListener('click',async()=>{
   await call('guide_submit',{id:b.dataset.guideSubmit});status('Guide submitted for moderation.');await loadGuides();
  }));
+ const collabHost=$('guide-collaboration-list');
+ if(collabHost){
+  const invites=collabs.invites||[],active=collabs.collaborations||[];
+  collabHost.innerHTML=[...invites.map(g=>item(g.title,'Invitation from @'+g.owner_username+' · '+g.game_name,'<button data-guide-collab-accept="'+safe(g.guide_id)+'">Accept</button><button data-guide-collab-decline="'+safe(g.guide_id)+'">Decline</button>')),
+   ...active.map(g=>item(g.title,'Collaborating on @'+g.owner_username+'’s draft · revision '+g.revision,'<button data-guide-collab-open="'+safe(g.guide_id)+'">Open draft</button>'))].join('')||'<p class="muted">No pending or active guide collaborations.</p>';
+  collabHost.querySelectorAll('[data-guide-collab-accept],[data-guide-collab-decline]').forEach(b=>b.addEventListener('click',async()=>{
+   const accept=b.hasAttribute('data-guide-collab-accept');
+   await call(accept?'guide_collaborator_accept':'guide_collaborator_decline',{id:b.dataset.guideCollabAccept||b.dataset.guideCollabDecline});
+   status(accept?'Collaboration accepted.':'Invitation declined.');await loadGuides();
+  }));
+  collabHost.querySelectorAll('[data-guide-collab-open]').forEach(b=>b.addEventListener('click',()=>openGuideDraft(b.dataset.guideCollabOpen).catch(reportError)));
+ }
 }
 async function saveGuide(){
- const payload={id:lastGuideDraftId||undefined,game_name:$('guide-game-name').value,game_key:$('guide-game-key').value.trim(),title:$('guide-title').value,body:$('guide-body').value,spoiler:$('guide-spoiler').checked};
- const result=await call('guide_save',payload);lastGuideDraftId=result.id;
- $('submit-guide').disabled=false;status('Guide draft saved. Review the text, then submit it for moderation.');await loadGuides();
+ const payload={id:lastGuideDraftId||undefined,expected_revision:lastGuideDraftId?lastGuideRevision:undefined,game_name:$('guide-game-name').value,game_key:$('guide-game-key').value.trim(),title:$('guide-title').value,body:$('guide-body').value,spoiler:$('guide-spoiler').checked};
+ const result=await call('guide_save',payload);lastGuideDraftId=result.id;lastGuideRevision=Number(result.revision)||0;
+ $('submit-guide').disabled=false;status('Guide draft saved as revision '+lastGuideRevision+'. Review the text, then submit it for moderation.');await loadGuides();
+}
+let cloudConflictReview=null,lastLearningPathDraftId='';
+function setConflictStatus(message,error=false){
+ const node=$('cloud-conflict-status');if(!node)return;node.textContent=message;node.className='status'+(error?' error':' good');
+}
+async function reviewCloudConflict(){
+ if(!window.CosmicCloudProfile?.inspectConflict)throw new Error('Cloud sync controls are not available in this page. Reload the Feature Center.');
+ const detail=await window.CosmicCloudProfile.inspectConflict();cloudConflictReview=detail;
+ const summary=$('cloud-conflict-summary');
+ summary.textContent='Cloud snapshot: '+(detail.cloudUpdatedAt?new Date(detail.cloudUpdatedAt).toLocaleString():'not yet saved')+
+  ' · This device baseline: '+(detail.localSyncedAt?new Date(detail.localSyncedAt).toLocaleString():'not recorded')+
+  ' · Different shared keys: '+detail.differentCount+' · Local-only keys: '+detail.localOnlyCount+' · Cloud-only keys: '+detail.cloudOnlyCount+
+  ' · Categories: '+(detail.categories.join(', ')||'No detected differences');
+ $('keep-local-cloud').disabled=false;$('use-cloud-version').disabled=!detail.hasCloudSnapshot;
+ setConflictStatus('Both snapshots are loaded. Choose only after reviewing the counts. Local-only keys are retained when Cloud data is applied.');
+ return detail;
+}
+async function resolveCloudConflict(choice){
+ if(!cloudConflictReview)await reviewCloudConflict();
+ const promptText=choice==='keep-local'
+  ?'Keep this device’s snapshot and replace the Cloud snapshot only if it has not changed since this review?'
+  :'Apply the Cloud snapshot to overlapping keys on this device. Local-only keys will remain. Continue?';
+ if(!confirm(promptText))return;
+ $('keep-local-cloud').disabled=true;$('use-cloud-version').disabled=true;
+ try{
+  await window.CosmicCloudProfile.resolveConflict(choice,cloudConflictReview);
+  cloudConflictReview=null;
+  $('cloud-conflict-summary').textContent=choice==='keep-local'?'This device version is now the saved Cloud snapshot.':'Cloud data was applied to this device; local-only keys were retained.';
+  setConflictStatus('Conflict choice saved and confirmed by Cosmic Cloud.');
+ }catch(error){
+  setConflictStatus(error.message||'The conflict could not be resolved. Review the latest snapshots and try again.',true);
+  await reviewCloudConflict().catch(()=>{});
+ }finally{
+  $('keep-local-cloud').disabled=!cloudConflictReview;
+  $('use-cloud-version').disabled=!cloudConflictReview?.hasCloudSnapshot;
+ }
+}
+window.addEventListener('cosmic-cloud-sync-conflict',()=>{reviewCloudConflict().catch(error=>setConflictStatus(error.message||'Could not load conflict details.',true));});
+async function loadLearningPaths(){
+ const host=$('learning-path-list');if(!host)return;
+ const data=await call('learning_path_list');
+ host.innerHTML=(data.paths||[]).map(path=>item(path.title,path.description+' · '+path.difficulty+' · '+path.status+(path.started_at?' · enrolled':'')+(path.completed_at?' · completed':''),'<button data-learning-open="'+safe(path.id)+'">View path</button>'+(path.status==='draft'&&isOwner()?'<button data-learning-publish="'+safe(path.id)+'">Publish</button>':''))).join('')||'<p class="muted">No learning paths published yet.</p>';
+ host.querySelectorAll('[data-learning-publish]').forEach(b=>b.addEventListener('click',async()=>{
+  await call('learning_path_publish',{id:b.dataset.learningPublish});status('Learning path published.');await loadLearningPaths();
+ }));
+ host.querySelectorAll('[data-learning-open]').forEach(b=>b.addEventListener('click',()=>openLearningPath(b.dataset.learningOpen).catch(error=>status(error.message||'Could not open path.',true))));
+}
+async function openLearningPath(id){
+ const data=await call('learning_path_detail',{id}),path=data.path,steps=data.steps||[],done=new Set((data.progress||[]).filter(x=>x.status==='completed').map(x=>x.step_id));
+ const host=$('learning-path-detail');host.replaceChildren();
+ const heading=document.createElement('h3');heading.textContent=path.title;
+ const description=document.createElement('p');description.textContent=path.description;
+ host.append(heading,description);
+ if(!data.enrollment&&path.status==='published'){
+  const enroll=document.createElement('button');enroll.textContent='Start this path';enroll.addEventListener('click',async()=>{await call('learning_path_enroll',{id});status('You are enrolled.');await openLearningPath(id);});host.append(enroll);
+ }
+ steps.forEach((step,index)=>{
+  const row=document.createElement('div');row.className='item';
+  const title=document.createElement('strong');title.textContent=(index+1)+'. '+step.title;
+  const desc=document.createElement('p');desc.textContent=step.description||step.step_type+' step';
+  const kind=document.createElement('small');kind.textContent=step.step_type.toUpperCase()+' · '+(done.has(step.id)?'Completed':step.step_type==='quiz'?'Requires a completed server-graded quiz attempt':'Complete after doing the activity');
+  row.append(title,desc,kind);
+  if(data.enrollment&&!done.has(step.id)){
+   const button=document.createElement('button');button.textContent=step.step_type==='quiz'?'Verify quiz completion':'Mark step complete';
+   button.addEventListener('click',async()=>{
+    try{await call('learning_path_complete_step',{id,step_id:step.id});status('Step marked complete.');await openLearningPath(id);await loadLearningPaths();}
+    catch(error){status(error.message==='learning-quiz-not-completed'?'Complete the linked approved quiz first; Cosmic checks the server-side attempt.':error.message||'Could not complete this step.',true);}
+   });row.append(button);
+  }
+  host.append(row);
+ });
+}
+async function createLearningPath(){
+ let steps;try{steps=JSON.parse($('learning-path-steps').value)}catch(_){throw new Error('Learning path steps must be valid JSON.');}
+ if(!Array.isArray(steps)||steps.length<2||steps.length>20)throw new Error('Add between two and twenty ordered steps.');
+ const result=await call('learning_path_create',{title:$('learning-path-title').value,description:$('learning-path-description').value,difficulty:$('learning-path-difficulty').value,steps});
+ lastLearningPathDraftId=result.path.id;$('publish-learning-path').disabled=false;
+ status('Learning path draft saved. Verify the referenced guides, games, and quizzes before publishing.');
+ await loadLearningPaths();
+}
+async function publishLearningPath(){
+ if(!lastLearningPathDraftId)throw new Error('Save a learning path draft first.');
+ await call('learning_path_publish',{id:lastLearningPathDraftId});$('publish-learning-path').disabled=true;
+ status('Learning path published.');await loadLearningPaths();
 }
 async function loadBanAppeals(data=null){
  if(!isOwner())throw new Error('Owner account required.');
@@ -300,11 +417,29 @@ async function saveSync(){
  const preferences={};$('sync-options').querySelectorAll('input[type=checkbox]').forEach(b=>preferences[b.value]=b.checked);
  await run('sync_preferences_save',{preferences});
 }
+async function loadWorkspaceShares(){
+ const host=$('workspace-share-list');if(!host)return;
+ const data=await call('workspace_shared_list');
+ host.innerHTML=(data.shares||[]).map(share=>item(share.name,(share.incoming?'Shared with you by @'+share.owner_username:'Shared with @'+share.recipient_username)+' · expires '+new Date(share.expires_at).toLocaleString(),share.incoming?'<button data-workspace-copy="'+safe(share.id)+'">Open as Copy</button>':'<button data-workspace-revoke="'+safe(share.id)+'">Revoke share</button>')).join('')||'<p class="muted">No active workspace shares.</p>';
+ host.querySelectorAll('[data-workspace-copy]').forEach(b=>b.addEventListener('click',async()=>{
+  const result=await call('workspace_shared_copy',{share_id:b.dataset.workspaceCopy});
+  status('Copied '+result.items+' approved Cosmic surface(s) to your own workspace.');
+  await loadWorkspaces();
+ }));
+ host.querySelectorAll('[data-workspace-revoke]').forEach(b=>b.addEventListener('click',async()=>{
+  await call('workspace_share_revoke',{share_id:b.dataset.workspaceRevoke});status('Workspace share revoked.');await loadWorkspaceShares();
+ }));
+}
 async function loadWorkspaces(){
  const data=await call('workspace_list');
- $('workspace-list').innerHTML=(data.workspaces||[]).map(w=>item(w.name,((w.layout?.items||[]).length)+' saved surface(s) · updated '+new Date(w.updated_at).toLocaleString(),'<button data-workspace-open="'+safe(w.workspace_id)+'">Stage in Spaces</button><button data-workspace-delete="'+safe(w.workspace_id)+'">Delete</button>')).join('')||'<p class="muted">No saved workspaces yet.</p>';
+ $('workspace-list').innerHTML=(data.workspaces||[]).map(w=>item(w.name,((w.layout?.items||[]).length)+' saved surface(s) · updated '+new Date(w.updated_at).toLocaleString(),'<button data-workspace-open="'+safe(w.workspace_id)+'">Stage in Spaces</button><button data-workspace-share="'+safe(w.workspace_id)+'">Share</button><button data-workspace-delete="'+safe(w.workspace_id)+'">Delete</button>')).join('')||'<p class="muted">No saved workspaces yet.</p>';
  $('workspace-list').querySelectorAll('[data-workspace-open]').forEach(b=>b.addEventListener('click',()=>{const w=data.workspaces.find(x=>x.workspace_id===b.dataset.workspaceOpen);if(!w)return;try{localStorage.setItem('cosmicSpacesWorkspacePendingV1',JSON.stringify(w));status('Workspace staged. Open Cosmic Spaces to apply this saved layout.')}catch(_){status('Could not stage this workspace.',true)}}));
+ $('workspace-list').querySelectorAll('[data-workspace-share]').forEach(b=>b.addEventListener('click',async()=>{
+  const recipient=prompt('Share this Cosmic Spaces workspace with an accepted friend (username):','');if(!recipient?.trim())return;
+  await call('workspace_share_create',{workspace_id:b.dataset.workspaceShare,recipient:recipient.trim()});status('Workspace shared. The recipient can open it as their own copy.');await loadWorkspaceShares();
+ }));
  $('workspace-list').querySelectorAll('[data-workspace-delete]').forEach(b=>b.addEventListener('click',()=>run('workspace_delete',{workspace_id:b.dataset.workspaceDelete},loadWorkspaces)));
+ await loadWorkspaceShares();
 }
 async function saveWorkspace(){
  let layout;try{layout=JSON.parse($('workspace-layout').value)}catch(_){throw new Error('Workspace layout must be valid JSON.')}
@@ -533,7 +668,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadLearningPaths()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -620,6 +755,14 @@ window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide);
 
 function bind(id,fn){$(id)?.addEventListener('click',()=>Promise.resolve().then(fn).catch(reportError));}
 bind('start-feature-tour',startFeatureGuide);
+bind('invite-guide-collaborator',async()=>{
+ if(!lastGuideDraftId)throw new Error('Open or save an unpublished guide draft first.');
+ const member=$('guide-collaborator-username').value.trim();if(!member)throw new Error('Enter an accepted Cosmic friend username.');
+ await call('guide_collaborator_invite',{id:lastGuideDraftId,member});$('guide-collaborator-username').value='';status('Guide collaboration invitation sent.');await loadGuides();
+});
+bind('load-learning-paths',loadLearningPaths);bind('create-learning-path',createLearningPath);bind('publish-learning-path',publishLearningPath);
+bind('review-cloud-conflict',reviewCloudConflict);bind('keep-local-cloud',()=>resolveCloudConflict('keep-local'));bind('use-cloud-version',()=>resolveCloudConflict('use-cloud'));
+
 bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('create-custom-achievement',async()=>{
  if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.');
  const button=$('create-custom-achievement');button.disabled=true;
@@ -642,6 +785,8 @@ if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.setInterval(()=>{loadNotifications().catch(()=>{});if(isOwner())loadAccountRequests({quiet:true}).catch(()=>{});},30000);
 }
 document.addEventListener('DOMContentLoaded',()=>{
+ if(window.CosmicCloudProfile?.inspectConflict){/* conflict banner is raised by automatic sync; review stays user-controlled */}
+
  $('guide-search')?.addEventListener('input',()=>loadGuides().catch(reportError));
  refreshAll();
  if(new URLSearchParams(location.search).has('profile'))return;

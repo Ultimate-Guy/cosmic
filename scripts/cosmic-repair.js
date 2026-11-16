@@ -46,7 +46,9 @@ async function runDiagnostics(){
   try{registration=await navigator.serviceWorker.getRegistration();swOk=!!registration;swMessage=registration?'Registration found · '+(registration.active?'active':'no active worker')+(navigator.serviceWorker.controller?' · controlling this page':' · not controlling this page'):'No registration found for this page.'}catch(_){swMessage='The service-worker registration could not be inspected.'}
  }
  addResult('Service worker',swOk,swMessage);
- addResult('Browser capabilities',!!(window.fetch&&window.Promise&&window.URL),'Fetch: '+!!window.fetch+' · Promise: '+!!window.Promise+' · URL: '+!!window.URL+' · WebSocket: '+!!window.WebSocket);
+ addResult('Browser capabilities',!!(window.fetch&&window.Promise&&window.URL),'Fetch: '+!!window.fetch+' · Promise: '+!!window.Promise+' · URL: '+!!window.URL+' · WebSocket: '+!!window.WebSocket+' · Iframes: '+!!window.HTMLIFrameElement);
+ let storageEstimate='Storage estimate is not exposed by this browser.';
+ try{if(navigator.storage?.estimate){const estimate=await navigator.storage.estimate();storageEstimate='Approximate usage: '+Math.round((estimate.usage||0)/1024/1024)+' MB of '+Math.round((estimate.quota||0)/1024/1024)+' MB browser quota.';addResult('Browser storage estimate',Number(estimate.quota||0)>0,storageEstimate)}else addResult('Browser storage estimate',false,storageEstimate)}catch(_){addResult('Browser storage estimate',false,'The browser did not provide a storage estimate.')}
  let accountOk=false,accountMessage='No saved Cosmic account token was found.';
  try{
   const saved=window.CosmicCloudProfile?.local?.();

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../css/fontawesome.css">
   <link rel="stylesheet" href="../css/otherpages.css">
   <script src="../settings/settings-engine.js"></script>
-  <link rel="stylesheet" href="youtube.css?build=prxy-single-video-v1">
+  <link rel="stylesheet" href="youtube.css?build=desync-prxy-player-v1">
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
 <body>
@@ -141,6 +141,10 @@
               <div id="playerWrap" class="player-wrap">
                 <div class="player-loading"><i class="fas fa-circle-notch fa-spin"></i></div>
                 <iframe id="youtubePlayer" title="YouTube video player" referrerpolicy="origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                <div id="youtubePrxyFallback" class="yt-prxy-fallback hidden">
+                  <iframe id="youtubePrxyFrame" title="YouTube video through Cosmic Pr-xy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
+                  <button id="youtubePrxyExit" class="yt-prxy-exit" type="button" aria-label="Exit proxy video and return to Cosmic">Exit video</button>
+                </div>
               </div>
               <div id="youtubeFallbackStatus" class="yt-fallback-status hidden" role="status" aria-live="polite"></div>
               <div class="watch-title-row"><h1 id="watchTitle">YouTube video</h1><button id="watchMoreBtn" class="round-icon-btn" type="button" aria-label="More"><i class="fas fa-ellipsis"></i></button></div>
@@ -256,7 +260,7 @@
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
-  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="youtube.js?build=gaming-home-v1"></script><script src="../scripts/cosmic-youtube-community.js?build=community-prxy-top-level-v1"></script>
+  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="youtube.js?build=gaming-home-v1"></script><script src="../scripts/cosmic-youtube-community.js?build=community-desync-prxy-player-v1"></script>
   <script src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

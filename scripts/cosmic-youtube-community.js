@@ -23,6 +23,11 @@ function showPlayerFailure(message){
  if(state.player){try{state.player.destroy()}catch(_){}}
  state.player=null;state.ready=false;
  if(player){
+  if(player.classList.contains('yt-player-failure')){
+   player.textContent=message;
+   setFallbackNotice(message,'error');
+   return;
+  }
   const notice=document.createElement('div');
   notice.id='youtubePlayer';notice.className='yt-player-failure';
   notice.setAttribute('role','note');notice.textContent=message;
@@ -31,26 +36,31 @@ function showPlayerFailure(message){
  }
  setFallbackNotice(message,'error');
 }
-async function openPrxyFullscreen(){
- const root=document.documentElement;
- if(!root?.requestFullscreen)return false;
- try{await root.requestFullscreen();return true}
- catch(error){if(error?.name!=='NotAllowedError')console.warn('Cosmic YouTube fullscreen request failed:',error);return false}
+function closePrxyFallback(showNotice=true){
+ const panel=$('youtubePrxyFallback');
+ if(!panel||panel.classList.contains('hidden'))return;
+ const frame=$('youtubePrxyFrame');
+ if(frame)frame.src='about:blank';
+ panel.classList.add('hidden');
+ state.proxyFallbackId=null;
+ if(showNotice)showPlayerFailure('Cosmic Pr-xy video closed. You can reopen this video on YouTube.');
 }
 async function openVideoThroughPrxy(){
  const item=state.current;
  if(!item?.id||state.proxyFallbackId===item.id)return;
  state.proxyFallbackId=item.id;
  setFallbackNotice('Opening this video in Cosmic Pr-xy…','working');
- const fullscreenRequest=openPrxyFullscreen();
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v6');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v7');
   const route=await buildYouTubePrxyFallback(item.id,window.fetch.bind(window));
   if(state.current?.id!==item.id)return;
-  const fullscreen=await fullscreenRequest;
-  const suffix=fullscreen?'':' Fullscreen may require F11 or the browser fullscreen control.';
-  setFallbackNotice('Opening the full YouTube watch page through Cosmic Pr-xy ('+route.optionLabel+').'+suffix,'working');
-  window.location.assign(route.url);
+  const panel=$('youtubePrxyFallback');
+  const frame=$('youtubePrxyFrame');
+  if(!panel||!frame)throw new Error('The Cosmic Pr-xy player panel is unavailable.');
+  showPlayerFailure('Direct YouTube playback failed. The video is open through Cosmic Pr-xy.');
+  panel.classList.remove('hidden');
+  frame.src=route.url;
+  setFallbackNotice('Trying Cosmic Pr-xy ('+route.optionLabel+'). The site may still restrict playback in an embedded browser. Use YouTube’s fullscreen control inside the player; “Exit video” returns to Cosmic.','active');
  }catch(error){
   if(state.current?.id!==item.id)return;
   state.proxyFallbackId=null;
@@ -205,6 +215,7 @@ function buildPlayer(){
 async function watch(item){
  if(!item?.id)return;
  if(state.current?.id!==item.id){
+  closePrxyFallback(false);
   clearPlayerTimers();
   state.proxyFallbackId=null;
   setFallbackNotice('','');
@@ -221,7 +232,8 @@ async function watch(item){
  }catch(_){}
  if(state.player&&state.ready){const resumeTo=state.pendingResume;state.pendingResume=0;try{state.player.loadVideoById(item.id);if(resumeTo>0)state.player.seekTo(resumeTo,true)}catch(_){}} 
 }
-function leave(){clearPlayerTimers();}
+function leave(){closePrxyFallback(false);clearPlayerTimers();}
+document.getElementById('youtubePrxyExit')?.addEventListener('click',()=>closePrxyFallback());
 window.CosmicYoutubeCommunity={watch,leave,loadComments,saveProgress,renderContinueWatching};
 window.addEventListener('pagehide',()=>{if(state.progressTimer)clearInterval(state.progressTimer);saveProgress(true)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{ensureCommentsPanel();renderContinueWatching()},{once:true});else{ensureCommentsPanel();renderContinueWatching();}

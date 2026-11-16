@@ -6,6 +6,7 @@ import {
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PROXY_OPTION = "desync";
+const DESYNC_ORIGIN = new URL(NOTES_PROXY_OPTIONS[YOUTUBE_PROXY_OPTION].baseUrl).origin;
 
 export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
   const id = String(videoId || "").trim();
@@ -14,9 +15,12 @@ export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
   }
 
   const result = await verifyProxyOption(YOUTUBE_PROXY_OPTION, fetchImpl);
-  const target = new URL("https://www.youtube.com/watch");
-  target.searchParams.set("v", id);
+  const target = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`);
   target.searchParams.set("autoplay", "1");
+  target.searchParams.set("playsinline", "1");
+  target.searchParams.set("enablejsapi", "1");
+  target.searchParams.set("origin", DESYNC_ORIGIN);
+  target.searchParams.set("rel", "0");
 
   return {
     ...result,

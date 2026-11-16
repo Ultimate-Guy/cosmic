@@ -51,7 +51,7 @@ async function openVideoThroughPrxy(){
  state.proxyFallbackId=item.id;
  setFallbackNotice('Opening this video in Cosmic Pr-xy…','working');
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v7');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v8');
   const route=await buildYouTubePrxyFallback(item.id,window.fetch.bind(window));
   if(state.current?.id!==item.id)return;
   const panel=$('youtubePrxyFallback');
@@ -60,7 +60,7 @@ async function openVideoThroughPrxy(){
   showPlayerFailure('Direct YouTube playback failed. The video is open through Cosmic Pr-xy.');
   panel.classList.remove('hidden');
   frame.src=route.url;
-  setFallbackNotice('Trying Cosmic Pr-xy ('+route.optionLabel+'). The site may still restrict playback in an embedded browser. Use YouTube’s fullscreen control inside the player; “Exit video” returns to Cosmic.','active');
+  setFallbackNotice('Trying Cosmic Pr-xy ('+route.optionLabel+'). This opens only the selected video. Use YouTube’s fullscreen control inside the player; “Exit video” returns to Cosmic.','active');
  }catch(error){
   if(state.current?.id!==item.id)return;
   state.proxyFallbackId=null;

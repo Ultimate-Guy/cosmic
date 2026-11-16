@@ -35,9 +35,12 @@ const result = await buildYouTubePrxyFallback("WXPfcRnz9Z8", async () => {
 assert.equal(result.optionId, "desync", "YouTube fallback should use Desync Option 1");
 const proxyUrl = new URL(result.url);
 const target = new URL(decodeURIComponent(proxyUrl.hash.slice(1)));
-assert.equal(target.origin, "https://www.youtube.com");
-assert.equal(target.pathname, "/watch", "Fallback should open the full watch page, not /embed");
-assert.equal(target.searchParams.get("v"), "WXPfcRnz9Z8");
+assert.equal(target.origin, "https://www.youtube-nocookie.com");
+assert.equal(target.pathname, "/embed/WXPfcRnz9Z8",
+  "Fallback should use YouTube's embeddable single-video route, not the frame-blocked watch page");
 assert.equal(target.searchParams.get("autoplay"), "1");
+assert.equal(target.searchParams.get("enablejsapi"), "1");
+assert.equal(target.searchParams.get("origin"), "https://s3.amazonaws.com",
+  "YouTube's IFrame API origin should match the Desync shell that embeds it");
 
 process.stdout.write("Cosmic YouTube embed error handling tests passed.\n");

@@ -39,6 +39,12 @@ const tools = JSON.parse(toolsText);
 const apps = JSON.parse(appCatalogText);
 
 assert.equal(tools.length, 4, "Four local Futurniture tools must remain available");
+assert.ok(!bundle.includes("/api/motd")&&!bundle.includes("show:s.value"),
+  "Futurniture must not fetch or render automatic server-supplied Message-of-the-Day popups");
+assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data loaded"),
+  "Normal user-initiated confirmation and completion dialogs must remain available");
+assert.ok(futurnitureHtml.includes("futurniture-no-motd-popup-20261116"),
+  "The updated Futurniture bundle must bypass an older cached popup-enabled copy");
 assert.equal(DEFAULT_NOTES_PROXY_OPTION, "desync", "Option 1 should be the default proxy");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
@@ -449,6 +455,8 @@ vm.runInNewContext(api,sandbox);
 
 const notesAvailable = await window.fetch("https://cosmic.example/api/notes/ok",{cache:"no-store"});
 assert.equal(notesAvailable.status,204,"Existing local tools health check must remain compatible");
+const motdResponse = await window.fetch("https://cosmic.example/api/motd");
+assert.equal(motdResponse.status,204,"The disabled MOTD endpoint must never supply a popup or ad to Futurniture.");
 const legacyProxy = await window.fetch("https://cosmic.example/api/notes/p/dGVzdA/");
 assert.equal(legacyProxy.status,410,"Unrestricted legacy Notes proxy route must remain disabled");
 const toolResponse = await window.fetch("https://cosmic.example/api/res/index.json");

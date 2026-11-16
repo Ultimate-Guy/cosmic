@@ -264,6 +264,24 @@ async function loadLearningPaths(){
  }));
  host.querySelectorAll('[data-learning-open]').forEach(b=>b.addEventListener('click',()=>openLearningPath(b.dataset.learningOpen).catch(error=>status(error.message||'Could not open path.',true))));
 }
+let learningGameIndexPromise=null;
+async function resolveLearningGame(id){
+ if(!learningGameIndexPromise){
+  learningGameIndexPromise=fetch('/pages/lessons/games-search-index.json',{cache:'force-cache'})
+   .then(response=>{if(!response.ok)throw new Error('Cosmic game catalog is unavailable.');return response.json();})
+   .then(data=>Array.isArray(data.games)?data.games:[]);
+ }
+ const games=await learningGameIndexPromise;
+ const game=games.find(item=>item?.id===id);
+ if(!game||typeof game.path!=='string')throw new Error('This game is no longer in the Cosmic catalog.');
+ const path=game.path.replace(/^\\/+/, '');
+ if(!path.startsWith('pages/lessons/')||/[\\\\?#]/.test(path))throw new Error('This game path is not a safe Cosmic catalog route.');
+ let decoded;try{decoded=decodeURIComponent(path)}catch(_){throw new Error('This game path is invalid.');}
+ if(decoded.split('/').some(part=>part==='.'||part==='..'))throw new Error('This game path is not safe to open.');
+ const target=new URL('/'+path,location.origin);
+ if(target.origin!==location.origin)throw new Error('This game is not hosted on Cosmic.');
+ return target.href;
+}
 async function openLearningPath(id){
  const data=await call('learning_path_detail',{id}),path=data.path,steps=data.steps||[],done=new Set((data.progress||[]).filter(x=>x.status==='completed').map(x=>x.step_id));
  const host=$('learning-path-detail');host.replaceChildren();
@@ -279,6 +297,35 @@ async function openLearningPath(id){
   const desc=document.createElement('p');desc.textContent=step.description||step.step_type+' step';
   const kind=document.createElement('small');kind.textContent=step.step_type.toUpperCase()+' · '+(done.has(step.id)?'Completed':step.step_type==='quiz'?'Requires a completed server-graded quiz attempt':'Complete after doing the activity');
   row.append(title,desc,kind);
+  if(step.step_type==='game'){
+   const openGame=document.createElement('button');openGame.textContent='Open game';
+   openGame.addEventListener('click',async()=>{
+    try{const href=await resolveLearningGame(step.reference_id);location.href=href;}
+    catch(error){status(error.message||'Could not open this game.',true);}
+   });
+   row.append(openGame);
+  }else if(step.step_type==='guide'){
+   const readGuide=document.createElement('button');readGuide.textContent='Read guide';
+   readGuide.addEventListener('click',async()=>{
+    try{
+     const guideData=await call('guide_get',{id:step.reference_id}),guide=guideData.guide;
+     let details=row.querySelector('details[data-learning-guide]');
+     if(details){details.remove();readGuide.textContent='Read guide';return;}
+     details=document.createElement('details');details.dataset.learningGuide='1';
+     const summary=document.createElement('summary');summary.textContent=guide.game_name+' · '+guide.title+(guide.spoiler?' · Spoilers':'');
+     const body=document.createElement('p');body.style.whiteSpace='pre-wrap';body.textContent=guide.body;
+     details.append(summary,body);row.append(details);readGuide.textContent='Hide guide';
+    }catch(error){status(error.message||'Could not load the approved guide.',true);}
+   });
+   row.append(readGuide);
+  }else if(step.step_type==='quiz'){
+   const openQuiz=document.createElement('button');openQuiz.textContent='Open quizzes';
+   openQuiz.addEventListener('click',async()=>{
+    try{await loadQuizzes();$('quizzes').scrollIntoView({behavior:'smooth',block:'start'});}
+    catch(error){status(error.message||'Could not load the quiz catalog.',true);}
+   });
+   row.append(openQuiz);
+  }
   if(data.enrollment&&!done.has(step.id)){
    const button=document.createElement('button');button.textContent=step.step_type==='quiz'?'Verify quiz completion':'Mark step complete';
    button.addEventListener('click',async()=>{
@@ -423,7 +470,15 @@ async function loadWorkspaceShares(){
  host.innerHTML=(data.shares||[]).map(share=>item(share.name,(share.incoming?'Shared with you by @'+share.owner_username:'Shared with @'+share.recipient_username)+' · expires '+new Date(share.expires_at).toLocaleString(),share.incoming?'<button data-workspace-copy="'+safe(share.id)+'">Open as Copy</button>':'<button data-workspace-revoke="'+safe(share.id)+'">Revoke share</button>')).join('')||'<p class="muted">No active workspace shares.</p>';
  host.querySelectorAll('[data-workspace-copy]').forEach(b=>b.addEventListener('click',async()=>{
   const result=await call('workspace_shared_copy',{share_id:b.dataset.workspaceCopy});
-  status('Copied '+result.items+' approved Cosmic surface(s) to your own workspace.');
+  const own=await call('workspace_list');
+  const copy=(own.workspaces||[]).find(workspace=>workspace.workspace_id===result.workspace_id);
+  if(copy){
+   localStorage.setItem('cosmicSpacesWorkspacePendingV1',JSON.stringify(copy));
+   status('Your own copy is saved. Opening it in Cosmic Spaces…');
+   window.location.reload();
+   return;
+  }
+  status('Your copy is saved to your workspaces. Open Spaces and choose Stage in Spaces.');
   await loadWorkspaces();
  }));
  host.querySelectorAll('[data-workspace-revoke]').forEach(b=>b.addEventListener('click',async()=>{

@@ -3070,7 +3070,7 @@ class UsernameRegistry {
       if(!(await this.consumeRateLimit('community-invite:'+user,30,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const target=cosmicUsernameKey(String(body.member||'').replace(/^@/,''));
       if(!isValidCosmicUsername(target)||target===user||!(await this.chatAccountExists(target)))return this.json({ok:false,error:'community-member-not-found'},404);
-      if(!(await this.chatIsFriend(user,target)))return this.json({ok:false,error:'community-friends-only-invites'},403);
+      if(!(await this.chatIsFriend(user,target))||!(await this.chatAllowedDm(user,target)))return this.json({ok:false,error:'community-friends-only-invites'},403);
       if(await this.chatBlocked(user,target)||await this.chatBlocked(target,user))return this.json({ok:false,error:'community-invite-blocked'},403);
       const existing=await this.state.storage.sql.exec("SELECT status FROM cosmic_chat_community_members WHERE community_id=? AND username=?",id,target).toArray()[0];
       if(existing?.status==='accepted')return this.json({ok:false,error:'already-community-member'},409);
@@ -4243,6 +4243,16 @@ class UsernameRegistry {
     const parsed=await this.readLimitedJson(request,32768);
     if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
     const body=parsed.value,action=String(body.action||'');
+    const isSafeWorkspacePath=value=>{
+      if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||/[\\?#\\u0000-\\u001f\\u007f]/.test(value))return false;
+      try{
+        const parsedUrl=new URL(value,'https://cosmic.internal');
+        const decoded=decodeURIComponent(parsedUrl.pathname);
+        if(parsedUrl.origin!=='https://cosmic.internal'||decoded.includes('\\\\')||decoded.split('/').some(part=>part==='.'||part==='..'))return false;
+        return ['/','/index.html','/chat.html','/cosmic-features.html','/cosmic-studio.html','/cosmic-repair.html'].includes(decoded)
+          || ['/pages/lessons/','/apps/','/youtube/','/settings/'].some(prefix=>decoded.startsWith(prefix));
+      }catch(_){return false;}
+    };
     if(action==='account_request_status'){
       const requestId=String(body.request_id||'').trim().slice(0,80),requestToken=String(body.request_token||'');
       if(!requestId||!requestToken)return this.json({ok:false,error:'invalid-request'},400);
@@ -4677,10 +4687,7 @@ class UsernameRegistry {
       if(!isValidCosmicUsername(target)||target===user||!(await this.chatAccountExists(target)))return this.json({ok:false,error:'invalid-recipient'},400);
       if(!(await this.chatIsFriend(user,target))||await this.chatBlocked(user,target)||await this.chatBlocked(target,user))return this.json({ok:false,error:'workspace-share-friends-only'},403);
       let layout={items:[],active:null};try{layout=JSON.parse(row.layout||'{}')}catch(_){}
-      const safeItems=(Array.isArray(layout.items)?layout.items:[]).filter(item=>{
-        const url=String(item?.url||'');
-        return url.startsWith('/')&&!url.startsWith('//')&&!/[\\?#]/.test(url)&&!url.split('/').includes('..');
-      }).slice(0,12).map(item=>({id:String(item.id||'').slice(0,100),name:String(item.name||'Cosmic Surface').slice(0,80),type:String(item.type||'page').slice(0,20),url:String(item.url),minimized:!!item.minimized,x:Math.max(0,Math.min(3000,Number(item.x)||0)),y:Math.max(46,Math.min(2000,Number(item.y)||46)),w:Math.max(220,Math.min(1600,Number(item.w)||720)),h:Math.max(160,Math.min(1200,Number(item.h)||480))}));
+      const safeItems=(Array.isArray(layout.items)?layout.items:[]).filter(item=>isSafeWorkspacePath(item?.url)).slice(0,12).map(item=>({id:String(item.id||'').slice(0,100),name:String(item.name||'Cosmic Surface').slice(0,80),type:String(item.type||'page').slice(0,20),url:String(item.url),minimized:!!item.minimized,x:Math.max(0,Math.min(3000,Number(item.x)||0)),y:Math.max(46,Math.min(2000,Number(item.y)||46)),w:Math.max(220,Math.min(1600,Number(item.w)||720)),h:Math.max(160,Math.min(1200,Number(item.h)||480))}));
       if(!safeItems.length)return this.json({ok:false,error:'workspace-has-no-shareable-cosmic-pages'},400);
       const id='wshare_'+crypto.randomUUID(),now=Date.now();
       await this.state.storage.sql.exec("INSERT INTO cosmic_spaces_workspace_shares(id,workspace_id,owner_username,recipient_username,name,layout,status,created_at,expires_at) VALUES (?,?,?,?,?,?,'active',?,?)",id,workspaceId,user,target,row.name,JSON.stringify({items:safeItems,active:String(layout.active||'').slice(0,100)}),now,now+30*24*60*60*1000);
@@ -4692,11 +4699,12 @@ class UsernameRegistry {
       return this.json({ok:true,shares:rows.map(row=>({...row,created_at:Number(row.created_at),expires_at:Number(row.expires_at),incoming:row.recipient_username===user}))});
     }
     if(action==='workspace_shared_copy'){
+      if(!(await this.consumeRateLimit('workspace-share-copy:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const shareId=String(body.share_id||'').trim().slice(0,100),share=await this.state.storage.sql.exec("SELECT owner_username,recipient_username,name,layout,expires_at FROM cosmic_spaces_workspace_shares WHERE id=? AND status='active'",shareId).toArray()[0];
       if(!share||share.recipient_username!==user||Number(share.expires_at)<=Date.now())return this.json({ok:false,error:'workspace-share-not-found'},404);
       if(!(await this.chatIsFriend(share.owner_username,user))||await this.chatBlocked(user,share.owner_username)||await this.chatBlocked(share.owner_username,user))return this.json({ok:false,error:'workspace-share-access-revoked'},403);
       let layout={items:[]};try{layout=JSON.parse(share.layout||'{}')}catch(_){}
-      const items=(Array.isArray(layout.items)?layout.items:[]).filter(item=>typeof item?.url==='string'&&item.url.startsWith('/')&&!item.url.startsWith('//')&&!/[\\?#]/.test(item.url)&&!item.url.split('/').includes('..')).slice(0,12);
+      const items=(Array.isArray(layout.items)?layout.items:[]).filter(item=>isSafeWorkspacePath(item?.url)).slice(0,12);
       if(!items.length)return this.json({ok:false,error:'workspace-share-empty'},409);
       const name=String(body.name||('Copy of '+share.name)).trim().slice(0,50)||('Copy of '+share.name),id='workspace_'+crypto.randomUUID(),now=Date.now();
       await this.state.storage.sql.exec('INSERT INTO cosmic_spaces_workspaces(username,workspace_id,name,layout,created_at,updated_at) VALUES (?,?,?,?,?,?)',user,id,name,JSON.stringify({items,active:String(layout.active||'').slice(0,100)}),now,now);
@@ -4705,6 +4713,7 @@ class UsernameRegistry {
     if(action==='workspace_share_revoke'){
       const shareId=String(body.share_id||'').trim().slice(0,100);
       const result=await this.state.storage.sql.exec("UPDATE cosmic_spaces_workspace_shares SET status='revoked' WHERE id=? AND owner_username=? AND status='active'",shareId,user);
+      if(!Number(result?.rowsWritten||0))return this.json({ok:false,error:'workspace-share-not-found'},404);
       return this.json({ok:true,revoked:true});
     }
     if(action==='learning_path_list'){

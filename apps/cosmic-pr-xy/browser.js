@@ -28,8 +28,11 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   const reloadButton = document.getElementById("cn-reload");
   const inspector = document.getElementById("cn-inspector");
   const inspectButton = document.getElementById("cn-inspect");
+  const inspectElementButton = document.getElementById("cn-inspect-elements");
+  const inspectElementStatus = document.getElementById("cn-inspect-element-status");
   let loadingHideTimer = 0;
   let loadingWaitTimer = 0;
+  let elementInspectionCleanup = null;
   const browserPage = document.getElementById("cn-browser");
   const settingsPage = document.getElementById("cn-settings-page");
   const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
@@ -334,6 +337,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   }
 
   function selectTab(id) {
+    stopElementInspection();
     activeId = id;
     showTab();
   }
@@ -361,6 +365,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function closeTab(id) {
     const index = tabs.findIndex(tab => tab.id === id);
     if (index < 0) return;
+    if (activeId === id) stopElementInspection();
     const frame = frames.get(id);
     if (frame) {
       frame.src = "about:blank";
@@ -384,6 +389,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       setStatus("Enter an HTTP(S) address or a search phrase.");
       return;
     }
+    stopElementInspection();
 
     let tab = activeTab();
     if (!tab) {
@@ -392,6 +398,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     }
     if (!tab) return;
 
+    if (tab.url !== url) tab.inspectedElement = "";
     if (!fromHistory) {
       tab.history = tab.history.slice(0, tab.historyIndex + 1);
       if (tab.history[tab.history.length - 1] !== url) {
@@ -420,8 +427,10 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function home() {
     const tab = activeTab();
     if (!tab) return;
+    stopElementInspection();
     tab.url = "";
     tab.title = "New tab";
+    tab.inspectedElement = "";
     tab.loading = false;
     tab.error = false;
     clearLoadingTimers();
@@ -434,9 +443,17 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function reload() {
     const tab = activeTab();
     if (!tab || !tab.url) return;
+    stopElementInspection();
     const frame = getFrame(tab);
     beginLoading(tab);
-    frame.src = tab.url;
+    try {
+      if (!frame.contentWindow) throw new TypeError("The page frame is unavailable.");
+      frame.contentWindow.location.reload();
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "SecurityError") &&
+        !(error instanceof TypeError)) throw error;
+      frame.src = tab.url;
+    }
     updateStatus(tab);
   }
 
@@ -508,6 +525,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function inspectPage() {
     const tab = activeTab();
     if (!tab || !inspector) return;
+    stopElementInspection();
     const frame = frames.get(tab.id);
     const proxy = window.COSMIC_PRXY && window.COSMIC_PRXY.state;
     const option = proxy && window.COSMIC_PRXY.options[proxy.proxyOption];
@@ -526,6 +544,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       catch { frameOrigin = "Embedded frame URL unavailable"; }
     }
     document.getElementById("cn-inspect-frame").textContent = frameOrigin;
+    document.getElementById("cn-inspect-element").textContent = tab.inspectedElement || "None";
 
     const access = document.getElementById("cn-inspect-access");
     try {
@@ -544,6 +563,93 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     inspector.hidden = false;
     inspectButton.setAttribute("aria-expanded", "true");
     document.getElementById("cn-inspector-close").focus();
+  }
+
+  function stopElementInspection() {
+    if (!elementInspectionCleanup) return;
+    elementInspectionCleanup();
+    elementInspectionCleanup = null;
+  }
+
+  function inspectElements() {
+    const tab = activeTab();
+    const frame = tab && frames.get(tab.id);
+    let pageDocument;
+    try {
+      pageDocument = frame && frame.contentDocument;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "SecurityError") {
+        if (inspectElementStatus) inspectElementStatus.textContent =
+          "Element inspection is unavailable because the embedded page is cross-origin.";
+        return;
+      }
+      throw error;
+    }
+    if (!pageDocument || !pageDocument.body) {
+      if (inspectElementStatus) inspectElementStatus.textContent =
+        "Element inspection is unavailable because the embedded page is cross-origin or not ready.";
+      return;
+    }
+
+    const highlight = pageDocument.createElement("div");
+    highlight.setAttribute("aria-hidden", "true");
+    Object.assign(highlight.style, {
+      position: "fixed",
+      zIndex: "2147483647",
+      pointerEvents: "none",
+      border: "2px solid #35bdf2",
+      background: "rgba(53, 189, 242, 0.12)",
+      boxSizing: "border-box"
+    });
+    pageDocument.body.appendChild(highlight);
+
+    const onPointerMove = event => {
+      const target = event.target;
+      if (!target || target.nodeType !== 1 || target === highlight || highlight.contains(target)) return;
+      const bounds = target.getBoundingClientRect();
+      Object.assign(highlight.style, {
+        display: "block",
+        left: bounds.left + "px",
+        top: bounds.top + "px",
+        width: bounds.width + "px",
+        height: bounds.height + "px"
+      });
+    };
+
+    const onClick = event => {
+      const target = event.target;
+      if (!target || target.nodeType !== 1 || target === highlight || highlight.contains(target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const tag = target.tagName.toLowerCase();
+      const id = target.id ? "#" + target.id : "";
+      const classes = (target.getAttribute("class") || "").trim().split(/\s+/).filter(Boolean).slice(0, 3);
+      tab.inspectedElement = "<" + tag + ">" + id + classes.map(name => "." + name).join("");
+      stopElementInspection();
+      if (inspectElementStatus) inspectElementStatus.textContent = "Element selected. Inspect another element or close this panel.";
+      inspectPage();
+    };
+    const onKeyDown = event => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopElementInspection();
+      setStatus("Element inspection stopped.");
+    };
+
+    pageDocument.addEventListener("pointermove", onPointerMove, true);
+    pageDocument.addEventListener("click", onClick, true);
+    pageDocument.addEventListener("keydown", onKeyDown, true);
+    elementInspectionCleanup = () => {
+      pageDocument.removeEventListener("pointermove", onPointerMove, true);
+      pageDocument.removeEventListener("click", onClick, true);
+      pageDocument.removeEventListener("keydown", onKeyDown, true);
+      highlight.remove();
+    };
+    if (inspectElementStatus) inspectElementStatus.textContent =
+      "Move over the page and click an element to inspect it. Press Escape to stop.";
+    closeInspector();
+    setStatus("Element inspection active. Press Escape to stop.");
   }
 
   function closeInspector() {
@@ -569,6 +675,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     document.getElementById("cn-home").addEventListener("click", home);
     inspectButton.addEventListener("click", inspectPage);
     document.getElementById("cn-inspector-close").addEventListener("click", closeInspector);
+    inspectElementButton.addEventListener("click", inspectElements);
     document.getElementById("cn-bookmark").addEventListener("click", addBookmark);
     settingsToggle.addEventListener("click", openSettings);
     document.getElementById("cn-settings-back").addEventListener("click", closeSettings);
@@ -580,6 +687,21 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       }
       if (event.key === "Escape" && inspector && !inspector.hidden) {
         closeInspector();
+        return;
+      }
+      if (event.key === "Escape" && elementInspectionCleanup) {
+        stopElementInspection();
+        setStatus("Element inspection stopped.");
+        return;
+      }
+      if (event.altKey && event.key === "ArrowLeft") {
+        event.preventDefault();
+        back();
+        return;
+      }
+      if (event.altKey && event.key === "ArrowRight") {
+        event.preventDefault();
+        forward();
         return;
       }
       if (!(event.ctrlKey || event.metaKey)) return;
@@ -595,6 +717,9 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
         event.preventDefault();
         const tab = activeTab();
         if (tab) closeTab(tab.id);
+      } else if (key === "r") {
+        event.preventDefault();
+        reload();
       }
     });
   }

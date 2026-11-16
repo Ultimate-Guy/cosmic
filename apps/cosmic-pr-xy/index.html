@@ -7,8 +7,8 @@
   <meta name="description" content="Cosmic Pr-xy — a full-screen multi-tab browser with configurable proxy routing.">
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
-  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v12">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v14"></script>
+  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v13">
+  <script type="module" src="./browser.js?v=cosmic-prxy-v15"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -70,7 +70,10 @@
                 <dt>Proxy</dt><dd id="cn-inspect-proxy">—</dd>
                 <dt>Embedded frame</dt><dd id="cn-inspect-frame">—</dd>
                 <dt>Document access</dt><dd id="cn-inspect-access">—</dd>
+                <dt>Selected element</dt><dd id="cn-inspect-element">None</dd>
               </dl>
+              <button class="cn-btn cn-inspect-elements" id="cn-inspect-elements" type="button">Inspect elements</button>
+              <p class="cn-inspector-note" id="cn-inspect-element-status" role="status">Element inspection requires a same-origin embedded page.</p>
               <p class="cn-inspector-note">For safety, Cosmic can’t inspect the contents or link history of cross-origin pages.</p>
             </section>
           </aside>

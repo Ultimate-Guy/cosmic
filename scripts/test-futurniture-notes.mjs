@@ -255,7 +255,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v14"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v15"'), "Standalone app must load its updated browser controller");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -270,7 +270,7 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
 assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v9"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v12"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v13"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
   browserCss.includes("height:calc(100% + 88px);transform:translateY(-88px)"),
@@ -340,6 +340,7 @@ for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
   'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"', 'id="cn-inspect"',
   'id="cn-inspector"', 'id="cn-inspector-close"', 'id="cn-inspect-access"',
+  'id="cn-inspect-elements"', 'id="cn-inspect-element"',
 'id="cn-fullscreen"', 'id="cn-bookmarks"',
   'id="cn-proxy-settings-toggle"'
 ]) {
@@ -369,7 +370,8 @@ assert.ok(forwardNavigation.includes("tab.historyIndex += 1") &&
   !forwardNavigation.includes("contentWindow.history"),
   "Forward must use Cosmic's per-tab history rather than cross-origin iframe history");
 assert.ok(reloadNavigation.includes("frame.src = tab.url") &&
-  reloadNavigation.includes("beginLoading(tab)"),
+  reloadNavigation.includes("beginLoading(tab)") &&
+  reloadNavigation.includes("frame.contentWindow.location.reload()"),
   "Reload must reassign the active target URL and start page loading feedback");
 assert.ok(browserJs.includes("function updateNavigationControls()") &&
   browserJs.includes("backButton.disabled") && browserJs.includes("forwardButton.disabled"),
@@ -377,6 +379,14 @@ assert.ok(browserJs.includes("function updateNavigationControls()") &&
 assert.ok(browserJs.includes("browser security blocks DOM inspection") &&
   browserJs.includes("cn-inspect-access"),
   "The inspector must report cross-origin restrictions instead of pretending page contents are accessible");
+assert.ok(browserJs.includes("function inspectElements()") &&
+  browserJs.includes('pageDocument.addEventListener("pointermove"') &&
+  browserJs.includes("Element inspection is unavailable because the embedded page is cross-origin"),
+  "Element inspection must be interactive and respect same-origin restrictions");
+assert.ok(browserJs.includes('event.altKey && event.key === "ArrowLeft"') &&
+  browserJs.includes('event.altKey && event.key === "ArrowRight"') &&
+  browserJs.includes('key === "r"'),
+  "Back, forward and reload must support common browser keyboard shortcuts");
 assert.ok(browserCss.includes(".prxy-app") && browserCss.includes(".cn-root") &&
   browserCss.includes("@media(max-width:700px)"),
   "The standalone app must own its responsive visual design");

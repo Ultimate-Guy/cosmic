@@ -2967,7 +2967,7 @@ class UsernameRegistry {
     if(!call)return this.json({ok:false,error:'voice-call-not-found'},404);
     if(call.caller!==user&&call.callee!==user)return this.json({ok:false,error:'voice-call-forbidden'},403);
     const peer=call.caller===user?call.callee:call.caller;
-    if(await this.chatBlocked(user,peer)||await this.chatBlocked(peer,user)||!(await this.chatIsFriend(user,peer))){
+    if(await this.chatBlocked(user,peer)||await this.chatBlocked(peer,user)||!(await this.chatIsFriend(user,peer))||!(await this.chatAllowedDm(user,peer))){
       await this.state.storage.sql.exec("UPDATE cosmic_voice_calls SET status='ended',updated_at=? WHERE id=? AND status IN ('pending','accepted')",now,callId);
       await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE call_id=?',callId);
       return this.json({ok:false,error:'voice-call-access-revoked'},403);

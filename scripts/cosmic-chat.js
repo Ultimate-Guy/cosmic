@@ -23,7 +23,7 @@
     authGeneration:0, channelGeneration:0, messageLoadSequence:0, historyLoadSequence:0, memberSearchSequence:0,
     emojiPicker:null, emojiPickerOutsideHandler:null, emojiPickerKeyHandler:null,
     voice:{callId:'',peer:'',role:'',pc:null,stream:null,polling:null,offerSent:false,answerSent:false,processing:false},
-    voiceListPoll:null,incomingVoicePrompt:''
+    voiceListPoll:null,voiceListLoading:false,incomingVoicePrompt:''
   };
   const ROLE_BADGES = {
     owner_crown:{name:'Owner',icon:'👑',kind:'owner'},
@@ -377,6 +377,9 @@
     const locked=!state.peer&&!activeGroup&&!activeCommunity&&(active?.locked)&&!isStaff;
     $('chat-voice-call').hidden=!state.peer||!!state.voice.callId;
     $('chat-voice-end').hidden=!state.voice.callId;
+    $('chat-voice-mute').hidden=!state.voice.callId;
+    $('chat-voice-mute').textContent=state.voice.muted?'Unmute mic':'Mute mic';
+    $('chat-voice-mute').setAttribute('aria-pressed',String(!!state.voice.muted));
     $('chat-voice-status').textContent=state.voice.callId?('Audio call · '+state.voice.peer):'';
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
     const disabled=restricted||locked||muted||state.banned;
@@ -1113,7 +1116,8 @@
     }
   }
   async function pollVoiceCall(){
-    const id=state.voice.callId;if(!id)return;
+    const current=state.voice,id=current.callId;if(!id||current.processing)return;
+    current.processing=true;
     try{
       const data=await request('voice-call-poll',{call_id:id});
       if(state.voice.callId!==id)return;
@@ -1127,12 +1131,22 @@
     }catch(error){
       if(error?.message==='voice-call-access-revoked'||error?.message==='voice-call-not-found'){banner('The audio call is no longer available.',true,5000);cleanupVoiceCall(false);}
       else voiceStatus('Audio call signaling is temporarily unavailable.');
+    }finally{
+      if(state.voice.callId===id)state.voice.processing=false;
     }
   }
   function startVoicePolling(){
     if(state.voice.polling)clearInterval(state.voice.polling);
     state.voice.polling=setInterval(()=>{if(document.visibilityState==='visible')pollVoiceCall();},1200);
     pollVoiceCall();
+  }
+  function toggleVoiceMute(){
+    const voice=state.voice;
+    if(!voice.callId||!voice.stream)return;
+    voice.muted=!voice.muted;
+    voice.stream.getAudioTracks().forEach(track=>{track.enabled=!voice.muted;});
+    renderChannelHeader();
+    voiceStatus(voice.muted?'Microphone muted':'Microphone unmuted');
   }
   async function startVoiceCall(){
     if(!state.peer)throw new Error('Open a one-to-one DM with an accepted friend first.');
@@ -1164,7 +1178,11 @@
     banner('Audio call declined.',false,3500);
   }
   async function loadVoiceCalls(){
-    const data=await request('voice-call-list');
+    if(state.voiceListLoading)return;
+    state.voiceListLoading=true;
+    let data;
+    try{data=await request('voice-call-list');}
+    finally{state.voiceListLoading=false;}
     const calls=data.calls||[];
     if(state.voice.callId){
       const active=calls.find(call=>call.id===state.voice.callId&&call.status==='accepted');
@@ -1848,6 +1866,7 @@
   $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-new-community').addEventListener('click',()=>showCommunityManager().catch(showRequestError));
   $('chat-voice-call').addEventListener('click',()=>startVoiceCall().catch(showRequestError));
+  $('chat-voice-mute').addEventListener('click',toggleVoiceMute);
   $('chat-voice-end').addEventListener('click',()=>cleanupVoiceCall(true));
   $('chat-open-dms').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-open-friends').addEventListener('click',()=>showFriendsPanel().catch(showRequestError));

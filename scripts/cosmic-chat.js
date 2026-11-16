@@ -890,7 +890,7 @@
   const CHAT_TOUR_STEPS = [
     {target:'.chat-home-button',title:'Your way home',text:'The Home button beside the Cosmic logo takes you back to the main Cosmic Games page. Use it whenever you want to leave Chat and return to the game library.'},
     {target:'.server-rail',title:'Find Games, YouTube, and Apps',text:'See the row of space icons along the far left (down the left edge on desktop). Click 🎮 for Games, ▶ for Cosmic YouTube, ▦ for Apps, ✧ for Cosmic Studio, or ☄ to return to Chat. Hover an icon on desktop for its name. On a phone, this same icon rail sits just above the channel list.'},
-    {target:'.chat-sidebar .server-card',title:'One shared server',text:'Everyone belongs to the same Cosmic Server. No giant list of unrelated servers—just one community.'},
+    {target:'.chat-sidebar .server-card',title:'Cosmic global community',text:'The global Cosmic channels remain available. You can also create private Cosmic Communities in the sidebar and invite accepted friends.'},
     {target:'#chat-channel-nav',title:'Channels keep things organized',text:'Switch between General, Gaming, Help, Art, Memes, Announcements, and other channels. Staff channels are permission-protected.'},
     {target:'#chat-new-dm',title:'Start a private conversation',text:'Press + beside Direct Messages to search Cosmic accounts and open a one-to-one conversation.'},
     {target:'.channel-header',title:'Channel controls',text:'See the channel topic, open pinned messages, view help, and access member controls from here.'},
@@ -1492,6 +1492,7 @@
     $('chat-staff-tools').hidden=true;
     $('chat-channel-nav').replaceChildren(element('p','placeholder','Sign in to load Cosmic Chat channels.'));
     $('chat-dm-list').replaceChildren(element('p','placeholder','Sign in to view private conversations.'));
+    $('chat-community-list').replaceChildren(element('p','placeholder','Sign in to view private communities.'));
     $('chat-member-list').replaceChildren(element('p','placeholder','Sign in to view the community.'));
     const card=element('div','welcome-card');
     card.append(element('span','welcome-icon','☄'),element('h2','','Sign in to continue'),element('p','','Your Cosmic account is signed out on this browser.'));
@@ -1548,7 +1549,7 @@
     }finally{if(generation===state.authGeneration)state.loading=false;}
   }
   function activateAccount() {
-    cleanupVoiceCall(true);if(state.voiceListPoll){clearInterval(state.voiceListPoll);state.voiceListPoll=null;}
+    cleanupVoiceCall(false);if(state.voiceListPoll){clearInterval(state.voiceListPoll);state.voiceListPoll=null;}
     state.authGeneration+=1;state.channelGeneration+=1;state.messageLoadSequence+=1;state.historyLoadSequence+=1;
     state.initialized=false;state.banned=false;state.loading=false;state.historyLoading=false;
     if(state.polling){clearInterval(state.polling);state.polling=null;}

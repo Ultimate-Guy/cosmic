@@ -283,7 +283,7 @@ async function resolveLearningGame(id){
  return target.href;
 }
 async function validateLearningGameSteps(steps){
- const gameSteps=Array.isArray(steps)?steps.filter(step=>step&&step.type==='game'):[];
+ const gameSteps=Array.isArray(steps)?steps.filter(step=>step&&(step.type==='game'||step.step_type==='game')):[];
  const uniqueIds=[...new Set(gameSteps.map(step=>String(step.reference_id||'')))];
  await Promise.all(uniqueIds.map(id=>resolveLearningGame(id)));
 }

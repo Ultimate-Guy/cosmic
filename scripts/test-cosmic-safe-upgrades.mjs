@@ -122,5 +122,6 @@ contains(features, "Feature 28 of 30 · Cosmic Learning Paths", 'Feature guide m
 contains(features, "Feature 29 of 30 · Cloud Conflict Resolution", 'Feature guide must include Cloud conflict resolution.');
 contains(features, "Feature 30 of 30 · Self-Repair Center", 'Feature guide must include Self-Repair.');
 contains(features, "await Promise.all(uniqueIds.map(id=>resolveLearningGame(id)))", 'Learning Path authoring and publishing must validate referenced game IDs against the live catalog.');
+contains(features, "step.type==='game'||step.step_type==='game'", 'Learning Path publish must also validate the Worker response shape for saved steps.');
 contains(chat, "title:'Audio calls with accepted friends'", 'Chat tutorial must explain audio calls.');
 console.log('Cosmic safe-upgrades regression checks passed.');

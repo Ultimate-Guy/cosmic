@@ -190,9 +190,11 @@ function initPlayerApi(){
  document.head.appendChild(script);
 }
 function buildPlayer(){
- if(state.player||!$('youtubePlayer')||!window.YT?.Player)return;
+ const playerFrame=$('youtubePlayer');
+ if(state.player||!playerFrame||!window.YT?.Player)return;
  try{
-  state.player=new YT.Player('youtubePlayer',{videoId:state.current?.id,playerVars:{playsinline:1,enablejsapi:1,origin:location.origin},events:{
+  playerFrame.referrerPolicy='strict-origin-when-cross-origin';
+  state.player=new YT.Player(playerFrame,{events:{
    onReady:()=>{state.ready=true;if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),60000);},
    onStateChange:e=>{
     if(e.data===YT.PlayerState.PLAYING){if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}setFallbackNotice('','');}

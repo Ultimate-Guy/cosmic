@@ -12,12 +12,16 @@ assert.match(communityScript, /function closePrxyFallback/,
   "The proxy player should have a close path that returns to Cosmic");
 assert.match(communityScript, /function showPlayerFailure\(message\)/,
   "YouTube player errors should replace the failed embedded player with a readable notice");
-assert.match(communityScript, /videoId:state\.current\?\.id/,
-  "The player must load the selected video when it is recreated after an error");
-assert.match(communityScript, /enablejsapi:1,origin:location\.origin/,
-  "The direct YouTube player must identify Cosmic as its IFrame API origin");
-assert.match(communityScript, /function buildPlayer\(\)[\s\S]*?new YT\.Player\('youtubePlayer'/,
-  "Playback should use YouTube's direct IFrame Player API instead of a proxy wrapper");
+assert.match(youtubeScript, /\$\('youtubePlayer'\)\.src=embedUrl\(item\.id\)/,
+  "The selected video URL must be configured before the IFrame API attaches");
+assert.match(youtubeScript, /enablejsapi=1&origin=\$\{encodeURIComponent\(location\.origin\)\}/,
+  "The direct YouTube iframe URL must identify Cosmic as its IFrame API origin");
+assert.match(communityScript, /playerFrame\.referrerPolicy='strict-origin-when-cross-origin'/,
+  "The YouTube iframe must send a strict origin referrer for client identification");
+assert.match(communityScript, /new YT\.Player\(playerFrame,\{events:/,
+  "The IFrame API should attach to the preconfigured iframe instead of replacing its source settings");
+assert.doesNotMatch(communityScript, /new YT\.Player\([^;]*videoId:/,
+  "The IFrame API must not recreate the player without the configured iframe referrer policy");
 assert.match(communityScript, /Use YouTube’s fullscreen control inside the player/,
   "The embedded Pr-xy page should use its own video fullscreen control");
 assert.match(communityScript, /frame\.src='about:blank'/,
@@ -26,6 +30,10 @@ assert.match(youtubeHtml, /id="youtubePrxyExit"/,
   "The proxy player should expose an Exit video control");
 assert.match(youtubeHtml, /id="youtubePrxyFrame"[^>]*allowfullscreen/,
   "The Desync frame should allow the YouTube player to use its native fullscreen control");
+assert.match(youtubeHtml, /<meta name="referrer" content="strict-origin-when-cross-origin">/,
+  "The YouTube page should set a referrer policy that supplies client identification");
+assert.match(youtubeHtml, /id="youtubePlayer"[^>]*referrerpolicy="strict-origin-when-cross-origin"/,
+  "The primary iframe should explicitly retain the strict origin referrer policy");
 assert.match(youtubeScript, /window\.CosmicYoutubeCommunity\?\.leave\?\.\(\)/,
   "YouTube navigation should clean up player state when leaving Watch");
 

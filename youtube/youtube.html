@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Cosmic YouTube</title>
   <link rel="stylesheet" href="../css/fontawesome.css">
   <link rel="stylesheet" href="../css/otherpages.css">
@@ -140,7 +141,7 @@
             <div class="watch-primary">
               <div id="playerWrap" class="player-wrap">
                 <div class="player-loading"><i class="fas fa-circle-notch fa-spin"></i></div>
-                <iframe id="youtubePlayer" title="YouTube video player" referrerpolicy="origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+                <iframe id="youtubePlayer" title="YouTube video player" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                 <div id="youtubePrxyFallback" class="yt-prxy-fallback hidden">
                   <iframe id="youtubePrxyFrame" title="YouTube video through Cosmic Pr-xy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
                   <button id="youtubePrxyExit" class="yt-prxy-exit" type="button" aria-label="Exit proxy video and return to Cosmic">Exit video</button>
@@ -260,7 +261,7 @@
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
-  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="youtube.js?build=gaming-home-v1"></script><script src="../scripts/cosmic-youtube-community.js?build=community-desync-prxy-player-v1"></script>
+  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="youtube.js?build=gaming-home-v1"></script><script src="../scripts/cosmic-youtube-community.js?build=community-referrer-153-fix-v1"></script>
   <script src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

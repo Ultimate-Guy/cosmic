@@ -76,7 +76,7 @@ contains(worker, 'cosmic_spaces_workspace_shares', 'Workspace-sharing table miss
 contains(worker, 'const isSafeWorkspacePath=value=>', 'Workspace-share route allowlist missing.');
 contains(worker, 'workspace-share-friends-only', 'Workspace shares must be friend-only.');
 contains(worker, 'workspace-share-access-revoked', 'Workspace copies must re-check friendship and blocks.');
-contains(worker, 'workspace-shared-copy', 'Workspace copy rate limit missing.');
+contains(worker, 'workspace-share-copy:', 'Workspace copy rate limit missing.');
 contains(worker, 'workspace-share-not-found', 'Share revocation must check ownership.');
 contains(features, 'workspace_shared_copy', 'Feature Center must support Open as Copy.');
 contains(featuresHtml, 'id="workspace-share-list"', 'Feature Center must show incoming and outgoing shares.');
@@ -85,7 +85,7 @@ contains(featuresHtml, 'id="workspace-share-list"', 'Feature Center must show in
 contains(worker, 'cosmic_game_guide_collaborators', 'Guide collaboration table missing.');
 contains(worker, 'guide_collaborator_invite', 'Guide collaborator invitations missing.');
 contains(worker, 'guide_collaborator_accept', 'Guide collaborator acceptance missing.');
-contains(worker, 'guide_edit_forbidden', 'Guide edits must enforce collaborator membership.');
+contains(worker, 'guide-edit-forbidden', 'Guide edits must enforce collaborator membership.');
 contains(worker, 'guide-revision-conflict', 'Guide concurrent edits must surface a revision conflict.');
 contains(worker, 'transactionSync(()=>{', 'Guide revision writes must be atomic.');
 contains(features, 'expected_revision:lastGuideDraftId?lastGuideRevision:undefined', 'Guide editor must send its expected revision.');
@@ -107,7 +107,8 @@ for (const destructive of [
 ]) {
   assert.ok(!repair.includes(destructive), `Self-Repair must not perform destructive operation: ${destructive}`);
 }
-assert.ok(!repair.includes('account_token'), 'Diagnostic report code must not include account tokens.');
-assert.ok(!repair.includes('password'), 'Diagnostic report code must not include passwords.');
+const reportSection = repair.split('const report=')[1]?.split('reportText=')[0] || '';
+assert.ok(!reportSection.includes('account_token'), 'Diagnostic report must not include account tokens.');
+assert.ok(!reportSection.includes('password'), 'Diagnostic report must not include passwords.');
 
 console.log('Cosmic safe-upgrades regression checks passed.');

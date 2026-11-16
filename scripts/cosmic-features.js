@@ -473,9 +473,14 @@ async function loadWorkspaceShares(){
   const own=await call('workspace_list');
   const copy=(own.workspaces||[]).find(workspace=>workspace.workspace_id===result.workspace_id);
   if(copy){
-   localStorage.setItem('cosmicSpacesWorkspacePendingV1',JSON.stringify(copy));
-   status('Your own copy is saved. Opening it in Cosmic Spaces…');
-   window.location.reload();
+   try{
+    localStorage.setItem('cosmicSpacesWorkspacePendingV1',JSON.stringify(copy));
+    status('Your own copy is saved. Opening Cosmic Spaces…');
+    location.href='apps/apps.html';
+   }catch(_){
+    status('Your copy is saved, but this browser could not stage it. Use Stage in Spaces from your workspace list.',true);
+    await loadWorkspaces();
+   }
    return;
   }
   status('Your copy is saved to your workspaces. Open Spaces and choose Stage in Spaces.');

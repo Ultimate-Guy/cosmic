@@ -274,8 +274,8 @@ async function resolveLearningGame(id){
  const games=await learningGameIndexPromise;
  const game=games.find(item=>item?.id===id);
  if(!game||typeof game.path!=='string')throw new Error('This game is no longer in the Cosmic catalog.');
- const path=game.path.replace(/^\\/+/, '');
- if(!path.startsWith('pages/lessons/')||/[\\\\?#]/.test(path))throw new Error('This game path is not a safe Cosmic catalog route.');
+ const path=game.path.startsWith('/')?game.path.slice(1):game.path;
+ if(!path.startsWith('pages/lessons/')||path.includes('\\')||path.includes('?')||path.includes('#'))throw new Error('This game path is not a safe Cosmic catalog route.');
  let decoded;try{decoded=decodeURIComponent(path)}catch(_){throw new Error('This game path is invalid.');}
  if(decoded.split('/').some(part=>part==='.'||part==='..'))throw new Error('This game path is not safe to open.');
  const target=new URL('/'+path,location.origin);

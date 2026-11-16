@@ -8,7 +8,7 @@
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v12">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v13"></script>
+  <script type="module" src="./browser.js?v=cosmic-prxy-v14"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -37,6 +37,7 @@
             <button class="cn-tool" id="cn-forward" type="button" title="Forward" aria-label="Forward">›</button>
             <button class="cn-tool" id="cn-reload" type="button" title="Reload" aria-label="Reload">↻</button>
             <button class="cn-tool" id="cn-home" type="button" title="Home" aria-label="Home">⌂</button>
+            <button class="cn-tool" id="cn-inspect" type="button" title="Inspect page information" aria-label="Inspect page information" aria-haspopup="dialog" aria-expanded="false">ⓘ</button>
           </div>
           <form class="cn-address-wrap" id="cn-address-form">
             <span class="cn-address-icon" aria-hidden="true">⌕</span>
@@ -56,6 +57,23 @@
               <span id="cn-load-label">Loading page…</span>
             </div>
           </div>
+          <aside class="cn-inspector" id="cn-inspector" hidden role="dialog" aria-modal="true" aria-labelledby="cn-inspector-title">
+            <section class="cn-inspector-panel">
+              <header class="cn-inspector-header">
+                <h2 id="cn-inspector-title">Page information</h2>
+                <button class="cn-tool" id="cn-inspector-close" type="button" aria-label="Close page information">×</button>
+              </header>
+              <dl class="cn-inspector-details">
+                <dt>Address</dt><dd id="cn-inspect-address">—</dd>
+                <dt>Page</dt><dd id="cn-inspect-host">—</dd>
+                <dt>Browser status</dt><dd id="cn-inspect-status">—</dd>
+                <dt>Proxy</dt><dd id="cn-inspect-proxy">—</dd>
+                <dt>Embedded frame</dt><dd id="cn-inspect-frame">—</dd>
+                <dt>Document access</dt><dd id="cn-inspect-access">—</dd>
+              </dl>
+              <p class="cn-inspector-note">For safety, Cosmic can’t inspect the contents or link history of cross-origin pages.</p>
+            </section>
+          </aside>
           <section class="cn-start" id="cn-start">
             <div class="cn-start-content">
               <div class="cn-start-mark" aria-hidden="true">C</div>

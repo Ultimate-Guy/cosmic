@@ -23,6 +23,11 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   const proxyState = document.getElementById("cn-proxy-state");
   const loadingIndicator = document.getElementById("cn-load-indicator");
   const loadingLabel = document.getElementById("cn-load-label");
+  const backButton = document.getElementById("cn-back");
+  const forwardButton = document.getElementById("cn-forward");
+  const reloadButton = document.getElementById("cn-reload");
+  const inspector = document.getElementById("cn-inspector");
+  const inspectButton = document.getElementById("cn-inspect");
   let loadingHideTimer = 0;
   let loadingWaitTimer = 0;
   const browserPage = document.getElementById("cn-browser");
@@ -37,6 +42,15 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
   function activeTab() {
     return tabs.find(tab => tab.id === activeId) || null;
+  }
+
+  function updateNavigationControls() {
+    const tab = activeTab();
+    if (backButton) backButton.disabled = !tab || tab.historyIndex <= 0;
+    if (forwardButton) {
+      forwardButton.disabled = !tab || tab.historyIndex < 0 || tab.historyIndex >= tab.history.length - 1;
+    }
+    if (reloadButton) reloadButton.disabled = !tab || !tab.url;
   }
 
   function hostName(value) {
@@ -316,6 +330,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     updateStatus(tab);
     syncAppearanceLoading(tab);
     renderTabs();
+    updateNavigationControls();
   }
 
   function selectTab(id) {
@@ -399,6 +414,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     if (start) start.hidden = true;
     updateStatus(tab);
     renderTabs();
+    updateNavigationControls();
   }
 
   function home() {
@@ -427,15 +443,6 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function back() {
     const tab = activeTab();
     if (!tab) return;
-    try {
-      const frame = frames.get(activeId);
-      if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
-        beginLoading(tab);
-        frame.contentWindow.history.back();
-        setStatus("Loading previous page…");
-        return;
-      }
-    } catch (_) {}
     if (tab.historyIndex > 0) {
       tab.historyIndex -= 1;
       navigate(tab.history[tab.historyIndex], true);
@@ -447,15 +454,6 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function forward() {
     const tab = activeTab();
     if (!tab) return;
-    try {
-      const frame = frames.get(activeId);
-      if (frame && frame.contentWindow && frame.contentWindow.history.length > 1) {
-        beginLoading(tab);
-        frame.contentWindow.history.forward();
-        setStatus("Loading next page…");
-        return;
-      }
-    } catch (_) {}
     if (tab.historyIndex >= 0 && tab.historyIndex < tab.history.length - 1) {
       tab.historyIndex += 1;
       navigate(tab.history[tab.historyIndex], true);
@@ -507,6 +505,54 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     setStatus("Bookmark saved.");
   }
 
+  function inspectPage() {
+    const tab = activeTab();
+    if (!tab || !inspector) return;
+    const frame = frames.get(tab.id);
+    const proxy = window.COSMIC_PRXY && window.COSMIC_PRXY.state;
+    const option = proxy && window.COSMIC_PRXY.options[proxy.proxyOption];
+    document.getElementById("cn-inspect-address").textContent = tab.url || "No page loaded";
+    document.getElementById("cn-inspect-host").textContent = tab.url ? hostName(tab.url) : "New tab";
+    document.getElementById("cn-inspect-status").textContent =
+      tab.error ? "Load error" : tab.loading ? "Loading" : tab.url ? "Loaded" : "Idle";
+    document.getElementById("cn-inspect-proxy").textContent = proxy && proxy.available
+      ? (option && option.label || "Proxy") + " active"
+      : "Direct mode";
+
+    const frameUrl = frame && frame.getAttribute("src");
+    let frameOrigin = "No embedded page";
+    if (frameUrl) {
+      try { frameOrigin = new URL(frameUrl, document.baseURI).origin; }
+      catch { frameOrigin = "Embedded frame URL unavailable"; }
+    }
+    document.getElementById("cn-inspect-frame").textContent = frameOrigin;
+
+    const access = document.getElementById("cn-inspect-access");
+    try {
+      const embeddedDocument = frame && frame.contentDocument;
+      access.textContent = embeddedDocument
+        ? `Same-origin document available (${embeddedDocument.readyState || "state unavailable"}); ${embeddedDocument.querySelectorAll("a").length} links, ${embeddedDocument.querySelectorAll("form").length} forms.`
+        : "Cross-origin document; browser security blocks DOM inspection.";
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "SecurityError") {
+        access.textContent = "Cross-origin document; browser security blocks DOM inspection.";
+      } else {
+        throw error;
+      }
+    }
+
+    inspector.hidden = false;
+    inspectButton.setAttribute("aria-expanded", "true");
+    document.getElementById("cn-inspector-close").focus();
+  }
+
+  function closeInspector() {
+    if (!inspector || inspector.hidden) return;
+    inspector.hidden = true;
+    inspectButton.setAttribute("aria-expanded", "false");
+    inspectButton.focus();
+  }
+
   function bindControls() {
     document.getElementById("cn-address-form").addEventListener("submit", event => {
       event.preventDefault();
@@ -521,6 +567,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     document.getElementById("cn-forward").addEventListener("click", forward);
     document.getElementById("cn-reload").addEventListener("click", reload);
     document.getElementById("cn-home").addEventListener("click", home);
+    inspectButton.addEventListener("click", inspectPage);
+    document.getElementById("cn-inspector-close").addEventListener("click", closeInspector);
     document.getElementById("cn-bookmark").addEventListener("click", addBookmark);
     settingsToggle.addEventListener("click", openSettings);
     document.getElementById("cn-settings-back").addEventListener("click", closeSettings);
@@ -528,6 +576,10 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     window.addEventListener("keydown", event => {
       if (event.key === "Escape" && settingsPage && !settingsPage.hidden) {
         closeSettings();
+        return;
+      }
+      if (event.key === "Escape" && inspector && !inspector.hidden) {
+        closeInspector();
         return;
       }
       if (!(event.ctrlKey || event.metaKey)) return;

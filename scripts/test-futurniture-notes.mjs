@@ -249,7 +249,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v13"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v14"'), "Standalone app must load its updated browser controller");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -332,7 +332,8 @@ assert.ok(bundle.includes('pageName:"Study Tools"') && bundle.includes('pageName
 
 for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
-  'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"',
+  'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"', 'id="cn-inspect"',
+  'id="cn-inspector"', 'id="cn-inspector-close"', 'id="cn-inspect-access"',
 'id="cn-fullscreen"', 'id="cn-bookmarks"',
   'id="cn-proxy-settings-toggle"'
 ]) {
@@ -342,12 +343,34 @@ for (const marker of [
   "function navigate(value, fromHistory)",
   "function back()",
   "function forward()",
+  "function reload()",
+  "function inspectPage()",
   "function addBookmark()",
   "window.COSMIC_PRXY.subscribe",
   'const BOOKMARK_KEY = "cosmicPrxyBookmarksV1"'
 ]) {
   assert.ok(browserJs.includes(marker), "Cosmic Pr-xy browser controller is missing " + marker);
 }
+const backNavigation = browserJs.slice(browserJs.indexOf("  function back()"), browserJs.indexOf("  function forward()"));
+const forwardNavigation = browserJs.slice(browserJs.indexOf("  function forward()"), browserJs.indexOf("  function openSettings()"));
+const reloadNavigation = browserJs.slice(browserJs.indexOf("  function reload()"), browserJs.indexOf("  function back()"));
+assert.ok(backNavigation.includes("tab.historyIndex -= 1") &&
+  backNavigation.includes("navigate(tab.history[tab.historyIndex], true)") &&
+  !backNavigation.includes("contentWindow.history"),
+  "Back must use Cosmic's per-tab history rather than cross-origin iframe history");
+assert.ok(forwardNavigation.includes("tab.historyIndex += 1") &&
+  forwardNavigation.includes("navigate(tab.history[tab.historyIndex], true)") &&
+  !forwardNavigation.includes("contentWindow.history"),
+  "Forward must use Cosmic's per-tab history rather than cross-origin iframe history");
+assert.ok(reloadNavigation.includes("frame.src = tab.url") &&
+  reloadNavigation.includes("beginLoading(tab)"),
+  "Reload must reassign the active target URL and start page loading feedback");
+assert.ok(browserJs.includes("function updateNavigationControls()") &&
+  browserJs.includes("backButton.disabled") && browserJs.includes("forwardButton.disabled"),
+  "Back and Forward controls must reflect the active tab's available history");
+assert.ok(browserJs.includes("browser security blocks DOM inspection") &&
+  browserJs.includes("cn-inspect-access"),
+  "The inspector must report cross-origin restrictions instead of pretending page contents are accessible");
 assert.ok(browserCss.includes(".prxy-app") && browserCss.includes(".cn-root") &&
   browserCss.includes("@media(max-width:700px)"),
   "The standalone app must own its responsive visual design");

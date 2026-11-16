@@ -69,6 +69,9 @@ contains(worker, 'sync-conflict-changed', 'Stale conflict choices must be reject
 contains(cloud, 'async function inspectConflict()', 'Cloud conflict inspection must be available.');
 contains(cloud, 'async function resolveConflict(choice,details)', 'Cloud conflict resolution client API missing.');
 contains(cloud, 'if(applyResult.failed.length)', 'Partial browser storage restores must not be treated as success.');
+contains(cloud, 'localStorage.removeItem(key)', 'Partial Cloud merge must remove only newly-created Cloud keys when rolling back.');
+contains(cloud, 'const originalKeys=new Set(Object.keys(original))', 'Cloud rollback must preserve the original local-only snapshot.');
+contains(cloud, 'rollbackFailures||restoreResult.failed.length', 'Cloud resolution must report an incomplete rollback instead of acknowledging it.');
 contains(featuresHtml, 'id="cloud-conflict-center"', 'Feature Center must expose conflict review.');
 
 // Workspace sharing: only safe internal Cosmic routes, friend checks, expiry, and read-only copy.

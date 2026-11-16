@@ -446,14 +446,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     stopElementInspection();
     const frame = getFrame(tab);
     beginLoading(tab);
-    try {
-      if (!frame.contentWindow) throw new TypeError("The page frame is unavailable.");
-      frame.contentWindow.location.reload();
-    } catch (error) {
-      if (!(error instanceof DOMException && error.name === "SecurityError") &&
-        !(error instanceof TypeError)) throw error;
-      frame.src = tab.url;
-    }
+    frame.src = tab.url;
     updateStatus(tab);
   }
 
@@ -531,6 +524,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     const option = proxy && window.COSMIC_PRXY.options[proxy.proxyOption];
     document.getElementById("cn-inspect-address").textContent = tab.url || "No page loaded";
     document.getElementById("cn-inspect-host").textContent = tab.url ? hostName(tab.url) : "New tab";
+    const pageTitle = document.getElementById("cn-inspect-title-value");
+    if (pageTitle) pageTitle.textContent = tab.title || "New tab";
     document.getElementById("cn-inspect-status").textContent =
       tab.error ? "Load error" : tab.loading ? "Loading" : tab.url ? "Loaded" : "Idle";
     document.getElementById("cn-inspect-proxy").textContent = proxy && proxy.available
@@ -549,11 +544,14 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     const access = document.getElementById("cn-inspect-access");
     try {
       const embeddedDocument = frame && frame.contentDocument;
+      if (embeddedDocument && embeddedDocument.title && pageTitle) {
+        pageTitle.textContent = embeddedDocument.title.trim() || tab.title || "New tab";
+      }
       access.textContent = embeddedDocument
         ? `Same-origin document available (${embeddedDocument.readyState || "state unavailable"}); ${embeddedDocument.querySelectorAll("a").length} links, ${embeddedDocument.querySelectorAll("form").length} forms.`
         : "Cross-origin document; browser security blocks DOM inspection.";
     } catch (error) {
-      if (error instanceof DOMException && error.name === "SecurityError") {
+      if (error && error.name === "SecurityError") {
         access.textContent = "Cross-origin document; browser security blocks DOM inspection.";
       } else {
         throw error;
@@ -578,7 +576,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     try {
       pageDocument = frame && frame.contentDocument;
     } catch (error) {
-      if (error instanceof DOMException && error.name === "SecurityError") {
+      if (error && error.name === "SecurityError") {
         if (inspectElementStatus) inspectElementStatus.textContent =
           "Element inspection is unavailable because the embedded page is cross-origin.";
         return;

@@ -9,7 +9,7 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 - Back, forward, reload, and home controls
 - Alt+Left/Right navigation and Ctrl/Command+R reload shortcuts
 - Per-tab history for pages opened from Cosmic's address bar
-- A page information inspector with same-origin access diagnostics
+- A page information inspector with document-title and same-origin access diagnostics
 - An element picker for same-origin embedded pages
 - Saved bookmarks and quick shortcuts
 - Fullscreen mode

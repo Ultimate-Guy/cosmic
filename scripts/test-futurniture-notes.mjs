@@ -255,7 +255,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v15"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v16"'), "Standalone app must load its updated browser controller");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -339,7 +339,7 @@ assert.ok(bundle.includes('pageName:"Study Tools"') && bundle.includes('pageName
 for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
   'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"', 'id="cn-inspect"',
-  'id="cn-inspector"', 'id="cn-inspector-close"', 'id="cn-inspect-access"',
+  'id="cn-inspector"', 'id="cn-inspector-close"', 'id="cn-inspect-access"', 'id="cn-inspect-title-value"',
   'id="cn-inspect-elements"', 'id="cn-inspect-element"',
 'id="cn-fullscreen"', 'id="cn-bookmarks"',
   'id="cn-proxy-settings-toggle"'
@@ -371,14 +371,15 @@ assert.ok(forwardNavigation.includes("tab.historyIndex += 1") &&
   "Forward must use Cosmic's per-tab history rather than cross-origin iframe history");
 assert.ok(reloadNavigation.includes("frame.src = tab.url") &&
   reloadNavigation.includes("beginLoading(tab)") &&
-  reloadNavigation.includes("frame.contentWindow.location.reload()"),
-  "Reload must reassign the active target URL and start page loading feedback");
+  !reloadNavigation.includes("contentWindow"),
+  "Reload must reassign the active target through proxy routing without cross-origin frame access");
 assert.ok(browserJs.includes("function updateNavigationControls()") &&
   browserJs.includes("backButton.disabled") && browserJs.includes("forwardButton.disabled"),
   "Back and Forward controls must reflect the active tab's available history");
 assert.ok(browserJs.includes("browser security blocks DOM inspection") &&
-  browserJs.includes("cn-inspect-access"),
-  "The inspector must report cross-origin restrictions instead of pretending page contents are accessible");
+  browserJs.includes("cn-inspect-access") &&
+  browserJs.includes("embeddedDocument.title.trim()"),
+  "The inspector must report cross-origin restrictions and show an accessible document title");
 assert.ok(browserJs.includes("function inspectElements()") &&
   browserJs.includes('pageDocument.addEventListener("pointermove"') &&
   browserJs.includes("Element inspection is unavailable because the embedded page is cross-origin"),
@@ -387,6 +388,131 @@ assert.ok(browserJs.includes('event.altKey && event.key === "ArrowLeft"') &&
   browserJs.includes('event.altKey && event.key === "ArrowRight"') &&
   browserJs.includes('key === "r"'),
   "Back, forward and reload must support common browser keyboard shortcuts");
+
+class BrowserTestElement {
+  constructor(tag = "div") {
+    this.tagName = tag.toUpperCase();
+    this.listeners = {};
+    this.children = [];
+    this.attributes = {};
+    this.dataset = {};
+    this.style = {};
+    this.className = "";
+    this.textContent = "";
+    this.value = "";
+    this.hidden = false;
+    this.disabled = false;
+    this.parentElement = null;
+    this.classList = {
+      add: (...names) => {
+        const values = new Set(this.className.split(/\s+/).filter(Boolean));
+        names.forEach(name => values.add(name));
+        this.className = [...values].join(" ");
+      },
+      remove: (...names) => {
+        this.className = this.className.split(/\s+/).filter(name => name && !names.includes(name)).join(" ");
+      },
+      contains: name => this.className.split(/\s+/).includes(name)
+    };
+  }
+  addEventListener(type, listener) { this.listeners[type] = listener; }
+  append(...nodes) {
+    nodes.forEach(node => {
+      this.children.push(node);
+      node.parentElement = this;
+    });
+  }
+  appendChild(node) { this.append(node); return node; }
+  replaceChildren(...nodes) { this.children = []; this.append(...nodes); }
+  setAttribute(name, value) { this.attributes[name] = String(value); }
+  getAttribute(name) { return Object.hasOwn(this.attributes, name) ? this.attributes[name] : null; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  focus() {}
+  select() {}
+}
+
+const browserElements = new Map(
+  [...prxyHtml.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => [
+    id,
+    new BrowserTestElement(id.endsWith("-form") ? "form" : "div")
+  ])
+);
+const browserDocument = {
+  baseURI: "https://cosmic.example/apps/cosmic-pr-xy/",
+  documentElement: new BrowserTestElement("html"),
+  getElementById: id => browserElements.get(id) || null,
+  createElement: tag => new BrowserTestElement(tag),
+  addEventListener() {},
+  fullscreenElement: null
+};
+const browserWindow = {
+  COSMIC_PRXY: {
+    state: { checking: false, available: false },
+    options: {},
+    subscribe() {},
+    reportFailure() {}
+  },
+  addEventListener() {},
+  dispatchEvent() {}
+};
+const browserSource = browserJs.replace(/^import .*$/gm, "");
+vm.runInNewContext(browserSource, {
+  document: browserDocument,
+  window: browserWindow,
+  localStorage: { getItem: () => null, setItem() {} },
+  URL,
+  CustomEvent: class {
+    constructor(type, options) { this.type = type; this.detail = options?.detail; }
+  },
+  setTimeout: () => 1,
+  clearTimeout() {},
+  console,
+  String, Number, Object, Array, Map, Set, JSON
+}, { filename: "browser.js" });
+
+const browserAddress = browserElements.get("cn-address");
+const submitAddress = browserElements.get("cn-address-form").listeners.submit;
+const openAddress = value => {
+  browserAddress.value = value;
+  submitAddress({ preventDefault() {} });
+};
+openAddress("https://example.com/one");
+const browserFrame = browserElements.get("cn-view").children.find(element => element.className === "cn-frame");
+assert.ok(browserFrame, "Address navigation must create a page frame");
+openAddress("https://example.com/two");
+assert.equal(browserElements.get("cn-back").disabled, false, "Back must enable after a second address navigation");
+browserElements.get("cn-back").listeners.click();
+assert.equal(browserFrame.src, "https://example.com/one", "Back must reload the previous per-tab target");
+assert.equal(browserAddress.value, "https://example.com/one", "Back must synchronize the address bar");
+browserElements.get("cn-forward").listeners.click();
+assert.equal(browserFrame.src, "https://example.com/two", "Forward must restore the next per-tab target");
+browserElements.get("cn-back").listeners.click();
+openAddress("https://example.com/three");
+assert.equal(browserElements.get("cn-forward").disabled, true, "New navigation must truncate forward history");
+const activeTarget = browserFrame.src;
+browserElements.get("cn-reload").listeners.click();
+assert.equal(browserFrame.src, activeTarget, "Reload must reissue the active target");
+browserFrame.contentDocument = {
+  title: "Example title",
+  readyState: "complete",
+  querySelectorAll: selector => selector === "a" ? [1] : []
+};
+browserElements.get("cn-inspect").listeners.click();
+assert.equal(browserElements.get("cn-inspect-title-value").textContent, "Example title",
+  "Inspector must show the accessible page title");
+assert.match(browserElements.get("cn-inspect-access").textContent, /1 links, 0 forms/);
+Object.defineProperty(browserFrame, "contentDocument", {
+  configurable: true,
+  get() {
+    const error = new Error("cross-origin");
+    error.name = "SecurityError";
+    throw error;
+  }
+});
+assert.doesNotThrow(() => browserElements.get("cn-inspect").listeners.click(),
+  "Inspector must handle cross-origin document errors");
+assert.match(browserElements.get("cn-inspect-access").textContent, /browser security blocks DOM inspection/);
+
 assert.ok(browserCss.includes(".prxy-app") && browserCss.includes(".cn-root") &&
   browserCss.includes("@media(max-width:700px)"),
   "The standalone app must own its responsive visual design");

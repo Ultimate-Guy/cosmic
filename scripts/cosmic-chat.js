@@ -1027,6 +1027,163 @@
     connectRealtime().catch(()=>{});
     $('chat-message-input').focus();
   }
+  function voiceStatus(message){
+    const node=$('chat-voice-status');if(node)node.textContent=String(message||'');
+  }
+  function emptyVoiceState(){return {callId:'',peer:'',role:'',pc:null,stream:null,polling:null,offerSent:false,answerSent:false,processing:false};}
+  function cleanupVoiceCall(notifyPeer=false){
+    const current=state.voice||emptyVoiceState(),callId=current.callId;
+    if(current.polling)clearInterval(current.polling);
+    try{current.pc?.close()}catch(_){}
+    current.stream?.getTracks?.().forEach(track=>{try{track.stop()}catch(_){}});
+    const remote=$('chat-voice-remote');if(remote)remote.srcObject=null;
+    state.voice=emptyVoiceState();
+    renderChannelHeader();
+    if(notifyPeer&&callId)request('voice-call-end',{call_id:callId}).catch(()=>{});
+  }
+  async function prepareVoicePeer(){
+    if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw new Error('This browser does not support secure audio calls.');
+    if(!window.isSecureContext)throw new Error('Audio calls require a secure HTTPS page.');
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    state.voice.stream=stream;state.voice.pc=pc;
+    stream.getAudioTracks().forEach(track=>pc.addTrack(track,stream));
+    pc.ontrack=event=>{
+      const remote=$('chat-voice-remote');
+      if(remote){
+        remote.srcObject=event.streams?.[0]||new MediaStream([event.track]);
+        remote.play().catch(()=>voiceStatus('Audio is ready. Tap the page if your browser asks to enable sound.'));
+      }
+    };
+    pc.onconnectionstatechange=()=>{
+      const status=pc.connectionState;
+      if(status==='connected')voiceStatus('Connected · audio only');
+      else if(status==='connecting')voiceStatus('Connecting audio…');
+      else if(status==='disconnected')voiceStatus('Connection interrupted. Trying to recover…');
+      else if(status==='failed')voiceStatus('Could not connect on this network. End the call and try another connection.');
+    };
+    return pc;
+  }
+  async function waitForIceGathering(pc){
+    if(pc.iceGatheringState==='complete')return;
+    await new Promise(resolve=>{
+      let done=false;
+      const finish=()=>{if(done)return;done=true;pc.removeEventListener('icegatheringstatechange',onChange);clearTimeout(timer);resolve();};
+      const onChange=()=>{if(pc.iceGatheringState==='complete')finish();};
+      const timer=setTimeout(finish,9000);
+      pc.addEventListener('icegatheringstatechange',onChange);
+      onChange();
+    });
+  }
+  function rtcDescription(pc){
+    const value=pc.localDescription;
+    return value?.toJSON?value.toJSON():{type:value?.type,sdp:value?.sdp};
+  }
+  async function sendVoiceSignal(kind,payload){
+    const id=state.voice.callId;if(!id)return;
+    await request('voice-call-signal',{call_id:id,kind,payload});
+  }
+  async function beginOutgoingVoice(){
+    if(!state.voice.callId||state.voice.role!=='caller'||state.voice.offerSent)return;
+    try{
+      const pc=state.voice.pc||await prepareVoicePeer();
+      const offer=await pc.createOffer({offerToReceiveAudio:true});
+      await pc.setLocalDescription(offer);await waitForIceGathering(pc);
+      await sendVoiceSignal('offer',rtcDescription(pc));
+      state.voice.offerSent=true;voiceStatus('Calling @'+state.voice.peer+' · microphone active');
+    }catch(error){
+      banner(error?.message||'Could not start the audio call.',true,7000);
+      cleanupVoiceCall(true);
+    }
+  }
+  async function processVoiceSignals(signals){
+    const voice=state.voice,pc=voice.pc;if(!pc)return;
+    for(const signal of signals||[]){
+      if(signal.kind==='offer'&&voice.role==='callee'&&!pc.remoteDescription){
+        await pc.setRemoteDescription(signal.payload);
+        const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await waitForIceGathering(pc);
+        await sendVoiceSignal('answer',rtcDescription(pc));voice.answerSent=true;
+        voiceStatus('Answer sent · connecting audio…');
+      }else if(signal.kind==='answer'&&voice.role==='caller'&&!pc.remoteDescription){
+        await pc.setRemoteDescription(signal.payload);
+        voiceStatus('Answer received · connecting audio…');
+      }else if(signal.kind==='ice-candidate'&&signal.payload){
+        try{await pc.addIceCandidate(signal.payload)}catch(_){}
+      }
+    }
+  }
+  async function pollVoiceCall(){
+    const id=state.voice.callId;if(!id)return;
+    try{
+      const data=await request('voice-call-poll',{call_id:id});
+      if(state.voice.callId!==id)return;
+      const status=data.call?.status||'ended';
+      if(['declined','ended','expired'].includes(status)){
+        banner(status==='declined'?'The audio call was declined.':status==='expired'?'The audio call invitation expired.':'The audio call ended.',false,4500);
+        cleanupVoiceCall(false);return;
+      }
+      if(status==='accepted'&&state.voice.role==='caller'&&!state.voice.offerSent)await beginOutgoingVoice();
+      if(data.signals?.length)await processVoiceSignals(data.signals);
+    }catch(error){
+      if(error?.message==='voice-call-access-revoked'||error?.message==='voice-call-not-found'){banner('The audio call is no longer available.',true,5000);cleanupVoiceCall(false);}
+      else voiceStatus('Audio call signaling is temporarily unavailable.');
+    }
+  }
+  function startVoicePolling(){
+    if(state.voice.polling)clearInterval(state.voice.polling);
+    state.voice.polling=setInterval(()=>{if(document.visibilityState==='visible')pollVoiceCall();},1200);
+    pollVoiceCall();
+  }
+  async function startVoiceCall(){
+    if(!state.peer)throw new Error('Open a one-to-one DM with an accepted friend first.');
+    if(state.voice.callId)throw new Error('An audio call is already active.');
+    const peer=state.peer;
+    const result=await request('voice-call-invite',{peer});
+    state.voice={...emptyVoiceState(),callId:result.call.id,peer,role:'caller'};
+    voiceStatus('Ringing @'+peer+' · waiting for acceptance');
+    renderChannelHeader();startVoicePolling();
+  }
+  async function acceptVoiceCall(call){
+    if(state.voice.callId)throw new Error('End your current audio call before accepting another.');
+    closeModal();
+    state.voice={...emptyVoiceState(),callId:call.id,peer:call.caller,role:'callee'};
+    try{
+      await request('voice-call-respond',{call_id:call.id,accept:true});
+      voiceStatus('Connecting to @'+call.caller+' · requesting microphone access');
+      await prepareVoicePeer();
+      startVoicePolling();renderChannelHeader();
+    }catch(error){
+      cleanupVoiceCall(true);
+      banner(error?.message||'Could not accept the audio call.',true,7000);
+    }
+  }
+  async function declineVoiceCall(call){
+    closeModal();
+    await request('voice-call-respond',{call_id:call.id,accept:false});
+    state.incomingVoicePrompt='';
+    banner('Audio call declined.',false,3500);
+  }
+  async function loadVoiceCalls(){
+    const data=await request('voice-call-list');
+    const calls=data.calls||[];
+    if(state.voice.callId){
+      const active=calls.find(call=>call.id===state.voice.callId&&call.status==='accepted');
+      if(active)return;
+    }
+    const active=calls.find(call=>call.status==='accepted');
+    if(active&&!state.voice.callId){
+      state.voice={...emptyVoiceState(),callId:active.id,peer:active.incoming?active.caller:active.callee,role:active.incoming?'callee':'caller'};
+      voiceStatus('An audio call was active before this page loaded. You can end it here; reconnecting the audio stream is not supported.');
+      renderChannelHeader();return;
+    }
+    const incoming=calls.find(call=>call.incoming&&call.status==='pending');
+    if(!incoming||incoming.id===state.incomingVoicePrompt||state.voice.callId||state.modal)return;
+    state.incomingVoicePrompt=incoming.id;
+    const content=openModal('Incoming Cosmic audio call','@'+incoming.caller+' is calling you. This is audio-only, is never recorded by Cosmic, and only starts your microphone after you accept. Some networks may not connect without a relay service.');
+    content.appendChild(button('Accept audio call','modal-button primary',()=>acceptVoiceCall(incoming)));
+    content.appendChild(button('Decline','modal-button',()=>declineVoiceCall(incoming).catch(showRequestError)));
+  }
+
   async function showCommunityManager() {
     const content=openModal('Cosmic Communities','Private, persistent text communities. Invitations are limited to accepted friends and must be accepted before access is granted.');
     const createSection=element('section','friends-section');
@@ -1323,6 +1480,7 @@
     document.addEventListener('keydown',state.emojiPickerKeyHandler,true);
   }
   function clearSignedOutChat() {
+    cleanupVoiceCall(false);if(state.voiceListPoll){clearInterval(state.voiceListPoll);state.voiceListPoll=null;}
     state.account=null;state.boot=null;state.role='member';state.peer='';
     state.channelGeneration+=1;state.messageLoadSequence+=1;state.historyLoadSequence+=1;
     state.messages=[];state.fingerprint='';state.replyTo=null;state.pins=[];
@@ -1363,6 +1521,9 @@
       if(generation!==state.authGeneration||!readAccount())return;
       maybeStartFirstVisitTour();
       connectRealtime().catch(()=>{});
+      loadVoiceCalls().catch(()=>{});
+      if(state.voiceListPoll)clearInterval(state.voiceListPoll);
+      state.voiceListPoll=setInterval(()=>{if(document.visibilityState==='visible')loadVoiceCalls().catch(()=>{});},8000);
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
       state.polling=setInterval(()=>{
@@ -1387,6 +1548,7 @@
     }finally{if(generation===state.authGeneration)state.loading=false;}
   }
   function activateAccount() {
+    cleanupVoiceCall(true);if(state.voiceListPoll){clearInterval(state.voiceListPoll);state.voiceListPoll=null;}
     state.authGeneration+=1;state.channelGeneration+=1;state.messageLoadSequence+=1;state.historyLoadSequence+=1;
     state.initialized=false;state.banned=false;state.loading=false;state.historyLoading=false;
     if(state.polling){clearInterval(state.polling);state.polling=null;}
@@ -1684,6 +1846,8 @@
   $('chat-member-search').addEventListener('input',renderMembers);
   $('chat-new-dm').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-new-community').addEventListener('click',()=>showCommunityManager().catch(showRequestError));
+  $('chat-voice-call').addEventListener('click',()=>startVoiceCall().catch(showRequestError));
+  $('chat-voice-end').addEventListener('click',()=>cleanupVoiceCall(true));
   $('chat-open-dms').addEventListener('click',()=>showNewDM().catch(showRequestError));
   $('chat-open-friends').addEventListener('click',()=>showFriendsPanel().catch(showRequestError));
   $('chat-open-leaderboard').addEventListener('click',()=>showLeaderboard().catch(showRequestError));

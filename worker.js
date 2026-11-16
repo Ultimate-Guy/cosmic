@@ -1265,7 +1265,7 @@ class UsernameRegistry {
       if(!bundle)return this.json({ok:false,error:'missing-local-snapshot'},400);
       const keys=Object.keys(bundle);
       if(keys.length>5000)return this.json({ok:false,error:'snapshot-too-large'},413);
-      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync'))return this.json({ok:false,error:'invalid-snapshot-key'},400);
+      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync')||typeof bundle[key]!=='string'||bundle[key].length>680*1024)return this.json({ok:false,error:'invalid-snapshot-key'},400);
       let serialized;try{serialized=JSON.stringify(bundle)}catch(_){return this.json({ok:false,error:'invalid-local-snapshot'},400);}
       if(serialized.length>680*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
       const now=Math.max(Date.now(),expectedAt+1);

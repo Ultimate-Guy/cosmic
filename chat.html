@@ -53,14 +53,16 @@
       <aside class="chat-sidebar panel">
         <div class="server-card"><div class="server-icon">✦</div><div class="server-copy"><strong>Cosmic Orbit</strong><small id="chat-member-count">Connecting members…</small></div><span class="server-status"></span></div>
         <div id="chat-channel-nav" class="channel-nav"><p class="placeholder">Loading channels…</p></div>
+        <div class="sidebar-section"><div class="section-title">YOUR COMMUNITIES <button id="chat-new-community" class="tiny-action" type="button" title="Create or manage Cosmic Communities">＋</button></div><div id="chat-community-list" class="dm-list"><p class="placeholder">Your private communities appear here.</p></div></div>
         <div class="sidebar-section"><div class="section-title">PRIVATE CONVERSATIONS <button id="chat-new-dm" class="tiny-action" type="button" title="Start a direct or group conversation">＋</button></div><div id="chat-dm-list" class="dm-list"><p class="placeholder">Your private conversations appear here.</p></div></div>
         <div class="sidebar-footer"><span class="status-dot"></span><span id="chat-connection-state">Connecting securely</span><button id="chat-refresh" class="tiny-action" type="button" title="Refresh chat">↻</button></div>
       </aside>
       <section class="chat-main panel">
         <header class="channel-header">
           <div class="channel-heading"><div class="channel-hash" id="chat-channel-icon">#</div><div><h2 id="chat-channel-title">general</h2><p id="chat-channel-topic">The main Cosmic community chat.</p></div></div>
-          <div class="channel-actions"><button id="chat-pins-toggle" type="button" class="quiet-button">📌 <span>Pinned</span></button><button id="chat-member-toggle" type="button" class="quiet-button">☷ <span>Members</span></button><button id="chat-help" type="button" class="quiet-button" title="Commands and help">?</button></div>
+          <div class="channel-actions"><button id="chat-voice-call" type="button" class="quiet-button" hidden>🔊 <span>Audio call</span></button><button id="chat-voice-mute" type="button" class="quiet-button" hidden aria-pressed="false">Mute mic</button><button id="chat-voice-end" type="button" class="quiet-button" hidden>End call</button><span id="chat-voice-status" class="muted" role="status" aria-live="polite"></span><button id="chat-pins-toggle" type="button" class="quiet-button">📌 <span>Pinned</span></button><button id="chat-member-toggle" type="button" class="quiet-button">☷ <span>Members</span></button><button id="chat-help" type="button" class="quiet-button" title="Commands and help">?</button></div>
         </header>
+        <audio id="chat-voice-remote" autoplay playsinline hidden></audio>
         <div id="chat-banner" class="chat-banner" role="status" aria-live="polite" hidden></div>
         <div id="chat-pins" class="pins-panel" hidden></div>
         <div id="chat-messages" class="chat-messages" aria-live="polite"><div class="welcome-card"><span class="welcome-icon">🌠</span><h2>Welcome to Cosmic</h2><p>Loading your community…</p></div></div>
@@ -88,6 +90,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script>
-  <script src="scripts/cosmic-chat.js?build=cosmic-chat-daily-streak-v17"></script>
+  <script src="scripts/cosmic-chat.js?build=communities-audio-v1"></script>
 </body>
 </html>

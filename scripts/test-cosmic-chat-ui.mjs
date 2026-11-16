@@ -12,7 +12,7 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=cosmic-chat-daily-streak-v17'), 'chat must load the date-and-time message renderer with a fresh cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=communities-audio-v1'), 'chat must load the date-and-time message renderer with a fresh cache version');
 assert.ok(js.includes("dateStyle:'medium',timeStyle:'short'"), 'every message timestamp must visibly include both its sent date and local time');
 assert.ok(js.includes('function chatDisplayName(')&&js.includes("request('nickname-save'")&&js.includes("request('nickname-delete'"),
   'chat must offer viewer-private personal nicknames and allow removing them');
@@ -115,5 +115,5 @@ assert.ok(js.includes("const requestGeneration=++state.channelGeneration;")&&js.
 assert.ok(js.includes("async function openGroup(group)")&&js.includes("request('group-create'")&&js.includes("request('group-invites'"),'Chat exposes real group conversation creation, opening, and invitation lists');
 assert.ok(js.includes("request('group-accept'")&&js.includes("request('group-decline'")&&js.includes("request('group-rename'")&&js.includes("request('group-leave'"),'Chat group invitations, rename, and leave actions are wired');
 assert.ok(!js.includes('Group DMs are not supported.'),'Chat no longer advertises group DMs as unsupported');
-assert.ok(html.includes('PRIVATE CONVERSATIONS')&&html.includes('cosmic-chat-daily-streak-v17'),'Chat page exposes and cache-versions the group conversation UI');
+assert.ok(html.includes('PRIVATE CONVERSATIONS')&&html.includes('communities-audio-v1'),'Chat page exposes and cache-versions the group conversation UI');
 console.log('Cosmic Chat visual structure, responsive theme, account controls, tour launch limits, touch actions, emoji picker, and async UI checks passed.');

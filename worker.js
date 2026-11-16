@@ -1251,6 +1251,47 @@ class UsernameRegistry {
     await this.state.storage.sql.exec('INSERT INTO profiles (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',key,value,Date.now());
     return this.json({ok:true,profile:JSON.parse(value),syncConflict:false});
   }
+  async cloudProfileResolve(request) {
+    const parsed=await this.readLimitedJson(request,760*1024);
+    if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
+    const body=parsed.value||{},choice=String(body.choice||'');
+    if(!['keep-local','use-cloud'].includes(choice))return this.json({ok:false,error:'invalid-conflict-choice'},400);
+    const auth=await this.authenticatedAccount(request,body);
+    if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    const expectedAt=Number(body.expected_updated_at);
+    if(!Number.isFinite(expectedAt)||expectedAt<0)return this.json({ok:false,error:'invalid-conflict-version'},400);
+    if(choice==='keep-local'){
+      const bundle=body.local_bundle&&typeof body.local_bundle==='object'&&!Array.isArray(body.local_bundle)?body.local_bundle:null;
+      if(!bundle)return this.json({ok:false,error:'missing-local-snapshot'},400);
+      const keys=Object.keys(bundle);
+      if(keys.length>5000)return this.json({ok:false,error:'snapshot-too-large'},413);
+      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync'))return this.json({ok:false,error:'invalid-snapshot-key'},400);
+      let serialized;try{serialized=JSON.stringify(bundle)}catch(_){return this.json({ok:false,error:'invalid-local-snapshot'},400);}
+      if(serialized.length>680*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
+      const now=Math.max(Date.now(),expectedAt+1);
+      const result=this.state.storage.transactionSync(()=>{
+        const stored=this.state.storage.sql.exec('SELECT value FROM profiles WHERE username=?',auth.key).toArray()[0];
+        let profile={};try{profile=JSON.parse(stored?.value||'{}')||{}}catch(_){}
+        const currentAt=Number(profile.syncUpdatedAt||0);
+        if(currentAt!==expectedAt)return {conflict:true,profile};
+        profile.syncBundle=bundle;
+        profile.syncUpdatedAt=now;
+        delete profile.syncBaseUpdatedAt;
+        const value=JSON.stringify(profile);
+        this.state.storage.sql.exec('INSERT INTO profiles (username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',auth.key,value,now);
+        return {conflict:false,profile:JSON.parse(value)};
+      });
+      if(result.conflict)return this.json({ok:false,error:'sync-conflict-changed',syncConflict:true,profile:result.profile},409);
+      return this.json({ok:true,choice,profile:result.profile,resolved_at:now});
+    }
+    const stored=await this.state.storage.sql.exec('SELECT value FROM profiles WHERE username=?',auth.key).toArray()[0];
+    let profile={};try{profile=JSON.parse(stored?.value||'{}')||{}}catch(_){}
+    const currentAt=Number(profile.syncUpdatedAt||0);
+    if(currentAt!==expectedAt)return this.json({ok:false,error:'sync-conflict-changed',syncConflict:true,profile},409);
+    const bundle=profile.syncBundle&&typeof profile.syncBundle==='object'&&!Array.isArray(profile.syncBundle)?profile.syncBundle:{};
+    return this.json({ok:true,choice,profile:{...profile,syncBundle:bundle},resolved_at:currentAt});
+  }
+
   async authenticatedAccount(request, body = {}) {
     const url = new URL(request.url);
     const username = String(body.username || request.headers.get('X-Cosmic-Username') || url.searchParams.get('username') || '').trim();
@@ -2902,6 +2943,79 @@ class UsernameRegistry {
     return this.json({ok:false,error:'unknown-group-action'},400);
   }
 
+  async chatVoiceCallAction(auth,body,action) {
+    const user=auth.key,now=Date.now();
+    const callId=String(body.call_id||'').trim().slice(0,100);
+    if(action==='voice-call-list'){
+      const rows=await this.state.storage.sql.exec("SELECT id,caller,callee,status,created_at,expires_at FROM cosmic_voice_calls WHERE (caller=? OR callee=?) AND status IN ('pending','accepted') AND expires_at>? ORDER BY created_at DESC LIMIT 10",user,user,now).toArray();
+      return this.json({ok:true,calls:rows.map(row=>({...row,created_at:Number(row.created_at),expires_at:Number(row.expires_at),incoming:row.callee===user}))});
+    }
+    if(action==='voice-call-invite'){
+      if(!(await this.consumeRateLimit('voice-call-invite:'+user,5,60*60*1000)))return this.json({ok:false,error:'voice-call-rate-limit'},429);
+      const peer=cosmicUsernameKey(String(body.peer||'').replace(/^@/,''));
+      if(!isValidCosmicUsername(peer)||peer===user||!(await this.chatAccountExists(peer)))return this.json({ok:false,error:'voice-call-peer-not-found'},404);
+      if(!(await this.chatIsFriend(user,peer))||await this.chatBlocked(user,peer)||await this.chatBlocked(peer,user)||!(await this.chatAllowedDm(user,peer)))return this.json({ok:false,error:'voice-call-friends-only'},403);
+      const existing=await this.state.storage.sql.exec("SELECT id FROM cosmic_voice_calls WHERE status IN ('pending','accepted') AND expires_at>? AND (caller IN (?,?) OR callee IN (?,?)) LIMIT 1",now,user,peer,user,peer).toArray()[0];
+      if(existing)return this.json({ok:false,error:'voice-call-already-active'},409);
+      const id='call_'+crypto.randomUUID(),expires=now+60*1000;
+      await this.state.storage.sql.exec("INSERT INTO cosmic_voice_calls(id,caller,callee,status,created_at,updated_at,expires_at) VALUES (?,?,?,'pending',?,?,?)",id,user,peer,now,now,expires);
+      await this.featureNotify(peer,'voice_call_invite','Incoming Cosmic audio call','@'+user+' is calling you in Cosmic Chat.','chat.html',{call_id:id,caller:user,expires_at:expires});
+      return this.json({ok:true,call:{id,caller:user,callee:peer,status:'pending',created_at:now,expires_at:expires}},201);
+    }
+    if(!callId)return this.json({ok:false,error:'missing-call-id'},400);
+    const call=await this.state.storage.sql.exec('SELECT id,caller,callee,status,created_at,updated_at,expires_at FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
+    if(!call)return this.json({ok:false,error:'voice-call-not-found'},404);
+    if(call.caller!==user&&call.callee!==user)return this.json({ok:false,error:'voice-call-forbidden'},403);
+    const peer=call.caller===user?call.callee:call.caller;
+    if(await this.chatBlocked(user,peer)||await this.chatBlocked(peer,user)||!(await this.chatIsFriend(user,peer))){
+      await this.state.storage.sql.exec("UPDATE cosmic_voice_calls SET status='ended',updated_at=? WHERE id=? AND status IN ('pending','accepted')",now,callId);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE call_id=?',callId);
+      return this.json({ok:false,error:'voice-call-access-revoked'},403);
+    }
+    if(Number(call.expires_at)<=now&&['pending','accepted'].includes(call.status)){
+      await this.state.storage.sql.exec("UPDATE cosmic_voice_calls SET status='expired',updated_at=? WHERE id=? AND status IN ('pending','accepted')",now,callId);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE call_id=?',callId);
+      return this.json({ok:true,call:{...call,status:'expired'}});
+    }
+    if(action==='voice-call-respond'){
+      if(call.callee!==user||call.status!=='pending')return this.json({ok:false,error:'voice-call-not-pending'},409);
+      const accept=body.accept===true;
+      const status=accept?'accepted':'declined',expires=accept?now+60*60*1000:now;
+      await this.state.storage.sql.exec('UPDATE cosmic_voice_calls SET status=?,updated_at=?,expires_at=? WHERE id=? AND callee=? AND status=?',status,now,expires,callId,user,'pending');
+      const updated=await this.state.storage.sql.exec('SELECT status FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
+      if(updated?.status!==status)return this.json({ok:false,error:'voice-call-state-changed'},409);
+      if(accept)await this.featureNotify(call.caller,'voice_call_accepted','Cosmic audio call accepted','@'+user+' accepted your audio call.','chat.html',{call_id:callId,callee:user});
+      return this.json({ok:true,status,expires_at:expires});
+    }
+    if(action==='voice-call-end'){
+      await this.state.storage.sql.exec("UPDATE cosmic_voice_calls SET status='ended',updated_at=?,expires_at=? WHERE id=? AND status IN ('pending','accepted')",now,now,callId);
+      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE call_id=?',callId);
+      await this.featureNotify(peer,'voice_call_ended','Cosmic audio call ended','The Cosmic audio call has ended.','chat.html',{call_id:callId});
+      return this.json({ok:true,ended:true});
+    }
+    if(call.status!=='accepted'||Number(call.expires_at)<=now)return this.json({ok:false,error:'voice-call-not-active'},409);
+    if(action==='voice-call-signal'){
+      if(!(await this.consumeRateLimit('voice-call-signal:'+callId+':'+user,90,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const kind=String(body.kind||''),payload=body.payload;
+      if(!['offer','answer','ice-candidate'].includes(kind)||!payload||typeof payload!=='object'||Array.isArray(payload))return this.json({ok:false,error:'invalid-voice-signal'},400);
+      let serialized;try{serialized=JSON.stringify(payload)}catch(_){return this.json({ok:false,error:'invalid-voice-signal'},400);}
+      if(serialized.length>12000)return this.json({ok:false,error:'voice-signal-too-large'},413);
+      const id='vsig_'+crypto.randomUUID();
+      await this.state.storage.sql.exec('INSERT INTO cosmic_voice_signals(id,call_id,sender,kind,payload,created_at,expires_at) VALUES (?,?,?,?,?,?,?)',id,callId,user,kind,serialized,now,now+5*60*1000);
+      return this.json({ok:true,signal_id:id});
+    }
+    if(action==='voice-call-poll'){
+      await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE expires_at<?',now);
+      const rows=await this.state.storage.sql.exec('SELECT id,sender,kind,payload,created_at FROM cosmic_voice_signals WHERE call_id=? AND sender<>? AND expires_at>? ORDER BY created_at,id LIMIT 60',callId,user,now).toArray();
+      const ids=rows.map(row=>row.id);
+      for(const id of ids)await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE id=? AND call_id=?',id,callId);
+      const latest=await this.state.storage.sql.exec('SELECT status,expires_at FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];
+      const signals=rows.map(row=>{let payload={};try{payload=JSON.parse(row.payload||'{}')}catch(_){}return {id:row.id,sender:row.sender,kind:row.kind,payload,created_at:Number(row.created_at)||0};});
+      return this.json({ok:true,call:{id:callId,status:latest?.status||'ended',expires_at:Number(latest?.expires_at)||0},signals});
+    }
+    return this.json({ok:false,error:'unknown-voice-call-action'},400);
+  }
+
   async chatCommunityAction(auth,body,action) {
     const user=auth.key,now=Date.now();
     const id=String(body.community_id||'').trim().slice(0,100);
@@ -3555,6 +3669,7 @@ class UsernameRegistry {
     if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename'].includes(action)){
       return this.chatCommunityAction(auth,body,action);
     }
+    if(action.startsWith('voice-call-'))return this.chatVoiceCallAction(auth,body,action);
     if(action==='messages'){
       await this.state.storage.sql.exec('INSERT INTO cosmic_chat_presence (username,last_seen_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET last_seen_at=excluded.last_seen_at',user,now);
       const result=await this.chatReadMessages(auth,role,body.channel||'general',body.peer||'');
@@ -4598,7 +4713,7 @@ class UsernameRegistry {
       const steps=[];
       for(const item of raw){
         const type=String(item?.type||''),stepTitle=String(item?.title||'').trim().slice(0,100),stepDescription=String(item?.description||'').trim().slice(0,300),referenceId=String(item?.reference_id||'').trim().slice(0,120);
-        if(!['guide','game','quiz'].includes(type)||!stepTitle||!referenceId||/[\\\s]/.test(referenceId))return this.json({ok:false,error:'invalid-learning-path-step'},400);
+        if(!['guide','game','quiz'].includes(type)||!stepTitle||!referenceId||/[\\\s]/.test(referenceId)||! /^[a-zA-Z0-9._:-]{2,120}$/.test(referenceId))return this.json({ok:false,error:'invalid-learning-path-step'},400);
         if(type==='guide'){
           const guide=await this.state.storage.sql.exec("SELECT id FROM cosmic_game_guides WHERE id=? AND status='approved'",referenceId).toArray()[0];
           if(!guide)return this.json({ok:false,error:'learning-guide-not-published'},400);
@@ -4797,6 +4912,7 @@ class UsernameRegistry {
     }
 
     if(action==='guide_collaborator_invite'){
+      if(!(await this.consumeRateLimit('guide-collaborator-invite:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const guideId=String(body.id||'').trim().slice(0,100),target=cosmicUsernameKey(String(body.member||'').replace(/^@/,''));
       const guide=await this.state.storage.sql.exec("SELECT id,username,title,status FROM cosmic_game_guides WHERE id=?",guideId).toArray()[0];
       if(!guide||guide.username!==user||!['draft','rejected'].includes(guide.status))return this.json({ok:false,error:'guide-owner-draft-required'},403);
@@ -5404,6 +5520,7 @@ class UsernameRegistry {
     if (url.pathname === '/private-identity' && ['GET','POST'].includes(request.method)) return this.privateIdentity(request);
     if (url.pathname === '/profile' && request.method === 'GET') return this.cloudProfile(request);
     if (url.pathname === '/profile' && request.method === 'POST') return this.cloudProfileWrite(request);
+    if (url.pathname === '/profile/resolve' && request.method === 'POST') return this.cloudProfileResolve(request);
     if (url.pathname === '/events' && request.method === 'GET') return this.eventState(request);
     if (url.pathname === '/events' && request.method === 'POST') return this.eventWrite(request);
     if (url.pathname.startsWith('/rooms/') && (request.method === 'GET' || request.method === 'POST')) return this.room(request);
@@ -6782,6 +6899,9 @@ export default {
     }
     if (url.pathname === '/api/cosmic-profile' && request.method === 'POST') {
       return forwardRegistryPath(request, env, '/profile');
+    }
+    if (url.pathname === '/api/cosmic-profile/resolve' && request.method === 'POST') {
+      return forwardRegistryPath(request, env, '/profile/resolve');
     }
     if (url.pathname.startsWith('/api/rooms/') && (request.method === 'GET' || request.method === 'POST')) {
       const code=url.pathname.split('/').pop();

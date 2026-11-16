@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Safe Cosmic diagnostics and non-destructive repairs.">
+  <title>Cosmic Self-Repair Center</title>
+  <link rel="stylesheet" href="css/otherpages.css">
+  <style>
+    :root{color-scheme:dark;--bg:#061018;--panel:#0b1c28;--edge:#24495d;--accent:#2dccff;--muted:#9cb6c4}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0,#123448 0,transparent 48%),var(--bg);color:#edf8fc;font:14px/1.55 system-ui,sans-serif}
+    header{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px clamp(14px,3vw,30px);background:#061018ed;border-bottom:1px solid var(--edge);backdrop-filter:blur(12px)}
+    h1{margin:0;color:var(--accent);font-size:clamp(18px,3vw,26px)}
+    main{width:min(980px,calc(100% - 28px));margin:24px auto 56px}
+    .intro,.card{padding:18px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(145deg,#0b1c28,#08141d);margin-bottom:14px}
+    .muted{color:var(--muted)}
+    button,a.button{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #31718d;border-radius:9px;padding:9px 12px;color:#e9faff;background:#0b2533;text-decoration:none;font:750 12px system-ui;cursor:pointer}
+    button.primary,a.primary{background:var(--accent);border-color:var(--accent);color:#03151e}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .status{padding:10px 12px;border-radius:9px;background:#0b222f;color:var(--muted);margin:10px 0}
+    .status.error{border:1px solid #754246;color:#ffd8d8}
+    .status.good{border:1px solid #256143;color:#c0f7d7}
+    .check{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:11px 12px;border:1px solid #1d3a4a;border-radius:10px;background:#071722;margin:8px 0}
+    .check strong{display:block}.check small{display:block;color:var(--muted)}
+    .state{white-space:nowrap;font-size:11px;font-weight:800;color:var(--muted)}
+    .state.ok{color:#75e0a1}.state.warn{color:#ffca7a}.state.fail{color:#ff9c9c}
+    #diagnostic-report{width:100%;min-height:130px;background:#06121b;color:#e6f6fc;border:1px solid #285166;border-radius:10px;padding:10px;font:12px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+    @media(max-width:620px){header{align-items:flex-start;flex-direction:column}.check{align-items:flex-start;flex-direction:column}.row>*{flex:1}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>☄ Cosmic Self-Repair Center</h1><small class="muted">Diagnostics · safe recovery · no data deletion</small></div>
+  <a class="button" href="cosmic-features.html">← Feature Center</a>
+</header>
+<main>
+  <section class="intro">
+    <h2>Check Cosmic without changing your data</h2>
+    <p class="muted">This page checks service connectivity, essential app assets, browser storage availability, service-worker state, and your current account session. Diagnostics do not include account names, tokens, private messages, or saved content.</p>
+    <div id="repair-status" class="status" role="status" aria-live="polite">Ready to run diagnostics.</div>
+    <div class="row"><button id="run-diagnostics" class="primary" type="button">Run diagnostics</button><button id="copy-report" type="button" disabled>Copy privacy-safe report</button></div>
+  </section>
+  <section class="card">
+    <h2>Diagnostic results</h2>
+    <div id="diagnostic-results" aria-live="polite"><p class="muted">Press Run diagnostics to check Cosmic.</p></div>
+  </section>
+  <section class="card">
+    <h2>Safe repairs</h2>
+    <p class="muted">These actions do not clear caches, unregister service workers, delete local storage, reset settings, or sign you out.</p>
+    <div class="check"><div><strong>Refresh the Cosmic application shell</strong><small>Ask the browser to check for a service-worker update, then reload the current page.</small></div><button id="refresh-shell" type="button">Refresh shell</button></div>
+    <div class="check"><div><strong>Revalidate your Cloud account session</strong><small>Check the saved sign-in token against Cosmic Cloud. This never changes your account or signs you out automatically.</small></div><button id="revalidate-account" type="button">Revalidate session</button></div>
+  </section>
+  <section class="card">
+    <h2>Privacy-safe diagnostic report</h2>
+    <p class="muted">The report contains check names, pass/fail states, browser feature booleans, and a timestamp only.</p>
+    <textarea id="diagnostic-report" readonly aria-label="Privacy-safe diagnostic report">No report generated yet.</textarea>
+  </section>
+</main>
+<script src="scripts/cosmic-cloud-profile.js?build=conflict-center-v1"></script>
+<script src="scripts/cosmic-repair.js?build=self-repair-v1"></script>
+</body>
+</html>

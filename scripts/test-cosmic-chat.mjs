@@ -154,6 +154,10 @@ assert.ok(account.includes('cosmic-permanent-site-ban'),'a site ban shows a bloc
 assert.ok(css.includes('.profile-card'),'the profile popup styling is present');
 assert.ok(client.includes("Sending chat messages adds a small amount of XP")||client.includes("Sending messages earns a small amount of XP"),'the chat tour explains message XP');
 assert.ok(client.includes("title:'Your direct message inbox'"),'the tour explains the new DM inbox');
+assert.ok(client.includes("title:'Create and manage Cosmic Communities'"),'the Chat tour covers private Cosmic Communities.');
+assert.ok(client.includes("title:'Audio calls with accepted friends'"),'the Chat tour explains where audio calls appear and that the recipient must accept.');
+assert.ok(client.includes('cosmicChatTourCompletedV2')&&client.includes('cosmicChatTourAutoOpenCountV2:'),'returning chat accounts receive the revised tour.');
+assert.ok(!client.includes('Cosmic does not create group DMs.'),'the Chat tour no longer claims group conversations do not exist.');
 assert.ok(client.includes("title:'Profile and chat settings'"),'the tour explains profile and settings controls');
 
 const filtered=chat.filter('That shit is a bitch; assistant is okay.');

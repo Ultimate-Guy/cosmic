@@ -6,8 +6,8 @@
   const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
   const DEVICE_KEY='cosmicDeviceIdV1';
-  const TOUR_KEY = 'cosmicChatTourCompletedV1';
-  const TOUR_AUTO_OPEN_KEY = 'cosmicChatTourAutoOpenCountV1:';
+  const TOUR_KEY = 'cosmicChatTourCompletedV2';
+  const TOUR_AUTO_OPEN_KEY = 'cosmicChatTourAutoOpenCountV2:';
   const TOUR_AUTO_OPEN_LIMIT = 2;
   const MAX_CHAT_IMAGE_DATA_URL = 700 * 1024;
   const MAX_CHAT_IMAGE_BINARY_BYTES = 480 * 1024;
@@ -893,16 +893,18 @@
   const CHAT_TOUR_STEPS = [
     {target:'.chat-home-button',title:'Your way home',text:'The Home button beside the Cosmic logo takes you back to the main Cosmic Games page. Use it whenever you want to leave Chat and return to the game library.'},
     {target:'.server-rail',title:'Find Games, YouTube, and Apps',text:'See the row of space icons along the far left (down the left edge on desktop). Click 🎮 for Games, ▶ for Cosmic YouTube, ▦ for Apps, ✧ for Cosmic Studio, or ☄ to return to Chat. Hover an icon on desktop for its name. On a phone, this same icon rail sits just above the channel list.'},
-    {target:'.chat-sidebar .server-card',title:'Cosmic global community',text:'The global Cosmic channels remain available. You can also create private Cosmic Communities in the sidebar and invite accepted friends.'},
+    {target:'.chat-sidebar .server-card',title:'Cosmic global community',text:'The global Cosmic channels remain available alongside your private Cosmic Communities. Community channels are membership-gated; only people who have joined can read them.'},
+    {target:'#chat-new-community',title:'Create and manage Cosmic Communities',text:'Use the plus button beside YOUR COMMUNITIES to create a private text community. Invite accepted friends; each invitee must accept before joining. Owners and admins can manage channels and membership.'},
     {target:'#chat-channel-nav',title:'Channels keep things organized',text:'Switch between General, Gaming, Help, Art, Memes, Announcements, and other channels. Staff channels are permission-protected.'},
     {target:'#chat-new-dm',title:'Start a private conversation',text:'Press + beside Direct Messages to search Cosmic accounts and open a one-to-one conversation.'},
     {target:'.channel-header',title:'Channel controls',text:'See the channel topic, open pinned messages, view help, and access member controls from here.'},
+    {target:'.channel-header',title:'Audio calls with accepted friends',text:'Open a one-to-one DM with an accepted friend. The Audio call button appears in this header for that DM. The other person must accept before microphone capture starts. Calls are audio-only and are not recorded by Cosmic; STUN is configured without a TURN relay, so some networks may not connect.'},
     {target:'#chat-messages',title:'The conversation timeline',text:'Messages show role and award badges, reactions, replies, edit controls, and report options. Load older messages when you want more history.'},
     {target:'#chat-compose',title:'Send a message or a command',text:'Write a message and press Enter to send. Use Shift+Enter for a new line. Try /commands to open the full command guide.'},
     {target:'#chat-member-list',title:'Members and badges',text:'See members, their online status, roles, and earned badges. Select the badge collection to learn what each badge means.'},
     {target:'#chat-view-badges',title:'Badges, titles, and levels',text:'Your display name, level, XP, and owner-awarded title or badge appear beside messages. Sending messages earns a small amount of XP. Only the owner can award custom badges and titles.'},
     {target:'#chat-open-staff',title:'Staff moderation tools',text:'The shield opens the moderation console for Owner, Admin, Mod, and Temp Mod. Admins can assign or remove Temp Mod and temporarily suspend Mods; only the owner controls Admin/Mod roles and awards badges or custom titles.'},
-    {target:'#chat-open-dms',title:'Your direct message inbox',text:'Open your one-to-one conversations here, or search for a member to start a direct message. Cosmic does not create group DMs.'},
+    {target:'#chat-open-dms',title:'Your direct message inbox',text:'Open your private conversations here, or search for a member to start a one-to-one DM. You can also create group conversations with two to fourteen other people; everyone invited must accept before they can read or send group messages.'},
     {target:'#chat-open-friends',title:'Friends and requests',text:'Add people, accept or decline incoming requests, cancel requests you sent, open someone’s profile, DM them, or unfriend them. Your privacy settings control who can request you.'},
     {target:'#chat-open-leaderboard',title:'Community leaderboards',text:'Compare highest level, most messages, and highest streak. Select a person in the ranking to open their profile. Sending chat messages adds a small amount of XP.'},
     {target:'#chat-open-streak',title:'Your daily streak',text:'Open the fire button to see your current streak and claim today. You can claim once per day; chat activity also keeps your streak active.'},

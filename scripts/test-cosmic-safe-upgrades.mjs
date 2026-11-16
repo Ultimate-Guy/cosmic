@@ -114,4 +114,13 @@ const reportSection = repair.split('const report=')[1]?.split('reportText=')[0] 
 assert.ok(!reportSection.includes('account_token'), 'Diagnostic report must not include account tokens.');
 assert.ok(!reportSection.includes('password'), 'Diagnostic report must not include passwords.');
 
+contains(featuresHtml, 'id="feature-communities"', 'Feature Center must include the Communities tour destination.');
+contains(featuresHtml, 'id="feature-audio-calls"', 'Feature Center must include the Audio Calls tour destination.');
+contains(features, "Feature 26 of 30 · Cosmic Communities", 'Feature guide must include Cosmic Communities.');
+contains(features, "Feature 27 of 30 · Friend Audio Calls", 'Feature guide must include audio calls.');
+contains(features, "Feature 28 of 30 · Cosmic Learning Paths", 'Feature guide must include Learning Paths.');
+contains(features, "Feature 29 of 30 · Cloud Conflict Resolution", 'Feature guide must include Cloud conflict resolution.');
+contains(features, "Feature 30 of 30 · Self-Repair Center", 'Feature guide must include Self-Repair.');
+contains(features, "await Promise.all(uniqueIds.map(id=>resolveLearningGame(id)))", 'Learning Path authoring and publishing must validate referenced game IDs against the live catalog.');
+contains(chat, "title:'Audio calls with accepted friends'", 'Chat tutorial must explain audio calls.');
 console.log('Cosmic safe-upgrades regression checks passed.');

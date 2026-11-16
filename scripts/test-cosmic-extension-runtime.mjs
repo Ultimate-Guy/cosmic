@@ -64,7 +64,7 @@ const invariants = [
   [shell, "frame.contentWindow.location.origin===location.origin", 'same-origin-only touch injection'],
   [shell, "pressed.set(action,{button,info})", 'stable key mapping while touch is held'],
   [shell, "window.addEventListener('blur',releaseAll)", 'stuck-key cleanup on blur'],
-  [tour, "const WEEKLY_VERSION='2026-11-08-cosmic-feature-center-handoff-v2'", 'Feature Center pointer-only weekly tour version'],
+  [tour, "const WEEKLY_VERSION='2026-11-15-cosmic-safe-upgrades-tour-v1'", 'Feature Center pointer-only weekly tour version'],
   [tour, "const previousCurrentWeeklyHighlights=", 'preserve previous weekly tour'],
   [tour, 'if(isGameReportEntry){state.active=false;state.awaitingEntry=false;state.mode=null;saveState(state);}', 'game-report deep links suppress unrelated tours'],
   [tour, "entry.version==='2026-10-09-cosmic-platform-tour-v1'", 'archive the previous tour version'],
@@ -79,15 +79,15 @@ const invariants = [
   [tour, "box.querySelector('#cst-exit').onclick", 'exit control for the deep-dive tour'],
   [tour, "box.querySelector('#cst-counter').textContent='Step '+(i+1)+' of '+tourSteps.length", 'tour progress counter'],
   [tour, "backButton.disabled=!!previousStepIsInPlatform", 'avoid broken Back navigation between Platform and Studio windows'],
-  [tour, "title:'Feature 16 of 25 · AI Game Coach'", 'AI Game Coach tour coverage'],
+  [tour, "title:'Feature 16 of 30 · AI Game Coach'", 'AI Game Coach tour coverage'],
   [studio, 'Cosmic Platform window · close with ×', 'windowed Studio close guidance'],
-  [studio, 'scripts/cosmic-site-tour.js?v=20-feature-center-handoff', 'versioned deep-dive tour in Studio'],
+  [studio, 'scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour', 'versioned deep-dive tour in Studio'],
   [studio, 'href="index.html">← Cosmic home', 'STUDIO_HOME_LINK_REMOVED'],
   [tour, "selector:'#cosmic-portals'", 'COSMIC_PORTAL_ONBOARDING_STEP_REMOVED'],
   [tour, "target.scrollIntoView({behavior:window.matchMedia", 'auto-scroll to each Studio control'],
   [tour, "return findStepForPage(tourSteps[i])?i:-1;", 'keep page-specific tour steps in correct frame'],
   [studio, "source==='game-report'", 'game-report deep-link prefill'],
-  [studio, "scripts/cosmic-site-tour.js?v=20-feature-center-handoff", 'resume the current guided tour inside Studio'],
+  [studio, "scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour", 'resume the current guided tour inside Studio'],
   [wrapper, "window.cosmicOpenStudioGameReport = async function ()", 'shared game report route helper'],
   [wrapper, "window.cosmicOpenStudioGameReport?.();", 'warning icon opens Studio report'],
   [shell, "window.cosmicOpenStudioGameReport==='function'", 'recovery report routes to Studio'],
@@ -132,9 +132,9 @@ for (const [source, invariant, label] of invariants) {
   }
 }
 const weeklySource=tour.slice(tour.indexOf('const weeklySteps'),tour.indexOf('const steps=['));
-const featureCount=(weeklySource.match(/title:'Feature \d+ of 25 · /g)||[]).length;
-if(featureCount!==25)throw new Error('Weekly tour must include all 25 current Feature Center stops; found '+featureCount);
-if(!weeklySource.includes("title:'Feature 16 of 25 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
+const featureCount=(weeklySource.match(/title:'Feature \d+ of 30 · /g)||[]).length;
+if(featureCount!==30)throw new Error('Weekly tour must include all 30 current Feature Center stops; found '+featureCount);
+if(!weeklySource.includes("title:'Feature 16 of 30 · AI Game Coach'"))throw new Error('Weekly tour must include the current AI Game Coach feature stop.');
 if(!weeklySource.includes('title:"Cosmic Platform · Find the launcher"')||
    !weeklySource.includes('title:"Cosmic Studio · This is the Studio button"')) {
   throw new Error('Weekly tour must begin at the Platform launcher and reach the actual Studio button.');

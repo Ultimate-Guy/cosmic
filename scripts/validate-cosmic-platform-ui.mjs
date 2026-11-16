@@ -108,7 +108,7 @@ try{
   const routeMatch=tourCounter.toLowerCase().trim().match(/^step\s+5\s+of\s+(\d+)$/);
   assert.ok(routeMatch,'Platform tour must expose its current step and full route length');
   const tourTotal=Number(routeMatch[1]);
-  assert.ok(tourTotal>=45,'Platform tour must retain the expanded 45-step route or later additions');
+  assert.ok(tourTotal>=50,'Platform tour must retain the expanded 45-step route or later additions');
   const expectedEngineeringSteps=[
     '01 · Canary Releases',
     '02 · Compatibility Corpus',
@@ -177,7 +177,7 @@ try{
   assert.ok(handoff.tourText.toLowerCase().includes('cosmic platform'),'auto-tour must target the Platform panel');
 
 
-  // Verify the dedicated 18-feature tour on the actual Feature Center route.
+  // Verify the dedicated 30-feature tour on the actual Feature Center route.
   // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
   const staleContext=await browser.newContext({viewport:{width:1365,height:768}});
   const stalePage=await staleContext.newPage();
@@ -208,31 +208,36 @@ try{
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
   const expectedFeatureSteps=[
-    'Feature 1 of 25 · Achievements & XP',
-    'Feature 2 of 25 · Accessibility Profiles',
-    'Feature 3 of 25 · Community quizzes and attempts',
-    'Feature 4 of 25 · Support Tickets & Reports',
-    'Feature 5 of 25 · YouTube Library',
-    'Feature 6 of 25 · Sync Preferences',
-    'Feature 7 of 25 · Cosmic Spaces Workspaces',
-    'Feature 8 of 25 · Public Profile',
-    'Feature 9 of 25 · Notifications and browser push',
-    'Feature 10 of 25 · Developer Dashboard',
-    'Feature 11 of 25 · Private group conversations',
-    'Feature 12 of 25 · Quiz attempts and score history',
-    'Feature 13 of 25 · Community Game Guides',
-    'Feature 14 of 25 · Permanent-ban appeals',
-    'Feature 15 of 25 · Browser push notifications',
-    'Feature 16 of 25 · AI Game Coach',
-    'Feature 17 of 25 · Live Chat',
-    'Feature 18 of 25 · Cosmic YouTube Discussions',
-    'Feature 19 of 25 · Continue Watching',
-    'Feature 20 of 25 · Friends Activity Feed',
-    'Feature 21 of 25 · Cosmic Hub + Apps Activity Feed',
-    'Feature 22 of 25 · Quiz Duels',
-    'Feature 23 of 25 · Account Archive',
-    'Feature 24 of 25 · Creator Analytics',
-    'Feature 25 of 25 · Scalable Activity Journal'
+    'Feature 1 of 30 · Achievements & XP',
+    'Feature 2 of 30 · Accessibility Profiles',
+    'Feature 3 of 30 · Community quizzes and attempts',
+    'Feature 4 of 30 · Support Tickets & Reports',
+    'Feature 5 of 30 · YouTube Library',
+    'Feature 6 of 30 · Sync Preferences',
+    'Feature 7 of 30 · Cosmic Spaces Workspaces',
+    'Feature 8 of 30 · Public Profile',
+    'Feature 9 of 30 · Notifications and browser push',
+    'Feature 10 of 30 · Developer Dashboard',
+    'Feature 11 of 30 · Private group conversations',
+    'Feature 12 of 30 · Quiz attempts and score history',
+    'Feature 13 of 30 · Community Game Guides',
+    'Feature 14 of 30 · Permanent-ban appeals',
+    'Feature 15 of 30 · Browser push notifications',
+    'Feature 16 of 30 · AI Game Coach',
+    'Feature 17 of 30 · Live Chat',
+    'Feature 18 of 30 · Cosmic YouTube Discussions',
+    'Feature 19 of 30 · Continue Watching',
+    'Feature 20 of 30 · Friends Activity Feed',
+    'Feature 21 of 30 · Cosmic Hub + Apps Activity Feed',
+    'Feature 22 of 30 · Quiz Duels',
+    'Feature 23 of 30 · Account Archive',
+    'Feature 24 of 30 · Creator Analytics',
+    'Feature 25 of 30 · Scalable Activity Journal',
+    'Feature 26 of 30 · Cosmic Communities',
+    'Feature 27 of 30 · Friend Audio Calls',
+    'Feature 28 of 30 · Cosmic Learning Paths',
+    'Feature 29 of 30 · Cloud Conflict Resolution',
+    'Feature 30 of 30 · Self-Repair Center'
   ];
   const verifyAllFeatureStops=async()=>{
     await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
@@ -241,7 +246,7 @@ try{
       if(i>0)await featurePage.locator('#cfc-tour-next').click();
       const expected=expectedFeatureSteps[i];
       await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:8000});
-      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-ai-coach','feature-group-dms','youtube-community','continue-watching','social-activity','cosmic-hub-feed','quiz-duels','account-export','creator-analytics','activity-journal'][i];
+      const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-ai-coach','feature-group-dms','youtube-community','continue-watching','social-activity','cosmic-hub-feed','quiz-duels','account-export','creator-analytics','activity-journal','feature-communities','feature-audio-calls','learning-paths','cloud-conflict-center','self-repair'][i];
       const visible=await featurePage.evaluate(id=>{
         const target=document.getElementById(id),box=document.getElementById('cosmic-feature-tour-box');
         if(!target||!box)return {exists:!!target,highlighted:false,tourVisible:!!box,rect:null};
@@ -253,7 +258,7 @@ try{
       assert.equal(visible.highlighted,true,'tour outlines the real section for '+expected);
       assert.ok(visible.rect?.width>0&&visible.rect?.height>0,'feature section has a visible layout for '+expected);
       const counter=await featurePage.locator('#cfc-tour-counter').innerText();
-      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 25','feature-tour counter aligns for '+expected);
+      assert.equal(counter.toLowerCase(),'step '+(i+1)+' of 30','feature-tour counter aligns for '+expected);
     }
   };
   // Visit one: the guide must auto-open; do not press the manual tour button.

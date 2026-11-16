@@ -26,8 +26,8 @@ assert.ok(!worker.includes("if(action==='extension_release_publish')")&&!worker.
 assert.ok(!studio.includes('preflight-status')&&!studio.includes('Run non-executing preflight')&&!studio.includes('publish-extension-release')&&!studio.includes('release-extension-id'),'Studio no longer exposes retired preflight or extension release publishing controls');
 assert.ok(!page.includes('id="feature-extension-releases"')&&!page.includes('id="feature-submission-preflight"'),'Feature Center no longer lists retired extension releases or preflight');
 assert.ok(!page.includes('Extension release moderation')&&!page.includes('load-release-queue')&&!page.includes('release-moderation-queue'),'Feature Center no longer exposes the retired extension-release moderation UI');
-assert.ok(home.includes('cosmic-site-tour.js?v=20-feature-center-handoff')&&settings.includes('cosmic-site-tour.js?v=20-feature-center-handoff'),'Command Center and Settings load the current tour script instead of a cached pre-handoff copy');
-assert.ok(deployWorkflow.includes('scripts/cosmic-site-tour.js?v=20-feature-center-handoff'),'the deployment safety check accepts the current Feature Center handoff script');
+assert.ok(home.includes('cosmic-site-tour.js?v=21-safe-upgrades-tour')&&settings.includes('cosmic-site-tour.js?v=21-safe-upgrades-tour'),'Command Center and Settings load the current tour script instead of a cached pre-handoff copy');
+assert.ok(deployWorkflow.includes('scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour'),'the deployment safety check accepts the current Feature Center handoff script');
 
 assert.ok(page.includes('id="cosmic-hub-feed"'),'Feature Center surfaces the Cosmic Hub + Apps activity feed');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_feature_visits')&&worker.includes('async featureVisitOncePerDay(username)')&&worker.includes("const unlocked=await this.featureVisitOncePerDay(user);"),'opening the achievement list awards at most one visit per UTC day');
@@ -89,16 +89,16 @@ const guestRefreshEnd=client.indexOf("\n }",guestRefreshStart);
 const guestRefresh=client.slice(guestRefreshStart,guestRefreshEnd);
 assert.ok(guestRefresh.includes('loadNotifications()')&&guestRefresh.includes('loadAccountRequests()')&&guestRefresh.includes('Global notices and Update News remain available without signing in'),'Guests still see global notices and Update News, while the owner request queue reports its separate connection state');
 assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},30000)'), 'global notices and Update News refresh while the Feature Center stays open');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-08-cosmic-feature-center-handoff-v2'"),'the Platform tour version records the Feature Center pointer-only flow');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-15-cosmic-safe-upgrades-tour-v1'"),'the Platform tour version records the Feature Center pointer-only flow');
 assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-features.html#notifications'")&&worker.includes('appeal_created_at:now'),'signup and ban appeals create owner notifications with timestamps and useful notification destinations');
 assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');
 assert.ok(client.includes("result.account_verified!==true")&&client.includes('account-not-verified'),'the owner queue does not remove an Allow request until the Worker verifies the saved account');
 assert.ok(worker.includes('transactionSync(()=>')&&worker.includes('account_verified:true'),'the account is created, checked against the submitted password hash, and approved atomically');
-assert.ok(page.includes('Take the 25-feature tour'),'Feature Center button accurately labels its 26-step guide');
+assert.ok(page.includes('Take the 30-feature tour'),'Feature Center button accurately labels its 26-step guide');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'the feature tour exposes a direct start entry point');
 assert.ok(client.includes('cosmicFeatureCenterAutoTourCountV1::')&&client.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center automatically launches the dedicated guide during the first two opens');
 assert.ok(client.includes("id='cosmic-feature-tour-overlay'")&&client.includes("id:'notifications'"),'the dedicated guide renders real Feature Center sections');
-assert.equal((client.match(/title:'Feature [0-9]+ of 25/g)||[]).length,25,'the guided tour includes the original eighteen plus eight community upgrades');
+assert.equal((client.match(/title:'Feature [0-9]+ of 30/g)||[]).length,30,'the guided tour covers the current thirty Feature Center stops');
 assert.ok(client.includes("id:'quiz-attempts'")&&client.includes("id:'push-controls'"),'quiz attempts and push preferences have separate tour stops');
 for(const action of ['realtime-ticket','youtube_comments_list','youtube_comment_create','youtube_comment_edit','youtube_comment_delete','youtube_comment_report','youtube_comment_react','youtube_comment_reports','youtube_progress','social_preferences_get','social_preferences_save','social_activity_feed','social_activity_hide','quiz_challenge_create','quiz_challenge_accept','quiz_challenge_submit','quiz_challenge_get','creator_analytics_get']){
  assert.ok(worker.includes("action==='"+action+"'"),'Worker API includes '+action);

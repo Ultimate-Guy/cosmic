@@ -12,7 +12,7 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
 ]);
 
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
-assert.ok(html.includes('scripts/cosmic-chat.js?build=communities-audio-v1'), 'chat must load the date-and-time message renderer with a fresh cache version');
+assert.ok(html.includes('scripts/cosmic-chat.js?build=communities-audio-tour-v2'), 'chat must load the date-and-time message renderer with a fresh cache version');
 assert.ok(js.includes("dateStyle:'medium',timeStyle:'short'"), 'every message timestamp must visibly include both its sent date and local time');
 assert.ok(js.includes('function chatDisplayName(')&&js.includes("request('nickname-save'")&&js.includes("request('nickname-delete'"),
   'chat must offer viewer-private personal nicknames and allow removing them');

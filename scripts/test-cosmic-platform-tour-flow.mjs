@@ -55,40 +55,45 @@ assert.ok(tour.includes("if(step.page==='features' && isFeatures)return true;"),
 const featureCenterTourGuard=tour.indexOf("if(state.mode==='weekly'&&targetPage==='features')");
 const featureCenterRoute=tour.indexOf("targetPage==='features'?base+'cosmic-features.html'");
 assert.ok(featureCenterTourGuard>=0&&featureCenterRoute>featureCenterTourGuard&&tour.slice(featureCenterTourGuard,featureCenterRoute).includes('state.step=next;state.active=true;')&&tour.slice(featureCenterTourGuard,featureCenterRoute).includes("featureUrl.searchParams.set('cosmicPlatformTour','1')"),'weekly tour remains active and opens Feature Center instead of exiting');
-assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=20-feature-center-handoff'),'Feature Center exposes and loads the current tour');
+assert.ok(featurePage.includes('id="start-feature-tour"')&&featurePage.includes('scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour'),'Feature Center exposes and loads the current tour');
 assert.ok(featureClient.includes("bind('start-feature-tour',startFeatureGuide);"),'the Feature Center tour button starts the dedicated guide');
-assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-08-cosmic-feature-center-handoff-v2'"),'Feature Center automatic-tour release has a fresh version');
+assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-15-cosmic-safe-upgrades-tour-v1'"),'Feature Center automatic-tour release has a fresh version');
 assert.ok(tour.includes('window.CosmicStartFeatureCenterTour=startFeatureCenterTour;'),'manual tour exposes a direct start function');
 assert.ok(featureClient.includes('cosmicFeatureCenterAutoTourCountV1::')&&featureClient.includes("if(opens<2&&!platformTourOwnsFeatureStep)"),'Feature Center auto-starts only during the first two opens');
 assert.ok(tour.includes("new CustomEvent('cosmic-feature-center-tour-start')"),'the general tour routes Feature Center requests to its dedicated guide');
 assert.ok(featureClient.includes('function startFeatureGuide()')&&featureClient.includes("window.addEventListener('cosmic-feature-center-tour-start',startFeatureGuide)"),'manual tour and Platform handoff use the dedicated guide');
 
 const featureSteps=[
- ['Feature 1 of 25 · Achievements & XP','#achievements'],
- ['Feature 2 of 25 · Accessibility Profiles','#accessibility'],
- ['Feature 3 of 25 · Community quizzes and attempts','#quizzes'],
- ['Feature 4 of 25 · Support Tickets & Reports','#support'],
- ['Feature 5 of 25 · YouTube Library','#youtube-library'],
- ['Feature 6 of 25 · Sync Preferences','#sync-controls'],
- ['Feature 7 of 25 · Cosmic Spaces Workspaces','#spaces-workspaces'],
- ['Feature 8 of 25 · Public Profile','#public-profile'],
- ['Feature 9 of 25 · Notifications and browser push','#notifications'],
- ['Feature 10 of 25 · Developer Dashboard','#developer'],
- ['Feature 11 of 25 · Private group conversations','#feature-group-dms'],
- ['Feature 12 of 25 · Quiz attempts and score history','#quiz-attempts'],
- ['Feature 13 of 25 · Community Game Guides','#game-guides'],
- ['Feature 14 of 25 · Permanent-ban appeals','#feature-ban-appeals'],
- ['Feature 15 of 25 · Browser push notifications','#push-controls'],
- ['Feature 16 of 25 · AI Game Coach','#feature-ai-coach'],
- ['Feature 17 of 25 · Live Chat','#feature-group-dms'],
- ['Feature 18 of 25 · Cosmic YouTube Discussions','#youtube-community'],
- ['Feature 19 of 25 · Continue Watching','#continue-watching'],
- ['Feature 20 of 25 · Friends Activity Feed','#social-activity'],
- ['Feature 21 of 25 · Cosmic Hub + Apps Activity Feed','#cosmic-hub-feed'],
- ['Feature 22 of 25 · Quiz Duels','#quiz-duels'],
- ['Feature 23 of 25 · Account Archive','#account-export'],
- ['Feature 24 of 25 · Creator Analytics','#creator-analytics'],
- ['Feature 25 of 25 · Scalable Activity Journal','#activity-journal']
+ ['Feature 1 of 30 · Achievements & XP','#achievements'],
+ ['Feature 2 of 30 · Accessibility Profiles','#accessibility'],
+ ['Feature 3 of 30 · Community quizzes and attempts','#quizzes'],
+ ['Feature 4 of 30 · Support Tickets & Reports','#support'],
+ ['Feature 5 of 30 · YouTube Library','#youtube-library'],
+ ['Feature 6 of 30 · Sync Preferences','#sync-controls'],
+ ['Feature 7 of 30 · Cosmic Spaces Workspaces','#spaces-workspaces'],
+ ['Feature 8 of 30 · Public Profile','#public-profile'],
+ ['Feature 9 of 30 · Notifications and browser push','#notifications'],
+ ['Feature 10 of 30 · Developer Dashboard','#developer'],
+ ['Feature 11 of 30 · Private group conversations','#feature-group-dms'],
+ ['Feature 12 of 30 · Quiz attempts and score history','#quiz-attempts'],
+ ['Feature 13 of 30 · Community Game Guides','#game-guides'],
+ ['Feature 14 of 30 · Permanent-ban appeals','#feature-ban-appeals'],
+ ['Feature 15 of 30 · Browser push notifications','#push-controls'],
+ ['Feature 16 of 30 · AI Game Coach','#feature-ai-coach'],
+ ['Feature 17 of 30 · Live Chat','#feature-group-dms'],
+ ['Feature 18 of 30 · Cosmic YouTube Discussions','#youtube-community'],
+ ['Feature 19 of 30 · Continue Watching','#continue-watching'],
+ ['Feature 20 of 30 · Friends Activity Feed','#social-activity'],
+ ['Feature 21 of 30 · Cosmic Hub + Apps Activity Feed','#cosmic-hub-feed'],
+ ['Feature 22 of 30 · Quiz Duels','#quiz-duels'],
+ ['Feature 23 of 30 · Account Archive','#account-export'],
+ ['Feature 24 of 30 · Creator Analytics','#creator-analytics'],
+ ['Feature 25 of 30 · Scalable Activity Journal','#activity-journal'],
+ ['Feature 26 of 30 · Cosmic Communities','#feature-communities'],
+ ['Feature 27 of 30 · Friend Audio Calls','#feature-audio-calls'],
+ ['Feature 28 of 30 · Cosmic Learning Paths','#learning-paths'],
+ ['Feature 29 of 30 · Cloud Conflict Resolution','#cloud-conflict-center'],
+ ['Feature 30 of 30 · Self-Repair Center','#self-repair']
 ];
 for(const [title,selector] of featureSteps){
  assert.ok(featureClient.includes("title:'"+title+"'"),'dedicated Platform tour contains '+title);

@@ -157,13 +157,24 @@ async function resolveConflict(choice,details){
     // only on this device remain untouched and are reported in the review.
     const applyResult=applySnapshot(bundle);
     if(applyResult.failed.length){
-      // Best-effort restore of overlapping local values. Do not advance sync
-      // metadata: a later retry must still see the conflict instead of treating
-      // a partial localStorage write as a completed resolution.
+      // Roll back only keys changed by this attempted operation. Local-only
+      // values are never touched, and Cloud-only keys created during the failed
+      // attempt are removed so the browser is not left half-merged.
+      const original=review.localBundle&&typeof review.localBundle==='object'?review.localBundle:{};
+      const originalKeys=new Set(Object.keys(original));
+      const protectedKeys=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);
+      let rollbackFailures=0;
+      for(const key of Object.keys(bundle)){
+        if(protectedKeys.has(key)||originalKeys.has(key))continue;
+        try{localStorage.removeItem(key)}catch(_){rollbackFailures++;}
+      }
       const restore={};
-      for(const key of Object.keys(review.localBundle||{}))if(Object.prototype.hasOwnProperty.call(bundle,key))restore[key]=review.localBundle[key];
-      applySnapshot(restore);
-      throw new Error('Browser storage could not apply every Cloud value. The conflict remains unresolved; free browser storage space and retry. Local-only keys were not deleted.');
+      for(const key of originalKeys)if(Object.prototype.hasOwnProperty.call(bundle,key))restore[key]=original[key];
+      const restoreResult=applySnapshot(restore);
+      if(rollbackFailures||restoreResult.failed.length){
+        throw new Error('Cloud data could not be applied completely and browser storage could not fully roll back the attempt. The conflict remains unresolved. Avoid further sync changes and review this device before retrying.');
+      }
+      throw new Error('Browser storage could not apply every Cloud value. The attempted merge was rolled back; local-only keys were preserved. Free browser storage space and retry.');
     }
   }
   const localHash=await snapshotHash(snapshotLocal());

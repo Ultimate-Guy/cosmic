@@ -3,7 +3,7 @@ if(window.__COSMIC_YOUTUBE_COMMUNITY__)return;window.__COSMIC_YOUTUBE_COMMUNITY_
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
 const ACCOUNT_KEY='cosmicCloudAccountV1', $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={player:null,apiLoading:false,ready:false,current:null,pendingResume:0,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false,apiTimer:null,bufferTimer:null};
+const state={player:null,apiLoading:false,ready:false,current:null,proxyFallbackId:null,pendingResume:0,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false,apiTimer:null,bufferTimer:null};
 function auth(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x?.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null}
 async function call(action,extra={}){const a=auth();if(!a)throw Error('Sign in to a Cosmic account to use Cloud comments and resume.');const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,...a})});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw Error(d.message||d.error||('Request failed ('+r.status+')'));return d}
 function toast(text){const node=$('toast');if(node&&window.toast){window.toast(text);return;}if(node){node.textContent=text;node.classList.add('show');}}
@@ -31,6 +31,33 @@ function showPlayerFailure(message){
  }
  setFallbackNotice(message,'error');
 }
+async function openPrxyFullscreen(){
+ const root=document.documentElement;
+ if(!root?.requestFullscreen)return false;
+ try{await root.requestFullscreen();return true}
+ catch(error){if(error?.name!=='NotAllowedError')console.warn('Cosmic YouTube fullscreen request failed:',error);return false}
+}
+async function openVideoThroughPrxy(){
+ const item=state.current;
+ if(!item?.id||state.proxyFallbackId===item.id)return;
+ state.proxyFallbackId=item.id;
+ setFallbackNotice('Opening this video in Cosmic Pr-xy…','working');
+ const fullscreenRequest=openPrxyFullscreen();
+ try{
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v6');
+  const route=await buildYouTubePrxyFallback(item.id,window.fetch.bind(window));
+  if(state.current?.id!==item.id)return;
+  const fullscreen=await fullscreenRequest;
+  const suffix=fullscreen?'':' Fullscreen may require F11 or the browser fullscreen control.';
+  setFallbackNotice('Opening the full YouTube watch page through Cosmic Pr-xy ('+route.optionLabel+').'+suffix,'working');
+  window.location.assign(route.url);
+ }catch(error){
+  if(state.current?.id!==item.id)return;
+  state.proxyFallbackId=null;
+  console.error('Cosmic YouTube could not open this video through Pr-xy:',error);
+  showPlayerFailure('Cosmic Pr-xy could not open this video: '+(error?.message||'proxy check failed')+'. Try the YouTube button below.');
+ }
+}
 function handleYouTubePlayerError(code){
  const value=Number(code);
  if(value===100){
@@ -38,9 +65,9 @@ function handleYouTubePlayerError(code){
  }else if(value===2){
   showPlayerFailure('YouTube rejected this video ID.');
  }else if([101,150,151].includes(value)){
-  showPlayerFailure('YouTube does not allow this video in an embedded player. Cosmic Pr-xy cannot override the video owner or network restrictions. Use the YouTube button below.');
+  void openVideoThroughPrxy();
  }else if(value===153){
-  showPlayerFailure('YouTube rejected the embedded player because its client/referrer identity was missing. The available Pr-xy routes rewrite or nest the player and cannot preserve that identity, so proxy retry is disabled. Use the YouTube button below.');
+  void openVideoThroughPrxy();
  }else{
   showPlayerFailure('YouTube reported playback error '+value+'. Open the video on YouTube to continue.');
  }
@@ -179,6 +206,7 @@ async function watch(item){
  if(!item?.id)return;
  if(state.current?.id!==item.id){
   clearPlayerTimers();
+  state.proxyFallbackId=null;
   setFallbackNotice('','');
  }
  state.pendingResume=0;

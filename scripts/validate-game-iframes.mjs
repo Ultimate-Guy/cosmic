@@ -227,8 +227,12 @@ async function inspectBrowserGame(browser, game) {
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
-  const isBasketRandomAssetUrl = url => isBasketRandom &&
-    /\\/ugs-cdn\\/gh\\/Ultimate-Guy\\/Games-lib@[a-f0-9]{40}\\/basket-random\\//i.test(String(url || ''));
+  const isBasketRandomAssetUrl = value => {
+    if (!isBasketRandom) return false;
+    const assetUrl = String(value || '');
+    return assetUrl.includes('/ugs-cdn/gh/Ultimate-Guy/Games-lib@') &&
+      assetUrl.includes('/basket-random/');
+  };
   const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES' || isBasketRandom;
 
   page.on('pageerror', e => {
@@ -415,7 +419,8 @@ async function inspectBrowserGame(browser, game) {
     if (isBasketRandom) {
       const basketHttpErrors = httpErrors.filter(item => isBasketRandomAssetUrl(item.url));
       const basketRequestFailures = failed.filter(item => isBasketRandomAssetUrl(item.url));
-      if (!/^(?:text\\/html|application\\/xhtml\\+xml)(?:;|$)/i.test(state.contentType || '')) {
+      const basketContentType = String(state.contentType || '').split(';', 1)[0].trim().toLowerCase();
+      if (basketContentType !== 'text/html' && basketContentType !== 'application/xhtml+xml') {
         result.reason = 'Basket Random Worker entry was not served as an HTML document (' + (state.contentType || 'unknown MIME type') + ')';
         return result;
       }

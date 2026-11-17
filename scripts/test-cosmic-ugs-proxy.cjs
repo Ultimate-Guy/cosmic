@@ -44,6 +44,10 @@ assert.ok(worker.includes("return ugsError('Pinned game entry did not return a v
 assert.ok(worker.includes('if (candidate.error) lastError = candidate.error'), 'network exceptions must be captured while trying alternate origins');
 assert.ok(worker.includes("if(isExcludedUgsCatalogSource(parts))return ugsError('This catalog entry is unavailable.',404)"), 'the excluded legacy source must be blocked by the Worker');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/html; charset=UTF-8')"), 'valid HTML entries must receive a browser-usable MIME type');
+assert.ok(worker.includes("const cssAsset = /\\.css$/i.test(url.pathname);"),
+  'successful pinned CSS assets must be detected by their URL extension');
+assert.ok(worker.includes("headers.set('Content-Type', 'text/css; charset=UTF-8')"),
+  'successful pinned CSS assets must receive the browser stylesheet MIME type');
 assert.ok(worker.includes("parts[0].toLowerCase()==='cldeadplate.html'")&&worker.includes('data-cosmic-deadplate-process-shim')&&worker.includes('NODE_ENV:"production"'),
   'Deadplate receives its scoped browser process shim before its RPG Maker scripts run');
 assert.ok(worker.includes('async function serveDeadplateAsset(request)'), 'Deadplate assets must use the dedicated Worker proxy');
@@ -101,6 +105,10 @@ assert.ok(sample.some(game=>game.name==='Another Local Game'),'every first-party
 assert.equal(sample.filter(game=>game.__registry==='pages/lessons/games.json').length,2,'all local Cosmic games must be browser-tested');
 assert.equal(sample.filter(game=>game.__registry==='pages/lessons/ugs-games.json').length,2,'imported browser coverage must respect the configured sample size');
 assert.ok(validator.includes('requiredBssResources'),'Bee Swarm validation must verify its actual CDN startup dependencies');
+assert.ok(validator.includes("assetUrl.includes('/basket-random/')"),
+  'Basket Random asset failures must be filtered to the pinned game package');
+assert.ok(validator.includes("basketContentType !== 'text/html'"),
+  'Basket Random must be served as a real HTML document before it can pass');
 
 // Imported game source revisions are resolved behind the original stable URL.
 const stableResolverStart=worker.indexOf('function resolveStableGameSource(parts, manifest) {');

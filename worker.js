@@ -6262,6 +6262,13 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   headers.delete('Content-Security-Policy');
   headers.delete('Content-Security-Policy-Report-Only');
 
+  const cssAsset = /\.css$/i.test(url.pathname);
+  if (upstream.ok && cssAsset) {
+    // A few jsDelivr responses label real CSS files as text/plain. Browsers
+    // reject those stylesheets under strict MIME checking, so normalize by
+    // the requested file extension after confirming the upstream was OK.
+    headers.set('Content-Type', 'text/css; charset=UTF-8');
+  }
   const contentType = headers.get('Content-Type') || '';
   if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);

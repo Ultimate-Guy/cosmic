@@ -535,7 +535,7 @@ async function runBrowserChecks(games) {
   const browser = await chromium.launch({
     headless:true,
     executablePath,
-    args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']
+    args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']
   });
 
   const results = new Array(games.length);

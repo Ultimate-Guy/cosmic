@@ -71,6 +71,9 @@ async function exercise({gate={ok:true},gateStatus=200,provider,providerError=fa
  assert.equal(valid.data.choices[0].message.content,'Combine equal tiles to build larger values.');
  assert.equal(valid.data.choices[0].message.reasoning,undefined,'private provider reasoning must not reach the game shell');
  assert.equal(valid.providerPayload.model,'openrouter/free');
+ assert.equal(valid.providerPayload.max_tokens,900,'Game Coach must leave enough budget for a player-facing answer');
+ assert.deepEqual(valid.providerPayload.reasoning,{effort:'low',exclude:true},'Game Coach must bound and exclude model reasoning where supported');
+ assert.equal(valid.providerPayload.provider.allow_fallbacks,true,'OpenRouter provider failover must remain enabled');
  assert.equal(valid.providerPayload.stream,false);
  assert.equal(valid.authorizedPayload.action,'ai_coach_authorize');
  assert.equal(valid.authorizedPayload.account_token,'unit-test-token');
@@ -125,5 +128,5 @@ async function exercise({gate={ok:true},gateStatus=200,provider,providerError=fa
 }
 
 assert.ok(worker.includes("this.consumeRateLimit('ai-game-coach:'+user,15,60*60*1000)"),'the Worker keeps the 15-requests-per-hour account limit');
-assert.ok(worker.includes('AbortSignal.timeout(22000)'),'provider fetch uses a finite timeout below the game-shell 30 second watchdog');
+assert.ok(worker.includes('AbortSignal.timeout(25000)'),'provider fetch uses a finite timeout below the game-shell 30 second watchdog');
 console.log('Game Coach API regression tests passed: valid response, invalid account, missing account binding, provider errors, rate limits, empty/unexpected responses, sanitized output, 15/hour quota, and bounded timeout.');

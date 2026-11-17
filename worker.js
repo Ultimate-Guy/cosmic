@@ -2994,6 +2994,40 @@ class UsernameRegistry {
       await this.featureNotify(peer,'voice_call_ended','Cosmic audio call ended','The Cosmic audio call has ended.','chat.html',{call_id:callId});
       return this.json({ok:true,ended:true});
     }
+    if(action==='voice-call-ice-servers'){
+      if(call.status!=='accepted'||Number(call.expires_at)<=now)return this.json({ok:false,error:'voice-call-not-active'},409);
+      if(!(await this.consumeRateLimit('voice-call-ice-servers:'+callId+':'+user,4,10*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const fallback=[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}];
+      const turnKeyId=String(this.env.CLOUDFLARE_TURN_KEY_ID||'').trim();
+      const turnKeyApiToken=String(this.env.CLOUDFLARE_TURN_KEY_API_TOKEN||'').trim();
+      if(!turnKeyId||!turnKeyApiToken)return this.json({ok:true,relayAvailable:false,relayReason:'turn-not-configured',iceServers:fallback});
+      try{
+        const turnResponse=await fetch('https://rtc.live.cloudflare.com/v1/turn/keys/'+encodeURIComponent(turnKeyId)+'/credentials/generate-ice-servers',{
+          method:'POST',
+          headers:{'Authorization':'Bearer '+turnKeyApiToken,'Content-Type':'application/json'},
+          body:JSON.stringify({ttl:7200}),
+          signal:AbortSignal.timeout(8000)
+        });
+        if(!turnResponse.ok)return this.json({ok:true,relayAvailable:false,relayReason:'turn-credentials-unavailable',iceServers:fallback});
+        const generated=await turnResponse.json();
+        const iceServers=[];
+        const allowedUrl=/^(?:stun:stun\.cloudflare\.com:3478|turn:turn\.cloudflare\.com:(?:3478|443)\?transport=(?:udp|tcp)|turn:turn\.cloudflare\.com:80\?transport=tcp|turns:turn\.cloudflare\.com:(?:5349|443)\?transport=tcp)$/i;
+        for(const entry of Array.isArray(generated?.iceServers)?generated.iceServers:[]){
+          const supplied=Array.isArray(entry?.urls)?entry.urls:[entry?.urls];
+          const urls=supplied.filter(value=>typeof value==='string'&&allowedUrl.test(value));
+          const hasTurn=urls.some(value=>/^turns?:/i.test(value));
+          if(!urls.length||(hasTurn&&(!entry.username||!entry.credential)))continue;
+          const safeEntry={urls:Array.isArray(entry.urls)?urls:urls[0]};
+          if(hasTurn){safeEntry.username=String(entry.username);safeEntry.credential=String(entry.credential);}
+          iceServers.push(safeEntry);
+        }
+        const relayAvailable=iceServers.some(entry=>(Array.isArray(entry.urls)?entry.urls:[entry.urls]).some(value=>/^turns?:/i.test(value)));
+        if(!relayAvailable)return this.json({ok:true,relayAvailable:false,relayReason:'turn-credentials-unavailable',iceServers:fallback});
+        return this.json({ok:true,relayAvailable:true,iceServers});
+      }catch(_){
+        return this.json({ok:true,relayAvailable:false,relayReason:'turn-credentials-unavailable',iceServers:fallback});
+      }
+    }
     if(action==='voice-call-poll'){
       await this.state.storage.sql.exec('DELETE FROM cosmic_voice_signals WHERE expires_at<?',now);
       const latest=await this.state.storage.sql.exec('SELECT status,expires_at FROM cosmic_voice_calls WHERE id=?',callId).toArray()[0];

@@ -380,7 +380,7 @@
     $('chat-voice-mute').hidden=!state.voice.callId;
     $('chat-voice-mute').textContent=state.voice.muted?'Unmute mic':'Mute mic';
     $('chat-voice-mute').setAttribute('aria-pressed',String(!!state.voice.muted));
-    $('chat-voice-status').textContent=state.voice.callId?('Audio call · '+state.voice.peer):'';
+    $('chat-voice-status').textContent=state.voice.callId?(state.voice.status||('Audio call · '+state.voice.peer)):'';
     const muted=!!state.boot?.mute&&Number(state.boot.mute.expires_at)>Date.now();
     const disabled=restricted||locked||muted||state.banned;
     compose.disabled=disabled;
@@ -1033,9 +1033,11 @@
     $('chat-message-input').focus();
   }
   function voiceStatus(message){
-    const node=$('chat-voice-status');if(node)node.textContent=String(message||'');
+    const value=String(message||'');
+    if(state.voice)state.voice.status=value;
+    const node=$('chat-voice-status');if(node)node.textContent=value;
   }
-  function emptyVoiceState(){return {callId:'',peer:'',role:'',pc:null,stream:null,polling:null,offerSent:false,answerSent:false,processing:false};}
+  function emptyVoiceState(){return {callId:'',peer:'',role:'',pc:null,stream:null,polling:null,offerSent:false,answerSent:false,processing:false,muted:false,relayAvailable:false,pendingIceCandidates:[],status:''};}
   function cleanupVoiceCall(notifyPeer=false){
     const current=state.voice||emptyVoiceState(),callId=current.callId;
     if(current.polling)clearInterval(current.polling);
@@ -1049,10 +1051,31 @@
   async function prepareVoicePeer(){
     if(!navigator.mediaDevices?.getUserMedia||typeof RTCPeerConnection==='undefined')throw new Error('This browser does not support secure audio calls.');
     if(!window.isSecureContext)throw new Error('Audio calls require a secure HTTPS page.');
+    const callId=state.voice.callId;
+    if(!callId)throw new Error('The audio call is no longer active.');
+    voiceStatus('Preparing a secure audio connection…');
+    const iceConfig=await request('voice-call-ice-servers',{call_id:callId});
+    if(state.voice.callId!==callId)throw new Error('The audio call ended while the connection was being prepared.');
     const stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
-    const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
-    state.voice.stream=stream;state.voice.pc=pc;
+    if(state.voice.callId!==callId){
+      stream.getTracks().forEach(track=>{try{track.stop()}catch(_){}});
+      throw new Error('The audio call ended while microphone access was being prepared.');
+    }
+    const iceServers=Array.isArray(iceConfig.iceServers)&&iceConfig.iceServers.length
+      ?iceConfig.iceServers
+      :[{urls:'stun:stun.cloudflare.com:3478'},{urls:'stun:stun.l.google.com:19302'}];
+    state.voice.stream=stream;
+    state.voice.relayAvailable=iceConfig.relayAvailable===true;
+    const pc=new RTCPeerConnection({iceServers,iceCandidatePoolSize:4});
+    state.voice.pc=pc;
     stream.getAudioTracks().forEach(track=>pc.addTrack(track,stream));
+    pc.onicecandidate=event=>{
+      if(!event.candidate)return;
+      const candidate=event.candidate.toJSON?event.candidate.toJSON():event.candidate;
+      sendVoiceSignal('ice-candidate',candidate,callId).catch(()=>{
+        if(state.voice.callId===callId)voiceStatus('A network candidate could not be delivered. Trying again may help.');
+      });
+    };
     pc.ontrack=event=>{
       const remote=$('chat-voice-remote');
       if(remote){
@@ -1061,59 +1084,79 @@
       }
     };
     pc.onconnectionstatechange=()=>{
-      const status=pc.connectionState;
-      if(status==='connected')voiceStatus('Connected · audio only');
-      else if(status==='connecting')voiceStatus('Connecting audio…');
-      else if(status==='disconnected')voiceStatus('Connection interrupted. Trying to recover…');
-      else if(status==='failed')voiceStatus('Could not connect on this network. End the call and try another connection.');
+      if(state.voice.callId!==callId)return;
+      const connection=pc.connectionState;
+      if(connection==='connected')voiceStatus('Connected · audio only');
+      else if(connection==='connecting')voiceStatus('Connecting audio…');
+      else if(connection==='disconnected')voiceStatus('Connection interrupted. Trying to recover…');
+      else if(connection==='failed'){
+        voiceStatus(state.voice.relayAvailable
+          ?'Could not establish an audio route. End the call and try again.'
+          :'Could not connect: this network may block direct audio. TURN relay is not configured for Cosmic yet.');
+      }
     };
     return pc;
-  }
-  async function waitForIceGathering(pc){
-    if(pc.iceGatheringState==='complete')return;
-    await new Promise(resolve=>{
-      let done=false;
-      const finish=()=>{if(done)return;done=true;pc.removeEventListener('icegatheringstatechange',onChange);clearTimeout(timer);resolve();};
-      const onChange=()=>{if(pc.iceGatheringState==='complete')finish();};
-      const timer=setTimeout(finish,9000);
-      pc.addEventListener('icegatheringstatechange',onChange);
-      onChange();
-    });
   }
   function rtcDescription(pc){
     const value=pc.localDescription;
     return value?.toJSON?value.toJSON():{type:value?.type,sdp:value?.sdp};
   }
-  async function sendVoiceSignal(kind,payload){
-    const id=state.voice.callId;if(!id)return;
-    await request('voice-call-signal',{call_id:id,kind,payload});
+  async function sendVoiceSignal(kind,payload,callId=state.voice.callId){
+    if(!callId||state.voice.callId!==callId)return;
+    await request('voice-call-signal',{call_id:callId,kind,payload});
+  }
+  async function addRemoteVoiceCandidate(voice,pc,candidate){
+    if(!candidate)return;
+    if(!pc.remoteDescription){
+      voice.pendingIceCandidates.push(candidate);
+      return;
+    }
+    try{await pc.addIceCandidate(candidate);}
+    catch(_){voiceStatus('A network route was rejected. Trying the remaining routes…');}
+  }
+  async function flushRemoteVoiceCandidates(voice,pc){
+    const pending=voice.pendingIceCandidates.splice(0);
+    for(const candidate of pending)await addRemoteVoiceCandidate(voice,pc,candidate);
   }
   async function beginOutgoingVoice(){
-    if(!state.voice.callId||state.voice.role!=='caller'||state.voice.offerSent)return;
+    const voice=state.voice,callId=voice.callId;
+    if(!callId||voice.role!=='caller'||voice.offerSent)return;
     try{
-      const pc=state.voice.pc||await prepareVoicePeer();
+      const pc=voice.pc||await prepareVoicePeer();
+      if(state.voice.callId!==callId)return;
       const offer=await pc.createOffer({offerToReceiveAudio:true});
-      await pc.setLocalDescription(offer);await waitForIceGathering(pc);
-      await sendVoiceSignal('offer',rtcDescription(pc));
-      state.voice.offerSent=true;voiceStatus('Calling @'+state.voice.peer+' · microphone active');
+      await pc.setLocalDescription(offer);
+      await sendVoiceSignal('offer',rtcDescription(pc),callId);
+      if(state.voice.callId===callId){
+        voice.offerSent=true;
+        voiceStatus(voice.relayAvailable?'Calling @'+voice.peer+' · relay available':'Calling @'+voice.peer+' · direct connection only');
+      }
     }catch(error){
       banner(error?.message||'Could not start the audio call.',true,7000);
-      cleanupVoiceCall(true);
+      if(state.voice.callId===callId)cleanupVoiceCall(true);
     }
   }
   async function processVoiceSignals(signals){
-    const voice=state.voice,pc=voice.pc;if(!pc)return;
+    const voice=state.voice,pc=voice.pc,callId=voice.callId;
+    if(!pc||!callId)return;
     for(const signal of signals||[]){
+      if(state.voice.callId!==callId)return;
       if(signal.kind==='offer'&&voice.role==='callee'&&!pc.remoteDescription){
         await pc.setRemoteDescription(signal.payload);
-        const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await waitForIceGathering(pc);
-        await sendVoiceSignal('answer',rtcDescription(pc));voice.answerSent=true;
+        if(state.voice.callId!==callId)return;
+        await flushRemoteVoiceCandidates(voice,pc);
+        const answer=await pc.createAnswer();
+        await pc.setLocalDescription(answer);
+        await sendVoiceSignal('answer',rtcDescription(pc),callId);
+        voice.answerSent=true;
         voiceStatus('Answer sent · connecting audio…');
       }else if(signal.kind==='answer'&&voice.role==='caller'&&!pc.remoteDescription){
         await pc.setRemoteDescription(signal.payload);
+        if(state.voice.callId!==callId)return;
+        await flushRemoteVoiceCandidates(voice,pc);
         voiceStatus('Answer received · connecting audio…');
       }else if(signal.kind==='ice-candidate'&&signal.payload){
-        try{await pc.addIceCandidate(signal.payload)}catch(_){}
+        await addRemoteVoiceCandidate(voice,pc,signal.payload);
       }
     }
   }

@@ -87,6 +87,7 @@ jobs:
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-safe-upgrades.mjs
+          node scripts/test-cosmic-voice-calls.mjs
           node scripts/test-cosmic-achievements.mjs
           node scripts/test-cosmic-game-shell-controls.mjs
           node scripts/test-cosmic-platform-tour-flow.mjs

@@ -3,6 +3,7 @@
 if(window.__COSMIC_SELF_REPAIR__)return;
 window.__COSMIC_SELF_REPAIR__=true;
 const $=id=>document.getElementById(id);
+const API_ORIGIN=window.CosmicCloudProfile?.api||(location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin);
 const results=[];
 let reportText='';
 function status(message,error=false){
@@ -29,7 +30,7 @@ async function runDiagnostics(){
  results.length=0;$('diagnostic-results').replaceChildren();$('copy-report').disabled=true;
  status('Running read-only diagnostics…');
  const checks=[];
- const deployment=await safeFetch('/api/deployment-status');
+ const deployment=await safeFetch(new URL('/api/deployment-status',API_ORIGIN).href);
  addResult('Cosmic deployment API',deployment.ok,deployment.ok?'The deployment health endpoint responded.':deployment.reason||('HTTP '+deployment.status));
  const shell=await safeFetch('./index.html');
  addResult('Cosmic application shell',shell.ok,shell.ok?'The main application document is reachable.':shell.reason||('HTTP '+shell.status));

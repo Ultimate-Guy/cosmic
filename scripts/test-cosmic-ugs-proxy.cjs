@@ -48,6 +48,23 @@ assert.ok(worker.includes("const cssAsset = /\\.css$/i.test(url.pathname);"),
   'successful pinned CSS assets must be detected by their URL extension');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/css; charset=UTF-8')"),
   'successful pinned CSS assets must receive the browser stylesheet MIME type');
+
+// Tiny Miners must not stall Construct startup on the external Poki SDK loader.
+const pokiStart=worker.indexOf('function rewriteTinyMinersPokiSdk(html, pathname) {');
+const pokiEnd=worker.indexOf('\n}',pokiStart);
+assert.ok(pokiStart>=0&&pokiEnd>pokiStart,'Tiny Miners compatibility helper must exist');
+const pokiRuntime={module:{exports:{}}};
+vm.runInNewContext(worker.slice(pokiStart,pokiEnd+2)+'\nmodule.exports=rewriteTinyMinersPokiSdk;',pokiRuntime);
+const rewriteTinyMiners=pokiRuntime.module.exports;
+const tinyPath='/ugs-cdn/gh/Ultimate-Guy/Games-lib@'+'a'.repeat(40)+'/mine-line/index.html';
+const tinyHtml='<html><body><script src="./poki-sdk.js"></script><script type="module" src="scripts/main.js"></script></body></html>';
+const repairedTiny=rewriteTinyMiners(tinyHtml,tinyPath);
+assert.ok(repairedTiny.includes('data-cosmic-poki-compat'),'Tiny Miners must receive the local Poki compatibility API');
+assert.ok(!repairedTiny.includes('./poki-sdk.js'),'Tiny Miners must not request its failing external Poki loader');
+assert.ok(repairedTiny.includes('commercialBreak:noBreak')&&repairedTiny.includes('rewardedBreak:noBreak'),'Poki ad callbacks must resolve without blocking Construct');
+assert.equal(rewriteTinyMiners(tinyHtml,'/ugs-cdn/gh/Other-Repo/Games-lib@'+'a'.repeat(40)+'/mine-line/index.html'),tinyHtml,'the shim must be scoped to pinned Tiny Miners');
+assert.ok(worker.includes('rewriteTinyMinersPokiSdk(body, url.pathname)'),'the CDN proxy must apply the shim to fetched game HTML');
+
 assert.ok(worker.includes("parts[0].toLowerCase()==='cldeadplate.html'")&&worker.includes('data-cosmic-deadplate-process-shim')&&worker.includes('NODE_ENV:"production"'),
   'Deadplate receives its scoped browser process shim before its RPG Maker scripts run');
 assert.ok(worker.includes('async function serveDeadplateAsset(request)'), 'Deadplate assets must use the dedicated Worker proxy');

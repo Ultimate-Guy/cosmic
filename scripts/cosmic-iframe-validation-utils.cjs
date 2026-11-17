@@ -42,7 +42,7 @@ function isUpstreamProxyFailure(targetUrl, firstPartyOrigin, status) {
   return code === 502 && gfilesPrefixes.some(prefix => path.startsWith(prefix));
 }
 
-const QUICK_BROWSER_REGRESSION_NAMES = ['2048', 'ballistic', 'blockysnakes', 'soccerbros'];
+const QUICK_BROWSER_REGRESSION_NAMES = ['2048', 'ballistic', 'blockysnakes', 'soccerbros', 'Basket Random'];
 
 const FULL_BROWSER_REGRESSION_NAMES = [
   'Bee Swarm Simulator', 'Deadplate',

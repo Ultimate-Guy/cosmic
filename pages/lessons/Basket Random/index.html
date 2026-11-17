@@ -2,23 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>Basket Random</title>
   <style>
-    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#000}
-    #basket-random-game{display:block;width:100%;height:100%;border:0;background:#000}
+    html,body{min-height:100%;margin:0;background:#080b12;color:#e5e7eb;font:16px system-ui,sans-serif}
+    body{display:grid;place-items:center}
+    a{color:#7dd3fc}
   </style>
 </head>
 <body>
-  <iframe
-    id="basket-random-game"
-    title="Basket Random"
-    src="https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@main/basket-random/index.html"
-    referrerpolicy="strict-origin-when-cross-origin"
-    sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation"
-    allow="fullscreen; autoplay; gamepad"
-    allowfullscreen>
-  </iframe>
+  <main>
+    <p>Starting Basket Random…</p>
+    <noscript><p><a href="https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/basket-random/index.html">Open Basket Random</a></p></noscript>
+  </main>
+  <script>
+    // Keep the game inside Cosmic's existing game-shell iframe while letting
+    // the Worker serve the upstream document with the correct HTML MIME type.
+    window.location.replace("https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/basket-random/index.html");
+  </script>
 </body>
 </html>

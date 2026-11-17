@@ -226,7 +226,8 @@ async function inspectBrowserGame(browser, game) {
   const sourceName=String(game.source||'').toUpperCase();
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
-  const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES';
+  const isBasketRandom=normalizedGameName==='basketrandom';
+  const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES' || isBasketRandom;
 
   page.on('pageerror', e => {
     if (errors.length < 8) {
@@ -321,6 +322,18 @@ async function inspectBrowserGame(browser, game) {
       return result;
     }
 
+    if (isBasketRandom) {
+      const pinnedBasketEntry = /\\/ugs-cdn\\/gh\\/Ultimate-Guy\\/Games-lib@[a-f0-9]{40}\\/basket-random\\/index\\.html(?:[?#]|$)/i;
+      const redirectDeadline = Date.now() + Math.max(FRAME_WAIT, 10000);
+      while (Date.now() < redirectDeadline && !pinnedBasketEntry.test(childFrame.url())) {
+        await page.waitForTimeout(100);
+      }
+      if (!pinnedBasketEntry.test(childFrame.url())) {
+        result.reason = 'Basket Random did not redirect to the pinned Games-lib Worker entry; frame=' + childFrame.url();
+        return result;
+      }
+    }
+
     // The child frame can navigate several times during game startup. Read only
     // from the current Frame object, and retry after a navigation/context reset.
     let state = null;
@@ -329,7 +342,7 @@ async function inspectBrowserGame(browser, game) {
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
         await childFrame.waitForLoadState('domcontentloaded', {timeout: Math.max(500, FRAME_WAIT - (attempt * 500))}).catch(() => {});
-        await page.waitForTimeout(isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
+        await page.waitForTimeout(isBasketRandom ? Math.max(LOAD_WAIT, 3500) : isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
 
         state = await childFrame.evaluate(() => {
           const doc = document;

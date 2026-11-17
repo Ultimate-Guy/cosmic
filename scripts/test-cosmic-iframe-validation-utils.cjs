@@ -49,6 +49,7 @@ const synthetic = [
   {name:'ballistic',__registry:importedRegistry},
   {name:'blockysnakes',__registry:importedRegistry},
   {name:'soccerbros',__registry:importedRegistry},
+  {name:'Basket Random',__registry:localRegistry},
   {name:'Local A',__registry:localRegistry},
   {name:'Local B',__registry:localRegistry},
   {name:'Local C',__registry:localRegistry},
@@ -60,12 +61,12 @@ const routineSample = sampleBrowserGames(synthetic,{
   fullAudit:false,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2
 });
 assert.ok(routineSample.length <= 8,'routine browser sample stays bounded');
-assert.ok(['2048','ballistic','blockysnakes','soccerbros'].every(name=>routineSample.some(game=>game.name===name)),
-  'routine browser sample keeps its small critical smoke set');
+assert.ok(['2048','ballistic','blockysnakes','soccerbros','Basket Random'].every(name=>routineSample.some(game=>game.name===name)),
+  'routine browser sample keeps its critical smoke set, including the Games-lib Basket Random integration');
 assert.ok(!routineSample.some(game=>game.name==='Deadplate'),
   'asset-heavy Deadplate is reserved for the explicitly requested full audit');
-assert.ok(routineSample.filter(game=>game.__registry===localRegistry).length <= 2,
-  'routine local browser sample respects its configured bound');
+assert.ok(routineSample.filter(game=>game.__registry===localRegistry).length <= 3,
+  'routine local browser sample respects its configured bound plus one pinned local regression');
 assert.ok(routineSample.filter(game=>game.__registry===importedRegistry).length <= 4,
   'routine imported browser sample respects its configured bound');
 

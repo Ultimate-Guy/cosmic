@@ -6403,7 +6403,29 @@ async function serveUgsCdn(request, env) {
       fallback={base:'https://raw.githubusercontent.com/'+owner+'/'+match[1]+'/'+match[2]+'/',parts:effectiveParts.slice(3)};
     }
   }
-  const response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  const isGamesLibBasketRandom =
+    effectiveParts[0] === 'gh' &&
+    String(effectiveParts[1] || '').toLowerCase() === 'ultimate-guy' &&
+    /^games-lib@[a-f0-9]{40}$/i.test(String(effectiveParts[2] || '')) &&
+    effectiveParts.slice(3).join('/') === 'basket-random/index.html';
+
+  let response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  if (isGamesLibBasketRandom && response?.ok) {
+    const html = await response.text();
+    const cleaned = html.replace(/<script\\b(?=[^>]*\\bsrc=["']\\.\\.\\/sitelock\\.js["'])[^>]*>\\s*<\\/script>/gi, '');
+    if (cleaned !== html) {
+      const headers = new Headers(response.headers);
+      headers.delete('Content-Length');
+      headers.delete('Content-Encoding');
+      headers.delete('ETag');
+      headers.delete('Content-MD5');
+      response = new Response(cleaned, {
+        status: response.status,
+        statusText: response.statusText,
+        headers
+      });
+    }
+  }
   if (!stable || !response) return response;
 
   // The URL is intentionally stable so games that key local saves by pathname

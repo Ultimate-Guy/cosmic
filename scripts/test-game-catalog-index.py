@@ -28,10 +28,13 @@ def main():
     basket_page=ROOT/'pages'/'lessons'/'Basket Random'/'index.html'
     assert basket_page.is_file(), 'Basket Random must retain its local Cosmic game-shell entry'
     basket_html=basket_page.read_text(encoding='utf-8')
-    basket_source='https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@main/basket-random/index.html'
-    assert basket_source in basket_html, 'Basket Random must load from Ultimate-Guy/Games-lib main'
-    assert 'sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation"' in basket_html, 'Basket Random must be sandboxed against unsolicited popups'
-    assert 'allow-popups' not in basket_html and 'bubbls/ruffle@' not in basket_html, 'The old popup-capable Cosmic game implementation must not remain'
+    basket_source='https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/basket-random/index.html'
+    assert basket_source in basket_html, 'Basket Random must load from the pinned Games-lib Worker proxy'
+    assert 'window.location.replace(' in basket_html, 'Basket Random must replace its wrapper with the real game document'
+    assert '<iframe' not in basket_html and 'cdn.jsdelivr.net/gh/' not in basket_html, 'Basket Random must not nest an iframe or display a raw CDN response'
+    worker_html=(ROOT/'worker.js').read_text(encoding='utf-8')
+    assert "effectiveParts.slice(3).join('/') === 'basket-random/index.html'" in worker_html, 'The Worker must recognize only the Basket Random entry for its legacy script cleanup'
+    assert 'sitelock\\.js' in worker_html, 'The Worker must remove the missing site-lock script reference from this game export'
 
     apps=load_array(ROOT/'apps'/'apps.json')
     app_names=[str(app.get('name','')).strip().casefold() for app in apps]

@@ -3011,7 +3011,7 @@ class UsernameRegistry {
         if(!turnResponse.ok)return this.json({ok:true,relayAvailable:false,relayReason:'turn-credentials-unavailable',iceServers:fallback});
         const generated=await turnResponse.json();
         const iceServers=[];
-        const allowedUrl=/^(?:stun:stun\.cloudflare\.com:3478|turn:turn\.cloudflare\.com:(?:3478|443)\?transport=(?:udp|tcp)|turn:turn\.cloudflare\.com:80\?transport=tcp|turns:turn\.cloudflare\.com:(?:5349|443)\?transport=tcp)$/i;
+        const allowedUrl=/^(?:stun:stun\.cloudflare\.com:3478|turn:turn\.cloudflare\.com:3478\?transport=(?:udp|tcp)|turn:turn\.cloudflare\.com:80\?transport=tcp|turns:turn\.cloudflare\.com:(?:5349|443)\?transport=tcp)$/i;
         for(const entry of Array.isArray(generated?.iceServers)?generated.iceServers:[]){
           const supplied=Array.isArray(entry?.urls)?entry.urls:[entry?.urls];
           const urls=supplied.filter(value=>typeof value==='string'&&allowedUrl.test(value));

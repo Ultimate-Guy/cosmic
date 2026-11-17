@@ -35,6 +35,10 @@ assert.equal(isUpstreamProxyFailure('https://third-party.example/game/index.html
 // confirmed target failures and browser iframe failures.
 const validator = fs.readFileSync('scripts/validate-game-iframes.mjs', 'utf8');
 assert.ok(validator.includes('isUpstreamProxyFailure(url,GAME_ORIGIN,response.status)'));
+assert.ok(validator.includes('Basket Random Construct canvas did not become a visible game surface'),
+  'Basket Random browser validation requires its visible Construct canvas');
+assert.ok(validator.includes('isBasketRandomAssetUrl'),
+  'Basket Random browser validation captures broken requests to pinned Games-lib assets');
 assert.ok(validator.includes('const targetInconclusive = targetResults.filter(r => r.inconclusive && !r.excluded);'));
 assert.ok(validator.includes('const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);'));
 assert.ok(validator.includes('if (targetFailures.length || browserFailures.length) process.exit(1);'));
@@ -69,6 +73,19 @@ assert.ok(routineSample.filter(game=>game.__registry===localRegistry).length <= 
   'routine local browser sample respects its configured bound plus one pinned local regression');
 assert.ok(routineSample.filter(game=>game.__registry===importedRegistry).length <= 4,
   'routine imported browser sample respects its configured bound');
+
+const gamesLibSynthetic = Array.from({length:31},(_,index)=>({
+  name:'Games-lib Runtime '+(index+1),
+  source:'PeteZahGames',
+  __registry:importedRegistry
+}));
+const gamesLibSample = sampleBrowserGames([...synthetic,...gamesLibSynthetic],{
+  fullAudit:false,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2
+});
+assert.ok(gamesLibSynthetic.every(game=>gamesLibSample.includes(game)),
+  'routine browser validation must launch every accepted Games-lib import');
+assert.equal(gamesLibSample.length,routineSample.length+gamesLibSynthetic.length,
+  'Games-lib runtime coverage must not displace the bounded sample of other imported sources');
 
 const fullSample = sampleBrowserGames(synthetic,{
   fullAudit:true,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2

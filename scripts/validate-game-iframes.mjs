@@ -227,6 +227,8 @@ async function inspectBrowserGame(browser, game) {
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
+  const isBasketRandomAssetUrl = url => isBasketRandom &&
+    /\\/ugs-cdn\\/gh\\/Ultimate-Guy\\/Games-lib@[a-f0-9]{40}\\/basket-random\\//i.test(String(url || ''));
   const isUgs = /(?:cosmicgames@main\/UGS-Files\/|cosmicgames2@[a-f0-9]{40}\/)/i.test(String(game.path || '')) || sourceName === 'UGS2' || sourceName === 'PETEZAHGAMES' || isBasketRandom;
 
   page.on('pageerror', e => {
@@ -243,7 +245,7 @@ async function inspectBrowserGame(browser, game) {
     }
   });
   page.on('requestfailed', r => {
-    if (failed.length < (isDeadplate?16:5)) {
+    if (failed.length < ((isDeadplate || isBasketRandom)?16:5)) {
       failed.push({
         url: r.url(),
         error: r.failure()?.errorText || 'request failed'
@@ -254,7 +256,8 @@ async function inspectBrowserGame(browser, game) {
     const status=response.status();
     const responseUrl=response.url();
     const isBeeSwarmAsset=/cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(responseUrl);
-    if(status>=400&&httpErrors.length<(isDeadplate?24:12)&&(isBeeSwarmAsset||isDeadplate)){
+    const isBasketRandomAsset=isBasketRandomAssetUrl(responseUrl);
+    if(status>=400&&httpErrors.length<(isDeadplate?24:isBasketRandom?24:12)&&(isBeeSwarmAsset||isDeadplate||isBasketRandomAsset)){
       const request=response.request();
       let frameUrl='';
       try{frameUrl=request.frame().url();}catch(_){}
@@ -408,6 +411,27 @@ async function inspectBrowserGame(browser, game) {
     }
 
     result.iframe = state;
+
+    if (isBasketRandom) {
+      const basketHttpErrors = httpErrors.filter(item => isBasketRandomAssetUrl(item.url));
+      const basketRequestFailures = failed.filter(item => isBasketRandomAssetUrl(item.url));
+      if (!/^(?:text\\/html|application\\/xhtml\\+xml)(?:;|$)/i.test(state.contentType || '')) {
+        result.reason = 'Basket Random Worker entry was not served as an HTML document (' + (state.contentType || 'unknown MIME type') + ')';
+        return result;
+      }
+      if (state.canvasCount < 1 || state.visibleSurfaceCount < 1) {
+        result.reason = 'Basket Random Construct canvas did not become a visible game surface';
+        return result;
+      }
+      if (basketHttpErrors.length || basketRequestFailures.length) {
+        result.reason = 'Basket Random has failed pinned game asset requests' +
+          (basketHttpErrors.length ? '; HTTP errors: ' + JSON.stringify(basketHttpErrors) : '') +
+          (basketRequestFailures.length ? '; request failures: ' + JSON.stringify(basketRequestFailures) : '');
+        result.failed.push(...basketHttpErrors.map(item => ({url:item.url,error:'HTTP ' + item.status})));
+        result.failed.push(...basketRequestFailures);
+        return result;
+      }
+    }
 
     const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, '');
     if (normalizedName === 'beeswarmsimulator') {

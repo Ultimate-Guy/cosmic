@@ -323,7 +323,7 @@ async function inspectBrowserGame(browser, game) {
     }
 
     if (isBasketRandom) {
-      const pinnedBasketEntry = /\\/ugs-cdn\\/gh\\/Ultimate-Guy\\/Games-lib@[a-f0-9]{40}\\/basket-random\\/index\\.html(?:[?#]|$)/i;
+      const pinnedBasketEntry = /\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/basket-random\/index\.html(?:[?#]|$)/i;
       const redirectDeadline = Date.now() + Math.max(FRAME_WAIT, 10000);
       while (Date.now() < redirectDeadline && !pinnedBasketEntry.test(childFrame.url())) {
         await page.waitForTimeout(100);

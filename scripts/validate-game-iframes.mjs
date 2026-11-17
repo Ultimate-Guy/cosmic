@@ -349,13 +349,27 @@ async function inspectBrowserGame(browser, game) {
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
         await childFrame.waitForLoadState('domcontentloaded', {timeout: Math.max(500, FRAME_WAIT - (attempt * 500))}).catch(() => {});
-        await page.waitForTimeout(isBasketRandom ? Math.max(LOAD_WAIT, 3500) : isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
+        await page.waitForTimeout(isBasketRandom ? Math.max(LOAD_WAIT, 8000) : isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
 
         state = await childFrame.evaluate(() => {
           const doc = document;
           const body = doc.body;
           const html = doc.documentElement;
-          const canvasCount = doc.querySelectorAll('canvas').length;
+          const canvasElements = Array.from(doc.querySelectorAll('canvas')).map(canvas => {
+            const rect=canvas.getBoundingClientRect();
+            const style=getComputedStyle(canvas);
+            const parent=canvas.parentElement;
+            const parentRect=parent?.getBoundingClientRect();
+            return {
+              width:canvas.width,height:canvas.height,
+              rect:{width:Math.round(rect.width),height:Math.round(rect.height)},
+              display:style.display,visibility:style.visibility,opacity:style.opacity,
+              parentTag:parent?.tagName||'',parentId:parent?.id||'',parentClass:String(parent?.className||'').slice(0,100),
+              parentDisplay:parent?getComputedStyle(parent).display:'',
+              parentRect:parentRect?{width:Math.round(parentRect.width),height:Math.round(parentRect.height)}:null
+            };
+          });
+          const canvasCount = canvasElements.length;
           const selector = 'canvas, video, iframe, svg, img, button, input, select, textarea, [role="button"], .tile, .game-container, #gamePlace, #board-container, .grid-container, [class*="game"], [id*="game"]';
           const visibleSurfaces = Array.from(doc.querySelectorAll(selector)).filter(el => {
             const style = getComputedStyle(el);
@@ -379,6 +393,11 @@ async function inspectBrowserGame(browser, game) {
             bodyChildren: body?.children.length || 0,
             htmlLength: html?.outerHTML?.length || 0,
             canvasCount,
+            canvasElements,
+            constructSupported:doc.defaultView.C3_IsSupported===true,
+            constructSupportValue:doc.defaultView.C3_IsSupported,
+            constructRuntimeCreate:typeof doc.defaultView.C3_CreateRuntime,
+            constructRuntimeInit:typeof doc.defaultView.C3_InitRuntime,
             visibleSurfaceCount: visibleSurfaces,
             visibleLargeElementCount: visibleLargeElements,
             visibleTextLength: visibleText.length,
@@ -425,7 +444,14 @@ async function inspectBrowserGame(browser, game) {
         return result;
       }
       if (state.canvasCount < 1 || state.visibleSurfaceCount < 1) {
-        result.reason = 'Basket Random Construct canvas did not become a visible game surface';
+        result.reason = 'Basket Random Construct canvas did not become a visible game surface; supported=' + state.constructSupported +
+          '; supportFlag=' + String(state.constructSupportValue) +
+          '; runtimeCreate=' + state.constructRuntimeCreate +
+          '; runtimeInit=' + state.constructRuntimeInit +
+          '; canvas=' + JSON.stringify(state.canvasElements || []) +
+          '; JS errors=' + JSON.stringify(errors.slice(0,6)) +
+          '; failed requests=' + JSON.stringify(failed.slice(0,6)) +
+          '; HTTP errors=' + JSON.stringify(httpErrors.slice(0,6));
         return result;
       }
       if (basketHttpErrors.length || basketRequestFailures.length) {

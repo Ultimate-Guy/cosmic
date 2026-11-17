@@ -5985,7 +5985,7 @@ async function handleAI(request, env) {
       const gate=await internal.json().catch(()=>({ok:false,error:'authorization-failed'}));
       if(!internal.ok||!gate.ok)return jsonResponse(request,{error:gate.error||'ai-coach-authorization-failed'},internal.status||401);
       messages=[{role:'user',content:'Game title: '+game+'\nPlayer question: '+question+'\nGive practical, age-appropriate game guidance. Do not claim you can see the game screen, read its private page content, or control the game.'}];
-      outbound={model:'openrouter/free',temperature:0.4,max_tokens:500,stream:false,messages};
+      outbound={model:'openrouter/free',temperature:0.4,max_tokens:900,reasoning:{effort:'low',exclude:true},provider:{allow_fallbacks:true},stream:false,messages};
     }else{
       outbound={...body,messages};
     }
@@ -5999,7 +5999,7 @@ async function handleAI(request, env) {
         'X-Title': isGameCoach ? 'Cosmic AI Game Coach' : 'Cosmic AI'
       },
       body: JSON.stringify({ ...outbound, messages: [system, ...messages] }),
-      ...(isGameCoach?{signal:AbortSignal.timeout(22000)}:{})
+      ...(isGameCoach?{signal:AbortSignal.timeout(25000)}:{})
     });
     const raw=await response.text();
     if(!isGameCoach){
@@ -6185,6 +6185,41 @@ async function fetchUgsCandidate(url, options, maxAttempts = 2) {
   return {response, error};
 }
 
+function rewriteTinyMinersPokiSdk(html, pathname) {
+  if (typeof html !== 'string' || !html) return html;
+  const isPinnedTinyMiners = /^\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/mine-line\/index\.html$/i.test(String(pathname || ''));
+  if (!isPinnedTinyMiners) return html;
+  const pokiScript = /<script\b[^>]*\bsrc\s*=\s*["']\.\/poki-sdk\.js(?:\?[^"']*)?["'][^>]*>\s*<\/script>/i;
+  if (!pokiScript.test(html)) return html;
+  // Construct's embedded Poki plugin waits for PokiSDK.init(). This scoped
+  // compatibility object lets the game runtime initialize without loading
+  // the external ad SDK, whose remote dependency currently aborts in-browser.
+  const replacement = [
+    '<script data-cosmic-poki-compat>',
+    '(function(){',
+    '  const noop=function(){};',
+    '  const noBreak=function(){return Promise.resolve(false);};',
+    '  const sdk={',
+    '    init:function(){return Promise.resolve();},',
+    '    initWithVideoHB:function(){return Promise.resolve(false);},',
+    '    gameLoadingStart:noop,gameLoadingFinished:noop,',
+    '    gameplayStart:noop,gameplayStop:noop,happyTime:noop,',
+    '    commercialBreak:noBreak,rewardedBreak:noBreak,',
+    '    displayAd:function(){return Promise.resolve(false);},',
+    '    destroyAd:noop,setDebug:noop,customEvent:noop,roundStart:noop,roundEnd:noop,',
+    '    getLeaderboard:function(){return Promise.resolve([]);},',
+    '    shareableURL:function(){return Promise.resolve(location.href);},',
+    '    getURLParam:function(){return "";},',
+    '    getLanguage:function(){return (navigator.language||"en").split("-")[0];},',
+    '    isAdBlocked:function(){return true;}',
+    '  };',
+    '  window.PokiSDK=Object.assign(window.PokiSDK||{},sdk);',
+    '})();',
+    '</script>'
+  ].join('\n');
+  return html.replace(pokiScript, replacement);
+}
+
 async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
@@ -6194,6 +6229,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   const upstreamUrl = new URL(upstreamBase + parts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
   const htmlPath = /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+  const tinyMinersEntry = htmlPath && /^\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/mine-line\/index\.html$/i.test(url.pathname);
 
   let fallbackUrl = null;
   if (fallback) {
@@ -6273,14 +6309,17 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
     if (htmlPath) {
+      body = rewriteTinyMinersPokiSdk(body, url.pathname);
       body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
       const pinnedSourceHtml = /@(?:[a-f0-9]{40})(?:\/|$)/i.test(url.pathname);
-      headers.set('Cache-Control', pinnedSourceHtml
-        ? 'public, max-age=3600, s-maxage=86400'
-        : 'public, max-age=60, s-maxage=300');
+      headers.set('Cache-Control', tinyMinersEntry
+        ? 'no-store'
+        : pinnedSourceHtml
+          ? 'public, max-age=3600, s-maxage=86400'
+          : 'public, max-age=60, s-maxage=300');
     }
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');

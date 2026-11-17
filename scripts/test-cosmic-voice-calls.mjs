@@ -39,7 +39,7 @@ function fixture({user='caller',callStatus='accepted',env={},fetcher=async()=>({
       requestUrl=url;requestOptions=options;
       return {ok:true,status:201,json:async()=>({iceServers:[
         {urls:['stun:stun.cloudflare.com:3478']},
-        {urls:['turn:turn.cloudflare.com:3478?transport=udp','turn:turn.cloudflare.com:80?transport=tcp','turns:turn.cloudflare.com:443?transport=tcp','turn:turn.cloudflare.com:53?transport=udp','turn:attacker.invalid:3478?transport=udp'],username:'short-lived-user',credential:'short-lived-password'}
+        {urls:['turn:turn.cloudflare.com:3478?transport=udp','turn:turn.cloudflare.com:443?transport=udp','turn:turn.cloudflare.com:80?transport=tcp','turns:turn.cloudflare.com:443?transport=tcp','turn:turn.cloudflare.com:53?transport=udp','turn:attacker.invalid:3478?transport=udp'],username:'short-lived-user',credential:'short-lived-password'}
       ]})};
     }
   });
@@ -53,6 +53,7 @@ function fixture({user='caller',callStatus='accepted',env={},fetcher=async()=>({
   const returned=JSON.stringify(result.body);
   assert.ok(!returned.includes('server-only-token'));
   assert.ok(returned.includes('short-lived-password'));
+  assert.ok(returned.includes('turn:turn.cloudflare.com:443?transport=udp'),'documented Cloudflare TURN-over-UDP port 443 must remain available');
   assert.ok(returned.includes('turn:turn.cloudflare.com:80?transport=tcp'),'documented Cloudflare TURN-over-TCP port 80 must remain available');
   assert.ok(!returned.includes('attacker.invalid'));
   assert.ok(!returned.includes(':53?'));

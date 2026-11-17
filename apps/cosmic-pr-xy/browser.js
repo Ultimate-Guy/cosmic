@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v11";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v12";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -745,7 +745,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       proxyState.classList.add("is-ready");
       statusMode.textContent = state.error
         ? state.error + " Some websites may still block embedded pages."
-        : option && option.contract === "route-proxy"
+        : option && (option.contract === "route-proxy" || option.contract === "notes-proxy")
           ? "Route selected; Cosmic cannot verify the provider response."
           : "Proxy verified. Some websites may still block embedded pages.";
     } else {

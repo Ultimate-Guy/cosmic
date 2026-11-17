@@ -13,12 +13,12 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 - An element picker for same-origin embedded pages
 - Saved bookmarks and quick shortcuts
 - Fullscreen mode
-- Eleven configurable proxy routes with sequential endpoint failover
+- Four configurable Notes proxy routes and ten legacy routes with sequential endpoint failover
 - Direct iframe mode when a proxy is unavailable
 
 ## Notes
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. The first seven routes put the target URL in the provider path and pass its origin as `$io`; Option 5 also sends `$rfp=strict-origin`. Cosmic changes only that final target segment when navigating. The providers may return opaque cross-origin responses, so Cosmic cannot verify their HTTP status or distinguish a provider error page from a successfully proxied page. Back and Forward cover address-bar navigations stored by Cosmic; cross-origin links followed inside a proxy cannot be observed by the parent app. The page inspector shows navigation and frame diagnostics but no proxy-source details. Its element picker is available only when browser same-origin rules allow access to the embedded document. Options 8 and 9 load the Desync `/s` shell; when its favorites row is empty, Cosmic offsets that shell by 88px to hide its 38px tabs and 50px toolbar. Cosmic YouTube playback errors load YouTube's single-video embed through Desync Option 8 inside the Cosmic player area; the full YouTube watch page is not used because YouTube blocks it from being framed. No proxy can override site or network restrictions.
+This is a browser interface running inside Cosmic, not a standalone Chromium browser. Options 1–4 use the supplied Notes `/api/notes/p/{base64url}/` routes. Options 5–7 use path-based routes and pass the target origin as `$io`; Option 8 also sends `$rfp=strict-origin`. Cosmic changes only the encoded target when navigating. Cross-origin proxy responses are opaque to Cosmic, so it cannot verify their HTTP status or distinguish a provider error page from a successfully proxied page. Back and Forward cover address-bar navigations stored by Cosmic; cross-origin links followed inside a proxy cannot be observed by the parent app. The page inspector shows navigation and frame diagnostics but no proxy-source details. Its element picker is available only when browser same-origin rules allow access to the embedded document. Options 11 and 12 load the Desync `/s` shell; when its favorites row is empty, Cosmic offsets that shell by 88px to hide its 38px tabs and 50px toolbar. Cosmic YouTube playback errors load YouTube's single-video embed through Desync Option 11 inside the Cosmic player area; the full YouTube watch page is not used because YouTube blocks it from being framed. No proxy can override site or network restrictions.
 
 ## Updating the S3 shells
 

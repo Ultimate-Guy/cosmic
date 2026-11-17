@@ -7,7 +7,7 @@ import {
   normalizeProxyOption,
   toProxyOptionUrl,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v11";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v12";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -132,7 +132,8 @@ function updateBrowserFallback() {
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
   notice.hidden = !target;
   const option = NOTES_PROXY_OPTIONS[state.proxyOption];
-  const message = state.available && option.contract === "route-proxy"
+  const message = state.available &&
+    (option.contract === "route-proxy" || option.contract === "notes-proxy")
     ? "Proxy route selected. Cosmic cannot read the provider’s response; unavailable pages may appear blank."
     : state.available
       ? "Proxy connected. Some websites may still block embedded viewing."
@@ -145,7 +146,7 @@ function settingsStatus() {
   if (state.checking) return "Checking " + option.label + "…";
   if (state.available) {
     if (state.error) return state.error;
-    return option.contract === "route-proxy"
+    return option.contract === "route-proxy" || option.contract === "notes-proxy"
       ? option.label + " selected; the provider response cannot be checked by Cosmic."
       : option.label + " verified.";
   }

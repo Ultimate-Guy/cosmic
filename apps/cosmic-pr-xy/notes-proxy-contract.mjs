@@ -1,59 +1,74 @@
-export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV1";
-export const DEFAULT_NOTES_PROXY_OPTION = "cloudfront";
+export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV2";
+export const DEFAULT_NOTES_PROXY_OPTION = "futurniture";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
-  cloudfront: {
+  futurniture: {
     label: "Option 1",
+    baseUrl: "https://futurniture.site/api/notes",
+    contract: "notes-proxy"
+  },
+  mnm: {
+    label: "Option 2",
+    baseUrl: "https://mnm.business/api/notes",
+    contract: "notes-proxy"
+  },
+  dragin: {
+    label: "Option 3",
+    baseUrl: "https://dragin.xyz/api/notes",
+    contract: "notes-proxy"
+  },
+  ayoni: {
+    label: "Option 4",
+    baseUrl: "https://f.ayoni.net/api/notes",
+    contract: "notes-proxy"
+  },
+  cloudfront: {
+    label: "Option 5",
     baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   rookclass: {
-    label: "Option 2",
+    label: "Option 6",
     baseUrl: "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a",
     contract: "route-proxy"
   },
   rookclassVirtual: {
-    label: "Option 3",
+    label: "Option 7",
     baseUrl: "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk",
     contract: "route-proxy"
   },
-  ulw: {
-    label: "Option 4",
-    baseUrl: "https://ulw-app.fly.dev/~/sj/mb3suat4/hm2f3mlf",
-    contract: "route-proxy"
-  },
   azionMonster: {
-    label: "Option 5",
+    label: "Option 8",
     baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   azionDrive: {
-    label: "Option 6",
+    label: "Option 9",
     baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork",
     contract: "route-proxy"
   },
   azionDriveAlt: {
-    label: "Option 7",
+    label: "Option 10",
     baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc",
     contract: "route-proxy"
   },
   desync: {
-    label: "Option 8",
+    label: "Option 11",
     baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
     contract: "desync-browser"
   },
   math: {
-    label: "Option 9",
+    label: "Option 12",
     baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
     contract: "desync-browser"
   },
   query: {
-    label: "Option 10",
+    label: "Option 13",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 11",
+    label: "Option 14",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });
@@ -64,6 +79,9 @@ export function encodeTarget(value) {
   const parsed = new URL(target);
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
     throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
+  }
+  if (parsed.username || parsed.password) {
+    throw new TypeError("Targets with embedded credentials are not allowed.");
   }
 
   const bytes = new TextEncoder().encode(target);
@@ -141,6 +159,9 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
   if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+  if (option.contract === "notes-proxy") {
+    return toProxyDocumentUrl(option.baseUrl, targetUrl);
+  }
   if (option.contract === "route-proxy") {
     const target = new URL(String(targetUrl));
     if (target.protocol !== "https:" && target.protocol !== "http:") {
@@ -152,7 +173,7 @@ export function toProxyOptionUrl(optionId, targetUrl) {
 
     const parameters = new URLSearchParams();
     if (option.referrerPolicy) parameters.set("$rfp", option.referrerPolicy);
-    if (id !== "ulw") parameters.set("$io", target.origin);
+    parameters.set("$io", target.origin);
     const query = parameters.toString();
     return `${option.baseUrl}/${encodeURIComponent(target.href)}${query ? `?${query}` : ""}`;
   }
@@ -262,7 +283,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    if (option.contract === "route-proxy") {
+    if (option.contract === "route-proxy" || option.contract === "notes-proxy") {
       const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
         mode: "no-cors",
         cache: "no-store",

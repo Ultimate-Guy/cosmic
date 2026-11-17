@@ -255,7 +255,7 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
 
-      - name: Verify actual signed-in Game Coach interface after launching a game
+      - name: Verify Game Coach interface and signed-in answer when a CI account is configured
         timeout-minutes: 1
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev

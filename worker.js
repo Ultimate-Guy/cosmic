@@ -6792,6 +6792,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
+    if (url.pathname === '/api/motd') {
+      if (request.method !== 'GET') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
+      const message = typeof env?.FUTURNITURE_MOTD_HTML === 'string' ? env.FUTURNITURE_MOTD_HTML.trim() : '';
+      const headers = corsHeaders(request);
+      headers.set('Cache-Control', 'no-store');
+      if (!message) return new Response(null, { status: 204, headers });
+      headers.set('Content-Type', 'text/html; charset=utf-8');
+      return new Response(message, { status: 200, headers });
+    }
     // The global site-ban lookup runs for HTML navigations only. API routes
     // enforce bans inside their own account/feature handlers; static resources
     // never make a separate moderation request.

@@ -18,7 +18,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const [
-  bundle, api, futurnitureHtml, toolsText, prxyHtml, browserJs,
+  bundle, api, futurnitureHtml, toolsText, prxyHtml, browserJs, workerSource,
   browserCss, proxyRuntime, proxyContract, appearanceSettings, appCatalogText, wrapperControls
 ] = await Promise.all([
   readFile(path.join(root, "apps/futurniture/assets/index-C36eLboE.js"), "utf8"),
@@ -27,6 +27,7 @@ const [
   readFile(path.join(root, "apps/futurniture/tools.json"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/index.html"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/browser.js"), "utf8"),
+  readFile(path.join(root, "worker.js"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/browser.css"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-runtime.mjs"), "utf8"),
   readFile(path.join(root, "apps/cosmic-pr-xy/notes-proxy-contract.mjs"), "utf8"),
@@ -39,12 +40,16 @@ const tools = JSON.parse(toolsText);
 const apps = JSON.parse(appCatalogText);
 
 assert.equal(tools.length, 4, "Four local Futurniture tools must remain available");
-assert.ok(!bundle.includes("/api/motd")&&!bundle.includes("show:s.value"),
-  "Futurniture must not fetch or render automatic server-supplied Message-of-the-Day popups");
+assert.ok(bundle.includes("fetch(`/api/motd?${Date.now()}`)") &&
+  bundle.includes("createVNode(Popup,{show:s.value") &&
+  bundle.includes("innerHTML:o.value"),
+  "Futurniture must retain its dismissible, server-backed Message-of-the-Day popup");
+assert.ok(bundle.includes('frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation")'),
+  "The legacy embedded browser must not let third-party pages spawn pop-up tabs");
 assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data loaded"),
   "Normal user-initiated confirmation and completion dialogs must remain available");
-assert.ok(futurnitureHtml.includes("futurniture-no-motd-popup-20261116"),
-  "The updated Futurniture bundle must bypass an older cached popup-enabled copy");
+assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
+  "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
 assert.equal(DEFAULT_NOTES_PROXY_OPTION, "desync", "Option 1 should be the default proxy");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
@@ -255,7 +260,10 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v16"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v17"'), "Standalone app must load its updated browser controller");
+assert.ok(browserJs.includes('frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation")') &&
+  !browserJs.includes("allow-popups"),
+  "Third-party sites in Cosmic Pr-xy must not be able to create unrequested tabs");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
   "Cosmic Pr-xy must include an accessible loading indicator");
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
@@ -546,6 +554,11 @@ assert.ok(api.includes('}, 410)'), "Legacy Notes proxy routes must remain disabl
 assert.ok(api.includes('new URL("/api/ai", location.origin)'), "Calculator must be routed to Cosmic AI");
 assert.ok(api.includes("function savedataRoute") && api.includes("cloud.sync"),
   "Futurniture cloud saves should continue to use Cosmic's profile sync");
+assert.ok(api.includes('if (path === "/api/motd") return nativeFetch(input, init);'),
+  "The static adapter must forward MOTD requests to the Worker");
+assert.ok(workerSource.includes("FUTURNITURE_MOTD_HTML") && workerSource.includes("url.pathname === '/api/motd'") &&
+  workerSource.includes("text/html; charset=utf-8"),
+  "The Worker must serve configured MOTD HTML without caching it");
 
 let account = { username: "tester", account_token: "cosmic-test-token" };
 let syncCalls = 0;
@@ -573,6 +586,11 @@ async function nativeFetch(input,init={}) {
   if (url.pathname === "/apps/futurniture/tools.json") {
     return new Response(toolsText,{status:200,headers:{"Content-Type":"application/json"}});
   }
+  if (url.pathname === "/api/motd") {
+    return new Response("<p>Futurniture update</p>", {
+      status:200,headers:{"Content-Type":"text/html; charset=utf-8"}
+    });
+  }
   if (url.pathname === "/api/ai") {
     aiBody = JSON.parse(init.body);
     return new Response(JSON.stringify({choices:[{message:{role:"assistant",content:"Calculator response"}}]}),{
@@ -592,7 +610,8 @@ vm.runInNewContext(api,sandbox);
 const notesAvailable = await window.fetch("https://cosmic.example/api/notes/ok",{cache:"no-store"});
 assert.equal(notesAvailable.status,204,"Existing local tools health check must remain compatible");
 const motdResponse = await window.fetch("https://cosmic.example/api/motd");
-assert.equal(motdResponse.status,204,"The disabled MOTD endpoint must never supply a popup or ad to Futurniture.");
+assert.equal(motdResponse.status,200,"The configured MOTD should pass through the static adapter.");
+assert.equal(await motdResponse.text(),"<p>Futurniture update</p>","The MOTD HTML should reach Futurniture unchanged.");
 const legacyProxy = await window.fetch("https://cosmic.example/api/notes/p/dGVzdA/");
 assert.equal(legacyProxy.status,410,"Unrestricted legacy Notes proxy route must remain disabled");
 const toolResponse = await window.fetch("https://cosmic.example/api/res/index.json");

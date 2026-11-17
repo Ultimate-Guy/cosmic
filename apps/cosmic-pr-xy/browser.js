@@ -195,6 +195,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     const frame = document.createElement("iframe");
     frame.className = "cn-frame";
     frame.title = "Cosmic Pr-xy web page";
+    frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation");
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "fullscreen; autoplay";
     frame.addEventListener("load", () => {

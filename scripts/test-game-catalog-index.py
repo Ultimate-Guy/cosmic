@@ -23,6 +23,16 @@ def load_array(path):
 def main():
     local=load_array(ROOT/'pages'/'lessons'/'games.json')
     imported=load_array(ROOT/'pages'/'lessons'/'ugs-games.json')
+    basket_entries=[game for game in local if game.get('name')=='Basket Random']
+    assert len(basket_entries)==1, 'Basket Random must remain a single local catalog entry'
+    basket_page=ROOT/'pages'/'lessons'/'Basket Random'/'index.html'
+    assert basket_page.is_file(), 'Basket Random must retain its local Cosmic game-shell entry'
+    basket_html=basket_page.read_text(encoding='utf-8')
+    basket_source='https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@main/basket-random/index.html'
+    assert basket_source in basket_html, 'Basket Random must load from Ultimate-Guy/Games-lib main'
+    assert 'sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals allow-pointer-lock allow-presentation"' in basket_html, 'Basket Random must be sandboxed against unsolicited popups'
+    assert 'allow-popups' not in basket_html and 'bubbls/ruffle@' not in basket_html, 'The old popup-capable Cosmic game implementation must not remain'
+
     apps=load_array(ROOT/'apps'/'apps.json')
     app_names=[str(app.get('name','')).strip().casefold() for app in apps]
     assert all(app_names), 'apps/apps.json contains an item without a name'

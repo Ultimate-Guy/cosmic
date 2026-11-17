@@ -156,7 +156,7 @@
     if (toolThumb) return nativeFetch(new URL("./tools/" + encodeURIComponent(toolThumb[1]) + "/vert.svg", document.baseURI).href);
 
     if (path === "/api/olu") return Promise.resolve(plain("0"));
-    if (path === "/api/motd") return Promise.resolve(new Response(null, { status: 204 }));
+    if (path === "/api/motd") return nativeFetch(input, init);
     if (path === "/api/grids/v1/grid") return Promise.resolve(json([]));
     if (path === "/api/notes" || path.startsWith("/api/notes/")) {
       return Promise.resolve(json({ error: "The legacy rewrite proxy is not part of the direct Notes browser." }, 410));

@@ -19,3 +19,10 @@ This app is adapted for Cosmic's static Worker hosting.
 - The captured package did not include KaTeX font files, so math typography falls back to system fonts.
 
 Never put passwords or private API keys in this folder; static app files are public.
+
+
+## Message of the Day
+
+The original dismissible MOTD popup is restored. To publish a message, set the Cloudflare Worker text variable `FUTURNITURE_MOTD_HTML` to trusted HTML. The Worker serves it from `/api/motd`; when the variable is unset or empty, the endpoint returns 204 and no empty popup is shown.
+
+Embedded website frames are sandboxed without popup permission. A website can navigate its current frame, but scripts inside it cannot create surprise tabs or take over the Cosmic page.

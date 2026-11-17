@@ -6412,7 +6412,7 @@ async function serveUgsCdn(request, env) {
   let response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
   if (isGamesLibBasketRandom && response?.ok) {
     const html = await response.text();
-    const cleaned = html.replace(/<script\\b(?=[^>]*\\bsrc=["']\\.\\.\\/sitelock\\.js["'])[^>]*>\\s*<\\/script>/gi, '');
+    const cleaned = html.replace(/<script\b(?=[^>]*\bsrc=["']\.\.\/sitelock\.js["'])[^>]*>\s*<\/script>/gi, '');
     if (cleaned !== html) {
       const headers = new Headers(response.headers);
       headers.delete('Content-Length');

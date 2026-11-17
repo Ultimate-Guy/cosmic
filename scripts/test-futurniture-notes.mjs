@@ -50,51 +50,107 @@ assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data l
   "Normal user-initiated confirmation and completion dialogs must remain available");
 assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
   "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
-assert.equal(DEFAULT_NOTES_PROXY_OPTION, "desync", "Option 1 should be the default proxy");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "cloudfront", "Option 1 should be the default proxy");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV1",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 assert.equal(
   toProxyOptionUrl("desync", NOTES_PROXY_TEST_URL),
   "https://s3.amazonaws.com/desynctutoring/s?cosmic=1#https%3A%2F%2Fexample.com",
-  "Option 1 should use the Desync hash-target URL"
+  "Option 8 should keep the Desync hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("math", NOTES_PROXY_TEST_URL),
   "https://s3.amazonaws.com/math/s?cosmic=1#https%3A%2F%2Fexample.com",
-  "Option 2 should use the Math hash-target URL"
+  "Option 9 should keep the Math hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
   "https://proxy.ikunbeautiful.workers.dev/?url=https%3A%2F%2Fexample.com",
-  "Option 3 should use its HTTPS query URL contract"
+  "Option 10 should keep its HTTPS query URL contract"
 );
 assert.equal(
   toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL),
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/",
-  "Option 4 should use the Cosmic /p/ URL contract"
+  "Option 11 should keep the Cosmic /p/ URL contract"
 );
 assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
-  "Existing Option 1 selections should migrate to the new Option 3");
+  "Existing legacy Ikun selections should still resolve to the query proxy");
+
+assert.equal(
+  toProxyOptionUrl("cloudfront", "https://www.youtube.com/@Poki"),
+  "https://d3v9i36n9qwn0t.cloudfront.net/m/6bg2pkjz/dpam3o2p/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24rfp=strict-origin&%24io=https%3A%2F%2Fwww.youtube.com",
+  "Option 1 should replace the route target and derive the correct origin"
+);
+assert.equal(
+  toProxyOptionUrl("rookclass", "https://www.youtube.com/@Poki"),
+  "https://s3.amazonaws.com/rookclass/m/l91ikrro/tanietu2/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
+  "Option 2 should use the path-style S3 route"
+);
+assert.equal(
+  toProxyOptionUrl("rookclassVirtual", "https://www.youtube.com/@Poki"),
+  "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
+  "Option 3 should use the virtual-hosted S3 route"
+);
+assert.equal(
+  toProxyOptionUrl("ulw", "https://discord.com/"),
+  "https://ulw-app.fly.dev/~/sj/mb3suat4/hm2f3mlf/https%3A%2F%2Fdiscord.com%2F",
+  "Option 4 should encode the destination into the ULW route"
+);
+assert.equal(
+  toProxyOptionUrl("azionMonster", "https://poki.com/en/g/monster-tracks"),
+  "https://aokjezxu6bq.map.azionedge.net/~/sj/v1dpukbu/m1jy4jnn/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fmonster-tracks?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
+  "Option 5 should preserve the strict-origin referrer policy and target origin"
+);
+assert.equal(
+  toProxyOptionUrl("azionDrive", "https://poki.com/en/g/drive-mad"),
+  "https://judg0kzqjeu.map.azionedge.net/~/sj/6dhq77l0/0mg5wdal/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
+  "Option 6 should use the updated Azion route"
+);
+assert.equal(
+  toProxyOptionUrl("azionDriveAlt", "https://poki.com/en/g/drive-mad"),
+  "https://2rimjouwuyw.map.azionedge.net/~/sj/oetr4o8c/248fybdy/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
+  "Option 7 should use the alternate updated Azion route"
+);
+assert.throws(
+  () => toProxyOptionUrl("cloudfront", "javascript:alert(1)"),
+  /Only HTTP and HTTPS/,
+  "Route-based proxies must reject non-web protocols"
+);
+assert.throws(
+  () => toProxyOptionUrl("cloudfront", "https://user:pass@example.com/"),
+  /embedded credentials/,
+  "Route-based proxies must reject embedded credentials"
+);
 
 const shellOptions = [];
 const optionOneCheck = await verifyProxyOption("desync", async (url, options) => {
   shellOptions.push({url, mode: options.mode});
   return new Response("<!doctype html><title>Desync browser</title>", { status: 200 });
 });
-assert.equal(optionOneCheck.optionId, "desync", "Option 1 health check should accept a reachable Desync browser route");
+assert.equal(optionOneCheck.optionId, "desync", "Option 8 health check should accept a reachable Desync browser route");
 assert.deepEqual(shellOptions, [{
   url: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1#https%3A%2F%2Fexample.com",
   mode: "no-cors"
 }]);
 assert.equal((await verifyProxyOption("math", async () =>
   new Response("<!doctype html><title>Desync browser</title>", { status: 200 })
-)).optionId, "math", "Option 2 health check should accept a reachable Desync browser route");
+)).optionId, "math", "Option 9 health check should accept a reachable Desync browser route");
 assert.equal((await verifyProxyOption("query", async () =>
   new Response("<!doctype html><title>Example Domain</title>", {
     status: 200, headers: { "Content-Type": "text/html" }
   })
-)).optionId, "query", "Option 3 health check should accept a proxied document");
+)).optionId, "query", "Option 10 health check should accept a proxied document");
+const routeProxyRequests = [];
+const routeProxyCheck = await verifyProxyOption("cloudfront", async (url, options) => {
+  routeProxyRequests.push({ url, mode: options.mode });
+  return { type: "opaque" };
+});
+assert.equal(routeProxyCheck.optionId, "cloudfront", "Option 1 should test its routed URL");
+assert.deepEqual(routeProxyRequests, [{
+  url: toProxyOptionUrl("cloudfront", NOTES_PROXY_TEST_URL),
+  mode: "no-cors"
+}], "Opaque route providers should be tested without requiring CORS access");
 const cosmicRequests = [];
 const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
   cosmicRequests.push(url);
@@ -105,7 +161,7 @@ const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
     });
 });
 assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl,
-  "Option 4 health check should verify the Cosmic Worker");
+  "Option 11 health check should verify the Cosmic Worker");
 assert.deepEqual(cosmicRequests, [
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/ok",
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/"
@@ -125,7 +181,7 @@ assert.deepEqual(fallbackResult.attempted, ["desync", "math"]);
 assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy route");
 await assert.rejects(
   verifyProxyOptions("desync", async () => { throw new TypeError("network unavailable"); }),
-  /All four proxy options failed/
+  /All 11 proxy options failed/
 );
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
@@ -135,7 +191,10 @@ assert.ok(apps.some(item => item.name === "Futurniture" && item.path === "futurn
 assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser must have its own app document");
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
-for (const option of ["desync", "math", "query", "cosmic"]) {
+for (const option of [
+  "cloudfront", "rookclass", "rookclassVirtual", "ulw", "azionMonster",
+  "azionDrive", "azionDriveAlt", "desync", "math", "query", "cosmic"
+]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
 assert.ok(prxyHtml.includes('id="cn-proxy-settings-toggle" type="button">Settings</button>'),
@@ -260,7 +319,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v19"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v21"'), "Standalone app must load its updated browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -274,8 +333,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v9"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v10"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v10"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v13"'), "Standalone app must load its updated visual design");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
@@ -284,7 +343,7 @@ assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctu
   "Cosmic Pr-xy must hide the Desync tabs and toolbar when its empty favorites row collapses");
 assert.ok(browserCss.includes(".cn-bookmarks{display:none}"),
   "Cosmic Pr-xy must hide its own saved-sites row so it does not consume viewport space");
-for (const label of ["Option 1", "Option 2", "Option 3", "Option 4"]) {
+for (const label of Array.from({ length: 11 }, (_, index) => `Option ${index + 1}`)) {
   const optionIndex = prxyHtml.indexOf(`<strong>${label}</strong>`);
   assert.ok(optionIndex >= 0, `Proxy settings must show ${label}`);
   const optionEnd = prxyHtml.indexOf("</button>", optionIndex);
@@ -384,7 +443,9 @@ assert.ok(browserJs.includes("function updateNavigationControls()") &&
   browserJs.includes("backButton.disabled") && browserJs.includes("forwardButton.disabled"),
   "Back and Forward controls must reflect the active tab's available history");
 assert.ok(browserJs.includes("browser security blocks DOM inspection") &&
-  browserJs.includes("cn-inspect-access"),
+  browserJs.includes("cn-inspect-access") &&
+  !browserJs.includes("cn-inspect-proxy") &&
+  !prxyHtml.includes('id="cn-inspect-proxy"'),
   "The inspector must report cross-origin restrictions instead of pretending page contents are accessible");
 assert.ok(browserJs.includes("function inspectElements()") &&
   browserJs.includes('pageDocument.addEventListener("pointermove"') &&

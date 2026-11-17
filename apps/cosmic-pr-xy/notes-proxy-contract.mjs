@@ -1,22 +1,59 @@
 export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV1";
-export const DEFAULT_NOTES_PROXY_OPTION = "desync";
+export const DEFAULT_NOTES_PROXY_OPTION = "cloudfront";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
-  desync: {
+  cloudfront: {
     label: "Option 1",
+    baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/6bg2pkjz/dpam3o2p",
+    contract: "route-proxy",
+    referrerPolicy: "strict-origin"
+  },
+  rookclass: {
+    label: "Option 2",
+    baseUrl: "https://s3.amazonaws.com/rookclass/m/l91ikrro/tanietu2",
+    contract: "route-proxy"
+  },
+  rookclassVirtual: {
+    label: "Option 3",
+    baseUrl: "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk",
+    contract: "route-proxy"
+  },
+  ulw: {
+    label: "Option 4",
+    baseUrl: "https://ulw-app.fly.dev/~/sj/mb3suat4/hm2f3mlf",
+    contract: "route-proxy"
+  },
+  azionMonster: {
+    label: "Option 5",
+    baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/v1dpukbu/m1jy4jnn",
+    contract: "route-proxy",
+    referrerPolicy: "strict-origin"
+  },
+  azionDrive: {
+    label: "Option 6",
+    baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/6dhq77l0/0mg5wdal",
+    contract: "route-proxy"
+  },
+  azionDriveAlt: {
+    label: "Option 7",
+    baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/oetr4o8c/248fybdy",
+    contract: "route-proxy"
+  },
+  desync: {
+    label: "Option 8",
     baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
     contract: "desync-browser"
   },
   math: {
-    label: "Option 2",
+    label: "Option 9",
     baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
     contract: "desync-browser"
   },
   query: {
-    label: "Option 3",
+    label: "Option 10",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 4",
+    label: "Option 11",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });
@@ -104,6 +141,21 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
   if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
+  if (option.contract === "route-proxy") {
+    const target = new URL(String(targetUrl));
+    if (target.protocol !== "https:" && target.protocol !== "http:") {
+      throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
+    }
+    if (target.username || target.password) {
+      throw new TypeError("Targets with embedded credentials are not allowed.");
+    }
+
+    const parameters = new URLSearchParams();
+    if (option.referrerPolicy) parameters.set("$rfp", option.referrerPolicy);
+    if (id !== "ulw") parameters.set("$io", target.origin);
+    const query = parameters.toString();
+    return `${option.baseUrl}/${encodeURIComponent(target.href)}${query ? `?${query}` : ""}`;
+  }
   if (option.contract === "desync-browser") {
     const rawTarget = String(targetUrl);
     const target = new URL(rawTarget);
@@ -210,6 +262,19 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
+    if (option.contract === "route-proxy") {
+      const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
+        mode: "no-cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+      if (response.type !== "opaque" && !response.ok) {
+        throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
+      }
+      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque routed page" };
+    }
+
     if (option.contract === "desync-browser") {
       const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
         mode: "no-cors",
@@ -275,5 +340,5 @@ export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
     }
   }
 
-  throw new Error(`All four proxy options failed their availability checks. ${failures.join(" ")}`);
+  throw new Error(`All ${optionIds.length} proxy options failed their availability checks. ${failures.join(" ")}`);
 }

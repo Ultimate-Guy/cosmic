@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v9";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v10";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -527,15 +527,10 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     if (!tab || !inspector) return;
     stopElementInspection();
     const frame = frames.get(tab.id);
-    const proxy = window.COSMIC_PRXY && window.COSMIC_PRXY.state;
-    const option = proxy && window.COSMIC_PRXY.options[proxy.proxyOption];
     document.getElementById("cn-inspect-address").textContent = tab.url || "No page loaded";
     document.getElementById("cn-inspect-host").textContent = tab.url ? hostName(tab.url) : "New tab";
     document.getElementById("cn-inspect-status").textContent =
       tab.error ? "Load error" : tab.loading ? "Loading" : tab.url ? "Loaded" : "Idle";
-    document.getElementById("cn-inspect-proxy").textContent = proxy && proxy.available
-      ? (option && option.label || "Proxy") + " active"
-      : "Direct mode";
 
     const frameUrl = frame && frame.getAttribute("src");
     let frameOrigin = "No embedded page";
@@ -750,7 +745,9 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       proxyState.classList.add("is-ready");
       statusMode.textContent = state.error
         ? state.error + " Some websites may still block embedded pages."
-        : "Proxy verified. Some websites may still block embedded pages.";
+        : option && option.contract === "route-proxy"
+          ? "Route selected; Cosmic cannot verify the provider response."
+          : "Proxy verified. Some websites may still block embedded pages.";
     } else {
       proxyState.textContent = "Direct mode";
       proxyState.classList.add("is-direct");

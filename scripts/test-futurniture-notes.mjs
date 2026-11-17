@@ -79,12 +79,12 @@ assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("q
 
 assert.equal(
   toProxyOptionUrl("cloudfront", "https://www.youtube.com/@Poki"),
-  "https://d3v9i36n9qwn0t.cloudfront.net/m/6bg2pkjz/dpam3o2p/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24rfp=strict-origin&%24io=https%3A%2F%2Fwww.youtube.com",
+  "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24rfp=strict-origin&%24io=https%3A%2F%2Fwww.youtube.com",
   "Option 1 should replace the route target and derive the correct origin"
 );
 assert.equal(
   toProxyOptionUrl("rookclass", "https://www.youtube.com/@Poki"),
-  "https://s3.amazonaws.com/rookclass/m/l91ikrro/tanietu2/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
+  "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
   "Option 2 should use the path-style S3 route"
 );
 assert.equal(
@@ -99,17 +99,17 @@ assert.equal(
 );
 assert.equal(
   toProxyOptionUrl("azionMonster", "https://poki.com/en/g/monster-tracks"),
-  "https://aokjezxu6bq.map.azionedge.net/~/sj/v1dpukbu/m1jy4jnn/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fmonster-tracks?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
+  "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fmonster-tracks?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
   "Option 5 should preserve the strict-origin referrer policy and target origin"
 );
 assert.equal(
   toProxyOptionUrl("azionDrive", "https://poki.com/en/g/drive-mad"),
-  "https://judg0kzqjeu.map.azionedge.net/~/sj/6dhq77l0/0mg5wdal/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
+  "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
   "Option 6 should use the updated Azion route"
 );
 assert.equal(
   toProxyOptionUrl("azionDriveAlt", "https://poki.com/en/g/drive-mad"),
-  "https://2rimjouwuyw.map.azionedge.net/~/sj/oetr4o8c/248fybdy/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
+  "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
   "Option 7 should use the alternate updated Azion route"
 );
 assert.throws(

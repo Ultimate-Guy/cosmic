@@ -3,13 +3,13 @@ export const DEFAULT_NOTES_PROXY_OPTION = "cloudfront";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
   cloudfront: {
     label: "Option 1",
-    baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/6bg2pkjz/dpam3o2p",
+    baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   rookclass: {
     label: "Option 2",
-    baseUrl: "https://s3.amazonaws.com/rookclass/m/l91ikrro/tanietu2",
+    baseUrl: "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a",
     contract: "route-proxy"
   },
   rookclassVirtual: {
@@ -24,18 +24,18 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
   },
   azionMonster: {
     label: "Option 5",
-    baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/v1dpukbu/m1jy4jnn",
+    baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   azionDrive: {
     label: "Option 6",
-    baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/6dhq77l0/0mg5wdal",
+    baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork",
     contract: "route-proxy"
   },
   azionDriveAlt: {
     label: "Option 7",
-    baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/oetr4o8c/248fybdy",
+    baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc",
     contract: "route-proxy"
   },
   desync: {

@@ -155,7 +155,7 @@ async function loadAdminQuizQueue(){
  host.innerHTML='<h3>Staff quiz review queue</h3>'+((data.packs||[]).filter(x=>x.status==='pending').map(q=>item(q.title,q.description+' · by '+q.created_by,'<button data-quiz-approve="'+safe(q.id)+'">Approve</button><button data-quiz-reject="'+safe(q.id)+'">Reject</button>')).join('')||'<p class="muted">No pending quizzes.</p>');
  host.querySelectorAll('[data-quiz-approve],[data-quiz-reject]').forEach(b=>b.addEventListener('click',()=>run('quiz_pack_review',{id:b.dataset.quizApprove||b.dataset.quizReject,status:b.hasAttribute('data-quiz-approve')?'approved':'rejected'},loadQuizzes)));
 }
-let lastGuideDraftId='',lastGuideRevision=0;
+let lastGuideDraftId='',lastGuideRevision=0,lastGuideOwner=true;
 async function openGuideDraft(id){
  const response=await call('guide_get',{id}),g=response.guide;
  $('guide-game-name').value=g.game_name||'';
@@ -165,6 +165,7 @@ async function openGuideDraft(id){
  $('guide-spoiler').checked=!!g.spoiler;
  lastGuideDraftId=g.id;lastGuideRevision=Number(g.revision)||0;
  const isGuideOwner=String(g.username||'').toLowerCase()===String(account?.username||'').toLowerCase();
+ lastGuideOwner=isGuideOwner;
  $('submit-guide').disabled=!isGuideOwner;
  status((isGuideOwner?'Your guide draft':'Collaborative guide draft')+' loaded at revision '+lastGuideRevision+'.');
  $('game-guides').scrollIntoView({behavior:'smooth',block:'start'});
@@ -214,9 +215,11 @@ async function loadGuides(){
  }
 }
 async function saveGuide(){
+ const creatingNewGuide=!lastGuideDraftId;
  const payload={id:lastGuideDraftId||undefined,expected_revision:lastGuideDraftId?lastGuideRevision:undefined,game_name:$('guide-game-name').value,game_key:$('guide-game-key').value.trim(),title:$('guide-title').value,body:$('guide-body').value,spoiler:$('guide-spoiler').checked};
  const result=await call('guide_save',payload);lastGuideDraftId=result.id;lastGuideRevision=Number(result.revision)||0;
- $('submit-guide').disabled=false;status('Guide draft saved as revision '+lastGuideRevision+'. Review the text, then submit it for moderation.');await loadGuides();
+ if(creatingNewGuide)lastGuideOwner=true;
+ $('submit-guide').disabled=!lastGuideOwner;status('Guide draft saved as revision '+lastGuideRevision+'. Review the text, then submit it for moderation.');await loadGuides();
 }
 let cloudConflictReview=null,lastLearningPathDraftId='';
 function setConflictStatus(message,error=false){
@@ -257,6 +260,7 @@ async function resolveCloudConflict(choice){
 window.addEventListener('cosmic-cloud-sync-conflict',()=>{reviewCloudConflict().catch(error=>setConflictStatus(error.message||'Could not load conflict details.',true));});
 async function loadLearningPaths(){
  const host=$('learning-path-list');if(!host)return;
+ const authoring=$('learning-path-authoring');if(authoring)authoring.hidden=!isOwner();
  const data=await call('learning_path_list');
  host.innerHTML=(data.paths||[]).map(path=>item(path.title,path.description+' · '+path.difficulty+' · '+path.status+(path.started_at?' · enrolled':'')+(path.completed_at?' · completed':''),'<button data-learning-open="'+safe(path.id)+'">View path</button>'+(path.status==='draft'&&isOwner()?'<button data-learning-publish="'+safe(path.id)+'">Publish</button>':''))).join('')||'<p class="muted">No learning paths published yet.</p>';
  host.querySelectorAll('[data-learning-publish]').forEach(b=>b.addEventListener('click',async()=>{

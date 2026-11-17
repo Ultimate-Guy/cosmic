@@ -196,7 +196,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     frame.className = "cn-frame";
     frame.title = "Cosmic Pr-xy web page";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
-    frame.allow = "fullscreen; autoplay";
+    frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking";
     frame.addEventListener("load", () => {
       // Only a real target URL ends the loading state; blank/home resets do not.
       if (!tab.url || !tab.loading) return;

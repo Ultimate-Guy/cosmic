@@ -10,6 +10,8 @@ const featuresHtml = read('cosmic-features.html');
 const cloud = read('scripts/cosmic-cloud-profile.js');
 const repair = read('scripts/cosmic-repair.js');
 const repairHtml = read('cosmic-repair.html');
+const updatesHtml = read('pages/lessons/updates.html');
+const chatPage = read('chat.html');
 
 function contains(source, value, message) {
   assert.ok(source.includes(value), message || `Expected source to include: ${value}`);
@@ -92,6 +94,8 @@ contains(worker, 'guide-edit-forbidden', 'Guide edits must enforce collaborator 
 contains(worker, 'guide-revision-conflict', 'Guide concurrent edits must surface a revision conflict.');
 contains(worker, 'transactionSync(()=>{', 'Guide revision writes must be atomic.');
 contains(features, 'expected_revision:lastGuideDraftId?lastGuideRevision:undefined', 'Guide editor must send its expected revision.');
+contains(features, 'lastGuideOwner', 'Guide editor must track the current draft owner.');
+contains(features, "$('submit-guide').disabled=!lastGuideOwner", 'Collaborators must not be offered owner-only submission.');
 contains(featuresHtml, 'id="guide-collaboration-list"', 'Guide collaboration UI missing.');
 
 // Self-repair: diagnostics only plus two non-destructive actions.
@@ -101,6 +105,8 @@ contains(repairHtml, 'id="revalidate-account"', 'Self-Repair account revalidatio
 contains(repair, 'registration.update()', 'Shell refresh must request a service-worker update.');
 contains(repair, 'window.location.reload()', 'Shell refresh must reload the current page.');
 contains(repair, 'api/cosmic-profile?username=', 'Session revalidation must check the Cloud profile.');
+contains(repair, 'const API_ORIGIN=', 'Self-Repair must resolve the Worker API origin on GitHub Pages.');
+contains(repair, "new URL('/api/deployment-status',API_ORIGIN).href", 'Self-Repair must query the Cloudflare Worker health endpoint.');
 for (const destructive of [
   'localStorage.clear(',
   'sessionStorage.clear(',
@@ -124,4 +130,20 @@ contains(features, "Feature 30 of 30 · Self-Repair Center", 'Feature guide must
 contains(features, "await Promise.all(uniqueIds.map(id=>resolveLearningGame(id)))", 'Learning Path authoring and publishing must validate referenced game IDs against the live catalog.');
 contains(features, "step.type==='game'||step.step_type==='game'", 'Learning Path publish must also validate the Worker response shape for saved steps.');
 contains(chat, "title:'Audio calls with accepted friends'", 'Chat tutorial must explain audio calls.');
+
+// Check the seven most recent update claims against actual controls and handlers.
+for (const title of ['Cosmic Communities','Audio Calls','Learning Paths','Cloud Conflict Resolution','Shareable Spaces','Game Guide Co-Authoring','Self-Repair Center']) {
+  contains(updatesHtml, '<strong>'+title+':</strong>', 'Latest update must describe '+title+'.');
+}
+contains(chatPage, 'id="chat-new-community"', 'Communities must be reachable from Cosmic Chat.');
+contains(chat, "request('community-create'", 'Communities UI must create a private community through the Worker.');
+contains(chat, "request('voice-call-invite'", 'Audio Calls UI must create an invitation through the Worker.');
+contains(chat, 'getUserMedia({audio:true,video:false})', 'Audio Calls must request microphone-only access.');
+contains(features, "bind('load-learning-paths',loadLearningPaths)", 'Learning Paths refresh button must be wired.');
+contains(features, "bind('review-cloud-conflict',reviewCloudConflict)", 'Cloud Conflict Center review button must be wired.');
+contains(features, "call('workspace_shared_list')", 'Shareable Spaces must load actual share records.');
+contains(features, "call('workspace_shared_copy'", 'Shareable Spaces must create a recipient-owned copy.');
+contains(features, "accept?'guide_collaborator_accept':'guide_collaborator_decline'", 'Guide Co-Authoring must support invite acceptance.');
+contains(features, "call('guide_collaborator_invite'", 'Guide Co-Authoring must invite accepted friends.');
+contains(repair, "new URL('/api/deployment-status',API_ORIGIN).href", 'Self-Repair must query the Worker health endpoint.');
 console.log('Cosmic safe-upgrades regression checks passed.');

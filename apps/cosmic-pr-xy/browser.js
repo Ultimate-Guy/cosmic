@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v10";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v11";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {

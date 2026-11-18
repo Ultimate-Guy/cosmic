@@ -3,6 +3,16 @@
 if(window.CosmicCloudProfile)return;
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
 const KEY='cosmicCloudAccountV1';
+function cosmicDeviceId(){
+  try{
+    let id=String(localStorage.getItem('cosmicDeviceIdV1')||'').trim().toLowerCase();
+    if(!/^[a-f0-9]{32}$/.test(id)){
+      id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('cosmicDeviceIdV1',id);
+    }
+    return id;
+  }catch(_){return '';}
+}
 const PROFILE_SCHEMA_VERSION=1;
 const PROFILE_SCHEMA_KEY='cosmicProfileSchemaVersionV1';
 function migrateLocalProfiles(){
@@ -28,7 +38,10 @@ async function requestJson(url,options={}) {
   const timeout=window.setTimeout(()=>controller.abort(),10000);
   let r;
   try {
-    r=await fetch(url,{...options,cache:'no-store',signal:controller.signal});
+    const headers=new Headers(options.headers||{});
+    const deviceId=cosmicDeviceId();
+    if(deviceId)headers.set('X-Cosmic-Device',deviceId);
+    r=await fetch(url,{...options,headers,cache:'no-store',signal:controller.signal});
   } catch(error) {
     throw new Error(error?.name==='AbortError'?'account-request-timeout':'account-service-unavailable');
   } finally {
@@ -53,7 +66,41 @@ async function load(){const p=local();if(!p.username||!p.account_token)return nu
 async function syncActivity(game_name){const p=local();if(!p.username||!p.account_token)return false;try{await requestJson(API+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,game_name})});return true}catch(_){return false}}
 function snapshotLocal(){const out={};const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1']);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||blocked.has(k)||k.startsWith('cosmicCloudSync'))continue;try{out[k]=localStorage.getItem(k)}catch(_){}}return out}
 function applySnapshot(bundle){const result={applied:0,failed:[]};if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1']);Object.entries(bundle).forEach(([k,v])=>{if(blocked.has(k))return;try{localStorage.setItem(k,String(v));result.applied++}catch(_){result.failed.push(k)}});return result}
-async function login(username,password){const d=await requestJson(API+'/api/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});const p={username:d.username,account_token:d.account_token};return saveAuthenticated(p)}
+async function waitForDeviceLoginApproval(requestData){
+  if(!requestData?.request_id||!requestData?.request_token)throw new Error('invalid-api-response');
+  try{window.dispatchEvent(new CustomEvent('cosmic-device-login-pending',{detail:{username:requestData.username||'',expires_at:requestData.expires_at||0}}))}catch(_){}
+  const expiresAt=Number(requestData.expires_at)||Date.now()+24*60*60*1000;
+  while(Date.now()<expiresAt){
+    await new Promise(resolve=>window.setTimeout(resolve,8000));
+    let result;
+    try{
+      result=await requestJson(API+'/api/cosmic-features',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'device_login_request_status',request_id:String(requestData.request_id),request_token:String(requestData.request_token)})
+      });
+    }catch(error){
+      if(Number(error?.status)>=400&&Number(error?.status)<500)throw error;
+      continue;
+    }
+    if(result.status==='approved')return true;
+    if(result.status==='blocked')throw new Error('device-login-blocked');
+    if(result.status==='expired')throw new Error('device-login-expired');
+    if(result.status==='superseded')throw new Error('device-login-superseded');
+  }
+  throw new Error('device-login-expired');
+}
+async function login(username,password){
+  let data=await requestJson(API+'/api/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+  if(data.pending===true){
+    await waitForDeviceLoginApproval(data);
+    data=await requestJson(API+'/api/accounts/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+    if(data.pending===true)throw new Error('device-login-still-pending');
+  }
+  if(!data.account_token)throw new Error('invalid-api-response');
+  const p={username:data.username||username,account_token:data.account_token};
+  return saveAuthenticated(p);
+}
 async function setPassword(password){const p=local();if(!p.username||!p.account_token)throw new Error('Connect a Cosmic account first.');await requestJson(API+'/api/accounts/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,password})});}
 function syncMetaKey(username){return 'cosmicCloudSyncMetaV1:'+encodeURIComponent(String(username||'').normalize('NFC').toLowerCase())}
 function readSyncMeta(username){try{return JSON.parse(localStorage.getItem(syncMetaKey(username)))||{}}catch(_){return {}}}

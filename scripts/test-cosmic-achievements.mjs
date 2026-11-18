@@ -15,9 +15,9 @@ const {cosmicAchievementTitleKey,cosmicUniqueCustomAchievements}=helperModule.ex
 assert.equal(cosmicAchievementTitleKey('  Becoming   a MOD '),'becoming a mod');
 
 const achievementStart=worker.indexOf('const COSMIC_ACHIEVEMENTS = ');
-const achievementEnd=worker.indexOf('\\nconst COSMIC_ACHIEVEMENT_TRIGGERS',achievementStart);
+const achievementEnd=worker.indexOf('\nconst COSMIC_ACHIEVEMENT_TRIGGERS',achievementStart);
 assert.ok(achievementStart>=0&&achievementEnd>achievementStart,'built-in achievement catalog must exist');
-const achievementSource=worker.slice(achievementStart+'const COSMIC_ACHIEVEMENTS = '.length,achievementEnd).trim().replace(/;\\s*$/,'');
+const achievementSource=worker.slice(achievementStart+'const COSMIC_ACHIEVEMENTS = '.length,achievementEnd).trim().replace(/;\s*$/,'');
 const builtInAchievements=new Function('return ('+achievementSource+')')();
 const builtInIds=builtInAchievements.map(item=>item.id);
 assert.equal(builtInAchievements.length,66,'the normal achievement catalog includes fifteen new achievements');

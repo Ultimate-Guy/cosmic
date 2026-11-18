@@ -18,6 +18,16 @@ assert.ok(shellBridge.includes('document.title=enabled&&typeof data.title==="str
 assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=href'),
   'the outer browser tab receives the selected favicon');
 assert.ok(shellBridge.includes('data.fallbackIcon'), 'the outer favicon has a fallback when an external icon cannot load');
+const shellBuilder = new Function('URL', shell.slice(shellStart, shellEnd) + '; return cloakShellHtml;')(URL);
+const generatedShell = shellBuilder(
+  'https://cosmic.example/index.html?cosmicCloakShell=1',
+  'https://cosmic.example/pages/lessons/lessons.html'
+);
+const listenerStart = generatedShell.indexOf('<script>(function(){');
+assert.ok(listenerStart >= 0 && generatedShell.indexOf('</script>', listenerStart) > listenerStart,
+  'the generated About:Blank document closes and executes its parent tab message-listener script');
+assert.ok(!generatedShell.includes('<\\\\/script>'),
+  'the generated About:Blank document does not contain a literal escaped script terminator');
 
 assert.ok(engine.includes("type:'cosmic-tab-cloak'") && engine.includes('window.top.postMessage'),
   'the Settings engine sends selected tab changes to the top-level cloak shell');

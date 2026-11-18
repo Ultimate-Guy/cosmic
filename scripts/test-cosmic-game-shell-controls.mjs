@@ -70,7 +70,7 @@ assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove
 assert.ok(settingsEngine.includes("zIndex:'2147482999'"),'the crosshair remains beneath the loading and recovery overlays');
 assert.ok(settingsPage.includes('None (System Cursor)')&&settingsPage.includes('remove Cosmic’s overlay'),'Settings explains how to remove the center marker');
 assert.ok(settingsUi.includes("localStorage.setItem('cosmic-crosshair',crosshair.value);settings.applyCrosshair();"),'changing the setting saves and applies the selection immediately');
-assert.ok(settingsEngine.includes('const TAB_CLOAK_PRESETS = Object.freeze({}'),'tab-cloak presets are defined once in the shared settings engine');
+assert.ok(settingsEngine.includes('const TAB_CLOAK_PRESETS = Object.freeze({'),'tab-cloak presets are defined once in the shared settings engine');
 for(const [id,title,icon] of [
  ['classroom','Home','https://ssl.gstatic.com/classroom/ic_product_classroom_32.png'],
  ['drive','Home- Google Drive','https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png'],

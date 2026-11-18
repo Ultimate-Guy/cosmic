@@ -223,11 +223,11 @@ jobs:
               # Replace stale or duplicate loaders instead of stacking runtimes.
               value=re.sub(r'<script\b(?=[^>]*cosmic-notification-toasts\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               if re.search(r'</body\s*>',value,re.I):
-                  value=re.sub(r'</body\\s*>',lambda match:tag+'\n'+match.group(0),value,count=1,flags=re.I)
+                  value=re.sub(r'</body\s*>',lambda match:tag+'\n'+match.group(0),value,count=1,flags=re.I)
               elif re.search(r'</head\s*>',value,re.I):
-                  value=re.sub(r'</head\\s*>',lambda match:tag+'\\n'+match.group(0),value,count=1,flags=re.I)
+                  value=re.sub(r'</head\s*>',lambda match:tag+'\n'+match.group(0),value,count=1,flags=re.I)
               else:
-                  value+='\n'+tag+'\\n'
+                  value+='\n'+tag+'\n'
               p.write_text(value,encoding='utf-8')
               html_pages+=1
           if html_pages<1: raise SystemExit('No HTML documents were found for notification runtime injection')

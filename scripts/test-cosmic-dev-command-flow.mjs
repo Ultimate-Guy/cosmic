@@ -92,8 +92,8 @@ assert.ok(toasts.includes("function globals(site)") &&
   "The shared toast runtime owns public Global Notice and Site Banner popups");
 assert.ok(toasts.includes("window.addEventListener('cosmic-site-state-updated'") &&
   toasts.includes("lastPublicPoll=0") &&
-  toasts.includes("pollPublic().catch(()=>{})"),
-  "Public-notice toasts must refresh immediately after a global state update");
+  toasts.includes("pollPublic(snapshot).catch(()=>{})"),
+  "Public-notice toasts must refresh immediately from the latest global state snapshot");
 
 // Confirm the full server-side request path: signed developer session,
 // admin route, Durable Object action, and persistent state write.

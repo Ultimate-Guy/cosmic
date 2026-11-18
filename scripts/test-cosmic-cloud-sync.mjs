@@ -61,7 +61,7 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   const result=await h.api.syncAfterAuthentication();
   assert.equal(result.direction,'upload','successful account authentication automatically uploads the local save snapshot when Cloud is empty');
   assert.equal(h.calls.filter(c=>c.method==='POST').length,1);
-  assert.match(h.values.get('cosmicDeviceIdV1')||'',$/^[a-f0-9]{32}$/);
+  assert.match(h.values.get('cosmicDeviceIdV1')||'',/^[a-f0-9]{32}$/);
   const uploaded=h.calls.find(c=>c.method==='POST').body.profile.syncBundle;
   assert.equal(Object.hasOwn(uploaded,'cosmicDeviceIdV1'),false,'private browser trust identifiers are never uploaded to Cloud Sync');
 }
@@ -70,7 +70,7 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   const result=await h.api.syncAfterAuthentication();
   assert.equal(result.direction,'download','successful account authentication restores a Cloud save when the browser has no local save data');
   assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud save');
-  assert.match(h.values.get('cosmicDeviceIdV1')||'',$/^[a-f0-9]{32}$/);
+  assert.match(h.values.get('cosmicDeviceIdV1')||'',/^[a-f0-9]{32}$/);
   assert.notEqual(h.values.get('cosmicDeviceIdV1'),'attacker-device-id','downloaded Cloud snapshots cannot replace the current browser trust identifier');
 }
 {

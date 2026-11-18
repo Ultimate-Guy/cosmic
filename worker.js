@@ -569,7 +569,7 @@ const COSMIC_ACHIEVEMENTS = [
     "trigger_type": "profile_complete",
     "threshold": 1,
     "secret": true
-  }
+  },
   {
     "id": "game_scout",
     "title": "Game Scout",

@@ -39,7 +39,7 @@ assert.deepEqual(missingHandlers, [],
   "Every direct function called by the Dev Commands dispatcher must have an implementation");
 
 // Dev Commands must expose and execute the Global Notice command.
-assert.ok(dev.includes("['/globalnotice [text]'"),
+assert.ok(dev.includes("['/globalnotice [text|clear]'"),
   "Dev Commands must list /globalnotice");
 assert.ok(dev.includes("case '/globalnotice':"),
   "The command dispatcher must route /globalnotice");

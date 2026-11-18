@@ -137,7 +137,7 @@ const featureEnd=worker.indexOf('\n  async ',featureStart+12);
 assert.ok(featureStart>=0&&featureEnd>featureStart,'cosmicFeatures method must exist');
 const cosmicFeatures=new Function('crypto','return ({'+worker.slice(featureStart,featureEnd).trim()+'}).cosmicFeatures')(webcrypto);
 
-function makeFeatureFixture({actor='thedevilangel',row,action='allow',requestId='request-1'}={}){
+function makeFeatureFixture({actor='thedevilangel',row,decision='allow',requestId='request-1'}={}){
   const state={row:{...row},trusted:new Set(['device-hash-first'])};
   const context={
     state:{storage:{
@@ -197,7 +197,7 @@ assert.equal(ownerResult.body.status,'approved');
 assert.equal(ownerDecision.state.trusted.has(secondDevice),true,'Allow must trust the requested browser for only the requested account');
 assert.equal(ownerDecision.state.row.reviewed_by,'thedevilangel');
 
-const blockedDecision=makeFeatureFixture({row:{...requestRow,id:'request-2',device_key:'device-hash-blocked'},requestId:'request-2',action:'block'});
+const blockedDecision=makeFeatureFixture({row:{...requestRow,id:'request-2',device_key:'device-hash-blocked'},requestId:'request-2',decision:'block'});
 const blocked=await blockedDecision.decide();
 assert.equal(blocked.status,200);
 assert.equal(blocked.body.status,'blocked');

@@ -62,8 +62,8 @@ const result = await buildYouTubePrxyFallback("WXPfcRnz9Z8", async (url, options
   if (options.mode === "cors") throw new TypeError("CORS access denied");
   return { type: "opaque" };
 });
-assert.equal(result.optionId, "futurniture", "YouTube fallback should keep using Futurniture, now displayed as Option 2");
-assert.equal(result.optionLabel, "Option 2");
+assert.equal(result.optionId, "futurniture", "YouTube fallback should keep using Futurniture, now displayed as Option 1");
+assert.equal(result.optionLabel, "Option 1");
 assert.equal(result.verification, "opaque",
   "A CORS-hidden fallback must not claim its provider response was verified");
 const proxyUrl = new URL(result.url);

@@ -50,14 +50,14 @@ assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data l
   "Normal user-initiated confirmation and completion dialogs must remain available");
 assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
   "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
-assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "Option 1 should be the default proxy");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "The existing default remains Futurniture, now displayed as Option 2");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 for (const [option, host, number] of [
-  ["futurniture", "futurniture.site", 1],
-  ["mnm", "mnm.business", 2],
-  ["dragin", "dragin.xyz", 3],
+  ["futurniture", "futurniture.site", 2],
+  ["mnm", "mnm.business", 3],
+  ["dragin", "dragin.xyz", 1],
   ["ayoni", "f.ayoni.net", 4]
 ]) {
   assert.equal(
@@ -204,7 +204,7 @@ const notesProxyCheck = await verifyProxyOption("futurniture", async (url, optio
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(notesProxyCheck.optionId, "futurniture", "Option 1 should test its Notes proxy URL");
+assert.equal(notesProxyCheck.optionId, "futurniture", "Option 2 should test its Notes proxy URL");
 assert.equal(notesProxyCheck.verification, "verified");
 assert.deepEqual(notesProxyRequests, [{
   url: toProxyOptionUrl("futurniture", NOTES_PROXY_TEST_URL),

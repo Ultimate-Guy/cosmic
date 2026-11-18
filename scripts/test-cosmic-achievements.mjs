@@ -13,6 +13,25 @@ vm.runInNewContext(helperSource+'\nmodule.exports={cosmicAchievementTitleKey,cos
 const {cosmicAchievementTitleKey,cosmicUniqueCustomAchievements}=helperModule.exports;
 
 assert.equal(cosmicAchievementTitleKey('  Becoming   a MOD '),'becoming a mod');
+
+const achievementStart=worker.indexOf('const COSMIC_ACHIEVEMENTS = ');
+const achievementEnd=worker.indexOf('\\nconst COSMIC_ACHIEVEMENT_TRIGGERS',achievementStart);
+assert.ok(achievementStart>=0&&achievementEnd>achievementStart,'built-in achievement catalog must exist');
+const achievementSource=worker.slice(achievementStart+'const COSMIC_ACHIEVEMENTS = '.length,achievementEnd).trim().replace(/;\\s*$/,'');
+const builtInAchievements=new Function('return ('+achievementSource+')')();
+const builtInIds=builtInAchievements.map(item=>item.id);
+assert.equal(builtInAchievements.length,66,'the normal achievement catalog includes fifteen new achievements');
+assert.equal(new Set(builtInIds).size,builtInIds.length,'built-in achievement IDs remain unique');
+const newNormalAchievements=[
+  'game_scout','game_collector','launch_expert','game_marathon','conversation_builder',
+  'cosmic_conversationalist','bookmark_curator','search_cartographer','profile_author',
+  'dm_regular','inbox_master','cloud_guardian','helpful_guide','workspace_designer','reaction_specialist'
+];
+for(const id of newNormalAchievements){
+  const item=builtInAchievements.find(entry=>entry.id===id);
+  assert.ok(item,'new built-in achievement exists: '+id);
+  assert.equal(item.secret,false,'new normal achievements are visible: '+id);
+}
 const deduped=cosmicUniqueCustomAchievements([
   {id:'newer',title:'Becoming  a Mod',created_at:200},
   {id:'older',title:'Becoming a Mod',created_at:100},

@@ -32,8 +32,10 @@ assert.ok(deployWorkflow.includes('scripts/cosmic-site-tour.js?v=21-safe-upgrade
 assert.ok(page.includes('id="cosmic-hub-feed"'),'Feature Center surfaces the Cosmic Hub + Apps activity feed');
 assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_feature_visits')&&worker.includes('async featureVisitOncePerDay(username)')&&worker.includes("const unlocked=await this.featureVisitOncePerDay(user);"),'opening the achievement list awards at most one visit per UTC day');
 assert.ok(worker.includes("action.startsWith('achievement_')&&action!=='achievement_create'"),'owner achievement creation is not blocked by the ordinary achievement-use feature flag');
-assert.ok(client.includes("account=readAccount();")&&client.includes("'account_requests_list','account_request_decide','achievement_create'"),'owner actions refresh the persisted account token before calling Cloud');
-assert.ok(client.includes("if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.')")&&client.includes("if(!result.achievement?.id)"),'custom achievement creation verifies owner identity and server confirmation');
+assert.ok(client.includes("account=readAccount();")&&client.includes("'account_requests_list','account_request_decide','device_login_requests_list','device_login_request_decide','achievement_create'"),'owner actions refresh the persisted account token before calling Cloud');
+
+assert.ok(client.includes("function loadDeviceLoginRequests")&&client.includes("call('device_login_request_decide'")&&client.includes("data-device-login-decision"),'new-device requests have an owner-only list and explicit allow/block actions');
+assert.ok(page.includes('id="device-login-queue"')&&page.includes('IP address')&&page.includes('id="device-login-requests-refresh"'),'Feature Center includes the timestamp/IP/browser device-login review panel');assert.ok(client.includes("if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.')")&&client.includes("if(!result.achievement?.id)"),'custom achievement creation verifies owner identity and server confirmation');
 assert.ok(worker.includes("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress")&&worker.includes("cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at)"),
   'custom achievements must store per-user progress and absolute-counter baselines independently from lifetime counters');
 assert.ok(worker.includes("const current=achievement.custom?(customProgress.get(achievement.id)||0)")&&

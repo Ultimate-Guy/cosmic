@@ -67,7 +67,7 @@ assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker u
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v7-account-request-status'), 'shared account gate loads the current request-status notification runtime on static pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v8-dm-realtime'), 'shared account gate loads the current request-status notification runtime on static pages');
 assert.ok(worker.includes("const version='cosmic-notification-toasts-v8-dm-realtime'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
 assert.ok(deployWorkflow.includes("toast_version='cosmic-notification-toasts-v8-dm-realtime'")&&deployWorkflow.includes('for p in site.rglob(\'*\'):')&&deployWorkflow.includes("p.suffix.lower() not in {'.html','.htm'}"),'deployment installs the shared notification runtime on every HTML document, including app and game pages');
 assert.ok(deployWorkflow.includes("'cosmic-chat.js':build_tag")&&deployWorkflow.includes("'cosmic-repair.js':build_tag")&&deployWorkflow.includes("'cosmic-notification-toasts.js':build_tag"),'deployment cache-busts core chat, Repair Center, and toast scripts');

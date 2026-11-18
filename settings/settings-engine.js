@@ -3,6 +3,8 @@
   const get=(key,fallback)=>localStorage.getItem(key)??fallback;
   const root=document.documentElement;
   const originalTitle=document.title||'Cosmic';
+  let originalFaviconLinks=null;
+  let generatedCloakIcon=null;
   // One shared preset registry drives both Settings cards and the live tab favicon.
   // Keep the legacy "google" id so existing saved preferences continue to work.
   const TAB_CLOAK_PRESETS = Object.freeze({
@@ -94,42 +96,95 @@
     return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
   }
 
+  function rememberOriginalFavicons(){
+    if(originalFaviconLinks)return;
+    originalFaviconLinks=new Map(
+      Array.from(document.querySelectorAll('link[rel~="icon"]'))
+        .map(link=>[link,link.getAttribute('href')])
+    );
+  }
+
+  function setDocumentFavicon(href,fallbackHref){
+    rememberOriginalFavicons();
+    let links=Array.from(document.querySelectorAll('link[rel~="icon"]'));
+    if(!links.length){
+      generatedCloakIcon=document.createElement('link');
+      generatedCloakIcon.rel='icon';
+      generatedCloakIcon.dataset.cosmicCloak='true';
+      document.head.appendChild(generatedCloakIcon);
+      links=[generatedCloakIcon];
+      originalFaviconLinks.set(generatedCloakIcon,null);
+    }
+    links.forEach(link=>{
+      if(!originalFaviconLinks.has(link))originalFaviconLinks.set(link,link.getAttribute('href'));
+      link.dataset.cosmicCloak='true';
+      link.onerror=fallbackHref?()=>{
+        link.onerror=null;
+        setDocumentFavicon(fallbackHref,null);
+        syncTopLevelTab(true,document.title,fallbackHref,fallbackHref);
+      }:null;
+      link.href=href;
+    });
+  }
+
+  function restoreDocumentFavicons(){
+    rememberOriginalFavicons();
+    originalFaviconLinks.forEach((href,link)=>{
+      if(!link.isConnected)return;
+      if(href===null)link.removeAttribute('href');
+      else link.setAttribute('href',href);
+      delete link.dataset.cosmicCloak;
+      link.onerror=null;
+    });
+    if(generatedCloakIcon){
+      generatedCloakIcon.remove();
+      generatedCloakIcon=null;
+    }
+  }
+
+  function syncTopLevelTab(enabled,title,icon,fallbackIcon){
+    if(window.top===window)return;
+    try{
+      window.top.postMessage({
+        type:'cosmic-tab-cloak',
+        enabled:enabled===true,
+        title:String(title||'Cosmic').slice(0,120),
+        icon:icon||'',
+        fallbackIcon:fallbackIcon||''
+      },'*');
+    }catch(error){
+      console.warn('Cosmic could not sync the tab appearance to its cloak window.',error);
+    }
+  }
+
   function applyCloak(){
     const cloak=get('savedCloak','none');
     if(!document.head)return;
-    let icon=document.querySelector('link[data-cosmic-cloak="true"]');
     const preset=TAB_CLOAK_PRESETS[cloak];
     if(cloak==='none'||!preset){
       document.title=originalTitle;
-      if(icon)icon.remove();
-      return;
+      restoreDocumentFavicons();
+      syncTopLevelTab(false,originalTitle,'','');
+    }else{
+      document.title=preset.title;
+      const iconUrl=preset.icon||makeCloakIcon(preset.accent);
+      const fallbackIcon=makeCloakIcon(preset.accent);
+      setDocumentFavicon(iconUrl,preset.icon?fallbackIcon:null);
+      syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon);
     }
-    document.title=preset.title;
-    const iconUrl=preset.icon||makeCloakIcon(preset.accent);
-    if(!icon){
-      icon=document.createElement('link');
-      icon.rel='icon';
-      icon.dataset.cosmicCloak='true';
-      document.head.appendChild(icon);
-    }
-    icon.onerror=preset.icon?()=>{
-      icon.onerror=null;
-      icon.href=makeCloakIcon(preset.accent);
-    }:null;
-    icon.href=iconUrl;
     if(!cloakObserver){
       cloakObserver=new MutationObserver(()=>{
         const activeCloak=get('savedCloak','none');
         const activePreset=TAB_CLOAK_PRESETS[activeCloak];
         if(activeCloak==='none'||!activePreset)return;
-        const active=document.querySelector('link[data-cosmic-cloak="true"]');
-        if(!active){
-          applyCloak();
-          return;
-        }
         if(document.title!==activePreset.title)document.title=activePreset.title;
         const activeIconUrl=activePreset.icon||makeCloakIcon(activePreset.accent);
-        if(active.getAttribute('href')!==activeIconUrl)active.href=activeIconUrl;
+        const links=Array.from(document.querySelectorAll('link[rel~="icon"]'));
+        if(!links.length||links.some(link=>link.getAttribute('href')!==activeIconUrl)){
+          const fallbackIcon=makeCloakIcon(activePreset.accent);
+          setDocumentFavicon(activeIconUrl,activePreset.icon?fallbackIcon:null);
+          syncTopLevelTab(true,activePreset.title,activeIconUrl,fallbackIcon);
+        }
       });
       cloakObserver.observe(document.head,{childList:true,subtree:true,characterData:true});
     }

@@ -482,8 +482,73 @@
       pendingRequest=value;
       try{if(value)sessionStorage.setItem(PENDING_SIGNUP_KEY,JSON.stringify(value));else sessionStorage.removeItem(PENDING_SIGNUP_KEY);}catch(_){}
       if(!value&&pendingPollTimer){clearInterval(pendingPollTimer);pendingPollTimer=0;}
-      submit.disabled=mode==='create'&&!!pendingRequest;
+      submit.disabled=(mode==='create'&&!!pendingRequest)||!!pendingDeviceLogin;
       if(mode==='create')submit.textContent=pendingRequest?'Request pending':'Send request for approval';
+    };
+    let pendingDeviceLogin=null,pendingDevicePollTimer=0,pendingDevicePollBusy=false;
+    const clearPendingDeviceLogin=()=>{
+      pendingDeviceLogin=null;
+      if(pendingDevicePollTimer){clearInterval(pendingDevicePollTimer);pendingDevicePollTimer=0;}
+    };
+    const finishAuthenticatedLogin=async(account)=>{
+      if(!account?.account_token||!(await verify(account)))throw new Error('account-verification-failed');
+      setActive(account);
+      dismissOverlay(overlay);
+      window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
+      try{window.dispatchEvent(new Event('cosmic-account-authenticated'));}catch(_){}
+      if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account);
+    };
+    const pollPendingDeviceLogin=async()=>{
+      if(!pendingDeviceLogin||pendingDevicePollBusy)return;
+      pendingDevicePollBusy=true;
+      const pending=pendingDeviceLogin;
+      try{
+        const result=await request('/api/cosmic-features',{
+          action:'device_login_request_status',
+          request_id:pending.request_id,
+          request_token:pending.request_token
+        });
+        if(result.status==='approved'){
+          message.textContent='Your new-device request was approved. Completing your login…';
+          const loginData=await request('/api/accounts/login',pending.useBackupCode
+            ?{username:pending.username,backup_code:pending.backupCode}
+            :{username:pending.username,password:pending.password});
+          if(loginData.pending)throw new Error('device-login-still-pending');
+          await finishAuthenticatedLogin({username:loginData.username||pending.username,account_token:loginData.account_token});
+          clearPendingDeviceLogin();
+          return;
+        }
+        if(['blocked','expired','superseded'].includes(result.status)){
+          clearPendingDeviceLogin();
+          password.value='';
+          backupCodeInput.value='';
+          submit.disabled=false;
+          submit.textContent='Log in and continue';
+          message.textContent=result.status==='blocked'
+            ?'The Cosmic owner did not approve this device. You can ask them to review a new login request.'
+            :result.status==='expired'
+              ?'This device login request expired. Enter your account password and try again.'
+              :'A newer login request replaced this one. Sign in again to create a fresh request.';
+        }else{
+          message.textContent='Your new-device login request is waiting for the Cosmic owner. Cosmic will check for the decision automatically.';
+        }
+      }catch(error){
+        if(['invalid-request','device-login-request-failed'].includes(String(error?.message||''))){
+          clearPendingDeviceLogin();
+          submit.disabled=false;
+          submit.textContent='Log in and continue';
+          message.textContent='Cosmic could not find this login request. Enter your credentials and try again.';
+        }else{
+          // Keep the request and retry after transient network/API failures.
+          message.textContent='Your approval request is saved. Cosmic is temporarily unable to check its status; it will retry automatically.';
+        }
+      }finally{
+        pendingDevicePollBusy=false;
+        if(pendingDeviceLogin){
+          submit.disabled=true;
+          submit.textContent='Waiting for approval…';
+        }
+      }
     };
     const pollPendingRequest=async()=>{
       if(!pendingRequest||pendingPollBusy)return;
@@ -522,8 +587,8 @@
       backupToggle.textContent = 'Use a backup code instead';
       password.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
       submit.textContent = mode === 'create' ? (pendingRequest?'Request pending':'Send request for approval') : 'Log in and continue';
-      submit.disabled=mode==='create'&&!!pendingRequest;
-      message.textContent = pendingRequest?'Your account request is waiting for the Cosmic owner.': '';
+      submit.disabled=(mode==='create'&&!!pendingRequest)||!!pendingDeviceLogin;
+      message.textContent = pendingRequest?'Your account request is waiting for the Cosmic owner.':pendingDeviceLogin?'Your new-device login request is waiting for the Cosmic owner.':'';
     }));
     backupToggle.addEventListener('click',()=>{
       if(mode!=='login')return;
@@ -586,9 +651,28 @@
         } else {
           try {
             const data = await request('/api/accounts/login', useBackupCode?{username,backup_code:backupCodeInput.value.trim()}:{username,password:pass});
+            if(data.pending===true){
+              if(!data.request_id||!data.request_token)throw new Error('invalid-api-response');
+              pendingDeviceLogin={
+                request_id:String(data.request_id),
+                request_token:String(data.request_token),
+                username:String(data.username||username),
+                password:pass,
+                backupCode:backupCodeInput.value.trim(),
+                useBackupCode
+              };
+              submit.disabled=true;
+              submit.textContent='Waiting for approval…';
+              message.textContent='Cosmic sent your new-device login request to the owner. You will be signed in automatically after it is approved.';
+              void pollPendingDeviceLogin();
+              pendingDevicePollTimer=window.setInterval(()=>{
+                if(document.visibilityState==='visible')void pollPendingDeviceLogin();
+              },10000);
+              return;
+            }
             account = {username:data.username || username, account_token:data.account_token};
           } catch (cloudError) {
-            if(useBackupCode)throw cloudError;
+            if(useBackupCode||String(cloudError?.message||'').startsWith('device-login-'))throw cloudError;
             // Keep same-device legacy accounts usable if they already have a cloud token.
             const accountCache = read(LOCAL_ACCOUNTS_KEY, {});
             const accountKey = username.toLowerCase();
@@ -598,12 +682,7 @@
             account = {username:legacy.username || username, account_token:legacy.accountToken};
           }
         }
-        if (!account.account_token || !(await verify(account))) throw new Error('account-verification-failed');
-        setActive(account);
-        dismissOverlay(overlay);
-        window.__COSMIC_ACCOUNT_AUTHENTICATED__ = true;
-        try { window.dispatchEvent(new Event('cosmic-account-authenticated')); } catch (_) {}
-        if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account);
+        await finishAuthenticatedLogin(account);
       } catch (error) {
         const errors = {
           taken:'That username is already taken.',
@@ -612,6 +691,10 @@
           'invalid-request-message':'Keep your optional message under 280 characters and remove control characters.',
           'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
           'invalid-credentials':'Username or password is incorrect.',
+          'device-id-required':'Cosmic could not identify this browser. Refresh the page and try again.',
+          'device-login-request-unavailable':'Cosmic could not save your device login request. Check your connection and try again.',
+          'device-login-still-pending':'Your device approval is still pending. Cosmic will retry your login automatically.',
+          'rate-limited':'Too many attempts were made. Wait a little while, then try again.',
           'invalid-backup-code':'That backup code is invalid or has already been used.',
           'site-banned':'This account or known network has been permanently blocked from Cosmic. Reason: '+(error.payload?.reason||'not provided')+'.',
           'cloud-login-not-enabled':'This older account has no Cloud password yet. Log in on the device where it was created, then set a Cloud password in account settings.',

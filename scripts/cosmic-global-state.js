@@ -35,44 +35,9 @@
     })();
     try{return await cache.inFlight;}finally{cache.inFlight=null;}
   }
-  const DISMISS_PREFIX = 'cosmicGlobalMessageDismissedV4';
-  function dismissalKey(kind,id){return DISMISS_PREFIX+'::'+kind+'::'+id;}
-  function renderMessages(data){
-    const global=data?.global||{};
-    const messages=[];
-    // Generic announcements are informational only and do not create popup notifications.
-    if(global.site_banner?.text) messages.push({kind:'site_banner',label:'Site Banner',item:global.site_banner});
-    if(global.global_notice?.text) messages.push({kind:'global_notice',label:'Global Notice',item:global.global_notice});
-    if(global.global_message?.text) messages.push({kind:'global_message',label:'Global Message',item:global.global_message});
-    if(global.broadcast?.text) messages.push({kind:'broadcast',label:'Broadcast',item:global.broadcast});
-    let stack=document.getElementById('cosmic-global-message-stack');
-    if(!messages.length){stack?.remove();return;}
-    if(!stack){
-      stack=document.createElement('div'); stack.id='cosmic-global-message-stack';
-      stack.style.cssText='position:fixed;left:10px;right:10px;top:10px;z-index:2147483647;display:grid;gap:8px;pointer-events:none;font:700 13px system-ui,sans-serif;';
-      document.body.appendChild(stack);
-    }
-    stack.innerHTML='';
-    messages.forEach(({kind,label,item})=>{
-      const id=String(item.created_at||item.text);
-      let dismissed=''; try{dismissed=localStorage.getItem(dismissalKey(kind,id))||'';}catch(_){}
-      if(dismissed===id)return;
-      const card=document.createElement('div');
-      card.style.cssText='position:relative;pointer-events:auto;padding:10px 48px 10px 14px;border:1px solid #2dccff;border-radius:12px;background:rgba(5,12,18,.97);color:#f2f7fa;box-shadow:0 10px 30px rgba(0,0,0,.35);box-sizing:border-box;max-width:1200px;margin:0 auto;width:100%;';
-      const labelEl=document.createElement('small'); labelEl.textContent=label;
-      labelEl.style.cssText='display:block;margin-bottom:2px;color:#2dccff;font-size:10px;letter-spacing:.08em;text-transform:uppercase;';
-      const textEl=document.createElement('div'); textEl.textContent=item.text;
-      const close=document.createElement('button'); close.type='button'; close.textContent='×'; close.setAttribute('aria-label','Dismiss '+label);
-      close.style.cssText='position:absolute;right:8px;top:5px;width:32px;height:32px;border:1px solid rgba(45,204,255,.35);border-radius:8px;background:rgba(45,204,255,.07);color:#2dccff;font-size:20px;line-height:1;cursor:pointer;';
-      close.onclick=()=>{try{localStorage.setItem(dismissalKey(kind,id),id);}catch(_){} card.remove(); if(!stack.children.length)stack.remove();};
-      card.append(labelEl,textEl,close); stack.appendChild(card);
-    });
-    if(!stack.children.length)stack.remove();
-  }
   window.addEventListener('cosmic-site-state-updated',event=>{
     const data=event?.detail;
     if(!data||data.ok!==true)return;
-    renderMessages(data);
     renderExtras(data);
   });
   function renderExtras(data){
@@ -93,7 +58,6 @@
       try{
         const data=await fetchSharedCosmicSiteState(API+'/api/site-state');
         if(!data)return;
-        renderMessages(data);
         renderExtras(data);
       }catch(_){}
     })();

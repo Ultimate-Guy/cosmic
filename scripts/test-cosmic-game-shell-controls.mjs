@@ -81,7 +81,7 @@ for(const [id,title,icon] of [
  assert.ok(settingsEngine.includes("title: '"+title+"'")||settingsEngine.includes("title:'"+title+"'"),'the '+id+' tab title matches the requested preset');
  assert.ok(settingsEngine.includes("icon: '"+icon+"'")||settingsEngine.includes("icon:'"+icon+"'"),'the '+id+' favicon uses the requested icon URL');
 }
-assert.ok(settingsUi.includes('Object.entries(settings.TAB_CLOAK_PRESETS||{})'),'Settings cards are generated from the shared preset registry');
+assert.ok(settingsUi.includes('Object.entries(availableCloakPresets)')&&settingsUi.includes('const availableCloakPresets=settings.TAB_CLOAK_PRESETS||{};'),'Settings cards are generated from the shared preset registry');
 assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setAttribute('role','radio')"),'Tab Cloak displays real favicon previews in accessible selectable cards');
 assert.ok(settingsEngine.includes('icon.href=iconUrl;')&&settingsEngine.includes('active.href=activeIconUrl'),'the selected site favicon is applied to the actual browser tab and restored if replaced');
 assert.ok(settingsPage.includes('External site icons load from their configured hosts.'),'Settings describes the external site favicon previews accurately');

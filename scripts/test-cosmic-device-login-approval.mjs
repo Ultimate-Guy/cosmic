@@ -27,7 +27,13 @@ const makeResponse = (body,status=200) => ({body,status});
 const loginStart=worker.indexOf('  async accountLogin(request) {');
 const loginEnd=worker.indexOf('\n  async accountPassword(request)',loginStart);
 assert.ok(loginStart>=0&&loginEnd>loginStart,'accountLogin method must exist');
-const accountLogin=new Function('crypto','return ({'+worker.slice(loginStart,loginEnd).trim()+'}).accountLogin')(webcrypto);
+const normalizeCosmicUsername=value=>(typeof value==='string'?value:'').normalize('NFC').trim();
+const isValidCosmicUsername=value=>{
+  const username=normalizeCosmicUsername(value),length=Array.from(username).length;
+  return length>=1&&length<=128&&!/[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]/u.test(username);
+};
+const cosmicUsernameKey=value=>normalizeCosmicUsername(value).toLowerCase();
+const accountLogin=new Function('crypto','normalizeCosmicUsername','isValidCosmicUsername','cosmicUsernameKey','return ({'+worker.slice(loginStart,loginEnd).trim()+'}).accountLogin')(webcrypto,normalizeCosmicUsername,isValidCosmicUsername,cosmicUsernameKey);
 
 function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/1.0'}={}){
   const state={

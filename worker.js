@@ -789,6 +789,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_visitor_sessions (username TEXT NOT NULL, visitor_key TEXT NOT NULL, last_seen_at INTEGER NOT NULL, PRIMARY KEY(username,visitor_key))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_device_sessions (username TEXT NOT NULL, device_key TEXT NOT NULL, last_seen_at INTEGER NOT NULL, PRIMARY KEY(username,device_key))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_device_sessions_key ON cosmic_chat_device_sessions(device_key,last_seen_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_device_login_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, device_key TEXT NOT NULL, ip_address TEXT NOT NULL DEFAULT '', user_agent TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '')");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_device_login_requests_status_created ON cosmic_device_login_requests(status,created_at)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_device_login_requests_account_device ON cosmic_device_login_requests(username,device_key,status)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_device_bans (device_key TEXT PRIMARY KEY, username TEXT NOT NULL, banned_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_backup_codes (username TEXT NOT NULL, code_hash TEXT NOT NULL, created_at INTEGER NOT NULL, used_at INTEGER, PRIMARY KEY(username,code_hash))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_mention_reads (username TEXT NOT NULL, message_id TEXT NOT NULL, seen_at INTEGER NOT NULL, PRIMARY KEY(username,message_id))");
@@ -1117,24 +1120,97 @@ class UsernameRegistry {
     const key=cosmicUsernameKey(username),siteBan=await this.cosmicSiteBanForUsername(key,request);
     if(siteBan)return this.json({ok:false,error:'site-banned',reason:siteBan.reason,banned_by:siteBan.banned_by,created_at:Number(siteBan.created_at)||0},403);
     const deviceKey=await this.cosmicDeviceKey(request);
-    if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
-    const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
-    if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip),ipBan=await this.state.storage.sql.exec('SELECT reason FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];if(ipBan)return this.json({ok:false,error:'site-banned',reason:ipBan.reason||'This network is blocked from Cosmic.',banned_by:'Cosmic moderation'},403);}
+    if(!deviceKey)return this.json({ok:false,error:'device-id-required'},428);
+    const deviceBan=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];
+    if(deviceBan)return this.json({ok:false,error:'site-banned',reason:deviceBan.reason||'This browser profile is blocked from Cosmic.',banned_by:deviceBan.banned_by||'Cosmic moderation'},403);
+    const ip=String(request.headers.get('CF-Connecting-IP')||'').trim().slice(0,64);
+    if(ip){
+      const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
+      const ipBan=await this.state.storage.sql.exec('SELECT reason FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];
+      if(ipBan)return this.json({ok:false,error:'site-banned',reason:ipBan.reason||'This network is blocked from Cosmic.',banned_by:'Cosmic moderation'},403);
+    }
     const account=await this.state.storage.sql.exec('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username = ?',key).toArray()[0];
     if(!account)return this.json({ok:false,error:'invalid-credentials'},401);
+    let backupCodeHash='';
     if(backupCode){
-      const codeHash=await this.hashSessionToken(backupCode),saved=await this.state.storage.sql.exec('SELECT code_hash FROM cosmic_chat_backup_codes WHERE username=? AND code_hash=? AND used_at IS NULL',key,codeHash).toArray()[0];
+      backupCodeHash=await this.hashSessionToken(backupCode);
+      const saved=await this.state.storage.sql.exec('SELECT code_hash FROM cosmic_chat_backup_codes WHERE username=? AND code_hash=? AND used_at IS NULL',key,backupCodeHash).toArray()[0];
       if(!saved)return this.json({ok:false,error:'invalid-backup-code'},401);
-      await this.state.storage.sql.exec('UPDATE cosmic_chat_backup_codes SET used_at=? WHERE username=? AND code_hash=? AND used_at IS NULL',Date.now(),key,codeHash);
     }else{
       if(!account.password_hash||!account.password_salt)return this.json({ok:false,error:'cloud-login-not-enabled'},409);
       if(await this.passwordHash(password,account.password_salt)!==account.password_hash)return this.json({ok:false,error:'invalid-credentials'},401);
     }
+
+    // A password proves account ownership; the device record determines whether
+    // this browser profile has already been trusted for this particular account.
+    const knownDevice=await this.state.storage.sql.exec(
+      'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? AND device_key=? LIMIT 1',key,deviceKey
+    ).toArray()[0];
+    if(!knownDevice){
+      const anyKnownDevice=await this.state.storage.sql.exec(
+        'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? LIMIT 1',key
+      ).toArray()[0];
+      // Accounts predating device tracking (or brand-new accounts) get one
+      // initial trusted browser on their first successful password login.
+      if(anyKnownDevice){
+        const now=Date.now(),expiresAt=now+24*60*60*1000;
+        const bucketHash=await this.hashSessionToken('cosmic-device-login:'+key+':'+deviceKey);
+        if(!(await this.consumeRateLimit('device-login-request:'+bucketHash,5,60*60*1000))){
+          return this.json({ok:false,error:'rate-limited'},429);
+        }
+        const requestId=crypto.randomUUID(),requestToken=crypto.randomUUID(),requestTokenHash=await this.hashSessionToken(requestToken);
+        const userAgent=String(request.headers.get('User-Agent')||'').slice(0,240);
+        try{
+          this.state.storage.transactionSync(()=>{
+            this.state.storage.sql.exec(
+              "UPDATE cosmic_device_login_requests SET status='superseded',reviewed_at=?,reviewed_by='system' WHERE username=? AND device_key=? AND status='pending'",
+              now,key,deviceKey
+            );
+            this.state.storage.sql.exec(
+              "INSERT INTO cosmic_device_login_requests (id,request_token_hash,username,device_key,ip_address,user_agent,status,created_at,expires_at,reviewed_at,reviewed_by) VALUES (?,?,?,?,?,?,'pending',?,?,NULL,'')",
+              requestId,requestTokenHash,key,deviceKey,ip,userAgent,now,expiresAt
+            );
+          });
+        }catch(error){
+          console.error('Cosmic device-login request transaction failed:',String(error?.name||'Error'));
+          return this.json({ok:false,error:'device-login-request-unavailable'},503);
+        }
+        try{
+          await this.featureNotify(
+            'thedevilangel','device_login_request','New device login request',
+            '@'+String(account.username||username)+' is trying to sign in from a new browser profile. Review this request in Cosmic Feature Center.',
+            'cosmic-features.html#device-login-queue',
+            {request_id:requestId,username:String(account.username||username),request_created_at:now}
+          );
+        }catch(error){
+          console.warn('Cosmic device-login request was saved, but its owner notification could not be sent:',String(error?.name||'Error'));
+        }
+        return this.json({ok:true,pending:true,request_id:requestId,request_token:requestToken,username:account.username,expires_at:expiresAt},202);
+      }
+    }
+
+    if(backupCodeHash){
+      const usedAt=Date.now();
+      const consumed=this.state.storage.transactionSync(()=>{
+        this.state.storage.sql.exec(
+          'UPDATE cosmic_chat_backup_codes SET used_at=? WHERE username=? AND code_hash=? AND used_at IS NULL',
+          usedAt,key,backupCodeHash
+        );
+        return !!this.state.storage.sql.exec(
+          'SELECT code_hash FROM cosmic_chat_backup_codes WHERE username=? AND code_hash=? AND used_at=?',
+          key,backupCodeHash,usedAt
+        ).toArray()[0];
+      });
+      if(!consumed)return this.json({ok:false,error:'invalid-backup-code'},401);
+    }
     const sessionToken=crypto.randomUUID();
     const session=await this.createAccountSession(key,sessionToken,request,'Login session');
     const now=Date.now();
-    if(deviceKey)await this.rememberCosmicDevice(key,deviceKey,now);
-    if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);}
+    await this.rememberCosmicDevice(key,deviceKey,now);
+    if(ip){
+      const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);
+    }
     return this.json({ok:true,username:account.username,account_token:sessionToken,session:{id:session.id,device_label:session.device_label,created_at:session.created_at,last_seen_at:session.last_seen_at}});
   }
   async accountPassword(request) {
@@ -4295,6 +4371,24 @@ class UsernameRegistry {
       if(!requestRow||requestRow.request_token_hash!==await this.hashSessionToken(requestToken))return this.json({ok:false,error:'invalid-request'},403);
       return this.json({ok:true,status:requestRow.status,username:requestRow.username});
     }
+    if(action==='device_login_request_status'){
+      const requestId=String(body.request_id||'').trim().slice(0,80),requestToken=String(body.request_token||'');
+      if(!requestId||!requestToken)return this.json({ok:false,error:'invalid-request'},400);
+      if(!(await this.consumeRateLimit('device-login-status:'+requestId,720,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const row=await this.state.storage.sql.exec(
+        'SELECT request_token_hash,username,status,expires_at FROM cosmic_device_login_requests WHERE id=?',requestId
+      ).toArray()[0];
+      if(!row||row.request_token_hash!==await this.hashSessionToken(requestToken))return this.json({ok:false,error:'invalid-request'},403);
+      let status=String(row.status||'missing');
+      if(status==='pending'&&Number(row.expires_at)<=Date.now()){
+        await this.state.storage.sql.exec(
+          "UPDATE cosmic_device_login_requests SET status='expired',reviewed_at=?,reviewed_by='system' WHERE id=? AND status='pending'",
+          Date.now(),requestId
+        );
+        status=String((await this.state.storage.sql.exec('SELECT status FROM cosmic_device_login_requests WHERE id=?',requestId).toArray()[0]?.status)||'expired');
+      }
+      return this.json({ok:true,status,username:row.username});
+    }
     if(action==='account_request_cancel'){
       const requestId=String(body.request_id||'').trim().slice(0,80),requestToken=String(body.request_token||'');
       if(!requestId||!requestToken)return this.json({ok:false,error:'invalid-request'},400);
@@ -4314,6 +4408,87 @@ class UsernameRegistry {
     const auth=await this.authenticatedAccount(request,body);
     if(!auth&&action!=='public_profile_get')return this.json({ok:false,error:'unauthorized'},401);
     const user=auth?.key||'';
+    if(action==='device_login_requests_list'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      const now=Date.now(),retention=30*24*60*60*1000;
+      await this.state.storage.sql.exec(
+        "UPDATE cosmic_device_login_requests SET status='expired',reviewed_at=?,reviewed_by='system' WHERE status='pending' AND expires_at<=?",
+        now,now
+      );
+      // IP addresses are shown only in this owner-only queue and are retained
+      // for at most 30 days so old request metadata is not kept indefinitely.
+      await this.state.storage.sql.exec('DELETE FROM cosmic_device_login_requests WHERE created_at<?',now-retention);
+      const requests=await this.state.storage.sql.exec(
+        "SELECT id,username,ip_address,user_agent,created_at,expires_at,status FROM cosmic_device_login_requests WHERE status='pending' AND expires_at>? ORDER BY created_at ASC LIMIT 100",
+        now
+      ).toArray();
+      return this.json({ok:true,requests,pending_count:requests.length});
+    }
+    if(action==='device_login_request_decide'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      const requestId=String(body.request_id||'').trim().slice(0,80);
+      const decision=String(body.decision||'').toLowerCase();
+      if(!requestId||!['allow','block'].includes(decision))return this.json({ok:false,error:'invalid-request-decision'},400);
+      const now=Date.now();
+      try{
+        const result=this.state.storage.transactionSync(()=>{
+          const row=this.state.storage.sql.exec(
+            'SELECT id,username,device_key,status,expires_at FROM cosmic_device_login_requests WHERE id=?',requestId
+          ).toArray()[0];
+          if(!row)throw new Error('request-not-found');
+          if(row.status==='approved'){
+            if(decision==='allow')return {status:'approved',username:row.username,already_reviewed:true};
+            throw new Error('request-already-approved');
+          }
+          if(row.status==='blocked'){
+            if(decision==='block')return {status:'blocked',username:row.username,already_reviewed:true};
+            throw new Error('request-already-blocked');
+          }
+          if(row.status!=='pending')throw new Error('request-not-actionable');
+          if(Number(row.expires_at)<=now){
+            this.state.storage.sql.exec(
+              "UPDATE cosmic_device_login_requests SET status='expired',reviewed_at=?,reviewed_by='system' WHERE id=? AND status='pending'",
+              now,requestId
+            );
+            return {status:'expired',username:row.username};
+          }
+          if(decision==='allow'){
+            this.state.storage.sql.exec(
+              'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+              row.username,row.device_key,now
+            );
+          }
+          this.state.storage.sql.exec(
+            'UPDATE cosmic_device_login_requests SET status=?,reviewed_at=?,reviewed_by=? WHERE id=? AND status=\'pending\'',
+            decision==='allow'?'approved':'blocked',now,user,requestId
+          );
+          const saved=this.state.storage.sql.exec(
+            'SELECT status FROM cosmic_device_login_requests WHERE id=?',requestId
+          ).toArray()[0];
+          if(saved?.status!==(decision==='allow'?'approved':'blocked'))throw new Error('request-state-changed');
+          if(decision==='allow'){
+            const trusted=this.state.storage.sql.exec(
+              'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? AND device_key=?',row.username,row.device_key
+            ).toArray()[0];
+            if(!trusted)throw new Error('device-trust-not-saved');
+          }
+          return {status:saved.status,username:row.username};
+        });
+        if(result.status==='expired')return this.json({ok:false,error:'request-expired',status:'expired'},409);
+        return this.json({ok:true,...result});
+      }catch(error){
+        const code=String(error?.message||'device-login-request-failed');
+        const statuses={
+          'request-not-found':404,
+          'request-already-approved':409,
+          'request-already-blocked':409,
+          'request-not-actionable':409,
+          'request-state-changed':409,
+          'device-trust-not-saved':503
+        };
+        return this.json({ok:false,error:statuses[code]?code:'device-login-request-failed'},statuses[code]||503);
+      }
+    }
     if(action==='account_requests_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const rows=await this.state.storage.sql.exec(

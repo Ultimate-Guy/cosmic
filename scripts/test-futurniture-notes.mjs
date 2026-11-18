@@ -239,7 +239,7 @@ assert.deepEqual(fallbackResult.attempted, ["desync", "math"]);
 assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy route");
 await assert.rejects(
   verifyProxyOptions("desync", async () => { throw new TypeError("network unavailable"); }),
-  /All 14 proxy options failed/
+  /All 13 proxy options failed/
 );
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),

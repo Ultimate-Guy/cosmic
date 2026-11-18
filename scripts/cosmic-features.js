@@ -736,7 +736,7 @@ async function loadNotifications(){
   const when=created>0&&Number.isFinite(created)?new Date(created).toLocaleString():'';
   globalNotices.push({label,body,when});
  };
- addNotice('Live Announcement',site?.announcement);
+ // Generic announcements are informational content, not user notifications.
  addNotice('Site Banner',global.site_banner);
  addNotice('Global Notice',global.global_notice);
  addNotice('Global Message',global.global_message);

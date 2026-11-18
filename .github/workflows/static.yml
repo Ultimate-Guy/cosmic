@@ -95,6 +95,7 @@ jobs:
           node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-entry-cloak.mjs
           node scripts/test-cosmic-account-api.mjs
+          node scripts/test-cosmic-device-login-approval.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs
           node scripts/test-cosmic-session-logout.mjs

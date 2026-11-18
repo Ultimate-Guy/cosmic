@@ -113,9 +113,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const cloakSelect=document.getElementById('cloakSelect');
   const cloakGrid=document.getElementById('cloakGrid');
+  const cloakStatus=document.getElementById('cloakStatus');
+  const availableCloakPresets=settings.TAB_CLOAK_PRESETS||{};
   const cloakPresets=[
     {id:'none',label:'None',description:'Restore Cosmic’s original tab title and icon',title:'',url:'',icon:'',accent:'#64748b',iconClass:'fa-ban'},
-    ...Object.entries(settings.TAB_CLOAK_PRESETS||{}).map(([id,preset])=>({id,...preset}))
+    ...Object.entries(availableCloakPresets).map(([id,preset])=>({id,...preset}))
   ];
   const savedCloak=localStorage.getItem('savedCloak')||'none';
   cloakSelect.value=cloakPresets.some(p=>p.id===savedCloak)?savedCloak:'none';
@@ -128,11 +130,31 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   function selectCloak(id){
-    cloakSelect.value=id;
-    if(id==='none')localStorage.removeItem('savedCloak');
-    else localStorage.setItem('savedCloak',id);
-    markCloakSelection(id);
-    settings.applyCloak();
+    const preset=cloakPresets.find(item=>item.id===id);
+    if(id!=='none'&&!preset){
+      if(cloakStatus)cloakStatus.textContent='That tab preset is not available. Reload Settings to refresh the preset list.';
+      return;
+    }
+    const previous=localStorage.getItem('savedCloak')||'none';
+    try{
+      if(id==='none')localStorage.removeItem('savedCloak');
+      else localStorage.setItem('savedCloak',id);
+      settings.applyCloak();
+      if(id!=='none'&&document.title!==preset.title)throw new Error('Cosmic could not apply the selected tab title.');
+      cloakSelect.value=id;
+      markCloakSelection(id);
+      if(cloakStatus)cloakStatus.textContent=id==='none'?'Original Cosmic tab title and icon restored.':preset.label+' tab title and icon applied.';
+    }catch(error){
+      try{
+        if(previous==='none')localStorage.removeItem('savedCloak');
+        else localStorage.setItem('savedCloak',previous);
+        settings.applyCloak();
+      }catch(restoreError){console.error('Could not restore the previous Tab Cloak setting.',restoreError);}
+      cloakSelect.value=previous;
+      markCloakSelection(previous);
+      console.error('Could not apply the Tab Cloak preset.',error);
+      if(cloakStatus)cloakStatus.textContent='Could not apply that tab preset. Please try again.';
+    }
   }
   function addCloakFallback(iconWrap,iconClass){
     const glyph=document.createElement('i');
@@ -191,6 +213,10 @@ document.addEventListener('DOMContentLoaded', () => {
     cloakGrid.appendChild(card);
   });
   markCloakSelection(cloakSelect.value);
+  if(!Object.keys(availableCloakPresets).length&&cloakStatus){
+    cloakStatus.textContent='Tab presets could not load. Reload Settings to refresh them.';
+    console.error('Cosmic Settings did not receive the shared Tab Cloak preset registry.');
+  }
 
   const panicKey=document.getElementById('panicKeyInput'),panicUrl=document.getElementById('panicUrlInput');
   panicKey.value=localStorage.getItem('cosmic-panic-key')||'`';

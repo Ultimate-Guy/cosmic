@@ -10,7 +10,7 @@ function status(message,error=false){
  const node=$('repair-status');node.textContent=message;node.className='status'+(error?' error':' good');
 }
 function addResult(name,ok,detail){
- results.push({name,ok:!!ok,detail:String(detail||'').slice(0,160)});
+ results.push({name,ok:!!ok,detail:String(detail||'').slice(0,360)});
  const host=$('diagnostic-results');
  const row=document.createElement('div');row.className='check';
  const copy=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('small'),state=document.createElement('span');
@@ -18,13 +18,31 @@ function addResult(name,ok,detail){
  state.className='state '+(ok?'ok':'warn');state.textContent=ok?'PASS':'CHECK';
  copy.append(title,desc);row.append(copy,state);host.append(row);
 }
-async function safeFetch(path,method='GET'){
+async function safeFetch(path,options={}){
+ const method=options.method||'GET';
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
  try{
-  const response=await fetch(path,{method,cache:'no-store',credentials:'same-origin',signal:controller.signal});
-  return {ok:response.ok,status:response.status};
- }catch(error){return {ok:false,status:0,reason:error?.name==='AbortError'?'timed out':'network error'};}
- finally{clearTimeout(timeout);}
+  const response=await fetch(path,{
+   method,cache:'no-store',credentials:'same-origin',
+   headers:options.expectScript?{'Accept':'application/javascript, text/javascript, */*'}:undefined,
+   signal:controller.signal
+  });
+  const contentType=response.headers.get('content-type')||'';
+  let excerpt='';
+  if(!response.ok){
+   try{excerpt=(await response.text()).replace(/\\s+/g,' ').trim().slice(0,140)}catch(_){}
+  }
+  const isHtml=options.expectScript&&/text\\/html/i.test(contentType);
+  return {
+   ok:response.ok&&!isHtml,
+   status:response.status,
+   url:response.url||String(path),
+   contentType,
+   reason:isHtml?'server returned HTML instead of a JavaScript asset':excerpt
+  };
+ }catch(error){
+  return {ok:false,status:0,url:String(path),reason:error?.name==='AbortError'?'timed out':'network error'};
+ }finally{clearTimeout(timeout);}
 }
 async function runDiagnostics(){
  results.length=0;$('diagnostic-results').replaceChildren();$('copy-report').disabled=true;
@@ -34,10 +52,18 @@ async function runDiagnostics(){
  addResult('Cosmic deployment API',deployment.ok,deployment.ok?'The deployment health endpoint responded.':deployment.reason||('HTTP '+deployment.status));
  const shell=await safeFetch('./index.html');
  addResult('Cosmic application shell',shell.ok,shell.ok?'The main application document is reachable.':shell.reason||('HTTP '+shell.status));
- const scripts=['./scripts/cosmic-chat.js','./scripts/cosmic-cloud-profile.js','./scripts/cosmic-spaces.js'];
- const assets=await Promise.all(scripts.map(safeFetch));
+ const repairCacheKey='repair='+Date.now().toString(36);
+ const scriptBase=new URL('./scripts/',document.baseURI);
+ const scripts=['cosmic-chat.js','cosmic-cloud-profile.js','cosmic-spaces.js'].map(name=>{
+  const url=new URL(name,scriptBase);url.searchParams.set('repair',repairCacheKey.slice(7));return url.href;
+ });
+ const assets=await Promise.all(scripts.map(url=>safeFetch(url,{expectScript:true})));
  const assetOk=assets.every(x=>x.ok);
- addResult('Core application scripts',assetOk,assets.map((x,i)=>scripts[i].split('/').pop()+': '+(x.ok?'available':x.reason||('HTTP '+x.status))).join(' · '));
+ addResult('Core application scripts',assetOk,assets.map((x,i)=>{
+  const label=scripts[i].split('/').pop().split('?')[0];
+  return label+': '+(x.ok?'available':(x.status?'HTTP '+x.status:'unreachable'))+
+    (x.contentType?' · '+x.contentType:'')+(x.reason?' · '+x.reason:'');
+ }).join(' · '));
  let storageOk=false,storageMessage='Browser storage is unavailable.';
  try{storageOk=typeof localStorage!=='undefined';void localStorage.length;storageMessage=storageOk?'Local storage is readable; no values were changed.':'Local storage is unavailable.'}catch(_){storageMessage='Local storage access is blocked by the browser.'}
  addResult('Browser local storage',storageOk,storageMessage);

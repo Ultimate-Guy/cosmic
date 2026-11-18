@@ -27,6 +27,19 @@ const globalsEnd=toast.indexOf('async function updates()',globalsStart);
 assert.ok(globalsStart>=0&&globalsEnd>globalsStart&&!toast.slice(globalsStart,globalsEnd).includes("['announcement','Announcement'"),'generic announcements do not create user popup notifications');
 assert.ok(!featuresScript.includes("addNotice('Live Announcement',site?.announcement)"),'generic announcements are not listed as account notifications in Feature Center');
 assert.ok(toast.includes('fetchSharedCosmicSiteState(siteApi)'), 'public notifications share the in-page site-state cache');
+const publicPollStart=toast.indexOf('async function pollPublic(siteOverride=null)');
+const publicPollEnd=toast.indexOf('async function pollAll()',publicPollStart);
+assert.ok(publicPollStart>=0&&publicPollEnd>publicPollStart,'public notice poll must remain directly testable');
+const publicPoll=toast.slice(publicPollStart,publicPollEnd);
+assert.ok(publicPoll.indexOf('const currentGlobals=globals(site)')<publicPoll.indexOf('const news=await updates()'),
+  'global notices are processed before Update News is fetched');
+assert.ok(publicPoll.includes('try{\n        const news=await updates()')&&publicPoll.includes('Leave the Update News baseline untouched until that feed is available.'),
+  'an Update News outage cannot cancel or hide active global notices');
+assert.ok(toast.includes('async function pollPublic(siteOverride=null)')&&toast.includes('pollPublic(snapshot).catch(()=>{})'),
+  'Dev Commands state updates are delivered directly to public notice polling');
+assert.ok(toast.includes('queuedPublicSiteState')&&toast.includes('if(queued?.ok===true&&active())void pollPublic(queued)'),
+  'a state update arriving during another poll is queued instead of being lost');
+
 assert.ok(toast.includes("window.addEventListener('cosmic-account-changed'"), 'account changes trigger immediate notification refresh');
 assert.ok(toast.includes("const active = () => document.visibilityState === 'visible'"), 'embedded-game focus cannot suppress visible top-level popups');
 assert.ok(toast.includes("!Number(n.read_at||0)"), 'only server-unread notifications are eligible for popups');
@@ -67,9 +80,9 @@ assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker u
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v8-dm-realtime'), 'shared account gate loads the current request-status notification runtime on static pages');
-assert.ok(worker.includes("const version='cosmic-notification-toasts-v8-dm-realtime'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
-assert.ok(deployWorkflow.includes("toast_version='cosmic-notification-toasts-v8-dm-realtime'")&&deployWorkflow.includes('for p in site.rglob(\'*\'):')&&deployWorkflow.includes("p.suffix.lower() not in {'.html','.htm'}"),'deployment installs the shared notification runtime on every HTML document, including app and game pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v9-global-notice-recovery'), 'shared account gate loads the current request-status notification runtime on static pages');
+assert.ok(worker.includes("const version='cosmic-notification-toasts-v9-global-notice-recovery'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
+assert.ok(deployWorkflow.includes("toast_version='cosmic-notification-toasts-v9-global-notice-recovery'")&&deployWorkflow.includes('for p in site.rglob(\'*\'):')&&deployWorkflow.includes("p.suffix.lower() not in {'.html','.htm'}"),'deployment installs the shared notification runtime on every HTML document, including app and game pages');
 assert.ok(deployWorkflow.includes("'cosmic-chat.js':build_tag")&&deployWorkflow.includes("'cosmic-repair.js':build_tag")&&deployWorkflow.includes("'cosmic-notification-toasts.js':build_tag"),'deployment cache-busts core chat, Repair Center, and toast scripts');
 for (const [name,source] of [['Chat',chat],['Studio',studio],['Feature Center',features],['Hub',hub],['Command Center',home],['Updates',updates],['Games',lessons]]) {
   assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');

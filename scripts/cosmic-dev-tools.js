@@ -96,14 +96,14 @@
       ['/home','LOCAL — returns to the main Cosmic Games Hub.'],
       ['/reload','LOCAL — reloads the current page.'],
       ['/announcement [text]','LIVE GLOBAL — appears only to users currently on Cosmic when published. A later visit does not replay it.'],
-      ['/globalnotice [text]','PERSISTENT GLOBAL — remains available and appears the next time users open Cosmic.'],
+      ['/globalnotice [text|clear]','PERSISTENT GLOBAL — publishes a notice or use clear to remove it.'],
       ['/clearnotice','GLOBAL — clears the shared global notice.'],
-      ['/sitebanner [text]','GLOBAL — sets a shared site-wide banner.'],
+      ['/sitebanner [text|clear]','GLOBAL — sets or clears the shared site-wide banner.'],
       ['/sitemode [mode]','GLOBAL — sets the shared site mode.'],
       ['/globalrefresh','GLOBAL — sends a shared refresh signal.'],
       ['/globalreload','GLOBAL — tells connected Cosmic pages to reload.'],
-      ['/globalmessage [text]','GLOBAL — publishes a shared global message.'],
-      ['/broadcast [text]','GLOBAL — publishes a shared broadcast.'],
+      ['/globalmessage [text|clear]','GLOBAL — publishes or clears the shared global message.'],
+      ['/broadcast [text|clear]','GLOBAL — publishes or clears the shared broadcast.'],
       ['/sync','GLOBAL — sends a shared synchronization signal.'],
       ['/account [username]','GLOBAL — shows account information from the server registry.'],
       ['/online','GLOBAL — shows recent activity from the account registry.'],
@@ -122,7 +122,7 @@
       ['/unfeature [name]','GLOBAL — removes a game from the shared featured list.'],
       ['/featuredrotate','GLOBAL — rotates the shared featured list.'],
       ['/spotlight [name]','GLOBAL — sets the shared spotlight item.'],
-      ['/globalbadge [text]','GLOBAL — sets shared badge text.'],
+      ['/globalbadge [text|clear]','GLOBAL — sets or clears shared badge text.'],
       ['/globaltheme [name]','GLOBAL — sets the shared Cosmic theme.'],
       ['/countdown [minutes]','GLOBAL — starts a shared countdown.'],
       ['/event [name]','GLOBAL — starts a shared event.'],
@@ -898,7 +898,8 @@
 
     const needsText=new Set(['/globalnotice','/sitebanner','/globalmessage','/broadcast','/globalbadge']);
     const needsName=new Set(['/account','/userstats','/gameinfo','/feature','/unfeature','/disablegame','/enablegame','/blacklist','/spotlight']);
-    if(needsText.has(command)&&!raw){showToast('Enter the text for '+command+'.');return;}
+    const clearRequested=raw.toLowerCase()==='clear';
+    if(needsText.has(command)&&!raw){showToast('Enter text for '+command+' or use clear to remove the current value.');return;}
     if(needsName.has(command)&&!raw){showToast('Enter the name/target for '+command+'.');return;}
     if(command==='/gameannounce'){
       const test=raw.split(/\s*[|:]\s*/);
@@ -910,14 +911,14 @@
 
     let body={action:command.slice(1)};
     if(command==='/announcement') body=(!raw&&globalToggleIsOn('/announcement',''))?{action:'announcement_clear'}:({action:raw.toLowerCase()==='clear'?'announcement_clear':'announcement_set',...(raw.toLowerCase()==='clear'?{}:{text:raw})});
-    else if(command==='/globalnotice') body=!raw&&globalToggleIsOn('/globalnotice','')?{action:'global_notice_clear'}:{action:'global_notice_set',text:raw};
+    else if(command==='/globalnotice') body=clearRequested?{action:'global_notice_clear'}:{action:'global_notice_set',text:raw};
     else if(command==='/clearnotice') body={action:'global_notice_clear'};
-    else if(command==='/sitebanner') body=!raw&&globalToggleIsOn('/sitebanner','')?{action:'site_banner_clear'}:{action:'site_banner_set',text:raw};
+    else if(command==='/sitebanner') body=clearRequested?{action:'site_banner_clear'}:{action:'site_banner_set',text:raw};
     else if(command==='/sitemode') body=!raw&&globalToggleIsOn('/sitemode','')?{action:'sitemode_set',mode:'normal'}:{action:'sitemode_set',mode:first||'normal'};
     else if(command==='/globalrefresh') body={action:'global_refresh'};
     else if(command==='/globalreload') body={action:'global_reload'};
-    else if(command==='/globalmessage') body=!raw&&globalToggleIsOn('/globalmessage','')?{action:'global_message_clear'}:{action:'global_message_set',text:raw};
-    else if(command==='/broadcast') body=!raw&&globalToggleIsOn('/broadcast','')?{action:'broadcast_clear'}:{action:'broadcast_set',text:raw};
+    else if(command==='/globalmessage') body=clearRequested?{action:'global_message_clear'}:{action:'global_message_set',text:raw};
+    else if(command==='/broadcast') body=clearRequested?{action:'broadcast_clear'}:{action:'broadcast_set',text:raw};
     else if(command==='/sync') body={action:'sync_signal'};
     else if(command==='/account'||command==='/userstats') body={action:command.slice(1),username:raw};
     else if(command==='/gameinfo') body={action:'gameinfo',name:raw};
@@ -930,7 +931,7 @@
     else if(command==='/enablegame') body={action:'disabled_game_enable',name:raw};
     else if(command==='/unfeature') body={action:'unfeature',name:raw};
     else if(command==='/spotlight') body=!raw&&globalToggleIsOn('/spotlight','')?{action:'spotlight_clear'}:{action:'spotlight_set',name:raw};
-    else if(command==='/globalbadge') body=!raw&&globalToggleIsOn('/globalbadge','')?{action:'global_badge_clear'}:{action:'global_badge_set',text:raw};
+    else if(command==='/globalbadge') body=clearRequested?{action:'global_badge_clear'}:{action:'global_badge_set',text:raw};
     else if(command==='/globaltheme') body={action:'global_theme_set',theme:first};
     else if(command==='/countdown') body=!raw&&globalToggleIsOn('/countdown','')?{action:'countdown_clear'}:{action:'countdown_set',minutes:Number(first),label:rest||'Countdown'};
     else if(command==='/event') body=!raw&&globalToggleIsOn('/event','')?{action:'event_end'}:{action:'event_set',name:first||raw,message:rest};
@@ -1125,9 +1126,16 @@
     document.body.classList.toggle(cls);showToast(document.body.classList.contains(cls)?message:message.replace('enabled','disabled'));
   }
 
+  function promptCommandArgs(name,command){
+    if(!name.includes('['))return '';
+    const label=command==='/gameannounce'?'Game name | announcement text':name+' argument:';
+    const value=window.prompt(label,'');
+    return value===null?null:String(value).trim();
+  }
   function getHubCommands(){
     return COMMANDS.map(([name,desc])=>[name,()=>{
-      const command=name.split(' ')[0],args=name.includes('[')?window.prompt(name+' argument:','')||'':'';
+      const command=name.split(' ')[0],args=promptCommandArgs(name,command);
+      if(args===null)return;
       return confirmedRunCommand(command,args);
     }]);
   }
@@ -1165,8 +1173,8 @@
         b.dataset.args='';
         b.innerHTML='<b>'+safe(name)+'</b><small>'+safe(desc)+'</small>'+((DEV_GLOBAL_TOGGLES.has(command)||localToggleCommands.has(command))?'<span class="dev-action" hidden>Off</span>':'');
         b.onclick=()=>{
-          const command=name.split(' ')[0];
-          const args=name.includes('[')?window.prompt(command==='/gameannounce'?'Game name | announcement text':name+' argument:','')||'':'';
+          const command=name.split(' ')[0],args=promptCommandArgs(name,command);
+          if(args===null)return;
           b.dataset.args=args;
           if(args&&DEV_GLOBAL_TOGGLES.has(command))setStoredToggleArg(command,args);
           confirmedRunCommand(command,args).finally(refreshDevCommandButtons);

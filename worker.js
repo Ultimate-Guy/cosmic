@@ -6441,7 +6441,7 @@ function looksLikeHtmlDocument(content) {
 
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
-  const version='cosmic-notification-toasts-v8-dm-realtime';
+  const version='cosmic-notification-toasts-v9-global-notice-recovery';
   const asset='scripts/cosmic-notification-toasts.js';
   let cursor=0,updated=html;
   while ((cursor=updated.indexOf(asset,cursor))!==-1) {

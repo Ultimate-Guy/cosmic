@@ -283,52 +283,95 @@
       return {id:[title,date,body].join('|').slice(0,900),title,body,date,index};
     }).filter(n=>n.title||n.body);
   }
-  async function pollPublic() {
-    if(publicBusy||!active())return;publicBusy=true;lastPublicPoll=Date.now();
+  let queuedPublicSiteState=null;
+  async function pollPublic(siteOverride=null) {
+    if(publicBusy||!active()){
+      if(publicBusy&&siteOverride?.ok===true)queuedPublicSiteState=siteOverride;
+      return;
+    }
+    publicBusy=true;lastPublicPoll=Date.now();
     try{
-      const [site,news]=await Promise.all([
-        fetchSharedCosmicSiteState(siteApi),
-        updates()
-      ]);
-      if(!site)throw new Error('site-state');
+      // Global notices are independent of the optional Update News HTML feed.
+      const site=siteOverride?.ok===true?siteOverride:await fetchSharedCosmicSiteState(siteApi);
+      if(!site||site.ok!==true)throw new Error('site-state-unavailable');
       if(!active())return;
-      const currentGlobal=Object.fromEntries(globals(site).map(n=>[n.key,n.signature]));
-      const currentUpdates=news.map(n=>n.id);
+
+      const currentGlobals=globals(site);
       let previous=readStore(publicSeenKey);
-      if(!previous||!previous.global||!Array.isArray(previous.updates)){
-        // Baseline historical Update News, but surface active global notices
-        // once on first visit so a new visitor does not miss an announcement.
-        previous={global:{},updates:currentUpdates.slice(0,220),claims:previous?.claims||{}};
-        writeStore(publicSeenKey,previous);
-      }
-      const old=previous.global||{};
-      globals(site).forEach(item=>{
-        if(old[item.key]===item.signature)return;
+      const hadUpdateBaseline=Array.isArray(previous?.updates);
+      const previousGlobal=previous?.global&&typeof previous.global==='object'?previous.global:{};
+      previous={
+        ...(previous&&typeof previous==='object'?previous:{}),
+        global:previousGlobal,
+        updates:hadUpdateBaseline?previous.updates:[],
+        claims:previous?.claims||{}
+      };
+
+      // Deliver persistent notices before attempting the separate news request.
+      currentGlobals.forEach(item=>{
+        if(previous.global[item.key]===item.signature)return;
         const claimId='global:'+item.key+':'+item.signature,toastKey='public:'+claimId;
         if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
         if(!claimShared(publicSeenKey,claimId))return;
-        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',title:item.title,body:item.body,href:'cosmic-features.html#notifications',onDismiss:()=>handlePublicGlobal(item)});
+        const card=show({
+          key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'global_notice',
+          title:item.title,body:item.body,href:'cosmic-features.html#notifications',
+          onDismiss:()=>handlePublicGlobal(item)
+        });
         if(!card)releaseShared(publicSeenKey,claimId);
       });
-      const oldUpdates=new Set(previous.updates||[]),fresh=news.filter(item=>!oldUpdates.has(item.id));
-      fresh.slice(0,3).reverse().forEach(item=>{
-        const claimId='update:'+item.id,toastKey='public:'+claimId;
-        if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
-        if(!claimShared(publicSeenKey,claimId))return;
-        const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:item.title,body:[item.date,item.body].filter(Boolean).join(' · '),href:'pages/lessons/updates.html',onDismiss:()=>handlePublicUpdate(item)});
-        if(!card)releaseShared(publicSeenKey,claimId);
-      });
-      const overflow=fresh.slice(3);
-      if(overflow.length){
-        const ids=overflow.map(item=>item.id),claimId='updates-overflow:'+ids.slice(0,12).join(','),toastKey='public:'+claimId;
-        if(activeToasts.has(toastKey))claimShared(publicSeenKey,claimId);
-        else if(claimShared(publicSeenKey,claimId)){
-          const handleOverflow=()=>{const latest=readStore(publicSeenKey)||{},remembered=new Set(latest.updates||[]);ids.forEach(id=>remembered.add(id));writeStore(publicSeenKey,{...latest,updates:Array.from(remembered).slice(0,220)});};
-          const card=show({key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',title:overflow.length+' more Cosmic updates',body:'Open Updates to review the rest.',href:'pages/lessons/updates.html',onDismiss:handleOverflow});
-          if(!card)releaseShared(publicSeenKey,claimId);
+
+      // Update News is best-effort; its failure cannot hide global notices.
+      try{
+        const news=await updates();
+        const currentUpdates=news.map(n=>n.id);
+        if(!hadUpdateBaseline){
+          // Baseline historical Update News for new visitors, but show current notices.
+          previous.updates=currentUpdates.slice(0,220);
+          writeStore(publicSeenKey,previous);
+        }else{
+          const oldUpdates=new Set(previous.updates||[]);
+          const fresh=news.filter(item=>!oldUpdates.has(item.id));
+          fresh.slice(0,3).reverse().forEach(item=>{
+            const claimId='update:'+item.id,toastKey='public:'+claimId;
+            if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
+            if(!claimShared(publicSeenKey,claimId))return;
+            const card=show({
+              key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',
+              title:item.title,body:[item.date,item.body].filter(Boolean).join(' · '),
+              href:'pages/lessons/updates.html',onDismiss:()=>handlePublicUpdate(item)
+            });
+            if(!card)releaseShared(publicSeenKey,claimId);
+          });
+          const overflow=fresh.slice(3);
+          if(overflow.length){
+            const ids=overflow.map(item=>item.id),claimId='updates-overflow:'+ids.slice(0,12).join(','),toastKey='public:'+claimId;
+            if(activeToasts.has(toastKey))claimShared(publicSeenKey,claimId);
+            else if(claimShared(publicSeenKey,claimId)){
+              const handleOverflow=()=>{
+                const latest=readStore(publicSeenKey)||{},remembered=new Set(latest.updates||[]);
+                ids.forEach(id=>remembered.add(id));
+                writeStore(publicSeenKey,{...latest,updates:Array.from(remembered).slice(0,220)});
+              };
+              const card=show({
+                key:toastKey,claimStoreKey:publicSeenKey,claimId,kind:'update_news',
+                title:overflow.length+' more Cosmic updates',body:'Open Updates to review the rest.',
+                href:'pages/lessons/updates.html',onDismiss:handleOverflow
+              });
+              if(!card)releaseShared(publicSeenKey,claimId);
+            }
+          }
         }
+      }catch(_){
+        // Leave the Update News baseline untouched until that feed is available.
+        if(!hadUpdateBaseline){delete previous.updates;writeStore(publicSeenKey,previous);}
       }
-    }catch(_){}finally{publicBusy=false;}
+    }catch(_){}finally{
+      publicBusy=false;
+      const queued=queuedPublicSiteState;
+      queuedPublicSiteState=null;
+      if(queued?.ok===true&&active())void pollPublic(queued);
+    }
   }
   async function pollAll() {
     if(!active())return;
@@ -339,10 +382,13 @@
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
     buildHost();setTimeout(()=>pollAll().catch(()=>{}),900);
     setInterval(()=>pollAll().catch(()=>{}),POLL_EVERY_MS);
-    window.addEventListener('cosmic-site-state-updated',()=>{
+    window.addEventListener('cosmic-site-state-updated',event=>{
       if(!active())return;
+      const snapshot=event?.detail;
+      if(!snapshot||snapshot.ok!==true||!snapshot.global||typeof snapshot.global!=='object')return;
+      window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:snapshot,updatedAt:Date.now(),inFlight:null};
       lastPublicPoll=0;
-      pollPublic().catch(()=>{});
+      pollPublic(snapshot).catch(()=>{});
     });
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));

@@ -43,8 +43,21 @@ assert.ok(dev.includes("['/globalnotice [text]'"),
   "Dev Commands must list /globalnotice");
 assert.ok(dev.includes("case '/globalnotice':"),
   "The command dispatcher must route /globalnotice");
-assert.ok(dev.includes("body=!raw&&globalToggleIsOn('/globalnotice','')?{action:'global_notice_clear'}:{action:'global_notice_set',text:raw}"),
-  "The Global Notice command must send the exact set/clear action and submitted text");
+assert.ok(dev.includes("const clearRequested=raw.toLowerCase()==='clear'")&&
+  dev.includes("body=clearRequested?{action:'global_notice_clear'}:{action:'global_notice_set',text:raw}"),
+  "The Global Notice command must publish text and explicitly clear it with the clear argument");
+for(const [command,clearAction,setAction] of [
+  ['/sitebanner','site_banner_clear','site_banner_set'],
+  ['/globalmessage','global_message_clear','global_message_set'],
+  ['/broadcast','broadcast_clear','broadcast_set'],
+  ['/globalbadge','global_badge_clear','global_badge_set']
+]){
+  assert.ok(dev.includes("body=clearRequested?{action:'"+clearAction+"'}:{action:'"+setAction+"',text:raw}"),
+    command+' must support explicit clear and set actions');
+}
+assert.ok(dev.includes('function promptCommandArgs(name,command)')&&
+  dev.includes('return value===null?null:String(value).trim();'),
+  'Dev Commands must treat cancelling an argument prompt as cancellation, not an empty command');
 assert.ok(dev.includes("SITE_STATE_GLOBAL_MUTATIONS.has(command)") &&
   dev.includes("API+'/api/admin/site-state'"),
   "Global Notice must use the authenticated site-state mutation endpoint");

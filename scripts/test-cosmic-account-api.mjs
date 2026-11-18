@@ -60,6 +60,9 @@ assert.ok(worker.includes("'INSERT OR IGNORE INTO usernames (username, created_a
 assert.ok(worker.includes('Cosmic Durable Object request failed:') &&
   worker.includes("return jsonResponse(request, {ok:false,error:'cosmic-cloud-unavailable'},503);"),
   'Durable Object failures must return a CORS-enabled JSON 503 instead of a browser-hidden fetch failure');
+assert.ok(worker.includes("consumeRateLimit('signup-device:'+deviceKey,4,60*60*1000)")&&
+  worker.includes("consumeRateLimit('signup-ip:'+signupIpKey,12,60*60*1000)"),
+  'signup requests are rate-limited to four per device and twelve per IP address per hour');
 assert.ok(worker.includes('CREATE INDEX IF NOT EXISTS cosmic_account_requests_pending_username_lookup ON cosmic_account_requests(username,status,created_at)') &&
   !worker.includes('CREATE UNIQUE INDEX IF NOT EXISTS cosmic_account_requests_pending_username'),
   'Durable Object startup must not fail when legacy duplicate pending signup requests exist');

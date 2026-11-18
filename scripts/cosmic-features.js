@@ -8,7 +8,7 @@ const SITE_API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ult
 const ACCOUNT_KEY='cosmicCloudAccountV1';
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let account=null,lastQuizDraftId='',accountRequestQueueCache=null,accountRequestQueueBusy=false;
+let account=null,lastQuizDraftId='',accountRequestQueueCache=null,accountRequestQueueBusy=false,deviceLoginQueueCache=null,deviceLoginQueueBusy=false;
 function readAccount(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x&&x.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null;}
 function storedAccountUsername(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');return String(x?.username||'')}catch(_){return ''}}
 function status(message,error=false){const el=$('global-status');if(!el)return;el.textContent=message;el.className='status'+(error?' error':' good');}
@@ -34,7 +34,14 @@ const CLOUD_ERRORS={
 
  taken:'This username already has an account. The request was not approved.',
  'account-storage-write-unavailable':'Cosmic Cloud could not finish saving this decision. The request is still available to review; refresh before trying again.',
- 'request-state-changed':'This request changed while it was being reviewed. Refresh the queue to see its current status.'
+ 'request-state-changed':'This request changed while it was being reviewed. Refresh the queue to see its current status.',
+ 'request-expired':'This device login request expired. The person must sign in again to create a new request.',
+ 'request-not-found':'This device login request no longer exists.',
+ 'request-already-approved':'This device was already approved.',
+ 'request-already-blocked':'This device login request was already blocked.',
+ 'device-trust-not-saved':'Cosmic could not confirm that the device was trusted. Refresh the queue and check again.',
+ 'device-login-request-failed':'Cosmic could not save that device-login decision. Refresh and retry.',
+ 'device-login-request-unavailable':'Cosmic could not save the device-login request. Ask the user to retry.'
 };
 function friendlyCloudError(error){
  const key=String(error?.message||error||'');
@@ -44,7 +51,7 @@ function friendlyCloudError(error){
  return key||'Cosmic Cloud could not complete that request. Please retry.';
 }
 async function call(action,extra={}){
-  if(['account_requests_list','account_request_decide','achievement_create','feature_flags_get','feature_flag_set','admin_diagnostics'].includes(action))account=readAccount();
+  if(['account_requests_list','account_request_decide','device_login_requests_list','device_login_request_decide','achievement_create','feature_flags_get','feature_flag_set','admin_diagnostics'].includes(action))account=readAccount();
   if(!account&&action!=='public_profile_get')throw new Error('No signed-in Cosmic Cloud account is connected in this browser. Open Games, sign in, then return here.');
   const body={action,...extra};
   if(account){body.username=account.username;body.account_token=account.account_token;}
@@ -613,6 +620,89 @@ async function decideQueuedAccountRequest(button){
   if(['request-in-progress','request-cancelled','request-not-found','request-state-changed','request-not-actionable','request-already-approved'].includes(String(error?.message||'')))await loadAccountRequests({quiet:true});
  }
 }
+
+function deviceLoginQueueStatus(message,error=false){
+ const node=$('device-login-queue-status');if(!node)return;
+ node.textContent=message;node.className='status'+(error?' error':' good');
+}
+function renderDeviceLoginQueue(requests){
+ const host=$('device-login-queue-list');if(!host)return;
+ const rows=Array.isArray(requests)?requests:[];
+ if(!rows.length){host.innerHTML='<p class="muted">There are no pending new-device login requests.</p>';return;}
+ host.innerHTML=rows.map(row=>{
+  const created=Number(row.created_at)||0,expires=Number(row.expires_at)||0;
+  const details=[
+   'Requested '+(created?new Date(created).toLocaleString():'time unavailable'),
+   'IP address: '+(row.ip_address||'Unavailable'),
+   'Browser: '+(row.user_agent||'Not provided'),
+   'Request expires '+(expires?new Date(expires).toLocaleString():'time unavailable')
+  ].join(' · ');
+  const actions='<div class="row"><button class="primary" data-device-login-decision="allow" data-request-id="'+safe(row.id)+'">Approve device</button><button data-device-login-decision="block" data-request-id="'+safe(row.id)+'">Deny login</button></div>';
+  return '<article class="item" data-device-login-row="'+safe(row.id)+'"><b>@'+safe(row.username)+'</b><br><small>'+safe(details)+'</small>'+actions+'</article>';
+ }).join('');
+ host.querySelectorAll('[data-device-login-decision]').forEach(button=>button.addEventListener('click',()=>decideDeviceLoginRequest(button)));
+}
+async function loadDeviceLoginRequests(options={}){
+ const panel=$('device-login-queue');if(!panel)return false;
+ const storedName=storedAccountUsername().toLowerCase(),signedIn=readAccount();
+ account=signedIn;
+ const ownerIdentity=String(signedIn?.username||storedName).toLowerCase()==='thedevilangel';
+ if(!ownerIdentity){panel.hidden=true;return false;}
+ panel.hidden=false;
+ if(!account){
+  deviceLoginQueueStatus('The Cosmic owner account is not connected in this browser. Sign in with the owner account to review device logins.',true);
+  if(deviceLoginQueueCache)renderDeviceLoginQueue(deviceLoginQueueCache);
+  return false;
+ }
+ if(!isOwner()){
+  deviceLoginQueueStatus('Only the Cosmic owner can review new-device login requests.',true);
+  return false;
+ }
+ if(deviceLoginQueueBusy)return false;
+ deviceLoginQueueBusy=true;
+ const refresh=$('device-login-requests-refresh');if(refresh)refresh.disabled=true;
+ if(!options.quiet)deviceLoginQueueStatus('Checking for new-device login requests…');
+ try{
+  const data=await call('device_login_requests_list');
+  deviceLoginQueueCache=Array.isArray(data.requests)?data.requests:[];
+  renderDeviceLoginQueue(deviceLoginQueueCache);
+  if(!options.quiet)deviceLoginQueueStatus('Connected · '+Number(data.pending_count||0)+' pending device login request(s).');
+  return true;
+ }catch(error){
+  if(deviceLoginQueueCache)renderDeviceLoginQueue(deviceLoginQueueCache);
+  else $('device-login-queue-list').innerHTML='<p class="muted">The device login queue has not loaded yet. Use Retry to reconnect.</p>';
+  deviceLoginQueueStatus(friendlyCloudError(error),true);
+  return false;
+ }finally{
+  deviceLoginQueueBusy=false;if(refresh)refresh.disabled=false;
+ }
+}
+async function decideDeviceLoginRequest(button){
+ const requestId=String(button.dataset.requestId||''),decision=String(button.dataset.deviceLoginDecision||'');
+ if(!requestId||!['allow','block'].includes(decision))return;
+ const host=$('device-login-queue-list');
+ const row=[...(host?.querySelectorAll('[data-device-login-row]')||[])].find(node=>node.dataset.deviceLoginRow===requestId);
+ const buttons=row?[...row.querySelectorAll('[data-device-login-decision]')]:[];
+ buttons.forEach(node=>node.disabled=true);
+ deviceLoginQueueStatus(decision==='allow'?'Approving this browser for the account…':'Denying the login request…');
+ try{
+  const result=await call('device_login_request_decide',{request_id:requestId,decision});
+  const expected=decision==='allow'?'approved':'blocked';
+  if(result.status!==expected)throw new Error('request-not-actionable');
+  deviceLoginQueueCache=(deviceLoginQueueCache||[]).filter(item=>String(item.id)!==requestId);
+  renderDeviceLoginQueue(deviceLoginQueueCache);
+  const refreshed=await loadDeviceLoginRequests({quiet:true});
+  const confirmation=decision==='allow'
+   ?'Approved the new browser for @'+String(result.username||'the account')+'. The person can retry login now; future logins from this browser will not need another approval.'
+   :'Denied the new-device login for @'+String(result.username||'the account')+'. No account session was created.';
+  deviceLoginQueueStatus(confirmation+(refreshed?'':' The decision was saved, but the queue could not refresh. Press Refresh to check again.'));
+ }catch(error){
+  buttons.forEach(node=>node.disabled=false);
+  deviceLoginQueueStatus(friendlyCloudError(error),true);
+  if(['request-not-found','request-not-actionable','request-expired','request-already-approved','request-already-blocked'].includes(String(error?.message||'')))await loadDeviceLoginRequests({quiet:true});
+ }
+}
+
 async function loadNotifications(){
  const host=$('notification-list');
  if(!host)return;
@@ -735,12 +825,12 @@ async function refreshAll(){
  if(!account){
   // The owner queue can still explain a missing/expired saved token. It is
   // intentionally independent from notifications and remains outside dev-tools.
-  await Promise.allSettled([loadNotifications(),loadAccountRequests()]);
+  await Promise.allSettled([loadNotifications(),loadAccountRequests(),loadDeviceLoginRequests()]);
   status('Sign in to use account-scoped Cloud features. Global notices and Update News remain available without signing in.',true);
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadLearningPaths()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -840,7 +930,7 @@ bind('invite-guide-collaborator',async()=>{
 bind('load-learning-paths',loadLearningPaths);bind('create-learning-path',createLearningPath);bind('publish-learning-path',publishLearningPath);
 bind('review-cloud-conflict',reviewCloudConflict);bind('keep-local-cloud',()=>resolveCloudConflict('keep-local'));bind('use-cloud-version',()=>resolveCloudConflict('use-cloud'));
 
-bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('create-custom-achievement',async()=>{
+bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('device-login-requests-refresh',()=>loadDeviceLoginRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('create-custom-achievement',async()=>{
  if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.');
  const button=$('create-custom-achievement');button.disabled=true;
  try{
@@ -859,7 +949,7 @@ window.addEventListener('cosmic-account-authenticated',()=>{account=readAccount(
 window.addEventListener('cosmic-account-logged-out',()=>{account=null;accountRequestQueueCache=null;refreshAll();});
 if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
- window.setInterval(()=>{loadNotifications().catch(()=>{});if(isOwner())loadAccountRequests({quiet:true}).catch(()=>{});},30000);
+ window.setInterval(()=>{loadNotifications().catch(()=>{});if(isOwner()){loadAccountRequests({quiet:true}).catch(()=>{});loadDeviceLoginRequests({quiet:true}).catch(()=>{});}},30000);
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(window.CosmicCloudProfile?.inspectConflict){/* conflict banner is raised by automatic sync; review stays user-controlled */}

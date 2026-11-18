@@ -68,6 +68,7 @@ function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/
           state.requests.set(id,{id,request_token_hash:tokenHash,username,device_key:deviceKey,ip_address:ipAddress,user_agent:userAgent,status:'pending',created_at:createdAt,expires_at:expiresAt,reviewed_at:null,reviewed_by:''});
           return result(1);
         }
+        if(query.startsWith('INSERT INTO cosmic_chat_visitor_sessions'))return result(1);
         if(query.startsWith('INSERT INTO cosmic_chat_device_sessions')){
           state.trusted.add(args[1]);return result(1);
         }

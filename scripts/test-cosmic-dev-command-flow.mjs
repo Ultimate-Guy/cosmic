@@ -69,9 +69,14 @@ assert.ok(dev.includes("if(publishSharedSiteStateSnapshot(data)) renderGlobalSta
 // The shared banner and notification toast runtime must both consume the
 // same immediate event rather than waiting for the five-minute polling timer.
 assert.ok(globalState.includes("window.addEventListener('cosmic-site-state-updated'") &&
-  globalState.includes("renderMessages(data)") &&
-  globalState.includes("renderExtras(data)"),
-  "The persistent Global Notice banner must render immediately after a publish");
+  !globalState.includes("renderMessages(data)") &&
+  globalState.includes("renderExtras(data)") &&
+  !globalState.includes("cosmic-global-message-stack"),
+  "Legacy global-state keeps badges/countdowns but does not duplicate the shared notification toast popups");
+assert.ok(toasts.includes("function globals(site)") &&
+  toasts.includes("['global_notice','Global Notice'") &&
+  toasts.includes("['site_banner','Site Banner'"),
+  "The shared toast runtime owns public Global Notice and Site Banner popups");
 assert.ok(toasts.includes("window.addEventListener('cosmic-site-state-updated'") &&
   toasts.includes("lastPublicPoll=0") &&
   toasts.includes("pollPublic().catch(()=>{})"),

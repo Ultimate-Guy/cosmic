@@ -1,4 +1,4 @@
-export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV2";
+export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV3";
 export const DEFAULT_NOTES_PROXY_OPTION = "futurniture";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
   futurniture: {
@@ -231,6 +231,11 @@ export function isFuturnitureAppShell(contentType, bodyPrefix) {
     (/\bid=["']app["']/i.test(body) || /(?:static-api\.js|assets\/index-[^"' ]+\.js)/i.test(body));
 }
 
+function isProxyErrorDocument(contentType, bodyPrefix) {
+  const content = `${String(contentType || "")}\n${String(bodyPrefix || "")}`;
+  return /<Code>\s*(?:AccessDenied|NoSuchKey)\s*<\/Code>|AccessDenied|NoSuchKey|Access Denied|Key not found/i.test(content);
+}
+
 export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
   const base = normalizeProxyBaseUrl(baseUrl);
   if (!base) throw new TypeError("Configure a proxy base URL first.");
@@ -260,6 +265,9 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
 
     const contentType = document.headers?.get("content-type") || "";
     const bodyPrefix = await readResponsePrefix(document);
+    if (isProxyErrorDocument(contentType, bodyPrefix)) {
+      throw new Error("The proxy document route returned an AccessDenied or missing-key error page.");
+    }
     if (isFuturnitureAppShell(contentType, bodyPrefix)) {
       throw new Error("The proxy document route returned the Futurniture app shell, not the requested page.");
     }
@@ -275,7 +283,7 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
   }
 }
 
-export async function verifyProxyOption(optionId, fetchImpl = fetch) {
+export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl = NOTES_PROXY_TEST_URL) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
   if (id === "cosmic") return verifyProxyContract(option.baseUrl, fetchImpl);
@@ -284,20 +292,53 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     if (option.contract === "route-proxy" || option.contract === "notes-proxy") {
-      const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
-        mode: "no-cors",
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal
-      });
-      if (response.type !== "opaque" && !response.ok) {
+      const url = toProxyOptionUrl(id, targetUrl);
+      let response;
+      try {
+        response = await fetchImpl(url, {
+          mode: "cors",
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller.signal
+        });
+      } catch (corsError) {
+        if (corsError?.name === "AbortError") throw corsError;
+        try {
+          response = await fetchImpl(url, {
+            mode: "no-cors",
+            cache: "no-store",
+            credentials: "omit",
+            signal: controller.signal
+          });
+        } catch (opaqueError) {
+          throw new Error(
+            `${option.label} could not be reached. CORS probe: ${corsError.message} Opaque probe: ${opaqueError.message}`
+          );
+        }
+      }
+
+      if (response.type === "opaque") {
+        return {
+          optionId: id,
+          baseUrl: option.baseUrl,
+          contentType: "opaque routed page",
+          verification: "opaque"
+        };
+      }
+      if (!response.ok) {
         throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
       }
-      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque routed page" };
+
+      const contentType = response.headers?.get("content-type") || "";
+      const bodyPrefix = await readResponsePrefix(response);
+      if (isProxyErrorDocument(contentType, bodyPrefix)) {
+        throw new Error(`${option.label} returned an AccessDenied or missing-key error page.`);
+      }
+      return { optionId: id, baseUrl: option.baseUrl, contentType, verification: "verified" };
     }
 
     if (option.contract === "desync-browser") {
-      const response = await fetchImpl(toProxyOptionUrl(id, NOTES_PROXY_TEST_URL), {
+      const response = await fetchImpl(toProxyOptionUrl(id, targetUrl), {
         mode: "no-cors",
         cache: "no-store",
         credentials: "omit",
@@ -306,7 +347,12 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
       if (response.type !== "opaque" && !response.ok) {
         throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
       }
-      return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque Desync browser page" };
+      return {
+        optionId: id,
+        baseUrl: option.baseUrl,
+        contentType: "opaque Desync browser page",
+        verification: "opaque"
+      };
     }
 
     const response = await fetchImpl(
@@ -324,6 +370,9 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch) {
 
     const contentType = response.headers?.get("content-type") || "";
     const bodyPrefix = await readResponsePrefix(response);
+    if (isProxyErrorDocument(contentType, bodyPrefix)) {
+      throw new Error(`${option.label} returned an AccessDenied or missing-key error page.`);
+    }
     if (isFuturnitureAppShell(contentType, bodyPrefix)) {
       throw new Error(`${option.label} returned the Futurniture app shell, not the requested page.`);
     }

@@ -7,11 +7,12 @@ import {
   normalizeProxyOption,
   toProxyOptionUrl,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v12";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v14";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
   available: false,
+  verification: "",
   checking: false,
   error: ""
 };
@@ -131,12 +132,10 @@ function updateBrowserFallback() {
   }
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
   notice.hidden = !target;
-  const option = NOTES_PROXY_OPTIONS[state.proxyOption];
-  const message = state.available &&
-    (option.contract === "route-proxy" || option.contract === "notes-proxy")
-    ? "Proxy route selected. Cosmic cannot read the provider’s response; unavailable pages may appear blank."
+  const message = state.available && state.verification === "opaque"
+    ? "Proxy host is reachable, but browser security hides its HTTP status and page content."
     : state.available
-      ? "Proxy connected. Some websites may still block embedded viewing."
+    ? "Proxy response received. Some websites may still block embedded viewing."
     : "Proxy unavailable. Direct mode is active; some websites may not allow embedded viewing.";
   if (notice.textContent !== message) notice.textContent = message;
 }
@@ -146,9 +145,10 @@ function settingsStatus() {
   if (state.checking) return "Checking " + option.label + "…";
   if (state.available) {
     if (state.error) return state.error;
-    return option.contract === "route-proxy" || option.contract === "notes-proxy"
-      ? option.label + " selected; the provider response cannot be checked by Cosmic."
-      : option.label + " verified.";
+    if (state.verification === "opaque") {
+      return option.label + " reachable; provider response is hidden from Cosmic.";
+    }
+    return option.label + " verified.";
   }
   if (state.error) return "Proxy inactive: " + state.error;
   return option.label + " is not verified. Direct mode remains active.";
@@ -182,6 +182,7 @@ function bindSettingsControls() {
 async function checkAvailable() {
   const id = ++checkId;
   state.available = false;
+  state.verification = "";
   state.checking = true;
   state.error = "";
   notify();
@@ -201,6 +202,7 @@ async function checkAvailable() {
       return false;
     }
     state.available = true;
+    state.verification = result.verification || "verified";
     state.error = result.failures.length
       ? `${result.failures.join(" ")} Using ${NOTES_PROXY_OPTIONS[result.optionId].label}.`
       : "";
@@ -208,6 +210,7 @@ async function checkAvailable() {
   } catch (error) {
     if (id !== checkId) return false;
     state.available = false;
+    state.verification = "";
     state.error = error.message || "The proxy check failed.";
     console.warn("Cosmic Pr-xy proxy check failed:", error);
     return false;

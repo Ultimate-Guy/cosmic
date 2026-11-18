@@ -51,7 +51,7 @@ assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data l
 assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
   "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
 assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "Option 1 should be the default proxy");
-assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV2",
+assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 for (const [option, host, number] of [
@@ -159,23 +159,57 @@ assert.equal((await verifyProxyOption("query", async () =>
 const routeProxyRequests = [];
 const routeProxyCheck = await verifyProxyOption("cloudfront", async (url, options) => {
   routeProxyRequests.push({ url, mode: options.mode });
-  return { type: "opaque" };
+  return new Response("<!doctype html><title>Example Domain</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  });
 });
 assert.equal(routeProxyCheck.optionId, "cloudfront", "Option 5 should test its routed URL");
+assert.equal(routeProxyCheck.verification, "verified");
 assert.deepEqual(routeProxyRequests, [{
   url: toProxyOptionUrl("cloudfront", NOTES_PROXY_TEST_URL),
-  mode: "no-cors"
-}], "Opaque route providers should be tested without requiring CORS access");
+  mode: "cors"
+}], "Route providers should first be tested for a readable HTTP response");
+const opaqueProxyRequests = [];
+const opaqueProxyCheck = await verifyProxyOption("cloudfront", async (url, options) => {
+  opaqueProxyRequests.push({ url, mode: options.mode });
+  if (options.mode === "cors") throw new TypeError("CORS access denied");
+  return { type: "opaque" };
+});
+assert.equal(opaqueProxyCheck.verification, "opaque",
+  "CORS-blocked routes should be reported as reachable but unverifiable");
+assert.deepEqual(opaqueProxyRequests.map(request => request.mode), ["cors", "no-cors"],
+  "An opaque reachability check should follow the readable status probe");
+await assert.rejects(
+  verifyProxyOption("cloudfront", async () =>
+    new Response("<Error><Code>AccessDenied</Code></Error>", {
+      status: 403,
+      headers: { "Content-Type": "application/xml" }
+    })),
+  /HTTP 403/,
+  "A readable provider HTTP error should mark the proxy unavailable"
+);
+await assert.rejects(
+  verifyProxyOption("cloudfront", async () =>
+    new Response("<Error><Code>NoSuchKey</Code></Error>", {
+      status: 200,
+      headers: { "Content-Type": "application/xml" }
+    })),
+  /AccessDenied or missing-key/,
+  "A provider error document should not be treated as a successful proxy response"
+);
 const notesProxyRequests = [];
 const notesProxyCheck = await verifyProxyOption("futurniture", async (url, options) => {
   notesProxyRequests.push({ url, mode: options.mode });
-  return { type: "opaque" };
+  return new Response("<!doctype html><title>Example Domain</title>", {
+    status: 200, headers: { "Content-Type": "text/html" }
+  });
 });
 assert.equal(notesProxyCheck.optionId, "futurniture", "Option 1 should test its Notes proxy URL");
+assert.equal(notesProxyCheck.verification, "verified");
 assert.deepEqual(notesProxyRequests, [{
   url: toProxyOptionUrl("futurniture", NOTES_PROXY_TEST_URL),
-  mode: "no-cors"
-}], "Notes proxy providers should be tested without requiring CORS access");
+  mode: "cors"
+}], "Notes proxy providers should also be checked for readable HTTP status");
 const cosmicRequests = [];
 const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
   cosmicRequests.push(url);
@@ -347,7 +381,7 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Math browser route with the exact target fragment");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v23"'), "Standalone app must load its updated browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v25"'), "Standalone app must load its updated browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -361,10 +395,14 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v12"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v12"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v14"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v14"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v13"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v15"'), "Standalone app must load its updated visual design");
+assert.ok(browserJs.includes('state.verification === "opaque"') &&
+  browserJs.includes('" reachable"') &&
+  browserCss.includes(".cn-proxy-state.is-unverified:before"),
+  "Opaque route checks must be presented as reachable but unverified, not active");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
   browserCss.includes("height:calc(100% + 88px);transform:translateY(-88px)"),
@@ -432,20 +470,23 @@ assert.ok(bundle.includes('pageName:"Study Tools"') && bundle.includes('pageName
 
 for (const marker of [
   'id="cn-tabs"', 'id="cn-address"', 'id="cn-back"', 'id="cn-forward"',
-  'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"', 'id="cn-inspect"',
-  'id="cn-inspector"', 'id="cn-inspector-close"', 'id="cn-inspect-access"',
-  'id="cn-inspect-elements"', 'id="cn-inspect-element"',
+  'id="cn-reload"', 'id="cn-home"', 'id="cn-bookmark"', 'id="cn-devtools-toggle"',
+  'id="cn-devtools"', 'id="cn-devtools-close"', 'id="cn-devtools-pick"',
+  'id="cn-devtools-elements"', 'id="cn-devtools-console"', 'id="cn-devtools-network"',
 'id="cn-fullscreen"', 'id="cn-bookmarks"',
   'id="cn-proxy-settings-toggle"'
 ]) {
   assert.ok(prxyHtml.includes(marker), "Cosmic Pr-xy HTML is missing " + marker);
 }
+assert.ok(!prxyHtml.includes("Page information") && !prxyHtml.includes('id="cn-inspector"'),
+  "The page-information button and popup must be removed");
 for (const marker of [
   "function navigate(value, fromHistory)",
   "function back()",
   "function forward()",
   "function reload()",
-  "function inspectPage()",
+  "function renderDevtools()",
+  "function openDevtools()",
   "function addBookmark()",
   "window.COSMIC_PRXY.subscribe",
   'const BOOKMARK_KEY = "cosmicPrxyBookmarksV1"'
@@ -470,21 +511,25 @@ assert.ok(reloadNavigation.includes("frame.src = tab.url") &&
 assert.ok(browserJs.includes("function updateNavigationControls()") &&
   browserJs.includes("backButton.disabled") && browserJs.includes("forwardButton.disabled"),
   "Back and Forward controls must reflect the active tab's available history");
-assert.ok(browserJs.includes("browser security blocks DOM inspection") &&
-  browserJs.includes("cn-inspect-access") &&
+assert.ok(browserJs.includes("same-origin policy prevents Cosmic from reading or editing its document") &&
+  browserJs.includes("cn-devtools-dom") &&
   !browserJs.includes("cn-inspect-proxy") &&
   !prxyHtml.includes('id="cn-inspect-proxy"'),
-  "The inspector must report cross-origin restrictions instead of pretending page contents are accessible");
+  "Developer Tools must report cross-origin restrictions instead of pretending page contents are accessible");
 assert.ok(browserJs.includes("function inspectElements()") &&
   browserJs.includes('pageDocument.addEventListener("pointermove"') &&
-  browserJs.includes("Element inspection is unavailable because the embedded page is cross-origin"),
-  "Element inspection must be interactive and respect same-origin restrictions");
+  browserJs.includes("Element picker unavailable: the embedded page is cross-origin"),
+  "The DevTools element picker must respect same-origin restrictions");
+assert.ok(browserJs.includes('event.shiftKey && key === "i"') &&
+  browserJs.includes('data-devtools-tab'),
+  "Developer Tools must expose panels and the Ctrl/Command+Shift+I shortcut");
 assert.ok(browserJs.includes('event.altKey && event.key === "ArrowLeft"') &&
   browserJs.includes('event.altKey && event.key === "ArrowRight"') &&
   browserJs.includes('key === "r"'),
   "Back, forward and reload must support common browser keyboard shortcuts");
 
 assert.ok(browserCss.includes(".prxy-app") && browserCss.includes(".cn-root") &&
+  browserCss.includes(".cn-devtools") &&
   browserCss.includes("@media(max-width:700px)"),
   "The standalone app must own its responsive visual design");
 assert.ok(!browserCss.includes("#sidebar") && !browserCss.includes("#page") &&
@@ -494,7 +539,7 @@ assert.ok(proxyRuntime.includes("window.COSMIC_PRXY") &&
   proxyRuntime.includes("notes-proxy-test") &&
   proxyRuntime.includes("patchFrameNavigation()"),
   "Standalone proxy runtime must expose proxy routing and its own settings UI");
-assert.ok(proxyContract.includes('"cosmicPrxyProxyOptionV2"'),
+assert.ok(proxyContract.includes('"cosmicPrxyProxyOptionV3"'),
   "Proxy settings must use Cosmic Pr-xy-specific local storage");
 assert.ok(wrapperControls.includes("const wrappedUrl = new URLSearchParams(location.search).get('url')") &&
   wrapperControls.includes("cosmic-pr-xy") && wrapperControls.includes("return;"),

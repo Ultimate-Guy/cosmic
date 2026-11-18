@@ -3,7 +3,7 @@ if(window.__COSMIC_YOUTUBE_COMMUNITY__)return;window.__COSMIC_YOUTUBE_COMMUNITY_
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
 const ACCOUNT_KEY='cosmicCloudAccountV1', $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={player:null,apiLoading:false,ready:false,current:null,proxyFallbackId:null,pendingResume:0,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false,apiTimer:null,bufferTimer:null};
+const state={player:null,apiLoading:false,ready:false,current:null,proxyFallbackId:null,pendingResume:0,pendingVideoId:null,lastSaved:0,progressTimer:null,comments:[],commentBefore:0,commentsMore:false,loadingComments:false,apiTimer:null,bufferTimer:null};
 function auth(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x?.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null}
 async function call(action,extra={}){const a=auth();if(!a)throw Error('Sign in to a Cosmic account to use Cloud comments and resume.');const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,...a})});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw Error(d.message||d.error||('Request failed ('+r.status+')'));return d}
 function toast(text){const node=$('toast');if(node&&window.toast){window.toast(text);return;}if(node){node.textContent=text;node.classList.add('show');}}
@@ -20,20 +20,15 @@ function clearPlayerTimers(){
 }
 function showPlayerFailure(message){
  const player=$('youtubePlayer');
- if(state.player){try{state.player.destroy()}catch(_){}}
- state.player=null;state.ready=false;
- if(player){
-  if(player.classList.contains('yt-player-failure')){
-   player.textContent=message;
-   setFallbackNotice(message,'error');
-   return;
-  }
-  const notice=document.createElement('div');
-  notice.id='youtubePlayer';notice.className='yt-player-failure';
-  notice.setAttribute('role','note');notice.textContent=message;
-  if(player.isConnected)player.replaceWith(notice);
-  else $('playerWrap')?.append(notice);
+ if(player?.tagName==='IFRAME')player.classList.add('is-failed');
+ let notice=$('youtubePlayerFailure');
+ if(!notice){
+  notice=document.createElement('div');
+  notice.id='youtubePlayerFailure';notice.className='yt-player-failure';
+  notice.setAttribute('role','status');
+  $('playerWrap')?.append(notice);
  }
+ notice.textContent=message;
  setFallbackNotice(message,'error');
 }
 function closePrxyFallback(showNotice=true){
@@ -51,7 +46,7 @@ async function openVideoThroughPrxy(){
  state.proxyFallbackId=item.id;
  setFallbackNotice('Opening this video in Cosmic Pr-xy…','working');
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v8');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v9');
   const route=await buildYouTubePrxyFallback(item.id,window.fetch.bind(window));
   if(state.current?.id!==item.id)return;
   const panel=$('youtubePrxyFallback');
@@ -68,13 +63,31 @@ async function openVideoThroughPrxy(){
   showPlayerFailure('Cosmic Pr-xy could not open this video: '+(error?.message||'proxy check failed')+'. Try the YouTube button below.');
  }
 }
+async function openShortThroughPrxy(videoId,frame,button){
+ if(!frame||!frame.isConnected||!button)return;
+ if(button.dataset.proxyActive==='true'||button.disabled)return;
+ button.disabled=true;button.textContent='Checking proxy…';
+ try{
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v9');
+  const route=await buildYouTubePrxyFallback(videoId,window.fetch.bind(window));
+  if(!frame.isConnected)return;
+  frame.src=route.url;
+  button.dataset.proxyActive='true';
+  button.textContent='Playing through '+route.optionLabel;
+  $('shortMessage').textContent='Short opened through Cosmic Pr-xy ('+route.optionLabel+').';
+ }catch(error){
+  if(!frame.isConnected)return;
+  button.disabled=false;button.textContent='Try proxy again';
+  $('shortMessage').textContent='Proxy fallback failed: '+(error?.message||'route unavailable');
+ }
+}
 function handleYouTubePlayerError(code){
  const value=Number(code);
  if(value===100){
   showPlayerFailure('This video is private, removed, or unavailable on YouTube.');
  }else if(value===2){
   showPlayerFailure('YouTube rejected this video ID.');
- }else if([101,150,151].includes(value)){
+ }else if([5,101,150,151].includes(value)){
   void openVideoThroughPrxy();
  }else if(value===153){
   void openVideoThroughPrxy();
@@ -131,6 +144,29 @@ function renderReplyComposer(parent,parentId){
  form.addEventListener('submit',async e=>{e.preventDefault();b.disabled=true;try{await call('youtube_comment_create',{video_id:state.current.id,parent_id:parentId,content:ta.value.trim()});await loadComments(false)}catch(error){statusComments(error.message)}finally{b.disabled=false}});
  parent.appendChild(form);ta.focus();
 }
+function attachShortPlayers(){
+ if(!window.YT?.Player)return;
+ document.querySelectorAll('#shortFeed iframe[data-short-video]').forEach(frame=>{
+  if(frame.dataset.cosmicShortPlayer==='true')return;
+  frame.dataset.cosmicShortPlayer='true';
+  try{
+   new YT.Player(frame,{events:{onError:event=>{
+    const code=Number(event.data);
+    if([5,101,150,151,153].includes(code)){
+     const button=frame.closest('.short-feed-item')?.querySelector('[data-short-proxy]');
+     void openShortThroughPrxy(frame.dataset.shortVideo,frame,button);
+    }
+   }}});
+  }catch(error){
+   frame.dataset.cosmicShortPlayer='false';
+   console.warn('Cosmic YouTube could not attach playback diagnostics to a Short:',error);
+  }
+ });
+}
+function watchShorts(){
+ if(window.YT?.Player)attachShortPlayers();
+ else initPlayerApi();
+}
 async function loadComments(append=false){
  if(!state.current?.id||state.loadingComments)return;const host=ensureCommentsPanel();if(!host)return;
  if(!auth()){renderComposer();$('cosmic-comment-list').textContent='Sign in to see and join Cosmic comments.';return;}
@@ -181,12 +217,12 @@ async function saveProgress(force=false){
 }
 function initPlayerApi(){
  if(state.player||state.apiLoading)return;
- if(window.YT?.Player){buildPlayer();return;}
+ if(window.YT?.Player){if(state.current)buildPlayer();attachShortPlayers();return;}
  state.apiLoading=true;const prior=window.onYouTubeIframeAPIReady;
- window.onYouTubeIframeAPIReady=()=>{state.apiLoading=false;clearPlayerTimers();try{prior?.()}catch(_){}buildPlayer();};
+ window.onYouTubeIframeAPIReady=()=>{state.apiLoading=false;clearPlayerTimers();try{prior?.()}catch(_){}if(state.current)buildPlayer();attachShortPlayers();};
  const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
- script.onerror=()=>{state.apiLoading=false;clearPlayerTimers();showPlayerFailure('The YouTube player API could not be loaded. Open the video on YouTube to continue.');};
- state.apiTimer=setTimeout(()=>{if(state.apiLoading&&!window.YT?.Player){state.apiLoading=false;showPlayerFailure('The YouTube player API timed out. Open the video on YouTube to continue.');}},12000);
+ script.onerror=()=>{state.apiLoading=false;clearPlayerTimers();if(state.current)showPlayerFailure('The YouTube player API could not be loaded. Open the video on YouTube to continue.');else $('shortMessage').textContent='YouTube playback diagnostics could not load; use a Short’s Try proxy button if it does not play.';};
+ state.apiTimer=setTimeout(()=>{if(state.apiLoading&&!window.YT?.Player){state.apiLoading=false;if(state.current)showPlayerFailure('The YouTube player API timed out. Open the video on YouTube to continue.');else $('shortMessage').textContent='YouTube playback diagnostics timed out; use a Short’s Try proxy button if it does not play.';}},12000);
  document.head.appendChild(script);
 }
 function buildPlayer(){
@@ -195,7 +231,7 @@ function buildPlayer(){
  try{
   playerFrame.referrerPolicy='strict-origin-when-cross-origin';
   state.player=new YT.Player(playerFrame,{events:{
-   onReady:()=>{state.ready=true;if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),60000);},
+   onReady:()=>{state.ready=true;if(state.apiTimer){clearTimeout(state.apiTimer);state.apiTimer=null;}if(state.pendingVideoId){const videoId=state.pendingVideoId;state.pendingVideoId=null;state.player.loadVideoById(videoId);}if(state.pendingResume>0){try{state.player.seekTo(state.pendingResume,true)}catch(_){}state.pendingResume=0;}if(state.progressTimer)clearInterval(state.progressTimer);state.progressTimer=setInterval(()=>saveProgress(false),60000);},
    onStateChange:e=>{
     if(e.data===YT.PlayerState.PLAYING){if(state.bufferTimer){clearTimeout(state.bufferTimer);state.bufferTimer=null;}setFallbackNotice('','');}
     if(e.data===YT.PlayerState.BUFFERING){
@@ -223,7 +259,10 @@ async function watch(item){
   setFallbackNotice('','');
  }
  state.pendingResume=0;
- state.current=item;renderComposer();loadComments(false);initPlayerApi();
+ state.current=item;
+ $('youtubePlayer')?.classList.remove('is-failed');
+ $('youtubePlayerFailure')?.remove();
+ renderComposer();loadComments(false);initPlayerApi();
  try{
   if(auth()){
    const d=await call('youtube_list',{kind:'history',limit:100}),row=(d.items||[]).find(x=>x.video_id===item.id);
@@ -232,11 +271,12 @@ async function watch(item){
    }
   }
  }catch(_){}
- if(state.player&&state.ready){const resumeTo=state.pendingResume;state.pendingResume=0;try{state.player.loadVideoById(item.id);if(resumeTo>0)state.player.seekTo(resumeTo,true)}catch(_){}} 
+ if(state.player&&state.ready){const resumeTo=state.pendingResume;state.pendingResume=0;try{state.player.loadVideoById(item.id);if(resumeTo>0)state.player.seekTo(resumeTo,true)}catch(_){}}
+ else if(state.player)state.pendingVideoId=item.id;
 }
 function leave(){closePrxyFallback(false);clearPlayerTimers();}
 document.getElementById('youtubePrxyExit')?.addEventListener('click',()=>closePrxyFallback());
-window.CosmicYoutubeCommunity={watch,leave,loadComments,saveProgress,renderContinueWatching};
+window.CosmicYoutubeCommunity={watch,leave,loadComments,saveProgress,renderContinueWatching,openShortThroughPrxy,watchShorts,hasPlayer:()=>Boolean(state.player)};
 window.addEventListener('pagehide',()=>{if(state.progressTimer)clearInterval(state.progressTimer);saveProgress(true)});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{ensureCommentsPanel();renderContinueWatching()},{once:true});else{ensureCommentsPanel();renderContinueWatching();}
 })();

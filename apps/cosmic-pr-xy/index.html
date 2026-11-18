@@ -7,8 +7,8 @@
   <meta name="description" content="Cosmic Pr-xy — a full-screen multi-tab browser with configurable proxy routing.">
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
-  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v13">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v23"></script>
+  <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v15">
+  <script type="module" src="./browser.js?v=cosmic-prxy-v25"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -37,7 +37,7 @@
             <button class="cn-tool" id="cn-forward" type="button" title="Forward" aria-label="Forward">›</button>
             <button class="cn-tool" id="cn-reload" type="button" title="Reload" aria-label="Reload">↻</button>
             <button class="cn-tool" id="cn-home" type="button" title="Home" aria-label="Home">⌂</button>
-            <button class="cn-tool" id="cn-inspect" type="button" title="Inspect page information" aria-label="Inspect page information" aria-haspopup="dialog" aria-expanded="false">ⓘ</button>
+            <button class="cn-tool" id="cn-devtools-toggle" type="button" title="Developer tools" aria-label="Open developer tools" aria-controls="cn-devtools" aria-expanded="false">&lt;/&gt;</button>
           </div>
           <form class="cn-address-wrap" id="cn-address-form">
             <span class="cn-address-icon" aria-hidden="true">⌕</span>
@@ -57,25 +57,36 @@
               <span id="cn-load-label">Loading page…</span>
             </div>
           </div>
-          <aside class="cn-inspector" id="cn-inspector" hidden role="dialog" aria-modal="true" aria-labelledby="cn-inspector-title">
-            <section class="cn-inspector-panel">
-              <header class="cn-inspector-header">
-                <h2 id="cn-inspector-title">Page information</h2>
-                <button class="cn-tool" id="cn-inspector-close" type="button" aria-label="Close page information">×</button>
-              </header>
-              <dl class="cn-inspector-details">
-                <dt>Address</dt><dd id="cn-inspect-address">—</dd>
-                <dt>Page</dt><dd id="cn-inspect-host">—</dd>
-                <dt>Browser status</dt><dd id="cn-inspect-status">—</dd>
-                <dt>Embedded frame</dt><dd id="cn-inspect-frame">—</dd>
-                <dt>Document access</dt><dd id="cn-inspect-access">—</dd>
-                <dt>Selected element</dt><dd id="cn-inspect-element">None</dd>
-              </dl>
-              <button class="cn-btn cn-inspect-elements" id="cn-inspect-elements" type="button">Inspect elements</button>
-              <p class="cn-inspector-note" id="cn-inspect-element-status" role="status">Element inspection requires a same-origin embedded page.</p>
-              <p class="cn-inspector-note">For safety, Cosmic can’t inspect the contents or link history of cross-origin pages.</p>
-            </section>
-          </aside>
+          <section class="cn-devtools" id="cn-devtools" hidden aria-label="Developer tools">
+            <header class="cn-devtools-header">
+              <div class="cn-devtools-heading"><strong>Developer Tools</strong><span id="cn-devtools-page">No page</span></div>
+              <button class="cn-devtools-close" id="cn-devtools-close" type="button" aria-label="Close developer tools">×</button>
+            </header>
+            <nav class="cn-devtools-tabs" role="tablist" aria-label="Developer tools panels">
+              <button class="cn-devtools-tab" type="button" role="tab" data-devtools-tab="elements" aria-selected="true">Elements</button>
+              <button class="cn-devtools-tab" type="button" role="tab" data-devtools-tab="console" aria-selected="false">Console</button>
+              <button class="cn-devtools-tab" type="button" role="tab" data-devtools-tab="network" aria-selected="false">Network</button>
+            </nav>
+            <div class="cn-devtools-content">
+              <section class="cn-devtools-panel" id="cn-devtools-elements" role="tabpanel">
+                <div class="cn-devtools-tools">
+                  <button class="cn-devtools-action" id="cn-devtools-pick" type="button">Select an element</button>
+                  <span id="cn-devtools-selected">No element selected</span>
+                </div>
+                <pre class="cn-devtools-output" id="cn-devtools-dom" role="status">Open a page to inspect its document.</pre>
+              </section>
+              <section class="cn-devtools-panel" id="cn-devtools-console" role="tabpanel" hidden>
+                <pre class="cn-devtools-output" id="cn-devtools-console-output">Cosmic cannot read the embedded page's console. Browser security blocks access to cross-origin frames.</pre>
+              </section>
+              <section class="cn-devtools-panel" id="cn-devtools-network" role="tabpanel" hidden>
+                <div class="cn-devtools-network-table" role="table" aria-label="Observed page navigation">
+                  <div class="cn-devtools-network-row cn-devtools-network-head" role="row"><span role="columnheader">Name</span><span role="columnheader">Type</span><span role="columnheader">Status</span><span role="columnheader">Time</span></div>
+                  <div class="cn-devtools-network-row" id="cn-devtools-network-row" role="row"><span id="cn-devtools-network-name">—</span><span>document</span><span id="cn-devtools-network-status">No request observed</span><span id="cn-devtools-network-time">—</span></div>
+                </div>
+                <p class="cn-devtools-note">Cosmic can observe the top-level frame navigation only. Cross-origin subrequests and HTTP response codes are not exposed.</p>
+              </section>
+            </div>
+          </section>
           <section class="cn-start" id="cn-start">
             <div class="cn-start-content">
               <div class="cn-start-mark" aria-hidden="true">C</div>

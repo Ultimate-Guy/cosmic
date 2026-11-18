@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v12";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v14";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -26,13 +26,19 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   const backButton = document.getElementById("cn-back");
   const forwardButton = document.getElementById("cn-forward");
   const reloadButton = document.getElementById("cn-reload");
-  const inspector = document.getElementById("cn-inspector");
-  const inspectButton = document.getElementById("cn-inspect");
-  const inspectElementButton = document.getElementById("cn-inspect-elements");
-  const inspectElementStatus = document.getElementById("cn-inspect-element-status");
+  const devtools = document.getElementById("cn-devtools");
+  const devtoolsToggle = document.getElementById("cn-devtools-toggle");
+  const devtoolsPage = document.getElementById("cn-devtools-page");
+  const devtoolsDom = document.getElementById("cn-devtools-dom");
+  const devtoolsSelected = document.getElementById("cn-devtools-selected");
+  const devtoolsPickButton = document.getElementById("cn-devtools-pick");
+  const devtoolsNetworkName = document.getElementById("cn-devtools-network-name");
+  const devtoolsNetworkStatus = document.getElementById("cn-devtools-network-status");
+  const devtoolsNetworkTime = document.getElementById("cn-devtools-network-time");
   let loadingHideTimer = 0;
   let loadingWaitTimer = 0;
   let elementInspectionCleanup = null;
+  let devtoolsTab = "elements";
   const browserPage = document.getElementById("cn-browser");
   const settingsPage = document.getElementById("cn-settings-page");
   const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
@@ -113,6 +119,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     clearLoadingTimers();
     tab.loading = true;
     tab.error = false;
+    tab.loadStartedAt = Date.now();
     showLoading(tab);
     syncAppearanceLoading(tab);
     if (activeId === tab.id) setStatus("Loading " + hostName(tab.url) + "…");
@@ -130,6 +137,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     if (!tab.url || !tab.loading) return;
     tab.loading = false;
     tab.error = false;
+    tab.loadDuration = tab.loadStartedAt ? Date.now() - tab.loadStartedAt : 0;
+    tab.loadStartedAt = 0;
     if (tab.id === activeId) syncAppearanceLoading(tab);
     if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
     loadingWaitTimer = 0;
@@ -150,12 +159,15 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       }, 1000);
     }
     renderTabs();
+    renderDevtools();
   }
 
   function failLoading(tab) {
     if (!tab.url) return;
     tab.loading = false;
     tab.error = true;
+    tab.loadDuration = tab.loadStartedAt ? Date.now() - tab.loadStartedAt : 0;
+    tab.loadStartedAt = 0;
     if (tab.id === activeId) syncAppearanceLoading(tab);
     if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
     loadingWaitTimer = 0;
@@ -176,18 +188,21 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       }, 2600);
     }
     renderTabs();
+    renderDevtools();
   }
 
   function updateStatus(tab) {
     if (!tab || !tab.url) {
       setStatus("Ready");
       if (loadingIndicator) loadingIndicator.hidden = true;
+      renderDevtools();
       return;
     }
     setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : "Viewing " + hostName(tab.url));
     if (tab.loading) showLoading(tab);
     else if (loadingIndicator && !loadingIndicator.classList.contains("is-complete") &&
       !loadingIndicator.classList.contains("is-error")) loadingIndicator.hidden = true;
+    renderDevtools();
   }
 
   function getFrame(tab) {
@@ -522,42 +537,118 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     setStatus("Bookmark saved.");
   }
 
-  function inspectPage() {
-    const tab = activeTab();
-    if (!tab || !inspector) return;
-    stopElementInspection();
-    const frame = frames.get(tab.id);
-    document.getElementById("cn-inspect-address").textContent = tab.url || "No page loaded";
-    document.getElementById("cn-inspect-host").textContent = tab.url ? hostName(tab.url) : "New tab";
-    document.getElementById("cn-inspect-status").textContent =
-      tab.error ? "Load error" : tab.loading ? "Loading" : tab.url ? "Loaded" : "Idle";
-
-    const frameUrl = frame && frame.getAttribute("src");
-    let frameOrigin = "No embedded page";
-    if (frameUrl) {
-      try { frameOrigin = new URL(frameUrl, document.baseURI).origin; }
-      catch { frameOrigin = "Embedded frame URL unavailable"; }
+  function setDevtoolsTab(name) {
+    devtoolsTab = name;
+    for (const button of devtools?.querySelectorAll("[data-devtools-tab]") || []) {
+      const selected = button.dataset.devtoolsTab === name;
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
     }
-    document.getElementById("cn-inspect-frame").textContent = frameOrigin;
-    document.getElementById("cn-inspect-element").textContent = tab.inspectedElement || "None";
+    for (const panel of devtools?.querySelectorAll(".cn-devtools-panel") || []) {
+      panel.hidden = panel.id !== "cn-devtools-" + name;
+    }
+    if (name === "elements") devtoolsPickButton?.focus();
+    renderDevtools();
+  }
 
-    const access = document.getElementById("cn-inspect-access");
+  function renderDevtools() {
+    if (!devtools || devtools.hidden) return;
+    const tab = activeTab();
+    const frame = tab && frames.get(tab.id);
+    if (devtoolsPage) devtoolsPage.textContent = tab?.url || "No page";
+    if (devtoolsNetworkName) devtoolsNetworkName.textContent = tab?.url || "—";
+    if (devtoolsNetworkStatus) {
+      devtoolsNetworkStatus.textContent = !tab?.url
+        ? "No request observed"
+        : tab.error
+          ? "Frame error event; HTTP status unavailable"
+          : tab.loading
+            ? "Pending; HTTP status unavailable"
+            : "Frame loaded; HTTP status unavailable";
+    }
+    if (devtoolsNetworkTime) devtoolsNetworkTime.textContent = tab?.loadDuration
+      ? `${tab.loadDuration} ms`
+      : tab?.loading
+        ? "Pending"
+        : "—";
+
+    if (devtoolsPickButton) devtoolsPickButton.disabled = !tab?.url || Boolean(tab?.loading);
+    if (!devtoolsDom) return;
+    if (!tab?.url) {
+      devtoolsDom.textContent = "Open a page to inspect its document.";
+      if (devtoolsSelected) devtoolsSelected.textContent = "No element selected";
+      return;
+    }
+
     try {
-      const embeddedDocument = frame && frame.contentDocument;
-      access.textContent = embeddedDocument
-        ? `Same-origin document available (${embeddedDocument.readyState || "state unavailable"}); ${embeddedDocument.querySelectorAll("a").length} links, ${embeddedDocument.querySelectorAll("form").length} forms.`
-        : "Cross-origin document; browser security blocks DOM inspection.";
+      const pageDocument = frame?.contentDocument;
+      if (!pageDocument?.documentElement) {
+        let crossOrigin = false;
+        try {
+          if (frame?.contentWindow) void frame.contentWindow.location.href;
+        } catch (error) {
+          if (error instanceof DOMException && error.name === "SecurityError") crossOrigin = true;
+          else throw error;
+        }
+        devtoolsDom.textContent = crossOrigin
+          ? "DOM inspection unavailable: this page is cross-origin.\n" +
+            "The browser's same-origin policy prevents Cosmic from reading or editing its document."
+          : "The document is not ready yet.";
+      } else {
+        const elementCount = pageDocument.querySelectorAll("*").length;
+        const links = pageDocument.querySelectorAll("a").length;
+        const forms = pageDocument.querySelectorAll("form").length;
+        const lines = [`#document (${pageDocument.readyState})`];
+        const pending = [{ element: pageDocument.documentElement, depth: 0, last: true }];
+        while (pending.length && lines.length < 82) {
+          const item = pending.pop();
+          const element = item.element;
+          const id = element.id ? "#" + element.id.slice(0, 80) : "";
+          const classes = (element.getAttribute("class") || "")
+            .trim().split(/\s+/).filter(Boolean).slice(0, 3).map(name => "." + name.slice(0, 40)).join("");
+          lines.push(`${"  ".repeat(item.depth)}${item.last ? "└─" : "├─"} <${element.tagName.toLowerCase()}${id}${classes}>`);
+          const children = [...element.children];
+          for (let index = children.length - 1; index >= 0; index--) {
+            pending.push({ element: children[index], depth: item.depth + 1, last: index === children.length - 1 });
+          }
+        }
+        if (pending.length) lines.push("… DOM tree truncated");
+        lines.push("", `${elementCount} elements · ${links} links · ${forms} forms`);
+        devtoolsDom.textContent = lines.join("\n");
+      }
     } catch (error) {
       if (error instanceof DOMException && error.name === "SecurityError") {
-        access.textContent = "Cross-origin document; browser security blocks DOM inspection.";
+        devtoolsDom.textContent =
+          "DOM inspection unavailable: this page is cross-origin.\\n" +
+          "The browser's same-origin policy prevents Cosmic from reading or editing its document.";
       } else {
         throw error;
       }
     }
+    if (devtoolsSelected) {
+      devtoolsSelected.textContent = tab.inspectedElement || "No element selected";
+    }
+  }
 
-    inspector.hidden = false;
-    inspectButton.setAttribute("aria-expanded", "true");
-    document.getElementById("cn-inspector-close").focus();
+  function openDevtools() {
+    if (!devtools || devtools.hidden) {
+      if (!devtools) return;
+      devtools.hidden = false;
+      view?.classList.add("is-devtools-open");
+      devtoolsToggle?.setAttribute("aria-expanded", "true");
+      setDevtoolsTab(devtoolsTab);
+    } else {
+      closeDevtools();
+    }
+  }
+
+  function closeDevtools() {
+    if (!devtools || devtools.hidden) return;
+    stopElementInspection();
+    devtools.hidden = true;
+    view?.classList.remove("is-devtools-open");
+    devtoolsToggle?.setAttribute("aria-expanded", "false");
+    devtoolsToggle?.focus();
   }
 
   function stopElementInspection() {
@@ -569,20 +660,21 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   function inspectElements() {
     const tab = activeTab();
     const frame = tab && frames.get(tab.id);
+    setDevtoolsTab("elements");
     let pageDocument;
     try {
       pageDocument = frame && frame.contentDocument;
     } catch (error) {
       if (error instanceof DOMException && error.name === "SecurityError") {
-        if (inspectElementStatus) inspectElementStatus.textContent =
-          "Element inspection is unavailable because the embedded page is cross-origin.";
+        if (devtoolsDom) devtoolsDom.textContent =
+          "Element picker unavailable: the embedded page is cross-origin.";
         return;
       }
       throw error;
     }
     if (!pageDocument || !pageDocument.body) {
-      if (inspectElementStatus) inspectElementStatus.textContent =
-        "Element inspection is unavailable because the embedded page is cross-origin or not ready.";
+      if (devtoolsDom) devtoolsDom.textContent =
+        "Element picker unavailable: the embedded page is cross-origin or not ready.";
       return;
     }
 
@@ -621,8 +713,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       const classes = (target.getAttribute("class") || "").trim().split(/\s+/).filter(Boolean).slice(0, 3);
       tab.inspectedElement = "<" + tag + ">" + id + classes.map(name => "." + name).join("");
       stopElementInspection();
-      if (inspectElementStatus) inspectElementStatus.textContent = "Element selected. Inspect another element or close this panel.";
-      inspectPage();
+      if (devtoolsSelected) devtoolsSelected.textContent = "Selected " + tab.inspectedElement;
+      renderDevtools();
     };
     const onKeyDown = event => {
       if (event.key !== "Escape") return;
@@ -641,17 +733,9 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       pageDocument.removeEventListener("keydown", onKeyDown, true);
       highlight.remove();
     };
-    if (inspectElementStatus) inspectElementStatus.textContent =
-      "Move over the page and click an element to inspect it. Press Escape to stop.";
-    closeInspector();
+    if (devtoolsDom) devtoolsDom.textContent =
+      "Element picker active. Move over the page and click an element. Press Escape to stop.";
     setStatus("Element inspection active. Press Escape to stop.");
-  }
-
-  function closeInspector() {
-    if (!inspector || inspector.hidden) return;
-    inspector.hidden = true;
-    inspectButton.setAttribute("aria-expanded", "false");
-    inspectButton.focus();
   }
 
   function bindControls() {
@@ -668,9 +752,12 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     document.getElementById("cn-forward").addEventListener("click", forward);
     document.getElementById("cn-reload").addEventListener("click", reload);
     document.getElementById("cn-home").addEventListener("click", home);
-    inspectButton.addEventListener("click", inspectPage);
-    document.getElementById("cn-inspector-close").addEventListener("click", closeInspector);
-    inspectElementButton.addEventListener("click", inspectElements);
+    devtoolsToggle?.addEventListener("click", openDevtools);
+    document.getElementById("cn-devtools-close")?.addEventListener("click", closeDevtools);
+    devtoolsPickButton?.addEventListener("click", inspectElements);
+    for (const button of devtools?.querySelectorAll("[data-devtools-tab]") || []) {
+      button.addEventListener("click", () => setDevtoolsTab(button.dataset.devtoolsTab));
+    }
     document.getElementById("cn-bookmark").addEventListener("click", addBookmark);
     settingsToggle.addEventListener("click", openSettings);
     document.getElementById("cn-settings-back").addEventListener("click", closeSettings);
@@ -680,8 +767,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
         closeSettings();
         return;
       }
-      if (event.key === "Escape" && inspector && !inspector.hidden) {
-        closeInspector();
+      if (event.key === "Escape" && devtools && !devtools.hidden) {
+        closeDevtools();
         return;
       }
       if (event.key === "Escape" && elementInspectionCleanup) {
@@ -701,7 +788,11 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
       }
       if (!(event.ctrlKey || event.metaKey)) return;
       const key = event.key.toLowerCase();
-      if (key === "l") {
+      if (event.shiftKey && key === "i") {
+        event.preventDefault();
+        if (devtools && devtools.hidden) openDevtools();
+        else closeDevtools();
+      } else if (key === "l") {
         event.preventDefault();
         address.focus();
         address.select();
@@ -734,20 +825,26 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     const state = snapshot || window.COSMIC_PRXY && window.COSMIC_PRXY.state || {};
     if (!proxyState || !statusMode) return;
 
-    proxyState.classList.remove("is-ready", "is-direct", "is-checking");
+    proxyState.classList.remove("is-ready", "is-unverified", "is-direct", "is-checking");
     if (state.checking) {
       proxyState.textContent = "Checking proxy…";
       proxyState.classList.add("is-checking");
       statusMode.textContent = "Testing the selected proxy endpoint.";
     } else if (state.available) {
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
-      proxyState.textContent = (option && option.label || "Proxy") + " active";
-      proxyState.classList.add("is-ready");
-      statusMode.textContent = state.error
-        ? state.error + " Some websites may still block embedded pages."
-        : option && (option.contract === "route-proxy" || option.contract === "notes-proxy")
-          ? "Route selected; Cosmic cannot verify the provider response."
-          : "Proxy verified. Some websites may still block embedded pages.";
+      if (state.verification === "opaque") {
+        proxyState.textContent = (option && option.label || "Proxy") + " reachable";
+        proxyState.classList.add("is-unverified");
+        statusMode.textContent = state.error
+          ? state.error
+          : "Provider responded, but browser security hides its HTTP status and page content.";
+      } else {
+        proxyState.textContent = (option && option.label || "Proxy") + " active";
+        proxyState.classList.add("is-ready");
+        statusMode.textContent = state.error
+          ? state.error + " Some websites may still block embedded pages."
+          : "Proxy response verified. Some websites may still block embedded pages.";
+      }
     } else {
       proxyState.textContent = "Direct mode";
       proxyState.classList.add("is-direct");

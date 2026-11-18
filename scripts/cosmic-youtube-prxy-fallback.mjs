@@ -5,8 +5,7 @@ import {
 } from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
-const YOUTUBE_PROXY_OPTION = "desync";
-const DESYNC_ORIGIN = new URL(NOTES_PROXY_OPTIONS[YOUTUBE_PROXY_OPTION].baseUrl).origin;
+const YOUTUBE_PROXY_OPTIONS = ["futurniture", "mnm", "dragin", "ayoni"];
 
 export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
   const id = String(videoId || "").trim();
@@ -14,18 +13,28 @@ export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
     throw new TypeError("A valid 11-character YouTube video ID is required.");
   }
 
-  const result = await verifyProxyOption(YOUTUBE_PROXY_OPTION, fetchImpl);
   const target = new URL(`https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}`);
   target.searchParams.set("autoplay", "1");
   target.searchParams.set("playsinline", "1");
   target.searchParams.set("enablejsapi", "1");
-  target.searchParams.set("origin", DESYNC_ORIGIN);
   target.searchParams.set("rel", "0");
 
-  return {
-    ...result,
-    optionId: YOUTUBE_PROXY_OPTION,
-    url: toProxyOptionUrl(YOUTUBE_PROXY_OPTION, target.href),
-    optionLabel: NOTES_PROXY_OPTIONS[YOUTUBE_PROXY_OPTION].label
-  };
+  const failures = [];
+  for (const optionId of YOUTUBE_PROXY_OPTIONS) {
+    const option = NOTES_PROXY_OPTIONS[optionId];
+    target.searchParams.set("origin", new URL(option.baseUrl).origin);
+    try {
+      const result = await verifyProxyOption(optionId, fetchImpl, target.href);
+      return {
+        ...result,
+        optionId,
+        url: toProxyOptionUrl(optionId, target.href),
+        optionLabel: option.label
+      };
+    } catch (error) {
+      failures.push(`${option.label}: ${error.message}`);
+    }
+  }
+
+  throw new Error(`All four Cosmic Pr-xy video routes failed. ${failures.join(" ")}`);
 }

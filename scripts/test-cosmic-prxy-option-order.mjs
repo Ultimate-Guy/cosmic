@@ -24,6 +24,9 @@ assert.deepEqual(buttons.slice(0, 3), [
   { id: 'mnm', label: 'Option 2' },
   { id: 'ayoni', label: 'Option 3' }
 ], 'the first three visible choices exclude only the removed provider');
+assert.deepEqual(buttons.map(button => button.label),
+  Array.from({ length: 13 }, (_, index) => 'Option ' + (index + 1)),
+  'all remaining visible providers are consecutively numbered from Option 1 through Option 13');
 
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');

@@ -76,22 +76,22 @@ assert.throws(
 assert.equal(
   toProxyOptionUrl("desync", NOTES_PROXY_TEST_URL),
   "https://s3.amazonaws.com/desynctutoring/s?cosmic=1#https%3A%2F%2Fexample.com",
-  "Option 11 should keep the Desync hash-target URL"
+  "Option 10 should keep the Desync hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("math", NOTES_PROXY_TEST_URL),
   "https://s3.amazonaws.com/math/s?cosmic=1#https%3A%2F%2Fexample.com",
-  "Option 12 should keep the Math hash-target URL"
+  "Option 11 should keep the Math hash-target URL"
 );
 assert.equal(
   toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
   "https://proxy.ikunbeautiful.workers.dev/?url=https%3A%2F%2Fexample.com",
-  "Option 13 should keep its HTTPS query URL contract"
+  "Option 12 should keep its HTTPS query URL contract"
 );
 assert.equal(
   toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL),
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/",
-  "Option 14 should keep the Cosmic /p/ URL contract"
+  "Option 13 should keep the Cosmic /p/ URL contract"
 );
 assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("query", NOTES_PROXY_TEST_URL),
   "Existing legacy Ikun selections should still resolve to the query proxy");
@@ -99,32 +99,32 @@ assert.equal(toProxyOptionUrl("ikun", NOTES_PROXY_TEST_URL), toProxyOptionUrl("q
 assert.equal(
   toProxyOptionUrl("cloudfront", "https://www.youtube.com/@Poki"),
   "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24rfp=strict-origin&%24io=https%3A%2F%2Fwww.youtube.com",
-  "Option 5 should replace the route target and derive the correct origin"
+  "Option 4 should replace the route target and derive the correct origin"
 );
 assert.equal(
   toProxyOptionUrl("rookclass", "https://www.youtube.com/@Poki"),
   "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
-  "Option 6 should use the path-style S3 route"
+  "Option 5 should use the path-style S3 route"
 );
 assert.equal(
   toProxyOptionUrl("rookclassVirtual", "https://www.youtube.com/@Poki"),
   "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk/https%3A%2F%2Fwww.youtube.com%2F%40Poki?%24io=https%3A%2F%2Fwww.youtube.com",
-  "Option 7 should use the virtual-hosted S3 route"
+  "Option 6 should use the virtual-hosted S3 route"
 );
 assert.equal(
   toProxyOptionUrl("azionMonster", "https://poki.com/en/g/monster-tracks"),
   "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fmonster-tracks?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
-  "Option 8 should preserve the strict-origin referrer policy and target origin"
+  "Option 7 should preserve the strict-origin referrer policy and target origin"
 );
 assert.equal(
   toProxyOptionUrl("azionDrive", "https://poki.com/en/g/drive-mad"),
   "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
-  "Option 9 should use the updated Azion route"
+  "Option 8 should use the updated Azion route"
 );
 assert.equal(
   toProxyOptionUrl("azionDriveAlt", "https://poki.com/en/g/drive-mad"),
   "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc/https%3A%2F%2Fpoki.com%2Fen%2Fg%2Fdrive-mad?%24io=https%3A%2F%2Fpoki.com",
-  "Option 10 should use the alternate updated Azion route"
+  "Option 9 should use the alternate updated Azion route"
 );
 assert.throws(
   () => toProxyOptionUrl("cloudfront", "javascript:alert(1)"),
@@ -142,19 +142,19 @@ const optionOneCheck = await verifyProxyOption("desync", async (url, options) =>
   shellOptions.push({url, mode: options.mode});
   return new Response("<!doctype html><title>Desync browser</title>", { status: 200 });
 });
-assert.equal(optionOneCheck.optionId, "desync", "Option 11 health check should accept a reachable Desync browser route");
+assert.equal(optionOneCheck.optionId, "desync", "Option 10 health check should accept a reachable Desync browser route");
 assert.deepEqual(shellOptions, [{
   url: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1#https%3A%2F%2Fexample.com",
   mode: "no-cors"
 }]);
 assert.equal((await verifyProxyOption("math", async () =>
   new Response("<!doctype html><title>Desync browser</title>", { status: 200 })
-)).optionId, "math", "Option 12 health check should accept a reachable Desync browser route");
+)).optionId, "math", "Option 11 health check should accept a reachable Desync browser route");
 assert.equal((await verifyProxyOption("query", async () =>
   new Response("<!doctype html><title>Example Domain</title>", {
     status: 200, headers: { "Content-Type": "text/html" }
   })
-)).optionId, "query", "Option 13 health check should accept a proxied document");
+)).optionId, "query", "Option 12 health check should accept a proxied document");
 const routeProxyRequests = [];
 const routeProxyCheck = await verifyProxyOption("cloudfront", async (url, options) => {
   routeProxyRequests.push({ url, mode: options.mode });
@@ -162,7 +162,7 @@ const routeProxyCheck = await verifyProxyOption("cloudfront", async (url, option
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(routeProxyCheck.optionId, "cloudfront", "Option 5 should test its routed URL");
+assert.equal(routeProxyCheck.optionId, "cloudfront", "Option 4 should test its routed URL");
 assert.equal(routeProxyCheck.verification, "verified");
 assert.deepEqual(routeProxyRequests, [{
   url: toProxyOptionUrl("cloudfront", NOTES_PROXY_TEST_URL),
@@ -203,7 +203,7 @@ const notesProxyCheck = await verifyProxyOption("futurniture", async (url, optio
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(notesProxyCheck.optionId, "futurniture", "Option 2 should test its Notes proxy URL");
+assert.equal(notesProxyCheck.optionId, "futurniture", "Option 1 should test its Notes proxy URL");
 assert.equal(notesProxyCheck.verification, "verified");
 assert.deepEqual(notesProxyRequests, [{
   url: toProxyOptionUrl("futurniture", NOTES_PROXY_TEST_URL),
@@ -219,7 +219,7 @@ const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
     });
 });
 assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl,
-  "Option 14 health check should verify the Cosmic Worker");
+  "Option 13 health check should verify the Cosmic Worker");
 assert.deepEqual(cosmicRequests, [
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/ok",
   NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/"
@@ -234,7 +234,7 @@ const fallbackResult = await verifyProxyOptions("desync", async (url) => {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(fallbackResult.optionId, "math", "Failover should use Option 2 when the Desync route is unavailable");
+assert.equal(fallbackResult.optionId, "math", "Failover should use Option 11 when the Desync route (Option 10) is unavailable");
 assert.deepEqual(fallbackResult.attempted, ["desync", "math"]);
 assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy route");
 await assert.rejects(

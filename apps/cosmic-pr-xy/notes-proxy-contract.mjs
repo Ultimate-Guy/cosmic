@@ -17,53 +17,53 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     contract: "notes-proxy"
   },
   cloudfront: {
-    label: "Option 5",
+    label: "Option 4",
     baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   rookclass: {
-    label: "Option 6",
+    label: "Option 5",
     baseUrl: "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a",
     contract: "route-proxy"
   },
   rookclassVirtual: {
-    label: "Option 7",
+    label: "Option 6",
     baseUrl: "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk",
     contract: "route-proxy"
   },
   azionMonster: {
-    label: "Option 8",
+    label: "Option 7",
     baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b",
     contract: "route-proxy",
     referrerPolicy: "strict-origin"
   },
   azionDrive: {
-    label: "Option 9",
+    label: "Option 8",
     baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork",
     contract: "route-proxy"
   },
   azionDriveAlt: {
-    label: "Option 10",
+    label: "Option 9",
     baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc",
     contract: "route-proxy"
   },
   desync: {
-    label: "Option 11",
+    label: "Option 10",
     baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
     contract: "desync-browser"
   },
   math: {
-    label: "Option 12",
+    label: "Option 11",
     baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
     contract: "desync-browser"
   },
   query: {
-    label: "Option 13",
+    label: "Option 12",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 14",
+    label: "Option 13",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });

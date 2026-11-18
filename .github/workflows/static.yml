@@ -66,6 +66,7 @@ jobs:
           node --check scripts/cosmic-profile-widget.js
           node --check scripts/cosmic-admin-guard.js
           node scripts/test-cosmic-dom-performance-guards.mjs
+          node scripts/test-cosmic-startup-performance.mjs
           node scripts/test-cosmic-command-center-performance.mjs
           node scripts/test-cosmic-service-worker-cache.mjs
           node --check scripts/cosmic-entry-cloak.js
@@ -80,6 +81,7 @@ jobs:
           node scripts/test-cosmic-prxy-appearance.mjs
           node --check apps/cosmic-pr-xy/appearance-settings.mjs
           node --check apps/cosmic-pr-xy/notes-proxy-contract.mjs
+          node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-futurniture-notes.mjs
           # Keep the service worker (push events) and the permanent-ban appeal UI in syntax validation.
           node --check scripts/cosmic-required-account.js

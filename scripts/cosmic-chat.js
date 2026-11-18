@@ -499,15 +499,16 @@
       if(!wrapper.isConnected)return;
       image.onload=()=>{
         if(!wrapper.isConnected)return;
-        image.hidden=false;wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';
+        image.hidden=false;image.style.visibility='';wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';
       };
       image.onerror=()=>{
+        image.hidden=true;image.style.visibility='';
         wrapper.dataset.loadState='error';
         status.replaceChildren(element('span','','Could not display this image. '),button('Retry','image-retry',()=>loadMessageAttachment(wrapper).catch(()=>{}),'Retry loading the image'));
         status.hidden=false;
       };
       image.src=dataURL;
-      if(image.complete&&image.naturalWidth){image.hidden=false;wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';}
+      if(image.complete&&image.naturalWidth){image.hidden=false;image.style.visibility='';wrapper.classList.add('image-loaded');wrapper.dataset.loadState='loaded';}
     }catch(error){
       if(!wrapper.isConnected)return;
       wrapper.dataset.loadState='error';
@@ -603,7 +604,7 @@
           const image=element('img','');
           image.dataset.messageImage='1';
           image.alt='Image attachment from @'+message.username;
-          image.loading='lazy';image.decoding='async';image.hidden=true;image.referrerPolicy='no-referrer';
+          image.loading='eager';image.decoding='async';image.hidden=false;image.style.visibility='hidden';image.referrerPolicy='no-referrer';
           const status=element('span','message-image-status','Image attachment · loading when visible');
           attachment.append(image,status);
           body.appendChild(attachment);

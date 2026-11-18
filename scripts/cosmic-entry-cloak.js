@@ -34,10 +34,11 @@
 
   function shellHtml() {
     const target = JSON.stringify(entryUrl.href);
+    const trustedOrigin = JSON.stringify(new URL(entryUrl.href).origin);
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>' +
       '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
       '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad" src=' + target + '></iframe>' +
-      '<script>window.addEventListener("message",function(event){if(event&&event.data&&event.data.type==="cosmic-dashboard"){var frame=document.getElementById("cosmic-entry-frame");if(frame)frame.src=' + target + ';}});</scr' + 'ipt></body></html>';
+      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=target;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!enabled){if(icon)icon.remove();return;}var href=String(data.icon||"");var safeIcon=href.startsWith("https://")||href.startsWith("http://")||href.startsWith("data:image/svg+xml");if(!safeIcon)return;if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";document.head.appendChild(icon);}icon.onerror=typeof data.fallbackIcon==="string"&&data.fallbackIcon.startsWith("data:image/svg+xml")?function(){icon.onerror=null;icon.href=data.fallbackIcon;}:null;icon.href=href;});})();</scr' + 'ipt></body></html>';
   }
 
   function openCloaked(type) {

@@ -34,6 +34,8 @@ try{
  await page.goto(shell.href,{waitUntil:'domcontentloaded',timeout:30000});
  await page.waitForSelector('#cosmic-game-coach-button',{state:'visible',timeout:15000});
  assert.equal(await page.locator('#game').getAttribute('src'),target,'the launched shell must load the selected catalog game');
+ // This test targets Game Coach, not notifications. A real account may have a toast pinned over the button.
+ await page.evaluate(()=>document.getElementById('cosmic-site-notification-toasts')?.remove());
  await page.locator('#cosmic-game-coach-button').click();
  await page.waitForFunction(()=>document.querySelector('#cosmic-game-coach-panel')?.hidden===false,null,{timeout:5000});
  await page.locator('#cosmic-game-coach-question').fill('In this game, what should I focus on first?');

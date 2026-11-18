@@ -89,6 +89,10 @@ assert.ok(css.includes('.message-attachment')&&css.includes('.chat-attachment-pr
 assert.ok(renovationCss.includes('position: static !important;')&&renovationCss.includes('pointer-events: auto;'), 'message action buttons must be inline and accessible without hover on touch devices');
 assert.ok(renovationCss.includes('.chat-emoji-picker')&&renovationCss.includes('.chat-emoji-choice'), 'the emoji picker must be visibly styled and interactive');
 assert.ok(js.includes('async function prepareChatImage(file)')&&js.includes('MAX_CHAT_IMAGE_DATA_URL'), 'browser compresses and bounds uploaded images');
+assert.ok(js.includes("image.loading='eager';image.decoding='async';image.hidden=false;image.style.visibility='hidden'") &&
+  js.includes("image.style.visibility='';wrapper.classList.add('image-loaded')"),
+  'the message image is fetchable when its attachment data arrives and becomes visible after it decodes');
+
 assert.ok(js.includes("request('attachment',{message_id:messageId,peer})"), 'images load lazily through the authenticated attachment API');
 assert.ok(js.includes("attachment:attachment?.data_url||''"), 'the shared message-send action carries an optional image in any channel');
 assert.ok(js.includes("const preview=$('chat-attachment-preview')"), 'selected images have a removable preview before sending');

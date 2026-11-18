@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
 
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
 const [entryCloak,lessons,commandCenter,gameShell]=await Promise.all([
@@ -9,7 +10,7 @@ const [entryCloak,lessons,commandCenter,gameShell]=await Promise.all([
   read('../pages/lessons/game-shell.html')
 ]);
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v3'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v4'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -65,4 +66,50 @@ assert.ok(gameShell.includes("entryAccessGranted=sessionStorage.getItem('cosmicG
   !gameShell.includes("cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null')"),
   'game iframe startup must use the existing Entry access grant without an extra Cloud-token gate');
 
-console.log('Cosmic pre-Entry Auto Cloak order, popup fallback, shell session, and game access regression tests passed.');
+
+const shellStart=entryCloak.indexOf('function shellHtml() {');
+const shellEnd=entryCloak.indexOf('  function openCloaked(type) {',shellStart);
+assert.ok(shellStart>=0&&shellEnd>shellStart,'the generated Entry shell builder remains extractable');
+const buildShell=new Function('entryUrl',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
+  new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1')
+);
+const generatedShell=buildShell();
+const scriptStart=generatedShell.indexOf('<script>');
+const scriptEnd=generatedShell.indexOf('</script>',scriptStart);
+assert.ok(scriptStart>=0&&scriptEnd>scriptStart,'the generated Entry shell contains an executable message listener');
+const parentScript=generatedShell.slice(scriptStart+8,scriptEnd);
+assert.ok(parentScript.includes('cosmic-tab-cloak')&&parentScript.includes('event.source!==frame.contentWindow')&&parentScript.includes('event.origin!==trustedOrigin'),
+  'the Entry shell accepts cloak updates only from its own same-origin iframe');
+
+let messageHandler=null;
+const frame={contentWindow:{},src:''};
+const icons=new Map();
+const parentDocument={
+  title:'Cosmic',
+  getElementById(id){return id==='cosmic-entry-frame'?frame:(icons.get(id)||null);},
+  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',onerror:null,remove(){icons.delete(this.id);}};},
+  head:{appendChild(icon){icons.set(icon.id,icon);}}
+};
+const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
+vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument});
+assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
+messageHandler({source:{},origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});
+assert.equal(parentDocument.title,'Cosmic','messages from another frame are ignored');
+messageHandler({source:frame.contentWindow,origin:'https://untrusted.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});
+assert.equal(parentDocument.title,'Cosmic','messages from another origin are ignored');
+const iconUrl='https://ssl.gstatic.com/classroom/ic_product_classroom_32.png';
+const fallbackIcon='data:image/svg+xml;charset=UTF-8,PHN2Zy8+';
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
+assert.equal(parentDocument.title,'Home','the Entry shell applies the selected outer-tab title');
+const shellIcon=parentDocument.getElementById('cosmic-entry-shell-cloak-icon');
+assert.ok(shellIcon,'the Entry shell creates an outer-tab favicon link');
+assert.equal(shellIcon.href,iconUrl,'the Entry shell applies the selected outer-tab favicon');
+shellIcon.onerror();
+assert.equal(shellIcon.href,fallbackIcon,'the Entry shell applies its inline fallback icon');
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});
+assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Cosmic title');
+assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon'),null,'selecting None removes the outer favicon override');
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
+assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1','the existing Dashboard handoff still works');
+
+console.log('Cosmic pre-Entry Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');

@@ -3,7 +3,55 @@
   const get=(key,fallback)=>localStorage.getItem(key)??fallback;
   const root=document.documentElement;
   const originalTitle=document.title||'Cosmic';
-  const presets={google:['Google Search','#4285f4'],drive:['Google Drive','#0f9d58'],classroom:['Google Classroom','#1967d2'],canvas:['Canvas','#e66000']};
+  // One shared preset registry drives both Settings cards and the live tab favicon.
+  // Keep the legacy "google" id so existing saved preferences continue to work.
+  const TAB_CLOAK_PRESETS = Object.freeze({
+    google: {
+      label: 'Google Search',
+      description: 'Tab title: Google Search',
+      url: 'https://www.google.com/',
+      title: 'Google Search',
+      icon: '',
+      accent: '#4285f4',
+      iconClass: 'fa-magnifying-glass'
+    },
+    classroom: {
+      label: 'Google Classroom',
+      description: 'Tab title: Home',
+      url: 'https://classroom.google.com/',
+      title: 'Home',
+      icon: 'https://ssl.gstatic.com/classroom/ic_product_classroom_32.png',
+      accent: '#1967d2',
+      iconClass: 'fa-chalkboard'
+    },
+    drive: {
+      label: 'Google Drive',
+      description: 'Tab title: Home- Google Drive',
+      url: 'https://drive.google.com/',
+      title: 'Home- Google Drive',
+      icon: 'https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png',
+      accent: '#0f9d58',
+      iconClass: 'fa-hard-drive'
+    },
+    mail: {
+      label: 'Google',
+      description: 'Tab title: Google',
+      url: 'https://google.com/',
+      title: 'Google',
+      icon: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10',
+      accent: '#4285f4',
+      iconClass: 'fa-envelope'
+    },
+    canvas: {
+      label: 'Canvas',
+      description: 'Tab title: Dashboard',
+      url: 'https://forsyth.instructure.com/',
+      title: 'Dashboard',
+      icon: 'https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico',
+      accent: '#e66000',
+      iconClass: 'fa-layer-group'
+    }
+  });
   const CROSSHAIRS={original:['+', '#2dccff'], 'cyan-hud':['⊕','#00f2ff'], 'red-reticle':['⊙','#ff3b3b'], 'gold-lock':['✣','#ffd700'], 'minimal-dot':['•','#ffffff'], 'neon-pulse':['✦','#00ffef'], 'mono-sharp':['×','#ffffff'], 'purple-tactical':['⊹','#a855f7']};
   let cloakObserver=null;
   let musicReady=false;
@@ -47,24 +95,41 @@
   }
 
   function applyCloak(){
-    const cloak=get('savedCloak','none'); if(!document.head)return;
+    const cloak=get('savedCloak','none');
+    if(!document.head)return;
     let icon=document.querySelector('link[data-cosmic-cloak="true"]');
-    if(cloak==='none'||!presets[cloak]){
+    const preset=TAB_CLOAK_PRESETS[cloak];
+    if(cloak==='none'||!preset){
       document.title=originalTitle;
       if(icon)icon.remove();
       return;
     }
-    const [title,accent]=presets[cloak];
-    document.title=title;
-    if(!icon){icon=document.createElement('link');icon.rel='icon';icon.dataset.cosmicCloak='true';document.head.appendChild(icon);}
-    icon.href=makeCloakIcon(accent);
+    document.title=preset.title;
+    const iconUrl=preset.icon||makeCloakIcon(preset.accent);
+    if(!icon){
+      icon=document.createElement('link');
+      icon.rel='icon';
+      icon.dataset.cosmicCloak='true';
+      document.head.appendChild(icon);
+    }
+    icon.onerror=preset.icon?()=>{
+      icon.onerror=null;
+      icon.href=makeCloakIcon(preset.accent);
+    }:null;
+    icon.href=iconUrl;
     if(!cloakObserver){
       cloakObserver=new MutationObserver(()=>{
         const activeCloak=get('savedCloak','none');
-        if(activeCloak==='none'||!presets[activeCloak])return;
+        const activePreset=TAB_CLOAK_PRESETS[activeCloak];
+        if(activeCloak==='none'||!activePreset)return;
         const active=document.querySelector('link[data-cosmic-cloak="true"]');
-        if(!active)applyCloak();
-        else if(document.title!==presets[activeCloak][0])document.title=presets[activeCloak][0];
+        if(!active){
+          applyCloak();
+          return;
+        }
+        if(document.title!==activePreset.title)document.title=activePreset.title;
+        const activeIconUrl=activePreset.icon||makeCloakIcon(activePreset.accent);
+        if(active.getAttribute('href')!==activeIconUrl)active.href=activeIconUrl;
       });
       cloakObserver.observe(document.head,{childList:true,subtree:true,characterData:true});
     }
@@ -140,7 +205,7 @@
 
   function boot(){
     installStyle();
-    window.CosmicSettings={THEMES,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyMusic,applyPanicShortcut,applyAll};
+    window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyMusic,applyPanicShortcut,applyAll};
     applyAll();
     document.addEventListener('pointerdown',enableMusicGesture,true);
     document.addEventListener('keydown',enableMusicGesture,true);

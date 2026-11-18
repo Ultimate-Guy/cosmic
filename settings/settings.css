@@ -48,6 +48,7 @@ h2 { margin:0 0 4px; font-size:1.25rem; }
 .cloak-card.active { border-color:var(--cosmic-accent); background:color-mix(in srgb,var(--cosmic-accent) 9%,rgba(0,0,0,.24)); box-shadow:0 0 18px color-mix(in srgb,var(--cosmic-accent) 22%,transparent); }
 .cloak-icon { width:46px; height:46px; flex:0 0 46px; display:grid; place-items:center; border-radius:12px; color:white; background:var(--cloak-accent,#64748b); box-shadow:0 0 14px color-mix(in srgb,var(--cloak-accent,#64748b) 35%,transparent); }
 .cloak-icon i { font-size:20px; }
+.cloak-icon .cloak-image { display:block; width:30px; height:30px; object-fit:contain; padding:2px; border-radius:6px; background:#fff; }
 .cloak-copy { min-width:0; display:flex; flex-direction:column; gap:3px; }
 .cloak-copy strong { font-size:.9rem; }
 .cloak-copy small { color:#8498a3; font-size:.74rem; }

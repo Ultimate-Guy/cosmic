@@ -114,28 +114,83 @@ document.addEventListener('DOMContentLoaded', () => {
   const cloakSelect=document.getElementById('cloakSelect');
   const cloakGrid=document.getElementById('cloakGrid');
   const cloakPresets=[
-    ['none','None','No tab cloak','fa-ban','#64748b'],
-    ['google','Google Search','Google Search','fa-magnifying-glass','#4285f4'],
-    ['classroom','Google Classroom','Google Classroom','fa-chalkboard','#1967d2'],
-    ['canvas','Canvas','Canvas','fa-layer-group','#e66000'],
-    ['drive','Google Drive','Google Drive','fa-hard-drive','#0f9d58']
+    {id:'none',label:'None',description:'Restore Cosmic’s original tab title and icon',title:'',url:'',icon:'',accent:'#64748b',iconClass:'fa-ban'},
+    ...Object.entries(settings.TAB_CLOAK_PRESETS||{}).map(([id,preset])=>({id,...preset}))
   ];
   const savedCloak=localStorage.getItem('savedCloak')||'none';
-  cloakSelect.value=cloakPresets.some(p=>p[0]===savedCloak)?savedCloak:'none';
-  cloakPresets.forEach(([id,label,sub,icon,accent])=>{
-    const card=document.createElement('button');
-    card.type='button';card.className='cloak-card';card.dataset.cloak=id;card.setAttribute('role','radio');
-    card.setAttribute('aria-checked',id===cloakSelect.value?'true':'false');
-    card.innerHTML=`<span class="cloak-icon" style="--cloak-accent:${accent}"><i class="fas ${icon}"></i></span><span class="cloak-copy"><strong>${label}</strong><small>${sub}</small></span><span class="cloak-check"><i class="fas fa-check"></i></span>`;
-    card.addEventListener('click',()=>{
-      cloakSelect.value=id;
-      if(id==='none')localStorage.removeItem('savedCloak');else localStorage.setItem('savedCloak',id);
-      cloakGrid.querySelectorAll('.cloak-card').forEach(c=>{const active=c.dataset.cloak===id;c.classList.toggle('active',active);c.setAttribute('aria-checked',active?'true':'false');});
-      settings.applyCloak();
+  cloakSelect.value=cloakPresets.some(p=>p.id===savedCloak)?savedCloak:'none';
+
+  function markCloakSelection(id){
+    cloakGrid.querySelectorAll('.cloak-card').forEach(card=>{
+      const active=card.dataset.cloak===id;
+      card.classList.toggle('active',active);
+      card.setAttribute('aria-checked',active?'true':'false');
     });
+  }
+  function selectCloak(id){
+    cloakSelect.value=id;
+    if(id==='none')localStorage.removeItem('savedCloak');
+    else localStorage.setItem('savedCloak',id);
+    markCloakSelection(id);
+    settings.applyCloak();
+  }
+  function addCloakFallback(iconWrap,iconClass){
+    const glyph=document.createElement('i');
+    glyph.className='fas '+(iconClass||'fa-globe');
+    glyph.setAttribute('aria-hidden','true');
+    iconWrap.appendChild(glyph);
+  }
+
+  cloakPresets.forEach(preset=>{
+    const {id,label,description,title,url,icon,accent,iconClass}=preset;
+    const card=document.createElement('button');
+    card.type='button';
+    card.className='cloak-card';
+    card.dataset.cloak=id;
+    if(url)card.dataset.siteUrl=url;
+    card.title=url?label+' · '+url:label;
+    card.setAttribute('role','radio');
+    card.setAttribute('aria-checked',id===cloakSelect.value?'true':'false');
+
+    const iconWrap=document.createElement('span');
+    iconWrap.className='cloak-icon';
+    iconWrap.style.setProperty('--cloak-accent',accent||'#64748b');
+    if(icon){
+      const image=document.createElement('img');
+      image.className='cloak-image';
+      image.alt='';
+      image.loading='lazy';
+      image.decoding='async';
+      image.src=icon;
+      image.addEventListener('error',()=>{
+        image.remove();
+        addCloakFallback(iconWrap,iconClass);
+      },{once:true});
+      iconWrap.appendChild(image);
+    }else{
+      addCloakFallback(iconWrap,iconClass);
+    }
+
+    const copy=document.createElement('span');
+    copy.className='cloak-copy';
+    const name=document.createElement('strong');
+    name.textContent=label;
+    const detail=document.createElement('small');
+    detail.textContent=description||(title?'Tab title: '+title:'No tab title or icon override');
+    copy.append(name,detail);
+
+    const check=document.createElement('span');
+    check.className='cloak-check';
+    const checkIcon=document.createElement('i');
+    checkIcon.className='fas fa-check';
+    checkIcon.setAttribute('aria-hidden','true');
+    check.appendChild(checkIcon);
+
+    card.append(iconWrap,copy,check);
+    card.addEventListener('click',()=>selectCloak(id));
     cloakGrid.appendChild(card);
   });
-  cloakGrid.querySelectorAll('.cloak-card').forEach(c=>c.classList.toggle('active',c.dataset.cloak===cloakSelect.value));
+  markCloakSelection(cloakSelect.value);
 
   const panicKey=document.getElementById('panicKeyInput'),panicUrl=document.getElementById('panicUrlInput');
   panicKey.value=localStorage.getItem('cosmic-panic-key')||'`';

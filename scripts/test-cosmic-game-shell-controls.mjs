@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { Script } from 'node:vm';
 const shell=fs.readFileSync('pages/lessons/game-shell.html','utf8');
 const controls=fs.readFileSync('scripts/cosmic-wrapper-controls.js','utf8');
 const appShell=fs.readFileSync('apps/app.html','utf8');
@@ -11,6 +12,8 @@ const hub=fs.readFileSync('scripts/cosmic-hub.js','utf8');
 const quickLaunch=fs.readFileSync('scripts/cosmic-launch-fix.js','utf8');
 const repair=fs.readFileSync('scripts/cosmic-hub-repair.js','utf8');
 const devTools=fs.readFileSync('scripts/cosmic-dev-tools.js','utf8');
+new Script(settingsEngine,{filename:'settings/settings-engine.js'});
+new Script(settingsUi,{filename:'settings/settings.js'});
 assert.ok(shell.includes("const home=defaultHome;"),'Home must always target the Games page');
 assert.ok(shell.includes("entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'"),'direct game-shell URLs require an Entry access grant');
 assert.ok(!shell.includes("sessionStorage.setItem('cosmicGamesUnlocked','1')")&&!shell.includes("localStorage.setItem('cosmicGamesUnlocked','1')"),'Home cannot create unlock state');
@@ -67,4 +70,19 @@ assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove
 assert.ok(settingsEngine.includes("zIndex:'2147482999'"),'the crosshair remains beneath the loading and recovery overlays');
 assert.ok(settingsPage.includes('None (System Cursor)')&&settingsPage.includes('remove Cosmic’s overlay'),'Settings explains how to remove the center marker');
 assert.ok(settingsUi.includes("localStorage.setItem('cosmic-crosshair',crosshair.value);settings.applyCrosshair();"),'changing the setting saves and applies the selection immediately');
+assert.ok(settingsEngine.includes('const TAB_CLOAK_PRESETS = Object.freeze({}'),'tab-cloak presets are defined once in the shared settings engine');
+for(const [id,title,icon] of [
+ ['classroom','Home','https://ssl.gstatic.com/classroom/ic_product_classroom_32.png'],
+ ['drive','Home- Google Drive','https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png'],
+ ['mail','Google','https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10'],
+ ['canvas','Dashboard','https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico']
+]){
+ assert.ok(settingsEngine.includes(id+': {'),'the shared tab-cloak registry includes '+id);
+ assert.ok(settingsEngine.includes("title: '"+title+"'")||settingsEngine.includes("title:'"+title+"'"),'the '+id+' tab title matches the requested preset');
+ assert.ok(settingsEngine.includes("icon: '"+icon+"'")||settingsEngine.includes("icon:'"+icon+"'"),'the '+id+' favicon uses the requested icon URL');
+}
+assert.ok(settingsUi.includes('Object.entries(settings.TAB_CLOAK_PRESETS||{})'),'Settings cards are generated from the shared preset registry');
+assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setAttribute('role','radio')"),'Tab Cloak displays real favicon previews in accessible selectable cards');
+assert.ok(settingsEngine.includes('icon.href=iconUrl;')&&settingsEngine.includes('active.href=activeIconUrl'),'the selected site favicon is applied to the actual browser tab and restored if replaced');
+assert.ok(settingsPage.includes('External site icons load from their configured hosts.'),'Settings describes the external site favicon previews accurately');
 console.log('Cosmic game-shell control regression tests passed.');

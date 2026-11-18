@@ -137,7 +137,7 @@ const featureEnd=worker.indexOf('\n  async ',featureStart+12);
 assert.ok(featureStart>=0&&featureEnd>featureStart,'cosmicFeatures method must exist');
 const cosmicFeatures=new Function('crypto','return ({'+worker.slice(featureStart,featureEnd).trim()+'}).cosmicFeatures')(webcrypto);
 
-function makeFeatureFixture({actor='thedevilangel',row,token}={}){
+function makeFeatureFixture({actor='thedevilangel',row,action='allow',requestId='request-1'}={}){
   const state={row:{...row},trusted:new Set(['device-hash-first'])};
   const context={
     state:{storage:{
@@ -175,7 +175,7 @@ function makeFeatureFixture({actor='thedevilangel',row,token}={}){
         throw new Error('Unexpected device approval SQL: '+query);
       }}
     },
-    readLimitedJson:async()=>({ok:true,value:{action:'device_login_request_decide',request_id:'request-1',decision:'allow',username:'thedevilangel',account_token:'owner-token'}}),
+    readLimitedJson:async()=>({ok:true,value:{action:'device_login_request_decide',request_id:requestId,decision,username:'thedevilangel',account_token:'owner-token'}}),
     authenticatedAccount:async()=>({key:actor}),
     consumeRateLimit:async()=>true,
     hashSessionToken:digest,
@@ -197,14 +197,12 @@ assert.equal(ownerResult.body.status,'approved');
 assert.equal(ownerDecision.state.trusted.has(secondDevice),true,'Allow must trust the requested browser for only the requested account');
 assert.equal(ownerDecision.state.row.reviewed_by,'thedevilangel');
 
-const blockedDecision=makeFeatureFixture({row:{...requestRow,id:'request-2',device_key:'device-hash-blocked'}});
-blockedDecision.state.row.id='request-2';
-blockedDecision.state.row.status='pending';
-const blockedContextResult=await (async()=>{
-  const context=ownerDecision; // keep the independently tested owner approval isolated
-  return true;
-})();
-assert.equal(blockedContextResult,true);
+const blockedDecision=makeFeatureFixture({row:{...requestRow,id:'request-2',device_key:'device-hash-blocked'},requestId:'request-2',action:'block'});
+const blocked=await blockedDecision.decide();
+assert.equal(blocked.status,200);
+assert.equal(blocked.body.status,'blocked');
+assert.equal(blockedDecision.state.trusted.has('device-hash-blocked'),false,'Block must not trust the requested browser');
+assert.equal(blockedDecision.state.row.reviewed_by,'thedevilangel');
 
 const untrustedOwner=makeFeatureFixture({actor:'another-user',row:{...requestRow,id:'request-3'}});
 const denied=await untrustedOwner.decide();

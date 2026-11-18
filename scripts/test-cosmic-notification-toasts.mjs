@@ -40,7 +40,7 @@ const queueStart=features.indexOf('<section id="account-request-queue"');
 const devToolsStart=features.indexOf('<div id="dev-tools" class="hide">');
 assert.ok(queueStart>=0&&devToolsStart>queueStart,'the account request queue must remain outside the hidden Developer Tools container');
 assert.ok(features.includes('account-requests-refresh')&&features.includes('Account creation requests'),'the Feature Center has a dedicated, manually refreshable account request queue');
-assert.ok(featuresScript.includes("call('account_requests_list')")&&featuresScript.includes('await Promise.allSettled([loadNotifications(),loadAccountRequests()])'),'the owner queue loads independently when notifications are unavailable or account credentials are missing');
+assert.ok(featuresScript.includes("call('account_requests_list')")&&featuresScript.includes('await Promise.allSettled([loadNotifications(),loadAccountRequests(),loadDeviceLoginRequests()])'),'the owner queue loads independently when notifications are unavailable or account credentials are missing');
 assert.ok(featuresScript.includes('account=signedIn;'),'queue refresh clears stale in-memory credentials after sign-out');
 assert.ok(featuresScript.includes('The decision was saved, but the queue could not refresh.'),'a post-decision queue refresh failure cannot misreport an already successful Allow/Block action');
 assert.ok(toast.includes("'request-cancelled'")&&toast.includes("'request-not-found'")&&toast.includes("'request-in-progress'"), 'toast errors distinguish stale, missing, and in-progress requests');

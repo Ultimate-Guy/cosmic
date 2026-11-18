@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 
-const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\\/+$/,'');
 const EXPECTED_COMMIT=process.env.COSMIC_EXPECTED_COMMIT||'';
 const REQUEST_TIMEOUT_MS=Number(process.env.COSMIC_ACCOUNT_TEST_TIMEOUT_MS||12000);
-const report={kind:'cosmic-cloud-account-live-e2e',startedAt:new Date().toISOString(),api:API,expectedCommit:EXPECTED_COMMIT||null,checks:[],cleanup:null};
+const report={kind:'cosmic-cloud-account-live-smoke',startedAt:new Date().toISOString(),api:API,expectedCommit:EXPECTED_COMMIT||null,checks:[]};
 
 async function waitForDeployment(){
   if(!EXPECTED_COMMIT)return;
@@ -12,11 +12,13 @@ async function waitForDeployment(){
   let last=null;
   while(Date.now()<deadline){
     try{
-      const r=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED_COMMIT)+'&t='+Date.now(),{
-        cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},signal:AbortSignal.timeout(5000)
+      const response=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED_COMMIT)+'&t='+Date.now(),{
+        cache:'no-store',
+        headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},
+        signal:AbortSignal.timeout(5000)
       });
-      if(r.ok){
-        last=await r.json();
+      if(response.ok){
+        last=await response.json();
         if(last.source_commit===EXPECTED_COMMIT){report.deployedCommit=last.source_commit;return;}
       }
     }catch(_){}
@@ -24,93 +26,69 @@ async function waitForDeployment(){
   }
   throw new Error('Live deployment identity did not match expected commit '+EXPECTED_COMMIT+'; last marker: '+JSON.stringify(last));
 }
+
 async function api(path,options={}){
-  const method=options.method||'GET',body=options.body,headers=options.headers||{};
+  const method=options.method||'GET';
+  const body=options.body;
+  const headers={Origin:API,...(body?{'Content-Type':'application/json'}:{}),...(options.headers||{})};
   const response=await fetch(API+path,{
-    method,cache:'no-store',signal:AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    headers:{Origin:API,...(body?{'Content-Type':'application/json'}:{}),...headers},
+    method,
+    cache:'no-store',
+    signal:AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers,
     ...(body?{body:JSON.stringify(body)}:{})
   });
-  const contentType=(response.headers.get('content-type')||'').toLowerCase();
+  const type=(response.headers.get('content-type')||'').toLowerCase();
   const corsOrigin=response.headers.get('access-control-allow-origin');
-  const raw=await response.text();let data;
-  try{data=JSON.parse(raw)}catch(_){data={raw:raw.slice(0,500)}}
-  assert.ok(contentType.includes('application/json'),path+' must return JSON (HTTP '+response.status+'): '+JSON.stringify(data));
+  const raw=await response.text();
+  let data;
+  try{data=JSON.parse(raw)}catch(_){data={raw:raw.slice(0,300)}}
+  assert.ok(type.includes('application/json'),path+' must return JSON (HTTP '+response.status+'): '+JSON.stringify(data));
   assert.equal(corsOrigin,API,path+' must return the configured CORS origin');
   return {response,data};
 }
-function check(value,name){assert.ok(value,name);report.checks.push(name);}
-async function requestAction(action,fields){
-  return api('/api/cosmic-features',{method:'POST',body:Object.assign({action},fields||{})});
-}
-const nonce=crypto.randomUUID().replace(/-/g,'').slice(0,14);
-const username='cosmic_ci_'+Date.now().toString(36)+'_'+nonce;
-const password='CiTest_'+crypto.randomUUID();
-let pendingRequest=null;
-let requestCancelled=false;
-async function cancelPendingRequest(){
-  if(!pendingRequest||requestCancelled)return false;
-  try{
-    const result=await requestAction('account_request_cancel',pendingRequest);
-    if(result.response.ok&&result.data.ok===true&&result.data.status==='cancelled'){
-      requestCancelled=true;
-      return true;
-    }
-    return false;
-  }catch(_){return false;}
+
+function check(value,name){
+  assert.ok(value,name);
+  report.checks.push(name);
 }
 
 try{
   await waitForDeployment();
 
-  // Cosmic signup is deliberately owner-reviewed. A successful reserve call
-  // creates a pending request, not an account or login session.
-  const signup=await Promise.all([
-    api('/api/usernames/reserve',{method:'POST',body:{username,password}}),
-    api('/api/usernames/reserve',{method:'POST',body:{username,password}})
-  ]);
-  const pending=signup.filter(x=>x.response.ok&&x.data.ok===true&&x.data.pending===true&&typeof x.data.request_id==='string'&&typeof x.data.request_token==='string');
-  const duplicate=signup.filter(x=>x.response.status===409&&x.data.error==='request-pending');
-  if(pending.length===1)pendingRequest={request_id:pending[0].data.request_id,request_token:pending[0].data.request_token};
-  const signupSummary=signup.map(x=>({status:x.response.status,error:x.data.error||null,pending:x.data.pending===true,requestIdIssued:typeof x.data.request_id==='string',requestTokenIssued:typeof x.data.request_token==='string'}));
-  check(pending.length===1&&duplicate.length===1,'concurrent signups produce one pending owner-approval request and one request-pending response; observed='+JSON.stringify(signupSummary));
+  const deployment=await api('/api/deployment-status');
+  check(deployment.response.ok&&deployment.data?.ok===true,
+    'live deployment health endpoint returns a healthy JSON response');
 
-  const requestStatus=await requestAction('account_request_status',pendingRequest);
-  check(requestStatus.response.ok&&requestStatus.data.ok===true&&requestStatus.data.status==='pending'&&requestStatus.data.username===username,
-    'private request token reads the matching pending signup status');
+  // Account login must reject a nonexistent account after validating that the
+  // browser supplied its normal device identifier. This is a read-only probe:
+  // it never creates a signup request, account, notification, or session.
+  const probeUsername='cosmic_validation_probe_'+Date.now().toString(36);
+  const login=await api('/api/accounts/login',{
+    method:'POST',
+    headers:{'X-Cosmic-Device':'00000000000000000000000000000001'},
+    body:{username:probeUsername,password:'not-a-real-account-password'}
+  });
+  check(login.response.status===401&&login.data?.error==='invalid-credentials',
+    'account login rejects an unknown account without creating a session or signup request');
 
-  const prematureLogin=await api('/api/accounts/login',{method:'POST',body:{username,password}});
-  check(prematureLogin.response.status===401&&prematureLogin.data.error==='invalid-credentials',
-    'pending signup cannot log in before owner approval');
+  const featureAuth=await api('/api/cosmic-features',{
+    method:'POST',
+    body:{action:'notifications_list',username:probeUsername,account_token:'invalid-live-smoke-token'}
+  });
+  check(featureAuth.response.status===401&&featureAuth.data?.error==='unauthorized',
+    'account-scoped notifications remain protected by Cloud account authentication');
 
-  check(await cancelPendingRequest(),'request token can cancel only its own pending signup request');
-  const cancelledStatus=await requestAction('account_request_status',pendingRequest);
-  check(cancelledStatus.response.ok&&cancelledStatus.data.ok===true&&cancelledStatus.data.status==='cancelled',
-    'cancelled signup no longer occupies the username');
-
-  const retry=await api('/api/usernames/reserve',{method:'POST',body:{username,password}});
-  const retryPending=retry.response.ok&&retry.data.ok===true&&retry.data.pending===true&&typeof retry.data.request_id==='string'&&typeof retry.data.request_token==='string';
-  if(retryPending){
-    pendingRequest={request_id:retry.data.request_id,request_token:retry.data.request_token};
-    requestCancelled=false;
-  }
-  check(retryPending,'username can submit a fresh request after cancelling its earlier pending request');
-  check(await cancelPendingRequest(),'the second disposable pending request is cleaned up using its request token');
+  const profileAuth=await api('/api/cosmic-profile?username='+encodeURIComponent(probeUsername)+'&account_token=invalid-live-smoke-token');
+  check(profileAuth.response.status===401,
+    'Cloud profile reads reject invalid account tokens without mutating profile data');
 
   report.outcome='passed';
   report.finishedAt=new Date().toISOString();
-  report.signupFlow='pending-owner-approval';
-  console.log('COSMIC_CLOUD_ACCOUNT_E2E='+JSON.stringify(report,null,2));
+  report.sideEffects='read-only: no account signup, cancellation, approval, notification, or profile writes';
+  console.log('COSMIC_CLOUD_ACCOUNT_LIVE_SMOKE='+JSON.stringify(report,null,2));
 }catch(error){
   report.outcome='failed';
   report.failure=String(error?.stack||error);
   throw error;
-}finally{
-  if(pendingRequest&&!requestCancelled){
-    const cleaned=await cancelPendingRequest();
-    report.cleanup={attempted:true,cancelled:cleaned};
-    if(!cleaned)console.error('WARNING: temporary pending signup could not be cancelled for '+username);
-  }else{
-    report.cleanup={attempted:!!pendingRequest,cancelled:requestCancelled};
-  }
 }

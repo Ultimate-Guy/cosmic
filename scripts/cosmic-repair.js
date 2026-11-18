@@ -30,9 +30,9 @@ async function safeFetch(path,options={}){
   const contentType=response.headers.get('content-type')||'';
   let excerpt='';
   if(!response.ok){
-   try{excerpt=(await response.text()).replace(/\\s+/g,' ').trim().slice(0,140)}catch(_){}
+   try{excerpt=(await response.text()).replace(/\s+/g,' ').trim().slice(0,140)}catch(_){}
   }
-  const isHtml=options.expectScript&&/text\\/html/i.test(contentType);
+  const isHtml=options.expectScript&&/text\/html/i.test(contentType);
   return {
    ok:response.ok&&!isHtml,
    status:response.status,

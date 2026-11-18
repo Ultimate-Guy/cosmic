@@ -50,15 +50,14 @@ assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data l
   "Normal user-initiated confirmation and completion dialogs must remain available");
 assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
   "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
-assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "The existing default remains Futurniture, now displayed as Option 2");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "The existing default remains Futurniture, now displayed as Option 1");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 for (const [option, host, number] of [
-  ["futurniture", "futurniture.site", 2],
-  ["mnm", "mnm.business", 3],
-  ["dragin", "dragin.xyz", 1],
-  ["ayoni", "f.ayoni.net", 4]
+  ["futurniture", "futurniture.site", 1],
+  ["mnm", "mnm.business", 2],
+  ["ayoni", "f.ayoni.net", 3]
 ]) {
   assert.equal(
     toProxyOptionUrl(option, "https://www.youtube.com/@Poki"),
@@ -251,7 +250,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "dragin", "ayoni", "cloudfront", "rookclass",
+  "futurniture", "mnm", "ayoni", "cloudfront", "rookclass",
   "rookclassVirtual", "azionMonster", "azionDrive", "azionDriveAlt",
   "desync", "math", "query", "cosmic"
 ]) {

@@ -2,22 +2,17 @@ export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV3";
 export const DEFAULT_NOTES_PROXY_OPTION = "futurniture";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
   futurniture: {
-    label: "Option 2",
+    label: "Option 1",
     baseUrl: "https://futurniture.site/api/notes",
     contract: "notes-proxy"
   },
   mnm: {
-    label: "Option 3",
+    label: "Option 2",
     baseUrl: "https://mnm.business/api/notes",
     contract: "notes-proxy"
   },
-  dragin: {
-    label: "Option 1",
-    baseUrl: "https://dragin.xyz/api/notes",
-    contract: "notes-proxy"
-  },
   ayoni: {
-    label: "Option 4",
+    label: "Option 3",
     baseUrl: "https://f.ayoni.net/api/notes",
     contract: "notes-proxy"
   },

@@ -19,26 +19,23 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-assert.deepEqual(buttons.slice(0, 4), [
-  { id: 'dragin', label: 'Option 1' },
-  { id: 'futurniture', label: 'Option 2' },
-  { id: 'mnm', label: 'Option 3' },
-  { id: 'ayoni', label: 'Option 4' }
-], 'the first four visible choices use the requested order and labels');
+assert.deepEqual(buttons.slice(0, 3), [
+  { id: 'futurniture', label: 'Option 1' },
+  { id: 'mnm', label: 'Option 2' },
+  { id: 'ayoni', label: 'Option 3' }
+], 'the first three visible choices exclude only the removed provider');
 
-assert.equal(NOTES_PROXY_OPTIONS.dragin.baseUrl, 'https://dragin.xyz/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.ayoni.baseUrl, 'https://f.ayoni.net/api/notes');
-assert.equal(NOTES_PROXY_OPTIONS.dragin.label, 'Option 1');
-assert.equal(NOTES_PROXY_OPTIONS.futurniture.label, 'Option 2');
-assert.equal(NOTES_PROXY_OPTIONS.mnm.label, 'Option 3');
-assert.equal(NOTES_PROXY_OPTIONS.ayoni.label, 'Option 4');
+assert.equal(NOTES_PROXY_OPTIONS.futurniture.label, 'Option 1');
+assert.equal(NOTES_PROXY_OPTIONS.mnm.label, 'Option 2');
+assert.equal(NOTES_PROXY_OPTIONS.ayoni.label, 'Option 3');
 
 // The internal registry order drives sequential failover; deliberately retain it.
-assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS).slice(0, 4),
-  ['futurniture', 'mnm', 'dragin', 'ayoni'],
-  'internal fallback order remains unchanged');
+assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS).slice(0, 3),
+  ['futurniture', 'mnm', 'ayoni'],
+  'remaining proxy fallback order excludes only Dragin');
 assert.equal(DEFAULT_NOTES_PROXY_OPTION, 'futurniture',
   'the existing default/saved selection remains unchanged');
 

@@ -181,7 +181,7 @@ function makeFeatureFixture({actor='thedevilangel',row,decision='allow',requestI
         if(query.startsWith('UPDATE cosmic_device_login_requests SET status='))return result(1);
         throw new Error('Unexpected device approval SQL: '+query);
       }}
-    },
+    }},
     readLimitedJson:async()=>({ok:true,value:{action:'device_login_request_decide',request_id:requestId,decision,username:'thedevilangel',account_token:'owner-token'}}),
     authenticatedAccount:async()=>({key:actor}),
     consumeRateLimit:async()=>true,

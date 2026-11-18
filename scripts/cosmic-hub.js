@@ -289,6 +289,16 @@
   function hasCloudAccount(){const account=load('cosmicCloudAccountV1',{});return !!(account?.username&&(account.account_token||account.accountToken));}
   function accountModal(){const logged=hasCloudAccount();openModal('cosmic-account-modal','Cosmic Account',`<p>${logged?`Signed in as <b>${safe(currentUser())}</b>.`:'You are using Guest mode. Create an account to keep a separate Cosmic profile on this device.'}</p><div class="cosmic-grid"><button id="cosmic-login">${logged?'Switch account':'Log in'}</button><button id="cosmic-create">Create account</button>${logged?'<button id="cosmic-logout">Log out</button>':''}</div>${logged?`<div class="cosmic-stat"><b>Developer access</b><br/>${currentUser()===ADMIN_NAME?'Enabled':'Standard user'}</div>`:''}`);document.getElementById('cosmic-login').onclick=loginForm;document.getElementById('cosmic-create').onclick=createForm;document.getElementById('cosmic-logout')?.addEventListener('click',logoutAccount);}
   function normalizeUsername(value){return String(value??'').normalize('NFC').trim();}
+  function cosmicDeviceId(){
+    try{
+      let id=String(localStorage.getItem('cosmicDeviceIdV1')||'').trim().toLowerCase();
+      if(!/^[a-f0-9]{32}$/.test(id)){
+        id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(value=>value.toString(16).padStart(2,'0')).join('');
+        localStorage.setItem('cosmicDeviceIdV1',id);
+      }
+      return id;
+    }catch(_){return '';}
+  }
   function validUsername(value){const username=normalizeUsername(value);return !!username&&Array.from(username).length<=128&& !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username);}
   async function passwordHash(password,salt){
     const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);
@@ -302,7 +312,7 @@
     try{
       response=await fetch(apiBase+path,{
         method:method||(body?'POST':'GET'),
-        headers:body?{'Content-Type':'application/json'}:{},
+        headers:(()=>{const headers=new Headers(body?{'Content-Type':'application/json'}:{});const deviceId=cosmicDeviceId();if(deviceId)headers.set('X-Cosmic-Device',deviceId);return headers;})(),
         body:body?JSON.stringify(body):undefined,
         cache:'no-store',
         signal:controller.signal
@@ -342,6 +352,10 @@
       'invalid-request-message':'Keep the optional message under 280 characters and remove control characters.',
       'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
       'invalid-credentials':'Username or password is incorrect.',
+      'device-login-blocked':'The Cosmic owner denied this device login. No account session was created.',
+      'device-login-expired':'This device login request expired. Sign in again to create a new request.',
+      'device-login-superseded':'A newer device login request replaced this one. Sign in again.',
+      'device-login-still-pending':'The owner has not approved this browser yet. Keep this window open while waiting.',
       'cloud-login-not-enabled':'This older account needs a Cloud password. Log in on the device where it was created and set a Cloud password in account settings.',
       'invalid-username':'Please choose a non-empty username without control characters.',
       'weak-password':'Enter a password. Cosmic does not enforce a minimum password length.',
@@ -357,11 +371,36 @@
     };
     return messages[code]||'Could not complete account authentication. Please try again.';
   }
-  async function loginCloudOrLegacy(username,password){
+  async function waitForDeviceLoginApproval(requestData,onPending){
+    if(!requestData?.request_id||!requestData?.request_token)throw new Error('invalid-api-response');
+    const expiresAt=Number(requestData.expires_at)||Date.now()+24*60*60*1000;
+    if(onPending)onPending();
+    while(Date.now()<expiresAt){
+      await new Promise(resolve=>setTimeout(resolve,8000));
+      let result;
+      try{
+        result=await accountApi('/api/cosmic-features',{
+          action:'device_login_request_status',
+          request_id:String(requestData.request_id),
+          request_token:String(requestData.request_token)
+        });
+      }catch(error){
+        if(Number(error?.status)>=400&&Number(error?.status)<500)throw error;
+        continue;
+      }
+      if(result.status==='approved')return true;
+      if(result.status==='blocked')throw new Error('device-login-blocked');
+      if(result.status==='expired')throw new Error('device-login-expired');
+      if(result.status==='superseded')throw new Error('device-login-superseded');
+    }
+    throw new Error('device-login-expired');
+  }
+  async function loginCloudOrLegacy(username,password,onPending){
+    let data;
     try{
-      const data=await accountApi('/api/accounts/login',{username,password});
-      return {username:data.username||username,account_token:data.account_token};
+      data=await accountApi('/api/accounts/login',{username,password});
     }catch(cloudError){
+      if(String(cloudError?.message||'').startsWith('device-login-'))throw cloudError;
       const accountCache=load(ACCOUNTS,{});
       const accountKey=username.toLowerCase();
       const cached=Object.prototype.hasOwnProperty.call(accountCache,accountKey)?accountCache[accountKey]:null;
@@ -372,6 +411,13 @@
       await accountApi('/api/cosmic-profile?username='+encodeURIComponent(cached.username||username)+'&account_token='+encodeURIComponent(cached.accountToken),undefined,'GET');
       return {username:cached.username||username,account_token:cached.accountToken};
     }
+    if(data.pending===true){
+      await waitForDeviceLoginApproval(data,onPending);
+      data=await accountApi('/api/accounts/login',{username,password});
+      if(data.pending===true)throw new Error('device-login-still-pending');
+    }
+    if(!data.account_token)throw new Error('invalid-api-response');
+    return {username:data.username||username,account_token:data.account_token};
   }
   function loginForm(){
     const m=openModal('cosmic-account-modal','Log in',`<label>Username<input id="ca-user" autocomplete="username" required placeholder="Your Cosmic username"></label><label>Password<input id="ca-pass" type="password" autocomplete="current-password" required></label><p id="ca-msg" role="status" aria-live="polite"></p><button class="cosmic-primary" id="ca-go" type="button">Log in</button>`);
@@ -382,7 +428,7 @@
       if(!p){msg.textContent='Enter your password.';return;}
       go.disabled=true;msg.textContent='Checking your login…';
       try{
-        const account=await loginCloudOrLegacy(u,p);
+        const account=await loginCloudOrLegacy(u,p,()=>{msg.textContent='Request sent to the Cosmic owner. This window will complete the login when the device is approved.';});
         await saveAccountSession(account,p);
         location.reload();
       }catch(error){msg.textContent=accountErrorText(error);}

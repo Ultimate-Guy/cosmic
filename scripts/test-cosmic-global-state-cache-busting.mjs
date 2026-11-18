@@ -33,5 +33,7 @@ assert.ok(!globalState.includes('installPrivacyCover') &&
   !globalState.includes('COSMIC_PRIVACY_COVER') &&
   !globalState.includes('cosmic-privacy-cover'),
   'the active shared global-state runtime contains no Auto Privacy Cover implementation');
+assert.ok(!globalState.includes("kind:'announcement'")&&!globalState.includes('SITE_SESSION_STARTED_AT'),
+  'generic announcements no longer create session popups; site-wide Global Notice remains separate');
 
 console.log('Cosmic global-state cache-busting and retired privacy preference tests passed.');

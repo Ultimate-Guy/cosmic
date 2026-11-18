@@ -570,6 +570,141 @@ const COSMIC_ACHIEVEMENTS = [
     "threshold": 1,
     "secret": true
   }
+  {
+    "id": "game_scout",
+    "title": "Game Scout",
+    "description": "Try 10 different games.",
+    "xp": 55,
+    "trigger_type": "unique_game",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "game_collector",
+    "title": "Game Collector",
+    "description": "Try 50 different games.",
+    "xp": 150,
+    "trigger_type": "unique_game",
+    "threshold": 50,
+    "secret": false
+  },
+  {
+    "id": "launch_expert",
+    "title": "Launch Expert",
+    "description": "Launch 50 games through Cosmic.",
+    "xp": 90,
+    "trigger_type": "game_open",
+    "threshold": 50,
+    "secret": false
+  },
+  {
+    "id": "game_marathon",
+    "title": "Game Marathon",
+    "description": "Launch 250 games through Cosmic.",
+    "xp": 180,
+    "trigger_type": "game_open",
+    "threshold": 250,
+    "secret": false
+  },
+  {
+    "id": "conversation_builder",
+    "title": "Conversation Builder",
+    "description": "Send 25 messages in Cosmic Chat.",
+    "xp": 55,
+    "trigger_type": "chat_message",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "cosmic_conversationalist",
+    "title": "Cosmic Conversationalist",
+    "description": "Send 2,000 messages in Cosmic Chat.",
+    "xp": 350,
+    "trigger_type": "chat_message",
+    "threshold": 2000,
+    "secret": false
+  },
+  {
+    "id": "bookmark_curator",
+    "title": "Bookmark Curator",
+    "description": "Save 25 chat bookmarks.",
+    "xp": 95,
+    "trigger_type": "bookmark",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "search_cartographer",
+    "title": "Search Cartographer",
+    "description": "Search chat history 25 times.",
+    "xp": 85,
+    "trigger_type": "search",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "profile_author",
+    "title": "Profile Author",
+    "description": "Save your profile 10 times.",
+    "xp": 65,
+    "trigger_type": "profile_saved",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "dm_regular",
+    "title": "Private Conversationist",
+    "description": "Send 25 direct messages.",
+    "xp": 90,
+    "trigger_type": "dm_message",
+    "threshold": 25,
+    "secret": false
+  },
+  {
+    "id": "inbox_master",
+    "title": "Inbox Master",
+    "description": "Read 50 Cosmic notifications.",
+    "xp": 70,
+    "trigger_type": "notification_read",
+    "threshold": 50,
+    "secret": false
+  },
+  {
+    "id": "cloud_guardian",
+    "title": "Cloud Guardian",
+    "description": "Complete 10 Cloud syncs.",
+    "xp": 100,
+    "trigger_type": "cloud_sync",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "helpful_guide",
+    "title": "Helpful Guide",
+    "description": "Submit 10 helpful reports.",
+    "xp": 120,
+    "trigger_type": "report",
+    "threshold": 10,
+    "secret": false
+  },
+  {
+    "id": "workspace_designer",
+    "title": "Workspace Designer",
+    "description": "Save 5 Cosmic Spaces workspaces.",
+    "xp": 110,
+    "trigger_type": "workspace",
+    "threshold": 5,
+    "secret": false
+  },
+  {
+    "id": "reaction_specialist",
+    "title": "Reaction Specialist",
+    "description": "Leave 50 chat reactions.",
+    "xp": 90,
+    "trigger_type": "chat_reaction",
+    "threshold": 50,
+    "secret": false
+  }
 ];
 const COSMIC_ACHIEVEMENT_TRIGGERS = new Set(["visit","chat_message","game_open","unique_game","favorite","bookmark","search","profile_saved","profile_public","profile_complete","cloud_sync","report","workspace","chat_reaction","dm_message","notification_read","moderator_role"]);
 function cosmicAchievementTitleKey(value) {

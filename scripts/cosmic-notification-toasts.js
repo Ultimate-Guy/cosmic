@@ -9,8 +9,8 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
-  const POLL_EVERY_MS = 300000;
-  const PUBLIC_POLL_EVERY_MS = 300000;
+  const POLL_EVERY_MS = 15000;
+  const PUBLIC_POLL_EVERY_MS = 60000;
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0;
   const active = () => document.visibilityState === 'visible';
@@ -18,7 +18,7 @@
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
       (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
     if(cache.inFlight)return cache.inFlight;
-    if(cache.data&&Date.now()-cache.updatedAt<295000)return cache.data;
+    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
     cache.inFlight=(async()=>{
       const response=await fetch(url,{cache:'no-store'});
       if(!response.ok)throw new Error('site-state-unavailable');
@@ -260,7 +260,8 @@
   function globals(site) {
     const g=site&&site.global&&typeof site.global==='object'?site.global:{};
     return [
-      ['announcement','Announcement',site&&site.announcement],
+      // The generic Announcement field is intentionally informational only.
+      // Owner-created global notices remain eligible for public popups below.
       ['site_banner','Site Banner',g.site_banner],
       ['global_notice','Global Notice',g.global_notice],
       ['global_message','Global Message',g.global_message],

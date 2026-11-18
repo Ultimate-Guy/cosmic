@@ -26,10 +26,13 @@ const begin=lessons.slice(beginAt,loginRevealAt);
 const loginReveal=lessons.slice(loginRevealAt,finishAt);
 assert.ok(begin.includes("document.getElementById('site-content').style.display='none'"),
   'the catalog stays hidden until Entry and a verified account are complete');
-assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("dispatchCosmicEntryReady()")&&begin.includes("openAdminGate('warp')"),
-  'Entry keeps the catalog hidden and enforces the additional admin-password check for Warp');
+assert.ok(begin.includes('gamesRevealed=false')&&begin.includes("dispatchCosmicEntryReady()")&&
+  begin.includes("sessionStorage.removeItem(WARP_ADMIN_KEY)")&&!begin.includes("openAdminGate('warp')"),
+  'Warp reaches account authentication first so new-device approval can replace the pre-login Admin Password prompt');
 assert.ok(loginReveal.includes('!isUnlocked()')&&loginReveal.includes('gamesRevealed')&&loginReveal.includes("sessionStorage.setItem(ACCESS_KEY,'1')")&&loginReveal.includes('showGames();'),
   'verified account login grants session access and reveals the catalog');
+assert.ok(gate.includes("device_login_request_status")&&gate.includes("if(data.pending===true)"),
+  'new Warp devices wait for owner approval during account login rather than receiving a session immediately');
 assert.ok(loginReveal.includes('continueToPendingDestination()'),
   'successful account verification resumes the protected route or pending Warp target');
 assert.ok(!lessons.includes('function revealGamesAsGuest')&&!lessons.includes('cosmic-account-guest-continued')&&

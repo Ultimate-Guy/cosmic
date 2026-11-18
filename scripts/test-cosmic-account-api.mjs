@@ -17,6 +17,12 @@ const [worker, accountGate, wrapper, shell, lessons, hub, enhancements, cloudPro
   read('./cosmic-dev-tools.js')
 ]);
 
+const liveAccountSmoke=await read('./test-cosmic-cloud-account-live.mjs');
+assert.ok(!liveAccountSmoke.includes('/api/usernames/reserve')&&!liveAccountSmoke.includes('account_request_cancel'),
+  'live validation must never create or cancel production signup requests or send test signup notifications');
+assert.ok(liveAccountSmoke.includes('X-Cosmic-Device')&&liveAccountSmoke.includes("action:'notifications_list'"),
+  'read-only live account smoke tests use the normal device header and verify protected account notifications');
+
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
 const routeChecks = [
   {needle: "if (url.pathname === '/api/accounts/login'", expected: "return forwardRegistryPath(request, env, '/login');"},

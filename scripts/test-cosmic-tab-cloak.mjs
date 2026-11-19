@@ -18,6 +18,8 @@ assert.ok(shellBridge.includes('document.title=enabled&&typeof data.title==="str
 assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=href'),
   'the outer browser tab receives the selected favicon');
 assert.ok(shellBridge.includes('data.fallbackIcon'), 'the outer favicon has a fallback when an external icon cannot load');
+assert.ok(shellBridge.includes('cosmic-request-tab-cloak')&&shellBridge.includes('frame.addEventListener("load"')&&shellBridge.includes('frame.src='),
+  'a newly opened Command Center shell requests the saved cloak after its iframe has loaded');
 const shellBuilder = new Function('URL', shell.slice(shellStart, shellEnd) + '; return cloakShellHtml;')(URL);
 const generatedShell = shellBuilder(
   'https://cosmic.example/index.html?cosmicCloakShell=1',
@@ -34,6 +36,8 @@ assert.ok(engine.includes("type:'cosmic-tab-cloak'") && engine.includes('window.
 assert.ok(engine.includes('syncTopLevelTab(false,originalTitle') &&
   engine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)'),
   'both selecting a preset and selecting None update the outer tab');
+assert.ok(engine.includes("event.data?.type!=='cosmic-request-tab-cloak'")&&engine.includes('event.source!==window.top')&&engine.includes('applyCloak();'),
+  'the Settings engine reapplies the saved title/favicon to a reopened cloak shell');
 assert.ok(engine.includes('setDocumentFavicon') && engine.includes('restoreDocumentFavicons'),
   'all favicon link variants are updated and the original page favicon is restored');
 assert.ok(engine.includes('originalFaviconLinks=new Map('), 'the original tab icons are retained for the None option');

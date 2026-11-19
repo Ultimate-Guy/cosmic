@@ -458,6 +458,14 @@
         <label data-confirm-label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required placeholder="Enter it again"></label>
         <label data-backup-label hidden>Backup code<input name="backup_code" type="text" autocomplete="one-time-code" placeholder="Single-use backup code"></label>
         <button type="button" data-backup-toggle hidden>Use a backup code instead</button>
+        <button type="button" data-recovery-toggle hidden>Forgot password? Recover with admin password</button>
+        <div data-recovery-panel hidden class="cra-recovery-panel">
+          <p class="settings-help">Ask the Cosmic owner to enter the admin password and choose a new password for this account. A successful reset signs out all existing sessions and invalidates its backup codes.</p>
+          <label>Owner/admin password<input name="recovery_admin_password" type="password" autocomplete="current-password" placeholder="Cosmic admin password"></label>
+          <label>New account password<input name="recovery_new_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" placeholder="At least 8 characters"></label>
+          <label>Confirm new password<input name="recovery_confirm_password" type="password" autocomplete="new-password" minlength="8" maxlength="256" placeholder="Enter the new password again"></label>
+          <button type="button" data-recovery-cancel>Back to login</button>
+        </div>
         <p data-message role="status" aria-live="polite"></p>
         <button class="cra-primary" type="submit">Create account and continue</button>
       </form>
@@ -473,7 +481,14 @@
     const confirm = form.elements.confirm;
     const backupCodeInput = form.elements.backup_code;
     const backupToggle = overlay.querySelector('[data-backup-toggle]');
+    const recoveryToggle = overlay.querySelector('[data-recovery-toggle]');
+    const recoveryPanel = overlay.querySelector('[data-recovery-panel]');
+    const recoveryAdminPassword = form.elements.recovery_admin_password;
+    const recoveryNewPassword = form.elements.recovery_new_password;
+    const recoveryConfirmPassword = form.elements.recovery_confirm_password;
+    const recoveryCancel = overlay.querySelector('[data-recovery-cancel]');
     let useBackupCode = false;
+    let recoveryMode = false;
     const submit = form.querySelector('[type=submit]');
     const message = overlay.querySelector('[data-message]');
     const PENDING_SIGNUP_KEY='cosmicAccountSignupPendingV1';
@@ -572,6 +587,12 @@
     let mode = firstAccountSetup ? 'create' : 'login';
     modeButtons.forEach(button => button.addEventListener('click', () => {
       mode = button.dataset.mode;
+      recoveryMode = false;
+      recoveryPanel.hidden = true;
+      recoveryAdminPassword.required = false;
+      recoveryNewPassword.required = false;
+      recoveryConfirmPassword.required = false;
+      recoveryAdminPassword.value = recoveryNewPassword.value = recoveryConfirmPassword.value = '';
       modeButtons.forEach(b => b.setAttribute('aria-pressed', String(b === button)));
       overlay.querySelector('[data-confirm-label]').hidden = mode !== 'create';
       privateNameLabel.hidden = mode !== 'create';
@@ -584,14 +605,52 @@
       backupCodeInput.required = false;
       password.required = true;
       backupToggle.hidden = mode !== 'login';
+      recoveryToggle.hidden = mode !== 'login';
       backupToggle.textContent = 'Use a backup code instead';
       password.autocomplete = mode === 'create' ? 'new-password' : 'current-password';
       submit.textContent = mode === 'create' ? (pendingRequest?'Request pending':'Send request for approval') : 'Log in and continue';
       submit.disabled=(mode==='create'&&!!pendingRequest)||!!pendingDeviceLogin;
       message.textContent = pendingRequest?'Your account request is waiting for the Cosmic owner.':pendingDeviceLogin?'Your new-device login request is waiting for the Cosmic owner.':'';
     }));
+    recoveryToggle.addEventListener('click',()=>{
+      if(mode!=='login'||recoveryMode||pendingDeviceLogin)return;
+      recoveryMode=true;
+      useBackupCode=false;
+      password.value='';
+      backupCodeInput.value='';
+      overlay.querySelector('[data-password-label]').hidden=true;
+      backupCodeInput.closest('[data-backup-label]').hidden=true;
+      backupCodeInput.required=false;
+      password.required=false;
+      backupToggle.hidden=true;
+      recoveryToggle.hidden=true;
+      recoveryPanel.hidden=false;
+      recoveryAdminPassword.required=true;
+      recoveryNewPassword.required=true;
+      recoveryConfirmPassword.required=true;
+      submit.disabled=false;
+      submit.textContent='Reset account password';
+      message.textContent='Enter the username above, then have the Cosmic owner enter the admin password.';
+      recoveryAdminPassword.focus();
+    });
+    recoveryCancel.addEventListener('click',()=>{
+      recoveryMode=false;
+      recoveryPanel.hidden=true;
+      recoveryAdminPassword.required=false;
+      recoveryNewPassword.required=false;
+      recoveryConfirmPassword.required=false;
+      recoveryAdminPassword.value=recoveryNewPassword.value=recoveryConfirmPassword.value='';
+      overlay.querySelector('[data-password-label]').hidden=false;
+      password.required=true;
+      backupToggle.hidden=false;
+      recoveryToggle.hidden=false;
+      submit.disabled=!!pendingDeviceLogin;
+      submit.textContent='Log in and continue';
+      message.textContent='';
+      password.focus();
+    });
     backupToggle.addEventListener('click',()=>{
-      if(mode!=='login')return;
+      if(mode!=='login'||recoveryMode)return;
       useBackupCode=!useBackupCode;
       overlay.querySelector('[data-password-label]').hidden=useBackupCode;
       backupCodeInput.closest('[data-backup-label]').hidden=!useBackupCode;
@@ -610,6 +669,65 @@
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const username = form.elements.username.value.normalize('NFC').trim();
+      if(recoveryMode){
+        const adminPassword=recoveryAdminPassword.value;
+        const newPassword=recoveryNewPassword.value;
+        const confirmation=recoveryConfirmPassword.value;
+        if(!username||Array.from(username).length>128){
+          message.textContent='Enter the Cosmic username for the account being recovered.';
+          return;
+        }
+        if(!adminPassword){message.textContent='The Cosmic owner must enter the admin password.';return;}
+        if(newPassword.length<8||newPassword.length>256){message.textContent='Choose a new password between 8 and 256 characters.';return;}
+        if(newPassword!==confirmation){message.textContent='The new passwords do not match.';return;}
+        submit.disabled=true;
+        submit.textContent='Resetting password…';
+        message.textContent='Verifying the owner password and resetting the account…';
+        try{
+          const result=await request('/api/accounts/password-recovery',{
+            username,
+            new_password:newPassword,
+            admin_password:adminPassword
+          });
+          if(result.sessions_revoked!==true)throw new Error('recovery-incomplete');
+          recoveryNewPassword.value=recoveryConfirmPassword.value='';
+          password.value='';
+          useBackupCode=false;
+          recoveryMode=false;
+          recoveryPanel.hidden=true;
+          recoveryAdminPassword.required=false;
+          recoveryNewPassword.required=false;
+          recoveryConfirmPassword.required=false;
+          recoveryAdminPassword.value='';
+          overlay.querySelector('[data-password-label]').hidden=false;
+          backupToggle.hidden=false;
+          recoveryToggle.hidden=false;
+          password.required=true;
+          submit.textContent='Log in and continue';
+          message.textContent='Password reset completed. All existing sessions and backup codes were invalidated. Log in with the new password.';
+        }catch(error){
+          const recoveryErrors={
+            'invalid-admin-password':'The admin password was not accepted. Ask the Cosmic owner to enter the correct password.',
+            'account-not-found':'No Cosmic account was found with that username.',
+            'weak-password':'Choose a new password between 8 and 256 characters.',
+            'invalid-fields':'Enter a valid username and a new password between 8 and 256 characters.',
+            'unauthorized':'Password recovery authorization failed. Please retry from the Cosmic login popup.',
+            'cosmic-cloud-unavailable':'Cosmic Cloud is temporarily unavailable. Please try again.',
+            'recovery-incomplete':'The reset could not be confirmed. Please check the account and try again.',
+            'account-request-timeout':'Password recovery timed out. Please retry.'
+          };
+          message.textContent=recoveryErrors[error.message]||'Password recovery failed. Ask the Cosmic owner to check the admin password and try again.';
+        }finally{
+          recoveryAdminPassword.value='';
+          if(recoveryMode){
+            submit.disabled=false;
+            submit.textContent='Reset account password';
+          }else{
+            submit.disabled=!!pendingDeviceLogin;
+          }
+        }
+        return;
+      }
       const pass = password.value;
       const privateName=mode==='create'?privateNameInput.value.normalize('NFC').trim():'';
       const requestMessage=mode==='create'?requestMessageInput.value.normalize('NFC').trim():'';

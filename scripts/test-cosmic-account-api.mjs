@@ -374,4 +374,29 @@ assert.ok(!devTools.includes('.cosmic-dev-adblock [class*="ad"]') &&
   !devTools.includes('.cosmic-dev-adblock [id*="ad"]'),
   'adblock must not hide ordinary cards, headers, badges, or controls whose names merely contain "ad"');
 
+assert.ok(accountGate.includes('data-recovery-toggle')&&accountGate.includes('Forgot password? Recover with admin password')&&
+  accountGate.includes('data-recovery-panel')&&accountGate.includes('name="recovery_admin_password"')&&
+  accountGate.includes('name="recovery_new_password"')&&accountGate.includes('name="recovery_confirm_password"'),
+  'the shared login popup exposes a separate admin-password-protected password recovery panel');
+assert.ok(accountGate.includes("request('/api/accounts/password-recovery'")&&
+  accountGate.includes('admin_password:adminPassword')&&accountGate.includes("'invalid-admin-password':"),
+  'login-popup recovery sends the owner password to the protected recovery API and shows a specific invalid-admin error');
+assert.ok(accountGate.includes("if(result.sessions_revoked!==true)")&&
+  accountGate.includes('All existing sessions and backup codes were invalidated.'),
+  'login-popup recovery confirms that sessions and backup codes were invalidated by the server');
+const recoveryRouteStart=worker.indexOf("if (url.pathname === '/api/accounts/password-recovery' && request.method === 'POST')");
+const recoveryRouteEnd=worker.indexOf("if (url.pathname === '/api/cosmic-profile'",recoveryRouteStart);
+const recoveryRoute=worker.slice(recoveryRouteStart,recoveryRouteEnd);
+assert.ok(recoveryRouteStart>=0&&recoveryRouteEnd>recoveryRouteStart&&
+  recoveryRoute.includes("adminPassword!==env.COSMIC_ADMIN_PASSWORD")&&
+  recoveryRoute.includes("X-Cosmic-Admin-Authorized':'1'"),
+  'the Worker validates the configured admin password before allowing password recovery');
+const recoveryHandlerStart=worker.indexOf('async accountPasswordRecovery(request)');
+const recoveryHandlerEnd=worker.indexOf('async privateIdentity(request)',recoveryHandlerStart);
+const recoveryHandler=worker.slice(recoveryHandlerStart,recoveryHandlerEnd);
+assert.ok(recoveryHandler.includes("request.headers.get('X-Cosmic-Admin-Authorized')!=='1'")&&
+  recoveryHandler.includes("UPDATE accounts SET password_salt=?,password_hash=?")&&
+  recoveryHandler.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL")&&
+  recoveryHandler.includes("DELETE FROM cosmic_chat_backup_codes WHERE username=?"),
+  'the registry rejects unauthorised resets, rehashes the new password, revokes sessions, and invalidates backup codes');
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button, resilient Hub UI, and real Cloud snapshot sync tests passed.');

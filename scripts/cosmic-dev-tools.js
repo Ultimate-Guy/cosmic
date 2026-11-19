@@ -34,17 +34,20 @@
     return true;
   }
   function showToast(message) {
+    if (!document.body) return;
     let t = document.getElementById('cosmic-dev-toast');
     if (!t) {
       t = document.createElement('div');
       t.id = 'cosmic-dev-toast';
-      t.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483646;max-width:min(560px,92vw);padding:10px 14px;border:1px solid #2dccff;border-radius:12px;background:rgba(5,12,18,.96);color:#f2f7fa;font:600 13px system-ui,sans-serif;box-shadow:0 14px 50px rgba(0,0,0,.55);opacity:0;transition:opacity .18s ease;pointer-events:none';
+      t.setAttribute('role','status');
+      t.setAttribute('aria-live','polite');
+      t.style.cssText = 'position:fixed;top:14px;left:50%;bottom:auto;transform:translateX(-50%);z-index:2147483647;width:max-content;max-width:min(560px,92vw);box-sizing:border-box;padding:11px 16px;border:1px solid #2dccff;border-radius:12px;background:rgba(5,12,18,.98);color:#f2f7fa;font:700 13px/1.45 system-ui,sans-serif;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.65);opacity:0;transition:opacity .18s ease;pointer-events:none';
       document.body.appendChild(t);
     }
-    t.textContent = message;
+    t.textContent = String(message||'').slice(0,640);
     t.style.opacity = '1';
     clearTimeout(t.__hide);
-    t.__hide = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+    t.__hide = setTimeout(() => { t.style.opacity = '0'; }, 3600);
   }
 
   async function adminToken(force=false) {
@@ -987,7 +990,21 @@
       await syncGlobalState();
 
       if(command==='/globalreload') location.reload();
-      else showModal('Cosmic • '+command,'<pre style="white-space:pre-wrap">'+safe(JSON.stringify(data,null,2))+'</pre>');
+      else {
+        const successText=command==='/globalnotice'
+          ?(clearRequested?'Global Notice cleared.':'Global Notice published.')
+          :command==='/sitebanner'
+            ?(clearRequested?'Site Banner cleared.':'Site Banner updated.')
+            :command==='/globalmessage'
+              ?(clearRequested?'Global Message cleared.':'Global Message published.')
+              :command==='/broadcast'
+                ?(clearRequested?'Broadcast cleared.':'Broadcast published.')
+                :command==='/globalbadge'
+                  ?(clearRequested?'Global Badge cleared.':'Global Badge updated.')
+                  :('Command '+command+' completed successfully.');
+        showToast(successText);
+        showModal('Cosmic • '+command,'<pre style="white-space:pre-wrap">'+safe(JSON.stringify(data,null,2))+'</pre>');
+      }
     }catch(error){
       const message=error?.message||String(error);
       showToast('Global command failed: '+message);

@@ -140,4 +140,18 @@ assert.ok(simulateDeployVersion(nestedScriptReference, "testbuild").includes("..
 assert.ok(index.includes("scripts/cosmic-dev-tools.js?build=dev-global"),
   "The root Command Center must keep its Dev Tools script reference for deploy rewriting");
 
+const toastStart=dev.indexOf("function showToast(message)");
+const toastEnd=dev.indexOf("\n  async function adminToken",toastStart);
+assert.ok(toastStart>=0&&toastEnd>toastStart,"Dev Commands must have a shared toast implementation");
+const toastSource=dev.slice(toastStart,toastEnd);
+assert.ok(toastSource.includes("top:14px")&&toastSource.includes("bottom:auto")&&toastSource.includes("z-index:2147483647"),
+  "Dev Command popups must be pinned visibly to the top of the page above other overlays");
+assert.ok(toastSource.includes("aria-live','polite'")&&toastSource.includes("role','status'"),
+  "Dev Command popups must be announced accessibly");
+const globalCommandStart=dev.indexOf("async function globalCommand(command,args='')");
+const globalCommandEnd=dev.indexOf("\n  async function runCommand",globalCommandStart);
+const globalCommandSource=dev.slice(globalCommandStart,globalCommandEnd);
+assert.ok(globalCommandSource.includes("showToast(successText)")&&globalCommandSource.includes("Global Notice published.")&&
+  globalCommandSource.includes("Global Notice cleared."),
+  "Successful Global Notice set and clear commands must show a top-of-page confirmation");
 console.log("Cosmic Dev Commands, Global Notice persistence, immediate refresh, and root/nested cache-busting tests passed.");

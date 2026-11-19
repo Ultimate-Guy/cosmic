@@ -761,7 +761,7 @@
       });
       observer.observe(cardRoot,{childList:true,subtree:true});
     }
-    try{enhanceCards();wireExistingCards(cardRoot||document);enhanceCards();}catch(error){console.warn('Cosmic game-card enhancements could not render:',error);}
+    try{wireExistingCards(cardRoot||document);}catch(error){console.warn('Cosmic game-card enhancements could not render:',error);}
     window.addEventListener('message',e=>{
       if(e.data?.type!=='cosmic-score')return;
       const name=e.data.name||document.title,id=`game:${name}`,p=profile();

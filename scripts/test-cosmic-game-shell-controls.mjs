@@ -85,4 +85,11 @@ assert.ok(settingsUi.includes('Object.entries(availableCloakPresets)')&&settings
 assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setAttribute('role','radio')"),'Tab Cloak displays real favicon previews in accessible selectable cards');
 assert.ok(settingsEngine.includes('setDocumentFavicon(iconUrl,preset.icon?fallbackIcon:null)')&&settingsEngine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)'),'the selected site favicon is applied to the actual browser tab and restored if replaced');
 assert.ok(settingsPage.includes('External site icons load from their configured hosts.'),'Settings describes the external site favicon previews accurately');
+const hubBoot=hub.slice(hub.indexOf('async function boot()'));
+assert.ok(hubBoot.includes('wireExistingCards(cardRoot||document)')&&!hubBoot.includes('enhanceCards()'),
+  'Hub boot decorates existing game cards without calling an undefined helper first');
+assert.ok(hub.includes("const star=document.createElement('button')")&&hub.includes("const more=document.createElement('button')")&&
+  hub.includes("card.append(star,more)")&&hub.includes("more.textContent='Notes & stats'"),
+  'game cards retain favorite stars and Notes & stats actions');
+
 console.log('Cosmic game-shell control regression tests passed.');

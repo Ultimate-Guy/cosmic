@@ -390,6 +390,18 @@
       lastPublicPoll=0;
       pollPublic(snapshot).catch(()=>{});
     });
+    // Accept immediate updates from same-origin Cosmic pages running in frames.
+    window.addEventListener('message',event=>{
+      if(!active()||event.source===window||event.origin!==location.origin)return;
+      const message=event.data;
+      if(message?.type!=='cosmic-site-state-updated')return;
+      const snapshot=message.detail;
+      if(!snapshot||snapshot.ok!==true||!snapshot.global||typeof snapshot.global!=='object')return;
+      window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:snapshot,updatedAt:Date.now(),inFlight:null};
+      lastPublicPoll=0;
+      pollPublic(snapshot).catch(()=>{});
+    });
+
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));

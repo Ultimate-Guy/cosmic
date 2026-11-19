@@ -137,6 +137,12 @@ assert.ok(simulateDeployVersion(rootScriptReference, "testbuild").includes("scri
   "A root-relative Dev Tools script reference must receive the current build tag");
 assert.ok(simulateDeployVersion(nestedScriptReference, "testbuild").includes("../../scripts/cosmic-dev-tools.js?build=testbuild"),
   "A nested game Dev Tools script reference must receive the current build tag");
+assert.ok(dev.includes("window.top.postMessage({type:'cosmic-site-state-updated',detail:data},location.origin)"),
+  "Dev Commands in a same-origin iframe must relay updated site state to the top-level notification host");
+assert.ok(dev.includes("top:14px")&&dev.includes("bottom:auto")&&dev.includes("z-index:2147483647"),
+  "Dev Command feedback must render at the top of the page above other overlays");
+assert.ok(dev.includes("showToast(successText)")&&dev.includes("Global Notice published.")&&dev.includes("Global Notice cleared."),
+  "successful Global Notice commands must show an immediate top-of-page confirmation");
 assert.ok(index.includes("scripts/cosmic-dev-tools.js?build=dev-global"),
   "The root Command Center must keep its Dev Tools script reference for deploy rewriting");
 

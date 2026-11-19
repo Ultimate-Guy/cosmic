@@ -489,6 +489,11 @@
       inFlight:null
     };
     window.dispatchEvent(new CustomEvent('cosmic-site-state-updated',{detail:data}));
+    // Dev Commands can run inside a same-origin Cosmic iframe, while the
+    // site-wide notification host lives in the top-level window.
+    if(window.top!==window.self){
+      try{window.top.postMessage({type:'cosmic-site-state-updated',detail:data},location.origin);}catch(_){}
+    }
     return true;
   }
 

@@ -33,7 +33,7 @@ assert.ok(entryCloak.includes("document.getElementById('pass-field')?.focus()"),
 assert.ok(entryCloak.includes('if (panel)')&&entryCloak.includes('cosmic-auto-cloak-status'),
   'popup blocking leaves normal Cosmic Entry usable and displays an inline status');
 assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&
-  entryCloak.includes("src=' + target"),
+  entryCloak.includes("frame.src=target"),
   'the cloaked window must load the Cosmic Entry page before the user enters credentials');
 assert.ok(entryCloak.includes("sessionStorage.setItem(CLOAK_SESSION_KEY, '1')")&&
   entryCloak.includes("params.get('cosmicCloakShell') === '1'"),
@@ -80,9 +80,12 @@ assert.ok(scriptStart>=0&&scriptEnd>scriptStart,'the generated Entry shell conta
 const parentScript=generatedShell.slice(scriptStart+8,scriptEnd);
 assert.ok(parentScript.includes('cosmic-tab-cloak')&&parentScript.includes('event.source!==frame.contentWindow')&&parentScript.includes('event.origin!==trustedOrigin'),
   'the Entry shell accepts cloak updates only from its own same-origin iframe');
+assert.ok(parentScript.includes('cosmic-request-tab-cloak')&&parentScript.includes('frame.addEventListener("load"')&&parentScript.includes('frame.src=target'),
+  'the Entry shell asks its loaded iframe to replay the saved title and favicon');
 
 let messageHandler=null;
-const frame={contentWindow:{},src:''};
+let frameLoadHandler=null;const postedCloakRequests=[];
+const frame={contentWindow:{postMessage(message,targetOrigin){postedCloakRequests.push({message,targetOrigin});}},src:'',addEventListener(type,handler){if(type==='load')frameLoadHandler=handler;}};
 const icons=new Map();
 const parentDocument={
   title:'Cosmic',
@@ -93,6 +96,10 @@ const parentDocument={
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
 vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument});
 assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
+assert.equal(typeof frameLoadHandler,'function','the Entry shell listens for the inner document load before requesting cloak state');
+frameLoadHandler();
+assert.equal(postedCloakRequests[0]?.message?.type,'cosmic-request-tab-cloak','a reopened Entry shell requests the saved title and icon');
+assert.equal(postedCloakRequests[0]?.targetOrigin,'https://cosmic.example','the replay request only targets the trusted Cosmic origin');
 messageHandler({source:{},origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});
 assert.equal(parentDocument.title,'Cosmic','messages from another frame are ignored');
 messageHandler({source:frame.contentWindow,origin:'https://untrusted.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});

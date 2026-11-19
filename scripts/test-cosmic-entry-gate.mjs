@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage, gameShell] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage, gameShell, deployWorkflow] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
@@ -13,7 +13,8 @@ const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPa
   read('../apps/app.html'),
   read('../apps/apps.html'),
   read('../index.html'),
-  read('../pages/lessons/game-shell.html')
+  read('../pages/lessons/game-shell.html'),
+  read('../.github/workflows/static.yml')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
@@ -100,6 +101,9 @@ assert.ok(gate.includes("window.addEventListener('cosmic-entry-ready', handleEnt
   'the account gate mounts immediately after successful Entry and checks saved accounts');
 assert.ok(lessons.includes("document.documentElement.style.overflowY='auto'")&&lessons.includes("document.body.style.overflowY='auto'"),
   'Entry restores page scrolling');
+assert.ok(deployWorkflow.includes("'cosmic-required-account.js':build_tag")&&
+  deployWorkflow.includes("'scripts/cosmic-required-account.js?build='"),
+  'the deploy workflow cache-busts the shared account gate and verifies the built login popup asset');
 assert.ok(lessons.includes("scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111")&&
   /scripts\/cosmic-hub\.js\?build=[^"']+/.test(lessons),
   'Games page requests the current account gate and a versioned Hub script (the deploy workflow may rewrite its build tag)');

@@ -431,6 +431,9 @@
       #cosmic-required-account .cra-switch{display:flex;gap:8px;margin:18px 0 8px}
       #cosmic-required-account .cra-switch button{flex:1}
       #cosmic-required-account .cra-switch button[aria-pressed=true]{background:#163847}
+      #cosmic-required-account .cra-recovery-panel{margin:12px 0;padding:13px;border:1px solid rgba(45,204,255,.35);border-radius:13px;background:rgba(2,11,17,.72)}
+      #cosmic-required-account .cra-recovery-panel p{font-size:12px;margin:0 0 10px}
+      #cosmic-required-account .cra-recovery-panel button{width:100%;margin:4px 0}
       #cosmic-required-account [data-message]{min-height:24px;font-size:13px;color:#ffbf8d;overflow-wrap:anywhere}
       `;
       document.head.appendChild(style);

@@ -36,10 +36,10 @@ assert.ok(client.includes("account=readAccount();")&&client.includes("'account_r
 
 assert.ok(client.includes("function loadDeviceLoginRequests")&&client.includes("call('device_login_request_decide'")&&client.includes("data-device-login-decision"),'new-device requests have an owner-only list and explicit allow/block actions');
 assert.ok(page.includes('id="device-login-queue"')&&page.includes('IP address')&&page.includes('id="device-login-requests-refresh"'),'Feature Center includes device login approval controls and review metadata');
-const notificationStart=page.indexOf('<section class="card" id="notifications"');
-const notificationEnd=page.indexOf('<section class="card" id="self-repair"',notificationStart);
-const deviceQueuePosition=page.indexOf('<section id="device-login-queue"',notificationStart);
-assert.ok(notificationStart>=0&&notificationEnd>notificationStart&&deviceQueuePosition>notificationStart&&deviceQueuePosition<notificationEnd,
+const deviceNotificationStart=page.indexOf('<section class="card" id="notifications"');
+const deviceNotificationEnd=page.indexOf('<section class="card" id="self-repair"',deviceNotificationStart);
+const deviceQueuePosition=page.indexOf('<section id="device-login-queue"',deviceNotificationStart);
+assert.ok(deviceNotificationStart>=0&&deviceNotificationEnd>deviceNotificationStart&&deviceQueuePosition>deviceNotificationStart&&deviceQueuePosition<deviceNotificationEnd,
   'device login approvals have their own separate subsection inside Notifications');assert.ok(client.includes("if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.')")&&client.includes("if(!result.achievement?.id)"),'custom achievement creation verifies owner identity and server confirmation');
 assert.ok(worker.includes("CREATE TABLE IF NOT EXISTS cosmic_custom_achievement_progress")&&worker.includes("cosmic_custom_achievement_progress (username,achievement_id,count,source_count,updated_at)"),
   'custom achievements must store per-user progress and absolute-counter baselines independently from lifetime counters');

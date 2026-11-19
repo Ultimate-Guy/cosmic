@@ -94,7 +94,10 @@ const parentDocument={
   head:{appendChild(icon){icons.set(icon.id,icon);}}
 };
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
-vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument});
+let entryImageAtProbeStart='';
+let entryImageOutcome='load';
+class FakeImage{set src(value){this._src=value;entryImageAtProbeStart=parentDocument.getElementById('cosmic-entry-shell-cloak-icon')?.href||'';if(entryImageOutcome==='load')this.onload?.();else this.onerror?.();}}
+vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument,Image:FakeImage});
 assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
 assert.equal(typeof frameLoadHandler,'function','the Entry shell listens for the inner document load before requesting cloak state');
 frameLoadHandler();
@@ -110,9 +113,15 @@ messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:
 assert.equal(parentDocument.title,'Home','the Entry shell applies the selected outer-tab title');
 const shellIcon=parentDocument.getElementById('cosmic-entry-shell-cloak-icon');
 assert.ok(shellIcon,'the Entry shell creates an outer-tab favicon link');
-assert.equal(shellIcon.href,iconUrl,'the Entry shell applies the selected outer-tab favicon');
+assert.equal(entryImageAtProbeStart,fallbackIcon,'the Entry shell displays the local fallback before the remote image finishes loading');
+assert.ok(shellIcon.href.startsWith(iconUrl+'?')&&shellIcon.href.includes('_cosmic_favicon='),
+  'the Entry shell upgrades to the official icon after successful preload');
 shellIcon.onerror();
-assert.equal(shellIcon.href,fallbackIcon,'the Entry shell applies its inline fallback icon');
+assert.equal(shellIcon.href,fallbackIcon,'the Entry shell restores its local fallback if the browser rejects the remote icon');
+entryImageOutcome='error';
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
+assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,fallbackIcon,
+  'a failed remote preload keeps the local PNG favicon visible');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});
 assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Cosmic title');
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon'),null,'selecting None removes the outer favicon override');

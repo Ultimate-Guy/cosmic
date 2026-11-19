@@ -62,7 +62,10 @@ const shellDocument={
   head:{appendChild(icon){shellIcons.set(icon.id,icon);}}
 };
 const shellWindow={addEventListener(type,handler){if(type==='message')shellMessageHandler=handler;}};
-vm.runInNewContext(generatedShell.slice(listenerScriptStart+8,listenerScriptEnd),{window:shellWindow,document:shellDocument});
+let imageAtProbeStart='';
+let imageOutcome='load';
+class FakeImage{set src(value){this._src=value;imageAtProbeStart=shellDocument.getElementById('cosmic-shell-cloak-icon')?.href||'';if(imageOutcome==='load')this.onload?.();else this.onerror?.();}}
+vm.runInNewContext(generatedShell.slice(listenerScriptStart+8,listenerScriptEnd),{window:shellWindow,document:shellDocument,Image:FakeImage});
 assert.equal(typeof shellMessageHandler,'function','the Command Center shell installs its tab-cloak message handler');
 assert.equal(typeof frameLoadHandler,'function','the Command Center shell waits for iframe load before requesting saved cloak state');
 assert.equal(frame.src,'https://cosmic.example/index.html?cosmicCloakShell=1','the Command Center shell loads the intended inner page');
@@ -79,9 +82,15 @@ shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{ty
 assert.equal(shellDocument.title,'Home','the reopened shell reapplies the selected saved cloak title');
 const outerIcon=shellDocument.getElementById('cosmic-shell-cloak-icon');
 assert.ok(outerIcon,'the reopened shell creates a favicon element');
-assert.equal(outerIcon.href,selectedIcon,'the reopened shell restores the selected preset icon');
+assert.equal(imageAtProbeStart,selectedFallback,'the local branded PNG is displayed before the remote favicon is attempted');
+assert.ok(outerIcon.href.startsWith(selectedIcon+'?')&&outerIcon.href.includes('_cosmic_favicon='),
+  'the shell upgrades to a cache-busted official favicon after successful preload');
 outerIcon.onerror();
-assert.equal(outerIcon.href,selectedFallback,'the reopened shell falls back if the preset favicon fails');
+assert.equal(outerIcon.href,selectedFallback,'the shell restores the local PNG if the browser later rejects the remote favicon');
+imageOutcome='error';
+shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
+assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon').href,selectedFallback,
+  'a failed remote image preload leaves the local PNG favicon visible');
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});
 assert.equal(shellDocument.title,'Cosmic','the reopened shell restores the original title when cloak is disabled');
 assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon'),null,'the reopened shell removes the cloak favicon when cloak is disabled');
@@ -100,6 +109,6 @@ assert.equal(savedReply?.message?.type,'cosmic-tab-cloak','the fallback responde
 assert.equal(savedReply?.message?.enabled,true,'the fallback responder restores an enabled saved preset');
 assert.equal(savedReply?.message?.title,'Home','the fallback responder restores the saved preset title');
 assert.equal(savedReply?.message?.icon,selectedIcon,'the fallback responder returns the matching saved preset favicon');
-assert.ok(savedReply?.message?.fallbackIcon?.startsWith('data:image/svg+xml'),'the fallback responder supplies an inline fallback favicon');
+assert.ok(savedReply?.message?.fallbackIcon?.startsWith('data:image/png;base64,'),'the fallback responder supplies a preset-specific local PNG favicon');
 
 console.log('Cosmic iframe-aware Tab Cloak tests passed.');

@@ -14,6 +14,7 @@
       url: 'https://www.google.com/',
       title: 'Google Search',
       icon: '',
+      fallbackIcon: 'data:image/png;base64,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',
       accent: '#4285f4',
       iconClass: 'fa-magnifying-glass'
     },
@@ -23,6 +24,7 @@
       url: 'https://classroom.google.com/',
       title: 'Home',
       icon: 'https://ssl.gstatic.com/classroom/ic_product_classroom_32.png',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACJElEQVR4nO2bsU7DMBCGL6jiDViKxMRaMaCyI/oIIB6ApW+BeIsuPEAFj0DVHcSAujIh0aVvgCqFKZbj2uezneTi2N/kytf0vz/nc5QmRVmWkDJH3AK4Sd6Akc+XxvNNB9fNdjEpXOILag/oc9ImKGaQlkCMyQPQdFsNiDX5Cpt+dAn4JP9zdynGZy+faOzX94MYX5w/o7Gn109i/Lt+dJVlXA5GA1yTlxNXUY2QE1dRjZATV3E1QmeCdgnEXvYmdHkdGBBa9rZ57Oyr89jZp8zrUPNL/kIoGyB/8F37tm4vz9u6vTxva3I+uwFAPU+vS+GK7WIixvsVLQ4AYDejx06XtNjxfGMORKhtg9QKUEXK7FfHYjy6+UOPs5tdifHJ2zsaO13eivHH/asxjmpEtSUGVYAOW9IytqRlsKRDcG6C2NnvA676gitALk0uQqojb4PcArjJBnAL4CYbwC2Am2wAtwBusgHcArjJBnAL4CYbwC2Am2wAtwBusgHcArjJBnAL4CZ5A4LvCrd1v74rkq8AZwN8/4PrCld9yVeA74OSANCvv8l8KzOoCfr8KMW0LpdZ8ksgG8AtgJvkDWj8CRGA8N0B+37TDbLxCmh7a2z6+DUDXF82iBU5z+R7QOMGtH0R0/TxtY/LD/VpcYDDZa6tgKH2AvL7AqbgmDHlg/aAoZiA5WFtgrGbYNNP2gViNYGim/zipEyfd4nW3hwdKslfCf4DQHC+Xe+9yukAAAAASUVORK5CYII=',
       accent: '#1967d2',
       iconClass: 'fa-chalkboard'
     },
@@ -32,6 +34,7 @@
       url: 'https://drive.google.com/',
       title: 'Home- Google Drive',
       icon: 'https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACL0lEQVR4nO1by1EEIRB9WCbiwVAMwCg2A8sQLDMwCgMwlD0YynixKeYLDd3QMPNOWyuz0+/TME6Bm6YJZ8ZD6wJa4zHzOsuxcZzBHAEskw4R1hkVI7UFeiG/RLTuWAJ6JR6COGym4SgBI5APsclnT4DRyBNWvE6/DG4JMKr7hBm/5SQoTt59vLLGT+/f0iVs3gb/k6JqC3DJ4/cT7nbXKWYH1xwQfBaNf477/to6KZgApQTUjnEJdFrg6Y03PnCfUEtEcQF6ch8QFsDd7iLuz35PGW1XgQPyBG0RxATIct8AxASYvp55FyS4T9BMgVwCuOu+EbSZAxjuE7RSICJAr+4DLRKQ4T5BIwXFArDcLyDv7ycsQpEAPUefUK8FBNwnSKYgW4AR3AdqJUDQfYJUCrIEGMV9oEICNF9ySqSALcBI7gPKCSD32f8oMVCaApYAHPeX0bcqwvVaPHVgifv+e4MpuBKQMkjCff93Yym4EhAbIOm+H2coBVEBOE9yVh6SOCI0awHNFHCQJIBWCiy0wjUJpg4cNQWnT4ALtssn7RDRWBbxw9rfzMfLLjXXPgHtyAPIaIEenwuOoJ6AQxEauw9kCiDyns8AeWAugFpFRluhbKdoUQqMuA9UfA7wKTBEHlgLwKqu0sZmDXieWwnQs8iG+7Mi3M7ByZHPDMwE2JsDlK1qhhWvo0lwNBE2+cSOzdFFPbfEoZGpy2CvaYjWzTk6G/6Y5USonR3Ovoll/AHoJ56wGo4H3AAAAABJRU5ErkJggg==',
       accent: '#0f9d58',
       iconClass: 'fa-hard-drive'
     },
@@ -41,6 +44,7 @@
       url: 'https://google.com/',
       title: 'Google',
       icon: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10',
+      fallbackIcon: 'data:image/png;base64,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',
       accent: '#4285f4',
       iconClass: 'fa-envelope'
     },
@@ -50,6 +54,7 @@
       url: 'https://forsyth.instructure.com/',
       title: 'Dashboard',
       icon: 'https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACEklEQVR4nO1b2ZWDMBAz+7YN+qAQyqQQ+qAQ9ot9TuJjxpZ8Rr8JY0toxjYDy33fZmb81J5AbUwvwG/qhde+NZc763Eu2msWTQ1okbQPUjHEKdATeWPk8406oDfiLoTcEHTACOSNCfPwCjAK+Qc+PtMvg04BRrv7D1y8PopgCfLrcQZ/v/aNPf5/UUzeCCkHzPo/UxCqAFrisTgMIV5qANL+KPKMmDZPuAMYxF3xUW6ALoNs8oyxYAKUJI8cE5IC2onE7KuJtx5nVjpkO0Az2WvfRJOV/i9lDu8osg9IvUPPdcz0ynKAZGKIah2LUSUFSpEPxdKmigu00yBj12bHRMWn1ADm3h0dO8kBNdZ8FuApwD7KovF9IqS9oKb9GWNDHVDC/utxQoUoshNkwBah6lmgBeS4olsHuJDiiqEESEmFIQTIqQHdCjDtM0HECdCGWoCaW116X2BGwAXo7aSYJEBvJ74QKCnAdAH6LECrAezeYPXOkCQNkCK4YiHckOWAUiLEYjTfGEnt6JZYUbJrgLaFJSGltXb1s8C1b+qGJgrNNEZq7A0QY3b3TBA9FrwIsju61M5Qyvv2PrB7gzko9p4gyg3dvif44J1A7TdFbTi/Fxj1XWFjPtPcuQoga0FLcPH6PhHy/TCaC3x8gg4YRYQQD/Fncz0WRskNFNeA3twgna/qw0kbLTqC/uXoiJh+GfwDIk4DIyQ4wikAAAAASUVORK5CYII=',
       accent: '#e66000',
       iconClass: 'fa-layer-group'
     }
@@ -167,9 +172,9 @@
       syncTopLevelTab(false,originalTitle,'','');
     }else{
       document.title=preset.title;
-      const iconUrl=preset.icon||makeCloakIcon(preset.accent);
-      const fallbackIcon=makeCloakIcon(preset.accent);
-      setDocumentFavicon(iconUrl,preset.icon?fallbackIcon:null);
+      const fallbackIcon=preset.fallbackIcon||makeCloakIcon(preset.accent);
+      const iconUrl=preset.icon||fallbackIcon;
+      setDocumentFavicon(iconUrl,fallbackIcon);
       syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon);
     }
     if(!cloakObserver){
@@ -178,11 +183,11 @@
         const activePreset=TAB_CLOAK_PRESETS[activeCloak];
         if(activeCloak==='none'||!activePreset)return;
         if(document.title!==activePreset.title)document.title=activePreset.title;
-        const activeIconUrl=activePreset.icon||makeCloakIcon(activePreset.accent);
+        const fallbackIcon=activePreset.fallbackIcon||makeCloakIcon(activePreset.accent);
+        const activeIconUrl=activePreset.icon||fallbackIcon;
         const links=Array.from(document.querySelectorAll('link[rel~="icon"]'));
         if(!links.length||links.some(link=>link.getAttribute('href')!==activeIconUrl)){
-          const fallbackIcon=makeCloakIcon(activePreset.accent);
-          setDocumentFavicon(activeIconUrl,activePreset.icon?fallbackIcon:null);
+          setDocumentFavicon(activeIconUrl,fallbackIcon);
           syncTopLevelTab(true,activePreset.title,activeIconUrl,fallbackIcon);
         }
       });

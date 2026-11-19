@@ -596,8 +596,8 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 </script>
 
 <style id="cosmic-game-coach-css">
-#cosmic-game-coach-button{position:fixed;top:106px;right:12px;z-index:2147483646;padding:10px 13px;border:1px solid #2dccff;border-radius:11px;background:rgba(7,22,32,.96);color:#bcefff;font:800 13px system-ui,sans-serif;box-shadow:0 6px 22px #0009;cursor:pointer}
-#cosmic-game-coach-panel{position:fixed;top:152px;right:12px;z-index:2147483646;width:min(370px,calc(100vw - 24px));max-height:min(70vh,600px);overflow:auto;padding:15px;border:1px solid rgba(45,204,255,.5);border-radius:15px;background:rgba(5,16,25,.98);color:#eefaff;font:13px/1.5 system-ui,sans-serif;box-shadow:0 20px 70px #000c}
+#cosmic-game-coach-button{position:fixed;top:106px;left:12px;right:auto;z-index:2147483646;padding:10px 13px;border:1px solid #2dccff;border-radius:11px;background:rgba(7,22,32,.96);color:#bcefff;font:800 13px system-ui,sans-serif;box-shadow:0 6px 22px #0009;cursor:pointer}
+#cosmic-game-coach-panel{position:fixed;top:152px;left:12px;right:auto;z-index:2147483646;width:min(370px,calc(100vw - 24px));max-height:min(70vh,600px);overflow:auto;padding:15px;border:1px solid rgba(45,204,255,.5);border-radius:15px;background:rgba(5,16,25,.98);color:#eefaff;font:13px/1.5 system-ui,sans-serif;box-shadow:0 20px 70px #000c}
 #cosmic-game-coach-panel[hidden]{display:none}
 #cosmic-game-coach-panel h2{font-size:16px;margin:0 0 7px;color:#69dcff}
 #cosmic-game-coach-panel p{color:#acc3ce;margin:6px 0}
@@ -606,7 +606,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 #cosmic-game-coach-panel button.primary{background:#2dccff;color:#03131b}
 #cosmic-game-coach-answer{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;padding:10px;border-radius:9px;background:#0b202b;color:#e7f8ff;min-height:35px}
 #cosmic-game-coach-panel button:disabled{opacity:.55;cursor:wait}
-@media(max-width:560px){#cosmic-game-coach-button{top:104px;right:8px}#cosmic-game-coach-panel{top:148px;right:8px}}
+@media(max-width:560px){#cosmic-game-coach-button{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-50%)}#cosmic-game-coach-panel{top:auto;bottom:62px;left:50%;right:auto;transform:translateX(-50%)}}
 </style>
 <button id="cosmic-game-coach-button" type="button" aria-expanded="false" aria-controls="cosmic-game-coach-panel">✦ AI Game Coach</button>
 <section id="cosmic-game-coach-panel" hidden aria-label="Cosmic AI Game Coach">

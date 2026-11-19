@@ -262,6 +262,13 @@
     installStyle();
     window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyMusic,applyPanicShortcut,applyAll};
     applyAll();
+    // A newly opened Auto Cloak shell requests the saved tab appearance again
+    // after its iframe has loaded, avoiding a lost first postMessage.
+    window.addEventListener('message',event=>{
+      if(window.top===window||event.source!==window.top||event.origin!==location.origin||
+         event.data?.type!=='cosmic-request-tab-cloak')return;
+      applyCloak();
+    });
     document.addEventListener('pointerdown',enableMusicGesture,true);
     document.addEventListener('keydown',enableMusicGesture,true);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')applyMusic();});

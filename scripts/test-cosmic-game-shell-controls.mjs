@@ -83,7 +83,12 @@ for(const [id,title,icon] of [
 }
 assert.ok(settingsUi.includes('Object.entries(availableCloakPresets)')&&settingsUi.includes('const availableCloakPresets=settings.TAB_CLOAK_PRESETS||{};'),'Settings cards are generated from the shared preset registry');
 assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setAttribute('role','radio')"),'Tab Cloak displays real favicon previews in accessible selectable cards');
-assert.ok(settingsEngine.includes('setDocumentFavicon(iconUrl,preset.icon?fallbackIcon:null)')&&settingsEngine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)'),'the selected site favicon is applied to the actual browser tab and restored if replaced');
+assert.ok(settingsEngine.includes('setDocumentFavicon(iconUrl,fallbackIcon)')&&settingsEngine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)')&&
+  settingsEngine.includes("fallbackIcon: 'data:image/png;base64,"),
+  'the selected site favicon is applied with a bundled local fallback and synchronized to the actual browser tab');
+assert.ok(commandCenter.includes('icon.href=safeFallback')&&commandCenter.includes('_cosmic_favicon=')&&
+  commandCenter.includes('probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;}'),
+  'the cloaked browser tab displays the local icon immediately and only upgrades to a cache-busted remote favicon after successful preload');
 assert.ok(settingsPage.includes('External site icons load from their configured hosts.'),'Settings describes the external site favicon previews accurately');
 const hubBoot=hub.slice(hub.indexOf('async function boot()'));
 assert.ok(hubBoot.includes('wireExistingCards(cardRoot||document)')&&!hubBoot.includes('enhanceCards()'),

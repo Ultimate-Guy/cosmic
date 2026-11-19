@@ -9,6 +9,7 @@ const settingsPage=fs.readFileSync('settings/settings.html','utf8');
 const settingsUi=fs.readFileSync('settings/settings.js','utf8');
 const lessons=fs.readFileSync('pages/lessons/lessons.html','utf8');
 const hub=fs.readFileSync('scripts/cosmic-hub.js','utf8');
+const commandCenter=fs.readFileSync('scripts/cosmic-command-center.js','utf8');
 const quickLaunch=fs.readFileSync('scripts/cosmic-launch-fix.js','utf8');
 const repair=fs.readFileSync('scripts/cosmic-hub-repair.js','utf8');
 const devTools=fs.readFileSync('scripts/cosmic-dev-tools.js','utf8');

@@ -24,6 +24,23 @@ const makeRequest = (body, headers={}) => ({
 });
 const makeResponse = (body,status=200) => ({body,status});
 
+const deviceHelperStart=worker.indexOf('function cosmicDeviceIdsFromRequest(request) {');
+const deviceHelperEnd=worker.indexOf('\nfunction shouldCheckGlobalSiteBan',deviceHelperStart);
+assert.ok(deviceHelperStart>=0&&deviceHelperEnd>deviceHelperStart,'browser/cookie device identity helpers must exist');
+const deviceHelpers=new Function(worker.slice(deviceHelperStart,deviceHelperEnd)+'\nreturn {cosmicDeviceIdsFromRequest,cosmicDeviceIdFromRequest,cosmicWithDeviceCookie};')();
+const deviceHeader='a'.repeat(32),deviceCookie='b'.repeat(32);
+const mismatchRequest={method:'POST',headers:{get:name=>({
+  'x-cosmic-device':deviceHeader,
+  'cookie':'cosmic_device_id='+deviceCookie
+})[String(name).toLowerCase()]||null}};
+assert.deepEqual(deviceHelpers.cosmicDeviceIdsFromRequest(mismatchRequest),[deviceHeader,deviceCookie],
+  'the current browser ID is primary while the older HttpOnly cookie remains a trusted fallback');
+assert.equal(deviceHelpers.cosmicDeviceIdFromRequest(mismatchRequest),deviceHeader,
+  'all device-bound security checks use the current explicit browser ID first');
+const cookieResponse=deviceHelpers.cosmicWithDeviceCookie({status:200,statusText:'OK',headers:new Headers(),body:'ok'},mismatchRequest);
+assert.ok(cookieResponse.headers.get('set-cookie')?.includes('cosmic_device_id='+deviceHeader),
+  'a successful login response refreshes a stale HttpOnly cookie to match the current browser ID');
+
 const loginStart=worker.indexOf('  async accountLogin(request) {');
 const loginEnd=worker.indexOf('\n  async accountPassword(request)',loginStart);
 assert.ok(loginStart>=0&&loginEnd>loginStart,'accountLogin method must exist');
@@ -82,7 +99,8 @@ function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/
     state,
     json:(body,status=200)=>makeResponse(body,status),
     cosmicSiteBanForUsername:async()=>null,
-    cosmicDeviceKey:async request=>request.deviceKey,
+    cosmicDeviceKeys:async request=>request.deviceKeys||[request.deviceKey],
+    cosmicDeviceKey:async request=>request.deviceKeys?.[0]||request.deviceKey,
     hashSessionToken:digest,
     passwordHash:async password=>password==='correct-password'?'valid-hash':'wrong-hash',
     consumeRateLimit:async()=>true,
@@ -94,11 +112,12 @@ function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/
     rememberCosmicDevice:async(username,key)=>{state.trusted.add(key);},
     featureNotify:async(...args)=>{state.notifications.push(args);}
   };
-  return {state,login:async(deviceKey,password='correct-password')=>{
+  return {state,login:async(deviceKey,password='correct-password',fallbackDeviceKey='')=>{
     const request=makeRequest({username:'ExampleUser',password},{
       'cf-connecting-ip':ip,'user-agent':userAgent
     });
     request.deviceKey=deviceKey;
+    request.deviceKeys=[deviceKey,fallbackDeviceKey].filter(Boolean);
     return accountLogin.call(context,request);
   }};
 }
@@ -116,6 +135,16 @@ const sameDevice=await fixture.login(firstDevice);
 assert.equal(sameDevice.status,200,'an already trusted browser should log in without owner review');
 assert.equal(sameDevice.body.ok,true);
 assert.equal(fixture.state.sessions.length,2);
+
+const restoredStorageDevice='device-hash-restored-localstorage';
+const staleCookieDevice=firstDevice;
+const sameBrowserAfterRecovery=await fixture.login(restoredStorageDevice,'correct-password',staleCookieDevice);
+assert.equal(sameBrowserAfterRecovery.status,200,
+  'a browser with a restored local device ID and its older trusted HttpOnly cookie remains recognized after password recovery');
+assert.equal(sameBrowserAfterRecovery.body.ok,true);
+assert.equal(fixture.state.sessions.length,3,'same-browser recovery must not wait for owner approval');
+assert.equal(fixture.state.trusted.has(restoredStorageDevice),true,
+  'successful same-browser recovery reconciles the current browser ID into trusted device records');
 
 const wrongPassword=await fixture.login('device-hash-wrong','not-the-password');
 assert.equal(wrongPassword.status,401,'a wrong password must be rejected before a device request is created');

@@ -7307,7 +7307,11 @@ export default {
       return cosmicWithDeviceCookie(response,request);
     }
     if (url.pathname === '/api/accounts/login' && request.method === 'POST') {
-      return forwardRegistryPath(request, env, '/login');
+      const response=await forwardRegistryPath(request, env, '/login');
+      // Keep the HttpOnly device hint aligned with the current browser ID.
+      // A stale cookie is retained as a trusted fallback during login, but
+      // the header is authoritative and should become the cookie going forward.
+      return cosmicWithDeviceCookie(response,request);
     }
     if (url.pathname === '/api/accounts/password' && request.method === 'POST') {
       return forwardRegistryPath(request, env, '/password');

@@ -5968,7 +5968,7 @@ function cosmicWithDeviceCookie(response,request) {
   const id=ids[0]||crypto.randomUUID().replace(/-/g,'');
   if(cookieId===id)return response;
   const headers=new Headers(response.headers);
-  headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=Lax');
+  headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=None');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
 function shouldCheckGlobalSiteBan(request,url) {

@@ -27,12 +27,15 @@ assert.ok(gate.includes("document.getElementById('cosmic-required-account-style'
   'the login overlay must be able to mount again after a successful login/logout cycle');
 assert.ok(gate.includes('dismissOverlay(overlay);'), 'successful account auth must reset the overlay-mounted flag');
 
-assert.ok(hub.includes('async function logoutAccount()')&&hub.includes('await window.CosmicAccount.logout()')&&hub.includes("error?.message==='account-sync-conflict'"),
-  'Cosmic Hub must await a safe Cloud sync and stay signed in on conflicts');
-assert.ok(gate.includes('async function ensureCloudProfileForLogout()')&&gate.includes('const result=await cloud.sync()')&&gate.includes("if(result?.direction==='conflict')"),
-  'shared account logout backs up progress and refuses to clear the session on sync conflict');
-assert.ok(chat.includes("$('chat-sign-out').addEventListener('click',async()=>{")&&chat.includes('await window.CosmicAccount.logout()')&&chat.includes('Sign-out paused'),
-  'Chat logout waits for sync and keeps the account signed in when backup fails or conflicts');
+const logoutStart=gate.indexOf('async function logout()');
+const logoutEnd=gate.indexOf('\\n  window.CosmicAccount',logoutStart);
+const logoutHandler=gate.slice(logoutStart,logoutEnd);
+assert.ok(hub.includes('async function logoutAccount()')&&hub.includes('await window.CosmicAccount.logout()')&&!hub.includes("error?.message==='account-sync-conflict'"),
+  'Cosmic Hub does not block logout on an already-preserved sync conflict');
+assert.ok(logoutHandler.includes('const result=await cloud.sync()')&&logoutHandler.includes("result?.direction==='conflict'")&&logoutHandler.includes('cosmic-account-logout-sync-conflict')&&!logoutHandler.includes('throw error'),
+  'shared logout preserves both snapshots but still clears the account session after a conflict');
+assert.ok(chat.includes("$('chat-sign-out').addEventListener('click',async()=>{")&&chat.includes('await window.CosmicAccount.logout()')&&chat.includes('Sign-out paused because Cosmic could not complete its Cloud sync')&&!chat.includes("if(result?.direction==='conflict')throw"),
+  'Chat logout permits preserved conflicts but continues to report real Cloud sync failures');
 assert.ok(!hub.includes("localStorage.removeItem(SESSION);location.reload();"),
   'username-only logout must be removed');
 assert.ok(hub.includes("e.key==='cosmicCloudAccountV1'"), 'the hub identity must react to cross-tab token changes');

@@ -262,7 +262,9 @@ assert.ok(accountGate.includes("action:'device_login_request_status'")&&accountG
 assert.ok(featureUi.includes('function loadDeviceLoginRequests')&&featureUi.includes('device_login_request_decide'));
 assert.ok(featureUi.includes('data-device-login-decision="allow"')&&featureUi.includes('data-device-login-decision="block"'));
 assert.ok(featureHtml.includes('id="device-login-queue"')&&featureHtml.includes('id="device-login-requests-refresh"'));
-assert.ok(hub.includes('waitForDeviceLoginApproval')&&hub.includes('X-Cosmic-Device'));
+assert.ok(hub.includes('waitForDeviceLoginApproval')&&hub.includes('X-Cosmic-Device')&&hub.includes("credentials:'include'"));
+assert.ok(cloudProfile.includes("credentials:'include'"),
+  'Hub and Cloud profile requests send and retain the same durable HttpOnly device cookie as the account gate and Chat');
 assert.ok(cloudProfile.includes('waitForDeviceLoginApproval')&&cloudProfile.includes('X-Cosmic-Device'));
 
 const recoveryStart=chatClient.indexOf("section('Password recovery')");

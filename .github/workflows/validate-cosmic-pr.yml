@@ -154,6 +154,7 @@ jobs:
           node --check scripts/test-cosmic-extension-runtime.mjs
           node --check scripts/test-cosmic-chat.mjs
           node --check scripts/test-cosmic-account-api.mjs
+          node --check scripts/test-cosmic-device-login-approval.mjs
           node --check scripts/test-cosmic-account-request-decisions.mjs
           node --check scripts/test-cosmic-game-coach-api.mjs
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
@@ -168,6 +169,7 @@ jobs:
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-chat.mjs
           node scripts/test-cosmic-account-api.mjs
+          node scripts/test-cosmic-device-login-approval.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs
           node scripts/test-cosmic-session-logout.mjs

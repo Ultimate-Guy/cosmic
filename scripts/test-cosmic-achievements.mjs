@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
-const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
+const [worker,hub,cloudProfile,featureClient]=await Promise.all([
+  readFile(new URL('../worker.js',import.meta.url),'utf8'),
+  readFile(new URL('./cosmic-hub.js',import.meta.url),'utf8'),
+  readFile(new URL('./cosmic-cloud-profile.js',import.meta.url),'utf8'),
+  readFile(new URL('./cosmic-features.js',import.meta.url),'utf8')
+]);
 const helperStart=worker.indexOf('function cosmicAchievementTitleKey(value) {');
 const helperEnd=worker.indexOf('function cosmicLevelForXp(',helperStart);
 assert.ok(helperStart>=0&&helperEnd>helperStart,'achievement title helpers must exist');
@@ -120,5 +125,17 @@ assert.ok(worker.includes("SELECT id,title,trigger_type,created_at FROM cosmic_c
 assert.ok(worker.includes("trigger_type='moderator_role'"),'legacy Becoming a Mod definitions migrate to the dedicated role trigger');
 assert.ok(worker.includes("SELECT username,?,1,? FROM cosmic_chat_roles WHERE role='mod'"),'the one-time migration preserves the achievement for current Mods without recurring awards');
 assert.ok(!worker.includes("featureCounter(user,'moderator_role',1,false)"),'opening or refreshing the achievement list must not award a new Mod event');
+assert.ok(hub.includes("function syncCloudFavorite(item,id,favorite)")&&hub.includes("action:'favorite_set'")&&hub.includes("syncCloudFavorite(item,id,favorite)"),
+  'game star clicks persist the favorite to the authenticated Cloud feature API');
+assert.ok(worker.includes("id.length>180")&&worker.includes("kind==='game'?await this.featureCounter(user,'favorite',count,true):[]"),
+  'favorite IDs support spaces and app favorites do not increase game-star achievements');
+assert.ok(worker.includes("existing?[]:await this.featureCounter(user,'chat_reaction',1,false)")&&worker.includes("newly_unlocked:newlyUnlocked"),
+  'a newly added chat reaction advances the lifetime reaction counter and returns unlocks');
+assert.ok(worker.includes("body.record_visit===false?[]:await this.featureCounter(user,'visit',1,false)")&&featureClient.includes("record_visit:!achievementPageVisitRecorded"),
+  'Achievement Center visits count page opens, not repeated progress refreshes');
+assert.ok(cloudProfile.includes('async function recordSyncAchievement()')&&cloudProfile.includes("action:'record_sync'")&&cloudProfile.split('await recordSyncAchievement();').length-1===2,
+  'successful Cloud snapshot uploads and downloads advance Cloud-sync achievements');
+assert.ok(worker.includes("const newlyUnlocked=!existing?await this.featureCounter(auth.key,'report',1,false):[]"),
+  'a new game report submission advances report achievements exactly once per game');
 
 console.log('Cosmic custom achievement isolation, duplicate-title, absolute-counter, and real Mod-promotion tests passed.');

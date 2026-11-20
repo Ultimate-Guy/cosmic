@@ -111,6 +111,21 @@ async function snapshotHash(bundle){
   const digest=await crypto.subtle.digest('SHA-256',bytes);
   return Array.from(new Uint8Array(digest)).map(value=>value.toString(16).padStart(2,'0')).join('');
 }
+async function recordSyncAchievement(){
+  const p=local();
+  if(!p.username||!p.account_token)return null;
+  try{
+    return await requestJson(API+'/api/cosmic-features',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({action:'record_sync',username:p.username,account_token:p.account_token})
+    });
+  }catch(error){
+    console.warn('Cosmic Cloud sync achievement could not be recorded:',error?.message||'unknown-error');
+    return null;
+  }
+}
+
 async function sync(){
   const p=local();
   if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
@@ -138,6 +153,7 @@ async function sync(){
     applySnapshot(remoteBundle);
     const restoredHash=await snapshotHash(snapshotLocal());
     writeSyncMeta(p.username,{syncedAt:remoteAt,localHash:restoredHash});
+    await recordSyncAchievement();
     return {direction:'download',updatedAt:remoteAt};
   }
   if(!localHasData)return {direction:'noop',updatedAt:remoteAt};
@@ -156,6 +172,7 @@ async function sync(){
     return {direction:'conflict',updatedAt:acceptedAt||remoteAt,localPreserved:true,cloudPreserved:true};
   }
   writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash});
+  await recordSyncAchievement();
   return {direction:'upload',updatedAt:acceptedAt||now};
 }
 function conflictCategory(key){

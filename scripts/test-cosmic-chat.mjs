@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
-const client=await readFile(new URL('./cosmic-chat.js',import.meta.url),'utf8');
+const [client,featureClient]=await Promise.all([readFile(new URL('./cosmic-chat.js',import.meta.url),'utf8'),readFile(new URL('./cosmic-features.js',import.meta.url),'utf8')]);
 const page=await readFile(new URL('../chat.html',import.meta.url),'utf8');
 const css=await readFile(new URL('../css/cosmic-chat.css',import.meta.url),'utf8');
 const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
@@ -75,8 +75,7 @@ assert.equal(groupReward.levelXp,0,'group DMs grant no level XP');
 assert.equal(groupReward.dmMessageAchievement,1,'group DM activity cannot be converted into chat-message XP');
 assert.equal(chat.achievementXpAward('dm_message',50),0,'DM achievements award zero total level XP');
 assert.equal(chat.achievementXpAward('chat_message',25),25,'general-chat achievements continue awarding XP');
-assert.ok(worker.includes("CREATE TABLE IF NOT EXISTS cosmic_feature_visits")&&worker.includes("async featureVisitOncePerDay(username)")&&worker.includes("const unlocked=await this.featureVisitOncePerDay(user);"),'opening the Feature Center achievement list advances visit XP at most once per UTC day');
-assert.ok(!worker.includes("const unlocked=await this.featureCounter(user,'visit',1,false);"),'refreshing achievement_list no longer grants repeated visit XP');
+assert.ok(worker.includes("const unlocked=body.record_visit===false?[]:await this.featureCounter(user,'visit',1,false)")&&featureClient.includes("achievementPageVisitRecorded=false")&&featureClient.includes("record_visit:!achievementPageVisitRecorded"),'opening the Feature Center advances visits once per page load while manual refreshes do not progress it');
 assert.ok(worker.includes('xp_breakdown:{')&&worker.includes('chat_messages:messageXp')&&worker.includes('achievements:achievementXp')&&worker.includes('owner_adjustments:ownerAdjustments'),'chat level totals retain their three traceable XP sources');
 assert.ok(client.includes('profile-xp-breakdown')&&client.includes('XP sources · Chat:'),'chat profile UI shows where XP came from');
 assert.ok(worker.includes("if(selected.channel==='general')await this.featureCounter(user,'search',1,false)"),'searching private channels does not progress XP achievements');

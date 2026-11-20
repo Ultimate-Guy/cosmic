@@ -30,7 +30,7 @@ assert.ok(home.includes('cosmic-site-tour.js?v=21-safe-upgrades-tour')&&settings
 assert.ok(deployWorkflow.includes('scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour'),'the deployment safety check accepts the current Feature Center handoff script');
 
 assert.ok(page.includes('id="cosmic-hub-feed"'),'Feature Center surfaces the Cosmic Hub + Apps activity feed');
-assert.ok(worker.includes('CREATE TABLE IF NOT EXISTS cosmic_feature_visits')&&worker.includes('async featureVisitOncePerDay(username)')&&worker.includes("const unlocked=await this.featureVisitOncePerDay(user);"),'opening the achievement list awards at most one visit per UTC day');
+assert.ok(worker.includes("const unlocked=body.record_visit===false?[]:await this.featureCounter(user,'visit',1,false)")&&client.includes("achievementPageVisitRecorded=false")&&client.includes("record_visit:!achievementPageVisitRecorded"),'Achievement Center visits count once per page load while manual refreshes do not add visits');
 assert.ok(worker.includes("action.startsWith('achievement_')&&action!=='achievement_create'"),'owner achievement creation is not blocked by the ordinary achievement-use feature flag');
 assert.ok(client.includes("account=readAccount();")&&client.includes("'account_requests_list','account_request_decide','device_login_requests_list','device_login_request_decide','achievement_create'"),'owner actions refresh the persisted account token before calling Cloud');
 

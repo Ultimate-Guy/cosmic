@@ -1823,7 +1823,8 @@ class UsernameRegistry {
       "INSERT INTO community_reviews (game_key, username, game_name, rating, result, text, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(game_key, username) DO UPDATE SET game_name=excluded.game_name,rating=excluded.rating,result=excluded.result,text=excluded.text,status='pending',updated_at=excluded.updated_at,reviewed_at=NULL,reviewer='',review_note=''",
       gameKey, auth.key, gameName, rating, result, reviewText, now, now
     );
-    return this.json({ok:true,status:'pending',message:'Report submitted for review before it appears publicly.'},201);
+    const newlyUnlocked=!existing?await this.featureCounter(auth.key,'report',1,false):[];
+    return this.json({ok:true,status:'pending',message:'Report submitted for review before it appears publicly.',newly_unlocked:newlyUnlocked},201);
   }
 
   async sourceLockfiles(request) {
@@ -4062,8 +4063,10 @@ class UsernameRegistry {
       const existing=await this.state.storage.sql.exec('SELECT message_id FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
       if(existing)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji);
       else await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reactions (message_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,now);
+      const newlyUnlocked=existing?[]:await this.featureCounter(user,'chat_reaction',1,false);
+      const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_reactions WHERE username=?',user).toArray()[0]?.count)||0);
       await this.chatBroadcast(message.channel,{type:'reaction-updated',id,at:now});
-      return this.json({ok:true});
+      return this.json({ok:true,count,newly_unlocked:newlyUnlocked});
     }
     if(action==='delete'){
       const id=String(body.message_id||'').slice(0,80);
@@ -4340,25 +4343,6 @@ class UsernameRegistry {
     const notification={id,username,type,title:String(title||'').slice(0,100),body:String(body||'').slice(0,500),href:String(href||'').slice(0,300),details,created_at:now,read_at:null};
     try{await this.deliverWebPush(username,notification);}catch(_){}
     return notification;
-  }
-  async featureVisitOncePerDay(username) {
-    const visitDate=new Date().toISOString().slice(0,10),now=Date.now();
-    const firstVisit=this.state.storage.transactionSync(()=>{
-      const existing=this.state.storage.sql.exec(
-        'SELECT username FROM cosmic_feature_visits WHERE username=? AND visit_date=?',
-        username,visitDate
-      ).toArray()[0];
-      if(existing)return false;
-      this.state.storage.sql.exec(
-        'INSERT OR IGNORE INTO cosmic_feature_visits(username,visit_date,created_at) VALUES (?,?,?)',
-        username,visitDate,now
-      );
-      return !!this.state.storage.sql.exec(
-        'SELECT username FROM cosmic_feature_visits WHERE username=? AND visit_date=?',
-        username,visitDate
-      ).toArray()[0];
-    });
-    return firstVisit?this.featureCounter(username,'visit',1,false):[];
   }
   async featureCounter(username,event,delta=1,absolute=false) {
     if(!COSMIC_ACHIEVEMENT_TRIGGERS.has(event))return [];
@@ -4816,7 +4800,7 @@ class UsernameRegistry {
       if(flag&&Number(flag.enabled)!==1)return this.json({ok:false,error:'feature-disabled',feature:actionFlag},404);
     }
     if(action==='achievement_list'){
-      const unlocked=await this.featureVisitOncePerDay(user);
+      const unlocked=body.record_visit===false?[]:await this.featureCounter(user,'visit',1,false);
       const progress=await this.featureProgress(user),achievements=await this.featureCatalog(user);
       return this.json({ok:true,progress,achievements,newly_unlocked:unlocked,admin:user==='thedevilangel'});
     }
@@ -4968,12 +4952,12 @@ class UsernameRegistry {
       const id=String(body.message_id||'').slice(0,80);await this.state.storage.sql.exec('DELETE FROM cosmic_chat_bookmarks WHERE username=? AND message_id=?',user,id);return this.json({ok:true});
     }
     if(action==='favorite_set'){
-      const id=String(body.item_id||'').trim().slice(0,180),name=String(body.item_name||'').trim().slice(0,160),kind=body.kind==='app'?'app':'game';
-      if(!/^[a-z0-9][a-z0-9._:-]{0,179}$/i.test(id)||!name)return this.json({ok:false,error:'invalid-favorite'},400);
+      const id=String(body.item_id||'').trim(),name=String(body.item_name||'').trim().slice(0,160),kind=body.kind==='app'?'app':'game';
+      if(!id||id.length>180||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(id)||!name)return this.json({ok:false,error:'invalid-favorite'},400);
       if(body.favorite===false)await this.state.storage.sql.exec('DELETE FROM cosmic_feature_favorites WHERE username=? AND item_id=?',user,id);
       else await this.state.storage.sql.exec('INSERT OR IGNORE INTO cosmic_feature_favorites (username,item_id,item_name,kind,created_at) VALUES (?,?,?,?,?)',user,id,name,kind,Date.now());
       const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_feature_favorites WHERE username=? AND kind=?',user,kind).toArray()[0]?.count)||0);
-      const unlocked=await this.featureCounter(user,'favorite',count,true);
+      const unlocked=kind==='game'?await this.featureCounter(user,'favorite',count,true):[];
       return this.json({ok:true,count,newly_unlocked:unlocked});
     }
     if(action==='public_profile_get'){

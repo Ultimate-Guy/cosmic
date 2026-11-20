@@ -31,6 +31,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
     calls.push({url:String(url),method,body:options.body ? JSON.parse(options.body) : null});
     if(method==='GET') return jsonResponse({ok:true,profile:remoteProfile});
     assert.equal(method,'POST');
+    if(String(url).includes('/api/cosmic-features'))return jsonResponse({ok:true,newly_unlocked:[]});
     const incoming = calls.at(-1).body.profile;
     const result = postResponse ? postResponse(incoming, remoteProfile) : {ok:true,profile:incoming,syncConflict:false};
     remoteProfile = result.profile;
@@ -60,9 +61,11 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   const h = harness({initial:{'cosmicProfile:Alice':'local save'},remote:{syncUpdatedAt:500,syncBundle:{}}});
   const result=await h.api.syncAfterAuthentication();
   assert.equal(result.direction,'upload','successful account authentication automatically uploads the local save snapshot when Cloud is empty');
-  assert.equal(h.calls.filter(c=>c.method==='POST').length,1);
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-profile')).length,1);
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-features')&&c.body.action==='record_sync').length,1,
+    'a successful upload records one Cloud-sync achievement event');
   assert.match(h.values.get('cosmicDeviceIdV1')||'',/^[a-f0-9]{32}$/);
-  const uploaded=h.calls.find(c=>c.method==='POST').body.profile.syncBundle;
+  const uploaded=h.calls.find(c=>c.method==='POST'&&c.url.includes('/api/cosmic-profile')).body.profile.syncBundle;
   assert.equal(Object.hasOwn(uploaded,'cosmicDeviceIdV1'),false,'private browser trust identifiers are never uploaded to Cloud Sync');
 }
 {
@@ -72,6 +75,8 @@ const metaKey = 'cosmicCloudSyncMetaV1:alice';
   assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud save');
   assert.match(h.values.get('cosmicDeviceIdV1')||'',/^[a-f0-9]{32}$/);
   assert.notEqual(h.values.get('cosmicDeviceIdV1'),'attacker-device-id','downloaded Cloud snapshots cannot replace the current browser trust identifier');
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-features')&&c.body.action==='record_sync').length,1,
+    'a successful download records one Cloud-sync achievement event');
 }
 {
   const cloudCopy={'cosmicProfile:Alice':'Previous save'};
@@ -98,7 +103,9 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   const result = await h.api.sync();
   assert.equal(result.direction,'download');
   assert.equal(h.values.get('cosmicProfile:Alice'),'Cloud backup');
-  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-profile')).length,0);
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-features')&&c.body.action==='record_sync').length,1,
+    'a successful download records Cloud-sync progress without posting a replacement profile snapshot');
 }
 {
   const cloudCopy={'cosmicProfile:Alice':'Previous snapshot'};
@@ -107,6 +114,8 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   const result=await h.api.sync();
   assert.equal(result.direction,'download','a newer Cloud snapshot downloads when local data still matches its sync baseline');
   assert.equal(h.values.get('cosmicProfile:Alice'),'Newer Cloud copy');
+  assert.equal(h.calls.filter(c=>c.method==='POST'&&c.url.includes('/api/cosmic-features')&&c.body.action==='record_sync').length,1,
+    'the second successful download also records exactly one sync achievement');
 }
 {
   const cloudCopy={'cosmicProfile:Alice':'Previous snapshot'};
@@ -122,7 +131,7 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   const h = harness({initial:{[metaKey]:JSON.stringify({syncedAt:100}),'cosmicProfile:Alice':'Local change'},remote:{syncUpdatedAt:100,syncBundle:{'cosmicProfile:Alice':'Previous snapshot'}}});
   const result = await h.api.sync();
   assert.equal(result.direction,'upload');
-  const post = h.calls.find(c=>c.method==='POST');
+  const post = h.calls.find(c=>c.method==='POST'&&c.url.includes('/api/cosmic-profile'));
   assert.ok(post);
   assert.equal(post.body.profile.syncBundle['cosmicProfile:Alice'],'Local change');
   assert.ok(post.body.profile.syncUpdatedAt>100);
@@ -139,6 +148,7 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   const h = harness({remote:{}});
   const result = await h.api.sync();
   assert.equal(result.direction,'noop');
-  assert.equal(h.calls.filter(c=>c.method==='POST').length,0);
+  assert.equal(h.calls.filter(c=>c.method==='POST').length,0,
+    'a no-op sync does not record a Cloud-sync achievement');
 }
 console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, and empty-data protection.');

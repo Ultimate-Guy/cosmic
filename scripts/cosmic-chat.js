@@ -1978,7 +1978,7 @@
       else{
         if(window.CosmicCloudProfile?.sync){
           const result=await window.CosmicCloudProfile.sync();
-          if(result?.direction==='conflict')throw new Error('account-sync-conflict');
+          if(result?.direction==='conflict')try{window.dispatchEvent(new Event('cosmic-account-logout-sync-conflict'));}catch(_){}
         }
         try{localStorage.removeItem(ACCOUNT_KEY);localStorage.removeItem('cosmicCurrentUserV1');sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
         window.dispatchEvent(new Event('cosmic-account-logged-out'));
@@ -1987,9 +1987,7 @@
       location.href='pages/lessons/lessons.html';
     }catch(error){
       button.disabled=false;
-      banner(error?.message==='account-sync-conflict'
-        ?'Sign-out paused: this browser and Cosmic Cloud both have newer progress. Both copies were kept, and you are still signed in.'
-        :'Sign-out paused because Cosmic could not back up your progress. You are still signed in; check your connection and retry.',true);
+      banner('Sign-out paused because Cosmic could not complete its Cloud sync. Your local and Cloud data were kept; check your connection and retry.',true);
     }
   });
   window.addEventListener('beforeunload',()=>{if(state.polling)clearInterval(state.polling);if(state.rosterPolling)clearInterval(state.rosterPolling);state.socketGeneration++;if(state.socketRetry)clearTimeout(state.socketRetry);try{state.socket?.close(1000,'page-unload')}catch(_){}});

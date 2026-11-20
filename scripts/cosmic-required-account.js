@@ -382,9 +382,7 @@
       const cloud=await ensureCloudProfileForLogout();
       const result=await cloud.sync();
       if(result?.direction==='conflict'){
-        const error=new Error('account-sync-conflict');
-        error.syncResult=result;
-        throw error;
+        try{window.dispatchEvent(new CustomEvent('cosmic-account-logout-sync-conflict',{detail:{updatedAt:Number(result.updatedAt)||0}}));}catch(_){}
       }
     }
     try {

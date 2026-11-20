@@ -268,7 +268,7 @@
         const cloud=window.CosmicCloudProfile;
         if(cloud?.sync){
           const result=await cloud.sync();
-          if(result?.direction==='conflict')throw new Error('account-sync-conflict');
+          if(result?.direction==='conflict')try{window.dispatchEvent(new Event('cosmic-account-logout-sync-conflict'));}catch(_){}
         }
         localStorage.removeItem('cosmicCloudAccountV1');
         localStorage.removeItem(SESSION);
@@ -277,9 +277,7 @@
         window.dispatchEvent(new Event('cosmic-account-changed'));
       }
     }catch(error){
-      const message=error?.message==='account-sync-conflict'
-        ?'Both this browser and Cosmic Cloud have newer progress. You are still signed in, and neither copy was overwritten. Keep using this device until the conflict can be reviewed.'
-        :'Cosmic could not safely back up your progress. You are still signed in. Check your connection and try signing out again.';
+      const message='Cosmic could not safely complete the Cloud backup. Your account is still signed in. Check your connection and retry.';
       window.alert(message);
       return false;
     }
@@ -329,6 +327,28 @@
     if(!response.ok||data?.ok===false)throw Object.assign(new Error(data?.error||(!response.ok?'cosmic-cloud-unavailable':'account-service-unavailable')),{status:response.status});
     return data;
   }
+  const favoriteSyncQueues = new Map();
+  function syncCloudFavorite(item,id,favorite){
+    const account=load('cosmicCloudAccountV1',{});
+    const token=String(account?.account_token||account?.accountToken||'');
+    if(!account?.username||!token)return;
+    const body={
+      action:'favorite_set',username:account.username,account_token:token,
+      item_id:id,item_name:String(item?.name||item?.title||id).slice(0,160),
+      kind:item?.kind==='app'?'app':'game',favorite:!!favorite
+    };
+    const previous=favoriteSyncQueues.get(id)||Promise.resolve();
+    const task=previous.catch(()=>{}).then(()=>accountApi('/api/cosmic-features',body,'POST'));
+    favoriteSyncQueues.set(id,task);
+    task.then(data=>{
+      if(Array.isArray(data?.newly_unlocked)&&data.newly_unlocked.length){
+        try{window.dispatchEvent(new CustomEvent('cosmic-achievements-unlocked',{detail:{achievements:data.newly_unlocked}}));}catch(_){}
+      }
+    },error=>console.warn('Cosmic Cloud favorite sync failed:',error?.message||'unknown-error')).finally(()=>{
+      if(favoriteSyncQueues.get(id)===task)favoriteSyncQueues.delete(id);
+    });
+  }
+
   function saveAccountSession(account,password){
     if(!account?.username||!account?.account_token)throw new Error('account-verification-failed');
     const username=normalizeUsername(account.username),key=username.toLowerCase(),accounts=load(ACCOUNTS,{});
@@ -476,7 +496,7 @@
       }catch(error){msg.textContent=accountErrorText(error);go.disabled=false;}
     };
   }
-  function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id);if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
+  function decorateCard(card,item,launch){if(card.dataset.cosmicEnhanced)return;card.dataset.cosmicEnhanced='1';card.style.position='relative';const star=document.createElement('button');star.className='cosmic-star';star.type='button';star.textContent='☆';const more=document.createElement('button');more.className='cosmic-more';more.type='button';more.textContent='Notes & stats';card.append(star,more);const id=itemId(item);const updateStar=()=>{const pinned=profile().favorites.includes(id);star.textContent=pinned?'★':'☆';star.title=pinned?'Remove from favorites':'Star this game';star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');star.setAttribute('aria-pressed',String(pinned));};updateStar();star.onclick=e=>{e.stopPropagation();const q=profile(),i=q.favorites.indexOf(id),favorite=i<0;if(i>=0)q.favorites.splice(i,1);else q.favorites.unshift(id);writeProfile(q);updateStar();renderHubSections();syncCloudFavorite(item,id,favorite);};more.title='Notes and stats';more.onclick=e=>{e.stopPropagation();detailModal(item,launch);};card.addEventListener('click',e=>{if(e.target.closest('button'))return;recordOpen(item);},{capture:true});card.querySelectorAll('button').forEach(btn=>{if(!btn.dataset.cosmicTracked){btn.dataset.cosmicTracked='1';btn.addEventListener('click',()=>{if(btn!==star&&btn!==more)recordOpen(item);},{capture:true});}});}
   function recordOpen(item){const p=profile(),id=itemId(item);p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();persistActivity(p,id);const username=currentUser();const account=load(ACCOUNTS,{})[username.toLowerCase()];if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});}setTimeout(renderHubSections,50);}
   function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'';const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);persistActivity(q,id);}writeProfile(q);m.style.display='none';};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
   

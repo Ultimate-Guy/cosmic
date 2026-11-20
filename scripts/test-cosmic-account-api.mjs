@@ -25,7 +25,7 @@ assert.ok(liveAccountSmoke.includes('X-Cosmic-Device')&&liveAccountSmoke.include
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
 const routeChecks = [
-  {needle: "if (url.pathname === '/api/accounts/login'", expected: "return forwardRegistryPath(request, env, '/login');"},
+  {needle: "if (url.pathname === '/api/accounts/login'", expected: "return cosmicWithDeviceCookie(response,request);"},
   {needle: "if (url.pathname === '/api/accounts/password'", expected: "return forwardRegistryPath(request, env, '/password');"},
   {needle: "if (url.pathname === '/api/cosmic-profile' && request.method === 'POST'", expected: "return forwardRegistryPath(request, env, '/profile');"},
   {needle: "if (url.pathname === '/api/cosmic-events'", expected: "return forwardRegistryPath(request, env, '/events');"},
@@ -34,6 +34,8 @@ const routeChecks = [
   {needle: "if (url.pathname === '/api/private-identity'", expected: "return forwardRegistryPath(request,env,'/private-identity');"},
   {needle: "if (url.pathname.startsWith('/api/rooms/')", expected: "return forwardRegistryPath(request, env, '/rooms/'+code);"}
 ];
+assert.ok(worker.includes("const response=await forwardRegistryPath(request, env, '/login');")&&worker.includes('return cosmicWithDeviceCookie(response,request);'),
+  'account login preserves browser-facing CORS forwarding while refreshing the durable device cookie');
 for (const {needle, expected} of routeChecks) {
   const index = worker.indexOf(needle);
   assert.ok(index >= 0, 'missing Worker route: ' + needle);

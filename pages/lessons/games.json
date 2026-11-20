@@ -724,6 +724,13 @@
     "featured": false
   },
   {
+    "name": "Rivals",
+    "path": "pages/lessons/Rivals/index.html",
+    "category": "Arcade",
+    "tags": [],
+    "featured": false
+  },
+  {
     "name": "Scratch",
     "path": "pages/lessons/Scratch/index.html",
     "category": "Arcade",

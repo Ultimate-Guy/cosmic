@@ -52,6 +52,19 @@
     } catch (_) {}
     return null;
   }
+  async function ensureCloudProfileForPasswordRecovery(){
+    if(window.CosmicCloudProfile?.sync)return window.CosmicCloudProfile;
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='scripts/cosmic-cloud-profile.js?build=cosmic-cloud-sync-safe-v3';
+      script.async=true;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('save-sync-unavailable'));
+      (document.head||document.documentElement).appendChild(script);
+    });
+    if(!window.CosmicCloudProfile?.sync)throw new Error('save-sync-unavailable');
+    return window.CosmicCloudProfile;
+  }
   function setConnection(label,connected=false) {
     $('chat-connection-state').textContent=label;
     const dot=root.querySelector('.status-dot');
@@ -1837,13 +1850,12 @@
         // can be reviewed after the next login. A transport/auth error is also
         // non-destructive; never clear any local progress keys here.
         let syncConflict=false;
-        if(window.CosmicCloudProfile?.sync){
-          try{
-            const syncResult=await window.CosmicCloudProfile.sync();
-            syncConflict=syncResult?.direction==='conflict';
-          }catch(syncError){
-            console.warn('Cosmic password recovery could not pre-sync this browser:',syncError?.message||'unknown-error');
-          }
+        try{
+          const cloud=await ensureCloudProfileForPasswordRecovery();
+          const syncResult=await cloud.sync();
+          syncConflict=syncResult?.direction==='conflict';
+        }catch(syncError){
+          console.warn('Cosmic password recovery could not pre-sync this browser:',syncError?.message||'unknown-error');
         }
         const response=await fetch(API+'/api/accounts/password-recovery',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({username:recoveryUser.value,new_password:recoveryPass.value,admin_password:adminPassword.value})});
         const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'recovery-failed');

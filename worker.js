@@ -1176,8 +1176,7 @@ class UsernameRegistry {
     // covers members who use a new browser profile after the original ban.
     // A key shared with another account is deliberately left alone.
     if(request){
-      const deviceKey=await this.cosmicDeviceKey(request);
-      if(deviceKey){
+      for(const deviceKey of await this.cosmicDeviceKeys(request)){
         const shared=await this.state.storage.sql.exec('SELECT username FROM cosmic_chat_device_sessions WHERE device_key=? AND username<>? LIMIT 1',deviceKey,key).toArray()[0];
         if(!shared)await this.state.storage.sql.exec(
           'INSERT OR IGNORE INTO cosmic_chat_device_bans(device_key,username,banned_by,reason,created_at) VALUES (?,?,?,?,?)',
@@ -5839,8 +5838,11 @@ class UsernameRegistry {
       if (!password) return this.json({ ok: false, error: 'missing-fields' }, 400);
       const usernameBan=await this.cosmicSiteBanForUsername(username,request);
       if(usernameBan)return this.json({ok:false,error:'site-banned',reason:usernameBan.reason,banned_by:usernameBan.banned_by,created_at:usernameBan.created_at},403);
-      const deviceKey=await this.cosmicDeviceKey(request);
-      if(deviceKey){const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
+      const deviceKeys=await this.cosmicDeviceKeys(request),deviceKey=deviceKeys[0]||'';
+      for(const candidateKey of deviceKeys){
+        const ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_device_bans WHERE device_key=?',candidateKey).toArray()[0];
+        if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This browser profile is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);
+      }
       const ip=String(request.headers.get('CF-Connecting-IP')||'').trim();
       if(ip){const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip),ban=await this.state.storage.sql.exec('SELECT reason,banned_by FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0];if(ban)return this.json({ok:false,error:'site-banned',reason:ban.reason||'This network is blocked from Cosmic.',banned_by:ban.banned_by||'Cosmic moderation'},403);}
       const privateNameProvided=Object.prototype.hasOwnProperty.call(body||{},'private_name');
@@ -5864,8 +5866,11 @@ class UsernameRegistry {
       const username=cosmicUsernameKey(String(url.searchParams.get('username')||''));
       let banned=null,scope='';
       if(username&&isValidCosmicUsername(username)){banned=await this.cosmicSiteBanForUsername(username,request);if(banned)scope='account';}
-      const deviceKey=await this.cosmicDeviceKey(request);
-      if(!banned&&deviceKey){banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0]||null;if(banned)scope='device';}
+      for(const deviceKey of await this.cosmicDeviceKeys(request)){
+        if(banned)break;
+        banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_device_bans WHERE device_key=?',deviceKey).toArray()[0]||null;
+        if(banned)scope='device';
+      }
       if(!banned&&ip){
         const visitorKey=await this.hashSessionToken('cosmic-ip:'+ip);
         banned=await this.state.storage.sql.exec('SELECT reason,banned_by,created_at FROM cosmic_chat_ip_bans WHERE visitor_key=?',visitorKey).toArray()[0]||null;

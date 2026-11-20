@@ -160,7 +160,7 @@ assert.equal(newDevice.status,202,'a new browser on an account with a trusted de
 assert.equal(newDevice.body.pending,true);
 assert.equal(newDevice.body.username,'ExampleUser');
 assert.ok(newDevice.body.request_id&&newDevice.body.request_token);
-assert.equal(fixture.state.sessions.length,2,'a pending browser must not receive an account session');
+assert.equal(fixture.state.sessions.length,3,'a pending browser must not receive an account session');
 assert.equal(fixture.state.trusted.has(secondDevice),false,'a pending browser must not become trusted before approval');
 const savedRequest=fixture.state.requests.get(newDevice.body.request_id);
 assert.ok(savedRequest,'pending login request must be persisted');

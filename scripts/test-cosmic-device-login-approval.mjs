@@ -4,13 +4,14 @@ import {readFile} from 'node:fs/promises';
 import {webcrypto} from 'node:crypto';
 
 const read = file => readFile(new URL(file, import.meta.url), 'utf8');
-const [worker, accountGate, featureUi, featureHtml, hub, cloudProfile] = await Promise.all([
+const [worker, accountGate, featureUi, featureHtml, hub, cloudProfile, chatClient] = await Promise.all([
   read('../worker.js'),
   read('./cosmic-required-account.js'),
   read('./cosmic-features.js'),
   read('../cosmic-features.html'),
   read('./cosmic-hub.js'),
-  read('./cosmic-cloud-profile.js')
+  read('./cosmic-cloud-profile.js'),
+  read('./cosmic-chat.js')
 ]);
 const digest = async value => {
   const bytes = new Uint8Array(await webcrypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
@@ -264,4 +265,30 @@ assert.ok(featureHtml.includes('id="device-login-queue"')&&featureHtml.includes(
 assert.ok(hub.includes('waitForDeviceLoginApproval')&&hub.includes('X-Cosmic-Device'));
 assert.ok(cloudProfile.includes('waitForDeviceLoginApproval')&&cloudProfile.includes('X-Cosmic-Device'));
 
-console.log('Cosmic trusted-device login approval tests passed: credential gate, first-device enrollment, trusted-device login, pending no-session behavior, server metadata, request-token privacy, owner-only decisions, and frontend wiring.');
+const recoveryStart=chatClient.indexOf("section('Password recovery')");
+const recoveryEnd=chatClient.indexOf("section('Backup codes')",recoveryStart);
+assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'in-app password recovery controls must exist');
+const recoveryUi=chatClient.slice(recoveryStart,recoveryEnd);
+assert.ok(recoveryUi.includes('await window.CosmicCloudProfile.sync()'),
+  'password recovery attempts a safe local-to-Cloud backup before the server revokes all sessions');
+assert.ok(recoveryUi.includes("localStorage.removeItem(ACCOUNT_KEY)")&&recoveryUi.includes("localStorage.removeItem('cosmicCurrentUserV1')"),
+  'successful recovery clears only the revoked account session locally');
+assert.ok(!recoveryUi.includes("localStorage.removeItem(DEVICE_KEY)")&&!recoveryUi.includes('localStorage.clear()'),
+  'password recovery never deletes the stable browser device ID or clears browser storage');
+assert.ok(recoveryUi.includes("window.dispatchEvent(new Event('cosmic-account-logged-out'))")&&recoveryUi.includes("window.dispatchEvent(new Event('cosmic-account-changed'))"),
+  'successful recovery broadcasts sign-out so all same-origin pages return to Entry');
+assert.ok(recoveryUi.includes("syncResult?.direction==='conflict'")&&recoveryUi.includes('Both local and Cloud progress copies were kept'),
+  'a pre-recovery sync conflict is preserved and explicitly called out rather than overwritten');
+const recoveryHandlerStart=worker.indexOf('  async accountPasswordRecovery(request)');
+const recoveryHandlerEnd=worker.indexOf('  async privateIdentity(request)',recoveryHandlerStart);
+const recoveryHandler=worker.slice(recoveryHandlerStart,recoveryHandlerEnd);
+assert.ok(recoveryHandler.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL"),
+  'password recovery invalidates all old session tokens');
+assert.ok(!recoveryHandler.includes('DELETE FROM cosmic_chat_device_sessions')&&!recoveryHandler.includes('DELETE FROM profiles'),
+  'password recovery preserves trusted browser records and Cloud progress snapshots');
+assert.ok(worker.includes('function cosmicDeviceIdsFromRequest(request)')&&worker.includes('async cosmicDeviceKeys(request)'),
+  'the Worker recognizes both the current browser ID and the durable HttpOnly device cookie');
+assert.ok(worker.includes('return cosmicWithDeviceCookie(response,request);'),
+  'the account login response refreshes an outdated durable device cookie after accepting the current ID');
+
+console.log('Cosmic trusted-device recovery tests passed: credential gate, same-browser ID reconciliation, stale-cookie repair, progress-safe password reset, pending no-session behavior, request-token privacy, owner-only decisions, and frontend wiring.');

@@ -8,7 +8,7 @@ const SITE_API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ult
 const ACCOUNT_KEY='cosmicCloudAccountV1';
 const $=id=>document.getElementById(id);
 const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let account=null,lastQuizDraftId='',accountRequestQueueCache=null,accountRequestQueueBusy=false,deviceLoginQueueCache=null,deviceLoginQueueBusy=false;
+let account=null,lastQuizDraftId='',accountRequestQueueCache=null,accountRequestQueueBusy=false,deviceLoginQueueCache=null,deviceLoginQueueBusy=false,achievementPageVisitRecorded=false;
 function readAccount(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(x&&x.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null;}
 function storedAccountUsername(){try{const x=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');return String(x?.username||'')}catch(_){return ''}}
 function status(message,error=false){const el=$('global-status');if(!el)return;el.textContent=message;el.className='status'+(error?' error':' good');}
@@ -75,7 +75,7 @@ function item(title,sub,actions=''){return '<article class="item"><b>'+safe(titl
 async function run(action,extra={},onSuccess){let data;try{status('Saving…');data=await call(action,extra);}catch(e){reportError(e);return null;}status('Saved.');if(onSuccess){try{await onSuccess(data);}catch(e){status('Action succeeded, but the view could not refresh: '+(e?.message||String(e)),true);}}return data;}
 function isOwner(){return String(account?.username||'').toLowerCase()==='thedevilangel';}
 async function loadAchievements(){
- const data=await call('achievement_list'),p=data.progress||{};
+ const data=await call('achievement_list',{record_visit:!achievementPageVisitRecorded}),p=data.progress||{};achievementPageVisitRecorded=true;
  $('achievement-summary').textContent='Level '+(p.level||1)+' · '+(p.xp||0)+' XP · '+Math.floor((p.progress||0)*100)+'% to the next level';
  $('achievement-list').innerHTML=(data.achievements||[]).map(a=>item((a.unlocked?'✓ ':'◇ ')+a.title,(a.description||'')+' · '+(a.unlocked?'Unlocked '+new Date(a.unlocked_at).toLocaleDateString():String(a.progress??0)+' / '+a.threshold+' · '+a.xp+' XP'),a.progress_percent==null?'':'<div class="progress"><span style="width:'+Math.max(0,Math.min(100,a.progress_percent))+'%"></span></div>')).join('')||'<p class="muted">No achievement definitions are available.</p>';
  if(data.newly_unlocked?.length)status('New achievement unlocked!');

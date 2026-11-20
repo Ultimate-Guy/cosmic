@@ -41,7 +41,7 @@ async function requestJson(url,options={}) {
     const headers=new Headers(options.headers||{});
     const deviceId=cosmicDeviceId();
     if(deviceId)headers.set('X-Cosmic-Device',deviceId);
-    r=await fetch(url,{...options,headers,cache:'no-store',signal:controller.signal});
+    r=await fetch(url,{...options,headers,credentials:'include',cache:'no-store',signal:controller.signal});
   } catch(error) {
     throw new Error(error?.name==='AbortError'?'account-request-timeout':'account-service-unavailable');
   } finally {

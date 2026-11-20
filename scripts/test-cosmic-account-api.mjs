@@ -397,6 +397,8 @@ const recoveryHandler=worker.slice(recoveryHandlerStart,recoveryHandlerEnd);
 assert.ok(recoveryHandler.includes("request.headers.get('X-Cosmic-Admin-Authorized')!=='1'")&&
   recoveryHandler.includes("UPDATE accounts SET password_salt=?,password_hash=?")&&
   recoveryHandler.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL")&&
-  recoveryHandler.includes("DELETE FROM cosmic_chat_backup_codes WHERE username=?"),
-  'the registry rejects unauthorised resets, rehashes the new password, revokes sessions, and invalidates backup codes');
+  recoveryHandler.includes("DELETE FROM cosmic_chat_backup_codes WHERE username=?")&&
+  !recoveryHandler.includes('DELETE FROM cosmic_chat_device_sessions')&&
+  !recoveryHandler.includes('DELETE FROM profiles'),
+  'the registry rejects unauthorised resets, rehashes the new password, revokes sessions, invalidates backup codes, and preserves trusted devices and Cloud progress');
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button, resilient Hub UI, and real Cloud snapshot sync tests passed.');

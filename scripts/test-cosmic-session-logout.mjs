@@ -28,7 +28,7 @@ assert.ok(gate.includes("document.getElementById('cosmic-required-account-style'
 assert.ok(gate.includes('dismissOverlay(overlay);'), 'successful account auth must reset the overlay-mounted flag');
 
 const logoutStart=gate.indexOf('async function logout()');
-const logoutEnd=gate.indexOf('\\n  window.CosmicAccount',logoutStart);
+const logoutEnd=gate.indexOf('window.CosmicAccount = Object.freeze',logoutStart);
 const logoutHandler=gate.slice(logoutStart,logoutEnd);
 assert.ok(hub.includes('async function logoutAccount()')&&hub.includes('await window.CosmicAccount.logout()')&&!hub.includes("error?.message==='account-sync-conflict'"),
   'Cosmic Hub does not block logout on an already-preserved sync conflict');

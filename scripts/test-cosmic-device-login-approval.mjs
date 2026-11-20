@@ -39,8 +39,11 @@ assert.deepEqual(deviceHelpers.cosmicDeviceIdsFromRequest(mismatchRequest),[devi
 assert.equal(deviceHelpers.cosmicDeviceIdFromRequest(mismatchRequest),deviceHeader,
   'all device-bound security checks use the current explicit browser ID first');
 const cookieResponse=deviceHelpers.cosmicWithDeviceCookie({status:200,statusText:'OK',headers:new Headers(),body:'ok'},mismatchRequest);
-assert.ok(cookieResponse.headers.get('set-cookie')?.includes('cosmic_device_id='+deviceHeader),
-  'a successful login response refreshes a stale HttpOnly cookie to match the current browser ID');
+assert.ok(cookieResponse.headers.get('set-cookie')?.includes('cosmic_device_id='+deviceHeader)&&
+  cookieResponse.headers.get('set-cookie')?.includes('HttpOnly')&&
+  cookieResponse.headers.get('set-cookie')?.includes('Secure')&&
+  cookieResponse.headers.get('set-cookie')?.includes('SameSite=None'),
+  'a successful login response refreshes a stale Secure HttpOnly cookie that can accompany cross-origin Cloud requests');
 
 const loginStart=worker.indexOf('  async accountLogin(request) {');
 const loginEnd=worker.indexOf('\n  async accountPassword(request)',loginStart);

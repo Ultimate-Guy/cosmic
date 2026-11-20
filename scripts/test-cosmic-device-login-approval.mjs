@@ -271,8 +271,10 @@ const recoveryStart=chatClient.indexOf("section('Password recovery')");
 const recoveryEnd=chatClient.indexOf("section('Backup codes')",recoveryStart);
 assert.ok(recoveryStart>=0&&recoveryEnd>recoveryStart,'in-app password recovery controls must exist');
 const recoveryUi=chatClient.slice(recoveryStart,recoveryEnd);
-assert.ok(recoveryUi.includes('await window.CosmicCloudProfile.sync()'),
-  'password recovery attempts a safe local-to-Cloud backup before the server revokes all sessions');
+assert.ok(chatClient.includes('async function ensureCloudProfileForPasswordRecovery()')&&
+  chatClient.includes("script.src='scripts/cosmic-cloud-profile.js?build=cosmic-cloud-sync-safe-v3'")&&
+  recoveryUi.includes('await ensureCloudProfileForPasswordRecovery()')&&recoveryUi.includes('await cloud.sync()'),
+  'password recovery loads Cloud Sync on demand and attempts a safe local-to-Cloud backup before the server revokes all sessions');
 assert.ok(recoveryUi.includes("localStorage.removeItem(ACCOUNT_KEY)")&&recoveryUi.includes("localStorage.removeItem('cosmicCurrentUserV1')"),
   'successful recovery clears only the revoked account session locally');
 assert.ok(!recoveryUi.includes("localStorage.removeItem(DEVICE_KEY)")&&!recoveryUi.includes('localStorage.clear()'),

@@ -52,6 +52,19 @@
     } catch (_) {}
     return null;
   }
+  async function ensureCloudProfileForPasswordRecovery(){
+    if(window.CosmicCloudProfile?.sync)return window.CosmicCloudProfile;
+    await new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src='scripts/cosmic-cloud-profile.js?build=cosmic-cloud-sync-safe-v3';
+      script.async=true;
+      script.onload=resolve;
+      script.onerror=()=>reject(new Error('save-sync-unavailable'));
+      (document.head||document.documentElement).appendChild(script);
+    });
+    if(!window.CosmicCloudProfile?.sync)throw new Error('save-sync-unavailable');
+    return window.CosmicCloudProfile;
+  }
   function setConnection(label,connected=false) {
     $('chat-connection-state').textContent=label;
     const dot=root.querySelector('.status-dot');
@@ -1832,9 +1845,31 @@
     content.appendChild(button('Recover account password','modal-button',async()=>{
       if(recoveryPass.value.length<8){banner('New password must be at least 8 characters.',true,6000);return;}
       try{
+        // Back up this browser's current progress before recovery revokes the
+        // session token. A conflict is non-destructive: both copies remain and
+        // can be reviewed after the next login. A transport/auth error is also
+        // non-destructive; never clear any local progress keys here.
+        let syncConflict=false;
+        try{
+          const cloud=await ensureCloudProfileForPasswordRecovery();
+          const syncResult=await cloud.sync();
+          syncConflict=syncResult?.direction==='conflict';
+        }catch(syncError){
+          console.warn('Cosmic password recovery could not pre-sync this browser:',syncError?.message||'unknown-error');
+        }
         const response=await fetch(API+'/api/accounts/password-recovery',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({username:recoveryUser.value,new_password:recoveryPass.value,admin_password:adminPassword.value})});
         const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'recovery-failed');
-        banner('Password reset completed. The account must log in again.',false,6000);adminPassword.value=recoveryPass.value='';
+        // Recovery revokes every server session. Clear only the now-invalid
+        // local sign-in token; preserve cosmicDeviceIdV1, sync metadata, saves,
+        // and every other progress key. Do not call normal logout here because
+        // its sync would use the just-revoked token.
+        try{localStorage.removeItem(ACCOUNT_KEY);localStorage.removeItem('cosmicCurrentUserV1');}catch(_){}
+        try{sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}
+        try{window.dispatchEvent(new Event('cosmic-account-logged-out'));window.dispatchEvent(new Event('cosmic-account-changed'));}catch(_){}
+        banner(syncConflict
+          ?'Password reset completed. Both local and Cloud progress copies were kept; log in again and review the sync conflict.'
+          :'Password reset completed. Your device ID and saved progress were kept. Log in again to continue.',false,8000);
+        adminPassword.value=recoveryPass.value='';
       }catch(error){banner(error.message==='invalid-admin-password'?'Admin password was not accepted.':error.message==='account-not-found'?'That account was not found.':'Password recovery failed; ask the owner to check the admin password.',true,8000);}
     }));
     section('Backup codes');

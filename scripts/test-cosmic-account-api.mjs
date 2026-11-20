@@ -25,7 +25,7 @@ assert.ok(liveAccountSmoke.includes('X-Cosmic-Device')&&liveAccountSmoke.include
 
 // Browser-facing registry responses must go through the Worker's CORS wrapper.
 const routeChecks = [
-  {needle: "if (url.pathname === '/api/accounts/login'", expected: "return forwardRegistryPath(request, env, '/login');"},
+  {needle: "if (url.pathname === '/api/accounts/login'", expected: "return cosmicWithDeviceCookie(response,request);"},
   {needle: "if (url.pathname === '/api/accounts/password'", expected: "return forwardRegistryPath(request, env, '/password');"},
   {needle: "if (url.pathname === '/api/cosmic-profile' && request.method === 'POST'", expected: "return forwardRegistryPath(request, env, '/profile');"},
   {needle: "if (url.pathname === '/api/cosmic-events'", expected: "return forwardRegistryPath(request, env, '/events');"},
@@ -34,6 +34,8 @@ const routeChecks = [
   {needle: "if (url.pathname === '/api/private-identity'", expected: "return forwardRegistryPath(request,env,'/private-identity');"},
   {needle: "if (url.pathname.startsWith('/api/rooms/')", expected: "return forwardRegistryPath(request, env, '/rooms/'+code);"}
 ];
+assert.ok(worker.includes("const response=await forwardRegistryPath(request, env, '/login');")&&worker.includes('return cosmicWithDeviceCookie(response,request);'),
+  'account login preserves browser-facing CORS forwarding while refreshing the durable device cookie');
 for (const {needle, expected} of routeChecks) {
   const index = worker.indexOf(needle);
   assert.ok(index >= 0, 'missing Worker route: ' + needle);
@@ -397,6 +399,8 @@ const recoveryHandler=worker.slice(recoveryHandlerStart,recoveryHandlerEnd);
 assert.ok(recoveryHandler.includes("request.headers.get('X-Cosmic-Admin-Authorized')!=='1'")&&
   recoveryHandler.includes("UPDATE accounts SET password_salt=?,password_hash=?")&&
   recoveryHandler.includes("UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL")&&
-  recoveryHandler.includes("DELETE FROM cosmic_chat_backup_codes WHERE username=?"),
-  'the registry rejects unauthorised resets, rehashes the new password, revokes sessions, and invalidates backup codes');
+  recoveryHandler.includes("DELETE FROM cosmic_chat_backup_codes WHERE username=?")&&
+  !recoveryHandler.includes('DELETE FROM cosmic_chat_device_sessions')&&
+  !recoveryHandler.includes('DELETE FROM profiles'),
+  'the registry rejects unauthorised resets, rehashes the new password, revokes sessions, invalidates backup codes, and preserves trusted devices and Cloud progress');
 console.log('Cosmic account API/CORS, game iframe-only fullscreen/pop-out, single-button game cards, and recent/starred launch, flexible username, and account button, resilient Hub UI, and real Cloud snapshot sync tests passed.');

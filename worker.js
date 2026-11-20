@@ -4063,8 +4063,8 @@ class UsernameRegistry {
       const existing=await this.state.storage.sql.exec('SELECT message_id FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji).toArray()[0];
       if(existing)await this.state.storage.sql.exec('DELETE FROM cosmic_chat_reactions WHERE message_id=? AND username=? AND emoji=?',id,user,emoji);
       else await this.state.storage.sql.exec('INSERT INTO cosmic_chat_reactions (message_id,username,emoji,created_at) VALUES (?,?,?,?)',id,user,emoji,now);
+      const newlyUnlocked=existing?[]:await this.featureCounter(user,'chat_reaction',1,false);
       const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS count FROM cosmic_chat_reactions WHERE username=?',user).toArray()[0]?.count)||0);
-      const newlyUnlocked=await this.featureCounter(user,'chat_reaction',count,true);
       await this.chatBroadcast(message.channel,{type:'reaction-updated',id,at:now});
       return this.json({ok:true,count,newly_unlocked:newlyUnlocked});
     }

@@ -312,6 +312,7 @@
         method:method||(body?'POST':'GET'),
         headers:(()=>{const headers=new Headers(body?{'Content-Type':'application/json'}:{});const deviceId=cosmicDeviceId();if(deviceId)headers.set('X-Cosmic-Device',deviceId);return headers;})(),
         body:body?JSON.stringify(body):undefined,
+        credentials:'include',
         cache:'no-store',
         signal:controller.signal
       });

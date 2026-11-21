@@ -38,6 +38,15 @@ const missingHandlers = [...new Set(calledHandlers)].filter(name =>
 assert.deepEqual(missingHandlers, [],
   "Every direct function called by the Dev Commands dispatcher must have an implementation");
 
+// Dev Tools must remain active while the account gate restores the user. The
+// Cloud account record is a fallback when the legacy duplicate key is missing.
+assert.ok(!dev.includes("if (!__cosmicDeveloperAuthorized) return;"),
+  "Dev Tools must not permanently exit before account authentication finishes");
+assert.ok(dev.includes("localStorage.getItem('cosmicCloudAccountV1')") &&
+  dev.includes("account?.account_token || account?.accountToken") &&
+  dev.includes("return currentUser().toLowerCase() === ADMIN_NAME.toLowerCase()"),
+  "Developer identity must recover from the authenticated Cloud account when the legacy username key is absent");
+
 // Dev Commands must expose and execute the Global Notice command.
 assert.ok(dev.includes("['/globalnotice [text|clear]'"),
   "Dev Commands must list /globalnotice");
@@ -160,4 +169,11 @@ const globalCommandSource=dev.slice(globalCommandStart,globalCommandEnd);
 assert.ok(globalCommandSource.includes("showToast(successText)")&&globalCommandSource.includes("Global Notice published.")&&
   globalCommandSource.includes("Global Notice cleared."),
   "Successful Global Notice set and clear commands must show a top-of-page confirmation");
+assert.ok(dev.includes("window.top.postMessage({type:'cosmic-dev-toast',message:t.textContent},location.origin)"),
+  "Dev Command feedback from a same-origin frame must be relayed to the visible top-level page");
+assert.ok(toasts.includes("function showRelayedDevToast(message)") &&
+  toasts.includes("message?.type==='cosmic-dev-toast'"),
+  "the top-level notification runtime must render relayed Dev Command feedback");
+assert.ok(globalCommandSource.includes("if(!['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command))"),
+  "notice mutations must not open a blocking JSON modal over their own popup");
 console.log("Cosmic Dev Commands, Global Notice persistence, immediate refresh, and root/nested cache-busting tests passed.");

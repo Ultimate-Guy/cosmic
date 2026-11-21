@@ -3,9 +3,9 @@
 
   const ADMIN_NAME = 'TheDevilAngel';
   const SESSION_KEY = 'cosmicCurrentUserV1';
-  let __cosmicDeveloperAuthorized = false;
-  try { __cosmicDeveloperAuthorized = localStorage.getItem(SESSION_KEY) === ADMIN_NAME; } catch (_) {}
-  if (!__cosmicDeveloperAuthorized) return;
+  // Do not exit before the account gate has finished restoring the active user.
+  // The menu remains owner-only, but this runtime must stay alive to receive the
+  // account-authenticated/account-changed event on first login.
   const TOKEN_KEY = 'cosmicDeveloperTokenV1';
   const API = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev' : location.origin;
   (function loadGlobalState(){
@@ -21,12 +21,19 @@
   }[c]));
 
   function currentUser() {
-    try { return localStorage.getItem(SESSION_KEY) || 'Guest'; } catch (_) { return 'Guest'; }
+    try {
+      // The authenticated Cloud account is authoritative. The older duplicate
+      // username key can be absent on first login or stale after session repair.
+      const account = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+      const accountToken = String(account?.account_token || account?.accountToken || '').trim();
+      if (account?.username && accountToken) return String(account.username).trim();
+      return String(localStorage.getItem(SESSION_KEY) || 'Guest').trim() || 'Guest';
+    } catch (_) { return 'Guest'; }
   }
   function isDeveloper() {
-    // Developer commands are tied strictly to the active Cosmic account.
-    // An entry/admin password gate alone never grants developer UI access.
-    return currentUser() === ADMIN_NAME;
+    // UI visibility is only a convenience; every privileged API route still
+    // verifies the developer password/session on the Worker.
+    return currentUser().toLowerCase() === ADMIN_NAME.toLowerCase();
   }
   function isGameContext() {
     // Developer controls are intentionally global: the authenticated developer
@@ -46,6 +53,13 @@
     }
     t.textContent = String(message||'').slice(0,640);
     t.style.opacity = '1';
+    // A command can run in a same-origin app/game frame while the visible
+    // feedback surface belongs to the top-level Cosmic page.
+    if (window.top !== window.self) {
+      try {
+        window.top.postMessage({type:'cosmic-dev-toast',message:t.textContent},location.origin);
+      } catch (_) {}
+    }
     clearTimeout(t.__hide);
     t.__hide = setTimeout(() => { t.style.opacity = '0'; }, 3600);
   }
@@ -996,8 +1010,8 @@
 
       if(command==='/globalreload') location.reload();
       else {
-        const successText=command==='/globalnotice'
-          ?(clearRequested?'Global Notice cleared.':'Global Notice published.')
+        const successText=(command==='/globalnotice'||command==='/clearnotice')
+          ?(clearRequested||command==='/clearnotice'?'Global Notice cleared.':'Global Notice published.')
           :command==='/sitebanner'
             ?(clearRequested?'Site Banner cleared.':'Site Banner updated.')
             :command==='/globalmessage'
@@ -1008,7 +1022,11 @@
                   ?(clearRequested?'Global Badge cleared.':'Global Badge updated.')
                   :('Command '+command+' completed successfully.');
         showToast(successText);
-        showModal('Cosmic • '+command,'<pre style="white-space:pre-wrap">'+safe(JSON.stringify(data,null,2))+'</pre>');
+        // These changes already produce a top-level notice popup. A second
+        // blocking JSON modal can cover that popup, especially from an iframe.
+        if(!['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)) {
+          showModal('Cosmic • '+command,'<pre style="white-space:pre-wrap">'+safe(JSON.stringify(data,null,2))+'</pre>');
+        }
       }
     }catch(error){
       const message=error?.message||String(error);
@@ -1241,7 +1259,6 @@
     return gateHidden && contentShown;
   }
 
-  ensureStyle();
   const removeDeveloperMenu=()=>{
     document.getElementById('cosmic-dev-panel')?.remove();
     document.getElementById('cosmic-dev-fab')?.remove();

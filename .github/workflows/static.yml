@@ -215,7 +215,7 @@ jobs:
           # refuses to run inside iframes; their visible top-level shell owns popups.
           toast_asset=site/'scripts/cosmic-notification-toasts.js'
           if not toast_asset.is_file(): raise SystemExit('Missing shared notification toast runtime')
-          toast_version='cosmic-notification-toasts-v10-dev-frame-relay'
+          toast_version='cosmic-notification-toasts-v11-dev-toast-relay'
           html_pages=0
           for p in site.rglob('*'):
               if not p.is_file() or p.suffix.lower() not in {'.html','.htm'}: continue

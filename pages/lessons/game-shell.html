@@ -37,7 +37,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 </style></head>
 <body>
 <button id="home" type="button">← Home</button>
-<iframe id="game" allow="fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
+<iframe id="game" allow="fullscreen; gamepad; pointer-lock" allowfullscreen tabindex="0" style="outline:none"></iframe>
 <button id="touch-toggle" type="button" aria-expanded="false" aria-controls="touch-controls" aria-disabled="true" title="Touch controls work only for same-origin Cosmic game targets">☷ Touch controls</button>
 <div id="touch-controls" hidden aria-label="On-screen game controls">
   <div class="touch-cluster touch-dpad" aria-label="Movement controls">
@@ -248,36 +248,24 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
           window.addEventListener(type, focusFrame, true);
         });
 
-        // Directly request pointer lock on the iframe from the parent document
-        // when the user clicks in the game area. This bypasses the game's
-        // internal shift lock which may not fire due to cross-origin restrictions.
+        // When user clicks in the game area, focus the iframe and ask the
+        // injected bridge script (inside the game page) to request pointer
+        // lock on the canvas. This ensures lock is acquired on the canvas
+        // (where the game's mouse handlers are), not on the iframe element.
         var requestLock = function (event) {
-          // Only act on clicks within the iframe bounds
           var rect = frame.getBoundingClientRect();
           var x = event.clientX, y = event.clientY;
           if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
-          if (document.pointerLockElement) return; // already locked
+          if (document.pointerLockElement) return;
           focusFrame();
           try {
-            var req = frame.requestPointerLock();
-            if (req && typeof req.then === 'function') {
-              req.then(function () {
-                hint.style.display = 'none';
-              }, function (e) {
-                // lock refused; show hint
-                hint.style.display = 'block';
-              });
-            }
-          } catch (e) {
-            hint.style.display = 'block';
-          }
+            frame.contentWindow.postMessage({ type: 'cosmic-request-pointer-lock' }, '*');
+          } catch (e) {}
         };
         ['pointerdown', 'mousedown'].forEach(function (type) {
           window.addEventListener(type, requestLock, true);
         });
 
-        // Also exit pointer lock when the game is not in first-person mode
-        // (handled by the game's own code, but we listen for ESC)
         document.addEventListener('pointerlockchange', function () {
           if (!document.pointerLockElement) {
             hint.style.display = 'block';

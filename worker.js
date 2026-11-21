@@ -6489,6 +6489,38 @@ function injectCosmicNotificationToasts(html, pageUrl) {
   return tag+html;
 }
 
+function injectCosmicShiftLockBridge(html, pageUrl) {
+  if (typeof html !== 'string' || !html) return html;
+  if (/data-cosmic-shift-lock-bridge/i.test(html) ||
+      /\/scripts\/cosmic-shift-lock-bridge\.js(?:[?'"]|$)/i.test(html)) {
+    return html;
+  }
+
+  let origin;
+  try { origin = new URL(pageUrl).origin; }
+  catch (_) { return html; }
+
+  const src = origin + '/scripts/cosmic-shift-lock-bridge.js?v=cosmic-shift-lock-bridge-v1';
+  const tag = '<script data-cosmic-shift-lock-bridge src="' + src + '"></script>';
+
+  const head = /<head\b[^>]*>/i;
+  if (head.test(html)) {
+    return html.replace(head, openHead => openHead + '\n' + tag + '\n');
+  }
+
+  const openHtml = /<html\b[^>]*>/i;
+  if (openHtml.test(html)) {
+    return html.replace(openHtml, openTag => openTag + '<head>' + tag + '</head>');
+  }
+
+  const firstScriptOrBody = /<(?:script|body)\b/i.exec(html);
+  if (firstScriptOrBody) {
+    return html.slice(0, firstScriptOrBody.index) + tag + html.slice(firstScriptOrBody.index);
+  }
+
+  return html + tag;
+}
+
 function injectCosmicAdSuppressor(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
   if (/data-cosmic-ad-suppressor-loader/i.test(html) ||
@@ -6687,7 +6719,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
     if (htmlPath) {
       body = rewriteTinyMinersPokiSdk(body, url.pathname);
-      body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
+      body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(body, url.href), url.href), url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
@@ -7011,7 +7043,7 @@ async function serveUgs(request, env) {
   // do not leave the iframe blank. This rewrites only upstream asset URLs;
   // each asset proxy still fetches the original upstream resource.
   html = rewriteUgsTextAsset(html, url.origin);
-  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href);
+  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(html, url.href), url.href), url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
@@ -7207,7 +7239,7 @@ async function serveGameHtmlAsset(request, env) {
     return assetResponse(source);
   }
 
-  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href);
+  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(await source.text(), url.href), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
   const headers = new Headers(source.headers);

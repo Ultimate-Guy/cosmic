@@ -108,6 +108,24 @@
   function clearTransientToasts() {
     for(const [key,entry] of activeToasts){releaseShared(entry.storeKey,entry.claimId);entry.card.remove();activeToasts.delete(key);}
   }
+  function showRelayedDevToast(message) {
+    if (!active()) return;
+    const text = String(message || '').trim().slice(0, 640);
+    if (!text) return;
+    let toast = document.getElementById('cosmic-dev-toast-relay');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'cosmic-dev-toast-relay';
+      toast.setAttribute('role','status');
+      toast.setAttribute('aria-live','polite');
+      toast.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;box-sizing:border-box;width:max-content;max-width:min(560px,92vw);padding:11px 16px;border:1px solid #2dccff;border-radius:12px;background:rgba(5,12,18,.98);color:#f2f7fa;font:700 13px/1.45 system-ui,sans-serif;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.65);opacity:0;transition:opacity .18s ease;pointer-events:none';
+      (document.body || document.documentElement).appendChild(toast);
+    }
+    toast.textContent = text;
+    toast.style.opacity = '1';
+    clearTimeout(toast.__hide);
+    toast.__hide = setTimeout(() => { toast.style.opacity = '0'; }, 3600);
+  }
   function show(options) {
     if(!active())return null;
     const key=String(options.key||options.id||('toast-'+Date.now()));
@@ -394,6 +412,10 @@
     window.addEventListener('message',event=>{
       if(!active()||event.source===window||event.origin!==location.origin)return;
       const message=event.data;
+      if(message?.type==='cosmic-dev-toast'){
+        showRelayedDevToast(message.message);
+        return;
+      }
       if(message?.type!=='cosmic-site-state-updated')return;
       const snapshot=message.detail;
       if(!snapshot||snapshot.ok!==true||!snapshot.global||typeof snapshot.global!=='object')return;

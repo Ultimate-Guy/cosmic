@@ -1108,7 +1108,8 @@
     "gn-math|gn-math/assets/zones.json#866": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@63c1608976000f23e4466c6d3b58f283149eeff5/866.html",
     "gn-math|gn-math/assets/zones.json#869": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@63c1608976000f23e4466c6d3b58f283149eeff5/869.html",
     "gn-math|gn-math/assets/zones.json#880": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@63c1608976000f23e4466c6d3b58f283149eeff5/880.html",
-    "rivals|site/index.html": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html"
+    "rivals|site/index.html": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
+    "rivals|Rivals/index.html": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html"
   },
   "repositories": {
     "ultimate-guy/games-lib": {
@@ -1129,8 +1130,16 @@
     "ultimate-guy/rivals": {
       "owner": "Ultimate-Guy",
       "repository": "rivals",
-      "revision": "b9ea58033d34745b03419bb326e205ea922c66c2"
+      "revision": "26c05c0714f858c1d6936023ed18b8783727b454"
     }
   },
-  "fileAliases": []
+  "fileAliases": [
+    {
+      "repoKey": "ultimate-guy/rivals",
+      "fromEntry": "site/index.html",
+      "toEntry": "Rivals/index.html",
+      "fromDirectory": "site",
+      "toDirectory": "Rivals"
+    }
+  ]
 }

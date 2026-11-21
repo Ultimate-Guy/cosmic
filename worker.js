@@ -6839,8 +6839,9 @@ async function serveUgsCdn(request, env) {
   let response;
   if (isRivalsRepo) {
     // Only the game document tree is reachable. The rest of the private
-    // repository (workflows, scripts, history) is never exposed.
-    if (!/^site\//i.test(effectiveParts.slice(3).join('/'))) {
+    // repository (workflows, scripts, history) is never exposed. The game
+    // build lives in Rivals/; site/ is the legacy alias for old launch URLs.
+    if (!/^(?:site|Rivals)\//i.test(effectiveParts.slice(3).join('/'))) {
       return ugsError('This catalog entry is unavailable.', 404);
     }
     const token = typeof env?.RIVALS_READ_TOKEN === 'string' ? env.RIVALS_READ_TOKEN.trim() : '';

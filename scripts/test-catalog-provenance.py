@@ -38,13 +38,13 @@ def main():
     assert proxy["status"]=="recorded" and proxy["repository"]=="Ultimate-Guy/Games-lib"
     assert proxy["revision"]=="a"*40 and proxy["revision_pinned"] and proxy["revision_mode"]=="pinned"
     assert proxy["url"]=="https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@"+"a"*40+"/new-puzzle/index.html"
-    rivals=MODULE.source_for("imported-ugs",{"path":"/ugs-cdn/gh/Ultimate-Guy/rivals@"+"b"*40+"/site/index.html"})
+    rivals=MODULE.source_for("imported-ugs",{"path":"/ugs-cdn/gh/Ultimate-Guy/rivals@"+"b"*40+"/Rivals/index.html"})
     assert rivals["status"]=="recorded" and rivals["repository"]=="Ultimate-Guy/rivals"
     assert rivals["revision"]=="b"*40 and rivals["revision_pinned"]
-    assert rivals["url"]=="https://github.com/Ultimate-Guy/rivals/blob/"+"b"*40+"/site/index.html", "private Rivals provenance must use the authenticated GitHub source"
-    rivals_url=MODULE.source_for("imported-ugs",{"path":"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@"+"b"*40+"/site/index.html"})
+    assert rivals["url"]=="https://github.com/Ultimate-Guy/rivals/blob/"+"b"*40+"/Rivals/index.html", "private Rivals provenance must use the authenticated GitHub source"
+    rivals_url=MODULE.source_for("imported-ugs",{"path":"https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@"+"b"*40+"/Rivals/index.html"})
     assert rivals_url["repository"]=="Ultimate-Guy/rivals" and rivals_url["revision_pinned"], "the full Worker URL must resolve to the pinned Rivals source"
-    assert rivals_url["url"]=="https://github.com/Ultimate-Guy/rivals/blob/"+"b"*40+"/site/index.html"
+    assert rivals_url["url"]=="https://github.com/Ultimate-Guy/rivals/blob/"+"b"*40+"/Rivals/index.html"
     assert not MODULE.safe_url("javascript:alert(1)") and not MODULE.safe_url("https://user:password@example.com/x")
     assert MODULE.source_for("imported-ugs",{"path":"javascript:alert(1)"})["status"]=="invalid-source"
     print(f"Catalog provenance tests passed: {len(records)} rows; unknown rights and mutable references are explicit.")

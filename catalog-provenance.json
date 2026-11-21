@@ -95593,12 +95593,12 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/rivals",
         "repository_url": "https://github.com/Ultimate-Guy/rivals",
-        "url": "https://github.com/Ultimate-Guy/rivals/blob/b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
-        "reference": "b9ea58033d34745b03419bb326e205ea922c66c2",
-        "revision": "b9ea58033d34745b03419bb326e205ea922c66c2",
+        "url": "https://github.com/Ultimate-Guy/rivals/blob/26c05c0714f858c1d6936023ed18b8783727b454/Rivals/index.html",
+        "reference": "26c05c0714f858c1d6936023ed18b8783727b454",
+        "revision": "26c05c0714f858c1d6936023ed18b8783727b454",
         "revision_mode": "pinned",
         "revision_pinned": true,
-        "path": "site/index.html"
+        "path": "Rivals/index.html"
       },
       "rights": {
         "status": "unknown",

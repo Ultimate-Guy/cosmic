@@ -81,12 +81,12 @@ assert.ok(wrangler.includes('"/deadplate-assets/*"'), 'Workers Assets must route
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
 
 // Rivals is imported from a pinned repository. A private repository is served
-// through an authenticated raw-GitHub subrequest, and only its site/ tree is
-// reachable through the proxy.
+// through an authenticated raw-GitHub subrequest, and only its game tree
+// (Rivals/, with site/ kept as the legacy alias) is reachable through the proxy.
 assert.ok(worker.includes("const rivalsRevision = /^rivals@([a-f0-9]{40})$/i.exec"), 'the Worker must recognize the pinned Rivals source');
 assert.ok(worker.includes('env?.RIVALS_READ_TOKEN'), 'the Worker must support an optional private Rivals read token');
 assert.ok(worker.includes("'https://raw.githubusercontent.com/Ultimate-Guy/rivals/'"), 'private Rivals assets must come from the pinned raw GitHub source');
-assert.ok(worker.includes("if (!/^site\\//i.test(effectiveParts.slice(3).join('/')))"), 'the Rivals proxy must expose only the game document tree');
+assert.ok(worker.includes("if (!/^(?:site|Rivals)\\//i.test(effectiveParts.slice(3).join('/')))"), 'the Rivals proxy must expose only the game document tree');
 
 // The live validator must label the restricted catalog source as skipped.
 const validatorStart=validator.indexOf('function isExcludedCatalogEntry(game) {');

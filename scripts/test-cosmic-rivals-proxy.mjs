@@ -24,7 +24,8 @@ globalThis.fetch = async (input, init = {}) => {
     const match = /^([a-f0-9]{40})\/(.*)$/.exec(url.slice(RAW_ROOT.length));
     if (!match) return new Response('bad path', { status: 404 });
     const relative = match[2];
-    if (relative === 'site/index.html') return new Response(HTML, { headers: textHeaders });
+    if (!relative.startsWith('Rivals/')) return new Response('missing', { status: 404 });
+    if (/(^|\/)index\.html$/.test(relative)) return new Response(HTML, { headers: textHeaders });
     if (relative.endsWith('.loader.js') || relative.endsWith('.framework.js')) return new Response(LOADER, { headers: textHeaders });
     if (relative.endsWith('.wasm')) return new Response(WASM, { headers: binaryHeaders });
     if (relative.endsWith('.data') || relative.endsWith('catalog.bin')) return new Response(CATALOG, { headers: binaryHeaders });
@@ -38,9 +39,15 @@ globalThis.fetch = async (input, init = {}) => {
 
 const manifest = {
   schemaVersion: 2,
-  paths: {},
+  paths: { g_rivals: `https://cosmicv2.test/ugs-cdn/gh/Ultimate-Guy/rivals@${OLD}/site/index.html` },
   repositories: { 'ultimate-guy/rivals': { owner: 'Ultimate-Guy', repository: 'rivals', revision: NEW } },
-  fileAliases: []
+  fileAliases: [{
+    repoKey: 'ultimate-guy/rivals',
+    fromEntry: 'site/index.html',
+    toEntry: 'Rivals/index.html',
+    fromDirectory: 'site',
+    toDirectory: 'Rivals'
+  }]
 };
 const assets = {
   fetch: async (request) => {
@@ -60,47 +67,57 @@ fs.copyFileSync('worker.js', modulePath);
 
 try {
   const worker = (await import(pathToFileURL(modulePath).href)).default;
-  const base = `https://cosmicv2.test/ugs-cdn/gh/Ultimate-Guy/rivals@${OLD}/`;
+  const legacyBase = `https://cosmicv2.test/ugs-cdn/gh/Ultimate-Guy/rivals@${OLD}/`;
+  const newBase = `https://cosmicv2.test/ugs-cdn/gh/Ultimate-Guy/rivals@${NEW}/`;
 
-  const html = await worker.fetch(new Request(base + 'site/index.html', { headers: { Accept: 'text/html' } }), privateEnv);
+  // A saved bookmark still points at the original site/ URL. The alias must
+  // serve the renamed Rivals/ document without changing the browser URL.
+  const html = await worker.fetch(new Request(legacyBase + 'site/index.html', { headers: { Accept: 'text/html' } }), privateEnv);
   assert.equal(html.status, 200);
   assert.equal(html.headers.get('content-type'), 'text/html; charset=UTF-8');
   assert.equal(html.headers.get('x-content-type-options'), null, 'nosniff must be removed');
   assert.ok((await html.text()).includes('unity-canvas'));
+  assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/index.html`, 'site/ must alias to Rivals/');
 
-  const loader = await worker.fetch(new Request(base + 'site/Build/x.loader.js'), privateEnv);
+  // New launch URLs address the Rivals/ folder directly.
+  const direct = await worker.fetch(new Request(newBase + 'Rivals/index.html', { headers: { Accept: 'text/html' } }), privateEnv);
+  assert.equal(direct.status, 200);
+  assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/index.html`);
+
+  const loader = await worker.fetch(new Request(legacyBase + 'site/Build/x.loader.js'), privateEnv);
   assert.equal(loader.status, 200);
   assert.equal(loader.headers.get('content-type'), 'text/javascript; charset=UTF-8', 'the Unity loader must be served as JavaScript');
   assert.equal(loader.headers.get('x-content-type-options'), null);
   assert.ok((await loader.text()).includes('createUnityInstance'));
+  assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/Build/x.loader.js`, 'legacy asset paths must alias too');
 
-  const wasm = await worker.fetch(new Request(base + 'site/Build/x.wasm'), privateEnv);
+  const wasm = await worker.fetch(new Request(newBase + 'Rivals/Build/x.wasm'), privateEnv);
   assert.equal(wasm.status, 200);
   assert.equal(wasm.headers.get('content-type'), 'application/wasm');
 
-  const catalog = await worker.fetch(new Request(base + 'site/StreamingAssets/aa0.0.2482/catalog.bin'), privateEnv);
+  const catalog = await worker.fetch(new Request(newBase + 'Rivals/StreamingAssets/aa0.0.2482/catalog.bin'), privateEnv);
   assert.equal(catalog.status, 200);
   assert.equal(catalog.headers.get('content-type'), 'application/octet-stream');
   assert.deepEqual([...new Uint8Array(await catalog.arrayBuffer())], [1, 2, 3, 4]);
 
   const before = calls.length;
-  const outside = await worker.fetch(new Request(base + 'README.md'), privateEnv);
-  assert.equal(outside.status, 404, 'only the site/ tree is exposed');
-  assert.equal(calls.length, before, 'non-site paths must be rejected before any upstream request');
+  const outside = await worker.fetch(new Request(legacyBase + 'README.md'), privateEnv);
+  assert.equal(outside.status, 404, 'only the game tree is exposed');
+  assert.equal(calls.length, before, 'non-game paths must be rejected before any upstream request');
 
-  const traversal = await worker.fetch(new Request(base + 'site/%2e%2e/.github/workflows/sync-veck.yml'), privateEnv);
+  const traversal = await worker.fetch(new Request(legacyBase + 'Rivals/%2e%2e/.github/workflows/sync-veck.yml'), privateEnv);
   assert.ok([400, 404].includes(traversal.status), 'path traversal must be rejected');
 
   assert.ok(calls.every((call) => call.url.startsWith(`${RAW_ROOT}${NEW}/`)), 'the manifest revision must override the requested revision');
   assert.ok(calls.every((call) => call.authorization === 'Bearer test-token'), 'the read token must be attached to raw GitHub requests');
 
   const publicStart = calls.length;
-  const publicLoader = await worker.fetch(new Request(base + 'site/Build/y.loader.js'), publicEnv);
+  const publicLoader = await worker.fetch(new Request(newBase + 'Rivals/Build/y.loader.js'), publicEnv);
   assert.equal(publicLoader.status, 200);
   assert.ok(calls[publicStart].url.startsWith(CDN_ROOT), 'without a token the public CDN path must be used');
   assert.equal(calls[publicStart].authorization, null, 'the token must never be attached to public CDN requests');
 
-  console.log('Rivals Worker proxy tests passed: MIME normalization, site-only exposure, revision override, and token scoping.');
+  console.log('Rivals Worker proxy tests passed: Rivals/ entry, legacy site/ alias, MIME normalization, game-tree-only exposure, revision override, and token scoping.');
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });
 }

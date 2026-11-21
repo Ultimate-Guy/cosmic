@@ -46,14 +46,20 @@ as `assets/game.html`.
 
 ## Rivals
 
-Rivals is not a local folder. It is imported from
-[Ultimate-Guy/rivals](https://github.com/Ultimate-Guy/rivals) through the pinned
-Worker route
-`/ugs-cdn/gh/Ultimate-Guy/rivals@<sha>/site/index.html`. The catalog row lives in
+Rivals is not a local folder. Its whole game build lives in the
+[`Rivals/`](https://github.com/Ultimate-Guy/rivals/tree/main/Rivals) folder of
+[Ultimate-Guy/rivals](https://github.com/Ultimate-Guy/rivals) and is imported
+through the pinned Worker route
+`/ugs-cdn/gh/Ultimate-Guy/rivals@<sha>/Rivals/index.html`. The catalog row lives in
 `pages/lessons/ugs-games.json`, `scripts/import-rivals.py` keeps it pinned, and
-`.github/workflows/sync-rivals.yml` advances the revision. The Worker reads the
+`.github/workflows/sync-rivals.yml` advances the revision and detects whether the
+pinned revision has `Rivals/` or the legacy `site/` entry. The Worker reads the
 revision from `pages/lessons/game-stable-launch-paths.json`, so the
-browser-visible URL never changes and local saves keep working.
+browser-visible URL never changes and local saves keep working. A file alias maps
+the old `site/` tree to `Rivals/`, so bookmarks made before the rename still load.
+
+The game page also enables automatic shift lock: pointer lock is held while a
+match is running and released in the menus.
 
 The Rivals repository is private. Add a fine-grained GitHub token with
 read-only Contents access as the `RIVALS_READ_TOKEN` Worker secret so the proxy

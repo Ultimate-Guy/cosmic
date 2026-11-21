@@ -6584,13 +6584,14 @@ function rewriteTinyMinersPokiSdk(html, pathname) {
   return html.replace(pokiScript, replacement);
 }
 
-async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null) {
+async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null, sourceOverride = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
   const parts = decodeSafeUgsPath(url.pathname.slice(prefix.length), allowedRoot);
   if (!parts) return ugsError('Invalid UGS asset path.');
 
-  const upstreamUrl = new URL(upstreamBase + parts.map(encodeUgsPathPart).join('/'));
+  const upstreamParts = sourceOverride?.parts || parts;
+  const upstreamUrl = new URL(upstreamBase + upstreamParts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
   const htmlPath = /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
   const tinyMinersEntry = htmlPath && /^\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/mine-line\/index\.html$/i.test(url.pathname);
@@ -6605,7 +6606,8 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   const fetchOptions = {
     headers: {
       'User-Agent':'Cosmic-UGS-Asset-Proxy/1.0',
-      'Accept': htmlPath ? 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' : '*/*'
+      'Accept': htmlPath ? 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' : '*/*',
+      ...(sourceOverride?.headers || {})
     },
     cf: {cacheTtl:3600, cacheEverything:true}
   };
@@ -6661,13 +6663,24 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   headers.delete('X-Frame-Options');
   headers.delete('Content-Security-Policy');
   headers.delete('Content-Security-Policy-Report-Only');
+  // raw.githubusercontent.com labels every text file as text/plain and sends
+  // nosniff. The proxy sets the real type below, so nosniff must not survive.
+  headers.delete('X-Content-Type-Options');
 
   const cssAsset = /\.css$/i.test(url.pathname);
+  const jsAsset = /\.(?:m?js)$/i.test(url.pathname);
+  const wasmAsset = /\.wasm$/i.test(url.pathname);
   if (upstream.ok && cssAsset) {
     // A few jsDelivr responses label real CSS files as text/plain. Browsers
     // reject those stylesheets under strict MIME checking, so normalize by
     // the requested file extension after confirming the upstream was OK.
     headers.set('Content-Type', 'text/css; charset=UTF-8');
+  }
+  if (upstream.ok && jsAsset) {
+    headers.set('Content-Type', 'text/javascript; charset=UTF-8');
+  }
+  if (upstream.ok && wasmAsset) {
+    headers.set('Content-Type', 'application/wasm');
   }
   const contentType = headers.get('Content-Type') || '';
   if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
@@ -6819,7 +6832,38 @@ async function serveUgsCdn(request, env) {
     /^games-lib@[a-f0-9]{40}$/i.test(String(effectiveParts[2] || '')) &&
     effectiveParts.slice(3).join('/') === 'basket-random/index.html';
 
-  let response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  const rivalsRevision = /^rivals@([a-f0-9]{40})$/i.exec(String(effectiveParts[2] || ''));
+  const isRivalsRepo = effectiveParts[0] === 'gh' &&
+    /^ultimate-guy$/i.test(String(effectiveParts[1] || '')) &&
+    rivalsRevision;
+  let response;
+  if (isRivalsRepo) {
+    // Only the game document tree is reachable. The rest of the private
+    // repository (workflows, scripts, history) is never exposed.
+    if (!/^site\//i.test(effectiveParts.slice(3).join('/'))) {
+      return ugsError('This catalog entry is unavailable.', 404);
+    }
+    const token = typeof env?.RIVALS_READ_TOKEN === 'string' ? env.RIVALS_READ_TOKEN.trim() : '';
+    if (token) {
+      response = await proxyUgsAsset(
+        effectiveRequest,
+        prefix,
+        'https://raw.githubusercontent.com/Ultimate-Guy/rivals/' + rivalsRevision[1] + '/',
+        null,
+        null,
+        {
+          parts: effectiveParts.slice(3),
+          headers: {Authorization: 'Bearer ' + token}
+        }
+      );
+    } else {
+      // Without a read token the repository must be public for the CDN and
+      // raw-GitHub fallback to resolve the pinned files.
+      response = await proxyUgsAsset(effectiveRequest, prefix, 'https://cdn.jsdelivr.net/', null, fallback);
+    }
+  } else {
+    response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
+  }
   if (isGamesLibBasketRandom && response?.ok) {
     const html = await response.text();
     const cleaned = html.replace(/<script\b(?=[^>]*\bsrc=["']\.\.\/sitelock\.js["'])[^>]*>\s*<\/script>/gi, '');

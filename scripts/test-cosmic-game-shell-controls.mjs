@@ -66,6 +66,7 @@ assert.ok(quickLaunch.includes("shell.searchParams.set('shell','cosmic-loader-v1
 assert.ok(repair.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the Hub repair launcher requests the current loading screen');
 assert.ok(devTools.includes('&shell=cosmic-loader-v11-recovery-rearm'),'the developer launcher requests the current loading screen');
 assert.ok(shell.includes('../../settings/settings-engine.js?build=cosmic-cursor-shell-v1'),'the game shell loads the saved cursor/crosshair settings');
+assert.ok(shell.includes("pointerLock:saved.pointerLock!==false")&&shell.includes("allow.push('pointer-lock')"),'the game iframe permits pointer lock for first-person games');
 assert.ok(appShell.includes('../settings/settings-engine.js?build=cosmic-cursor-app-shell-v1'),'the app shell loads the saved cursor/crosshair settings');
 assert.ok(settingsEngine.includes("if(selected==='none'||!style){if(el)el.remove();return;}"),'None and unknown crosshair modes remove the center overlay');
 assert.ok(settingsEngine.includes("zIndex:'2147482999'"),'the crosshair remains beneath the loading and recovery overlays');

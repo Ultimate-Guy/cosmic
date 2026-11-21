@@ -1,0 +1,132 @@
+name: Sync Rivals catalog
+
+on:
+  schedule:
+    - cron: "47 * * * *"
+  workflow_dispatch:
+  push:
+    branches: ["master"]
+    paths:
+      - "scripts/import-rivals.py"
+      - ".github/workflows/sync-rivals.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: rivals-catalog-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Resolve the Rivals revision
+        id: upstream
+        env:
+          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${RIVALS_SYNC_TOKEN:-}" ]]; then
+            sha="$(curl -fsS \
+              -H "Authorization: Bearer ${RIVALS_SYNC_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/Ultimate-Guy/rivals/commits/main" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+          else
+            sha="$(git ls-remote https://github.com/Ultimate-Guy/rivals.git refs/heads/main | awk 'NR==1 {print $1}')"
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve Ultimate-Guy/rivals main. Add a RIVALS_SYNC_TOKEN repository secret while the Rivals repository is private."
+            exit 1
+          fi
+          previous="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/rivals-state.json"); print(json.loads(p.read_text()).get("commit","") if p.exists() else "")')"
+          changed=false
+          [[ "$sha" == "$previous" ]] || changed=true
+          {
+            echo "sha=$sha"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+          echo "Ultimate-Guy/rivals main: $previous -> $sha (changed=$changed)"
+
+      - name: Test and regenerate the catalog
+        if: steps.upstream.outputs.changed == 'true'
+        shell: bash
+        env:
+          RIVALS_SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/import-rivals.py --source-commit "$RIVALS_SHA"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
+          python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool pages/lessons/game-stable-launch-paths.json >/dev/null
+
+      - name: Publish the regenerated catalog
+        if: steps.upstream.outputs.changed == 'true'
+        id: commit
+        shell: bash
+        env:
+          RIVALS_SHA: ${{ steps.upstream.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            echo "Preparing Rivals catalog commit (attempt $attempt/3)"
+            git fetch origin master
+            git reset --hard origin/master
+            python3 scripts/import-rivals.py --source-commit "$RIVALS_SHA"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/build-verified-game-metadata.py
+            python3 scripts/test-verified-game-metadata.py
+            python3 scripts/validate-games.py
+            git add pages/lessons/ugs-games.json \
+              pages/lessons/games-search-index.json \
+              pages/lessons/game-stable-launch-paths.json \
+              catalog-provenance.json verified-game-metadata.json \
+              .github/source-sync/rivals-state.json
+            if git diff --cached --quiet; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+              echo "Rivals revision is recorded; no generated changes remain."
+              exit 0
+            fi
+            git commit -m "Sync Rivals from Ultimate-Guy/rivals@${RIVALS_SHA:0:12}"
+            if git push origin HEAD:master; then
+              echo "created=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Master advanced during the Rivals sync; regenerating on the newest master."
+            sleep 2
+          done
+          echo "Could not publish the Rivals catalog update after three attempts." >&2
+          exit 1
+
+      - name: Deploy the updated catalog
+        if: steps.upstream.outputs.changed == 'true' && steps.commit.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref master
+
+      - name: Report no-op
+        if: steps.upstream.outputs.changed != 'true'
+        run: echo "Ultimate-Guy/rivals main is unchanged; no catalog rebuild is needed."

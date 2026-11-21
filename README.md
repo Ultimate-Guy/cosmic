@@ -43,3 +43,26 @@ If the game does not use `index.html`, put its entry file in `game.json`:
 
 The entry path is relative to that game folder and can include subfolders, such
 as `assets/game.html`.
+
+## Rivals
+
+Rivals is not a local folder. It is imported from
+[Ultimate-Guy/rivals](https://github.com/Ultimate-Guy/rivals) through the pinned
+Worker route
+`/ugs-cdn/gh/Ultimate-Guy/rivals@<sha>/site/index.html`. The catalog row lives in
+`pages/lessons/ugs-games.json`, `scripts/import-rivals.py` keeps it pinned, and
+`.github/workflows/sync-rivals.yml` advances the revision. The Worker reads the
+revision from `pages/lessons/game-stable-launch-paths.json`, so the
+browser-visible URL never changes and local saves keep working.
+
+The Rivals repository is private. Add a fine-grained GitHub token with
+read-only Contents access as the `RIVALS_READ_TOKEN` Worker secret so the proxy
+can fetch the pinned game files:
+
+```sh
+npx wrangler secret put RIVALS_READ_TOKEN --config wrangler.jsonc
+```
+
+Add the same read access as a `RIVALS_SYNC_TOKEN` repository secret so the
+hourly catalog sync can resolve the private repository's `main` revision. If
+the repository is made public, both tokens can be removed.

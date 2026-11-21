@@ -48,6 +48,12 @@ assert.ok(worker.includes("const cssAsset = /\\.css$/i.test(url.pathname);"),
   'successful pinned CSS assets must be detected by their URL extension');
 assert.ok(worker.includes("headers.set('Content-Type', 'text/css; charset=UTF-8')"),
   'successful pinned CSS assets must receive the browser stylesheet MIME type');
+assert.ok(worker.includes("const jsAsset = /\\.(?:m?js)$/i.test(url.pathname)")&&worker.includes("headers.set('Content-Type', 'text/javascript; charset=UTF-8')"),
+  'raw-GitHub JavaScript must be relabeled so the browser executes the Unity loader');
+assert.ok(worker.includes("headers.set('Content-Type', 'application/wasm')"),
+  'raw-GitHub WebAssembly must be relabeled for streaming compilation');
+assert.ok(worker.includes("headers.delete('X-Content-Type-Options')"),
+  'the proxy must drop raw-GitHub nosniff after setting the real content type');
 
 // Tiny Miners must not stall Construct startup on the external Poki SDK loader.
 const pokiStart=worker.indexOf('function rewriteTinyMinersPokiSdk(html, pathname) {');
@@ -73,6 +79,14 @@ assert.ok(worker.includes("url.origin+'/deadplate-assets/'"), 'Deadplate HTML mu
 assert.ok(worker.includes("url.pathname.startsWith(prefix)") && worker.includes('decodeSafeUgsPath(url.pathname.slice(prefix.length))'), 'Deadplate proxy must validate and constrain asset paths');
 assert.ok(wrangler.includes('"/deadplate-assets/*"'), 'Workers Assets must route Deadplate assets through the Worker');
 assert.ok(wrangler.includes('"/ugs-cdn/*"'), 'Workers Assets must invoke the Worker for pinned game proxy routes');
+
+// Rivals is imported from a pinned repository. A private repository is served
+// through an authenticated raw-GitHub subrequest, and only its site/ tree is
+// reachable through the proxy.
+assert.ok(worker.includes("const rivalsRevision = /^rivals@([a-f0-9]{40})$/i.exec"), 'the Worker must recognize the pinned Rivals source');
+assert.ok(worker.includes('env?.RIVALS_READ_TOKEN'), 'the Worker must support an optional private Rivals read token');
+assert.ok(worker.includes("'https://raw.githubusercontent.com/Ultimate-Guy/rivals/'"), 'private Rivals assets must come from the pinned raw GitHub source');
+assert.ok(worker.includes("if (!/^site\\//i.test(effectiveParts.slice(3).join('/')))"), 'the Rivals proxy must expose only the game document tree');
 
 // The live validator must label the restricted catalog source as skipped.
 const validatorStart=validator.indexOf('function isExcludedCatalogEntry(game) {');

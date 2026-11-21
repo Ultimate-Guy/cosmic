@@ -52,7 +52,9 @@
     function tryLock() {
       syncCursor();
       if (document.pointerLockElement === canvas) return;
-      // Try to lock if cursor is none OR if this is triggered by user gesture
+      // Request lock on user gesture regardless of cursor state.
+      // The game (Unity) uses cursor:none to signal shift-lock mode,
+      // but we also lock on click so the user can activate it manually.
       try {
         canvas.focus();
         var req = canvas.requestPointerLock();

@@ -162,9 +162,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   applyGamePermissions(gameFrame);
   installFramePanic(gameFrame);
 
-  // Focus the game iframe on load so the game's own shift lock can receive
-  // user gestures and request pointer lock. Don't intercept events - let
-  // the game handle everything itself.
+  // Focus the game iframe on load
   function focusGameFrame() {
     try { gameFrame.contentWindow.focus(); } catch (_) {}
     try { gameFrame.focus(); } catch (_) {}
@@ -172,6 +170,17 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   gameFrame.addEventListener('load', focusGameFrame, true);
   setTimeout(focusGameFrame, 500);
   setTimeout(focusGameFrame, 2000);
+
+  // On click in the game area, focus iframe and ask bridge to request
+  // pointer lock on the canvas (preserves user gesture for the lock call).
+  document.addEventListener('pointerdown', function (e) {
+    var rect = gameFrame.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right ||
+        e.clientY < rect.top || e.clientY > rect.bottom) return;
+    try { gameFrame.contentWindow.focus(); } catch (_) {}
+    try { gameFrame.focus(); } catch (_) {}
+    try { gameFrame.contentWindow.postMessage({ type: 'cosmic-request-pointer-lock' }, '*'); } catch (_) {}
+  }, true);
 
   function syncPanicToGame(){
     if(!gameFrame?.contentWindow)return;

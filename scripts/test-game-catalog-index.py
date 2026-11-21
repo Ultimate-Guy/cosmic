@@ -36,9 +36,16 @@ def main():
     assert len(rivals)==1, 'Rivals must be a single imported catalog entry'
     assert not (ROOT/'pages'/'lessons'/'Rivals').exists(), 'Rivals must not keep a local iframe wrapper'
     rivals_path=str(rivals[0].get('path') or '')
-    assert re.search(r'/ugs-cdn/gh/Ultimate-Guy/rivals@[a-f0-9]{40}/site/index\.html$',rivals_path), 'Rivals must load through the pinned Worker proxy'
+    assert re.search(r'/ugs-cdn/gh/Ultimate-Guy/rivals@[a-f0-9]{40}/Rivals/index\.html$',rivals_path), 'Rivals must load from the Rivals/ folder through the pinned Worker proxy'
+    assert rivals[0].get('source_path')=='Rivals/index.html', 'Rivals must record the Rivals/ entry'
     rivals_info=generator.pinned_source_info(rivals[0])
-    assert rivals_info and rivals_info['repoKey']=='ultimate-guy/rivals' and rivals_info['entryPath']=='site/index.html', 'Rivals must use the stable pinned-source launch mechanism'
+    assert rivals_info and rivals_info['repoKey']=='ultimate-guy/rivals' and rivals_info['entryPath']=='Rivals/index.html', 'Rivals must use the stable pinned-source launch mechanism'
+    stable=json.loads((ROOT/'pages'/'lessons'/'game-stable-launch-paths.json').read_text(encoding='utf-8'))
+    repo=stable.get('repositories',{}).get('ultimate-guy/rivals',{})
+    assert repo.get('revision')==rivals[0].get('revision'), 'the manifest must pin the same Rivals revision as the catalog row'
+    assert any(alias.get('fromEntry')=='site/index.html' and alias.get('toEntry')=='Rivals/index.html' for alias in stable.get('fileAliases',[])), 'legacy site/ launch URLs must alias to Rivals/'
+    legacy=[value for value in stable.get('paths',{}).values() if str(value).endswith('/site/index.html')]
+    assert legacy, 'the first browser-visible launch URL must stay frozen at site/index.html'
     worker_html=(ROOT/'worker.js').read_text(encoding='utf-8')
     assert "effectiveParts.slice(3).join('/') === 'basket-random/index.html'" in worker_html, 'The Worker must recognize only the Basket Random entry for its legacy script cleanup'
     assert 'sitelock\\.js' in worker_html, 'The Worker must remove the missing site-lock script reference from this game export'

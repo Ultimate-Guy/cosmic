@@ -248,6 +248,44 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
           window.addEventListener(type, focusFrame, true);
         });
 
+        // Directly request pointer lock on the iframe from the parent document
+        // when the user clicks in the game area. This bypasses the game's
+        // internal shift lock which may not fire due to cross-origin restrictions.
+        var requestLock = function (event) {
+          // Only act on clicks within the iframe bounds
+          var rect = frame.getBoundingClientRect();
+          var x = event.clientX, y = event.clientY;
+          if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
+          if (document.pointerLockElement) return; // already locked
+          focusFrame();
+          try {
+            var req = frame.requestPointerLock();
+            if (req && typeof req.then === 'function') {
+              req.then(function () {
+                hint.style.display = 'none';
+              }, function (e) {
+                // lock refused; show hint
+                hint.style.display = 'block';
+              });
+            }
+          } catch (e) {
+            hint.style.display = 'block';
+          }
+        };
+        ['pointerdown', 'mousedown'].forEach(function (type) {
+          window.addEventListener(type, requestLock, true);
+        });
+
+        // Also exit pointer lock when the game is not in first-person mode
+        // (handled by the game's own code, but we listen for ESC)
+        document.addEventListener('pointerlockchange', function () {
+          if (!document.pointerLockElement) {
+            hint.style.display = 'block';
+          } else {
+            hint.style.display = 'none';
+          }
+        });
+
         // Show hint for known FPS games (Rivals/Veck.io)
         var gameName = (new URLSearchParams(location.search).get('name') || '').toLowerCase();
         if (gameName.includes('rival') || gameName.includes('veck')) {

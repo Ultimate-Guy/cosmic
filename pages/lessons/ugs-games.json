@@ -37574,7 +37574,7 @@
   },
   {
     "name": "Rivals",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@26c05c0714f858c1d6936023ed18b8783727b454/Rivals/index.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@f983662ae183ca31cee367c108393faff21f2880/Rivals/index.html",
     "category": "Multiplayer",
     "tags": [
       "FPS"
@@ -37582,7 +37582,7 @@
     "featured": false,
     "source": "Rivals",
     "source_path": "Rivals/index.html",
-    "revision": "26c05c0714f858c1d6936023ed18b8783727b454",
+    "revision": "f983662ae183ca31cee367c108393faff21f2880",
     "name_evidence": "Ultimate-Guy/rivals Rivals/index.html title"
   }
 ]

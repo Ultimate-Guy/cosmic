@@ -27,7 +27,12 @@
     function syncCursor() {
       var computed = '';
       try { computed = getComputedStyle(canvas).cursor; } catch (e) {}
-      var next = (canvas.style.cursor === 'none' || computed === 'none');
+      var bodyCursor = '';
+      try { bodyCursor = getComputedStyle(document.body).cursor; } catch (e) {}
+      var docCursor = '';
+      try { docCursor = getComputedStyle(document.documentElement).cursor; } catch (e) {}
+      var next = (canvas.style.cursor === 'none' || computed === 'none' ||
+        bodyCursor === 'none' || docCursor === 'none');
       if (next === wantsLock) return;
       wantsLock = next;
     }
@@ -36,13 +41,18 @@
       new MutationObserver(syncCursor).observe(canvas, {
         attributes: true, attributeFilter: ['style', 'class']
       });
+      try {
+        new MutationObserver(syncCursor).observe(document.body, {
+          attributes: true, attributeFilter: ['style', 'class']
+        });
+      } catch (e) {}
     }
-    setInterval(syncCursor, 200);
+    setInterval(syncCursor, 100);
 
     function tryLock() {
       syncCursor();
-      if (!wantsLock) return;
       if (document.pointerLockElement === canvas) return;
+      // Try to lock if cursor is none OR if this is triggered by user gesture
       try {
         canvas.focus();
         var req = canvas.requestPointerLock();

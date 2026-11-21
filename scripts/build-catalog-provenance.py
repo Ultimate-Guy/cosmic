@@ -37,9 +37,18 @@ def source_for(kind,entry):
         if not source_path or any(part in ("",".","..") for part in parts):
             return {"status":"invalid-source",**empty}
         url=f"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{ref}/{quote(source_path,safe='/')}"
+        if owner.casefold()=="ultimate-guy" and repo.casefold()=="rivals":
+            # Rivals is mirrored from a private repository, so jsDelivr cannot
+            # resolve it. Record the authenticated GitHub source instead.
+            url=f"https://github.com/{owner}/{repo}/blob/{ref}/{quote(source_path,safe='/')}"
         return {"status":"recorded","repository":owner+"/"+repo,"repository_url":"https://github.com/"+owner+"/"+repo,"url":url,"reference":ref,"revision":ref,"revision_mode":"pinned","revision_pinned":True,"path":source_path}
     if raw.startswith(("http://","https://")):
         if not safe_url(raw): return {"status":"invalid-source",**empty}
+        rivals=re.fullmatch(r"https?://[^/]+/ugs-cdn/gh/([^/]+)/([^/@]+)@([a-f0-9]{40})/(.+)",raw,re.I)
+        if rivals and rivals.group(1).casefold()=="ultimate-guy" and rivals.group(2).casefold()=="rivals":
+            owner,repo,ref,source_path=rivals.groups()
+            url=f"https://github.com/{owner}/{repo}/blob/{ref}/{quote(source_path,safe='/')}"
+            return {"status":"recorded","repository":owner+"/"+repo,"repository_url":"https://github.com/"+owner+"/"+repo,"url":url,"reference":ref,"revision":ref,"revision_mode":"pinned","revision_pinned":True,"path":source_path}
         p=urlsplit(raw); match=re.match(r"^/gh/([^/]+)/([^/@]+)@([^/]+)/(.+)$",p.path)
         if p.hostname and p.hostname.lower()=="cdn.jsdelivr.net" and match:
             owner,repo,ref,path=match.groups(); mode=revision_mode(ref); pinned=mode=="pinned"

@@ -37571,5 +37571,18 @@
     "html_revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
     "gnmath_id": 880,
     "name_evidence": "gn-math/assets/zones.json name"
+  },
+  {
+    "name": "Rivals",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
+    "category": "Multiplayer",
+    "tags": [
+      "FPS"
+    ],
+    "featured": false,
+    "source": "Rivals",
+    "source_path": "site/index.html",
+    "revision": "b9ea58033d34745b03419bb326e205ea922c66c2",
+    "name_evidence": "Ultimate-Guy/rivals site/index.html title"
   }
 ]

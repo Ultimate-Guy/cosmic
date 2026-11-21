@@ -120,6 +120,8 @@ jobs:
           node --check scripts/cosmic-spaces.js
           node scripts/test-cosmic-spaces-lazy-loading.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
+          node scripts/test-cosmic-ugs-proxy.cjs
+          node scripts/test-cosmic-rivals-proxy.mjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node --check scripts/validate-game-iframes.mjs
           python3 scripts/test-cosmic-deploy-utils.py

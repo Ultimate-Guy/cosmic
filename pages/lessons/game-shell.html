@@ -37,7 +37,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 </style></head>
 <body>
 <button id="home" type="button">← Home</button>
-<iframe id="game" allow="fullscreen; gamepad" allowfullscreen></iframe>
+<iframe id="game" allow="fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>
 <button id="touch-toggle" type="button" aria-expanded="false" aria-controls="touch-controls" aria-disabled="true" title="Touch controls work only for same-origin Cosmic game targets">☷ Touch controls</button>
 <div id="touch-controls" hidden aria-label="On-screen game controls">
   <div class="touch-cluster touch-dpad" aria-label="Movement controls">
@@ -145,12 +145,14 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       fullscreen:saved.fullscreen!==false,
       autoplay:saved.autoplay===true,
       clipboard:saved.clipboard===true,
-      gamepad:saved.gamepad!==false
+      gamepad:saved.gamepad!==false,
+      pointerLock:saved.pointerLock!==false
     };
     const allow=[];
     if(permissions.fullscreen)allow.push('fullscreen');
     if(permissions.autoplay)allow.push('autoplay');
     if(permissions.gamepad)allow.push('gamepad');
+    if(permissions.pointerLock)allow.push('pointer-lock');
     if(permissions.clipboard)allow.push('clipboard-read','clipboard-write');
     frame.setAttribute('allow',allow.join('; '));
     if(permissions.fullscreen)frame.setAttribute('allowfullscreen','');

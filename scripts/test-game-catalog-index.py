@@ -32,6 +32,13 @@ def main():
     assert basket_source in basket_html, 'Basket Random must load from the pinned Games-lib Worker proxy'
     assert 'window.location.replace(' in basket_html, 'Basket Random must replace its wrapper with the real game document'
     assert '<iframe' not in basket_html and 'cdn.jsdelivr.net/gh/' not in basket_html, 'Basket Random must not nest an iframe or display a raw CDN response'
+    rivals=[game for game in imported if str(game.get('source') or '').casefold()=='rivals']
+    assert len(rivals)==1, 'Rivals must be a single imported catalog entry'
+    assert not (ROOT/'pages'/'lessons'/'Rivals').exists(), 'Rivals must not keep a local iframe wrapper'
+    rivals_path=str(rivals[0].get('path') or '')
+    assert re.search(r'/ugs-cdn/gh/Ultimate-Guy/rivals@[a-f0-9]{40}/site/index\.html$',rivals_path), 'Rivals must load through the pinned Worker proxy'
+    rivals_info=generator.pinned_source_info(rivals[0])
+    assert rivals_info and rivals_info['repoKey']=='ultimate-guy/rivals' and rivals_info['entryPath']=='site/index.html', 'Rivals must use the stable pinned-source launch mechanism'
     worker_html=(ROOT/'worker.js').read_text(encoding='utf-8')
     assert "effectiveParts.slice(3).join('/') === 'basket-random/index.html'" in worker_html, 'The Worker must recognize only the Basket Random entry for its legacy script cleanup'
     assert 'sitelock\\.js' in worker_html, 'The Worker must remove the missing site-lock script reference from this game export'

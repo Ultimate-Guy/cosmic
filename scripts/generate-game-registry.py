@@ -121,7 +121,7 @@ def normalize_search_text(value):
 def pinned_source_info(game):
     """Extract a fully pinned upstream source from an imported launch URL."""
     source=str(game.get('source') or '').strip().casefold()
-    if source not in {'ugs2','petezahgames','gn-math'}:
+    if source not in {'ugs2','petezahgames','gn-math','rivals'}:
         return None
     raw=str(game.get('path') or '').strip().replace('\\','/')
     match=re.search(r'(?:^|/)gh/([^/]+)/([^/@]+)@([a-f0-9]{40})/(.+)$',raw,re.I)

@@ -22,47 +22,15 @@
     canvas = getCanvas();
     if (!canvas || typeof canvas.requestPointerLock !== 'function') return;
 
-    var lastInGame = Date.now();
-
-    function isShiftLockMode() {
-      var computed = '';
-      try { computed = getComputedStyle(canvas).cursor; } catch (e) {}
-      var bodyCursor = '';
-      try { bodyCursor = getComputedStyle(document.body).cursor; } catch (e) {}
-      var docCursor = '';
-      try { docCursor = getComputedStyle(document.documentElement).cursor; } catch (e) {}
-      return (canvas.style.cursor === 'none' || computed === 'none' ||
-        bodyCursor === 'none' || docCursor === 'none');
-    }
-
-    function syncState() {
-      if (isShiftLockMode()) {
-        lastInGame = Date.now();
-      } else {
-        if (document.pointerLockElement === canvas && typeof document.exitPointerLock === 'function') {
-          if (Date.now() - lastInGame > 2000) {
-            try { document.exitPointerLock(); } catch (e) {}
-          }
-        }
-      }
-    }
-
-    if (typeof MutationObserver === 'function') {
-      new MutationObserver(syncState).observe(canvas, {
-        attributes: true, attributeFilter: ['style', 'class']
-      });
-    }
-    setInterval(syncState, 200);
-
     function tryLock() {
       if (document.pointerLockElement === canvas) return;
       try {
         canvas.focus();
         var req = canvas.requestPointerLock();
         if (req && typeof req.then === 'function') {
-          req.then(function () {}, function () {});
+          req.then(function () {}, function (err) { console.warn('pointer lock failed:', err); });
         }
-      } catch (e) {}
+      } catch (e) { console.warn('pointer lock error:', e); }
     }
 
     document.addEventListener('pointerdown', tryLock, true);
@@ -80,8 +48,7 @@
     });
 
     function updateLockBtn() {
-      syncState();
-      if (!isShiftLockMode() || document.pointerLockElement === canvas) {
+      if (document.pointerLockElement === canvas) {
         lockBtn.style.display = 'none';
       } else {
         lockBtn.style.display = 'block';
@@ -89,11 +56,6 @@
     }
     document.addEventListener('pointerlockchange', updateLockBtn);
     document.addEventListener('pointerlockerror', updateLockBtn);
-    if (typeof MutationObserver === 'function') {
-      new MutationObserver(updateLockBtn).observe(canvas, {
-        attributes: true, attributeFilter: ['style', 'class']
-      });
-    }
     setInterval(updateLockBtn, 300);
     updateLockBtn();
 

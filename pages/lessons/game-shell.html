@@ -645,6 +645,14 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
  if(window.__COSMIC_GAME_COACH__)return;window.__COSMIC_GAME_COACH__=true;
  const button=document.getElementById('cosmic-game-coach-button'),panel=document.getElementById('cosmic-game-coach-panel'),ask=document.getElementById('cosmic-game-coach-ask'),question=document.getElementById('cosmic-game-coach-question'),answer=document.getElementById('cosmic-game-coach-answer');
  if(!button||!panel||!ask||!question||!answer)return;
+ // Make coach button draggable like the home button
+ let cDragging=false,cMoved=false,cStartX=0,cStartY=0,cStartLeft=0,cStartTop=0;
+ const cStop=()=>{if(!cDragging)return;cDragging=false;button.style.cursor='grab';if(cMoved)button.dataset.dragged='1';};
+ button.addEventListener('pointerdown',function(e){if(e.button!==undefined&&e.button!==0)return;const r=button.getBoundingClientRect();cDragging=true;cMoved=false;cStartX=e.clientX;cStartY=e.clientY;cStartLeft=r.left;cStartTop=r.top;button.style.cursor='grabbing';try{button.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();e.stopPropagation();});
+ button.addEventListener('pointermove',function(e){if(!cDragging)return;const dx=e.clientX-cStartX,dy=e.clientY-cStartY;if(!cMoved&&(Math.abs(dx)>3||Math.abs(dy)>3))cMoved=true;if(!cMoved)return;const maxLeft=Math.max(0,window.innerWidth-button.offsetWidth);const maxTop=Math.max(0,window.innerHeight-button.offsetHeight);button.style.left=Math.max(0,Math.min(maxLeft,cStartLeft+dx))+'px';button.style.top=Math.max(0,Math.min(maxTop,cStartTop+dy))+'px';e.preventDefault();});
+ button.addEventListener('pointerup',function(e){if(!cDragging)return;cStop();try{button.releasePointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
+ button.addEventListener('pointercancel',cStop);
+ button.addEventListener('click',function(){if(button.dataset.dragged==='1'){button.dataset.dragged='0';return;}},true);
  const ACCOUNT_KEY='cosmicCloudAccountV1';
  function readCoachAccount(){
   try{const raw=JSON.parse(localStorage.getItem(ACCOUNT_KEY)||'null');if(raw?.username&&(raw.account_token||raw.accountToken))return {username:String(raw.username),account_token:String(raw.account_token||raw.accountToken)}}catch(_){}

@@ -68,6 +68,28 @@
     document.addEventListener('mousedown', tryLock, true);
     document.addEventListener('click', tryLock, true);
 
+    // Create a "Re-enter Shift Lock" button that appears when not locked
+    var lockBtn = document.createElement('button');
+    lockBtn.textContent = '🔒 Re-enter Shift Lock';
+    lockBtn.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:10px 18px;border-radius:12px;border:2px solid #2dccff;background:rgba(7,22,32,.95);color:#2dccff;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px #000c;display:none;';
+    document.body.appendChild(lockBtn);
+    lockBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      tryLock();
+    });
+
+    function updateLockBtn() {
+      if (document.pointerLockElement === canvas) {
+        lockBtn.style.display = 'none';
+      } else {
+        lockBtn.style.display = 'block';
+      }
+    }
+    document.addEventListener('pointerlockchange', updateLockBtn);
+    document.addEventListener('pointerlockerror', updateLockBtn);
+    updateLockBtn();
+
     window.addEventListener('message', function (event) {
       if (!event.data || event.data.type !== 'cosmic-request-pointer-lock') return;
       tryLock();

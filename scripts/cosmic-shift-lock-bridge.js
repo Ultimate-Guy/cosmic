@@ -34,7 +34,12 @@
       var next = (canvas.style.cursor === 'none' || computed === 'none' ||
         bodyCursor === 'none' || docCursor === 'none');
       if (next === wantsLock) return;
+      var wasLocked = (document.pointerLockElement === canvas);
       wantsLock = next;
+      // Exit pointer lock when leaving shift-lock mode (e.g. back to lobby)
+      if (!next && wasLocked && typeof document.exitPointerLock === 'function') {
+        try { document.exitPointerLock(); } catch (e) {}
+      }
     }
 
     if (typeof MutationObserver === 'function') {
@@ -51,10 +56,8 @@
 
     function tryLock() {
       syncCursor();
+      if (!wantsLock) return; // Only lock in-game (cursor:none)
       if (document.pointerLockElement === canvas) return;
-      // Request lock on user gesture regardless of cursor state.
-      // The game (Unity) uses cursor:none to signal shift-lock mode,
-      // but we also lock on click so the user can activate it manually.
       try {
         canvas.focus();
         var req = canvas.requestPointerLock();

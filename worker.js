@@ -825,6 +825,10 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_learning_path_steps_order ON cosmic_learning_path_steps(path_id,position)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_learning_enrollments (path_id TEXT NOT NULL, username TEXT NOT NULL, started_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, completed_at INTEGER, PRIMARY KEY(path_id,username))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_learning_progress (path_id TEXT NOT NULL, step_id TEXT NOT NULL, username TEXT NOT NULL, status TEXT NOT NULL, completed_at INTEGER, proof TEXT NOT NULL DEFAULT '', PRIMARY KEY(path_id,step_id,username))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_learning_groups (id TEXT PRIMARY KEY, name TEXT NOT NULL, path_id TEXT NOT NULL, created_by TEXT NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_learning_groups_path ON cosmic_learning_groups(path_id,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_learning_group_members (group_id TEXT NOT NULL, username TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY(group_id,username))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_learning_group_members_user ON cosmic_learning_group_members(username)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_spaces_workspace_shares (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, owner_username TEXT NOT NULL, recipient_username TEXT NOT NULL, name TEXT NOT NULL, layout TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_spaces_shares_recipient ON cosmic_spaces_workspace_shares(recipient_username,status,created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_game_guide_collaborators (guide_id TEXT NOT NULL, owner_username TEXT NOT NULL, collaborator_username TEXT NOT NULL, status TEXT NOT NULL, invited_at INTEGER NOT NULL, accepted_at INTEGER, PRIMARY KEY(guide_id,collaborator_username))");
@@ -5205,6 +5209,55 @@ class UsernameRegistry {
       const enrollment=await this.state.storage.sql.exec('SELECT started_at,updated_at,completed_at FROM cosmic_learning_enrollments WHERE path_id=? AND username=?',id,user).toArray()[0]||null;
       const progress=await this.state.storage.sql.exec('SELECT step_id,status,completed_at,proof FROM cosmic_learning_progress WHERE path_id=? AND username=?',id,user).toArray();
       return this.json({ok:true,path,steps,enrollment,progress});
+    }
+    if(action==='learning_group_create'){
+      const pathId=String(body.path_id||'').trim().slice(0,100);
+      const name=String(body.name||'').trim().slice(0,60);
+      if(name.length<2)return this.json({ok:false,error:'invalid-group-name'},400);
+      const path=await this.state.storage.sql.exec("SELECT id FROM cosmic_learning_paths WHERE id=? AND status='published'",pathId).toArray()[0];
+      if(!path)return this.json({ok:false,error:'learning-path-not-published'},404);
+      const gid='lgroup_'+crypto.randomUUID();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_learning_groups(id,name,path_id,created_by,created_at) VALUES (?,?,?,?,?)",gid,name,pathId,user,now);
+      await this.state.storage.sql.exec("INSERT INTO cosmic_learning_group_members(group_id,username,joined_at) VALUES (?,?,?)",gid,user,now);
+      return this.json({ok:true,group:{id:gid,name,path_id:pathId,created_by:user}},201);
+    }
+    if(action==='learning_group_join'){
+      const gid=String(body.group_id||'').trim().slice(0,100);
+      const g=await this.state.storage.sql.exec("SELECT id,path_id FROM cosmic_learning_groups WHERE id=?",gid).toArray()[0];
+      if(!g)return this.json({ok:false,error:'group-not-found'},404);
+      await this.state.storage.sql.exec("INSERT OR IGNORE INTO cosmic_learning_group_members(group_id,username,joined_at) VALUES (?,?,?)",gid,user,now);
+      // auto-enroll in path
+      await this.state.storage.sql.exec('INSERT INTO cosmic_learning_enrollments(path_id,username,started_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(path_id,username) DO UPDATE SET updated_at=excluded.updated_at',g.path_id,user,now,now);
+      return this.json({ok:true,group_id:gid,path_id:g.path_id});
+    }
+    if(action==='learning_group_list'){
+      const pathId=String(body.path_id||'').trim().slice(0,100);
+      const rows=await this.state.storage.sql.exec("SELECT g.id,g.name,g.created_by,g.created_at,(SELECT COUNT(*) FROM cosmic_learning_group_members m WHERE m.group_id=g.id) AS member_count FROM cosmic_learning_groups g WHERE g.path_id=? ORDER BY g.created_at DESC LIMIT 40",pathId).toArray();
+      return this.json({ok:true,groups:rows});
+    }
+    if(action==='learning_group_detail'){
+      const gid=String(body.group_id||'').trim().slice(0,100);
+      const g=await this.state.storage.sql.exec("SELECT id,name,path_id,created_by,created_at FROM cosmic_learning_groups WHERE id=?",gid).toArray()[0];
+      if(!g)return this.json({ok:false,error:'group-not-found'},404);
+      const members=await this.state.storage.sql.exec("SELECT username,joined_at FROM cosmic_learning_group_members WHERE group_id=? ORDER BY joined_at",gid).toArray();
+      // leaderboard: completed steps count per member
+      const leaderboard=[];
+      for(const m of members){
+        const done=Number((await this.state.storage.sql.exec("SELECT COUNT(*) AS n FROM cosmic_learning_progress WHERE path_id=? AND username=? AND status='completed'",g.path_id,m.username).toArray()[0]?.n)||0);
+        const total=Number((await this.state.storage.sql.exec("SELECT COUNT(*) AS n FROM cosmic_learning_path_steps WHERE path_id=?",g.path_id).toArray()[0]?.n)||0);
+        const completed=await this.state.storage.sql.exec("SELECT completed_at FROM cosmic_learning_enrollments WHERE path_id=? AND username=?",g.path_id,m.username).toArray()[0];
+        leaderboard.push({username:m.username,completed_steps:done,total_steps:total,completed_at:completed?.completed_at||null});
+      }
+      leaderboard.sort((a,b)=>b.completed_steps-a.completed_steps||(a.completed_at||Infinity)-(b.completed_at||Infinity));
+      return this.json({ok:true,group:g,members,leaderboard});
+    }
+    if(action==='learning_group_leave'){
+      const gid=String(body.group_id||'').trim().slice(0,100);
+      const g=await this.state.storage.sql.exec("SELECT created_by FROM cosmic_learning_groups WHERE id=?",gid).toArray()[0];
+      if(!g)return this.json({ok:false,error:'group-not-found'},404);
+      if(g.created_by===user)return this.json({ok:false,error:'owner-cannot-leave'},409);
+      await this.state.storage.sql.exec("DELETE FROM cosmic_learning_group_members WHERE group_id=? AND username=?",gid,user);
+      return this.json({ok:true});
     }
     if(action==='learning_path_enroll'){
       const id=String(body.id||'').trim().slice(0,100),path=await this.state.storage.sql.exec("SELECT id FROM cosmic_learning_paths WHERE id=? AND status='published'",id).toArray()[0];

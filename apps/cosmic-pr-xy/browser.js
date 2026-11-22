@@ -42,7 +42,32 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   const browserPage = document.getElementById("cn-browser");
   const settingsPage = document.getElementById("cn-settings-page");
   const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
-  const frames = new Map();
+const SESSION_KEY = "cosmicPrxySessionV1";
+function saveSession() {
+  try {
+    const data = tabs.map(t => ({ url: t.url, history: t.history, historyIndex: t.historyIndex, title: t.title }));
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ tabs: data, activeIndex: tabs.findIndex(t => t.id === activeId), savedAt: Date.now() }));
+  } catch (_) {}
+}
+function restoreSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!Array.isArray(data?.tabs) || !data.tabs.length) return false;
+    tabs = [];
+    activeId = 0;
+    nextId = 1;
+    for (const t of data.tabs.slice(0, MAX_TABS)) {
+      const tab = { id: nextId++, title: t.title || "New tab", url: t.url || "", loading: false, error: false, history: Array.isArray(t.history) ? t.history : [], historyIndex: Number.isFinite(t.historyIndex) ? t.historyIndex : -1 };
+      tabs.push(tab);
+    }
+    if (!tabs.length) return false;
+    const idx = Number.isFinite(data.activeIndex) ? Math.max(0, Math.min(tabs.length - 1, data.activeIndex)) : 0;
+    activeId = tabs[idx].id;
+    return true;
+  } catch (_) { return false; }
+}
 
   let nextId = 1;
   let tabs = [];
@@ -374,6 +399,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     tabs.push(tab);
     activeId = tab.id;
     showTab();
+    saveSession();
     if (url) navigate(url);
   }
 
@@ -396,7 +422,9 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
     } else {
       renderTabs();
     }
-  }
+    saveSession();
+    saveSession();
+}
 
   function navigate(value, fromHistory) {
     const url = parseAddress(value);
@@ -858,7 +886,20 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   renderBookmarks();
   renderShortcuts();
   bindControls();
-  newTab();
+  if (restoreSession()) {
+    tabs.forEach(t => { if (t.url) { activeId = t.id; } });
+    activeId = tabs[0]?.id || 0;
+    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
+    if (saved && Number.isFinite(saved.activeIndex)) {
+      const idx = Math.max(0, Math.min(tabs.length - 1, saved.activeIndex));
+      activeId = tabs[idx]?.id || tabs[0]?.id;
+    }
+    showTab();
+    const at = activeTab();
+    if (at && at.url) navigate(at.url);
+  } else {
+    newTab();
+  }
 
   if (window.COSMIC_PRXY && typeof window.COSMIC_PRXY.subscribe === "function") {
     window.COSMIC_PRXY.subscribe(updateProxyState);

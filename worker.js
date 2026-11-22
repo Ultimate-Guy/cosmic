@@ -6500,7 +6500,7 @@ function injectCosmicShiftLockBridge(html, pageUrl) {
   try { origin = new URL(pageUrl).origin; }
   catch (_) { return html; }
 
-  const src = origin + '/scripts/cosmic-shift-lock-bridge.js?v=cosmic-shift-lock-bridge-v11';
+  const src = origin + '/scripts/cosmic-shift-lock-bridge.js?v=cosmic-shift-lock-bridge-v12';
   const tag = '<script data-cosmic-shift-lock-bridge src="' + src + '"></script>';
 
   const head = /<head\b[^>]*>/i;

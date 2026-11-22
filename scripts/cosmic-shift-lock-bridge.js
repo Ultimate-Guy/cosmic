@@ -23,8 +23,7 @@
     if (!canvas || typeof canvas.requestPointerLock !== 'function') return;
 
     var wantsLock = false;
-    var lastInGame = 0;
-    var prevWantsLock = false;
+    var lastInGame = Date.now();
 
     function syncCursor() {
       var computed = '';
@@ -36,10 +35,11 @@
       var next = (canvas.style.cursor === 'none' || computed === 'none' ||
         bodyCursor === 'none' || docCursor === 'none');
       if (next) lastInGame = Date.now();
-      var wasInGame = wantsLock;
-      // Exit pointer lock only on transition from in-game to lobby
-      if (wasInGame && !next && document.pointerLockElement === canvas && typeof document.exitPointerLock === 'function') {
-        try { document.exitPointerLock(); } catch (e) {}
+      // Exit pointer lock if not in-game for >2 seconds (lobby/menu transition)
+      if (!next && document.pointerLockElement === canvas && typeof document.exitPointerLock === 'function') {
+        if (Date.now() - lastInGame > 2000) {
+          try { document.exitPointerLock(); } catch (e) {}
+        }
       }
       wantsLock = next;
     }
@@ -85,7 +85,7 @@
 
     function updateLockBtn() {
       syncCursor();
-      if (!wantsLock || document.pointerLockElement === canvas) {
+      if (document.pointerLockElement === canvas) {
         lockBtn.style.display = 'none';
       } else {
         lockBtn.style.display = 'block';

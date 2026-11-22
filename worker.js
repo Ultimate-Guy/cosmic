@@ -3315,7 +3315,8 @@ class UsernameRegistry {
       const count=Number((await this.state.storage.sql.exec("SELECT COUNT(*) AS n FROM cosmic_chat_community_members WHERE username=? AND role='owner' AND status='accepted'",user).toArray()[0]?.n)||0);
       if(count>=5)return this.json({ok:false,error:'community-owner-limit'},409);
       const communityId='community_'+crypto.randomUUID();
-      await this.state.storage.sql.exec("INSERT INTO cosmic_chat_communities(id,name,description,visibility,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?,?)",communityId,name,description,visibility,user,now,now);
+      await this.state.storage.sql.exec("INSERT INTO cosmic_chat_communities(id,name,description,visibility,created_by,created_at,updated_at) VALUES (?,?,?,'private',?,?,?)",communityId,name,description,user,now,now);
+      if(visibility==='public')await this.state.storage.sql.exec("UPDATE cosmic_chat_communities SET visibility='public' WHERE id=?",communityId);
       await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_members(community_id,username,role,status,invited_by,invited_at,joined_at) VALUES (?,?,'owner','accepted',?,?,?)",communityId,user,user,now,now);
       await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_channels(community_id,channel_id,name,topic,position,created_at) VALUES (?,?,?,?,?,?)",communityId,'general','general','The main conversation for this community.',0,now);
       await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_channels(community_id,channel_id,name,topic,position,created_at) VALUES (?,?,?,?,?,?)",communityId,'announcements','announcements','Updates from community moderators.',1,now);

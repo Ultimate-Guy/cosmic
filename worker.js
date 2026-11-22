@@ -809,6 +809,11 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_invites (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, invitee TEXT NOT NULL, invited_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_join_requests (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, requester TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, decided_at INTEGER, decided_by TEXT NOT NULL DEFAULT '')");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_join_requests_comm ON cosmic_chat_community_join_requests(community_id,status,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_qa (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, author TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'open', accepted_answer_id TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_qa_comm ON cosmic_chat_community_qa(community_id,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_qa_answers (id TEXT PRIMARY KEY, qa_id TEXT NOT NULL, author TEXT NOT NULL, body TEXT NOT NULL, upvotes INTEGER NOT NULL DEFAULT 0, accepted INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_qa_answers_qa ON cosmic_chat_community_qa_answers(qa_id,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_qa_votes (qa_id TEXT NOT NULL, answer_id TEXT NOT NULL, voter TEXT NOT NULL, PRIMARY KEY(answer_id,voter))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_invites_user ON cosmic_chat_community_invites(invitee,status,created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_calls (id TEXT PRIMARY KEY, caller TEXT NOT NULL, callee TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_voice_calls_people ON cosmic_voice_calls(caller,callee,status,expires_at)");
@@ -3350,6 +3355,58 @@ class UsernameRegistry {
       }
       return this.json({ok:true,status:newStatus});
     }
+    if(action==='community-qa-list'){
+      if(!id)return this.json({ok:false,error:'missing-community-id'},400);
+      const rows=await this.state.storage.sql.exec("SELECT id,author,title,body,status,accepted_answer_id,created_at,updated_at FROM cosmic_chat_community_qa WHERE community_id=? ORDER BY created_at DESC LIMIT 50",id).toArray();
+      const questions=[];
+      for(const r of rows){
+        const answers=await this.state.storage.sql.exec("SELECT id,author,body,upvotes,accepted,created_at FROM cosmic_chat_community_qa_answers WHERE qa_id=? ORDER BY accepted DESC,upvotes DESC,created_at",r.id).toArray();
+        questions.push({...r,answers});
+      }
+      return this.json({ok:true,questions});
+    }
+    if(action==='community-qa-create'){
+      if(!id)return this.json({ok:false,error:'missing-community-id'},400);
+      const title=String(body.title||'').trim().slice(0,120);
+      const qbody=String(body.body||'').trim().slice(0,2000);
+      if(title.length<3)return this.json({ok:false,error:'invalid-qa-title'},400);
+      const qid='qa_'+crypto.randomUUID();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_qa(id,community_id,author,title,body,status,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)",qid,id,user,title,qbody,'open',now,now);
+      return this.json({ok:true,question:{id:qid,author:user,title,qbody,status:'open',answers:[]}},201);
+    }
+    if(action==='community-qa-answer'){
+      if(!id)return this.json({ok:false,error:'missing-community-id'},400);
+      const qid=String(body.qa_id||'').trim().slice(0,100);
+      const q=await this.state.storage.sql.exec("SELECT id FROM cosmic_chat_community_qa WHERE id=? AND community_id=?",qid,id).toArray()[0];
+      if(!q)return this.json({ok:false,error:'qa-not-found'},404);
+      const abody=String(body.body||'').trim().slice(0,2000);
+      if(abody.length<2)return this.json({ok:false,error:'invalid-answer'},400);
+      const aid='ans_'+crypto.randomUUID();
+      await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_qa_answers(id,qa_id,author,body,upvotes,accepted,created_at) VALUES (?,?,?,?,0,0,?)",aid,qid,user,abody,now);
+      return this.json({ok:true,answer:{id:aid,author:user,body:abody,upvotes:0,accepted:0,created_at:now}},201);
+    }
+    if(action==='community-qa-upvote'){
+      if(!id)return this.json({ok:false,error:'missing-community-id'},400);
+      const aid=String(body.answer_id||'').trim().slice(0,100);
+      const ans=await this.state.storage.sql.exec("SELECT id,qa_id FROM cosmic_chat_community_qa_answers WHERE id=?",aid).toArray()[0];
+      if(!ans)return this.json({ok:false,error:'answer-not-found'},404);
+      const already=await this.state.storage.sql.exec("SELECT voter FROM cosmic_chat_community_qa_votes WHERE answer_id=? AND voter=?",aid,user).toArray()[0];
+      if(already)return this.json({ok:true,already:true});
+      await this.state.storage.sql.exec("INSERT INTO cosmic_chat_community_qa_votes(qa_id,answer_id,voter) VALUES (?,?,?)",ans.qa_id,aid,user);
+      await this.state.storage.sql.exec("UPDATE cosmic_chat_community_qa_answers SET upvotes=upvotes+1 WHERE id=?",aid);
+      return this.json({ok:true});
+    }
+    if(action==='community-qa-accept'){
+      if(!id)return this.json({ok:false,error:'missing-community-id'},400);
+      const qid=String(body.qa_id||'').trim().slice(0,100);
+      const aid=String(body.answer_id||'').trim().slice(0,100);
+      const q=await this.state.storage.sql.exec("SELECT id,author FROM cosmic_chat_community_qa WHERE id=? AND community_id=?",qid,id).toArray()[0];
+      if(!q||q.author!==user)return this.json({ok:false,error:'not-question-author'},403);
+      await this.state.storage.sql.exec("UPDATE cosmic_chat_community_qa_answers SET accepted=0 WHERE qa_id=?",qid);
+      await this.state.storage.sql.exec("UPDATE cosmic_chat_community_qa_answers SET accepted=1 WHERE id=? AND qa_id=?",aid,qid);
+      await this.state.storage.sql.exec("UPDATE cosmic_chat_community_qa SET status='answered',accepted_answer_id=?,updated_at=? WHERE id=?",aid,now,qid);
+      return this.json({ok:true});
+    }
     if(!id)return this.json({ok:false,error:'missing-community-id'},400);
     const community=await this.state.storage.sql.exec('SELECT id,name,created_by,visibility FROM cosmic_chat_communities WHERE id=?',id).toArray()[0];
     if(!community)return this.json({ok:false,error:'community-not-found'},404);
@@ -3978,7 +4035,7 @@ class UsernameRegistry {
     if(['group-list','group-invites','group-create','group-accept','group-decline','group-invite','group-remove','group-leave','group-rename'].includes(action)){
       return this.chatGroupAction(auth,body,action);
     }
-    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide'].includes(action)){
+    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept'].includes(action)){
       return this.chatCommunityAction(auth,body,action);
     }
     if(action.startsWith('voice-call-'))return this.chatVoiceCallAction(auth,body,action);

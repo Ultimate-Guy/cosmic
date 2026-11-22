@@ -80,7 +80,9 @@
     });
 
     function updateLockBtn() {
-      if (document.pointerLockElement === canvas) {
+      // Only show in-game (when cursor is none = shift-lock mode active)
+      syncCursor();
+      if (!wantsLock || document.pointerLockElement === canvas) {
         lockBtn.style.display = 'none';
       } else {
         lockBtn.style.display = 'block';
@@ -88,6 +90,13 @@
     }
     document.addEventListener('pointerlockchange', updateLockBtn);
     document.addEventListener('pointerlockerror', updateLockBtn);
+    // Also re-check when cursor changes (lobby vs in-game)
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(updateLockBtn).observe(canvas, {
+        attributes: true, attributeFilter: ['style', 'class']
+      });
+    }
+    setInterval(updateLockBtn, 500);
     updateLockBtn();
 
     window.addEventListener('message', function (event) {

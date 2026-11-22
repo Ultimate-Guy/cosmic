@@ -85,7 +85,7 @@
 
     function updateLockBtn() {
       syncCursor();
-      if (document.pointerLockElement === canvas) {
+      if (!wantsLock || document.pointerLockElement === canvas) {
         lockBtn.style.display = 'none';
       } else {
         lockBtn.style.display = 'block';

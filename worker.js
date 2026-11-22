@@ -803,7 +803,8 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_communities (id TEXT PRIMARY KEY, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', visibility TEXT NOT NULL DEFAULT 'private', created_by TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_members (community_id TEXT NOT NULL, username TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'member', status TEXT NOT NULL, invited_by TEXT NOT NULL, invited_at INTEGER NOT NULL, joined_at INTEGER, PRIMARY KEY(community_id,username))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_members_user ON cosmic_chat_community_members(username,status)");
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_channels (community_id TEXT NOT NULL, channel_id TEXT NOT NULL, name TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, PRIMARY KEY(community_id,channel_id))");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_channels (community_id TEXT NOT NULL, channel_id TEXT NOT NULL, name TEXT NOT NULL, topic TEXT NOT NULL DEFAULT '', position INTEGER NOT NULL DEFAULT 0, permission TEXT NOT NULL DEFAULT 'general', created_at INTEGER NOT NULL, PRIMARY KEY(community_id,channel_id))");
+      try { await this.state.storage.sql.exec("ALTER TABLE cosmic_chat_community_channels ADD COLUMN permission TEXT NOT NULL DEFAULT 'general'"); } catch(_) {}
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_channels_order ON cosmic_chat_community_channels(community_id,position)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_invites (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, invitee TEXT NOT NULL, invited_by TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_join_requests (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, requester TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, decided_at INTEGER, decided_by TEXT NOT NULL DEFAULT '')");
@@ -3394,13 +3395,14 @@ class UsernameRegistry {
       if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
       const name=String(body.name||'').trim().toLowerCase().replace(/^#/,'').slice(0,32);
       const topic=String(body.topic||'').trim().slice(0,160);
+      const permission=['general','moderators','announcements','readonly'].includes(body.permission)?body.permission:'general';
       const channelId=name.replace(/[^a-z0-9-]/g,'-').replace(/-+/g,'-').replace(/^-|-$/g,'');
       if(channelId.length<2||! /^[a-z0-9][a-z0-9-]{1,31}$/.test(channelId))return this.json({ok:false,error:'invalid-community-channel'},400);
       const count=Number((await this.state.storage.sql.exec('SELECT COUNT(*) AS n FROM cosmic_chat_community_channels WHERE community_id=?',id).toArray()[0]?.n)||0);
       if(count>=20)return this.json({ok:false,error:'community-channel-limit'},409);
       const existing=await this.state.storage.sql.exec('SELECT channel_id FROM cosmic_chat_community_channels WHERE community_id=? AND channel_id=?',id,channelId).toArray()[0];
       if(existing)return this.json({ok:false,error:'community-channel-exists'},409);
-      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_community_channels(community_id,channel_id,name,topic,position,created_at) VALUES (?,?,?,?,?,?)',id,channelId,name,topic,count,now);
+      await this.state.storage.sql.exec('INSERT INTO cosmic_chat_community_channels(community_id,channel_id,name,topic,position,permission,created_at) VALUES (?,?,?,?,?,?,?)',id,channelId,name,topic,count,permission,now);
       await this.state.storage.sql.exec('UPDATE cosmic_chat_communities SET updated_at=? WHERE id=?',now,id);
       return this.json({ok:true,channel:{channel_id:channelId,name,topic,position:count}});
     }

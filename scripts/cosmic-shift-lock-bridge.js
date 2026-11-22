@@ -41,7 +41,6 @@
       if (wasInGame && !next && document.pointerLockElement === canvas && typeof document.exitPointerLock === 'function') {
         try { document.exitPointerLock(); } catch (e) {}
       }
-      if (next === wantsLock) return;
       wantsLock = next;
     }
 

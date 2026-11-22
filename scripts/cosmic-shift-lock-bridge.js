@@ -23,6 +23,7 @@
     if (!canvas || typeof canvas.requestPointerLock !== 'function') return;
 
     var wantsLock = false;
+    var lastInGame = 0;
 
     function syncCursor() {
       var computed = '';
@@ -33,6 +34,7 @@
       try { docCursor = getComputedStyle(document.documentElement).cursor; } catch (e) {}
       var next = (canvas.style.cursor === 'none' || computed === 'none' ||
         bodyCursor === 'none' || docCursor === 'none');
+      if (next) lastInGame = Date.now();
       if (next === wantsLock) return;
       var wasLocked = (document.pointerLockElement === canvas);
       wantsLock = next;
@@ -56,7 +58,6 @@
 
     function tryLock() {
       syncCursor();
-      if (!wantsLock) return; // Only lock in-game (cursor:none)
       if (document.pointerLockElement === canvas) return;
       try {
         canvas.focus();
@@ -83,9 +84,8 @@
     });
 
     function updateLockBtn() {
-      // Only show in-game (when cursor is none = shift-lock mode active)
       syncCursor();
-      if (!wantsLock || document.pointerLockElement === canvas) {
+      if (document.pointerLockElement === canvas) {
         lockBtn.style.display = 'none';
       } else {
         lockBtn.style.display = 'block';

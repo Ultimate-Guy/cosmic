@@ -1,12 +1,20 @@
 # Active Context
 
 ## Current focus
-Maintaining memory-bank and .clinerules after every message; ready for first implementation task.
+Planning implementation of self-hosted proxy backend for cosmic-pr-xy (Path A). Two open questions: proxy location (worker.js route vs separate Worker) and base URL. Ready to implement once confirmed.
+
+## Recent changes
+- Analyzed entire repository structure
+- Created `/workspaces/cosmic/.clinerules`, `memory-bank/` files
+- Analyzed cosmic-pr-xy proxy contract (notes-proxy-contract.mjs, notes-proxy-runtime.mjs, browser.js, index.html)
+- Analyzed worker.js server-side proxy routes (/ugs-cdn/*, /ugs-repo/*, /ugs/*, /deadplate-assets/*, /gfiles/*)
+- Confirmed self-hosted proxy is feasible for Pr-xy backend
 
 ## Recent changes
 - Analyzed entire repository structure (root + `pages/lessons/` + `scripts/` + `apps/` + `settings/` + `youtube/` + `docs/` + `.github/workflows/`)
 - Created `/workspaces/cosmic/.clinerules` summarizing architecture, key files, and coding conventions
 - Created `/workspaces/cosmic/memory-bank/` folder with `projectbrief.md`, `activeContext.md`, `progress.md`
+- Read proxy routes in worker.js (`serveUgsCdn`, `serveUgsRepoAsset`, `serveUgs`, `serveDeadplateAsset`, `serveGfiles`, `proxyUgsAsset`) and stable manifest logic
 
 ## Key facts learned
 - No `package.json` — pure Cloudflare Workers project

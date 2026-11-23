@@ -29,6 +29,42 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
   learnhive: {
     label: "Option 6",
     baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202"
+  },
+  s3proxy7: {
+    label: "Option 7",
+    baseUrl: "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a",
+    contract: "route-proxy"
+  },
+  s3proxy8: {
+    label: "Option 8",
+    baseUrl: "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk",
+    contract: "route-proxy"
+  },
+  s3proxy9: {
+    label: "Option 9",
+    baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b",
+    contract: "route-proxy",
+    referrerPolicy: "strict-origin"
+  },
+  s3proxy10: {
+    label: "Option 10",
+    baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork",
+    contract: "route-proxy"
+  },
+  s3proxy11: {
+    label: "Option 11",
+    baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc",
+    contract: "route-proxy"
+  },
+  s3proxy12: {
+    label: "Option 12",
+    baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
+    contract: "desync-browser"
+  },
+  s3proxy13: {
+    label: "Option 13",
+    baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
+    contract: "desync-browser"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";

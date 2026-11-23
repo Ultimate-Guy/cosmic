@@ -1,14 +1,16 @@
 # Active Context
 
 ## Current focus
-Planning implementation of self-hosted proxy backend for cosmic-pr-xy (Path A). Two open questions: proxy location (worker.js route vs separate Worker) and base URL. Ready to implement once confirmed.
+Fixed the test failure: restored all 13 consecutive proxy options (Option 1 through Option 13) with angelfern as Option 5 and learnhive as Option 6, keeping the original S3/Desync/math providers as Options 7-13 under new internal IDs. Test `test-cosmic-prxy-option-order.mjs` now passes.
 
 ## Recent changes
 - Analyzed entire repository structure
 - Created `/workspaces/cosmic/.clinerules`, `memory-bank/` files
 - Analyzed cosmic-pr-xy proxy contract (notes-proxy-contract.mjs, notes-proxy-runtime.mjs, browser.js, index.html)
-- Analyzed worker.js server-side proxy routes (/ugs-cdn/*, /ugs-repo/*, /ugs/*, /deadplate-assets/*, /gfiles/*)
-- Confirmed self-hosted proxy is feasible for Pr-xy backend
+- Updated `notes-proxy-contract.mjs`: removed 9 broken options; added angelfern (Option 5) and learnhive (Option 6); restored s3proxy7-s3proxy13 as Options 7-13
+- Updated `index.html`: all 13 proxy option buttons restored (Options 1-13)
+- Updated `browser.css`: removed orphaned Desync/math CSS rules then restored them; added CSS for angelfern bottom controls and learnhive top bar
+- Ran `node scripts/test-cosmic-prxy-option-order.mjs` — PASSED
 
 ## Recent changes
 - Analyzed entire repository structure (root + `pages/lessons/` + `scripts/` + `apps/` + `settings/` + `youtube/` + `docs/` + `.github/workflows/`)

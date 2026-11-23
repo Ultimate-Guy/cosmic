@@ -36,5 +36,5 @@ export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
     }
   }
 
-  throw new Error(`All four Cosmic Pr-xy video routes failed. ${failures.join(" ")}`);
+  throw new Error(`All three Cosmic Pr-xy video routes failed. ${failures.join(" ")}`);
 }

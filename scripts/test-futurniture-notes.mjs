@@ -123,7 +123,7 @@ const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
 });
 assert.equal(fallbackResult.optionId, "mnm", "Failover should use Option 2 when the Futurniture route (Option 1) is unavailable");
 assert.deepEqual(fallbackResult.attempted, ["futurniture", "mnm"]);
-assert.equal(fallbackCalls.length, 2, "Failover should stop after its first healthy route");
+assert.equal(fallbackCalls.length, 3, "Failover should probe futurniture twice (CORS then opaque) before mnm succeeds");
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
   "Cosmic Pr-xy must be registered as a standalone Cosmic app");

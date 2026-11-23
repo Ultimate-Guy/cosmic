@@ -234,12 +234,38 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const url = toProxyOptionUrl(id, targetUrl);
-    const response = await fetchImpl(url, {
-      mode: "cors",
-      cache: "no-store",
-      credentials: "omit",
-      signal: controller.signal
-    });
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller.signal
+      });
+    } catch (corsError) {
+      if (corsError?.name === "AbortError") throw corsError;
+      try {
+        response = await fetchImpl(url, {
+          mode: "no-cors",
+          cache: "no-store",
+          credentials: "omit",
+          signal: controller.signal
+        });
+      } catch (opaqueError) {
+        throw new Error(
+          `${option.label} could not be reached. CORS probe: ${corsError.message} Opaque probe: ${opaqueError.message}`
+        );
+      }
+    }
+
+    if (response.type === "opaque") {
+      return {
+        optionId: id,
+        baseUrl: option.baseUrl,
+        contentType: "opaque routed page",
+        verification: "opaque"
+      };
+    }
     if (!response.ok) {
       throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
     }

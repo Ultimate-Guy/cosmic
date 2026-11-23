@@ -1,0 +1,34 @@
+# Cosmic — Cloudflare Workers Gaming Platform
+
+## Overview
+Cosmic is a Cloudflare Workers project (no `package.json`, no npm). It is a web gaming platform with user accounts, chat, achievements, cloud sync, spaces, and an extensions SDK. Primary deploy target is Cloudflare Workers Static Assets (per `wrangler.jsonc`); GitHub Pages is an optional mirror.
+
+## Key Files
+- `worker.js` (7655 lines) — default `fetch(request, env)` router plus the `UsernameRegistry` Durable Object class exported at the bottom. Routes `/api/*` to Durable Object handlers; serves static assets via `env.ASSETS.fetch`. Special proxy routes: `/ugs-cdn/*`, `/ugs-repo/*`, `/gfiles/*`, `/deadplate-assets/*`.
+- `wrangler.jsonc` — Worker config: `main: worker.js`, `ASSETS` binding, `USERNAME_REGISTRY` Durable Object binding, `run_worker_first` routes.
+- `pages/lessons/<folder>/` — one game per folder; must contain `index.html`; optional `game.json` (title/image/entry/tags/category).
+- `pages/lessons/games.json` — generated local game registry (do not edit by hand).
+- `pages/lessons/ugs-games.json` — imported (UGS/Rivals/etc.) game registry.
+- `pages/lessons/game-stable-launch-paths.json` — stable pinned-source manifest (schemaVersion 2).
+- `pages/lessons/games-search-index.json` — generated search index.
+- `scripts/generate-game-registry.py` — scans `pages/lessons/`, writes `games.json`, search index, stable paths; normalizes script loaders in `lessons.html`/`apps.html`; cleans game pages (injects `cosmic-game-runtime-loader` → `game-guard.js`, strips service-worker registrations).
+- `scripts/validate-games.py` — validates every game HTML page + registry consistency.
+- `scripts/deployment-shield.py` — pre-deploy checks (required files/scripts present, catalog non-empty, no name collisions).
+- `youtube/`, `settings/` — feature sub-apps (YouTube integration, theme/tab-cloak/music settings).
+- `docs/` — `COSMIC_EXTENSION_SDK.md`, `cosmic-backend-boundaries.md`, etc.
+- `scripts/*.test-*.mjs/.cjs/.py` — test/validation suites run in CI.
+
+## Coding Conventions
+- **No Node/npm ecosystem.** Do not add `package.json`, `node_modules`, or JS build tooling. Use plain vanilla JS for browser scripts and Python 3 for build/validation scripts.
+- **worker.js style:** top-level helper functions, then the `UsernameRegistry` Durable Object class (constructor runs SQL migrations in `blockConcurrencyWhile`), then HTTP handler functions, then the default `export { fetch, UsernameRegistry }`.
+- **Durable Object storage:** `this.state.storage.sql.exec(...)` SQLite; use parameterized `?` queries; `toArray()[0]` to fetch a single row.
+- **Games:** each game folder gets a `cosmic-game-runtime-loader` script injected by `generate-game-registry.py` that loads `/scripts/game-guard.js?v=guard`. Never let games register their own service worker (`navigator.serviceWorker.register(` is replaced with `Promise.resolve(`).
+- **Registry invariants:** game paths are `pages/lessons/<folder>/index.html` (URL-encoded); no duplicate names/paths; local games must not collide with UGS import names.
+- **Routes:** HTML navigations get a global site-ban check; API routes enforce bans in their own handlers; `/api/*` mostly forward to the Durable Object (`forwardRegistryPath`).
+- **Assets:** served with `no-store, no-cache, must-revalidate` cache headers via `assetResponse()` / `fetchAsset()`.
+- **CI:** `.github/workflows/` runs validation, game audits, and source-sync workflows; PRs are validated by `validate-cosmic-pr.yml`.
+
+## When Editing
+- After adding/removing a game folder, regenerate the catalog with `scripts/generate-game-registry.py` and re-run `scripts/validate-games.py` before deploying.
+- Do not hand-edit generated JSON files (`games.json`, `games-search-index.json`, `ugs-games.json`, `game-stable-launch-paths.json`).
+- Keep `worker.js` edits minimal and consistent with existing handler patterns; new API routes go in the default `fetch` switch near the bottom.

@@ -17,6 +17,7 @@ Cosmic is a Cloudflare Workers project (no `package.json`, no npm). It is a web 
 - `youtube/`, `settings/` — feature sub-apps (YouTube integration, theme/tab-cloak/music settings).
 - `docs/` — `COSMIC_EXTENSION_SDK.md`, `cosmic-backend-boundaries.md`, etc.
 - `scripts/*.test-*.mjs/.cjs/.py` — test/validation suites run in CI.
+- `apps/cosmic-pr-xy/` — full-screen multi-tab browser with proxy routing. Contains `index.html`, `browser.css`, `browser.js`, `notes-proxy-runtime.mjs`, `notes-proxy-contract.mjs`, `appearance-settings.mjs`.
 
 ## Coding Conventions
 - **No Node/npm ecosystem.** Do not add `package.json`, `node_modules`, or JS build tooling. Use plain vanilla JS for browser scripts and Python 3 for build/validation scripts.

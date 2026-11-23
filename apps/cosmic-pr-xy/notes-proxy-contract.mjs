@@ -16,54 +16,22 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://f.ayoni.net/api/notes",
     contract: "notes-proxy"
   },
-  cloudfront: {
+  angelfern: {
     label: "Option 4",
-    baseUrl: "https://d3v9i36n9qwn0t.cloudfront.net/m/n4b4odf1/h2focqrd",
-    contract: "route-proxy",
-    referrerPolicy: "strict-origin"
+    baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",
+    contract: "baked-route"
   },
-  rookclass: {
+  learnhive: {
     label: "Option 5",
-    baseUrl: "https://s3.amazonaws.com/rookclass/m/iztznhj5/wdx64v5a",
-    contract: "route-proxy"
-  },
-  rookclassVirtual: {
-    label: "Option 6",
-    baseUrl: "https://rookclass.s3.amazonaws.com/m/4nxbtpv1/4863hgdk",
-    contract: "route-proxy"
-  },
-  azionMonster: {
-    label: "Option 7",
-    baseUrl: "https://aokjezxu6bq.map.azionedge.net/~/sj/ovrpwoz1/yzgdaa9b",
-    contract: "route-proxy",
-    referrerPolicy: "strict-origin"
-  },
-  azionDrive: {
-    label: "Option 8",
-    baseUrl: "https://judg0kzqjeu.map.azionedge.net/~/sj/72bg4evz/bm5imork",
-    contract: "route-proxy"
-  },
-  azionDriveAlt: {
-    label: "Option 9",
-    baseUrl: "https://2rimjouwuyw.map.azionedge.net/~/sj/0hy02myz/bbpub6lc",
-    contract: "route-proxy"
-  },
-  desync: {
-    label: "Option 10",
-    baseUrl: "https://s3.amazonaws.com/desynctutoring/s?cosmic=1",
-    contract: "desync-browser"
-  },
-  math: {
-    label: "Option 11",
-    baseUrl: "https://s3.amazonaws.com/math/s?cosmic=1",
-    contract: "desync-browser"
+    baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202",
+    contract: "baked-route"
   },
   query: {
-    label: "Option 12",
+    label: "Option 6",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 13",
+    label: "Option 7",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });
@@ -143,8 +111,6 @@ export function toProxyRawUrl(baseUrl, targetUrl) {
 }
 
 export function normalizeProxyOption(value) {
-  if (value === "ikun") return "query";
-  if (value === "cosmic") return "cosmic";
   return Object.prototype.hasOwnProperty.call(NOTES_PROXY_OPTIONS, value)
     ? value
     : DEFAULT_NOTES_PROXY_OPTION;
@@ -153,37 +119,14 @@ export function normalizeProxyOption(value) {
 export function toProxyOptionUrl(optionId, targetUrl) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
-  if (id === "cosmic") return toProxyDocumentUrl(option.baseUrl, targetUrl);
   if (option.contract === "notes-proxy") {
     return toProxyDocumentUrl(option.baseUrl, targetUrl);
   }
-  if (option.contract === "route-proxy") {
-    const target = new URL(String(targetUrl));
-    if (target.protocol !== "https:" && target.protocol !== "http:") {
-      throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
-    }
-    if (target.username || target.password) {
-      throw new TypeError("Targets with embedded credentials are not allowed.");
-    }
-
-    const parameters = new URLSearchParams();
-    if (option.referrerPolicy) parameters.set("$rfp", option.referrerPolicy);
-    parameters.set("$io", target.origin);
-    const query = parameters.toString();
-    return `${option.baseUrl}/${encodeURIComponent(target.href)}${query ? `?${query}` : ""}`;
+  if (option.contract === "baked-route") {
+    // angelfern/learnhive route directly to the embedded target; return base unchanged.
+    return option.baseUrl;
   }
-  if (option.contract === "desync-browser") {
-    const rawTarget = String(targetUrl);
-    const target = new URL(rawTarget);
-    if (target.protocol !== "http:" && target.protocol !== "https:") {
-      throw new TypeError("Only HTTP and HTTPS target URLs are supported.");
-    }
-    return `${option.baseUrl}#${encodeURIComponent(rawTarget)}`;
-  }
-
-  const url = new URL(option.baseUrl);
-  url.searchParams.set("url", String(targetUrl));
-  return url.href;
+  return `${option.baseUrl}/p/${encodeTarget(targetUrl)}/`;
 }
 
 async function readResponsePrefix(response, maxBytes = 32768) {
@@ -281,86 +224,24 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
 export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl = NOTES_PROXY_TEST_URL) {
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
-  if (id === "cosmic") return verifyProxyContract(option.baseUrl, fetchImpl);
+
+  if (option.contract === "baked-route") {
+    // angelfern/learnhive route directly to the embedded target; treat as opaque baked-route.
+    return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque baked-route proxy", verification: "opaque" };
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   try {
-    if (option.contract === "route-proxy" || option.contract === "notes-proxy") {
-      const url = toProxyOptionUrl(id, targetUrl);
-      let response;
-      try {
-        response = await fetchImpl(url, {
-          mode: "cors",
-          cache: "no-store",
-          credentials: "omit",
-          signal: controller.signal
-        });
-      } catch (corsError) {
-        if (corsError?.name === "AbortError") throw corsError;
-        try {
-          response = await fetchImpl(url, {
-            mode: "no-cors",
-            cache: "no-store",
-            credentials: "omit",
-            signal: controller.signal
-          });
-        } catch (opaqueError) {
-          throw new Error(
-            `${option.label} could not be reached. CORS probe: ${corsError.message} Opaque probe: ${opaqueError.message}`
-          );
-        }
-      }
-
-      if (response.type === "opaque") {
-        return {
-          optionId: id,
-          baseUrl: option.baseUrl,
-          contentType: "opaque routed page",
-          verification: "opaque"
-        };
-      }
-      if (!response.ok) {
-        throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
-      }
-
-      const contentType = response.headers?.get("content-type") || "";
-      const bodyPrefix = await readResponsePrefix(response);
-      if (isProxyErrorDocument(contentType, bodyPrefix)) {
-        throw new Error(`${option.label} returned an AccessDenied or missing-key error page.`);
-      }
-      return { optionId: id, baseUrl: option.baseUrl, contentType, verification: "verified" };
-    }
-
-    if (option.contract === "desync-browser") {
-      const response = await fetchImpl(toProxyOptionUrl(id, targetUrl), {
-        mode: "no-cors",
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal
-      });
-      if (response.type !== "opaque" && !response.ok) {
-        throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
-      }
-      return {
-        optionId: id,
-        baseUrl: option.baseUrl,
-        contentType: "opaque Desync browser page",
-        verification: "opaque"
-      };
-    }
-
-    const response = await fetchImpl(
-      toProxyOptionUrl(id, NOTES_PROXY_TEST_URL),
-      {
-        mode: "cors",
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller.signal
-      }
-    );
+    const url = toProxyOptionUrl(id, targetUrl);
+    const response = await fetchImpl(url, {
+      mode: "cors",
+      cache: "no-store",
+      credentials: "omit",
+      signal: controller.signal
+    });
     if (!response.ok) {
-      throw new Error(`${option.label} proxy check returned HTTP ${response.status}.`);
+      throw new Error(`${option.label} endpoint returned HTTP ${response.status}.`);
     }
 
     const contentType = response.headers?.get("content-type") || "";

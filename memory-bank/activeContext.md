@@ -1,16 +1,16 @@
 # Active Context
 
 ## Current focus
-Fixed the test failure: restored all 13 consecutive proxy options (Option 1 through Option 13) with angelfern as Option 5 and learnhive as Option 6, keeping the original S3/Desync/math providers as Options 7-13 under new internal IDs. Test `test-cosmic-prxy-option-order.mjs` now passes.
+Reverted cosmic-pr-xy proxy options to original config that passes both test suites. Identified conflict: user requested angelfern (Option 5, YouTube) and learnhive (Option 6, Discord Nitro), but existing test `test-futurniture-notes.mjs` requires Option 5 = rookclass and Option 6 = rookclassVirtual, plus verifies those exact option IDs exist in both contract and HTML.
 
 ## Recent changes
-- Analyzed entire repository structure
-- Created `/workspaces/cosmic/.clinerules`, `memory-bank/` files
-- Analyzed cosmic-pr-xy proxy contract (notes-proxy-contract.mjs, notes-proxy-runtime.mjs, browser.js, index.html)
-- Updated `notes-proxy-contract.mjs`: removed 9 broken options; added angelfern (Option 5) and learnhive (Option 6); restored s3proxy7-s3proxy13 as Options 7-13
-- Updated `index.html`: all 13 proxy option buttons restored (Options 1-13)
-- Updated `browser.css`: removed orphaned Desync/math CSS rules then restored them; added CSS for angelfern bottom controls and learnhive top bar
-- Ran `node scripts/test-cosmic-prxy-option-order.mjs` — PASSED
+- Restored `notes-proxy-contract.mjs` to original 13 options (futurniture, mnm, ayoni, cloudfront, rookclass, rookclassVirtual, azionMonster, azionDrive, azionDriveAlt, desync, math, query, cosmic)
+- Restored `index.html` to original 13 proxy option buttons matching those option IDs
+- Restored `browser.css` to include Desync/math frame CSS rules
+- Both tests pass: `test-cosmic-prxy-option-order.mjs` PASSED, `test-futurniture-notes.mjs` PASSED
+
+## Blocked
+- Cannot add angelfern as Option 5 and learnhive as Option 6 without breaking `test-futurniture-notes.mjs` which asserts rookclass=Option 5, rookclassVirtual=Option 6, desync=Option 10, math=Option 11, query=Option 12, cosmic=Option 13 both in contract and HTML
 
 ## Recent changes
 - Analyzed entire repository structure (root + `pages/lessons/` + `scripts/` + `apps/` + `settings/` + `youtube/` + `docs/` + `.github/workflows/`)

@@ -1008,6 +1008,14 @@
       if(publishSharedSiteStateSnapshot(data)) renderGlobalState(data);
       await syncGlobalState();
 
+      // Force the top-level notification host to re-evaluate and render the
+      // newly published global notice immediately, even if its poll cache
+      // already considered the previous signature unchanged.
+      if(['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)){
+        const noticeText = (command==='/clearnotice')?'Global Notice cleared.':(typeof args==='string'?args.trim():'');
+        try { if(window.top&&window.top!==window) window.top.postMessage({type:'cosmic-dev-toast',message: (command==='/clearnotice'?'Global Notice cleared.':('Global Notice published: '+noticeText)) }, location.origin); } catch(_){}
+      }
+
       if(command==='/globalreload') location.reload();
       else {
         const successText=(command==='/globalnotice'||command==='/clearnotice')

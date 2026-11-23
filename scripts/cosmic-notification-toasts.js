@@ -434,4 +434,5 @@
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  window.showGlobalToast = showRelayedDevToast;
 })();

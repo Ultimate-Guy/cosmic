@@ -1013,7 +1013,11 @@
       // already considered the previous signature unchanged.
       if(['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)){
         const noticeText = (command==='/clearnotice')?'Global Notice cleared.':(typeof args==='string'?args.trim():'');
-        try { if(window.top&&window.top!==window) window.top.postMessage({type:'cosmic-dev-toast',message: (command==='/clearnotice'?'Global Notice cleared.':('Global Notice published: '+noticeText)) }, location.origin); } catch(_){}
+        const toastMessage = command==='/clearnotice'?'Global Notice cleared.':('Global Notice published: '+noticeText);
+        // Relay to the top-level notification host (iframe case).
+        try { if(window.top&&window.top!==window) window.top.postMessage({type:'cosmic-dev-toast',message:toastMessage }, location.origin); } catch(_){}
+        // Same window: show the top-of-page toast directly so it appears on any Cosmic page.
+        if(window.top===window && typeof showGlobalToast==='function') showGlobalToast(toastMessage);
       }
 
       if(command==='/globalreload') location.reload();

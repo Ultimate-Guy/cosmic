@@ -176,10 +176,10 @@ function bindSettingsControls() {
   for (const button of page.querySelectorAll("[data-proxy-option]")) {
     button.addEventListener("click", () => selectProxyOption(button.dataset.proxyOption));
   }
-  document.getElementById("notes-proxy-test")?.addEventListener("click", () => checkAvailable());
+  document.getElementById("notes-proxy-test")?.addEventListener("click", () => checkAvailable(true));
 }
 
-async function checkAvailable() {
+async function checkAvailable(tryAll = false) {
   const id = ++checkId;
   state.available = false;
   state.verification = "";
@@ -191,7 +191,9 @@ async function checkAvailable() {
     if (!frameRoutingInstalled) {
       throw new Error("Proxy navigation could not be installed in this browser.");
     }
-    const result = await verifyProxyOptions(state.proxyOption, window.fetch.bind(window));
+    const result = tryAll
+      ? await verifyProxyOptions(state.proxyOption, window.fetch.bind(window))
+      : await verifyProxyOption(state.proxyOption, window.fetch.bind(window));
     if (id !== checkId) return false;
     state.proxyOption = result.optionId;
     try {
@@ -203,7 +205,7 @@ async function checkAvailable() {
     }
     state.available = true;
     state.verification = result.verification || "verified";
-    state.error = result.failures.length
+    state.error = tryAll && result.failures.length
       ? `${result.failures.join(" ")} Using ${NOTES_PROXY_OPTIONS[result.optionId].label}.`
       : "";
     return true;
@@ -268,4 +270,6 @@ patchFrameNavigation();
 bindSettingsControls();
 updateBrowserFallback();
 updateSettingsPage();
-checkAvailable();
+// Startup opens immediately in direct mode; the user clicks
+// "Test selected proxy" to verify the chosen route without blocking the UI.
+// checkAvailable();

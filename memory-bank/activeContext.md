@@ -5,13 +5,14 @@ Cosmic Pr-xy proxy options configured to 7 working options: futurniture (Option 
 
 ## Recent changes
 - `notes-proxy-contract.mjs` — 7 options: futurniture/mnm/ayoni (notes-proxy contract), angelfern/learnhive (baked-route contract), query/cosmic (query-proxy contract); restored CORS→no-cors fallback in `verifyProxyOption`
-- `index.html` — 7 proxy option buttons matching new option IDs (angelfern=4, learnhive=5, query=6, cosmic=7)
+- `index.html` — 7 proxy option buttons matching new option IDs (angelfern=4, learnhive=5, query=6, cosmic=7); bumped asset cache-buster to v15/v26
 - `browser.css` — added angelfern/learnhive frame CSS selectors
+- `notes-proxy-runtime.mjs` — startup no longer calls `checkAvailable()` (opens immediately in direct mode); `checkAvailable(true)` used by Test button for full failover; single-option check used for programmatic calls
 - `test-cosmic-prxy-option-order.mjs` — updated for 7 consecutive options
 - `test-futurniture-notes.mjs` — updated for 7-option layout; added baked-route assertions; fallback probe count updated for CORS→no-cors
 - `cosmic-youtube-prxy-fallback.mjs` — fixed "All four" → "All three" error message
 - `test-cosmic-youtube-embed-errors.mjs` — passes with restored CORS fallback
-- All three test suites pass: `test-cosmic-prxy-option-order.mjs`, `test-futurniture-notes.mjs`, `test-cosmic-youtube-embed-errors.mjs`
+- All three test suites pass
 
 ## Blocked
 None
@@ -29,6 +30,7 @@ None
 - `wrangler.jsonc`: `main: worker.js`, `ASSETS` binding, `USERNAME_REGISTRY` Durable Object
 - Cosmic Pr-xy is client-side only: contract HTML buttons + JS contract handle proxy routing; `worker.js` changes not needed for proxy option configuration
 - `verifyProxyOption` must support CORS→no-cors opaque fallback for YouTube proxy routes
+- Startup must NOT call `checkAvailable()` — it blocks the UI with network timeouts while all proxy options fail
 
 ## Next steps
 - Follow conventions in `.clinerules`

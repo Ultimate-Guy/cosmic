@@ -239,12 +239,11 @@ function selectProxyOption(optionId) {
   state.available = false;
   state.error = "";
   notify();
-  checkAvailable();
 }
 
 function reportFailure() {
-  if (state.checking) return;
-  checkAvailable();
+  // Direct mode stays active; the user clicks "Test selected proxy" to verify.
+  notify();
 }
 
 window.COSMIC_PRXY = Object.freeze({

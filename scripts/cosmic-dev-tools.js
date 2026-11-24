@@ -5,7 +5,15 @@
   // before cosmic-notification-toasts.js loads (it uses defer).  When the
   // toast runtime does load, any queued messages are flushed into real toasts.
   const DEV_TOAST_QUEUE = [];
-  window.showGlobalToast = function(message) {
+  // Only install the early stub if the real notification-toast runtime has not
+  // already loaded (it is deferred and runs before this script in document order).
+  if (typeof window.showGlobalToast !== 'function' || window.__COSMIC_NOTIFICATION_TOASTS_V2__) {
+    // notification-toasts already loaded → use its real implementation.
+  } else {
+    // placeholder; replaced below only if needed
+  }
+  if (typeof window.showGlobalToast !== 'function') {
+    window.showGlobalToast = function(message) {
     const text = String(message || '').trim();
     if (!text) return;
     DEV_TOAST_QUEUE.push(text);

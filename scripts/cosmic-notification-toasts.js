@@ -2,6 +2,7 @@
   'use strict';
   if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
   window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;
+
   const pages = location.hostname.endsWith('.github.io');
   const root = pages ? '/cosmic/' : '/';
   const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features';
@@ -434,5 +435,9 @@
     window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+  // Expose the real toast function so early dev-tool calls can flush into it.
+  window.showRealToast = showRelayedDevToast;
+  // Flush any early developer/global notices that were shown before this script loaded.
+  if (typeof window.flushEarlyDevToasts === 'function') window.flushEarlyDevToasts();
   window.showGlobalToast = showRelayedDevToast;
 })();

@@ -1,6 +1,37 @@
 (() => {
   'use strict';
 
+  // Early top-of-page toast stub: shows developer / global notice messages
+  // before cosmic-notification-toasts.js loads (it uses defer).  When the
+  // toast runtime does load, any queued messages are flushed into real toasts.
+  const DEV_TOAST_QUEUE = [];
+  window.showGlobalToast = function(message) {
+    const text = String(message || '').trim();
+    if (!text) return;
+    DEV_TOAST_QUEUE.push(text);
+    let box = document.getElementById('cosmic-early-dev-toast');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'cosmic-early-dev-toast';
+      box.setAttribute('role', 'status');
+      box.setAttribute('aria-live', 'polite');
+      box.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483647;box-sizing:border-box;width:max-content;max-width:min(560px,92vw);padding:11px 16px;border:1px solid #2dccff;border-radius:12px;background:rgba(5,12,18,.98);color:#f2f7fa;font:700 13px/1.45 system-ui,sans-serif;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.65);opacity:0;transition:opacity .18s ease;pointer-events:none';
+      (document.body || document.documentElement).appendChild(box);
+    }
+    box.textContent = text;
+    box.style.opacity = '1';
+    clearTimeout(box.__hide);
+    box.__hide = setTimeout(() => { box.style.opacity = '0'; }, 3600);
+  };
+  window.flushEarlyDevToasts = function() {
+    const queue = DEV_TOAST_QUEUE.splice(0);
+    for(const msg of queue) {
+      if(typeof window.showRealToast === 'function') window.showRealToast(msg);
+    }
+    const box = document.getElementById('cosmic-early-dev-toast');
+    if(box) box.remove();
+  };
+
   const ADMIN_NAME = 'TheDevilAngel';
   const SESSION_KEY = 'cosmicCurrentUserV1';
   // Do not exit before the account gate has finished restoring the active user.

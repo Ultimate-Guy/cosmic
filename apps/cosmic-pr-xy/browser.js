@@ -853,11 +853,13 @@ function restoreSession() {
     const state = snapshot || window.COSMIC_PRXY && window.COSMIC_PRXY.state || {};
     if (!proxyState || !statusMode) return;
 
+    const subtitle = document.querySelector("#cn-browser .cn-subtitle");
     proxyState.classList.remove("is-ready", "is-unverified", "is-direct", "is-checking");
     if (state.checking) {
       proxyState.textContent = "Checking proxy…";
       proxyState.classList.add("is-checking");
       statusMode.textContent = "Testing the selected proxy endpoint.";
+      if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · checking proxy…") subtitle.textContent = "Cosmic Pr-xy · checking proxy…";
     } else if (state.available) {
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
       if (state.verification === "opaque") {
@@ -866,12 +868,14 @@ function restoreSession() {
         statusMode.textContent = state.error
           ? state.error
           : "Provider responded, but browser security hides its HTTP status and page content.";
+        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " reachable") subtitle.textContent = "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " reachable";
       } else {
         proxyState.textContent = (option && option.label || "Proxy") + " active";
         proxyState.classList.add("is-ready");
         statusMode.textContent = state.error
           ? state.error + " Some websites may still block embedded pages."
           : "Proxy response verified. Some websites may still block embedded pages.";
+        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active") subtitle.textContent = "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active";
       }
     } else {
       proxyState.textContent = "Direct mode";
@@ -879,6 +883,7 @@ function restoreSession() {
       statusMode.textContent = state.error
         ? state.error + " Direct mode is active."
         : "All proxy checks failed; direct iframe mode is being used.";
+      if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · direct mode") subtitle.textContent = "Cosmic Pr-xy · direct mode";
     }
   }
 
@@ -907,4 +912,7 @@ function restoreSession() {
   } else {
     updateProxyState({ checking: false, available: false });
   }
+
+  // Force initial UI update for subtitle
+  updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false });
 })();

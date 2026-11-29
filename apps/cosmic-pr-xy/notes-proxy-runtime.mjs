@@ -271,3 +271,6 @@ updateSettingsPage();
 // Startup opens immediately in direct mode; the user clicks
 // "Test selected proxy" to verify the chosen route without blocking the UI.
 // checkAvailable();
+
+// Push the initial direct-mode state so the browser subtitle/status update immediately.
+notify();

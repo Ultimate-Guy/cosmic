@@ -252,7 +252,7 @@
       } catch (_) { location.reload(); }
     });
 
-    add('↗', 'Pop out', () => {
+        add('↗', 'Pop out', () => {
       try {
         // Only open a dedicated iframe source. Do not fall back to location.href,
         // which can open the Cosmic host page instead of a single game.
@@ -261,7 +261,7 @@
           window.alert('Pop out is available only when this game is running in its own iframe. Use the main game controls instead.');
           return;
         }
-        const escaped = source.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const escaped = source.replace(/&/g, '&').replace(/"/g, '"');
         const html = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic Game</title><style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000}iframe{display:block;width:100%;height:100%;border:0}</style></head><body><iframe id="cosmic-popout" src="' + escaped + '" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe><button id="fs" style="position:fixed;right:12px;bottom:12px;padding:9px 12px;border:1px solid #2dccff;border-radius:9px;background:#081923;color:#8fe8ff;font:700 13px system-ui,sans-serif;cursor:pointer">Fullscreen</button><script>const f=document.getElementById("cosmic-popout"),b=document.getElementById("fs");b.onclick=()=>f.requestFullscreen?.().catch(()=>{});<\/script></body></html>';
         const win = window.open('about:blank', '_blank');
         if (!win) return;
@@ -271,7 +271,33 @@
       } catch (_) {}
     });
 
+    add('📤', 'Send to My Devices', () => {
+      const params = new URLSearchParams(location.search);
+      const gameId = params.get('game');
+      const gameName = params.get('name') || 'Cosmic Game';
+      if (!gameId) return;
+      const handoffUrl = location.origin + location.pathname + '?game=' + encodeURIComponent(gameId) + '&name=' + encodeURIComponent(gameName);
+      if (window.CosmicSpaces) {
+        // Try to use the handoff API if available
+        fetch('/api/cosmic-features', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'handoff_send', url: handoffUrl, title: gameName, type: 'game' })
+        }).catch(() => {});
+      }
+      // Fallback: copy to clipboard and show notification
+      navigator.clipboard.writeText(handoffUrl).then(() => {
+        const note = document.createElement('div');
+        note.textContent = 'Game link copied! Open Cosmic on another device and paste in Pr-xy or use Handoff inbox.';
+        note.style.cssText = 'position:fixed;bottom:60px;right:12px;z-index:2147483647;padding:10px 14px;border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;font:13px system-ui;box-shadow:0 4px 16px rgba(0,0,0,.5)';
+        document.body.appendChild(note);
+        setTimeout(() => note.remove(), 5000);
+      });
+    });
+
     add('⚠', 'Report this game', () => {
+      window.cosmicOpenStudioGameReport?.();
+    }, warningStyle);add('⚠', 'Report this game', () => {
       window.cosmicOpenStudioGameReport?.();
     }, warningStyle);
 

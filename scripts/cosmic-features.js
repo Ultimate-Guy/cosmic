@@ -830,7 +830,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths(),loadCommunityEvents(),loadHandoffInbox()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -873,7 +873,15 @@ const FEATURE_TOUR_STEPS=[
  {id:'feature-audio-calls',title:'Feature 27 of 30 · Friend Audio Calls',text:'Open a one-to-one DM with an accepted friend to reveal the Audio call button. The recipient must accept before microphone capture starts. Calls are audio-only, are not recorded by Cosmic, and use STUN without a TURN relay, so some networks may not connect.'},
  {id:'learning-paths',title:'Feature 28 of 30 · Cosmic Learning Paths',text:'Explore published paths made from approved guides, quizzes, and catalog games. The authoring tool is currently owner-only and no sample paths are seeded. Game and guide steps are acknowledged by the learner; quiz steps require a completed server-graded attempt.'},
  {id:'cloud-conflict-center',title:'Feature 29 of 30 · Cloud Conflict Resolution',text:'Compare local and Cloud snapshots before choosing which version to keep. Cosmic rejects stale choices with a compare-and-swap check and preserves local-only device data when applying Cloud values.'},
- {id:'self-repair',title:'Feature 30 of 30 · Self-Repair Center',text:'Run privacy-safe diagnostics and use the non-destructive shell refresh or account revalidation actions. Self-Repair does not clear saved data, unregister the service worker, or sign you out.'}
+ {id:'self-repair',title:'Feature 30 of 30 · Self-Repair Center',text:'Run privacy-safe diagnostics and use the non-destructive shell refresh or account revalidation actions. Self-Repair does not clear saved data, unregister the service worker, or sign you out.'},
+{id:'community-events',title:'Feature 31 of 39 · Cosmic Community Events',text:'Create events with title, description, start/end times, time zone, featured game, Room code, and attendance limit. Members RSVP (Going/Maybe/Not Going), get reminders, and see past events. Restricted to owners/mods.'},
+{id:'player-showcase',title:'Feature 32 of 39 · Player Showcase',text:'Feature favorite games, earned badges, approved guides, community contributions, and an intro with preferred categories. Each section has separate visibility control. Private by default, explicit opt-in.'},
+{id:'guide-companion',title:'Feature 33 of 39 · Game Guide Companion Mode',text:'Open an approved guide with Play With Guide to launch the game and guide side-by-side in Spaces. Step navigator, spoiler-hidden hints, mark steps complete. Mobile collapses to a panel.'},
+{id:'cosmic-handoff',title:'Feature 34 of 39 · Cosmic Handoff',text:'Send game cards, YouTube videos, guides, Pr-xy URLs, or Spaces workspaces to your other signed-in devices. Handoff inbox shows title, source, expiration. Not full browser sync — just the specific link.'},
+{id:'live-presence',title:'Feature 35 of 39 · Cosmic Live Presence',text:'Friends see "Playing [Game]" in Chat and Hub when you launch a game. Opt-in, expires after 90s no heartbeat. Click to open game or join Room. Respects friend/block relationships.'},
+{id:'discovery-engine',title:'Feature 36 of 39 · Cosmic Discovery Engine',text:'Personalized lanes: Because You Played, Something New, Quick Picks, Play With Friends, Backlog Picks. Each explains why. Not interested control. Uses profile + catalog data.'},
+{id:'playtime-insights',title:'Feature 37 of 39 · Cosmic Playtime Insights',text:'Game shell tracks foreground tab time. Weekly/monthly summaries: minutes, sessions, games, top categories. Automatic. Labels numbers as estimates.'},
+{id:'quest-board',title:'Feature 38 of 39 · Cosmic Quest Board',text:'Weekly objectives: explore 3 categories, try new game, attend event, read guide, complete quiz. Progress on trusted actions. Modest XP/badges. No daily check-ins.'}
 ];
 let featureTourRoot=null,featureTourIndex=0,featureTourTarget=null;
 function stopFeatureGuide(){
@@ -897,6 +905,146 @@ function renderFeatureGuideStep(){
  featureTourRoot.querySelector('#cfc-tour-back').disabled=featureTourIndex===0;
  featureTourRoot.querySelector('#cfc-tour-next').textContent=featureTourIndex===FEATURE_TOUR_STEPS.length-1?'Finish':'Next';
 }
+async function createCommunityEvent() {
+  if (!account) throw new Error('Sign in to create events.');
+  const title = $('event-title').value.trim();
+  const description = $('event-description').value.trim();
+  const game = $('event-game').value.trim();
+  const room = $('event-room').value.trim();
+  const start = $('event-start').value;
+  const end = $('event-end').value;
+  const tz = $('event-tz').value.trim();
+  const limit = Number($('event-limit').value);
+  if (!title || !start || !end) throw new Error('Title, start time, and end time are required.');
+  try {
+    const result = await call('community_event_create', { title, description, game, room_code: room, start_time: start, end_time: end, timezone: tz, attendance_limit: limit || 0 });
+    status('Event created: ' + result.event.title);
+    $('event-title').value = ''; $('event-description').value = ''; $('event-game').value = ''; $('event-room').value = ''; $('event-start').value = ''; $('event-end').value = ''; $('event-tz').value = ''; $('event-limit').value = '';
+    loadCommunityEvents();
+  } catch (error) {
+    status(friendlyCloudError(error), true);
+  }
+}
+
+async function loadCommunityEvents() {
+  try {
+    const data = await call('community_event_list');
+    const list = $('event-list');
+    if (!list) return;
+    list.innerHTML = (data.events || []).map(event => {
+      const created = new Date(event.created_at).toLocaleString();
+      const start = new Date(event.start_time).toLocaleString();
+      const end = new Date(event.end_time).toLocaleString();
+      const isOwner = event.owner === account.username;
+      const canManage = isOwner || event.moderators?.includes(account.username);
+      return `<article class="item" style="margin-bottom:16px;">
+        <strong>${safe(event.title)}</strong>
+        <div style="color:var(--muted);font-size:0.85rem;margin:4px 0;">${safe(event.description)}</div>
+        <small>🎮 ${safe(event.featured_game || 'No featured game')} · 📍 ${safe(event.room_code || 'No Room')} · 🕐 ${start} - ${end} (${safe(event.timezone)}) · 👥 ${event.attendees_going || 0}/${event.attendance_limit || '∞'}</small>
+        <div style="margin-top:8px;">
+          <button class="primary" data-event-rsvp="going" data-event-id="${safe(event.id)}">Going</button>
+          <button data-event-rsvp="maybe" data-event-id="${safe(event.id)}">Maybe</button>
+          <button data-event-rsvp="not-going" data-event-id="${safe(event.id)}">Not Going</button>
+          ${canManage ? `<button data-event-delete="${safe(event.id)}" style="margin-left:8px;color:#ff6b6b;">Delete</button>` : ''}
+        </div>
+      </article>`;
+    }).join('') || '<p class="muted">No community events yet.</p>';
+    
+    list.querySelectorAll('[data-event-rsvp]').forEach(b => b.addEventListener('click', async () => {
+      await call('community_event_rsvp', { event_id: b.dataset.eventId, response: b.dataset.eventRsvp });
+      status('RSVP recorded.');
+      loadCommunityEvents();
+    }));
+    list.querySelectorAll('[data-event-delete]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Delete this event?')) return;
+      await call('community_event_delete', { event_id: b.dataset.eventDelete });
+      status('Event deleted.');
+      loadCommunityEvents();
+    }));
+  } catch (error) {
+    status(friendlyCloudError(error), true);
+  }
+}
+
+async function savePlayerShowcase() {
+  if (!account) throw new Error('Sign in to save showcase settings.');
+  const data = await call('player_showcase_save', {
+    show_favorites: $('showcase-favorites').checked,
+    show_badges: $('showcase-badges').checked,
+    show_guides: $('showcase-guides').checked,
+    show_communities: $('showcase-communities').checked,
+    show_intro: $('showcase-intro').checked,
+    preferred_categories: $('showcase-categories').value.trim(),
+    intro_text: $('showcase-intro-text').value.trim()
+  });
+  status('Player showcase settings saved.');
+}
+
+async function launchGuideCompanion() {
+  if (!account) throw new Error('Sign in to use Guide Companion.');
+  const guideId = $('companion-guide-id').value.trim();
+  if (!guideId) throw new Error('Enter a guide ID.');
+  try {
+    const result = await call('guide_companion_launch', { guide_id: guideId });
+    if (result.game_url && result.guide_url) {
+      window.CosmicSpaces?.open({ url: result.game_url, name: result.game_name, type: 'game' });
+      window.CosmicSpaces?.open({ url: result.guide_url, name: result.guide_name, type: 'guide' });
+      status('Guide Companion launched in Cosmic Spaces.');
+    } else {
+      status('Could not resolve game/guide URLs.', true);
+    }
+  } catch (error) {
+    status(friendlyCloudError(error), true);
+  }
+}
+
+async function sendCosmicHandoff() {
+  if (!account) throw new Error('Sign in to send handoffs.');
+  const url = $('handoff-url').value.trim();
+  const title = $('handoff-title').value.trim();
+  const type = $('handoff-type').value;
+  if (!url || !title) throw new Error('URL and title are required.');
+  try {
+    await call('handoff_send', { url, title, type });
+    status('Handoff sent to your other devices.');
+    $('handoff-url').value = ''; $('handoff-title').value = '';
+    loadHandoffInbox();
+  } catch (error) {
+    status(friendlyCloudError(error), true);
+  }
+}
+
+async function loadHandoffInbox() {
+  try {
+    const data = await call('handoff_list');
+    const inbox = $('handoff-inbox');
+    if (!inbox) return;
+    inbox.innerHTML = (data.handoffs || []).map(h => {
+      const created = new Date(h.created_at).toLocaleString();
+      const expires = new Date(h.expires_at).toLocaleString();
+      return `<article class="item" style="margin-bottom:12px;">
+        <strong>${safe(h.title)}</strong> (${safe(h.type)})
+        <div style="color:var(--muted);font-size:0.8rem;margin:4px 0;">Source: ${safe(h.source_device)} · Sent ${created} · Expires ${expires}</div>
+        <div class="row" style="margin-top:8px;">
+          <button class="primary" data-handoff-open="${safe(h.id)}">Open</button>
+          <button data-handoff-dismiss="${safe(h.id)}">Dismiss</button>
+        </div>
+      </article>`;
+    }).join('') || '<p class="muted">No handoff items.</p>';
+    
+    inbox.querySelectorAll('[data-handoff-open]').forEach(b => b.addEventListener('click', async () => {
+      const handoff = (await call('handoff_list')).handoffs.find(h => h.id === b.dataset.handoffOpen);
+      if (handoff) window.open(handoff.url, '_blank');
+    }));
+    inbox.querySelectorAll('[data-handoff-dismiss]').forEach(b => b.addEventListener('click', async () => {
+      await call('handoff_dismiss', { handoff_id: b.dataset.handoffDismiss });
+      loadHandoffInbox();
+    }));
+  } catch (error) {
+    status(friendlyCloudError(error), true);
+  }
+}
+
 function startFeatureGuide(){
  stopFeatureGuide();
  window.dispatchEvent(new CustomEvent('cosmic-feature-guide-start'));
@@ -930,7 +1078,9 @@ bind('invite-guide-collaborator',async()=>{
 bind('load-learning-paths',loadLearningPaths);bind('create-learning-path',createLearningPath);bind('publish-learning-path',publishLearningPath);
 bind('review-cloud-conflict',reviewCloudConflict);bind('keep-local-cloud',()=>resolveCloudConflict('keep-local'));bind('use-cloud-version',()=>resolveCloudConflict('use-cloud'));
 
-bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('device-login-requests-refresh',()=>loadDeviceLoginRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));bind('create-custom-achievement',async()=>{
+bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('device-login-requests-refresh',()=>loadDeviceLoginRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));
+bind('create-event',createCommunityEvent);bind('save-showcase',savePlayerShowcase);bind('launch-companion',launchGuideCompanion);bind('send-handoff',sendCosmicHandoff);
+bind('create-custom-achievement',async()=>{
  if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.');
  const button=$('create-custom-achievement');button.disabled=true;
  try{

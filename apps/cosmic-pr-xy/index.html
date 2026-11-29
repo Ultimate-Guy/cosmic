@@ -8,7 +8,7 @@
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v16">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v26"></script>
+  <script type="module" src="./browser.js?v=cosmic-prxy-v27"></script>
 </head>
 <body>
   <main class="prxy-app" id="prxy-app">
@@ -19,11 +19,11 @@
             <div class="cn-mark" aria-hidden="true">C</div>
             <div class="cn-brand-copy">
               <div class="cn-title">Cosmic Pr-xy</div>
-              <div class="cn-subtitle">Checking proxy connection…</div>
+              <div class="cn-subtitle">Initializing…</div>
             </div>
           </div>
           <div class="cn-header-actions">
-            <span class="cn-proxy-state is-checking" id="cn-proxy-state" role="status">Checking proxy…</span>
+            <span class="cn-proxy-state" id="cn-proxy-state" role="status">Initializing…</span>
             <button class="cn-btn" id="cn-proxy-settings-toggle" type="button">Settings</button>
             <button class="cn-btn cn-fullscreen-btn" id="cn-fullscreen" type="button" aria-label="Enter browser fullscreen" title="Enter browser fullscreen">⛶</button>
           </div>
@@ -107,7 +107,7 @@
 
         <footer class="cn-status">
           <span id="cn-status">Ready</span>
-          <span class="cn-status-right"><i></i><strong id="cn-status-mode">Checking connection…</strong></span>
+          <span class="cn-status-right"><i></i><strong id="cn-status-mode">Direct mode</strong></span>
         </footer>
       </div>
 
@@ -255,7 +255,7 @@
             </div>
             <div class="cn-settings-actions">
               <button class="cn-settings-primary" id="notes-proxy-test" type="button">Test selected proxy</button>
-              <span class="cn-settings-status" id="cn-settings-status" role="status">Checking connection…</span>
+              <span class="cn-settings-status" id="cn-settings-status" role="status">Direct mode</span>
             </div>
           </section>
           <section class="cn-settings-section" aria-labelledby="cn-browser-info-heading">

@@ -280,6 +280,138 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   window.addEventListener('pagehide',()=>bridge.close(),{once:true});
 })();
 </script>
+
+<script>
+(function(){
+  'use strict';
+  // Playtime tracking and live presence reporting
+  const frame = document.getElementById('game');
+  const params = new URLSearchParams(location.search);
+  const gameId = params.get('game');
+  const gameName = params.get('name') || 'Unknown Game';
+  
+  if (!gameId) return;
+  
+  let sessionStart = Date.now();
+  let lastActiveTime = Date.now();
+  let totalActiveTime = 0;
+  let isVisible = true;
+  let presenceInterval = null;
+  let playtimeInterval = null;
+  
+  // Track visibility changes
+  function onVisibilityChange() {
+    if (document.hidden) {
+      // Tab hidden - pause tracking
+      totalActiveTime += Date.now() - lastActiveTime;
+      isVisible = false;
+    } else {
+      // Tab visible - resume tracking
+      lastActiveTime = Date.now();
+      isVisible = true;
+    }
+  }
+  
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  
+  // Track focus/blur
+  window.addEventListener('blur', () => {
+    totalActiveTime += Date.now() - lastActiveTime;
+    isVisible = false;
+  });
+  
+  window.addEventListener('focus', () => {
+    lastActiveTime = Date.now();
+    isVisible = true;
+  });
+  
+  // Heartbeat for live presence (every 30 seconds)
+  function sendPresenceHeartbeat() {
+    if (window.CosmicGameBridgeSession) {
+      window.CosmicGameBridgeSession.send({
+        type: 'presence-heartbeat',
+        game_id: gameId,
+        game_name: gameName,
+        active_time_ms: totalActiveTime + (isVisible ? Date.now() - lastActiveTime : 0)
+      });
+    }
+    
+    // Also store locally for playtime insights
+    const p = profile ? profile() : {};
+    if (p) {
+      const stats = p.stats || {};
+      const id = 'game:' + gameId;
+      stats[id] = stats[id] || {};
+      stats[id].lastPlayed = Date.now();
+      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime + (isVisible ? Date.now() - lastActiveTime : 0);
+      stats[id].opens = (stats[id].opens || 0) + 1;
+      writeProfile(p);
+    }
+  }
+  
+  // Playtime tracking (every 10 seconds when visible)
+  function updatePlaytime() {
+    if (isVisible) {
+      totalActiveTime += Date.now() - lastActiveTime;
+      lastActiveTime = Date.now();
+    }
+  }
+  
+  // Start intervals
+  presenceInterval = setInterval(sendPresenceHeartbeat, 30000);
+  playtimeInterval = setInterval(updatePlaytime, 10000);
+  
+  // Initial heartbeat
+  sendPresenceHeartbeat();
+  
+  // Cleanup on unload
+  window.addEventListener('pagehide', () => {
+    if (presenceInterval) clearInterval(presenceInterval);
+    if (playtimeInterval) clearInterval(playtimeInterval);
+    // Final update
+    if (isVisible) {
+      totalActiveTime += Date.now() - lastActiveTime;
+    }
+    // Save final playtime
+    const p = profile ? profile() : {};
+    if (p) {
+      const stats = p.stats || {};
+      const id = 'game:' + gameId;
+      stats[id] = stats[id] || {};
+      stats[id].lastPlayed = Date.now();
+      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime;
+      writeProfile(p);
+    }
+    // Send final presence update (marking as ended)
+    if (window.CosmicGameBridgeSession) {
+      window.CosmicGameBridgeSession.send({
+        type: 'presence-heartbeat',
+        game_id: gameId,
+        game_name: gameName,
+        active_time_ms: totalActiveTime,
+        ended: true
+      });
+    }
+  }, {once: true});
+  
+  // Helper functions for profile
+  function profile() {
+    try {
+      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
+      const key = 'cosmicProfile:' + current;
+      return JSON.parse(localStorage.getItem(key) || '{}');
+    } catch (_) { return {}; }
+  }
+  
+  function writeProfile(p) {
+    try {
+      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
+      const key = 'cosmicProfile:' + current;
+      localStorage.setItem(key, JSON.stringify(p));
+    } catch (_) {}
+  }
+})();
+</script>
 <script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v9-stable-drag-size"></script>
 <script src="../../scripts/cosmic-global-state.js?v=global-state-v4"></script>
 <script>

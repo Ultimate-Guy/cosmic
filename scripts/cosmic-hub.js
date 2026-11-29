@@ -746,6 +746,170 @@
   function wireExistingCards(root=document){const index=isGames?gameItemsByName:appItemsByName;const selector=isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])';const cards=[];if(root?.nodeType===1&&root.matches?.(selector))cards.push(root);root?.querySelectorAll?.(selector).forEach(card=>cards.push(card));cards.forEach(card=>{const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
   window.addEventListener('cosmic-game-catalog-ready',refreshFromPageCatalog);
   function installShortcuts(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(e.key==='Escape'){document.querySelectorAll('.cosmic-modal').forEach(x=>x.style.display='none');return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();commandPalette();return;}if(e.key==='/'&&!['input','textarea'].includes(tag)){e.preventDefault();const s=document.querySelector('#gamesearchinput,#search');if(s){s.focus();s.select();}else commandPalette();}if(e.key==='?'&&!['input','textarea'].includes(tag)){e.preventDefault();helpModal();}});}
+
+  function initDiscoveryEngine() {
+    const laneSelect = document.getElementById('discovery-lane');
+    const refreshBtn = document.getElementById('discovery-refresh');
+    const resultsDiv = document.getElementById('discovery-results');
+    if (!laneSelect || !refreshBtn || !resultsDiv) return;
+    
+    const lanes = [
+      {id: 'because-you-played', title: 'Because You Played', desc: 'Games with similar categories or tags to games you enjoy'},
+      {id: 'something-new', title: 'Something New', desc: 'Games from categories you rarely open'},
+      {id: 'quick-picks', title: 'Quick Picks', desc: 'Games estimated to suit a short session'},
+      {id: 'play-with-friends', title: 'Play With Friends', desc: 'Games matching the interests of friends who share activity'},
+      {id: 'backlog-picks', title: 'Backlog Picks', desc: 'Games marked Want to Play or Paused'}
+    ];
+    
+    function renderLane(laneId) {
+      const p = profile();
+      const favorites = p.favorites || [];
+      const recent = p.recent || [];
+      const backlog = p.backlog || {};
+      let candidates = allItems.filter(x => x.kind === 'game');
+      
+      if (laneId === 'because-you-played' && (favorites.length || recent.length)) {
+        const favCats = [...new Set([...favorites, ...recent].map(id => itemById(id)?.category).filter(Boolean))];
+        candidates = candidates.filter(x => favCats.includes(x.category));
+      } else if (laneId === 'something-new') {
+        const seenCats = [...new Set((recent || []).map(id => itemById(id)?.category).filter(Boolean))];
+        candidates = candidates.filter(x => !seenCats.includes(x.category));
+      } else if (laneId === 'quick-picks') {
+        candidates = candidates.filter(x => (x.tags || []).includes('short-session') || x.category === 'Arcade');
+      } else if (laneId === 'play-with-friends') {
+        // Simplified - would use friends' activity in full implementation
+        candidates = candidates.filter(x => (x.tags || []).includes('multiplayer'));
+      } else if (laneId === 'backlog-picks') {
+        const wantIds = Object.entries(backlog).filter(([_, v]) => v?.status === 'want' || v?.status === 'paused').map(([id]) => id);
+        candidates = candidates.filter(x => wantIds.includes(itemId(x)));
+      }
+      
+      // Shuffle and take top 12
+      candidates = candidates.sort(() => Math.random() - 0.5).slice(0, 12);
+      
+      resultsDiv.innerHTML = candidates.map(item => `
+        <div class="game-card" style="cursor:pointer;" onclick="location.href='${launchTarget(item)}'">
+          <img class="game-thumb" src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1 1%22></svg>'}" alt="${safe(item.name)}" loading="lazy">
+          <div class="game-title">${safe(item.name)}</div>
+          <small style="color:var(--muted);font-size:0.65rem;">${safe(laneId.replace(/-/g, ' '))} • ${safe(item.category)}</small>
+        </div>
+      `).join('');
+    }
+    
+    refreshBtn.onclick = () => renderLane(laneSelect.value);
+    laneSelect.onchange = () => renderLane(laneSelect.value);
+    renderLane(laneSelect.value);
+  }
+
+  function initPlaytimeInsights() {
+    const periodSelect = document.getElementById('playtime-period');
+    const refreshBtn = document.getElementById('playtime-refresh');
+    const summaryDiv = document.getElementById('playtime-summary');
+    if (!periodSelect || !refreshBtn || !summaryDiv) return;
+    
+    function renderSummary(period) {
+      const p = profile();
+      const stats = p.stats || {};
+      const now = Date.now();
+      const weekMs = 7 * 24 * 60 * 60 * 1000;
+      const monthMs = 30 * 24 * 60 * 60 * 1000;
+      const cutoff = period === 'weekly' ? now - weekMs : now - monthMs;
+      
+      // Get sessions from activity index (simplified)
+      const sessions = Object.entries(stats)
+        .map(([id, stat]) => ({ id, ...stat }))
+        .filter(s => Number(s.lastPlayed) > cutoff)
+        .sort((a, b) => Number(b.lastPlayed || 0) - Number(a.lastPlayed || 0));
+      
+      const totalTime = sessions.reduce((sum, s) => sum + Number(s.playtime || 0), 0);
+      const gameCount = new Set(sessions.map(s => s.id)).size;
+      const categoryCounts = {};
+      sessions.forEach(s => {
+        const item = itemById(s.id);
+        if (item?.category) {
+          categoryCounts[item.category] = (categoryCounts[item.category] || 0) + Number(s.playtime || 0);
+        }
+      });
+      const topCategories = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      
+      summaryDiv.innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:16px;">
+          <div style="padding:12px;border:1px solid var(--card-border);border-radius:8px;background:rgba(0,0,0,.3);text-align:center;">
+            <div style="font-size:1.5rem;font-weight:bold;color:var(--accent);">${Math.round(totalTime / 60000)}</div>
+            <div style="color:var(--muted);font-size:0.75rem;">Minutes Played</div>
+          </div>
+          <div style="padding:12px;border:1px solid var(--card-border);border-radius:8px;background:rgba(0,0,0,.3);text-align:center;">
+            <div style="font-size:1.5rem;font-weight:bold;color:var(--accent);">${sessions.length}</div>
+            <div style="color:var(--muted);font-size:0.75rem;">Sessions</div>
+          </div>
+          <div style="padding:12px;border:1px solid var(--card-border);border-radius:8px;background:rgba(0,0,0,.3);text-align:center;">
+            <div style="font-size:1.5rem;font-weight:bold;color:var(--accent);">${gameCount}</div>
+            <div style="color:var(--muted);font-size:0.75rem;">Games Played</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <strong style="color:var(--accent);">Top Categories:</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
+            ${topCategories.map(([cat, time]) => `
+              <span style="padding:4px 10px;border:1px solid var(--card-border);border-radius:999px;background:rgba(45,204,255,.1);color:var(--accent);font-size:0.75rem;">
+                ${safe(cat)}: ${Math.round(time / 60000)}m
+              </span>
+            `).join('')}
+          </div>
+        </div>
+        <p style="color:var(--muted);font-size:0.7rem;margin-top:12px;">* Estimates based on foreground tab time. Idle/browser-closed time excluded where possible.</p>
+      `;
+    }
+    
+    refreshBtn.onclick = () => renderSummary(periodSelect.value);
+    periodSelect.onchange = () => renderSummary(periodSelect.value);
+    renderSummary(periodSelect.value);
+  }
+
+  function initQuestBoard() {
+    const listDiv = document.getElementById('quest-board-list');
+    if (!listDiv) return;
+    
+    const weeklyObjectives = [
+      { id: 'explore-categories', title: 'Category Explorer', desc: 'Open games from 3 different categories this week', target: 3, type: 'categories' },
+      { id: 'try-new-game', title: 'Fresh Experience', desc: 'Play a game you\'ve never opened before', target: 1, type: 'new-game' },
+      { id: 'attend-event', title: 'Community Spirit', desc: 'Attend a community event', target: 1, type: 'event' },
+      { id: 'read-guide', title: 'Guide Reader', desc: 'Read an approved Game Guide', target: 1, type: 'guide' },
+      { id: 'complete-quiz', title: 'Quiz Master', desc: 'Complete a community quiz', target: 1, type: 'quiz' }
+    ];
+    
+    const p = profile();
+    const questProgress = p.questProgress || {};
+    const now = Date.now();
+    const weekStart = now - (now % (7 * 24 * 60 * 60 * 1000));
+    
+    // Reset progress if it's a new week
+    Object.keys(questProgress).forEach(key => {
+      if (questProgress[key].weekStart !== weekStart) {
+        delete questProgress[key];
+      }
+    });
+    
+    listDiv.innerHTML = weeklyObjectives.map(obj => {
+      const progress = questProgress[obj.id] || { current: 0, completed: false };
+      const isComplete = progress.completed || progress.current >= obj.target;
+      return `
+        <div style="padding:16px;border:1px solid ${isComplete ? 'var(--good)' : 'var(--card-border)'};border-radius:12px;background:rgba(${isComplete ? '117,224,161' : '6,20,16'},${isComplete ? '.2' : '.6'});">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+            <div>
+              <strong style="color:var(--accent);">${safe(obj.title)}</strong>
+              <div style="color:var(--muted);font-size:0.85rem;margin-top:4px;">${safe(obj.desc)}</div>
+              <div style="margin-top:8px;height:6px;border-radius:3px;background:rgba(0,0,0,.3);overflow:hidden;">
+                <div style="width:${Math.min(100, (progress.current / obj.target) * 100)}%;height:100%;background:${isComplete ? 'var(--good)' : 'var(--accent)'};transition:width 0.3s;"></div>
+              </div>
+              <small style="color:var(--muted);">${progress.current} / ${obj.target}</small>
+            </div>
+            ${isComplete ? '<span style="color:var(--good);font-weight:bold;font-size:1.2rem;">✓</span>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
   async function boot(){
     if (bootStarted) return;
     isApps = isApps || !!document.getElementById('appsgrid');
@@ -774,6 +938,12 @@
     try{rebuildCardItemIndexes();}catch(_){allItems=[];gameItemsByName=new Map();appItemsByName=new Map();}
     try{mission();}catch(error){console.warn('Cosmic Hub cards could not render:',error);}
     try{renderHubSections();}catch(error){console.warn('Cosmic Hub pinned/recent cards could not render:',error);}
+    // Initialize new feature UI components
+    if (isGames) {
+      try{initDiscoveryEngine();}catch(error){console.warn('Discovery Engine could not render:',error);}
+      try{initPlaytimeInsights();}catch(error){console.warn('Playtime Insights could not render:',error);}
+      try{initQuestBoard();}catch(error){console.warn('Quest Board could not render:',error);}
+    }
     const cardRoot=document.getElementById(isGames?'gamesgrid':'appsgrid');
     if(cardRoot){
       const observer=new MutationObserver(records=>{

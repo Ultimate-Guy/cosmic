@@ -7,7 +7,7 @@ import {
   normalizeProxyOption,
   toProxyOptionUrl,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v14";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v15";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -255,6 +255,8 @@ window.COSMIC_PRXY = Object.freeze({
   reportFailure,
   subscribe(listener) {
     listeners.add(listener);
+    // Immediately call with current state so late subscribers get the latest status
+    listener({ ...state });
     return () => listeners.delete(listener);
   },
   encodeTarget,
@@ -270,7 +272,8 @@ bindSettingsControls();
 updateSettingsPage();
 // Startup opens immediately in direct mode; the user clicks
 // "Test selected proxy" to verify the chosen route without blocking the UI.
-// checkAvailable();
-
-// Push the initial direct-mode state so the browser subtitle/status update immediately.
+// Set checking state first so UI immediately shows "Checking proxy..."
+state.checking = true;
 notify();
+// Run initial proxy check so status updates from "Checking proxy..."
+checkAvailable();

@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v14";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v15";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -908,11 +908,15 @@ function restoreSession() {
 
   if (window.COSMIC_PRXY && typeof window.COSMIC_PRXY.subscribe === "function") {
     window.COSMIC_PRXY.subscribe(updateProxyState);
-    updateProxyState(window.COSMIC_PRXY.state);
+    // The subscribe function now immediately calls the listener with current state,
+    // so no need to call updateProxyState again here.
   } else {
     updateProxyState({ checking: false, available: false });
   }
 
-  // Force initial UI update for subtitle
+  // Force initial UI update for subtitle in case subscribe wasn't available yet
   updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false });
+
+  // Extra safety: call once more after a tick to catch any late state changes
+  queueMicrotask(() => updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false }));
 })();

@@ -312,7 +312,132 @@
     $('chat-online-count').textContent=(state.boot.members||[]).filter(member=>member.online).length+' online';
     renderMembers();
     renderIdentity();
+    renderLivePresence();
+    renderCommunityPolls();
   }
+
+  function renderLivePresence() {
+    const list = $('chat-presence-list');
+    if (!list) return;
+    
+    const presence = state.boot?.friend_presence || [];
+    const friends = state.boot?.friends || [];
+    
+    if (!presence.length) {
+      list.replaceChildren(element('p', 'placeholder', 'Friends who are playing will appear here.'));
+      return;
+    }
+    
+    list.replaceChildren(...presence.map(p => {
+      const friend = friends.find(f => f.username === p.username);
+      const displayName = friend ? chatDisplayName(f.username, f.username) : p.username;
+      const gameName = p.game_name || 'Unknown Game';
+      const roomCode = p.room_code;
+      const lastHeartbeat = p.last_heartbeat ? new Date(p.last_heartbeat).toLocaleTimeString() : 'Just now';
+      
+      const row = element('div', 'friend-row');
+      row.appendChild(element('span', 'friend-handle', displayName));
+      
+      const statusDiv = element('div', '', '');
+      statusDiv.style.cssText = 'font-size:0.75rem;color:var(--chat-green);margin-top:2px;';
+      statusDiv.innerHTML = '🎮 <strong>Playing</strong> ' + safe(gameName) + (roomCode ? ' <button class="tiny-action" data-presence-join="' + safe(p.username) + '" data-room-code="' + safe(roomCode) + '">Join Room</button>' : '');
+      statusDiv.innerHTML += ' <small style="color:var(--chat-muted);margin-left:8px;">(' + lastHeartbeat + ')</small>';
+      row.appendChild(statusDiv);
+      
+      // Add click handler for joining room
+      setTimeout(() => {
+        const joinBtn = row.querySelector('[data-presence-join]');
+        if (joinBtn) {
+          joinBtn.onclick = async () => {
+            const roomCode = joinBtn.dataset.roomCode;
+            if (roomCode) {
+              try {
+                await request('room_join', { code: roomCode });
+                banner('Joined room ' + roomCode + '.');
+              } catch (e) {
+                showRequestError(e);
+              }
+            }
+          };
+        }
+      }, 0);
+      
+      return row;
+    }));
+  }
+
+  function renderCommunityPolls() {
+    const list = $('chat-polls-list');
+    if (!list) return;
+    
+    const polls = state.boot?.community_polls || [];
+    const communities = state.boot?.communities || [];
+    
+    if (!polls.length) {
+      list.replaceChildren(element('p', 'placeholder', 'Active polls in your communities will appear here.'));
+      return;
+    }
+    
+    list.replaceChildren(...polls.map(poll => {
+      const community = communities.find(c => c.id === poll.community_id);
+      const communityName = community ? community.name : 'Unknown Community';
+      const isExpired = poll.closes_at && new Date(poll.closes_at) < new Date();
+      const hasVoted = poll.votes?.some(v => v.username === state.account?.username);
+      const userVote = poll.votes?.find(v => v.username === state.account?.username);
+      
+      const article = element('article', 'item');
+      article.style.cssText = 'margin-bottom:12px;';
+      
+      let html = '<strong>' + safe(poll.question) + '</strong>';
+      html += '<div style="color:var(--chat-muted);font-size:0.8rem;margin:4px 0;">📍 ' + safe(communityName) + (isExpired ? ' · <span style="color:#ff6b6b;">Closed</span>' : ' · <span style="color:var(--chat-green);">Open</span>') + '</div>';
+      
+      // Options with vote counts
+      const totalVotes = poll.votes?.length || 0;
+      (poll.options || []).forEach((option, index) => {
+        const votes = poll.votes?.filter(v => v.option_index === index).length || 0;
+        const percent = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
+        const isUserVote = userVote?.option_index === index;
+        html += '<div style="margin:6px 0;display:flex;align-items:center;gap:8px;">';
+        html += '<div style="flex:1;background:' + (isUserVote ? 'rgba(45,204,255,.2)' : 'rgba(0,0,0,.2)') + ';border:1px solid ' + (isUserVote ? 'var(--chat-accent)' : 'var(--chat-border)') + ';border-radius:8px;padding:8px 12px;">';
+        html += safe(option);
+        if (totalVotes > 0) {
+          html += ' <span style="float:right;font-size:0.75rem;color:var(--chat-muted);">' + votes + ' vote' + (votes !== 1 ? 's' : '') + ' (' + percent + '%)</span>';
+        }
+        html += '</div>';
+        if (!isExpired && !hasVoted) {
+          html += '<button class="tiny-action primary" data-poll-vote="' + safe(poll.id) + '" data-option-index="' + index + '">Vote</button>';
+        } else if (hasVoted) {
+          html += '<span style="color:var(--chat-green);font-size:0.75rem;">✓ You voted</span>';
+        }
+        html += '</div>';
+      });
+      
+      if (isExpired) {
+        html += '<p style="color:var(--chat-muted);font-size:0.75rem;margin-top:8px;">Poll closed ' + new Date(poll.closes_at).toLocaleString() + '</p>';
+      }
+      
+      article.innerHTML = html;
+      return article;
+    }));
+    
+    // Add vote handlers
+    setTimeout(() => {
+      list.querySelectorAll('[data-poll-vote]').forEach(btn => {
+        btn.onclick = async () => {
+          const pollId = btn.dataset.pollVote;
+          const optionIndex = parseInt(btn.dataset.optionIndex, 10);
+          try {
+            await request('community_poll_vote', { poll_id: pollId, option_index: optionIndex });
+            banner('Vote recorded.');
+            renderCommunityPolls();
+          } catch (e) {
+            showRequestError(e);
+          }
+        };
+      });
+    }, 0);
+  }
+
   function renderMembers() {
     const list=$('chat-member-list');
     if(!state.boot){list.replaceChildren(element('p','placeholder','Loading members…'));return;}
@@ -1986,6 +2111,24 @@
   $('chat-view-badges').addEventListener('click',showBadges);
   $('chat-open-staff').addEventListener('click',()=>showStaffConsole().catch(showRequestError));
   $('chat-pins-toggle').addEventListener('click',()=>{if(!$('chat-pins').hidden)$('chat-pins').hidden=true;else showPins();});
+  $('chat-presence-toggle')?.addEventListener('click',()=>{
+    const section = $('chat-presence-list');
+    if (section) {
+      const hidden = section.hidden;
+      section.hidden = !hidden;
+      $('chat-presence-toggle').textContent = hidden ? '⚙' : '👁';
+      $('chat-presence-toggle').title = hidden ? 'Hide live presence' : 'Show live presence';
+    }
+  });
+  $('chat-polls-toggle')?.addEventListener('click',()=>{
+    const section = $('chat-polls-list');
+    if (section) {
+      const hidden = section.hidden;
+      section.hidden = !hidden;
+      $('chat-polls-toggle').textContent = hidden ? '⚙' : '👁';
+      $('chat-polls-toggle').title = hidden ? 'Hide community polls' : 'Show community polls';
+    }
+  });
   $('chat-member-toggle').addEventListener('click',()=>{
     if(window.matchMedia('(max-width:1120px)').matches){
       state.mobileMembers=!state.mobileMembers;

@@ -275,7 +275,7 @@ updateSettingsPage();
 // Do NOT auto-check on startup - let the user manually test when they want to use proxy mode.
 // This avoids the UI being stuck on "Checking proxy..." if the proxy is slow/unavailable.
 // The proxy state will show "Direct mode" until the user explicitly tests.
-updateProxyState({ checking: false, available: false, error: "", proxyOption: state.proxyOption });
+notify();
 
 // Make the initial check available for manual trigger via test button
 // checkAvailable() can be called by user clicking "Test selected proxy"

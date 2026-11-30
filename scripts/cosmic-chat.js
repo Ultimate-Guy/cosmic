@@ -15,6 +15,7 @@
   if (!root) return;
 
   const $ = id => document.getElementById(id);
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null, socket:null, socketGeneration:0, socketRetry:null, lastRealtimeSync:0,
@@ -340,27 +341,33 @@
       
       const statusDiv = element('div', '', '');
       statusDiv.style.cssText = 'font-size:0.75rem;color:var(--chat-green);margin-top:2px;';
-      statusDiv.innerHTML = '🎮 <strong>Playing</strong> ' + safe(gameName) + (roomCode ? ' <button class="tiny-action" data-presence-join="' + safe(p.username) + '" data-room-code="' + safe(roomCode) + '">Join Room</button>' : '');
-      statusDiv.innerHTML += ' <small style="color:var(--chat-muted);margin-left:8px;">(' + lastHeartbeat + ')</small>';
-      row.appendChild(statusDiv);
       
-      // Add click handler for joining room
-      setTimeout(() => {
-        const joinBtn = row.querySelector('[data-presence-join]');
-        if (joinBtn) {
-          joinBtn.onclick = async () => {
-            const roomCode = joinBtn.dataset.roomCode;
-            if (roomCode) {
-              try {
-                await request('room_join', { code: roomCode });
-                banner('Joined room ' + roomCode + '.');
-              } catch (e) {
-                showRequestError(e);
-              }
-            }
-          };
-        }
-      }, 0);
+      const playingLabel = element('strong', '', 'Playing');
+      statusDiv.appendChild(document.createTextNode('🎮 '));
+      statusDiv.appendChild(playingLabel);
+      statusDiv.appendChild(document.createTextNode(' ' + gameName));
+      
+      if (roomCode) {
+        const joinBtn = button('Join Room', 'tiny-action', async () => {
+          try {
+            await request('room_join', { code: roomCode });
+            banner('Joined room ' + roomCode + '.');
+          } catch (e) {
+            showRequestError(e);
+          }
+        });
+        joinBtn.dataset.presenceJoin = p.username;
+        joinBtn.dataset.roomCode = roomCode;
+        statusDiv.appendChild(document.createTextNode(' '));
+        statusDiv.appendChild(joinBtn);
+      }
+      
+      statusDiv.appendChild(document.createTextNode(' '));
+      const timeSmall = element('small', '', '(' + lastHeartbeat + ')');
+      timeSmall.style.cssText = 'color:var(--chat-muted);margin-left:8px;';
+      statusDiv.appendChild(timeSmall);
+      
+      row.appendChild(statusDiv);
       
       return row;
     }));
@@ -388,8 +395,16 @@
       const article = element('article', 'item');
       article.style.cssText = 'margin-bottom:12px;';
       
-      let html = '<strong>' + safe(poll.question) + '</strong>';
-      html += '<div style="color:var(--chat-muted);font-size:0.8rem;margin:4px 0;">📍 ' + safe(communityName) + (isExpired ? ' · <span style="color:#ff6b6b;">Closed</span>' : ' · <span style="color:var(--chat-green);">Open</span>') + '</div>';
+      const questionStrong = element('strong', '', poll.question);
+      article.appendChild(questionStrong);
+      
+      const metaDiv = element('div', '', '');
+      metaDiv.style.cssText = 'color:var(--chat-muted);font-size:0.8rem;margin:4px 0;';
+      metaDiv.appendChild(document.createTextNode('📍 ' + communityName + ' · '));
+      const statusSpan = element('span', '', isExpired ? 'Closed' : 'Open');
+      statusSpan.style.color = isExpired ? '#ff6b6b' : 'var(--chat-green)';
+      metaDiv.appendChild(statusSpan);
+      article.appendChild(metaDiv);
       
       // Options with vote counts
       const totalVotes = poll.votes?.length || 0;
@@ -397,26 +412,41 @@
         const votes = poll.votes?.filter(v => v.option_index === index).length || 0;
         const percent = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
         const isUserVote = userVote?.option_index === index;
-        html += '<div style="margin:6px 0;display:flex;align-items:center;gap:8px;">';
-        html += '<div style="flex:1;background:' + (isUserVote ? 'rgba(45,204,255,.2)' : 'rgba(0,0,0,.2)') + ';border:1px solid ' + (isUserVote ? 'var(--chat-accent)' : 'var(--chat-border)') + ';border-radius:8px;padding:8px 12px;">';
-        html += safe(option);
+        
+        const optionRow = element('div', '', '');
+        optionRow.style.cssText = 'margin:6px 0;display:flex;align-items:center;gap:8px;';
+        
+        const optionDiv = element('div', '', '');
+        optionDiv.style.cssText = 'flex:1;background:' + (isUserVote ? 'rgba(45,204,255,.2)' : 'rgba(0,0,0,.2)') + ';border:1px solid ' + (isUserVote ? 'var(--chat-accent)' : 'var(--chat-border)') + ';border-radius:8px;padding:8px 12px;';
+        optionDiv.appendChild(document.createTextNode(option));
+        
         if (totalVotes > 0) {
-          html += ' <span style="float:right;font-size:0.75rem;color:var(--chat-muted);">' + votes + ' vote' + (votes !== 1 ? 's' : '') + ' (' + percent + '%)</span>';
+          const voteCount = element('span', '', votes + ' vote' + (votes !== 1 ? 's' : '') + ' (' + percent + '%)');
+          voteCount.style.cssText = 'float:right;font-size:0.75rem;color:var(--chat-muted);';
+          optionDiv.appendChild(voteCount);
         }
-        html += '</div>';
+        optionRow.appendChild(optionDiv);
+        
         if (!isExpired && !hasVoted) {
-          html += '<button class="tiny-action primary" data-poll-vote="' + safe(poll.id) + '" data-option-index="' + index + '">Vote</button>';
+          const voteBtn = button('Vote', 'tiny-action primary', null);
+          voteBtn.dataset.pollVote = poll.id;
+          voteBtn.dataset.optionIndex = index;
+          optionRow.appendChild(voteBtn);
         } else if (hasVoted) {
-          html += '<span style="color:var(--chat-green);font-size:0.75rem;">✓ You voted</span>';
+          const votedSpan = element('span', '', '✓ You voted');
+          votedSpan.style.cssText = 'color:var(--chat-green);font-size:0.75rem;';
+          optionRow.appendChild(votedSpan);
         }
-        html += '</div>';
+        
+        article.appendChild(optionRow);
       });
       
       if (isExpired) {
-        html += '<p style="color:var(--chat-muted);font-size:0.75rem;margin-top:8px;">Poll closed ' + new Date(poll.closes_at).toLocaleString() + '</p>';
+        const closedP = element('p', '', 'Poll closed ' + new Date(poll.closes_at).toLocaleString());
+        closedP.style.cssText = 'color:var(--chat-muted);font-size:0.75rem;margin-top:8px;';
+        article.appendChild(closedP);
       }
       
-      article.innerHTML = html;
       return article;
     }));
     

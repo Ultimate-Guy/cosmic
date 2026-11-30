@@ -17,14 +17,14 @@
     "commit": "895c730df38514237e15d4f9a7895294b2ba907a",
     "assetsRepository": "gn-math/assets",
     "assetsBranch": "main",
-    "assetsCommit": "e3d330aa2697792ff9778270f8c36368ade67648",
+    "assetsCommit": "fbadafb239b2bbf23312106bc0b8bf21b6a5ce26",
     "htmlRepository": "freebuisness/html",
     "htmlBranch": "main",
     "htmlCommit": "d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1",
-    "sourceGameCount": 864,
+    "sourceGameCount": 865,
     "importedGameCount": 82,
     "duplicateGameCount": 778,
-    "blockedGameCount": 3,
+    "blockedGameCount": 4,
     "catalogStatus": "individual games imported"
   }
 }

@@ -371,7 +371,11 @@
     "g_47f05f4e6ff9c5eda1bd": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
     "g_bffd65e7d469e71c8453": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/884.html",
     "g_4261021697c8b17d7e57": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/885.html",
-    "g_e130c97652c9aee5d7c2": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html"
+    "g_e130c97652c9aee5d7c2": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html",
+    "g_bb33fddd422ce3c563b8": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/888.html",
+    "g_85179786d2bce98fc6fa": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/889.html",
+    "g_ec10e5bbf5256074bb73": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/890.html",
+    "g_68fc9f26b0a8f3201685": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/891.html"
   },
   "byName": {
     "ugs2|theworldshardestgame": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@5639f84d67456355a3c807a0f52b41c346b3385d/103-fix.html",
@@ -744,7 +748,11 @@
     "rivals|rivals": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
     "gn-math|pokemonblack": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/884.html",
     "gn-math|pokemonwhite": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/885.html",
-    "gn-math|mariob3313": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html"
+    "gn-math|mariob3313": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html",
+    "gn-math|supersmashbrosremix": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/888.html",
+    "gn-math|pokemonblack2": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/889.html",
+    "gn-math|pokemonwhite2": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/890.html",
+    "gn-math|pokemonplatinum": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/891.html"
   },
   "bySourcePath": {
     "petezahgames|0.5.2/index.html": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/0.5.2/index.html",
@@ -1118,7 +1126,11 @@
     "rivals|Rivals/index.html": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html",
     "gn-math|gn-math/assets/zones.json#884": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/884.html",
     "gn-math|gn-math/assets/zones.json#885": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/885.html",
-    "gn-math|gn-math/assets/zones.json#886": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html"
+    "gn-math|gn-math/assets/zones.json#886": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@0d1bce13fea5df6a1e7e30a9e480e19ab2061c45/886.html",
+    "gn-math|gn-math/assets/zones.json#888": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/888.html",
+    "gn-math|gn-math/assets/zones.json#889": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/889.html",
+    "gn-math|gn-math/assets/zones.json#890": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/890.html",
+    "gn-math|gn-math/assets/zones.json#891": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1/891.html"
   },
   "repositories": {
     "ultimate-guy/games-lib": {
@@ -1134,7 +1146,7 @@
     "freebuisness/html": {
       "owner": "freebuisness",
       "repository": "html",
-      "revision": "0d1bce13fea5df6a1e7e30a9e480e19ab2061c45"
+      "revision": "d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1"
     },
     "ultimate-guy/rivals": {
       "owner": "Ultimate-Guy",

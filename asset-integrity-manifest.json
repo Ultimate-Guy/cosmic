@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "algorithm": "sha256",
+  "scope": "representative-critical-assets",
+  "assets": [
+    {
+      "path": "index.html",
+      "size": 1770,
+      "sha256": "33e497f60ca0df95a948e666879106e903fdd19cd9573813322d5b69c2e68622",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/lessons.html",
+      "size": 30339,
+      "sha256": "edd8a8b7ea3bd330dc5f1cef55ac993dea7bf52389b8583ab6c3170a789aa4ab",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/game-shell.html",
+      "size": 55407,
+      "sha256": "4a029d34ad7e3e66c6d6dc06135439109e422a027e7c333b4698548956f40261",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/2048/index.html",
+      "size": 5684,
+      "sha256": "fdc37f6da6c12f8ec722ce72ed717c3c75cb89978665628b26ebed9258dc0bed",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/3D Pinball Space Cadet/index.html",
+      "size": 6686,
+      "sha256": "f84e3a1e248a9df35489f22b39bf2e61f4fff6e95a12c2b40260f75549abe905",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/A Small World Cup/index.html",
+      "size": 1111,
+      "sha256": "15cd912b2b39072ff7e98c92a23b8bc959441034d61da86699b464307a1d89ea",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/Among Us/index.html",
+      "size": 2122,
+      "sha256": "b232ffe81147c54992a0634255b67be8fc43fb7d5a1fc61dbea917d7f3a36205",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/A Dance of Fire and Ice/index.html",
+      "size": 1777,
+      "sha256": "c39347d44996c8ec984c730985ecaae2504f7807940eee1ecd07dffe49625571",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/10 Minutes Till Dawn/index.html",
+      "size": 7289,
+      "sha256": "ec9dca8f77d7c7fdfda86c7e76a3caa9c922139cd98c82dc3f01047c533c9d2b",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/1v1.lol/index.html",
+      "size": 3088,
+      "sha256": "c36021acb2f1f446af171744d8dd4b84ce78cd4a5e09cbbc10c3768569e0c611",
+      "contentType": "text/html"
+    },
+    {
+      "path": "pages/lessons/Crazy Cars/index.html",
+      "size": 1529,
+      "sha256": "cee2533f59333b6a4825c4ebfcdef065c069f74fa052381d1a6e1a2e18d871ec",
+      "contentType": "text/html"
+    },
+    {
+      "path": "scripts/cosmic-platform.js",
+      "size": 23748,
+      "sha256": "d7bda3ff6e3baa6c580b181feeb7255cf76efbfaa57f7ec6ed6deaca80eb7b0b",
+      "contentType": "application/javascript"
+    },
+    {
+      "path": "scripts/cosmic-cloud-profile.js",
+      "size": 18110,
+      "sha256": "b5258f78c9d1c122c6a5146b46e06b3adae58c0eecdab07ce762d6d69843f905",
+      "contentType": "application/javascript"
+    },
+    {
+      "path": "worker.js",
+      "size": 607350,
+      "sha256": "0fb215cb42085b5547a58d8bb5073965fa71958b0296e47d9113dbf85338186a",
+      "contentType": "application/javascript"
+    }
+  ]
+}

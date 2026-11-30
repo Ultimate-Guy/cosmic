@@ -272,8 +272,10 @@ bindSettingsControls();
 updateSettingsPage();
 // Startup opens immediately in direct mode; the user clicks
 // "Test selected proxy" to verify the chosen route without blocking the UI.
-// Set checking state first so UI immediately shows "Checking proxy..."
-state.checking = true;
-notify();
-// Run initial proxy check so status updates from "Checking proxy..."
-checkAvailable();
+// Do NOT auto-check on startup - let the user manually test when they want to use proxy mode.
+// This avoids the UI being stuck on "Checking proxy..." if the proxy is slow/unavailable.
+// The proxy state will show "Direct mode" until the user explicitly tests.
+updateProxyState({ checking: false, available: false, error: "", proxyOption: state.proxyOption });
+
+// Make the initial check available for manual trigger via test button
+// checkAvailable() can be called by user clicking "Test selected proxy"

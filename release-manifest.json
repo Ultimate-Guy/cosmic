@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "commit": "641178e1ec08dcdc62488f90a0f86e80096c3ef2",
+  "candidateOnly": true,
+  "automaticPromotion": false,
+  "rollbackPolicy": "Keep last successful deployment available; promotion and rollback remain manual until preview and rollback are separately proven.",
+  "assets": [
+    {
+      "path": "index.html",
+      "size": 1770,
+      "sha256": "33e497f60ca0df95a948e666879106e903fdd19cd9573813322d5b69c2e68622"
+    },
+    {
+      "path": "pages/lessons/lessons.html",
+      "size": 30339,
+      "sha256": "edd8a8b7ea3bd330dc5f1cef55ac993dea7bf52389b8583ab6c3170a789aa4ab"
+    },
+    {
+      "path": "pages/lessons/game-shell.html",
+      "size": 55407,
+      "sha256": "4a029d34ad7e3e66c6d6dc06135439109e422a027e7c333b4698548956f40261"
+    },
+    {
+      "path": "chat.html",
+      "size": 10260,
+      "sha256": "6800abec15c7a359d5dd66d35d9797683594749c8b70c937480ad9fdee018bdf"
+    },
+    {
+      "path": "cosmic-studio.html",
+      "size": 87718,
+      "sha256": "2dd5912dbd715601e8a230386c1501398c5e06036003ac2c8f0f79ed637c34ef"
+    },
+    {
+      "path": "scripts/cosmic-platform.js",
+      "size": 23748,
+      "sha256": "d7bda3ff6e3baa6c580b181feeb7255cf76efbfaa57f7ec6ed6deaca80eb7b0b"
+    },
+    {
+      "path": "scripts/cosmic-cloud-profile.js",
+      "size": 18110,
+      "sha256": "b5258f78c9d1c122c6a5146b46e06b3adae58c0eecdab07ce762d6d69843f905"
+    },
+    {
+      "path": "worker.js",
+      "size": 607350,
+      "sha256": "0fb215cb42085b5547a58d8bb5073965fa71958b0296e47d9113dbf85338186a"
+    },
+    {
+      "path": "pages/lessons/games.json",
+      "size": 18527,
+      "sha256": "e01ef4c79cf6aa476525577fab30e20216f3b67a98e06ca69b0fca8376bdfbab"
+    },
+    {
+      "path": "pages/lessons/ugs-games.json",
+      "size": 1120687,
+      "sha256": "deac0f9522c5485e667cf4902772b6806ddaa02799d453573947470d02e040cb"
+    }
+  ]
+}

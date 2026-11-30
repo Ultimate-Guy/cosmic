@@ -823,6 +823,16 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_community_event_rsvps (event_id TEXT NOT NULL, username TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(event_id,username))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_event_rsvps_status ON cosmic_community_event_rsvps(event_id,status)");
       
+      // Community Polls
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_community_polls (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, created_by TEXT NOT NULL, question TEXT NOT NULL, options TEXT NOT NULL, closes_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'open')");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_polls_community ON cosmic_community_polls(community_id,created_at)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_community_poll_votes (poll_id TEXT NOT NULL, username TEXT NOT NULL, option_index INTEGER NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(poll_id,username))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_poll_votes_poll ON cosmic_community_poll_votes(poll_id,option_index)");
+      
+      // Cosmic Handoff
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_handoff (id TEXT PRIMARY KEY, username TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, type TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, read_at INTEGER)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_handoff_user ON cosmic_handoff(username,expires_at)");
+      
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_calls (id TEXT PRIMARY KEY, caller TEXT NOT NULL, callee TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_voice_calls_people ON cosmic_voice_calls(caller,callee,status,expires_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_signals (id TEXT PRIMARY KEY, call_id TEXT NOT NULL, sender TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
@@ -3653,6 +3663,134 @@ class UsernameRegistry {
       return this.json({ok:true,rsvps});
     }
     
+    // Community Polls
+    if(action==='community-poll-create'){
+      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      if(!(await this.consumeRateLimit('community-poll-create:'+user,5,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const question=String(body.question||'').normalize('NFC').trim().slice(0,200);
+      const options=Array.isArray(body.options)?body.options.slice(0,8).map(o=>String(o||'').trim().slice(0,60)).filter(Boolean):[];
+      const closesAt=body.closes_at?Number(body.closes_at):null;
+      
+      if(!question||question.length<3)return this.json({ok:false,error:'invalid-poll-question'},400);
+      if(options.length<2)return this.json({ok:false,error:'poll-needs-2-options'},400);
+      if(options.length>8)return this.json({ok:false,error:'poll-max-8-options'},400);
+      if(closesAt && closesAt<=now)return this.json({ok:false,error:'invalid-poll-close-time'},400);
+      
+      const pollId='poll_'+crypto.randomUUID();
+      await this.state.storage.sql.exec(
+        "INSERT INTO cosmic_community_polls(id,community_id,created_by,question,options,closes_at,created_at,updated_at,status) VALUES (?,?,?,?,?,?,?,?,'open')",
+        pollId,id,user,question,JSON.stringify(options),closesAt,now,now
+      );
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_communities SET updated_at=? WHERE id=?',now,id);
+      
+      // Notify community members
+      const members=await this.state.storage.sql.exec("SELECT username FROM cosmic_chat_community_members WHERE community_id=? AND status='accepted' AND username<>?",id,user).toArray();
+      for(const member of members){
+        await this.featureNotify(member.username,'community_poll_created','New community poll',question,'chat.html',{community_id:id,poll_id:pollId});
+      }
+      
+      return this.json({ok:true,poll:{id:pollId,community_id:id,created_by:user,question,options,closes_at:closesAt,created_at:now,updated_at:now,status:'open'}},201);
+    }
+    
+    if(action==='community-poll-list'){
+      if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
+      const includeClosed=body.include_closed===true;
+      const statusFilter=includeClosed?'':"AND status='open'";
+      const rows=await this.state.storage.sql.exec(
+        `SELECT id,community_id,created_by,question,options,closes_at,created_at,updated_at,status FROM cosmic_community_polls WHERE community_id=? ${statusFilter} ORDER BY created_at DESC LIMIT 50`,
+        id
+      ).toArray();
+      
+      const polls=[];
+      for(const row of rows){
+        const options=JSON.parse(row.options||'[]');
+        // Get vote counts
+        const votes=await this.state.storage.sql.exec("SELECT option_index,COUNT(*) AS count FROM cosmic_community_poll_votes WHERE poll_id=? GROUP BY option_index",row.id).toArray();
+        const voteCounts=options.map((_,i)=>votes.find(v=>v.option_index===i)?.count||0);
+        const userVote=await this.state.storage.sql.exec("SELECT option_index FROM cosmic_community_poll_votes WHERE poll_id=? AND username=?",row.id,user).toArray()[0];
+        const isClosed=row.status==='closed' || (row.closes_at && row.closes_at<=now);
+        polls.push({...row,options,vote_counts:voteCounts,user_vote:userVote?.option_index??null,is_closed:isClosed});
+      }
+      
+      return this.json({ok:true,polls});
+    }
+    
+    if(action==='community-poll-vote'){
+      if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
+      if(!(await this.consumeRateLimit('community-poll-vote:'+user,10,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const pollId=String(body.poll_id||'').trim().slice(0,100);
+      const optionIndex=Number(body.option_index);
+      
+      const poll=await this.state.storage.sql.exec('SELECT id,community_id,closes_at,status FROM cosmic_community_polls WHERE id=?',pollId).toArray()[0];
+      if(!poll||poll.community_id!==id)return this.json({ok:false,error:'poll-not-found'},404);
+      if(poll.status==='closed')return this.json({ok:false,error:'poll-closed'},409);
+      if(poll.closes_at && poll.closes_at<=now){
+        await this.state.storage.sql.exec("UPDATE cosmic_community_polls SET status='closed' WHERE id=?",pollId);
+        return this.json({ok:false,error:'poll-closed'},409);
+      }
+      if(optionIndex<0 || optionIndex>=JSON.parse(poll.options||'[]').length)return this.json({ok:false,error:'invalid-option'},400);
+      
+      const existing=await this.state.storage.sql.exec("SELECT option_index FROM cosmic_community_poll_votes WHERE poll_id=? AND username=?",pollId,user).toArray()[0];
+      if(existing){
+        if(existing.option_index===optionIndex)return this.json({ok:true,already_voted:true});
+        await this.state.storage.sql.exec("UPDATE cosmic_community_poll_votes SET option_index=?,created_at=? WHERE poll_id=? AND username=?",optionIndex,now,pollId,user);
+      }else{
+        await this.state.storage.sql.exec("INSERT INTO cosmic_community_poll_votes(poll_id,username,option_index,created_at) VALUES (?,?,?,?)",pollId,user,optionIndex,now);
+      }
+      
+      return this.json({ok:true,voted:optionIndex});
+    }
+    
+    if(action==='community-poll-close'){
+      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      const pollId=String(body.poll_id||'').trim().slice(0,100);
+      const poll=await this.state.storage.sql.exec('SELECT id,community_id,status FROM cosmic_community_polls WHERE id=?',pollId).toArray()[0];
+      if(!poll||poll.community_id!==id)return this.json({ok:false,error:'poll-not-found'},404);
+      if(poll.status==='closed')return this.json({ok:true,already_closed:true});
+      await this.state.storage.sql.exec("UPDATE cosmic_community_polls SET status='closed',updated_at=? WHERE id=?",now,pollId);
+      return this.json({ok:true,closed:true});
+    }
+    
+    // Cosmic Handoff
+    if(action==='handoff-send'){
+      if(!(await this.consumeRateLimit('handoff-send:'+user,20,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const url=String(body.url||'').trim().slice(0,500);
+      const title=String(body.title||'').trim().slice(0,100);
+      const type=String(body.type||'').trim().slice(0,20);
+      
+      if(!url || !url.startsWith('https://'))return this.json({ok:false,error:'invalid-url-must-be-https'},400);
+      if(!title)return this.json({ok:false,error:'missing-title'},400);
+      if(!['game','youtube','guide','prxy','workspace'].includes(type))return this.json({ok:false,error:'invalid-type'},400);
+      
+      // Send to all of user's other devices (we'll just store one record per user for now)
+      const handoffId='ho_'+crypto.randomUUID();
+      const expiresAt=now+7*24*60*60*1000; // 7 days
+      await this.state.storage.sql.exec(
+        "INSERT INTO cosmic_handoff(id,username,title,url,type,created_at,expires_at) VALUES (?,?,?,?,?,?,?)",
+        handoffId,user,title,url,type,now,expiresAt
+      );
+      
+      return this.json({ok:true,handoff:{id:handoffId,title,url,type,expires_at:expiresAt}});
+    }
+    
+    if(action==='handoff-list'){
+      const rows=await this.state.storage.sql.exec("SELECT id,title,url,type,created_at,expires_at,read_at FROM cosmic_handoff WHERE username=? AND expires_at>? ORDER BY created_at DESC LIMIT 50",user,now).toArray();
+      const handoffs=rows.map(r=>({...r,created_at:Number(r.created_at),expires_at:Number(r.expires_at),read_at:r.read_at?Number(r.read_at):null}));
+      return this.json({ok:true,handoffs});
+    }
+    
+    if(action==='handoff-mark-read'){
+      const id=String(body.id||'').trim().slice(0,100);
+      await this.state.storage.sql.exec("UPDATE cosmic_handoff SET read_at=? WHERE id=? AND username=?",now,id,user);
+      return this.json({ok:true});
+    }
+    
+    if(action==='handoff-dismiss'){
+      const id=String(body.id||'').trim().slice(0,100);
+      await this.state.storage.sql.exec("DELETE FROM cosmic_handoff WHERE id=? AND username=?",id,user);
+      return this.json({ok:true,dismissed:true});
+    }
+    
     return this.json({ok:false,error:'unknown-community-action'},400);
   }
 
@@ -4253,7 +4391,7 @@ class UsernameRegistry {
     if(['group-list','group-invites','group-create','group-accept','group-decline','group-invite','group-remove','group-leave','group-rename'].includes(action)){
       return this.chatGroupAction(auth,body,action);
     }
-    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept','community-event-create','community-event-list','community-event-rsvp','community-event-rsvp-list'].includes(action)){
+    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept','community-event-create','community-event-list','community-event-rsvp','community-event-rsvp-list','community-poll-create','community-poll-list','community-poll-vote','community-poll-close','handoff-send','handoff-list','handoff-mark-read','handoff-dismiss'].includes(action)){
       return this.chatCommunityAction(auth,body,action);
     }
     if(action.startsWith('voice-call-'))return this.chatVoiceCallAction(auth,body,action);

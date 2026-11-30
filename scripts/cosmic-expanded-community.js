@@ -109,6 +109,19 @@ function init(){
   $('event-create').addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
   loadCommunityListForEvents();
  }
+ 
+ // Community Polls initialization
+ if($('polls-community-select')){
+  $('polls-community-select').addEventListener('change',()=>loadCommunityPolls());
+  $('poll-create').addEventListener('click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
+  loadCommunityListForPolls();
+ }
+ 
+ // Handoff initialization
+ if($('handoff-inbox')){
+  $('send-handoff').addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
+  loadHandoffInbox();
+ }
 }
 
 // Community Events functions
@@ -229,6 +242,182 @@ async function createCommunityEvent(){
  status('events-status','Event created! Notifications sent to community members.');
  await loadCommunityEvents();
 }
+
+// Community Polls functions
+async function loadCommunityListForPolls(){
+ const select=$('polls-community-select');if(!select)return;
+ try{
+  const d=await call('community-list');
+  select.innerHTML='<option value="">Select a community...</option>';
+  for(const c of d.communities||[]){
+   if(c.role==='owner'||c.role==='admin'||c.role==='mod'){
+    select.add(new Option(c.name,c.id));
+   }
+  }
+ }catch(e){status('polls-status',e.message,true);}
+}
+
+async function loadCommunityPolls(){
+ const select=$('polls-community-select');if(!select)return;
+ const communityId=select.value;
+ if(!communityId){
+  $('polls-active-list').textContent='';
+  $('polls-closed-list').textContent='';
+  return;
+ }
+ $('community-polls-section').hidden=false;
+ try{
+  // Load active polls
+  const d=await call('community-poll-list',{community_id:communityId,include_closed:false});
+  renderPollsList(d.polls||[],'polls-active-list',communityId,false);
+  
+  // Load closed polls
+  const dClosed=await call('community-poll-list',{community_id:communityId,include_closed:true});
+  const closedPolls=dClosed.polls?.filter(p=>p.is_closed)||[];
+  renderPollsList(closedPolls,'polls-closed-list',communityId,true);
+ }catch(e){status('polls-status',e.message,true);}
+}
+
+function renderPollsList(polls,containerId,communityId,isClosed){
+ const host=$(containerId);if(!host)return;
+ host.replaceChildren();
+ if(!polls.length){
+  host.textContent=isClosed?'No closed polls.':'No active polls. Create one above!';
+  return;
+ }
+ for(const p of polls){
+  const card=document.createElement('article');card.className='item';
+  const closes=p.closes_at?new Date(p.closes_at).toLocaleString():'No deadline';
+  const voteCounts=p.vote_counts||[];
+  const totalVotes=voteCounts.reduce((a,b)=>a+b,0);
+  
+  let html=`<strong>${safe(p.question)}</strong><br><small>Closes: ${closes} · ${totalVotes} votes${p.is_closed?' · CLOSED':''}</small><div style="margin-top:8px;">`;
+  
+  for(let i=0;i<p.options.length;i++){
+   const count=voteCounts[i]||0;
+   const pct=totalVotes>0?Math.round((count/totalVotes)*100):0;
+   const isUserVote=p.user_vote===i;
+   html+=`<div style="margin:4px 0;display:flex;gap:8px;align-items:center;">
+     <span style="width:24px;text-align:right;color:${isUserVote?'var(--good)':'var(--muted)'};font-weight:bold;">${i+1}.</span>
+     <span style="flex:1;color:${isUserVote?'var(--good)':'inherit'};">${safe(p.options[i])}${isUserVote?' ✓':''}</span>
+     <div style="width:100px;height:8px;background:rgba(0,0,0,.3);border-radius:4px;overflow:hidden;">
+       <div style="width:${pct}%;height:100%;background:${isUserVote?'var(--good)':'var(--accent)'};"></div>
+     </div>
+     <small style="width:35px;text-align:right;color:var(--muted);">${count} (${pct}%)</small>
+   </div>`;
+  }
+  
+  // Voting buttons for active polls
+  if(!isClosed){
+   html+=`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">`;
+   for(let i=0;i<p.options.length;i++){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=`Vote ${i+1}`;btn.className=p.user_vote===i?'primary':'';
+    btn.style.fontSize='0.75rem';btn.style.padding='4px 12px';
+    const optIdx=i;
+    btn.addEventListener('click',async()=>{
+     try{await call('community-poll-vote',{community_id:communityId,poll_id:p.id,option_index:optIdx});status('polls-status','Vote recorded!');await loadCommunityPolls();}catch(e){status('polls-status',e.message,true);}
+    });
+    html+=btn.outerHTML;
+   }
+   // Close button for admins
+   const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='Close Poll';closeBtn.style.fontSize='0.75rem';closeBtn.style.padding='4px 12px';closeBtn.style.background='var(--warn)';
+   closeBtn.addEventListener('click',async()=>{
+    if(!confirm('Close this poll?'))return;
+    try{await call('community-poll-close',{community_id:communityId,poll_id:p.id});status('polls-status','Poll closed.');await loadCommunityPolls();}catch(e){status('polls-status',e.message,true);}
+   });
+   html+=closeBtn.outerHTML;
+   html+=`</div>`;
+  }
+  
+  html+=`</div>`;
+  card.innerHTML=html;
+  host.appendChild(card);
+ }
+}
+
+async function createCommunityPoll(){
+ const select=$('polls-community-select');if(!select)return;
+ const communityId=select.value;
+ if(!communityId)throw Error('Select a community first.');
+ const question=$('poll-question').value.trim();
+ const options=[];
+ for(let i=1;i<=8;i++){
+  const val=$(`poll-opt-${i}`).value.trim();
+  if(val)options.push(val);
+ }
+ const closesAt=$('poll-closes').value?new Date($('poll-closes').value).getTime():null;
+ 
+ if(!question)throw Error('Poll question is required.');
+ if(options.length<2)throw Error('At least 2 options are required.');
+ 
+ await call('community-poll-create',{
+  community_id:communityId,
+  question,
+  options,
+  closes_at:closesAt
+ });
+ 
+ // Clear form
+ $('poll-question').value='';
+ for(let i=1;i<=8;i++)$(`poll-opt-${i}`).value='';
+ $('poll-closes').value='';
+ 
+ status('polls-status','Poll created! Notifications sent to community members.');
+ await loadCommunityPolls();
+}
+
+// Handoff functions
+async function loadHandoffInbox(){
+ const host=$('handoff-inbox');if(!host)return;
+ host.textContent='Loading…';
+ try{
+  const d=await call('handoff-list');
+  host.replaceChildren();
+  if(!(d.handoffs||[]).length){
+   host.textContent='No items in your Handoff inbox.';
+   return;
+  }
+  for(const h of d.handoffs){
+   const card=document.createElement('article');card.className='item';
+   const created=new Date(h.created_at).toLocaleString();
+   const expires=new Date(h.expires_at).toLocaleString();
+   const read=h.read_at?'Read':'Unread';
+   card.innerHTML=`<strong>${safe(h.title)}</strong><br>
+     <small>Type: ${h.type} · Sent: ${created} · Expires: ${expires} · ${read}</small>
+     <a href="${safe(h.url)}" target="_blank" rel="noopener" class="play-btn" style="margin-top:8px;display:inline-block;">Open</a>`;
+   const actions=document.createElement('div');actions.style.marginTop='8px';
+   if(!h.read_at){
+    const readBtn=document.createElement('button');readBtn.type='button';readBtn.textContent='Mark Read';readBtn.style.fontSize='0.75rem';
+    readBtn.addEventListener('click',async()=>{try{await call('handoff-mark-read',{id:h.id});await loadHandoffInbox();}catch(e){status('handoff-status',e.message,true);}});
+    actions.appendChild(readBtn);
+   }
+   const dismissBtn=document.createElement('button');dismissBtn.type='button';dismissBtn.textContent='Dismiss';dismissBtn.style.fontSize='0.75rem';dismissBtn.style.marginLeft='8px';
+   dismissBtn.addEventListener('click',async()=>{try{await call('handoff-dismiss',{id:h.id});await loadHandoffInbox();}catch(e){status('handoff-status',e.message,true);}});
+   actions.appendChild(dismissBtn);
+   card.appendChild(actions);
+   host.appendChild(card);
+  }
+ }catch(e){host.textContent=e.message;status('handoff-status',e.message,true);}
+}
+
+async function sendHandoff(){
+ const url=$('handoff-url').value.trim();
+ const title=$('handoff-title').value.trim();
+ const type=$('handoff-type').value;
+ 
+ if(!url || !url.startsWith('https://'))throw Error('URL must be HTTPS.');
+ if(!title)throw Error('Title is required.');
+ 
+ await call('handoff-send',{url,title,type});
+ 
+ // Clear form
+ $('handoff-url').value='';
+ $('handoff-title').value='';
+ 
+ status('handoff-status','Sent to your devices! Check the Handoff inbox on other devices.');
+ await loadHandoffInbox();
+}
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 window.addEventListener('cosmic-account-changed',()=>{try{init()}catch(_){}});
 })();

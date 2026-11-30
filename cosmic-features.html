@@ -75,7 +75,52 @@
 <section class="card" id="self-repair"><h2>Cosmic Self-Repair Center</h2><p class="sub">Run safe, read-only checks for Cosmic connectivity, browser storage, service worker state, and account validity. Repairs never clear storage, delete saves, or sign you out automatically.</p><a class="button primary" href="cosmic-repair.html">Open diagnostics and repairs</a></section>
 <section class="card" id="feature-communities"><h2>Cosmic Communities</h2><p class="sub">Create private, persistent text communities in Cosmic Chat. Invite accepted friends, manage channels, and assign community roles. Invitees must accept before they can read community channels.</p><a class="button" href="chat.html">Open Cosmic Chat · Communities</a></section>
 <section class="card" id="feature-audio-calls"><h2>Friend Audio Calls</h2><p class="sub">Start an audio-only call from a one-to-one DM with an accepted friend. The recipient must accept before microphone access begins. Calls are not recorded by Cosmic. This release uses STUN without a TURN relay, so some networks may not connect; video calls are not included.</p><a class="button" href="chat.html">Open Cosmic Chat · Audio Calls</a></section>
-<section class="card" id="community-events"><h2>Cosmic Community Events</h2><p class="sub">Create and manage community events with title, description, start/end times, time zone, featured game, Room code, attendance limit, and RSVP options (Going/Maybe/Not Going). Members browse upcoming events, RSVP, get reminders, and see past events with attendance. Restricted to community owners and moderators with rate limits.</p><div class="row"><label>Event title<input id="event-title" maxlength="100" placeholder="Friday Game Night"></label><label>Description<textarea id="event-description" maxlength="500" placeholder="Join us for games and chat!"></textarea></label><label>Featured game<input id="event-game" maxlength="100" placeholder="Snow Rider 3D"></label><label>Room code<input id="event-room" maxlength="20" placeholder="ABC123 (optional)"></label><label>Start time<input id="event-start" type="datetime-local"></label><label>End time<input id="event-end" type="datetime-local"></label><label>Time zone<input id="event-tz" maxlength="50" placeholder="UTC-5"></label><label>Attendance limit<input id="event-limit" type="number" min="0" placeholder="0 for unlimited"></label><button class="primary" id="create-event" type="button">Create event</button></div><div id="event-list"></div><div id="event-rsvp-status" class="status" role="status"></div></section>
+<section class="card wide" id="community-events"><h2>Cosmic Community Events</h2><p class="sub">Create and manage events for your communities. Community owners and moderators can schedule events with RSVPs, featured games, and Room codes.</p>
+<div id="community-events-section" hidden>
+  <div class="row"><label>Your communities<select id="events-community-select"><option value="">Select a community...</option></select></label></div>
+  <div class="item">
+    <h3>Create Event</h3>
+    <label>Title<input id="event-title" maxlength="120" placeholder="Game Night: Snow Rider 3D"></label>
+    <label>Description<textarea id="event-description" maxlength="2000" placeholder="Join us for a fun evening of racing!"></textarea></label>
+    <div class="row"><label>Start time<input id="event-start" type="datetime-local"></label><label>End time<input id="event-end" type="datetime-local"></label></div>
+    <label>Time zone<input id="event-timezone" value="UTC" placeholder="UTC, EST, PST, etc."></label>
+    <div class="row"><label>Featured game ID<input id="event-game-id" maxlength="128" placeholder="Optional: game catalog ID"></label><label>Featured game name<input id="event-game-name" maxlength="128" placeholder="Optional: display name"></label></div>
+    <div class="row"><label>Room code<input id="event-room-code" maxlength="8" placeholder="Optional: Cosmic Room code"></label><label>Attendance limit<input id="event-attendance" type="number" min="1" max="1000" placeholder="Optional"></label></div>
+    <button class="primary" id="event-create" type="button">Create Event</button>
+  </div>
+  <div class="item">
+    <h3>Upcoming Events</h3>
+    <div id="events-list"></div>
+  </div>
+  <div class="item">
+    <h3>Past Events</h3>
+    <div id="events-past-list"></div>
+  </div>
+</div>
+<div id="events-status" class="status" role="status"></div></section>
+<section class="card wide" id="community-polls"><h2>Community Polls — Let Communities Make Decisions</h2><p class="sub">Create polls with 2-8 options, single-choice voting, optional closing time, one vote per member, live results, closed state. Moderators can pin polls. Server-side membership checks and rate limits prevent spam and duplicate votes.</p>
+<div id="community-polls-section" hidden>
+  <div class="row"><label>Your communities<select id="polls-community-select"><option value="">Select a community...</option></select></label></div>
+  <div class="item">
+    <h3>Create Poll</h3>
+    <label>Question<input id="poll-question" maxlength="200" placeholder="Which game should we play Friday?"></label>
+    <div class="row"><label>Option 1<input id="poll-opt-1" maxlength="60" placeholder="Snow Rider 3D"></label><label>Option 2<input id="poll-opt-2" maxlength="60" placeholder="Cosmic Racing"></label></div>
+    <div class="row"><label>Option 3<input id="poll-opt-3" maxlength="60" placeholder=""></label><label>Option 4<input id="poll-opt-4" maxlength="60" placeholder=""></label></div>
+    <div class="row"><label>Option 5<input id="poll-opt-5" maxlength="60" placeholder=""></label><label>Option 6<input id="poll-opt-6" maxlength="60" placeholder=""></label></div>
+    <div class="row"><label>Option 7<input id="poll-opt-7" maxlength="60" placeholder=""></label><label>Option 8<input id="poll-opt-8" maxlength="60" placeholder=""></label></div>
+    <label>Closing time<input id="poll-closes" type="datetime-local" placeholder="Optional: when voting ends"></label>
+    <button class="primary" id="poll-create" type="button">Create Poll</button>
+  </div>
+  <div class="item">
+    <h3>Active Polls</h3>
+    <div id="polls-active-list"></div>
+  </div>
+  <div class="item">
+    <h3>Closed Polls</h3>
+    <div id="polls-closed-list"></div>
+  </div>
+</div>
+<div id="polls-status" class="status" role="status"></div></section>
 <section class="card" id="player-showcase"><h2>Player Showcase — Public Profile</h2><p class="sub">Feature favorite games, earned achievement badges, approved Game Guides you contributed, selected community contributions, and a short introduction with preferred categories. Each section has its own visibility control. Private by default, explicit opt-in for everything.</p><label class="inline-check"><input id="showcase-favorites" type="checkbox">Show featured games</label><label class="inline-check"><input id="showcase-badges" type="checkbox">Show earned badges</label><label class="inline-check"><input id="showcase-guides" type="checkbox">Show contributed guides</label><label class="inline-check"><input id="showcase-communities" type="checkbox">Show community contributions</label><label class="inline-check"><input id="showcase-intro" type="checkbox">Show introduction</label><label>Preferred categories<textarea id="showcase-categories" maxlength="300" placeholder="Action, Puzzle, Strategy..."></textarea></label><label>Introduction<textarea id="showcase-intro-text" maxlength="200" placeholder="Hey, I love platformers and cozy games!"></textarea></label><button class="primary" id="save-showcase" type="button">Save showcase settings</button><div id="showcase-status" class="status" role="status"></div></section>
 <section class="card" id="guide-companion"><h2>Game Guide Companion Mode</h2><p class="sub">Open an approved guide with "Play With Guide" to launch the game in one Spaces window and the guide in another side-by-side. Guide panel has step navigator, spoiler-hidden hints, mark steps complete, collapse panel. Mobile fallback: collapsible panel. Validates game references, no cross-origin script injection.</p><div class="row"><label>Guide ID<input id="companion-guide-id" maxlength="50" placeholder="guide-123"></label><button class="primary" id="launch-companion" type="button">Play With Guide</button></div><div id="companion-status" class="status" role="status"></div></section>
 <section class="card" id="cosmic-handoff"><h2>Cosmic Handoff — Send to My Devices</h2><p class="sub">Send game cards, YouTube videos, Game Guides, Pr-xy URLs, or Spaces workspaces to your other signed-in devices. Items appear in a Handoff inbox with title, source, and expiration. Not full browser sync — just the specific link. Accepts only supported HTTPS URLs, shows destination domain, expires automatically.</p><div class="row"><label>Item URL<input id="handoff-url" maxlength="500" placeholder="https://cosmic.example/..."></label><label>Item title<input id="handoff-title" maxlength="100" placeholder="Snow Rider 3D"></label><label>Item type<select id="handoff-type"><option value="game">Game</option><option value="youtube">YouTube Video</option><option value="guide">Game Guide</option><option value="prxy">Pr-xy Page</option><option value="workspace">Spaces Workspace</option></select></label><button class="primary" id="send-handoff" type="button">Send to My Devices</button></div><div id="handoff-inbox"></div><div id="handoff-status" class="status" role="status"></div></section>

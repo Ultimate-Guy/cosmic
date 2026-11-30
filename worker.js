@@ -926,6 +926,7 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_profiles (username TEXT PRIMARY KEY, display_name TEXT NOT NULL, bio TEXT NOT NULL DEFAULT '', avatar_data TEXT NOT NULL DEFAULT '', name_color TEXT NOT NULL DEFAULT '#c52ac5', title TEXT NOT NULL DEFAULT '', theme TEXT NOT NULL DEFAULT 'light', font_family TEXT NOT NULL DEFAULT 'system', message_size TEXT NOT NULL DEFAULT 'medium', dm_policy TEXT NOT NULL DEFAULT 'everyone', friend_policy TEXT NOT NULL DEFAULT 'everyone', xp INTEGER NOT NULL DEFAULT 0, messages_sent INTEGER NOT NULL DEFAULT 0, streak_days INTEGER NOT NULL DEFAULT 0, last_message_day TEXT NOT NULL DEFAULT '', streak_claim_day TEXT NOT NULL DEFAULT '', profile_views INTEGER NOT NULL DEFAULT 0, joined_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
       const chatProfileColumns=await this.state.storage.sql.exec('PRAGMA table_info(cosmic_chat_profiles)').toArray();
       if(!chatProfileColumns.some(column=>column.name==='streak_claim_day'))await this.state.storage.sql.exec("ALTER TABLE cosmic_chat_profiles ADD COLUMN streak_claim_day TEXT NOT NULL DEFAULT ''");
+      if(!chatProfileColumns.some(column=>column.name==='presence_settings'))await this.state.storage.sql.exec("ALTER TABLE cosmic_chat_profiles ADD COLUMN presence_settings TEXT NOT NULL DEFAULT '{}'");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_nicknames (owner_username TEXT NOT NULL, target_username TEXT NOT NULL, nickname TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(owner_username,target_username))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friends (user_a TEXT NOT NULL, user_b TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(user_a,user_b))");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_friend_requests (sender TEXT NOT NULL, recipient TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(sender,recipient))");
@@ -971,6 +972,13 @@ class UsernameRegistry {
       );
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_blocks (username TEXT NOT NULL, blocked_username TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(username, blocked_username))"
+      );
+      // Live Presence: stores current game status for friends
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_friend_presence (username TEXT PRIMARY KEY, game_id TEXT NOT NULL, game_name TEXT NOT NULL, room_code TEXT, last_heartbeat INTEGER NOT NULL, expires_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"
+      );
+      await this.state.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS cosmic_friend_presence_expires ON cosmic_friend_presence(expires_at)"
       );
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
@@ -3020,6 +3028,29 @@ class UsernameRegistry {
       communities.push({...item,updated_at:Number(item.updated_at)||0,channels:communityChannels});
     }
     const community_invites=await this.state.storage.sql.exec("SELECT i.id,i.community_id,i.invited_by,i.created_at,c.name FROM cosmic_chat_community_invites i JOIN cosmic_chat_communities c ON c.id=i.community_id WHERE i.invitee=? AND i.status='pending' AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 30",user,now).toArray();
+    
+    // Clean up expired friend presence entries periodically
+    await this.state.storage.sql.exec('DELETE FROM cosmic_friend_presence WHERE expires_at < ?', now);
+    
+    // Get friend presence data (only for friends who have opted in)
+    const friendRows=await this.state.storage.sql.exec(
+      `SELECT f.username, f.friend_username, fp.game_id, fp.game_name, fp.room_code, fp.last_heartbeat, fp.expires_at
+       FROM cosmic_chat_friends f
+       LEFT JOIN cosmic_friend_presence fp ON fp.username = f.friend_username
+       WHERE f.username = ? AND f.status = 'accepted' AND (fp.expires_at IS NULL OR fp.expires_at > ?)`,
+      user, now
+    ).toArray();
+    
+    const friendPresence = friendRows
+      .filter(row => row.game_id && row.expires_at > now)
+      .map(row => ({
+        username: row.friend_username,
+        game_id: row.game_id,
+        game_name: row.game_name,
+        room_code: row.room_code,
+        last_heartbeat: row.last_heartbeat
+      }));
+    
     const progress=await this.featureProgress(user);
     const members=await this.chatMemberSummaries(user);
     const nicknameRows=await this.state.storage.sql.exec('SELECT target_username,nickname FROM cosmic_chat_nicknames WHERE owner_username=?',user).toArray();
@@ -3033,7 +3064,8 @@ class UsernameRegistry {
       badge_catalog:COSMIC_CHAT_BADGES,
       channels,members,warnings,conversations,groups,communities,community_invites,personal_nicknames,
       mute:mute&&Number(mute.expires_at)>now?mute:null,
-      warning_count:warningCount
+      warning_count:warningCount,
+      friend_presence: friendPresence
     };
   }
 
@@ -4016,6 +4048,67 @@ class UsernameRegistry {
     if(action==='bootstrap'){
       const data=await this.chatBootstrap(auth,role);
       return this.json(data,data.ok?200:403);
+    }
+    if(action==='presence-heartbeat'){
+      // Rate limit: max 1 heartbeat per 10 seconds per user
+      if(!(await this.consumeRateLimit('presence-heartbeat:'+user,6,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      
+      // Check if user has opted into live presence
+      const profile=await this.state.storage.sql.exec('SELECT presence_settings FROM cosmic_chat_profiles WHERE username=?',user).toArray()[0];
+      let presenceEnabled=false;
+      try{
+        const settings=JSON.parse(profile?.presence_settings||'{}');
+        presenceEnabled=settings.live_presence_enabled===true;
+      }catch(_){}
+      
+      if(!presenceEnabled && !body.ended){
+        // User hasn't opted in, just return ok without storing presence
+        return this.json({ok:true,opted_in:false});
+      }
+      
+      const gameId=String(body.game_id||'').trim().slice(0,128);
+      const gameName=String(body.game_name||'Unknown Game').trim().slice(0,128);
+      const roomCode=body.room_code?String(body.room_code).trim().toUpperCase().slice(0,8):null;
+      const ended=body.ended===true;
+      const activeTimeMs=Number(body.active_time_ms||0);
+      
+      if(!gameId && !ended)return this.json({ok:false,error:'missing-game-id'},400);
+      
+      const now=Date.now();
+      const expiresAt=now+90000; // 90 seconds expiration
+      
+      if(ended){
+        // Clear presence
+        await this.state.storage.sql.exec('DELETE FROM cosmic_friend_presence WHERE username=?',user);
+      }else{
+        // Update or insert presence
+        await this.state.storage.sql.exec(
+          'INSERT INTO cosmic_friend_presence (username,game_id,game_name,room_code,last_heartbeat,expires_at,updated_at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET game_id=excluded.game_id,game_name=excluded.game_name,room_code=excluded.room_code,last_heartbeat=excluded.last_heartbeat,expires_at=excluded.expires_at,updated_at=excluded.updated_at',
+          user,gameId,gameName,roomCode,now,expiresAt,now
+        );
+      }
+      
+      // Also track playtime in user's activity stats if provided
+      if(activeTimeMs>0 && !ended){
+        await this.featureCounter(user,'game_playtime',Math.floor(activeTimeMs/1000),false);
+      }
+      
+      return this.json({ok:true});
+    }
+    if(action==='presence-opt-in'){
+      // Toggle live presence sharing (opt-in/opt-out)
+      if(!(await this.consumeRateLimit('presence-opt-in:'+user,5,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const enabled=body.enabled===true;
+      // Store preference in profile
+      const profile=await this.ensureChatProfile(user)||{};
+      const settings=profile.presence_settings||{};
+      settings.live_presence_enabled=enabled;
+      profile.presence_settings=settings;
+      await this.state.storage.sql.exec(
+        'UPDATE cosmic_chat_profiles SET presence_settings=?, updated_at=? WHERE username=?',
+        JSON.stringify(settings),now,user
+      );
+      return this.json({ok:true,enabled});
     }
     if(action==='streak-status'){
       const profile=await this.ensureChatProfile(user)||{};
@@ -5750,12 +5843,12 @@ class UsernameRegistry {
     }
     if(action==='social_preferences_get'){
       const row=await this.state.storage.sql.exec('SELECT value,updated_at FROM cosmic_social_preferences WHERE username=?',user).toArray()[0];
-      let preferences={share_recent_games:false,share_achievements:false,share_publications:false,paused:false};try{preferences={...preferences,...JSON.parse(row?.value||'{}')}}catch(_){}
+      let preferences={share_recent_games:false,share_achievements:false,share_publications:false,paused:false,live_presence_enabled:false};try{preferences={...preferences,...JSON.parse(row?.value||'{}')}}catch(_){}
       return this.json({ok:true,preferences,updated_at:Number(row?.updated_at)||null});
     }
     if(action==='social_preferences_save'){
       const supplied=body.preferences&&typeof body.preferences==='object'?body.preferences:{};
-      const preferences={share_recent_games:supplied.share_recent_games===true,share_achievements:supplied.share_achievements===true,share_publications:supplied.share_publications===true,paused:supplied.paused===true};
+      const preferences={share_recent_games:supplied.share_recent_games===true,share_achievements:supplied.share_achievements===true,share_publications:supplied.share_publications===true,paused:supplied.paused===true,live_presence_enabled:supplied.live_presence_enabled===true};
       const now=Date.now();
       await this.state.storage.sql.exec('INSERT INTO cosmic_social_preferences(username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,JSON.stringify(preferences),now);
       if(preferences.paused)await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);

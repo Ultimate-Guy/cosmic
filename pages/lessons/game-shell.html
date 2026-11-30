@@ -298,6 +298,20 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   let isVisible = true;
   let presenceInterval = null;
   let playtimeInterval = null;
+  let presenceEnabled = false;
+  
+  // Check if live presence is enabled in user settings
+  function checkPresenceEnabled() {
+    try {
+      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
+      const key = 'cosmicProfile:' + current;
+      const profile = JSON.parse(localStorage.getItem(key) || '{}');
+      const settings = profile.presence_settings || {};
+      return settings.live_presence_enabled === true;
+    } catch (_) { return false; }
+  }
+  
+  presenceEnabled = checkPresenceEnabled();
   
   // Track visibility changes
   function onVisibilityChange() {
@@ -326,13 +340,14 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   });
   
   // Heartbeat for live presence (every 30 seconds)
-  function sendPresenceHeartbeat() {
-    if (window.CosmicGameBridgeSession) {
+  function sendPresenceHeartbeat(ended) {
+    if (window.CosmicGameBridgeSession && presenceEnabled) {
       window.CosmicGameBridgeSession.send({
         type: 'presence-heartbeat',
         game_id: gameId,
         game_name: gameName,
-        active_time_ms: totalActiveTime + (isVisible ? Date.now() - lastActiveTime : 0)
+        active_time_ms: totalActiveTime + (isVisible && !ended ? Date.now() - lastActiveTime : 0),
+        ended: ended === true
       });
     }
     
@@ -343,7 +358,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       const id = 'game:' + gameId;
       stats[id] = stats[id] || {};
       stats[id].lastPlayed = Date.now();
-      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime + (isVisible ? Date.now() - lastActiveTime : 0);
+      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime + (isVisible && !ended ? Date.now() - lastActiveTime : 0);
       stats[id].opens = (stats[id].opens || 0) + 1;
       writeProfile(p);
     }
@@ -358,11 +373,11 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   }
   
   // Start intervals
-  presenceInterval = setInterval(sendPresenceHeartbeat, 30000);
+  presenceInterval = setInterval(() => sendPresenceHeartbeat(false), 30000);
   playtimeInterval = setInterval(updatePlaytime, 10000);
   
   // Initial heartbeat
-  sendPresenceHeartbeat();
+  sendPresenceHeartbeat(false);
   
   // Cleanup on unload
   window.addEventListener('pagehide', () => {
@@ -383,15 +398,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
       writeProfile(p);
     }
     // Send final presence update (marking as ended)
-    if (window.CosmicGameBridgeSession) {
-      window.CosmicGameBridgeSession.send({
-        type: 'presence-heartbeat',
-        game_id: gameId,
-        game_name: gameName,
-        active_time_ms: totalActiveTime,
-        ended: true
-      });
-    }
+    sendPresenceHeartbeat(true);
   }, {once: true});
   
   // Helper functions for profile

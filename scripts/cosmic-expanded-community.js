@@ -8,10 +8,20 @@ async function call(action,extra={}){const a=account();if(!a)throw Error('Sign i
 function status(id,message,error=false){const n=$(id);if(n){n.textContent=message;n.classList.toggle('error',!!error);}}
 async function loadSocialPrefs(){
  const d=await call('social_preferences_get'),p=d.preferences||{};
- $('social-share-games').checked=p.share_recent_games===true;$('social-share-achievements').checked=p.share_achievements===true;$('social-share-publications').checked=p.share_publications===true;$('social-pause').checked=p.paused===true;
+ $('social-share-games').checked=p.share_recent_games===true;
+ $('social-share-achievements').checked=p.share_achievements===true;
+ $('social-share-publications').checked=p.share_publications===true;
+ $('social-pause').checked=p.paused===true;
+ $('social-live-presence').checked=p.live_presence_enabled===true;
 }
 async function saveSocialPrefs(){
- const preferences={share_recent_games:$('social-share-games').checked,share_achievements:$('social-share-achievements').checked,share_publications:$('social-share-publications').checked,paused:$('social-pause').checked};
+ const preferences={
+   share_recent_games:$('social-share-games').checked,
+   share_achievements:$('social-share-achievements').checked,
+   share_publications:$('social-share-publications').checked,
+   paused:$('social-pause').checked,
+   live_presence_enabled:$('social-live-presence').checked
+ };
  await call('social_preferences_save',{preferences});status('social-status','Saved. Activity sharing is opt-in and only visible to accepted friends.');
  await loadSocialFeed();
 }

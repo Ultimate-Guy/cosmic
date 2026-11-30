@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "commit": "641178e1ec08dcdc62488f90a0f86e80096c3ef2",
+  "commit": "6d2aa6bbb3d40fd02b857532bb8cb039fec8ec50",
   "candidateOnly": true,
   "automaticPromotion": false,
   "rollbackPolicy": "Keep last successful deployment available; promotion and rollback remain manual until preview and rollback are separately proven.",

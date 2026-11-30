@@ -15,7 +15,7 @@
   if (!root) return;
 
   const $ = id => document.getElementById(id);
-  const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));
+  const safe = value => String(value ?? '').replace(/[&<>\"]/g, c => ({'&':'&','<':'<','>':'>','"':'"',"'":"\\'"}[c]));
   const state = {
     account:null, boot:null, role:'member', channel:'general', peer:'',
     messages:[], fingerprint:'', replyTo:null, polling:null, rosterPolling:null, socket:null, socketGeneration:0, socketRetry:null, lastRealtimeSync:0,

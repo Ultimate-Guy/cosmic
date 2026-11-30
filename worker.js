@@ -7302,12 +7302,23 @@ function rewriteTinyMinersPokiSdk(html, pathname) {
   return html.replace(pokiScript, replacement);
 }
 
+function isRivalsGame(parts, prefix) {
+  // Check if this is the Rivals game from Ultimate-Guy/rivals
+  if (prefix !== '/ugs-cdn/') return false;
+  if (!parts || parts.length < 4) return false;
+  if (parts[0] !== 'gh') return false;
+  if (!/^ultimate-guy$/i.test(String(parts[1] || ''))) return false;
+  const rivalsRevision = /^rivals@([a-f0-9]{40})$/i.exec(String(parts[2] || ''));
+  return !!rivalsRevision;
+}
+
 async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null, sourceOverride = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
   const parts = decodeSafeUgsPath(url.pathname.slice(prefix.length), allowedRoot);
   if (!parts) return ugsError('Invalid UGS asset path.');
 
+  const isRivals = isRivalsGame(parts, prefix);
   const upstreamParts = sourceOverride?.parts || parts;
   const upstreamUrl = new URL(upstreamBase + upstreamParts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
@@ -7405,7 +7416,12 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
     if (htmlPath) {
       body = rewriteTinyMinersPokiSdk(body, url.pathname);
-      body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(body, url.href), url.href), url.href);
+      // Only inject shift-lock bridge for Rivals game
+      if (isRivals) {
+        body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(body, url.href), url.href), url.href);
+      } else {
+        body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
+      }
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
@@ -7729,7 +7745,8 @@ async function serveUgs(request, env) {
   // do not leave the iframe blank. This rewrites only upstream asset URLs;
   // each asset proxy still fetches the original upstream resource.
   html = rewriteUgsTextAsset(html, url.origin);
-  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(html, url.href), url.href), url.href);
+  // UGS games from cosmicgames repo don't use shift-lock bridge (that's only for Rivals)
+  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
@@ -7925,7 +7942,8 @@ async function serveGameHtmlAsset(request, env) {
     return assetResponse(source);
   }
 
-  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(await source.text(), url.href), url.href), url.href);
+  // Game HTML assets from lessons don't use shift-lock bridge (that's only for Rivals)
+  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
   const headers = new Headers(source.headers);

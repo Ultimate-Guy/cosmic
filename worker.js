@@ -833,6 +833,12 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_handoff (id TEXT PRIMARY KEY, username TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, type TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, read_at INTEGER)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_handoff_user ON cosmic_handoff(username,expires_at)");
       
+      // Cosmic Quest Board
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_quest_board (id TEXT PRIMARY KEY, week_start INTEGER NOT NULL, objectives TEXT NOT NULL, created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_quest_board_week ON cosmic_quest_board(week_start)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_quest_progress (username TEXT NOT NULL, quest_id TEXT NOT NULL, objective_id TEXT NOT NULL, current INTEGER NOT NULL DEFAULT 0, completed INTEGER NOT NULL DEFAULT 0, completed_at INTEGER, week_start INTEGER NOT NULL, PRIMARY KEY(username,quest_id,objective_id))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_quest_progress_user_week ON cosmic_quest_progress(username,week_start)");
+      
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_calls (id TEXT PRIMARY KEY, caller TEXT NOT NULL, callee TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_voice_calls_people ON cosmic_voice_calls(caller,callee,status,expires_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_signals (id TEXT PRIMARY KEY, call_id TEXT NOT NULL, sender TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
@@ -979,6 +985,12 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_mutes (username TEXT PRIMARY KEY, muted_by TEXT NOT NULL, reason TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)"
       );
+      
+      // Player Showcase
+      await this.state.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS cosmic_player_showcase (username TEXT PRIMARY KEY, featured_games TEXT NOT NULL DEFAULT '[]', featured_badges TEXT NOT NULL DEFAULT '[]', featured_guides TEXT NOT NULL DEFAULT '[]', featured_communities TEXT NOT NULL DEFAULT '[]', introduction TEXT NOT NULL DEFAULT '', preferred_categories TEXT NOT NULL DEFAULT '', visibility_favorites INTEGER NOT NULL DEFAULT 0, visibility_badges INTEGER NOT NULL DEFAULT 0, visibility_guides INTEGER NOT NULL DEFAULT 0, visibility_communities INTEGER NOT NULL DEFAULT 0, visibility_intro INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL)"
+      );
+      
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_chat_mod_log (id TEXT PRIMARY KEY, actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL DEFAULT '', reason TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, details TEXT NOT NULL DEFAULT '')"
       );
@@ -3791,6 +3803,74 @@ class UsernameRegistry {
       return this.json({ok:true,dismissed:true});
     }
     
+    // Cosmic Quest Board
+    if(action==='quest-board-get'){
+      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
+      const quest=await this.state.storage.sql.exec('SELECT id,week_start,objectives FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
+      if(!quest){
+        // Return default weekly objectives
+        return this.json({ok:true,quest:{id:'default',week_start:weekStart,objectives:JSON.stringify([
+          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
+          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you\'ve never opened before',target:1,type:'new-game'},
+          {id:'attend-event',title:'Community Spirit',desc:'Attend a community event',target:1,type:'event'},
+          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
+          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
+        ])}});
+      }
+      
+      // Get user progress
+      const progressRows=await this.state.storage.sql.exec('SELECT objective_id,current,completed,completed_at FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND week_start=?',user,quest.id,weekStart).toArray();
+      const progress={};
+      for(const row of progressRows){
+        progress[row.objective_id]={current:row.current,completed:row.completed===1,completed_at:row.completed_at};
+      }
+      
+      return this.json({ok:true,quest:{id:quest.id,week_start:quest.week_start,objectives:quest.objectives,progress}});
+    }
+    
+    if(action==='quest-board-update'){
+      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
+      const objectiveId=String(body.objective_id||'').trim().slice(0,100);
+      const increment=Number(body.increment||1);
+      
+      if(!objectiveId)return this.json({ok:false,error:'missing-objective-id'},400);
+      
+      // Get or create quest for this week
+      let quest=await this.state.storage.sql.exec('SELECT id FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
+      if(!quest){
+        const questId='qb_'+crypto.randomUUID();
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,JSON.stringify([
+          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
+          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you\'ve never opened before',target:1,type:'new-game'},
+          {id:'attend-event',title:'Community Spirit',desc:'Attend a community event',target:1,type:'event'},
+          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
+          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
+        ]),now);
+        quest={id:questId};
+      }
+      
+      // Update progress
+      const existing=await this.state.storage.sql.exec('SELECT current,completed FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',user,quest.id,objectiveId,weekStart).toArray()[0];
+      const targetMap={'explore-categories':3,'try-new-game':1,'attend-event':1,'read-guide':1,'complete-quiz':1};
+      const target=targetMap[objectiveId]||1;
+      const current=(existing?.current||0)+increment;
+      const completed=current>=target?1:0;
+      const completedAt=completed && !existing?.completed?now:null;
+      
+      if(existing){
+        await this.state.storage.sql.exec('UPDATE cosmic_quest_progress SET current=?,completed=?,completed_at=? WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',[current,completed,completedAt||existing.completed_at,user,quest.id,objectiveId,weekStart]);
+      }else{
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_progress(username,quest_id,objective_id,current,completed,completed_at,week_start) VALUES (?,?,?,?,?,?,?)',[user,quest.id,objectiveId,current,completed,completedAt,weekStart]);
+      }
+      
+      // Award XP for completing objectives
+      if(completed && !existing?.completed){
+        await this.featureCounter(user,'quest_complete',10,false);
+      }
+      
+      return this.json({ok:true,progress:{current,completed:completed===1,target}});
+    }
+    
     return this.json({ok:false,error:'unknown-community-action'},400);
   }
 
@@ -4391,7 +4471,7 @@ class UsernameRegistry {
     if(['group-list','group-invites','group-create','group-accept','group-decline','group-invite','group-remove','group-leave','group-rename'].includes(action)){
       return this.chatGroupAction(auth,body,action);
     }
-    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept','community-event-create','community-event-list','community-event-rsvp','community-event-rsvp-list','community-poll-create','community-poll-list','community-poll-vote','community-poll-close','handoff-send','handoff-list','handoff-mark-read','handoff-dismiss'].includes(action)){
+    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept','community-event-create','community-event-list','community-event-rsvp','community-event-rsvp-list','community-poll-create','community-poll-list','community-poll-vote','community-poll-close','handoff-send','handoff-list','handoff-mark-read','handoff-dismiss','quest-board-get','quest-board-update'].includes(action)){
       return this.chatCommunityAction(auth,body,action);
     }
     if(action.startsWith('voice-call-'))return this.chatVoiceCallAction(auth,body,action);
@@ -5266,6 +5346,7 @@ class UsernameRegistry {
       : action.startsWith('sync_preferences_') ? 'sync_controls'
       : action.startsWith('workspace_') ? 'spaces_workspaces'
       : action.startsWith('public_profile_') ? 'public_profiles'
+      : action.startsWith('showcase_') ? 'public_profiles'
       : action.startsWith('notification') ? 'notifications'
       : '';
     if(actionFlag){
@@ -5458,6 +5539,79 @@ class UsernameRegistry {
       if(enabled)unlocked.push(...await this.featureCounter(user,'profile_public',1,false));
       if(display&&bio)unlocked.push(...await this.featureCounter(user,'profile_complete',1,false));
       return this.json({ok:true,profile:{username:user,enabled,display_name:display||user,bio,avatar_color:color,selected_badges:selected,show_favorites:showFavorites,updated_at:now},newly_unlocked:unlocked});
+    }
+    
+    // Player Showcase
+    if(action==='showcase-get'){
+      const target=cosmicUsernameKey(String(body.username||user));
+      const row=await this.state.storage.sql.exec('SELECT * FROM cosmic_player_showcase WHERE username=?',target).toArray()[0];
+      if(!row)return this.json({ok:true,showcase:{username:target,featured_games:[],featured_badges:[],featured_guides:[],featured_communities:[],introduction:'',preferred_categories:'',visibility:{favorites:0,badges:0,guides:0,communities:0,intro:0},updated_at:null}});
+      
+      // Verify visibility
+      if(target!==user){
+        // Check if profile is public
+        const pubRow=await this.state.storage.sql.exec('SELECT enabled FROM cosmic_profile_public WHERE username=?',target).toArray()[0];
+        if(!pubRow || !pubRow.enabled)return this.json({ok:false,error:'profile-private'},403);
+      }
+      
+      let featuredGames=[];try{featuredGames=JSON.parse(row.featured_games||'[]')}catch(_){}
+      let featuredBadges=[];try{featuredBadges=JSON.parse(row.featured_badges||'[]')}catch(_){}
+      let featuredGuides=[];try{featuredGuides=JSON.parse(row.featured_guides||'[]')}catch(_){}
+      let featuredCommunities=[];try{featuredCommunities=JSON.parse(row.featured_communities||'[]')}catch(_){}
+      
+      // Filter by visibility
+      const visibility={
+        favorites:!!row.visibility_favorites,
+        badges:!!row.visibility_badges,
+        guides:!!row.visibility_guides,
+        communities:!!row.visibility_communities,
+        intro:!!row.visibility_intro
+      };
+      
+      if(target!==user){
+        if(!visibility.favorites)featuredGames=[];
+        if(!visibility.badges)featuredBadges=[];
+        if(!visibility.guides)featuredGuides=[];
+        if(!visibility.communities)featuredCommunities=[];
+        if(!visibility.intro){row.introduction='';row.preferred_categories='';}
+      }
+      
+      return this.json({ok:true,showcase:{username:target,featured_games:featuredGames,featured_badges:featuredBadges,featured_guides:featuredGuides,featured_communities:featuredCommunities,introduction:row.introduction||'',preferred_categories:row.preferred_categories||'',visibility,updated_at:Number(row.updated_at)||null}});
+    }
+    
+    if(action==='showcase-save'){
+      const featuredGames=Array.isArray(body.featured_games)?body.featured_games.slice(0,10):[];
+      const featuredBadges=Array.isArray(body.featured_badges)?body.featured_badges.slice(0,10):[];
+      const featuredGuides=Array.isArray(body.featured_guides)?body.featured_guides.slice(0,10):[];
+      const featuredCommunities=Array.isArray(body.featured_communities)?body.featured_communities.slice(0,10):[];
+      const introduction=String(body.introduction||'').trim().slice(0,200);
+      const preferredCategories=String(body.preferred_categories||'').trim().slice(0,300);
+      const visibility=body.visibility||{};
+      const visibilityFavorites=!!visibility.favorites;
+      const visibilityBadges=!!visibility.badges;
+      const visibilityGuides=!!visibility.guides;
+      const visibilityCommunities=!!visibility.communities;
+      const visibilityIntro=!!visibility.intro;
+      const now=Date.now();
+      
+      await this.state.storage.sql.exec(
+        'INSERT INTO cosmic_player_showcase(username,featured_games,featured_badges,featured_guides,featured_communities,introduction,preferred_categories,visibility_favorites,visibility_badges,visibility_guides,visibility_communities,visibility_intro,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(username) DO UPDATE SET featured_games=excluded.featured_games,featured_badges=excluded.featured_badges,featured_guides=excluded.featured_guides,featured_communities=excluded.featured_communities,introduction=excluded.introduction,preferred_categories=excluded.preferred_categories,visibility_favorites=excluded.visibility_favorites,visibility_badges=excluded.visibility_badges,visibility_guides=excluded.visibility_guides,visibility_communities=excluded.visibility_communities,visibility_intro=excluded.visibility_intro,updated_at=excluded.updated_at',
+        user,
+        JSON.stringify(featuredGames),
+        JSON.stringify(featuredBadges),
+        JSON.stringify(featuredGuides),
+        JSON.stringify(featuredCommunities),
+        introduction,
+        preferredCategories,
+        visibilityFavorites?1:0,
+        visibilityBadges?1:0,
+        visibilityGuides?1:0,
+        visibilityCommunities?1:0,
+        visibilityIntro?1:0,
+        now
+      );
+      
+      return this.json({ok:true,showcase:{username:user,featured_games:featuredGames,featured_badges:featuredBadges,featured_guides:featuredGuides,featured_communities:featuredCommunities,introduction,preferred_categories:preferredCategories,visibility:{favorites:visibilityFavorites,badges:visibilityBadges,guides:visibilityGuides,communities:visibilityCommunities,intro:visibilityIntro},updated_at:now}});
     }
     if(action==='workspace_list'){
       const rows=await this.state.storage.sql.exec('SELECT workspace_id,name,layout,created_at,updated_at FROM cosmic_spaces_workspaces WHERE username=? ORDER BY updated_at DESC',user).toArray();

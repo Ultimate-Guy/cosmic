@@ -92,6 +92,84 @@ function render(){
  loadVisibleFrames();
  root.querySelector('#cs-close').onclick=()=>root.classList.remove('show');
 }
-window.CosmicSpaces={open:x=>{CosmicRuntime.open(x);const root=document.getElementById('cosmic-spaces');root?.classList.add('show');render()},show:()=>{const root=document.getElementById('cosmic-spaces');if(!root)return;root.classList.add('show');loadVisibleFrames()},hide:()=>document.getElementById('cosmic-spaces')?.classList.remove('show')};
+window.CosmicSpaces={
+  open:x=>{CosmicRuntime.open(x);const root=document.getElementById('cosmic-spaces');root?.classList.add('show');render()},
+  show:()=>{const root=document.getElementById('cosmic-spaces');if(!root)return;root.classList.add('show');loadVisibleFrames()},
+  hide:()=>document.getElementById('cosmic-spaces')?.classList.remove('show'),
+  
+  // Play With Guide - opens game and guide side-by-side
+  async playWithGuide(guideId){
+    try{
+      // Fetch guide details
+      const response=await fetch('/api/cosmic-features',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'guide_get',id:guideId})
+      });
+      const data=await response.json();
+      if(!data.ok||!data.guide)throw Error(data.error||'Guide not found');
+      
+      const guide=data.guide;
+      const gameKey=guide.game_key;
+      const gameName=guide.game_name;
+      
+      // Find the game in catalog
+      let gameUrl=null;
+      if(window.__COSMIC_GAME_CATALOG__){
+        const game=window.__COSMIC_GAME_CATALOG__.find(g=>g.id===gameKey||g.key===gameKey);
+        if(game)gameUrl=game.path;
+      }
+      
+      if(!gameUrl){
+        // Try to construct URL
+        gameUrl=`/pages/lessons/game-shell.html?game=${encodeURIComponent(gameKey)}&name=${encodeURIComponent(gameName)}`;
+      }
+      
+      // Open game in first window
+      const gameId=CosmicRuntime.open({
+        id:'game-'+crypto.randomUUID(),
+        name:gameName,
+        type:'game',
+        url:gameUrl
+      });
+      
+      // Open guide in second window
+      const guideUrl=`/pages/guides/guide-read.html?id=${encodeURIComponent(guideId)}`;
+      const guideId2=CosmicRuntime.open({
+        id:'guide-'+crypto.randomUUID(),
+        name:guide.title+' (Guide)',
+        type:'guide',
+        url:guideUrl
+      });
+      
+      // Position side-by-side on desktop, stacked on mobile
+      const root=document.getElementById('cosmic-spaces');
+      root.classList.add('show');
+      
+      const isMobile=innerWidth<768;
+      const spacing=20;
+      
+      if(isMobile){
+        // Stack vertically on mobile
+        CosmicRuntime.update(gameId,{x:10,y:56,w:innerWidth-20,h:Math.min(400,(innerHeight-120)/2)});
+        CosmicRuntime.update(guideId2,{x:10,y:56+Math.min(400,(innerHeight-120)/2)+spacing,w:innerWidth-20,h:Math.min(400,(innerHeight-120)/2)});
+      }else{
+        // Side-by-side on desktop
+        const halfWidth=(innerWidth-spacing*2)/2;
+        CosmicRuntime.update(gameId,{x:spacing,y:56,w:halfWidth,h:innerHeight-120});
+        CosmicRuntime.update(guideId2,{x:spacing+halfWidth+spacing,y:56,w:halfWidth,h:innerHeight-120});
+      }
+      
+      CosmicRuntime.activate(gameId);
+      render();
+      
+      return {ok:true,game_id:gameId,guide_id:guideId2};
+    }catch(e){
+      console.error('Play With Guide failed:',e);
+      return {ok:false,error:e.message};
+    }
+  }
+};
+
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();

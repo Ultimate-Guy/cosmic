@@ -5977,6 +5977,33 @@ class UsernameRegistry {
       if(row.status!=='approved'&&row.username!==user&&!collaborator&&user!=='thedevilangel')return this.json({ok:false,error:'guide-not-published'},403);
       return this.json({ok:true,guide:{...row,spoiler:!!row.spoiler,created_at:Number(row.created_at),updated_at:Number(row.updated_at),revision:Number(row.revision)}});
     }
+    
+    if(action==='guide_companion_launch'){
+      const id=String(body.guide_id||'').slice(0,100);
+      const row=await this.state.storage.sql.exec('SELECT id,username,game_key,game_name,title,body,spoiler,status,revision,created_at,updated_at,reviewed_at FROM cosmic_game_guides WHERE id=?',id).toArray()[0];
+      if(!row)return this.json({ok:false,error:'guide-not-found'},404);
+      if(row.status!=='approved'&&row.username!==user&&user!=='thedevilangel')return this.json({ok:false,error:'guide-not-approved'},403);
+      
+      // Build game URL
+      const gameKey=row.game_key;
+      const gameName=row.game_name;
+      let gameUrl=null;
+      
+      // Try to find game in catalog
+      try{
+        const catalog=await this.state.storage.sql.exec('SELECT path FROM cosmic_games WHERE id=? OR key=?',gameKey,gameKey).toArray()[0];
+        if(catalog?.path)gameUrl=catalog.path;
+      }catch(_){}
+      
+      if(!gameUrl){
+        gameUrl=`/pages/lessons/game-shell.html?game=${encodeURIComponent(gameKey)}&name=${encodeURIComponent(gameName)}`;
+      }
+      
+      const guideUrl=`/pages/guides/guide-read.html?id=${encodeURIComponent(id)}`;
+      
+      return this.json({ok:true,game_url:gameUrl,game_name:gameName,guide_url:guideUrl,guide_name:row.title});
+    }
+    
     if(action==='guide_save'){
       if(!(await this.consumeRateLimit('guide-save:'+user,20,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const gameName=String(body.game_name||'').trim().slice(0,100),gameKey=String(body.game_key||'').trim().slice(0,160),title=String(body.title||'').trim().slice(0,120),content=String(body.body||'').trim().slice(0,12000),spoiler=body.spoiler?1:0;

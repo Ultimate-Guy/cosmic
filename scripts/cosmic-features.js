@@ -985,13 +985,11 @@ async function launchGuideCompanion() {
   const guideId = $('companion-guide-id').value.trim();
   if (!guideId) throw new Error('Enter a guide ID.');
   try {
-    const result = await call('guide_companion_launch', { guide_id: guideId });
-    if (result.game_url && result.guide_url) {
-      window.CosmicSpaces?.open({ url: result.game_url, name: result.game_name, type: 'game' });
-      window.CosmicSpaces?.open({ url: result.guide_url, name: result.guide_name, type: 'guide' });
+    const result = await window.CosmicSpaces.playWithGuide(guideId);
+    if (result.ok) {
       status('Guide Companion launched in Cosmic Spaces.');
     } else {
-      status('Could not resolve game/guide URLs.', true);
+      status('Could not launch: ' + result.error, true);
     }
   } catch (error) {
     status(friendlyCloudError(error), true);

@@ -102,6 +102,132 @@ function init(){
   $('duel-refresh').addEventListener('click',()=>loadDuels());
   Promise.all([loadSocialPrefs(),loadSocialFeed(),loadDuelPacks(),loadDuels()]).catch(e=>{status('social-status',e.message,true);status('duel-status',e.message,true)});
  }
+ 
+ // Community Events initialization
+ if($('events-community-select')){
+  $('events-community-select').addEventListener('change',()=>loadCommunityEvents());
+  $('event-create').addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
+  loadCommunityListForEvents();
+ }
+}
+
+// Community Events functions
+async function loadCommunityListForEvents(){
+ const select=$('events-community-select');if(!select)return;
+ try{
+  const d=await call('community-list');
+  select.innerHTML='<option value="">Select a community...</option>';
+  for(const c of d.communities||[]){
+   if(c.role==='owner'||c.role==='admin'||c.role==='mod'){
+    select.add(new Option(c.name,c.id));
+   }
+  }
+ }catch(e){status('events-status',e.message,true);}
+}
+
+async function loadCommunityEvents(){
+ const select=$('events-community-select');if(!select)return;
+ const communityId=select.value;
+ if(!communityId){
+  $('events-list').textContent='';
+  $('events-past-list').textContent='';
+  return;
+ }
+ $('community-events-section').hidden=false;
+ try{
+  // Load upcoming events
+  const d=await call('community-event-list',{community_id:communityId,include_past:false});
+  renderEventsList(d.events||[],'events-list',communityId,false);
+  
+  // Load past events
+  const dPast=await call('community-event-list',{community_id:communityId,include_past:true});
+  const pastEvents=dPast.events?.filter(e=>e.start_time<=Date.now())||[];
+  renderEventsList(pastEvents,'events-past-list',communityId,true);
+ }catch(e){status('events-status',e.message,true);}
+}
+
+function renderEventsList(events,containerId,communityId,isPast){
+ const host=$(containerId);if(!host)return;
+ host.replaceChildren();
+ if(!events.length){
+  host.textContent=isPast?'No past events.':'No upcoming events. Create one above!';
+  return;
+ }
+ for(const e of events){
+  const card=document.createElement('article');card.className='item';
+  const start=new Date(e.start_time).toLocaleString();
+  const end=e.end_time?new Date(e.end_time).toLocaleString():'';
+  const rsvp=e.user_rsvp?` · You: ${e.user_rsvp}`:'';
+  const capacity=e.attendance_limit?` · ${e.rsvp_counts?.going||0}/${e.attendance_limit} going`:'';
+  const room=e.room_code?` · Room: ${e.room_code}`:'';
+  const game=e.featured_game_name?` · Game: ${e.featured_game_name}`:'';
+  card.innerHTML=`<strong>${e.title}</strong><br><small>${start}${end?' - '+end:''}${game}${room}${capacity}${rsvp}</small><p>${e.description||''}</p>`;
+  
+  // Add RSVP buttons for upcoming events
+  if(!isPast){
+   const btns=document.createElement('div');btns.style.marginTop='8px';
+   const statuses=['going','maybe','not_going'];
+   for(const s of statuses){
+    const btn=document.createElement('button');btn.type='button';btn.textContent=s.charAt(0).toUpperCase()+s.slice(1)+(e.user_rsvp===s?' ✓':'');btn.className=e.user_rsvp===s?'primary':'';
+    btn.addEventListener('click',async()=>{
+     try{await call('community-event-rsvp',{community_id:communityId,event_id:e.id,status:s});status('events-status',`RSVP: ${s}`);await loadCommunityEvents();}catch(e){status('events-status',e.message,true);}
+    });
+    btns.appendChild(btn);
+   }
+   card.appendChild(btns);
+  }
+  
+  host.appendChild(card);
+ }
+}
+
+async function createCommunityEvent(){
+ const select=$('events-community-select');if(!select)return;
+ const communityId=select.value;
+ if(!communityId)throw Error('Select a community first.');
+ const title=$('event-title').value.trim();
+ const description=$('event-description').value.trim();
+ const start=$('event-start').value;
+ const end=$('event-end').value;
+ const timeZone=$('event-timezone').value.trim()||'UTC';
+ const featuredGameId=$('event-game-id').value.trim()||null;
+ const featuredGameName=$('event-game-name').value.trim()||null;
+ const roomCode=$('event-room-code').value.trim().toUpperCase()||null;
+ const attendanceLimit=$('event-attendance').value?Number($('event-attendance').value):null;
+ 
+ if(!title)throw Error('Event title is required.');
+ if(!start)throw Error('Start time is required.');
+ 
+ const startTime=new Date(start).getTime();
+ const endTime=end?new Date(end).getTime():null;
+ 
+ if(startTime<=Date.now())throw Error('Start time must be in the future.');
+ if(endTime && endTime<=startTime)throw Error('End time must be after start time.');
+ 
+ await call('community-event-create',{
+  community_id:communityId,
+  title,description,
+  start_time:startTime,
+  end_time:endTime,
+  time_zone:timeZone,
+  featured_game_id:featuredGameId,
+  featured_game_name:featuredGameName,
+  room_code:roomCode,
+  attendance_limit:attendanceLimit
+ });
+ 
+ // Clear form
+ $('event-title').value='';
+ $('event-description').value='';
+ $('event-start').value='';
+ $('event-end').value='';
+ $('event-game-id').value='';
+ $('event-game-name').value='';
+ $('event-room-code').value='';
+ $('event-attendance').value='';
+ 
+ status('events-status','Event created! Notifications sent to community members.');
+ await loadCommunityEvents();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 window.addEventListener('cosmic-account-changed',()=>{try{init()}catch(_){}});

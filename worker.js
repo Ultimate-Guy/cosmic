@@ -815,6 +815,14 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_qa_answers_qa ON cosmic_chat_community_qa_answers(qa_id,created_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_chat_community_qa_votes (qa_id TEXT NOT NULL, answer_id TEXT NOT NULL, voter TEXT NOT NULL, PRIMARY KEY(answer_id,voter))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_chat_community_invites_user ON cosmic_chat_community_invites(invitee,status,created_at)");
+      
+      // Community Events
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_community_events (id TEXT PRIMARY KEY, community_id TEXT NOT NULL, created_by TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', start_time INTEGER NOT NULL, end_time INTEGER, time_zone TEXT NOT NULL DEFAULT 'UTC', featured_game_id TEXT, featured_game_name TEXT, room_code TEXT, attendance_limit INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_events_community ON cosmic_community_events(community_id,start_time)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_events_time ON cosmic_community_events(start_time)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_community_event_rsvps (event_id TEXT NOT NULL, username TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(event_id,username))");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_community_event_rsvps_status ON cosmic_community_event_rsvps(event_id,status)");
+      
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_calls (id TEXT PRIMARY KEY, caller TEXT NOT NULL, callee TEXT NOT NULL, status TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_voice_calls_people ON cosmic_voice_calls(caller,callee,status,expires_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_voice_signals (id TEXT PRIMARY KEY, call_id TEXT NOT NULL, sender TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL)");
@@ -3533,6 +3541,118 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("UPDATE cosmic_chat_community_members SET status='left' WHERE community_id=? AND username=?",id,user);
       return this.json({ok:true,left:true});
     }
+    
+    // Community Events
+    if(action==='community-event-create'){
+      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      if(!(await this.consumeRateLimit('community-event-create:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const title=String(body.title||'').normalize('NFC').trim().slice(0,120);
+      const description=String(body.description||'').trim().slice(0,2000);
+      const startTime=Number(body.start_time);
+      const endTime=body.end_time?Number(body.end_time):null;
+      const timeZone=String(body.time_zone||'UTC').slice(0,64);
+      const featuredGameId=body.featured_game_id?String(body.featured_game_id).trim().slice(0,128):null;
+      const featuredGameName=body.featured_game_name?String(body.featured_game_name).trim().slice(0,128):null;
+      const roomCode=body.room_code?String(body.room_code).trim().toUpperCase().slice(0,8):null;
+      const attendanceLimit=body.attendance_limit?Math.max(1,Math.min(1000,Number(body.attendance_limit))):null;
+      
+      if(!title||title.length<2)return this.json({ok:false,error:'invalid-event-title'},400);
+      if(!startTime||startTime<=now)return this.json({ok:false,error:'invalid-start-time'},400);
+      if(endTime && endTime<=startTime)return this.json({ok:false,error:'invalid-end-time'},400);
+      
+      const eventId='evt_'+crypto.randomUUID();
+      await this.state.storage.sql.exec(
+        "INSERT INTO cosmic_community_events(id,community_id,created_by,title,description,start_time,end_time,time_zone,featured_game_id,featured_game_name,room_code,attendance_limit,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        eventId,id,user,title,description,startTime,endTime,timeZone,featuredGameId,featuredGameName,roomCode,attendanceLimit,now,now
+      );
+      await this.state.storage.sql.exec('UPDATE cosmic_chat_communities SET updated_at=? WHERE id=?',now,id);
+      
+      // Notify community members
+      const members=await this.state.storage.sql.exec("SELECT username FROM cosmic_chat_community_members WHERE community_id=? AND status='accepted' AND username<>?",id,user).toArray();
+      for(const member of members){
+        await this.featureNotify(member.username,'community_event_created','New community event',title,'chat.html',{community_id:id,event_id:eventId});
+      }
+      
+      return this.json({ok:true,event:{id:eventId,community_id:id,created_by:user,title,description,start_time:startTime,end_time:endTime,time_zone:timeZone,featured_game_id:featuredGameId,featured_game_name:featuredGameName,room_code:roomCode,attendance_limit:attendanceLimit,created_at:now,updated_at:now}},201);
+    }
+    
+    if(action==='community-event-list'){
+      if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
+      const includePast=body.include_past===true;
+      const timeFilter=includePast?'':'AND start_time > ?';
+      const params=[id];
+      if(!includePast)params.push(now);
+      params.push(50);
+      const rows=await this.state.storage.sql.exec(
+        `SELECT id,community_id,created_by,title,description,start_time,end_time,time_zone,featured_game_id,featured_game_name,room_code,attendance_limit,created_at,updated_at FROM cosmic_community_events WHERE community_id=? ${timeFilter} ORDER BY start_time ASC LIMIT ?`,
+        ...params
+      ).toArray();
+      
+      // Get RSVP counts for each event
+      const events=[];
+      for(const row of rows){
+        const rsvps=await this.state.storage.sql.exec("SELECT status,COUNT(*) AS count FROM cosmic_community_event_rsvps WHERE event_id=? GROUP BY status",row.id).toArray();
+        const rsvpCounts={going:0,maybe:0,not_going:0};
+        for(const r of rsvps){
+          if(r.status==='going')rsvpCounts.going=r.count;
+          else if(r.status==='maybe')rsvpCounts.maybe=r.count;
+          else if(r.status==='not_going')rsvpCounts.not_going=r.count;
+        }
+        const userRsvp=await this.state.storage.sql.exec("SELECT status FROM cosmic_community_event_rsvps WHERE event_id=? AND username=?",row.id,user).toArray()[0];
+        const atCapacity=row.attendance_limit && rsvpCounts.going>=row.attendance_limit;
+        events.push({...row,start_time:Number(row.start_time),end_time:row.end_time?Number(row.end_time):null,attendance_limit:row.attendance_limit,rsvp_counts:rsvpCounts,user_rsvp:userRsvp?.status||null,at_capacity:atCapacity});
+      }
+      
+      return this.json({ok:true,events});
+    }
+    
+    if(action==='community-event-rsvp'){
+      if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
+      if(!(await this.consumeRateLimit('community-event-rsvp:'+user,20,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const eventId=String(body.event_id||'').trim().slice(0,100);
+      const status=String(body.status||'').trim();
+      if(!['going','maybe','not_going'].includes(status))return this.json({ok:false,error:'invalid-rsvp-status'},400);
+      
+      const event=await this.state.storage.sql.exec('SELECT id,community_id,attendance_limit FROM cosmic_community_events WHERE id=?',eventId).toArray()[0];
+      if(!event||event.community_id!==id)return this.json({ok:false,error:'event-not-found'},404);
+      
+      // Check capacity if going
+      if(status==='going' && event.attendance_limit){
+        const goingCount=Number((await this.state.storage.sql.exec("SELECT COUNT(*) AS n FROM cosmic_community_event_rsvps WHERE event_id=? AND status='going'",eventId).toArray()[0]?.n)||0);
+        if(goingCount>=event.attendance_limit){
+          const existing=await this.state.storage.sql.exec("SELECT status FROM cosmic_community_event_rsvps WHERE event_id=? AND username=?",eventId,user).toArray()[0];
+          if(!existing || existing.status!=='going'){
+            return this.json({ok:false,error:'event-at-capacity'},409);
+          }
+        }
+      }
+      
+      const existing=await this.state.storage.sql.exec("SELECT status FROM cosmic_community_event_rsvps WHERE event_id=? AND username=?",eventId,user).toArray()[0];
+      if(existing){
+        await this.state.storage.sql.exec("UPDATE cosmic_community_event_rsvps SET status=?,created_at=? WHERE event_id=? AND username=?",status,now,eventId,user);
+      }else{
+        await this.state.storage.sql.exec("INSERT INTO cosmic_community_event_rsvps(event_id,username,status,created_at) VALUES (?,?,?,?)",eventId,user,status,now);
+      }
+      
+      return this.json({ok:true,status});
+    }
+    
+    if(action==='community-event-rsvp-list'){
+      if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
+      const eventId=String(body.event_id||'').trim().slice(0,100);
+      const event=await this.state.storage.sql.exec('SELECT id FROM cosmic_community_events WHERE id=? AND community_id=?',eventId,id).toArray()[0];
+      if(!event)return this.json({ok:false,error:'event-not-found'},404);
+      
+      const rows=await this.state.storage.sql.exec("SELECT username,status,created_at FROM cosmic_community_event_rsvps WHERE event_id=? ORDER BY created_at",eventId).toArray();
+      const rsvps=[];
+      for(const row of rows){
+        const profile=await this.state.storage.sql.exec('SELECT display_name,name_color FROM cosmic_chat_profiles WHERE username=?',row.username).toArray()[0];
+        rsvps.push({username:row.username,display_name:profile?.display_name||row.username,name_color:profile?.name_color||'#c52ac5',status:row.status,created_at:Number(row.created_at)});
+      }
+      
+      return this.json({ok:true,rsvps});
+    }
+    
     return this.json({ok:false,error:'unknown-community-action'},400);
   }
 
@@ -4133,7 +4253,7 @@ class UsernameRegistry {
     if(['group-list','group-invites','group-create','group-accept','group-decline','group-invite','group-remove','group-leave','group-rename'].includes(action)){
       return this.chatGroupAction(auth,body,action);
     }
-    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept'].includes(action)){
+    if(['community-list','community-create','community-invite','community-accept','community-decline','community-channel-create','community-role-set','community-member-remove','community-leave','community-rename','community-directory','community-join-request','community-join-requests','community-join-decide','community-qa-list','community-qa-create','community-qa-answer','community-qa-upvote','community-qa-accept','community-event-create','community-event-list','community-event-rsvp','community-event-rsvp-list'].includes(action)){
       return this.chatCommunityAction(auth,body,action);
     }
     if(action.startsWith('voice-call-'))return this.chatVoiceCallAction(auth,body,action);

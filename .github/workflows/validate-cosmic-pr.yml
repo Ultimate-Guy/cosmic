@@ -54,7 +54,8 @@ jobs:
               'cosmic-runtime.js', 'cosmic-spaces.js', 'cosmic-cloud-profile.js',
               'cosmic-foundry.js', 'cosmic-compatibility.js',
               'cosmic-deployment-shield.js', 'cosmic-events.js', 'cosmic-rooms.js',
-              'cosmic-runtime-manifest.js', 'cosmic-platform.js'
+              'cosmic-runtime-manifest.js', 'cosmic-platform.js',
+              'cosmic-expanded-community.js'
           ]
           tags = [f'<script src="../../scripts/{name}"></script>' for name in scripts]
           missing = [tag for tag in tags if tag not in source]

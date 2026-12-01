@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Cosmic Platform — all Cosmic Platform, Cosmic Studio, and Cosmic Feature Center tools in one searchable page.">
+  <title>Cosmic Platform</title>
+  <style>
+    :root{color-scheme:dark;--bg:#050b12;--card:#0a1823;--edge:#1f485c;--cyan:#2dccff;--mint:#7fffd4;--text:#effaff;--muted:#9ab2bf}
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(ellipse at 12% 0%,#103347 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.55 system-ui,sans-serif}
+    header{position:sticky;top:0;z-index:10;background:#050b12ed;border-bottom:1px solid var(--edge);backdrop-filter:blur(14px)}
+    .top{max-width:1240px;margin:auto;padding:14px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:40px;height:40px;border:1px solid var(--cyan);border-radius:12px;display:grid;place-items:center;background:#0b2635;color:var(--cyan);font-size:22px}
+    .brand h1{margin:0;font-size:20px;color:var(--cyan)}
+    .brand p{margin:0;color:var(--muted);font-size:12px}
+    .nav-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    a.btn,button.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #2c647c;border-radius:10px;padding:9px 13px;background:#102a39;color:var(--text);text-decoration:none;font:750 12px system-ui;cursor:pointer}
+    a.btn:hover,button.btn:hover{border-color:var(--cyan);background:#15384a}
+    a.btn.primary,button.btn.primary{background:var(--cyan);border-color:var(--cyan);color:#04131c;font-weight:800}
+    .wrap{max-width:1240px;margin:24px auto 60px;padding:0 20px}
+    .hero{padding:24px;border:1px solid #28627a;border-radius:20px;background:linear-gradient(130deg,#0b2939,#09141f 62%,#102331);box-shadow:0 16px 48px #0005;margin-bottom:20px}
+    .eyebrow{color:var(--cyan);font-weight:900;letter-spacing:.14em;font-size:11px}
+    .hero h2{margin:6px 0 8px;font-size:clamp(24px,3.6vw,36px);line-height:1.15}
+    .hero p{margin:0 0 16px;max-width:780px;color:#bed2dc}
+    .search-bar-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    #platform-feature-search{flex:1 1 280px;padding:12px 14px;border:1px solid #2c647c;border-radius:12px;background:#06121b;color:var(--text);font:14px system-ui;outline:none}
+    #platform-feature-search:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #2dccff33}
+    .filter-pills{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+    .pill{border:1px solid #285166;border-radius:999px;padding:6px 12px;background:#071722;color:#b9eaff;font:700 12px system-ui;cursor:pointer}
+    .pill.active{background:var(--cyan);border-color:var(--cyan);color:#03151e}
+    .count-label{margin-left:auto;color:var(--muted);font-size:12px}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .card{display:flex;flex-direction:column;justify-content:space-between;min-width:0;padding:18px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(145deg,#0a1823,#08131c);box-shadow:0 10px 28px #0002}
+    .card.hidden{display:none}
+    .card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+    .badge{font-size:10px;letter-spacing:.08em;color:var(--mint);border:1px solid #24574d;border-radius:999px;padding:3px 8px;text-transform:uppercase}
+    .card h3{margin:0 0 6px;font-size:16px;color:#dff8ff}
+    .card p{margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.45}
+    .card-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .empty-state{grid-column:1/-1;text-align:center;padding:36px 16px;border:1px dashed var(--edge);border-radius:16px;color:var(--muted);display:none}
+    @media(max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:640px){.grid{grid-template-columns:1fr}.wrap{padding:0 12px 40px}}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top">
+      <div class="brand">
+        <div class="logo">☄</div>
+        <div>
+          <h1>Cosmic Platform</h1>
+          <p>All Cosmic Platform, Studio, and Feature Center tools in one place</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a class="btn" href="pages/lessons/lessons.html">← Games</a>
+        <a class="btn" href="cosmic-studio.html">Cosmic Studio</a>
+        <a class="btn" href="cosmic-features.html">Feature Center</a>
+        <a class="btn" href="chat.html">Chat</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">UNIFIED COSMIC PLATFORM</div>
+      <h2>Every Cosmic feature, searchable in one place.</h2>
+      <p>Browse and launch tools from Cosmic Platform, Cosmic Studio, and Cosmic Feature Center. Use the search bar or category filters below to jump straight to any feature.</p>
+      <div class="search-bar-wrap">
+        <input id="platform-feature-search" type="search" placeholder="Search features (e.g. offline, quiz, accessibility, export, spaces, coach, extensions)..." aria-label="Search Cosmic Platform features" autocomplete="off">
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" type="button" data-filter="all">All Features</button>
+        <button class="pill" type="button" data-filter="platform">Cosmic Platform</button>
+        <button class="pill" type="button" data-filter="studio">Cosmic Studio</button>
+        <button class="pill" type="button" data-filter="features">Feature Center</button>
+        <span class="count-label" id="feature-count">Showing all features</span>
+      </div>
+    </section>
+
+    <div class="grid" id="feature-grid">
+      <!-- Cosmic Platform -->
+      <article class="card" data-category="platform" data-search="spaces workspaces rooms split view layout">
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Spaces &amp; Rooms</h3><p>Save named arrangements of Cosmic pages, games, and apps for study or play sessions.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#spaces-workspaces">Open Spaces</a></div>
+      </article>
+      <article class="card" data-category="platform" data-search="cloud profile sync preferences backup restore">
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cloud Profile &amp; Sync</h3><p>Manage your Cosmic Cloud account sync categories and resolve local vs Cloud conflicts.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#sync-controls">Sync Controls</a><a class="btn" href="cosmic-features.html#cloud-conflict-center">Conflicts</a></div>
+      </article>
+      <article class="card" data-category="platform" data-search="doctor repair diagnostics hub health check">
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Doctor &amp; Repair</h3><p>Run registry diagnostics, verify local assets, and repair cached Cosmic Hub state.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-repair.html">Cosmic Repair</a><a class="btn" href="cosmic-doctor.html">Doctor</a></div>
+      </article>
+
+      <!-- Cosmic Studio -->
+      <article class="card" data-category="studio" data-search="offline game packs cache download">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Offline Game Packs</h3><p>Cache local Cosmic game entry files for offline testing. Opt-in and removable anytime.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#offline">Open Offline Packs</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="source lockfiles audit reproducibility sha">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Game Source Lockfiles</h3><p>Generate auditable lockfiles from the game registry and track snapshots in Cosmic Cloud.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#source-locks">Open Lockfiles</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="capture studio record screen video screenshot">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Capture Studio</h3><p>Record your Cosmic tab or grab screenshots with a visible recording indicator.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#capture">Open Capture Studio</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="submission inbox suggest game app moderation">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Submission Inbox</h3><p>Submit new game or app suggestions to Cosmic’s server-backed moderation queue.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#submissions">Open Submissions</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="reviews play reports rating feedback">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Reviews &amp; Play Reports</h3><p>Submit account-backed ratings and structured play reports for Cosmic games.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#reviews">Open Reviews</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="extension sdk developer sandbox catalog creator analytics">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Extension SDK &amp; Creator Analytics</h3><p>Build, sandbox-test, and publish Cosmic extensions, and view aggregate install analytics.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#extensions">Extension SDK</a><a class="btn" href="cosmic-studio.html#creator-analytics">Analytics</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="per-game permissions fullscreen autoplay clipboard gamepad">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Per-Game Permissions</h3><p>Configure iframe permissions (fullscreen, autoplay, clipboard, gamepad) per game.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#permissions">Open Permissions</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="controller touch hub gamepad input calibration">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Controller &amp; Touch Hub</h3><p>Scan connected gamepads, inspect axes/buttons, and calibrate neutral positions.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#controller">Open Controller Hub</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="account security data export archive revoke sessions delete">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Account Security &amp; Export</h3><p>Inspect stored data, export a full cloud + local archive, or revoke other sessions.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#account">Open Account Center</a></div>
+      </article>
+      <article class="card" data-category="studio" data-search="moderator console youtube comment reports">
+        <div><div class="card-top"><span class="badge">Cosmic Studio</span></div><h3>Moderator Console</h3><p>Review pending game/app submissions, play reports, and YouTube comment reports.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-studio.html#moderator-console">Open Console</a></div>
+      </article>
+
+      <!-- Cosmic Feature Center -->
+      <article class="card" data-category="features" data-search="achievements xp progress unlock history">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Achievements &amp; XP</h3><p>Track your account progress, unlock history, and server-calculated XP.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#achievements">View Achievements</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="accessibility profiles touch scale high contrast reduced motion key remaps">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Accessibility Profiles</h3><p>Save per-game touch scale, high contrast, reduced motion, and key remap profiles.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#accessibility">Open Accessibility</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="community quizzes attempts duels challenge">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Community Quizzes &amp; Duels</h3><p>Create quiz packs, play server-graded quizzes, and challenge friends to Quiz Duels.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#quizzes">Quizzes</a><a class="btn" href="cosmic-features.html#quiz-duels">Quiz Duels</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="game guides walkthroughs hints collaboration">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Community Game Guides</h3><p>Browse approved walkthroughs, write guides, and collaborate with friends on drafts.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#game-guides">Open Guides</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="learning paths curated guides quizzes">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Cosmic Learning Paths</h3><p>Follow staff-curated paths combining approved guides, quizzes, and games.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#learning-paths">Open Learning Paths</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="ai game coach hints controls rules">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>AI Game Coach</h3><p>Ask about controls, rules, and puzzle hints while playing any game in the game shell.</p></div>
+        <div class="card-actions"><a class="btn primary" href="pages/lessons/lessons.html">Go to Games</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="chat group dms direct messages community">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Cosmic Chat &amp; Group DMs</h3><p>Join community channels, start private group conversations, and use voice calls.</p></div>
+        <div class="card-actions"><a class="btn primary" href="chat.html">Open Cosmic Chat</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="youtube library watchlist playlists continue watching community">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>YouTube Library &amp; Continue Watching</h3><p>Save watchlists, playlists, playback progress, and join Cosmic YouTube discussions.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#youtube-library">Library</a><a class="btn" href="youtube/youtube.html">YouTube</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="friends activity feed now playing social">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Friends Activity Feed</h3><p>Control opt-in sharing for recently played games, achievements, and live Now Playing.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#social-activity">Open Activity Feed</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="support tickets bug reports ban appeals">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Support Tickets &amp; Appeals</h3><p>Send help requests, bug reports, content reports, or review permanent-ban appeals.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#support">Support</a><a class="btn" href="cosmic-features.html#feature-ban-appeals">Appeals</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="public profile bio avatar color">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Public Profile</h3><p>Customize your opt-in public profile display name, bio, avatar color, and favorites.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#public-profile">Edit Profile</a></div>
+      </article>
+      <article class="card" data-category="features" data-search="notifications browser push device login approvals">
+        <div><div class="card-top"><span class="badge">Feature Center</span></div><h3>Notifications &amp; Device Approvals</h3><p>View global notices, Update News, push preferences, and new-device login approvals.</p></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#notifications">Open Notifications</a></div>
+      </article>
+
+      <div class="empty-state" id="feature-empty">No features matched your search. Try a different keyword or reset the filter.</div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const searchInput = document.getElementById('platform-feature-search');
+      const cards = [...document.querySelectorAll('#feature-grid .card')];
+      const pills = [...document.querySelectorAll('.pill[data-filter]')];
+      const countEl = document.getElementById('feature-count');
+      const emptyEl = document.getElementById('feature-empty');
+      let activeFilter = 'all';
+
+      function applyFilter() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        let visible = 0;
+        for (const card of cards) {
+          const cat = card.dataset.category || '';
+          const haystack = (card.textContent + ' ' + (card.dataset.search || '')).toLowerCase();
+          const matchesCat = activeFilter === 'all' || cat === activeFilter;
+          const matchesQuery = !q || haystack.includes(q);
+          const show = matchesCat && matchesQuery;
+          card.classList.toggle('hidden', !show);
+          if (show) visible++;
+        }
+        countEl.textContent = `Showing ${visible} of ${cards.length} features`;
+        emptyEl.style.display = visible === 0 ? 'block' : 'none';
+      }
+
+      searchInput.addEventListener('input', applyFilter);
+      pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          pills.forEach(p => p.classList.remove('active'));
+          pill.classList.add('active');
+          activeFilter = pill.dataset.filter || 'all';
+          applyFilter();
+        });
+      });
+      applyFilter();
+    })();
+  </script>
+</body>
+</html>

@@ -327,4 +327,6 @@ assert.ok(worker.includes("function cosmicChatStreakState(profile,today,yesterda
 assert.ok(worker.includes("if(action==='streak-status')")&&worker.includes("if(action==='streak-claim')"),'streak status and claim use authenticated Worker actions');
 assert.ok(worker.includes("streak_claim_day TEXT NOT NULL DEFAULT ''")&&worker.includes("ALTER TABLE cosmic_chat_profiles ADD COLUMN streak_claim_day"),'existing chat profiles migrate to daily claims');
 assert.ok(worker.includes("this.state.storage.transactionSync(()=>{")&&worker.includes("streak-claim-not-saved"),'claims are atomic and verified from stored data');
+assert.ok(!worker.includes('f.friend_username')&&!worker.includes("f.status = 'accepted'"),'chatBootstrap must query cosmic_chat_friends using user_a/user_b rather than nonexistent username/status columns');
+assert.ok(worker.includes("CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END AS friend_username"),'chatBootstrap resolves friend presence via user_a/user_b');
 console.log('Cosmic Chat tests passed: account-gated entry, persistent schema, roles, hierarchy, channel-safe edits/deletes, member search, commands, and responsive layout.');

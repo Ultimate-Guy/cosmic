@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const crosshair=document.getElementById('crosshair-style-select');
   crosshair.value=localStorage.getItem('cosmic-crosshair')||'none';
-  crosshair.addEventListener('change',()=>{localStorage.setItem('cosmic-crosshair',crosshair.value);settings.applyCrosshair();});
+  crosshair.addEventListener('change',()=>{localStorage.setItem('cosmic-crosshair',crosshair.value);settings.applyCrosshair();if(typeof settings.applyCursor==='function')settings.applyCursor();});
 
   const musicEnable=document.getElementById('musicEnable');
   const musicMute=document.getElementById('musicMute');

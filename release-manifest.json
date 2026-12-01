@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "commit": "6d2aa6bbb3d40fd02b857532bb8cb039fec8ec50",
+  "commit": "4090e064ad122d00b914fd4755db5fef8de6db72",
   "candidateOnly": true,
   "automaticPromotion": false,
   "rollbackPolicy": "Keep last successful deployment available; promotion and rollback remain manual until preview and rollback are separately proven.",
@@ -12,18 +12,18 @@
     },
     {
       "path": "pages/lessons/lessons.html",
-      "size": 30339,
-      "sha256": "edd8a8b7ea3bd330dc5f1cef55ac993dea7bf52389b8583ab6c3170a789aa4ab"
+      "size": 33371,
+      "sha256": "cabe356d674de2e060abcac08c85aafe48e02c3a4ceecae7e096df6d719ae15c"
     },
     {
       "path": "pages/lessons/game-shell.html",
-      "size": 55407,
-      "sha256": "4a029d34ad7e3e66c6d6dc06135439109e422a027e7c333b4698548956f40261"
+      "size": 54731,
+      "sha256": "2bb1050722be8c2070799f02f928f0b952556791ef455706ddbecca6ba559232"
     },
     {
       "path": "chat.html",
-      "size": 10260,
-      "sha256": "6800abec15c7a359d5dd66d35d9797683594749c8b70c937480ad9fdee018bdf"
+      "size": 10278,
+      "sha256": "efe03581fe9833084c4e3cec473b209174cf11853882b7ace1fc6c5f078f11de"
     },
     {
       "path": "cosmic-studio.html",
@@ -32,8 +32,8 @@
     },
     {
       "path": "scripts/cosmic-platform.js",
-      "size": 23748,
-      "sha256": "d7bda3ff6e3baa6c580b181feeb7255cf76efbfaa57f7ec6ed6deaca80eb7b0b"
+      "size": 23870,
+      "sha256": "cb0db2f3d68a5111c0cab2723f7093073168cd31b2cfbf065c2823637fd85907"
     },
     {
       "path": "scripts/cosmic-cloud-profile.js",
@@ -42,8 +42,8 @@
     },
     {
       "path": "worker.js",
-      "size": 607350,
-      "sha256": "0fb215cb42085b5547a58d8bb5073965fa71958b0296e47d9113dbf85338186a"
+      "size": 613908,
+      "sha256": "eb0d05342c2448446d7eb8001a2f77f984cfb0c3b708f89a3f76b77ed1f5c210"
     },
     {
       "path": "pages/lessons/games.json",
@@ -52,8 +52,8 @@
     },
     {
       "path": "pages/lessons/ugs-games.json",
-      "size": 1120687,
-      "sha256": "deac0f9522c5485e667cf4902772b6806ddaa02799d453573947470d02e040cb"
+      "size": 1125290,
+      "sha256": "ce46186f01555fe9dc5d125aa9db470607f0bc015a38fa44104d26b72a9e344a"
     }
   ]
 }

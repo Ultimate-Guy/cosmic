@@ -281,11 +281,11 @@
     (document.head||document.documentElement).appendChild(style);
   }
 
-  function applyAll(){applyTheme(get('cosmic-theme','default'));applyBackground();applyCloak();applyStudyCloak();applyCrosshair();applyMusic();applyPanicShortcut();}
+  function applyAll(){applyTheme(get('cosmic-theme','default'));applyBackground();applyCloak();applyStudyCloak();applyCrosshair();applyCursor();applyMusic();applyPanicShortcut();}
 
   function boot(){
     installStyle();
-    window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyMusic,applyPanicShortcut,applyAll};
+    window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyCursor,applyMusic,applyPanicShortcut,applyAll};
     applyAll();
     // A newly opened Auto Cloak shell requests the saved tab appearance again
     // after its iframe has loaded, avoiding a lost first postMessage.

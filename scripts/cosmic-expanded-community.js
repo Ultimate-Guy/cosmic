@@ -140,6 +140,7 @@ function init(){
  if($('events-community-select')){
   $('events-community-select').addEventListener('change',()=>{updateCommunityManagerControls('events-community-select','event-create');loadCommunityEvents();});
   $('event-create')?.addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
+  $('events-refresh')?.addEventListener('click',()=>loadCommunityEvents());
   loadCommunityListForEvents();
  }
  
@@ -153,6 +154,7 @@ function init(){
  // Handoff initialization
  if($('handoff-inbox')){
   $('send-handoff')?.addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
+  $('handoff-refresh')?.addEventListener('click',()=>loadHandoffInbox());
   loadHandoffInbox();
  }
 }
@@ -181,7 +183,7 @@ async function loadCommunityEvents(){
   $('events-past-list').textContent='';
   return;
  }
- $('community-events-section').hidden=false;
+ if($('community-events-section'))$('community-events-section').hidden=false;
  try{
   // Load upcoming events
   const d=await call('community-event-list',{community_id:communityId,include_past:false});
@@ -404,36 +406,56 @@ async function createCommunityPoll(){
 
 // Handoff functions
 async function loadHandoffInbox(){
- const host=$('handoff-inbox');if(!host)return;
- host.textContent='Loading…';
+ const inbox=$('handoff-inbox');
+ const select=inbox?.tagName==='SELECT'?inbox:null;
+ const host=$('handoff-items')||(!select?inbox:null);
+ if(!select&&!host)return;
+ if(host)host.textContent='Loading your Handoff inbox…';
+ if(select)select.replaceChildren(new Option('Select an item…',''));
  try{
-  const d=await call('handoff-list');
-  host.replaceChildren();
-  if(!(d.handoffs||[]).length){
-   host.textContent='No items in your Handoff inbox.';
-   return;
+  const data=await call('handoff-list');
+  const handoffs=data.handoffs||[];
+  if(select){
+   select.replaceChildren(new Option('Select an item…',''));
+   handoffs.forEach(item=>select.add(new Option(String(item.title||'Cosmic item')+' · '+String(item.type||'link'),item.id)));
   }
-  for(const h of d.handoffs){
-   const card=document.createElement('article');card.className='item';
-   const created=new Date(h.created_at).toLocaleString();
-   const expires=new Date(h.expires_at).toLocaleString();
-   const read=h.read_at?'Read':'Unread';
-   card.innerHTML=`<strong>${safe(h.title)}</strong><br>
-     <small>Type: ${h.type} · Sent: ${created} · Expires: ${expires} · ${read}</small>
-     <a href="${safe(h.url)}" target="_blank" rel="noopener" class="play-btn" style="margin-top:8px;display:inline-block;">Open</a>`;
-   const actions=document.createElement('div');actions.style.marginTop='8px';
-   if(!h.read_at){
-    const readBtn=document.createElement('button');readBtn.type='button';readBtn.textContent='Mark Read';readBtn.style.fontSize='0.75rem';
-    readBtn.addEventListener('click',async()=>{try{await call('handoff-mark-read',{id:h.id});await loadHandoffInbox();}catch(e){status('handoff-status',e.message,true);}});
-    actions.appendChild(readBtn);
+  if(host){
+   host.replaceChildren();
+   if(!handoffs.length){
+    host.textContent='No items in your Handoff inbox.';
+   }else{
+    for(const item of handoffs){
+     const card=document.createElement('article');card.className='item';
+     const title=document.createElement('strong');title.textContent=String(item.title||'Cosmic item');
+     const meta=document.createElement('small');
+     meta.textContent='Type: '+String(item.type||'link')+' · Sent '+new Date(item.created_at).toLocaleString()+' · Expires '+new Date(item.expires_at).toLocaleString()+' · '+(item.read_at?'Read':'Unread');
+     const open=document.createElement('a');open.className='play-btn';open.textContent='Open';open.href=String(item.url||'#');open.target='_blank';open.rel='noopener noreferrer';open.style.cssText='display:inline-block;margin:8px 8px 0 0';
+     const actions=document.createElement('div');actions.style.marginTop='8px';
+     if(!item.read_at){
+      const read=document.createElement('button');read.type='button';read.textContent='Mark Read';
+      read.addEventListener('click',async()=>{
+       read.disabled=true;
+       try{await call('handoff-mark-read',{id:item.id});await loadHandoffInbox();}
+       catch(error){read.disabled=false;status('handoff-status',error.message,true);}
+      });
+      actions.appendChild(read);
+     }
+     const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Dismiss';
+     dismiss.addEventListener('click',async()=>{
+      dismiss.disabled=true;
+      try{await call('handoff-dismiss',{id:item.id});await loadHandoffInbox();}
+      catch(error){dismiss.disabled=false;status('handoff-status',error.message,true);}
+     });
+     actions.appendChild(dismiss);
+     card.append(title,document.createElement('br'),meta,document.createElement('br'),open,actions);
+     host.appendChild(card);
+    }
    }
-   const dismissBtn=document.createElement('button');dismissBtn.type='button';dismissBtn.textContent='Dismiss';dismissBtn.style.fontSize='0.75rem';dismissBtn.style.marginLeft='8px';
-   dismissBtn.addEventListener('click',async()=>{try{await call('handoff-dismiss',{id:h.id});await loadHandoffInbox();}catch(e){status('handoff-status',e.message,true);}});
-   actions.appendChild(dismissBtn);
-   card.appendChild(actions);
-   host.appendChild(card);
   }
- }catch(e){host.textContent=e.message;status('handoff-status',e.message,true);}
+ }catch(error){
+  if(host)host.textContent=error.message||'Could not load your Handoff inbox.';
+  status('handoff-status',error.message||'Could not load Handoff.',true);
+ }
 }
 
 async function sendHandoff(){

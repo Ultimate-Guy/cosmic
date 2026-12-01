@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "importer_sha": "452a1918bc07c8658057ea8a5bf7aa8a90d8d6fb2fea81696855a7ac0e798e42",
+  "importer_sha": "26ebb87d7d158bcc544f931540d9a62ff5ca2591a27e8c594c4b0122d51e222f",
   "cosmicgames2": {
     "repository": "Ultimate-Guy/cosmicgames2",
     "branch": "main",
@@ -17,14 +17,14 @@
     "commit": "895c730df38514237e15d4f9a7895294b2ba907a",
     "assetsRepository": "gn-math/assets",
     "assetsBranch": "main",
-    "assetsCommit": "fbadafb239b2bbf23312106bc0b8bf21b6a5ce26",
+    "assetsCommit": "2f539ec798e96ce80f472cc85a89dc172ace4893",
     "htmlRepository": "freebuisness/html",
     "htmlBranch": "main",
-    "htmlCommit": "d7f38ff0c0c09a21db57a4c6fc98df46202b7aa1",
-    "sourceGameCount": 865,
-    "importedGameCount": 82,
-    "duplicateGameCount": 778,
-    "blockedGameCount": 4,
+    "htmlCommit": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+    "sourceGameCount": 878,
+    "importedGameCount": 90,
+    "duplicateGameCount": 784,
+    "blockedGameCount": 3,
     "catalogStatus": "individual games imported"
   }
 }

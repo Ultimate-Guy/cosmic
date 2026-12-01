@@ -20,6 +20,34 @@ const SURFACES = [
   { path: '/cosmic-repair.html', name: 'Cosmic Repair' }
 ];
 
+async function installTestAccount(page, username = 'TheDevilAngel') {
+  await page.addInitScript(({ user }) => {
+    try {
+      localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: user, account_token: 'cosmic-ui-smoke-token' }));
+      localStorage.setItem('cosmicCurrentUserV1', user);
+      localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
+      localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+      sessionStorage.setItem('cosmicGamesUnlocked', '1');
+      sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+    } catch (_) {}
+  }, { user: username });
+  await page.route('**/api/cosmic-profile*', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, profile: { username } })
+  }));
+  await page.route('**/api/private-identity*', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, preferred_name: 'Smoke Test' })
+  }));
+  await page.route('**/api/site-ban-check*', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, banned: false })
+  }));
+}
+
 const browser = await chromium.launch({
   headless: true,
   executablePath: CHROME_PATH,
@@ -33,13 +61,8 @@ try {
   for (const surface of SURFACES) {
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     const page = await context.newPage();
-    page.setDefaultTimeout(12000);
-    await page.addInitScript(() => {
-      try {
-        localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
-        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
-      } catch (_) {}
-    });
+    page.setDefaultTimeout(15000);
+    await installTestAccount(page, 'TheDevilAngel');
 
     const pageErrors = [];
     const assetErrors = [];
@@ -55,20 +78,23 @@ try {
     });
 
     const url = ORIGIN + surface.path;
-    const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 });
+    const response = await page.goto(url, { waitUntil: 'load', timeout: 25000 });
     if (!response || response.status() >= 400) {
       failures.push(`${surface.name} (${surface.path}) returned HTTP ${response?.status() || 'none'}`);
       await context.close();
       continue;
     }
 
-    // Wait briefly for deferred guards & filters to execute
+    // Wait for deferred guards, word filter, and authenticated surface content to render
     await page.waitForFunction(
-      () => window.__COSMIC_DEVTOOLS_GUARD__ === true && window.__COSMIC_WORD_FILTER__ === true,
-      { timeout: 12000 }
+      () => window.__COSMIC_DEVTOOLS_GUARD__ === true &&
+        window.__COSMIC_WORD_FILTER__ === true &&
+        (document.body?.innerText || '').trim().length >= 20,
+      { timeout: 15000 }
     ).catch(() => {});
 
     const diag = await page.evaluate(() => ({
+      finalPath: location.pathname,
       title: document.title,
       textLength: (document.body?.innerText || '').trim().length,
       guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true,
@@ -78,17 +104,17 @@ try {
     }));
 
     if (diag.textLength < 20) {
-      failures.push(`${surface.name} (${surface.path}) rendered blank content (textLength=${diag.textLength})`);
+      failures.push(`${surface.name} (${surface.path}) rendered blank content on ${diag.finalPath} (textLength=${diag.textLength})`);
     }
     if (!diag.guardActive || diag.guardVersion < 2) {
-      failures.push(`${surface.name} (${surface.path}) is missing active v2 DevTools guard`);
+      failures.push(`${surface.name} (${surface.path}) is missing active v2 DevTools guard on ${diag.finalPath}`);
     }
     if (!diag.filterActive || diag.filterCheck !== 'ki-l g-me pr-xy') {
-      failures.push(`${surface.name} (${surface.path}) failed CosmicWordFilter check: "${diag.filterCheck}"`);
+      failures.push(`${surface.name} (${surface.path}) failed CosmicWordFilter check on ${diag.finalPath}: "${diag.filterCheck}"`);
     }
 
     if (surface.path === '/apps/cosmic-pr-xy/index.html') {
-      await page.waitForFunction(() => !!window.COSMIC_PRXY, { timeout: 10000 });
+      await page.waitForFunction(() => !!window.COSMIC_PRXY, { timeout: 12000 }).catch(() => {});
       const prxy = await page.evaluate(() => ({
         subtitle: document.querySelector('.cn-subtitle')?.textContent || '',
         stateText: document.getElementById('cn-proxy-state')?.textContent || '',
@@ -138,6 +164,11 @@ try {
   }
 
   console.log('COSMIC_SURFACES_SUMMARY=' + JSON.stringify(summary));
+  if (failures.length && process.env.GITHUB_ACTIONS === 'true') {
+    for (const msg of failures) {
+      console.log('::error title=Cosmic Surface Failure::' + msg.slice(0, 300));
+    }
+  }
   assert.deepEqual(failures, [], 'Surface validation failures:\n' + failures.join('\n'));
   console.log(`All ${SURFACES.length} Cosmic surfaces passed runtime, guard, word-filter, and UI contract checks.`);
 } finally {

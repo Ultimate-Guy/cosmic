@@ -106,20 +106,20 @@ function init(){
  // Community Events initialization
  if($('events-community-select')){
   $('events-community-select').addEventListener('change',()=>loadCommunityEvents());
-  $('event-create').addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
+  $('event-create')?.addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
   loadCommunityListForEvents();
  }
  
  // Community Polls initialization
  if($('polls-community-select')){
   $('polls-community-select').addEventListener('change',()=>loadCommunityPolls());
-  $('poll-create').addEventListener('click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
+  $('poll-create')?.addEventListener('click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
   loadCommunityListForPolls();
  }
  
  // Handoff initialization
  if($('handoff-inbox')){
-  $('send-handoff').addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
+  $('send-handoff')?.addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
   loadHandoffInbox();
  }
 }

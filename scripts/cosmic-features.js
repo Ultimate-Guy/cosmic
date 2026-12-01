@@ -817,6 +817,7 @@ async function loadAdmin(){
  $('feature-flags').querySelectorAll('[data-flag]').forEach(b=>b.addEventListener('change',()=>run('feature_flag_set',{key:b.dataset.flag,enabled:b.checked},loadAdmin)));
 }
 async function refreshAll(){
+ if(!$('account-state')||!$('main-content'))return;
  account=readAccount();
  if($('back-games'))$('back-games').href=(location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'pages/lessons/lessons.html';
  const params=new URLSearchParams(location.search),publicName=params.get('profile');
@@ -830,7 +831,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths(),loadCommunityEvents(),loadHandoffInbox()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -1077,8 +1078,7 @@ bind('load-learning-paths',loadLearningPaths);bind('create-learning-path',create
 bind('review-cloud-conflict',reviewCloudConflict);bind('keep-local-cloud',()=>resolveCloudConflict('keep-local'));bind('use-cloud-version',()=>resolveCloudConflict('use-cloud'));
 
 bind('refresh-all',refreshAll);bind('account-requests-refresh',()=>loadAccountRequests());bind('device-login-requests-refresh',()=>loadDeviceLoginRequests());bind('load-achievements',loadAchievements);bind('load-access',loadAccessibility);bind('save-access',saveAccessibility);bind('create-quiz',createQuiz);bind('submit-quiz',async()=>{if(!lastQuizDraftId)throw new Error('Create a draft first, then submit it for review.');await call('quiz_pack_submit',{id:lastQuizDraftId});status('Quiz submitted for staff approval.');await loadQuizzes();});bind('create-ticket',createTicket);bind('yt-save',saveYouTube);bind('yt-create-playlist',createPlaylist);bind('save-sync',saveSync);bind('save-workspace',saveWorkspace);bind('load-workspaces',loadWorkspaces);bind('save-public-profile',savePublicProfile);bind('load-notifications',loadNotifications);bind('clear-notifications',async()=>{await call('notifications_clear');status('Read notifications cleared.');await loadNotifications();});bind('load-quiz-history',loadQuizHistory);bind('save-guide',saveGuide);bind('load-guides',loadGuides);bind('submit-guide',async()=>{if(!lastGuideDraftId)throw new Error('Save your guide draft first.');await call('guide_submit',{id:lastGuideDraftId});$('submit-guide').disabled=true;status('Guide submitted for review.');await loadGuides();});bind('enable-push',enablePush);bind('disable-push',disablePush);bind('save-push-preferences',savePushPreferences);bind('load-ban-appeals',()=>run('site_ban_appeals_list',{},loadBanAppeals));bind('load-guide-queue',()=>run('guide_queue_list',{},loadGuideModeration));
-bind('create-event',createCommunityEvent);bind('save-showcase',savePlayerShowcase);bind('launch-companion',launchGuideCompanion);bind('send-handoff',sendCosmicHandoff);
-bind('create-custom-achievement',async()=>{
+bind('save-showcase',savePlayerShowcase);bind('launch-companion',launchGuideCompanion);bind('create-custom-achievement',async()=>{
  if(!isOwner())throw new Error('Only the Cosmic owner can create achievement definitions.');
  const button=$('create-custom-achievement');button.disabled=true;
  try{

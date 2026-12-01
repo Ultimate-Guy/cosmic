@@ -225,6 +225,26 @@
     el.style.textShadow=`0 0 7px ${color}`;
   }
 
+  function applyCursor(){
+    const selected=get('cosmic-crosshair','none');
+    const style=CROSSHAIRS[selected];
+    let tag=document.getElementById('cosmic-custom-cursor-style');
+    if(selected==='none'||!style){
+      if(tag)tag.remove();
+      document.documentElement.style.cursor='';
+      return;
+    }
+    const [symbol,color]=style;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><text x="16" y="21" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="${color}">${symbol}</text></svg>`;
+    const url=`url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16, crosshair`;
+    if(!tag){
+      tag=document.createElement('style');
+      tag.id='cosmic-custom-cursor-style';
+      document.head.appendChild(tag);
+    }
+    tag.textContent=`html,body,a,button,[role="button"]{cursor:${url}!important;}`;
+  }
+
   function ensureMusicElement(){
     const body=document.body;if(!body)return null;
     let audio=document.getElementById('cosmic-background-audio');

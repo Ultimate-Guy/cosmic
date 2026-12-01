@@ -1,6 +1,23 @@
 (() => {
 'use strict';
 if(window.__COSMIC_SPACES__)return;window.__COSMIC_SPACES__=true;
+const COSMIC_SPACES_FEATURE_API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
+const COSMIC_SPACES_ROOT=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
+function readGuideCompanionAccount(){
+ try{
+  const cloud=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
+  if(cloud&&cloud.username&&(cloud.account_token||cloud.accountToken))return {username:String(cloud.username),account_token:String(cloud.account_token||cloud.accountToken)};
+ }catch(_){}
+ try{
+  const username=String(localStorage.getItem('cosmicCurrentUserV1')||'').trim();
+  const accounts=JSON.parse(localStorage.getItem('cosmicAccountsV1')||'{}');
+  const saved=accounts[username.toLowerCase()]||{};
+  const token=saved.accountToken||saved.account_token||saved.token;
+  if(username&&token)return {username:saved.username||username,account_token:String(token)};
+ }catch(_){}
+ return null;
+}
+
 const css=document.createElement('style');css.textContent=`
 #cosmic-spaces{position:fixed;inset:0;z-index:2147483000;background:rgba(2,7,12,.96);display:none;color:#eefaff;font:14px system-ui,sans-serif;overflow:hidden}
 #cosmic-spaces.show{display:block}.cs-top{height:46px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid #163545;background:#06131c;position:relative;z-index:20}
@@ -100,73 +117,39 @@ window.CosmicSpaces={
   // Play With Guide - opens game and guide side-by-side
   async playWithGuide(guideId){
     try{
-      // Fetch guide details
-      const response=await fetch('/api/cosmic-features',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({action:'guide_get',id:guideId})
+      const account=readGuideCompanionAccount();
+      if(!account)throw new Error('Sign in to use Guide Companion.');
+      const response=await fetch(COSMIC_SPACES_FEATURE_API,{
+        method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
+        body:JSON.stringify({action:'guide_companion_launch',guide_id:String(guideId||''),...account})
       });
-      const data=await response.json();
-      if(!data.ok||!data.guide)throw Error(data.error||'Guide not found');
-      
-      const guide=data.guide;
-      const gameKey=guide.game_key;
-      const gameName=guide.game_name;
-      
-      // Find the game in catalog
-      let gameUrl=null;
-      if(window.__COSMIC_GAME_CATALOG__){
-        const game=window.__COSMIC_GAME_CATALOG__.find(g=>g.id===gameKey||g.key===gameKey);
-        if(game)gameUrl=game.path;
-      }
-      
-      if(!gameUrl){
-        // Try to construct URL
-        gameUrl=`/pages/lessons/game-shell.html?game=${encodeURIComponent(gameKey)}&name=${encodeURIComponent(gameName)}`;
-      }
-      
-      // Open game in first window
-      const gameId=CosmicRuntime.open({
-        id:'game-'+crypto.randomUUID(),
-        name:gameName,
-        type:'game',
-        url:gameUrl
-      });
-      
-      // Open guide in second window
-      const guideUrl=`/pages/guides/guide-read.html?id=${encodeURIComponent(guideId)}`;
-      const guideId2=CosmicRuntime.open({
-        id:'guide-'+crypto.randomUUID(),
-        name:guide.title+' (Guide)',
-        type:'guide',
-        url:guideUrl
-      });
-      
-      // Position side-by-side on desktop, stacked on mobile
+      const data=await response.json().catch(()=>({ok:false,error:'invalid-response'}));
+      if(!response.ok||!data.ok)throw new Error(data.error||'Guide launch could not be verified.');
+      const base=location.origin+COSMIC_SPACES_ROOT;
+      const resolveUrl=value=>/^https?:\/\//i.test(String(value||''))?String(value):new URL(String(value||'').replace(/^\/+/,''),base).href;
+      const gameUrl=resolveUrl(data.game_url);
+      const guideUrl=resolveUrl(data.guide_url);
+      const gameWindowId=CosmicRuntime.open({id:'game-'+crypto.randomUUID(),name:data.game_name||'Cosmic Game',type:'game',url:gameUrl});
+      const guideWindowId=CosmicRuntime.open({id:'guide-'+crypto.randomUUID(),name:(data.guide_name||'Game Guide')+' (Guide)',type:'guide',url:guideUrl});
       const root=document.getElementById('cosmic-spaces');
+      if(!root)throw new Error('Cosmic Spaces could not open.');
       root.classList.add('show');
-      
-      const isMobile=innerWidth<768;
-      const spacing=20;
-      
+      const spacing=20,isMobile=innerWidth<768;
       if(isMobile){
-        // Stack vertically on mobile
-        CosmicRuntime.update(gameId,{x:10,y:56,w:innerWidth-20,h:Math.min(400,(innerHeight-120)/2)});
-        CosmicRuntime.update(guideId2,{x:10,y:56+Math.min(400,(innerHeight-120)/2)+spacing,w:innerWidth-20,h:Math.min(400,(innerHeight-120)/2)});
+        const height=Math.max(180,Math.min(400,(innerHeight-120)/2));
+        CosmicRuntime.update(gameWindowId,{x:10,y:56,w:innerWidth-20,h:height});
+        CosmicRuntime.update(guideWindowId,{x:10,y:56+height+spacing,w:innerWidth-20,h:height});
       }else{
-        // Side-by-side on desktop
-        const halfWidth=(innerWidth-spacing*2)/2;
-        CosmicRuntime.update(gameId,{x:spacing,y:56,w:halfWidth,h:innerHeight-120});
-        CosmicRuntime.update(guideId2,{x:spacing+halfWidth+spacing,y:56,w:halfWidth,h:innerHeight-120});
+        const halfWidth=Math.max(260,(innerWidth-spacing*3)/2);
+        CosmicRuntime.update(gameWindowId,{x:spacing,y:56,w:halfWidth,h:Math.max(220,innerHeight-120)});
+        CosmicRuntime.update(guideWindowId,{x:spacing*2+halfWidth,y:56,w:halfWidth,h:Math.max(220,innerHeight-120)});
       }
-      
-      CosmicRuntime.activate(gameId);
+      CosmicRuntime.activate(gameWindowId);
       render();
-      
-      return {ok:true,game_id:gameId,guide_id:guideId2};
-    }catch(e){
-      console.error('Play With Guide failed:',e);
-      return {ok:false,error:e.message};
+      return {ok:true,game_id:gameWindowId,guide_id:guideWindowId};
+    }catch(error){
+      console.error('Play With Guide failed:',error);
+      return {ok:false,error:error.message||'Guide Companion could not launch.'};
     }
   }
 };

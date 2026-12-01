@@ -83,8 +83,8 @@
     },
     {
       "path": "worker.js",
-      "size": 613908,
-      "sha256": "eb0d05342c2448446d7eb8001a2f77f984cfb0c3b708f89a3f76b77ed1f5c210",
+      "size": 617274,
+      "sha256": "f56370a883f94df0c7c6dc090aadc88623859fe2e82c2d3294dae8af6d9f0a96",
       "contentType": "application/javascript"
     }
   ]

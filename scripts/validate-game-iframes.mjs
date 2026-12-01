@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
 
-const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames } = validationUtils;
+const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset } = validationUtils;
 
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
 const GAME_ORIGIN = process.env.COSMIC_GAME_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev';
@@ -269,17 +269,19 @@ async function inspectBrowserGame(browser, game) {
   page.on('response', response => {
     const status=response.status();
     const responseUrl=response.url();
+    const request=response.request();
+    const resourceType=request.resourceType();
     const isBeeSwarmAsset=/cdn\.jsdelivr\.net\/gh\/Dddatt\/bss@/i.test(responseUrl);
     const isBasketRandomAsset=isBasketRandomAssetUrl(responseUrl);
-    if(status>=400&&httpErrors.length<(isDeadplate?24:isBasketRandom?24:12)&&(isBeeSwarmAsset||isDeadplate||isBasketRandomAsset)){
-      const request=response.request();
+    const isCriticalAsset=isCriticalRuntimeAsset(responseUrl, resourceType);
+    if(status>=400&&httpErrors.length<(isDeadplate?24:isBasketRandom?24:16)&&(isBeeSwarmAsset||isDeadplate||isBasketRandomAsset||isCriticalAsset)){
       let frameUrl='';
       try{frameUrl=request.frame().url();}catch(_){}
       const headers=response.headers();
       httpErrors.push({
         url:responseUrl,
         status,
-        resourceType:request.resourceType(),
+        resourceType,
         contentType:headers['content-type']||'',
         frameUrl
       });
@@ -512,7 +514,7 @@ async function inspectBrowserGame(browser, game) {
     }
 
     const fatal = errors.find(e =>
-      /ReferenceError|SyntaxError|TypeError|URIError|RangeError|Failed to load module script|uncaught/i.test(e)
+      /ReferenceError|SyntaxError|TypeError|URIError|RangeError|CompileError|LinkError|Failed to load module script|uncaught/i.test(e)
     );
 
     const hasGameContent = state.canvasCount > 0 ||
@@ -527,12 +529,6 @@ async function inspectBrowserGame(browser, game) {
         errors.some(error => /pageerror:\s*X\b/.test(error));
 
       if (isKnownThiefPuzzleFalsePositive) {
-        // This legacy UGS game is a documented false positive for the generic
-        // visible-surface heuristic: the frame loads its full HTML, but its
-        // runtime throws a minified "X" error and exposes none of the
-        // selectors the generic detector recognizes. Keep the independent
-        // HTTP target check authoritative, and report this browser sample as
-        // inconclusive rather than failing every post-deploy validation run.
         result.ok = true;
         result.inconclusive = true;
         result.reason = 'known legacy Thief Puzzle browser-smoke false positive (HTTP target is checked separately)';
@@ -550,8 +546,66 @@ async function inspectBrowserGame(browser, game) {
       return result;
     }
 
-    if (fatal && !hasGameContent) {
+    // Check critical runtime asset failures across every game (first-party 404/5xx fail hard;
+    // external upstream 5xx are reported as inconclusive warnings).
+    const firstPartyAssetErrors = httpErrors.filter(item => !isUpstreamProxyFailure(item.url, GAME_ORIGIN, item.status));
+    const upstreamAssetErrors = httpErrors.filter(item => isUpstreamProxyFailure(item.url, GAME_ORIGIN, item.status));
+    if (firstPartyAssetErrors.length) {
+      result.reason = 'game failed to load critical runtime asset(s): ' + JSON.stringify(firstPartyAssetErrors.slice(0, 4));
+      return result;
+    }
+
+    // Visual pixel check on the rendered game iframe to catch pure black / solid blank screens
+    let pixelCheck = null;
+    try {
+      const frameElement = await childFrame.frameElement().catch(() => null);
+      const box = frameElement ? await frameElement.boundingBox().catch(() => null) : null;
+      const clip = box && box.width >= 32 && box.height >= 32
+        ? {
+            x: Math.max(0, Math.floor(box.x)),
+            y: Math.max(0, Math.floor(box.y)),
+            width: Math.min(1200, Math.floor(box.width)),
+            height: Math.min(700, Math.floor(box.height))
+          }
+        : { x: 0, y: 0, width: 1000, height: 650 };
+      const screenshot = await page.screenshot({ type: 'png', clip }).catch(() => null);
+      if (screenshot) {
+        pixelCheck = analyzePngPixelVariance(screenshot);
+        state.pixelCheck = {
+          valid: pixelCheck.valid,
+          uniqueBuckets: pixelCheck.uniqueBuckets,
+          dominantColorRatio: pixelCheck.dominantColorRatio,
+          isBlackScreen: pixelCheck.isBlackScreen,
+          isSolidBlank: pixelCheck.isSolidBlank
+        };
+      }
+    } catch (_) {}
+
+    if (pixelCheck?.valid && (pixelCheck.isBlackScreen || pixelCheck.isSolidBlank) && state.visibleTextLength < 12) {
+      if (fatal || failed.length || !isUgs || isBasketRandom) {
+        result.reason = (pixelCheck.isBlackScreen ? 'game iframe rendered a solid black screen' : 'game iframe rendered a solid blank frame') +
+          ' (dominantColorRatio=' + pixelCheck.dominantColorRatio.toFixed(4) + ')' +
+          (fatal ? '; ' + fatal : '') +
+          (failed.length ? '; failed requests: ' + JSON.stringify(failed.slice(0, 3)) : '');
+        return result;
+      }
+      if (upstreamAssetErrors.length) {
+        result.ok = true;
+        result.inconclusive = true;
+        result.reason = 'upstream asset failure left game frame blank (' + JSON.stringify(upstreamAssetErrors.slice(0, 2)) + ')';
+        return result;
+      }
+    }
+
+    if (fatal && (state.canvasCount === 0 || (pixelCheck?.valid && pixelCheck.isSolidBlank))) {
       result.reason = fatal;
+      return result;
+    }
+
+    if (upstreamAssetErrors.length && state.canvasCount === 0 && state.visibleTextLength < 12) {
+      result.ok = true;
+      result.inconclusive = true;
+      result.reason = 'upstream asset HTTP error(s) occurred during startup: ' + JSON.stringify(upstreamAssetErrors.slice(0, 3));
       return result;
     }
 

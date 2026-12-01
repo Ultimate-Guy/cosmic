@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "commit": "local-uncommitted",
-  "createdAt": "2026-11-30T19:09:36.861972+00:00",
+  "createdAt": "2026-12-01T21:50:25.409511+00:00",
   "environment": "CI pre-deployment",
   "checks": [
     {
@@ -31,7 +31,7 @@
   ],
   "compatibilityCorpusCount": 8,
   "assetCount": 14,
-  "releaseManifestSha256": "61622f8ed5c88944166ed4d5bfc7b2f880b526c1a416558eb951e9da3be37454",
-  "assetManifestSha256": "04c9e019ea4b4ebec3f0648b7247517afa46c4e03cdc2b5ba40a01159ba8bb80",
+  "releaseManifestSha256": "41cc346c34ea8da1dcd6036c1fec4ac39b45e853b5348a6f8a4a437c196d19ef",
+  "assetManifestSha256": "268c8c47f97bbbfc32c4e095e2c94e4400f5b8b11fb0500419203eba40eb8efb",
   "historicalComparison": "Build summaries are archived as immutable per-build artifacts; automated historical trend calculation is a follow-up requiring artifact retrieval."
 }

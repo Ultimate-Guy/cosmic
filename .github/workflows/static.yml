@@ -66,6 +66,8 @@ jobs:
           node --check scripts/cosmic-profile-widget.js
           node --check scripts/cosmic-admin-guard.js
           node --check scripts/cosmic-devtools-guard.js
+          node --check scripts/cosmic-word-filter.js
+          node scripts/test-cosmic-word-filter.mjs
           node scripts/test-cosmic-dom-performance-guards.mjs
           node scripts/test-cosmic-command-center-performance.mjs
           node scripts/test-cosmic-service-worker-cache.mjs
@@ -189,11 +191,11 @@ jobs:
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
 
           index_page.write_text(index_html,encoding='utf-8')
-          required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-expanded-community.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','scripts/cosmic-chat.js','scripts/cosmic-cloud-profile.js','scripts/cosmic-spaces.js','scripts/cosmic-repair.js','scripts/cosmic-notification-toasts.js','sw.js']
+          required_assets=['.assetsignore','collections.json','cosmic-features.html','catalog-provenance.json','verified-game-metadata.json','cosmic-hub.css','cosmic-hub.html','cosmic-sw.js','css/fontawesome.css','css/otherpages.css','css/webfonts/fa-solid-900.woff2','css/webfonts/fa-solid-900.ttf','css/webfonts/jetbrains.ttf','favicon.ico','imgs/cosmic.png','index.html','manifest.json','offline.html','pages/lessons/games-search-index.json','pages/lessons/game-stable-launch-paths.json','pages/lessons/game-shell.html','scripts/cosmic-entry-cloak.js','scripts/cosmic-command-center.js','scripts/cosmic-features.js','scripts/cosmic-expanded-community.js','scripts/cosmic-game-bridge.js','scripts/cosmic-hub.js','scripts/cosmic-hub-preflight.js','scripts/cosmic-hub-repair.js','scripts/cosmic-chat.js','scripts/cosmic-cloud-profile.js','scripts/cosmic-spaces.js','scripts/cosmic-repair.js','scripts/cosmic-notification-toasts.js','scripts/cosmic-devtools-guard.js','scripts/cosmic-word-filter.js','sw.js']
           absent=[path for path in required_assets if not (site/path).is_file()]
           if absent: raise SystemExit('Cloudflare staging is missing hub assets: '+', '.join(absent))
 
-          local_assets={'cosmic-command-center.js':build_tag,'cosmic-runtime.js':build_tag,'cosmic-chat.js':build_tag,'cosmic-required-account.js':build_tag,'cosmic-repair.js':build_tag,'cosmic-notification-toasts.js':build_tag,'cosmic-spaces.js':build_tag,'cosmic-features.js':build_tag,'cosmic-expanded-community.js':build_tag,'cosmic-game-bridge.js':build_tag,'cosmic-cloud-profile.js':build_tag,'cosmic-foundry.js':build_tag,'cosmic-compatibility.js':build_tag,'cosmic-deployment-shield.js':build_tag,'cosmic-events.js':build_tag,'cosmic-rooms.js':build_tag,'cosmic-runtime-manifest.js':build_tag,'cosmic-platform.js':build_tag,'cosmic-platform-enhancements.js':build_tag,'cosmic-dev-tools.js':build_tag,'cosmic-devtools-guard.js':build_tag,'cosmic-hub.js':build_tag,'cosmic-hub-preflight.js':build_tag,'cosmic-hub-repair.js':build_tag,'cosmic-admin-guard.js':build_tag,'cosmic-launch-fix.js':build_tag,'cosmic-feedback.js':build_tag,'cosmic-profile-widget.js':build_tag,'cosmic-pwa.js':build_tag,'settings-engine.js':build_tag}
+          local_assets={'cosmic-command-center.js':build_tag,'cosmic-runtime.js':build_tag,'cosmic-chat.js':build_tag,'cosmic-required-account.js':build_tag,'cosmic-repair.js':build_tag,'cosmic-notification-toasts.js':build_tag,'cosmic-spaces.js':build_tag,'cosmic-features.js':build_tag,'cosmic-expanded-community.js':build_tag,'cosmic-game-bridge.js':build_tag,'cosmic-cloud-profile.js':build_tag,'cosmic-foundry.js':build_tag,'cosmic-compatibility.js':build_tag,'cosmic-deployment-shield.js':build_tag,'cosmic-events.js':build_tag,'cosmic-rooms.js':build_tag,'cosmic-runtime-manifest.js':build_tag,'cosmic-platform.js':build_tag,'cosmic-platform-enhancements.js':build_tag,'cosmic-dev-tools.js':build_tag,'cosmic-devtools-guard.js':build_tag,'cosmic-word-filter.js':build_tag,'cosmic-hub.js':build_tag,'cosmic-hub-preflight.js':build_tag,'cosmic-hub-repair.js':build_tag,'cosmic-admin-guard.js':build_tag,'cosmic-launch-fix.js':build_tag,'cosmic-feedback.js':build_tag,'cosmic-profile-widget.js':build_tag,'cosmic-pwa.js':build_tag,'settings-engine.js':build_tag}
           script_pat=re.compile(r'(?P<prefix>(?:\.\./)*scripts/(?P<name>[^"\']+?\.js))(?:\?[^"\']*)?(?P<suffix>["\'])',re.I)
           settings_pat=re.compile(r'(?P<prefix>(?:\.\./)+settings/(?P<name>settings-engine\.js))(?:\?[^"\']*)?(?P<suffix>["\'])',re.I)
           global_state_pat=re.compile(r"""(?P<prefix>(?:\.\./)*scripts/cosmic-global-state\.js)(?:\?[^\s"'<>]*)?""",re.I)
@@ -221,6 +223,8 @@ jobs:
           toast_version='cosmic-notification-toasts-v11-dev-toast-relay'
           devtools_asset=site/'scripts/cosmic-devtools-guard.js'
           if not devtools_asset.is_file(): raise SystemExit('Missing DevTools guard script')
+          word_filter_asset=site/'scripts/cosmic-word-filter.js'
+          if not word_filter_asset.is_file(): raise SystemExit('Missing Cosmic word filter script')
           html_pages=0
           for p in site.rglob('*'):
               if not p.is_file() or p.suffix.lower() not in {'.html','.htm'}: continue
@@ -228,17 +232,21 @@ jobs:
               except UnicodeDecodeError: continue
               relative=os.path.relpath(toast_asset,p.parent).replace(os.sep,'/')
               devtools_rel=os.path.relpath(devtools_asset,p.parent).replace(os.sep,'/')
+              word_filter_rel=os.path.relpath(word_filter_asset,p.parent).replace(os.sep,'/')
               tag=f'<script defer data-cosmic-notification-toasts-loader src="{relative}?v={toast_version}"></script>'
               devtools_tag=f'<script defer data-cosmic-devtools-guard src="{devtools_rel}?build={build_tag}"></script>'
+              word_filter_tag=f'<script defer data-cosmic-word-filter src="{word_filter_rel}?build={build_tag}"></script>'
               # Replace stale or duplicate loaders instead of stacking runtimes.
               value=re.sub(r'<script\b(?=[^>]*cosmic-notification-toasts\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*cosmic-devtools-guard\.js)[^>]*>\s*</script>', '', value, flags=re.I)
+              value=re.sub(r'<script\b(?=[^>]*cosmic-word-filter\.js)[^>]*>\s*</script>', '', value, flags=re.I)
+              injected=f'{tag}\n{devtools_tag}\n{word_filter_tag}'
               if re.search(r'</body\s*>',value,re.I):
-                  value=re.sub(r'</body\s*>',lambda match:tag+'\n'+devtools_tag+'\n'+match.group(0),value,count=1,flags=re.I)
+                  value=re.sub(r'</body\s*>',lambda match:injected+'\n'+match.group(0),value,count=1,flags=re.I)
               elif re.search(r'</head\s*>',value,re.I):
-                  value=re.sub(r'</head\s*>',lambda match:tag+'\n'+devtools_tag+'\n'+match.group(0),value,count=1,flags=re.I)
+                  value=re.sub(r'</head\s*>',lambda match:injected+'\n'+match.group(0),value,count=1,flags=re.I)
               else:
-                  value+='\n'+tag+'\n'+devtools_tag+'\n'
+                  value+='\n'+injected+'\n'
               p.write_text(value,encoding='utf-8')
               html_pages+=1
           if html_pages<1: raise SystemExit('No HTML documents were found for notification runtime injection')
@@ -355,6 +363,7 @@ jobs:
           (site/'deployment.json').write_text(json.dumps(marker,indent=2)+'\n',encoding='utf-8')
           print(json.dumps(marker))
           PY
+          node scripts/cosmic-word-filter.js --apply-site _site
       - name: Verify post-entry Cosmic Platform launcher is in the deploy bundle
         run: |
           set -euo pipefail

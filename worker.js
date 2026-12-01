@@ -7248,6 +7248,67 @@ function injectCosmicNotificationToasts(html, pageUrl) {
   return tag+html;
 }
 
+const COSMIC_PROXY_WORD_MASK = [
+  [/\bunblocked\b/gi, 'unb-ocked'],
+  [/\bgameplay\b/gi, 'g-meplay'],
+  [/\bproxies\b/gi, 'pr-xies'],
+  [/\bproxy\b/gi, 'pr-xy'],
+  [/\bkilling\b/gi, 'ki-ling'],
+  [/\bkiller\b/gi, 'ki-ler'],
+  [/\bkills\b/gi, 'ki-ls'],
+  [/\bkill\b/gi, 'ki-l'],
+  [/\bgames\b/gi, 'g-mes'],
+  [/\bgaming\b/gi, 'g-ming'],
+  [/\bgame\b/gi, 'g-me'],
+  [/\barcade\b/gi, 'arc-de'],
+  [/\bshooter\b/gi, 'sh--ter'],
+  [/\bmurder\b/gi, 'mu-der'],
+  [/\bweapons?\b/gi, m => m.toLowerCase().endsWith('s') ? 'we-pons' : 'we-pon'],
+  [/\bguns?\b/gi, m => m.toLowerCase().endsWith('s') ? 'g-ns' : 'g-n'],
+  [/\bcheat(?:s|ing)?\b/gi, m => m.toLowerCase().endsWith('ing') ? 'ch-ating' : m.toLowerCase().endsWith('s') ? 'ch-ats' : 'ch-at'],
+  [/\bhack(?:s|ing|er)?\b/gi, m => m.toLowerCase().endsWith('ing') ? 'h-cking' : m.toLowerCase().endsWith('er') ? 'h-cker' : m.toLowerCase().endsWith('s') ? 'h-cks' : 'h-ck']
+];
+function maskCosmicHeaderText(value) {
+  let out = String(value || '');
+  for (const [pattern, replacement] of COSMIC_PROXY_WORD_MASK) {
+    out = out.replace(pattern, (match) => {
+      const rep = typeof replacement === 'function' ? replacement(match) : replacement;
+      if (match === match.toUpperCase()) return rep.toUpperCase();
+      if (match[0] === match[0].toUpperCase() && match.slice(1) === match.slice(1).toLowerCase()) {
+        return rep[0].toUpperCase() + rep.slice(1).toLowerCase();
+      }
+      return rep;
+    });
+  }
+  return out;
+}
+function injectCosmicProtections(html, pageUrl) {
+  if (typeof html !== 'string' || !html) return html;
+  let origin;
+  try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
+  let out = html.replace(/(<title\b[^>]*>)([\s\S]*?)(<\/title>)/gi, (_, a, inner, b) => a + maskCosmicHeaderText(inner) + b);
+  out = out.replace(
+    /(<meta\b[^>]*\b(?:name|property)\s*=\s*["'](?:description|og:title|og:description|twitter:title|twitter:description|keywords)["'][^>]*\bcontent\s*=\s*)(["'])([\s\S]*?)(\2)/gi,
+    (_, prefix, quote, content) => prefix + quote + maskCosmicHeaderText(content) + quote
+  );
+  const tags = [];
+  if (!/data-cosmic-word-filter/i.test(out) && !/\/scripts\/cosmic-word-filter\.js(?:[?'"]|$)/i.test(out)) {
+    tags.push('<script defer data-cosmic-word-filter src="' + origin + '/scripts/cosmic-word-filter.js?v=1"></script>');
+  }
+  if (!/data-cosmic-devtools-guard/i.test(out) && !/\/scripts\/cosmic-devtools-guard\.js(?:[?'"]|$)/i.test(out)) {
+    tags.push('<script defer data-cosmic-devtools-guard src="' + origin + '/scripts/cosmic-devtools-guard.js?v=2"></script>');
+  }
+  if (!tags.length) return out;
+  const bundle = tags.join('\n');
+  const head = /<head\b[^>]*>/i;
+  if (head.test(out)) return out.replace(head, openHead => openHead + '\n' + bundle + '\n');
+  const openHtml = /<html\b[^>]*>/i;
+  if (openHtml.test(out)) return out.replace(openHtml, openTag => openTag + '<head>' + bundle + '</head>');
+  const firstScriptOrBody = /<(?:script|body)\b/i.exec(out);
+  if (firstScriptOrBody) return out.slice(0, firstScriptOrBody.index) + bundle + '\n' + out.slice(firstScriptOrBody.index);
+  return out + '\n' + bundle;
+}
+
 function injectCosmicShiftLockBridge(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
   if (/data-cosmic-shift-lock-bridge/i.test(html) ||
@@ -7491,9 +7552,9 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
       body = rewriteTinyMinersPokiSdk(body, url.pathname);
       // Only inject shift-lock bridge for Rivals game
       if (isRivals) {
-        body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(body, url.href), url.href), url.href);
+        body = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicShiftLockBridge(body, url.href), url.href), url.href), url.href);
       } else {
-        body = injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href);
+        body = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href), url.href);
       }
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
@@ -7819,7 +7880,7 @@ async function serveUgs(request, env) {
   // each asset proxy still fetches the original upstream resource.
   html = rewriteUgsTextAsset(html, url.origin);
   // UGS games from cosmicgames repo don't use shift-lock bridge (that's only for Rivals)
-  html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href);
+  html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href), url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
@@ -7951,7 +8012,7 @@ async function serveGfiles(request, env) {
   if (type.includes('text/html')) {
     const html = await upstream.text();
     const folder = parts[0] || '';
-    const rewritten = injectCosmicNotificationToasts(rewriteGfilesHtml(html, source, folder), url.href);
+    const rewritten = injectCosmicProtections(injectCosmicNotificationToasts(rewriteGfilesHtml(html, source, folder), url.href), url.href);
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');
     headers.delete('ETag');
@@ -8016,7 +8077,7 @@ async function serveGameHtmlAsset(request, env) {
   }
 
   // Game HTML assets from lessons don't use shift-lock bridge (that's only for Rivals)
-  const html = injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href);
+  const html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
   const headers = new Headers(source.headers);
@@ -8061,6 +8122,7 @@ async function serveHub(request, env) {
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-profile-widget\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
 
   html = injectCosmicNotificationToasts(html, url.href);
+  html = injectCosmicProtections(html, url.href);
   const headers = new Headers(source.headers);
   headers.set('Content-Type', 'text/html; charset=UTF-8');
   headers.delete('Content-Length');

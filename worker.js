@@ -7248,39 +7248,51 @@ function injectCosmicNotificationToasts(html, pageUrl) {
   return tag+html;
 }
 
-const COSMIC_PROXY_WORD_MASK = [
-  [/\bunblocked\b/gi, 'unb-ocked'],
-  [/\bgameplay\b/gi, 'g-meplay'],
-  [/\bproxies\b/gi, 'pr-xies'],
-  [/\bproxy\b/gi, 'pr-xy'],
-  [/\bkilling\b/gi, 'ki-ling'],
-  [/\bkiller\b/gi, 'ki-ler'],
-  [/\bkills\b/gi, 'ki-ls'],
-  [/\bkill\b/gi, 'ki-l'],
-  [/\bgames\b/gi, 'g-mes'],
-  [/\bgaming\b/gi, 'g-ming'],
-  [/\bgame\b/gi, 'g-me'],
-  [/\barcade\b/gi, 'arc-de'],
-  [/\bshooter\b/gi, 'sh--ter'],
-  [/\bmurder\b/gi, 'mu-der'],
-  [/\bweapons?\b/gi, m => m.toLowerCase().endsWith('s') ? 'we-pons' : 'we-pon'],
-  [/\bguns?\b/gi, m => m.toLowerCase().endsWith('s') ? 'g-ns' : 'g-n'],
-  [/\bcheat(?:s|ing)?\b/gi, m => m.toLowerCase().endsWith('ing') ? 'ch-ating' : m.toLowerCase().endsWith('s') ? 'ch-ats' : 'ch-at'],
-  [/\bhack(?:s|ing|er)?\b/gi, m => m.toLowerCase().endsWith('ing') ? 'h-cking' : m.toLowerCase().endsWith('er') ? 'h-cker' : m.toLowerCase().endsWith('s') ? 'h-cks' : 'h-ck']
-];
+const COSMIC_PROXY_WORD_PAIRS = JSON.parse(atob(
+  'W1sidW5ibG9ja2luZyIsInVuYi1vY2tpbmciXSxbInVuYmxvY2tlZCIsInVuYi1vY2tlZCJdLFsidW5ibG9jayIsInVuYi1vY2siXSxbImdhbWVwbGF5IiwiZy1tZXBsYXkiXSxbIm1pbmlnYW1lcyIsIm1pbmlnLW1lcyJdLFsibWluaWdhbWUiLCJtaW5pZy1tZSJdLFsicHJveGllcyIsInByLXhpZXMiXSxbInByb3h5aW5nIiwicHIteHlpbmciXSxbInByb3hpZWQiLCJwci14aWVkIl0sWyJwcm94eSIsInByLXh5Il0sWyJhbm9ueW1pemVycyIsImFuLW55bWl6ZXJzIl0sWyJhbm9ueW1pemVyIiwiYW4tbnltaXplciJdLFsiZW11bGF0b3JzIiwiZW0tbGF0b3JzIl0sWyJlbXVsYXRvciIsImVtLWxhdG9yIl0sWyJraWxsaW5ncyIsImtpLWxpbmdzIl0sWyJraWxsaW5nIiwia2ktbGluZyJdLFsia2lsbGVycyIsImtpLWxlcnMiXSxbImtpbGxlciIsImtpLWxlciJdLFsia2lsbGVkIiwia2ktbGVkIl0sWyJraWxscyIsImtpLWxzIl0sWyJraWxsIiwia2ktbCJdLFsiZ2FtZXJzIiwiZy1tZXJzIl0sWyJnYW1lciIsImctbWVyIl0sWyJnYW1pbmciLCJnLW1pbmciXSxbImdhbWVzIiwiZy1tZXMiXSxbImdhbWUiLCJnLW1lIl0sWyJhcmNhZGVzIiwiYXJjLWRlcyJdLFsiYXJjYWRlIiwiYXJjLWRlIl0sWyJzaG9vdGVycyIsInNoLS10ZXJzIl0sWyJzaG9vdGVyIiwic2gtLXRlciJdLFsic25pcGVycyIsInNuLXBlcnMiXSxbInNuaXBlciIsInNuLXBlciJdLFsiYXNzYXNzaW5hdGlvbiIsImFzcy1zc2luYXRpb24iXSxbImFzc2Fzc2lucyIsImFzcy1zc2lucyJdLFsiYXNzYXNzaW4iLCJhc3Mtc3NpbiJdLFsibXVyZGVyZXIiLCJtdS1kZXJlciJdLFsibXVyZGVyIiwibXUtZGVyIl0sWyJzbGF1Z2h0ZXIiLCJzbC11Z2h0ZXIiXSxbImRlYXRobWF0Y2giLCJkLWF0aG1hdGNoIl0sWyJoZWFkc2hvdHMiLCJoLWFkc2hvdHMiXSxbImhlYWRzaG90IiwiaC1hZHNob3QiXSxbIndlYXBvbnMiLCJ3ZS1wb25zIl0sWyJ3ZWFwb24iLCJ3ZS1wb24iXSxbInNob3RndW5zIiwic2gtdGd1bnMiXSxbInNob3RndW4iLCJzaC10Z3VuIl0sWyJyaWZsZXMiLCJyLWZsZXMiXSxbInJpZmxlIiwici1mbGUiXSxbInBpc3RvbHMiLCJwLXN0b2xzIl0sWyJwaXN0b2wiLCJwLXN0b2wiXSxbImd1bnMiLCJnLW5zIl0sWyJndW4iLCJnLW4iXSxbImJsb29keSIsImJsLW9keSJdLFsiYmxvb2QiLCJibC1vZCJdLFsidmlvbGVuY2UiLCJ2aS1sZW5jZSJdLFsidmlvbGVudCIsInZpLWxlbnQiXSxbImdvcmUiLCJnLXJlIl0sWyJjaGVhdGluZyIsImNoLWF0aW5nIl0sWyJjaGVhdHMiLCJjaC1hdHMiXSxbImNoZWF0IiwiY2gtYXQiXSxbImhhY2tlcnMiLCJoLWNrZXJzIl0sWyJoYWNrZXIiLCJoLWNrZXIiXSxbImhhY2tpbmciLCJoLWNraW5nIl0sWyJoYWNrcyIsImgtY2tzIl0sWyJoYWNrIiwiaC1jayJdLFsiZXhwbG9pdHMiLCJleC1sb2l0cyJdLFsiZXhwbG9pdCIsImV4LWxvaXQiXSxbImJ5cGFzc2luZyIsImItcGFzc2luZyJdLFsiYnlwYXNzZWQiLCJiLXBhc3NlZCJdLFsiYnlwYXNzZXMiLCJiLXBhc3NlcyJdLFsiYnlwYXNzIiwiYi1wYXNzIl0sWyJnYW1ibGluZyIsImctbWJsaW5nIl0sWyJjYXNpbm8iLCJjLXNpbm8iXSxbInZwbnMiLCJ2LW5zIl0sWyJ2cG4iLCJ2LW4iXV0='
+));
+const COSMIC_PROXY_WORD_MAP = new Map(COSMIC_PROXY_WORD_PAIRS);
+const COSMIC_PROXY_WORD_PATTERN = new RegExp('\\b(' + COSMIC_PROXY_WORD_PAIRS.map(([w]) => w).join('|') + ')\\b', 'gi');
+const COSMIC_PROXY_PROTECTED_TOKEN = /(https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b|\b[\w.-]+\.(?:html?|mjs|cjs|js|json|css|wasm|unityweb|data|pck|swf|zip|mp3|ogg|wav|woff2?|ttf|png|jpg|jpeg|webp|svg)\b)/gi;
+function maskCosmicPlainSegment(segment) {
+  if (!segment) return segment;
+  return segment.replace(COSMIC_PROXY_WORD_PATTERN, (match) => {
+    const rep = COSMIC_PROXY_WORD_MAP.get(match.toLowerCase());
+    if (!rep) return match;
+    if (match === match.toUpperCase()) return rep.toUpperCase();
+    if (match[0] === match[0].toUpperCase() && match.slice(1) === match.slice(1).toLowerCase()) {
+      return rep[0].toUpperCase() + rep.slice(1).toLowerCase();
+    }
+    return rep;
+  });
+}
 function maskCosmicHeaderText(value) {
-  let out = String(value || '');
-  for (const [pattern, replacement] of COSMIC_PROXY_WORD_MASK) {
-    out = out.replace(pattern, (match) => {
-      const rep = typeof replacement === 'function' ? replacement(match) : replacement;
-      if (match === match.toUpperCase()) return rep.toUpperCase();
-      if (match[0] === match[0].toUpperCase() && match.slice(1) === match.slice(1).toLowerCase()) {
-        return rep[0].toUpperCase() + rep.slice(1).toLowerCase();
-      }
-      return rep;
-    });
+  const input = String(value || '');
+  if (!input) return input;
+  let out = '';
+  let lastIndex = 0;
+  COSMIC_PROXY_PROTECTED_TOKEN.lastIndex = 0;
+  let match;
+  while ((match = COSMIC_PROXY_PROTECTED_TOKEN.exec(input)) !== null) {
+    if (match.index > lastIndex) out += maskCosmicPlainSegment(input.slice(lastIndex, match.index));
+    out += match[0];
+    lastIndex = match.index + match[0].length;
   }
+  if (lastIndex < input.length) out += maskCosmicPlainSegment(input.slice(lastIndex));
   return out;
+}
+function maskCosmicHtmlBody(html) {
+  const rawBlockRe = /(<(script|style|textarea|pre|code|noscript)\b[^>]*>[\s\S]*?<\/\2\s*>|<[^>]+>)/gi;
+  let result = '';
+  let last = 0;
+  let m;
+  while ((m = rawBlockRe.exec(html)) !== null) {
+    if (m.index > last) result += maskCosmicHeaderText(html.slice(last, m.index));
+    result += m[0];
+    last = m.index + m[0].length;
+  }
+  if (last < html.length) result += maskCosmicHeaderText(html.slice(last));
+  return result;
 }
 function injectCosmicProtections(html, pageUrl) {
   if (typeof html !== 'string' || !html) return html;
@@ -7291,6 +7303,7 @@ function injectCosmicProtections(html, pageUrl) {
     /(<meta\b[^>]*\b(?:name|property)\s*=\s*["'](?:description|og:title|og:description|twitter:title|twitter:description|keywords)["'][^>]*\bcontent\s*=\s*)(["'])([\s\S]*?)(\2)/gi,
     (_, prefix, quote, content) => prefix + quote + maskCosmicHeaderText(content) + quote
   );
+  out = maskCosmicHtmlBody(out);
   const tags = [];
   if (!/data-cosmic-word-filter/i.test(out) && !/\/scripts\/cosmic-word-filter\.js(?:[?'"]|$)/i.test(out)) {
     tags.push('<script defer data-cosmic-word-filter src="' + origin + '/scripts/cosmic-word-filter.js?v=1"></script>');

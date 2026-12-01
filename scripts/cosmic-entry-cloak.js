@@ -9,8 +9,8 @@
   const SKIP_SESSION_KEY = 'cosmicAutoCloakSkipSessionV1';
   const params = new URLSearchParams(location.search);
 
-  // The cloak shell loads this same Entry page in an iframe. Mark the tab as
-  // cloaked before the account/Entry scripts run, then avoid launching again.
+  // The cloak shell loads the target Cosmic page in an iframe. Mark the iframe
+  // session as cloaked only when inside a real nested frame or ?cosmicCloakShell=1.
   const isCloakShell = params.get('cosmicCloakShell') === '1';
   if (isCloakShell) {
     try { sessionStorage.setItem(CLOAK_SESSION_KEY, '1'); } catch (_) {}
@@ -18,33 +18,64 @@
   }
   if (window.top !== window.self || isCloakShell) return;
 
-  let preference = null;
-  let promptSeen = false;
-  try {
-    preference = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
-    promptSeen = localStorage.getItem(PROMPT_KEY) === 'true';
-    if (sessionStorage.getItem(SKIP_SESSION_KEY) === '1') return;
-  } catch (_) {}
+  // A top-level tab without ?cosmicCloakShell=1 is never a cloak shell.
+  // Clear any leftover session flag (e.g. after using the panic key or Back)
+  // so reopening Cosmic always re-applies Auto Cloak cleanly.
+  try { sessionStorage.removeItem(CLOAK_SESSION_KEY); } catch (_) {}
 
+  const readPref = () => {
+    try {
+      const pref = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
+      const seen = localStorage.getItem(PROMPT_KEY) === 'true';
+      const skip = sessionStorage.getItem(SKIP_SESSION_KEY) === '1';
+      return { pref, seen, skip };
+    } catch (_) {
+      return { pref: null, seen: false, skip: false };
+    }
+  };
+
+  const initial = readPref();
+  let preference = initial.pref;
+  let promptSeen = initial.seen;
   const enabled = !!(preference && preference.enabled &&
     (preference.type === 'blank' || preference.type === 'blob'));
+
+  if (!enabled && initial.skip) return;
+
+  window.__COSMIC_ENTRY_CLOAK_HANDLED__ = enabled;
+
   let panel = null;
-  const entryUrl = new URL('lessons.html', location.href);
+  const entryUrl = new URL(location.href);
   entryUrl.searchParams.set('cosmicCloakShell', '1');
+  if (enabled && preference?.type) {
+    entryUrl.searchParams.set('cosmicCloakMode', preference.type);
+  }
 
   function shellHtml() {
     const target = JSON.stringify(entryUrl.href);
-    const trustedOrigin = JSON.stringify(new URL(entryUrl.href).origin);
+    const parsedTarget = new URL(entryUrl.href);
+    const trustedOrigin = JSON.stringify(parsedTarget.origin);
+    const siteBase = parsedTarget.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
+    const panicSrc = parsedTarget.origin + siteBase + 'scripts/cosmic-panic.js?v=panic-v1';
+    const guardSrc = parsedTarget.origin + siteBase + 'scripts/cosmic-devtools-guard.js?v=2';
+    const filterSrc = parsedTarget.origin + siteBase + 'scripts/cosmic-word-filter.js?v=1';
+    const dashboardHref = JSON.stringify(parsedTarget.origin + siteBase + 'pages/lessons/lessons.html?cosmicCloakShell=1');
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>' +
       '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
       '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad"></iframe>' +
-      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var iconSequence=0;function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=target;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){try{frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}});frame.src=target;})();</scr' + 'ipt></body></html>';
+      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var iconSequence=0;function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){try{frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}});frame.src=target;})();</scr' + 'ipt>' +
+      '<script defer src="' + panicSrc + '"></scr' + 'ipt>' +
+      '<script defer src="' + guardSrc + '"></scr' + 'ipt>' +
+      '<script defer src="' + filterSrc + '"></scr' + 'ipt>' +
+      '</body></html>';
   }
 
   function openCloaked(type) {
+    const mode = type === 'blob' ? 'blob' : 'blank';
+    entryUrl.searchParams.set('cosmicCloakMode', mode);
     let popup = null;
     try {
-      if (type === 'blank') {
+      if (mode === 'blank') {
         popup = window.open('about:blank', '_blank');
         if (!popup) throw new Error('popup-blocked');
         popup.document.open();
@@ -61,8 +92,8 @@
       }
       try {
         localStorage.setItem(PROMPT_KEY, 'true');
-        localStorage.setItem(PREF_KEY, JSON.stringify({enabled:true,type}));
-        sessionStorage.setItem(CLOAK_SESSION_KEY, '1');
+        localStorage.setItem(PREF_KEY, JSON.stringify({enabled:true,type:mode}));
+        sessionStorage.removeItem(SKIP_SESSION_KEY);
       } catch (_) {}
       location.replace('https://www.google.com');
       return true;
@@ -80,28 +111,45 @@
           note.id = 'cosmic-auto-cloak-status';
           note.setAttribute('role','status');
           note.style.cssText = 'margin:12px auto;padding:10px;max-width:420px;color:#ffd39a;text-align:center;font:13px system-ui,sans-serif';
-          (document.getElementById('password-gate') || document.body || document.documentElement).appendChild(note);
+          const attach = () => {
+            if (note.isConnected) return;
+            (document.getElementById('password-gate') || document.body || document.documentElement).appendChild(note);
+          };
+          if (document.body || document.getElementById('password-gate')) attach();
+          else document.addEventListener('DOMContentLoaded', attach, { once: true });
         }
-        note.textContent = 'Your browser blocked Auto Cloak. Cosmic Entry can still continue normally; allow pop-ups or turn Auto Cloak off in Settings.';
+        note.textContent = 'Your browser blocked Auto Cloak. Click anywhere to launch your cloak, allow pop-ups, or turn Auto Cloak off in Settings.';
       }
       return false;
     }
   }
 
+  // Re-run Auto Cloak if the browser restores this page from bfcache (e.g. Back button after Panic Key)
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted || window.top !== window.self) return;
+    try { sessionStorage.removeItem(CLOAK_SESSION_KEY); } catch (_) {}
+    const fresh = readPref();
+    if (fresh.pref?.enabled && (fresh.pref.type === 'blank' || fresh.pref.type === 'blob')) {
+      openCloaked(fresh.pref.type);
+    }
+  });
+
   // Try immediately; browsers that block automatic popups can retry from the
-  // first Entry interaction, which supplies the required user gesture.
+  // first user interaction on Entry or any Cosmic page, supplying user activation.
   if (enabled) {
     if (openCloaked(preference.type)) return;
 
     let keyboardLaunchAttempted = false;
     const launchFromEntry = event => {
+      const hasGate = !!document.getElementById('password-gate');
       const entryClick = event.type === 'click' &&
-        !!event.target?.closest?.('#password-gate');
+        (hasGate ? !!event.target?.closest?.('#password-gate') : true);
       const passwordKey = event.type === 'keydown' &&
-        event.target?.id === 'pass-field' &&
-        (!keyboardLaunchAttempted || event.key === 'Enter');
+        (hasGate
+          ? (event.target?.id === 'pass-field' && (!keyboardLaunchAttempted || event.key === 'Enter'))
+          : true);
       if (!entryClick && !passwordKey) return;
-      if (passwordKey) keyboardLaunchAttempted = true;
+      if (passwordKey && event.target?.id === 'pass-field') keyboardLaunchAttempted = true;
       if (openCloaked(preference.type)) {
         event.preventDefault();
         event.stopImmediatePropagation();
@@ -111,49 +159,60 @@
     document.addEventListener('keydown', launchFromEntry, true);
     return;
   }
-  if (promptSeen) return;
 
-  const style = document.createElement('style');
-  style.textContent = `
-    #cosmic-entry-cloak{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:18px;background:rgba(2,8,13,.96);color:#eefaff;font:15px system-ui,sans-serif}
-    #cosmic-entry-cloak .cec-card{width:min(520px,94vw);padding:24px;border:1px solid #2dccff;border-radius:20px;background:linear-gradient(145deg,#0b1b25,#071018);box-shadow:0 24px 80px #000b}
-    #cosmic-entry-cloak h2{margin:0 0 9px;color:#8fe7ff;font-size:23px}
-    #cosmic-entry-cloak p{color:#c2d4df;line-height:1.5;margin:0 0 16px}
-    #cosmic-entry-cloak .cec-actions{display:grid;grid-template-columns:1fr;gap:9px}
-    #cosmic-entry-cloak button{min-height:43px;padding:10px 14px;border:1px solid #2dccff;border-radius:11px;background:#102a37;color:#eafaff;font:700 14px system-ui,sans-serif;cursor:pointer}
-    #cosmic-entry-cloak button.primary{background:#2dccff;color:#03131c}
-    #cosmic-entry-cloak button.secondary{border-color:#526675;background:transparent;color:#c7d6df}
-    #cosmic-entry-cloak .cec-error{display:none;margin-top:12px;color:#ffcf8b;font-size:13px}
-    #cosmic-entry-cloak .cec-note{margin-top:12px;color:#91a8b5;font-size:12px}
-  `;
-  (document.head || document.documentElement).appendChild(style);
+  // Keep embedded game wrappers and game-shell unobstructed when Auto Cloak is off
+  const pathname = String(location.pathname || '');
+  const isGameWrapperPage = /\/pages\/lessons\/game-shell(?:\.html)?$/i.test(pathname) ||
+    (/\/pages\/lessons\/[^/]+\//i.test(pathname) && !/\/pages\/lessons\/lessons(?:\.html)?$/i.test(pathname));
+  if (promptSeen || isGameWrapperPage) return;
 
-  panel = document.createElement('section');
-  panel.id = 'cosmic-entry-cloak';
-  const heading = enabled ? 'Auto Cloak is enabled' : 'Choose how Cosmic opens';
-  const description = enabled
-    ? 'Open Cosmic in your saved cloak first. Cosmic Entry and account setup will appear inside that window.'
-    : 'Choose a cloak before Cosmic Entry, or continue normally. Your choice is saved on this device.';
-  const primaryType = enabled ? preference.type : 'blank';
-  const primaryLabel = primaryType === 'blank' ? 'Open in About:Blank' : 'Open in Blob';
-  panel.innerHTML = '<div class="cec-card"><h2>' + heading + '</h2><p>' + description + '</p><div class="cec-actions">' +
-    '<button class="primary" type="button" data-cloak="' + primaryType + '">' + primaryLabel + '</button>' +
-    (enabled ? '<button type="button" data-cloak="' + (primaryType === 'blank' ? 'blob' : 'blank') + '">Use ' + (primaryType === 'blank' ? 'Blob' : 'About:Blank') + ' instead</button>' :
-      '<button type="button" data-cloak="blob">Open in Blob</button>') +
-    '<button class="secondary" type="button" data-continue>Continue without cloaking</button>' +
-    '</div><div class="cec-error" role="status" aria-live="polite"></div><div class="cec-note">Your browser may require a click to open a new window. Cosmic Entry will not be blocked if you choose to continue normally.</div></div>';
-  (document.body || document.documentElement).appendChild(panel);
+  const mountPrompt = () => {
+    if (document.getElementById('cosmic-entry-cloak')) return;
+    const style = document.createElement('style');
+    style.textContent = `
+      #cosmic-entry-cloak{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:18px;background:rgba(2,8,13,.96);color:#eefaff;font:15px system-ui,sans-serif}
+      #cosmic-entry-cloak .cec-card{width:min(520px,94vw);padding:24px;border:1px solid #2dccff;border-radius:20px;background:linear-gradient(145deg,#0b1b25,#071018);box-shadow:0 24px 80px #000b}
+      #cosmic-entry-cloak h2{margin:0 0 9px;color:#8fe7ff;font-size:23px}
+      #cosmic-entry-cloak p{color:#c2d4df;line-height:1.5;margin:0 0 16px}
+      #cosmic-entry-cloak .cec-actions{display:grid;grid-template-columns:1fr;gap:9px}
+      #cosmic-entry-cloak button{min-height:43px;padding:10px 14px;border:1px solid #2dccff;border-radius:11px;background:#102a37;color:#eafaff;font:700 14px system-ui,sans-serif;cursor:pointer}
+      #cosmic-entry-cloak button.primary{background:#2dccff;color:#03131c}
+      #cosmic-entry-cloak button.secondary{border-color:#526675;background:transparent;color:#c7d6df}
+      #cosmic-entry-cloak .cec-error{display:none;margin-top:12px;color:#ffcf8b;font-size:13px}
+      #cosmic-entry-cloak .cec-note{margin-top:12px;color:#91a8b5;font-size:12px}
+    `;
+    (document.head || document.documentElement).appendChild(style);
 
-  panel.querySelectorAll('[data-cloak]').forEach(button => {
-    button.addEventListener('click', () => openCloaked(button.getAttribute('data-cloak')));
-  });
-  panel.querySelector('[data-continue]').addEventListener('click', () => {
-    try {
-      localStorage.setItem(PROMPT_KEY, 'true');
-      if (!enabled) localStorage.setItem(PREF_KEY, JSON.stringify({enabled:false,type:'blank'}));
-      sessionStorage.setItem(SKIP_SESSION_KEY, '1');
-    } catch (_) {}
-    panel.remove();
-    style.remove();
-  });
+    panel = document.createElement('section');
+    panel.id = 'cosmic-entry-cloak';
+    const heading = enabled ? 'Auto Cloak is enabled' : 'Choose how Cosmic opens';
+    const description = enabled
+      ? 'Open Cosmic in your saved cloak first. Cosmic Entry and account setup will appear inside that window.'
+      : 'Choose a cloak before Cosmic Entry, or continue normally. Your choice is saved on this device.';
+    const primaryType = enabled ? preference.type : 'blank';
+    const primaryLabel = primaryType === 'blank' ? 'Open in About:Blank' : 'Open in Blob';
+    panel.innerHTML = '<div class="cec-card"><h2>' + heading + '</h2><p>' + description + '</p><div class="cec-actions">' +
+      '<button class="primary" type="button" data-cloak="' + primaryType + '">' + primaryLabel + '</button>' +
+      (enabled ? '<button type="button" data-cloak="' + (primaryType === 'blank' ? 'blob' : 'blank') + '">Use ' + (primaryType === 'blank' ? 'Blob' : 'About:Blank') + ' instead</button>' :
+        '<button type="button" data-cloak="blob">Open in Blob</button>') +
+      '<button class="secondary" type="button" data-continue>Continue without cloaking</button>' +
+      '</div><div class="cec-error" role="status" aria-live="polite"></div><div class="cec-note">Your browser may require a click to open a new window. Cosmic Entry will not be blocked if you choose to continue normally.</div></div>';
+    (document.body || document.documentElement).appendChild(panel);
+
+    panel.querySelectorAll('[data-cloak]').forEach(button => {
+      button.addEventListener('click', () => openCloaked(button.getAttribute('data-cloak')));
+    });
+    panel.querySelector('[data-continue]').addEventListener('click', () => {
+      try {
+        localStorage.setItem(PROMPT_KEY, 'true');
+        if (!enabled) localStorage.setItem(PREF_KEY, JSON.stringify({enabled:false,type:'blank'}));
+        sessionStorage.setItem(SKIP_SESSION_KEY, '1');
+      } catch (_) {}
+      panel.remove();
+      style.remove();
+    });
+  };
+
+  if (document.body) mountPrompt();
+  else document.addEventListener('DOMContentLoaded', mountPrompt, { once: true });
 })();

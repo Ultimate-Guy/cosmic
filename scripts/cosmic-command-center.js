@@ -165,7 +165,7 @@ window.addEventListener('storage',event=>{
 window.addEventListener('cosmic-account-changed',invalidateProfileCache);
 const isDev=()=>user()==='TheDevilAngel';
 const params=new URLSearchParams(location.search);
-const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1'||(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})();
+const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1'||(window.top!==window.self&&(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})());
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(_){}
 let initialScrollResetDone=false;
 function resetInitialCommandCenterScroll(force=false){
@@ -400,7 +400,7 @@ function registryPreview(){
 }
 async function boot(){
  const savedAutoCloak=autoCloakPreference();
- if(!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
+ if(!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
  const [localData,indexData,appData]=await Promise.all([
   json(BASE+'pages/lessons/games.json',[]),
   json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),

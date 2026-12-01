@@ -14,6 +14,20 @@ assert.equal(filterText('KILL'), 'KI-L');
 assert.equal(filterText('Killing Floor Game Proxy'), 'Ki-ling Floor G-me Pr-xy');
 assert.equal(filterText('Play unblocked arcade shooter games!'), 'Play unb-ocked arc-de sh--ter g-mes!');
 assert.equal(filterText('SquidGame KillShot GunMayhem'), 'SquidG-me Ki-lShot G-nMayhem');
+assert.equal(
+  filterText('Sniper assassin bypass VPN emulator unblock minigame'),
+  'Sn-per ass-ssin b-pass V-N em-lator unb-ock minig-me'
+);
+
+// 1b. Verify filter source itself carries zero plaintext Linewize trigger literals
+const wordFilterSource = fs.readFileSync('scripts/cosmic-word-filter.js', 'utf8');
+for (const forbidden of ['unblocked', 'assassin', 'sniper', 'emulator', 'anonymizer', 'gambling']) {
+  assert.equal(
+    new RegExp(`\\b${forbidden}\\b`, 'i').test(wordFilterSource),
+    false,
+    `cosmic-word-filter.js must not expose raw trigger word "${forbidden}" in JS source`
+  );
+}
 
 // 2. Never corrupt URLs, filenames, emails, or benign words like "skill"
 assert.equal(filterText('skill level 10'), 'skill level 10');

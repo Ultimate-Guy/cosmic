@@ -3,12 +3,22 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read=path=>readFile(new URL(path,import.meta.url),'utf8');
-const [entryCloak,lessons,commandCenter,gameShell]=await Promise.all([
+const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await Promise.all([
   read('./cosmic-entry-cloak.js'),
   read('../pages/lessons/lessons.html'),
   read('./cosmic-command-center.js'),
-  read('../pages/lessons/game-shell.html')
+  read('../pages/lessons/game-shell.html'),
+  read('../index.html'),
+  read('./cosmic-panic.js')
 ]);
+
+assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'),
+  'Root Command Center (index.html) must load the pre-redirect Auto Cloak launcher');
+assert.ok(indexHtml.indexOf('scripts/cosmic-entry-cloak.js')<indexHtml.indexOf('location.replace(entryUrl.href)'),
+  'Root Auto Cloak must run before the unauthenticated Entry redirect');
+assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')")&&
+  panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
+  'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
 
 assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v4'),
   'Games Entry must load the pre-Entry cloak launcher');
@@ -127,5 +137,55 @@ assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Co
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon'),null,'selecting None removes the outer favicon override');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
 assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1','the existing Dashboard handoff still works');
+
+// Verify Auto Cloak still launches on any Cosmic page even if a stale cosmicCloakSessionV1
+// or cosmicAutoCloakSkipSessionV1 survived a panic-key navigation in the same tab.
+for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmic-studio.html', 'https://cosmic.example/pages/lessons/lessons.html']) {
+  const opened = [];
+  let replacedWith = '';
+  const sessMap = new Map([['cosmicCloakSessionV1', '1'], ['cosmicAutoCloakSkipSessionV1', '1']]);
+  const loc = {
+    href: startUrl,
+    pathname: new URL(startUrl).pathname,
+    search: '',
+    replace(u) { replacedWith = u; }
+  };
+  const win = {
+    location: loc,
+    document: null,
+    open(url) {
+      const popupDoc = { open() {}, write() {}, close() {} };
+      opened.push(url);
+      return { document: popupDoc };
+    },
+    addEventListener() {}
+  };
+  win.self = win;
+  win.top = win;
+  win.window = win;
+  const doc = {
+    getElementById: () => null,
+    addEventListener() {},
+    createElement: () => ({ style: {}, setAttribute() {}, querySelectorAll: () => [], querySelector: () => null })
+  };
+  win.document = doc;
+  const ls = new Map([
+    ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blank' })],
+    ['cosmicAutoCloakPromptV3', 'true']
+  ]);
+  vm.runInNewContext(entryCloak, {
+    window: win,
+    document: doc,
+    location: loc,
+    URL,
+    URLSearchParams,
+    Blob,
+    localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
+    sessionStorage: { getItem: k => sessMap.get(k) ?? null, setItem: (k, v) => sessMap.set(k, String(v)), removeItem: k => sessMap.delete(k) }
+  });
+  assert.equal(opened[0], 'about:blank', `Auto Cloak must launch about:blank on ${startUrl} even after stale panic session keys`);
+  assert.equal(replacedWith, 'https://www.google.com', `Original tab must redirect after cloaking ${startUrl}`);
+  assert.equal(sessMap.has('cosmicCloakSessionV1'), false, `Outer uncloaked tab must not retain cosmicCloakSessionV1 for ${startUrl}`);
+}
 
 console.log('Cosmic pre-Entry Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');

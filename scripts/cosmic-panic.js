@@ -17,7 +17,22 @@
     }
   }
 
+  function clearCloakSessionOnPanic() {
+    try {
+      sessionStorage.removeItem('cosmicCloakSessionV1');
+      sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1');
+    } catch (_) {}
+    try {
+      if (window.top && window.top !== window) {
+        window.top.sessionStorage.removeItem('cosmicCloakSessionV1');
+        window.top.sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1');
+      }
+    } catch (_) {}
+    try { localStorage.setItem('cosmicLastPanicAt', String(Date.now())); } catch (_) {}
+  }
+
   function navigate(url) {
+    clearCloakSessionOnPanic();
     try {
       if (window.top && window.top !== window) {
         window.top.location.assign(url);

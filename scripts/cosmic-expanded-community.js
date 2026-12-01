@@ -40,6 +40,16 @@ async function saveSocialPrefs(){
  status('social-status','Saved. Activity sharing is opt-in and only visible to accepted friends.');
  await loadSocialFeed();
 }
+async function markQuestObjective(objectiveId,claimId){
+ const identity=account();
+ if(!identity)return;
+ const week=Math.floor(Date.now()/604800000);
+ const key='cosmicQuestClaimsV1:'+String(identity.username).toLowerCase()+':'+week;
+ let claims={};try{claims=JSON.parse(localStorage.getItem(key)||'{}')}catch(_){}
+ if(claims[claimId])return;
+ const result=await call('quest-board-update',{objective_id:objectiveId,increment:1});
+ if(result.ok){claims[claimId]=true;localStorage.setItem(key,JSON.stringify(claims));}
+}
 function relativeTime(ts){const age=Math.max(0,Date.now()-(Number(ts)||0));if(age<60000)return 'just now';if(age<3600000)return Math.floor(age/60000)+' min ago';if(age<86400000)return Math.floor(age/3600000)+' hr ago';return new Date(ts).toLocaleDateString();}
 async function loadSocialFeed(){
  const host=$('social-activity-list');if(!host)return;
@@ -208,7 +218,7 @@ function renderEventsList(events,containerId,communityId,isPast){
    for(const s of statuses){
     const btn=document.createElement('button');btn.type='button';btn.textContent=s.charAt(0).toUpperCase()+s.slice(1)+(e.user_rsvp===s?' ✓':'');btn.className=e.user_rsvp===s?'primary':'';
     btn.addEventListener('click',async()=>{
-     try{await call('community-event-rsvp',{community_id:communityId,event_id:e.id,status:s});status('events-status',`RSVP: ${s}`);await loadCommunityEvents();}catch(e){status('events-status',e.message,true);}
+     try{await call('community-event-rsvp',{community_id:communityId,event_id:e.id,status:s});if(s==='going'){try{await markQuestObjective('attend-event','event:'+e.id)}catch(_){}}status('events-status',`RSVP: ${s}`);await loadCommunityEvents();}catch(e){status('events-status',e.message,true);}
     });
     btns.appendChild(btn);
    }

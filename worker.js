@@ -3806,32 +3806,30 @@ class UsernameRegistry {
     // Cosmic Quest Board
     if(action==='quest-board-get'){
       const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
-      const quest=await this.state.storage.sql.exec('SELECT id,week_start,objectives FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
+      let quest=await this.state.storage.sql.exec('SELECT id,week_start,objectives FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
       if(!quest){
-        // Return default weekly objectives
-        return this.json({ok:true,quest:{id:'default',week_start:weekStart,objectives:JSON.stringify([
+        const questId='qb_'+crypto.randomUUID();
+        const objectives=[
           {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
-          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you\'ve never opened before',target:1,type:'new-game'},
-          {id:'attend-event',title:'Community Spirit',desc:'Attend a community event',target:1,type:'event'},
+          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you have never opened before',target:1,type:'new-game'},
+          {id:'attend-event',title:'Community Spirit',desc:'RSVP Going to a community event',target:1,type:'event'},
           {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
           {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
-        ])}});
+        ];
+        const serialized=JSON.stringify(objectives);
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,serialized,Date.now());
+        quest={id:questId,week_start:weekStart,objectives:serialized};
       }
-      
-      // Get user progress
-      const progressRows=await this.state.storage.sql.exec('SELECT objective_id,current,completed,completed_at FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND week_start=?',user,quest.id,weekStart).toArray();
+      const rows=await this.state.storage.sql.exec('SELECT objective_id,current,completed,completed_at FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND week_start=?',user,quest.id,weekStart).toArray();
       const progress={};
-      for(const row of progressRows){
-        progress[row.objective_id]={current:row.current,completed:row.completed===1,completed_at:row.completed_at};
-      }
-      
+      for(const row of rows)progress[row.objective_id]={current:Number(row.current)||0,completed:row.completed===1,completed_at:row.completed_at};
       return this.json({ok:true,quest:{id:quest.id,week_start:quest.week_start,objectives:quest.objectives,progress}});
     }
-    
-    if(action==='quest-board-update'){
+
+if(action==='quest-board-update'){
       const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
       const objectiveId=String(body.objective_id||'').trim().slice(0,100);
-      const increment=Number(body.increment||1);
+      const increment=Math.max(1,Math.min(3,Math.floor(Number(body.increment)||1)));
       
       if(!objectiveId)return this.json({ok:false,error:'missing-objective-id'},400);
       
@@ -3852,8 +3850,9 @@ class UsernameRegistry {
       // Update progress
       const existing=await this.state.storage.sql.exec('SELECT current,completed FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',user,quest.id,objectiveId,weekStart).toArray()[0];
       const targetMap={'explore-categories':3,'try-new-game':1,'attend-event':1,'read-guide':1,'complete-quiz':1};
-      const target=targetMap[objectiveId]||1;
-      const current=(existing?.current||0)+increment;
+      if(!Object.prototype.hasOwnProperty.call(targetMap,objectiveId))return this.json({ok:false,error:'invalid-objective-id'},400);
+      const target=targetMap[objectiveId];
+      const current=Math.min(target,(existing?.current||0)+increment);
       const completed=current>=target?1:0;
       const completedAt=completed && !existing?.completed?now:null;
       

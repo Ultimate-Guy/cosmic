@@ -137,6 +137,7 @@ async function startQuizAttempt(packId){
   try{
    const graded=await call('quiz_attempt_submit',{attempt_id:activeQuizAttempt.id,answers});
    const r=graded.result;
+   if(graded.ok){try{await call('quest-board-update',{objective_id:'complete-quiz',increment:1});}catch(_){}}
    host.replaceChildren();
    const resultCard=document.createElement('article');resultCard.className='item';
    const title=document.createElement('h3');title.textContent='Your result: '+r.score+' / '+r.total+' ('+r.percent+'%)';

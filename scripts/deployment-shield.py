@@ -2,7 +2,7 @@
 import json,sys
 from pathlib import Path
 root=Path(sys.argv[1] if len(sys.argv)>1 else "_site")
-required=["index.html","pages/lessons/lessons.html","pages/lessons/game-shell.html","apps/apps.html","youtube/youtube.html","settings/settings.html","scripts/cosmic-runtime.js","scripts/cosmic-spaces.js","scripts/cosmic-cloud-profile.js","scripts/cosmic-foundry.js","scripts/cosmic-compatibility.js","scripts/cosmic-deployment-shield.js","scripts/cosmic-events.js","scripts/cosmic-rooms.js","scripts/cosmic-runtime-manifest.js","scripts/cosmic-platform.js","worker.js"]
+required=["index.html","pages/lessons/lessons.html","pages/lessons/game-shell.html","apps/apps.html","youtube/youtube.html","settings/settings.html","scripts/cosmic-runtime.js","scripts/cosmic-spaces.js","scripts/cosmic-cloud-profile.js","scripts/cosmic-foundry.js","scripts/cosmic-compatibility.js","scripts/cosmic-deployment-shield.js","scripts/cosmic-events.js","scripts/cosmic-rooms.js","scripts/cosmic-runtime-manifest.js","scripts/cosmic-platform.js","scripts/cosmic-expanded-community.js","worker.js"]
 missing=[p for p in required if not (root/p).is_file()]
 if missing: raise SystemExit("Deployment Shield FAIL: missing "+", ".join(missing))
 forbidden_artifacts=sorted(
@@ -39,6 +39,6 @@ blocked = sorted({str(x.get("name", "")) for x in ugs if name_key(x.get("name"))
 if blocked:
     raise SystemExit("Deployment Shield FAIL: unwanted UGS catalog entries present: " + ", ".join(blocked))
 lessons=(root/"pages/lessons/lessons.html").read_text(encoding="utf-8")
-for name in ["cosmic-runtime.js","cosmic-spaces.js","cosmic-cloud-profile.js","cosmic-foundry.js","cosmic-compatibility.js","cosmic-deployment-shield.js","cosmic-events.js","cosmic-rooms.js","cosmic-platform.js"]:
+for name in ["cosmic-runtime.js","cosmic-spaces.js","cosmic-cloud-profile.js","cosmic-foundry.js","cosmic-compatibility.js","cosmic-deployment-shield.js","cosmic-events.js","cosmic-rooms.js","cosmic-platform.js","cosmic-expanded-community.js"]:
     if name not in lessons: raise SystemExit("Deployment Shield FAIL: lessons missing "+name)
 print(f"Deployment Shield PASS: local={len(games)} UGS={len(ugs)} total={len(games)+len(ugs)}")

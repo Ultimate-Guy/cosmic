@@ -73,6 +73,7 @@ function restoreSession() {
   let tabs = [];
   let activeId = 0;
   let bookmarks = [];
+  const frames = new Map();
 
   function activeTab() {
     return tabs.find(tab => tab.id === activeId) || null;

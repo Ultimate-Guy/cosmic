@@ -42,7 +42,7 @@ assert.ok(chatPage.includes('cosmic-chat.js?build=voice-relay-trickle-v3'),'Cosm
 assert.ok(chat.includes('API_FALLBACK')&&chat.includes('body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})'),'Chat retries the canonical Worker while keeping authenticated identity fields last');
 assert.ok(gamesPage.includes('cosmic-expanded-community.js'),'Games page loads the guarded Events/Handoff integrations');
 assert.ok(community.includes("call('community-poll-vote'")&&!community.includes('btn.outerHTML'),'Poll voting uses retained DOM event handlers');
-assert.ok(community.includes("call('handoff-list'")&&community.includes("call('handoff-send'")&&community.includes("handoff-items"),'Handoff works in both Feature Center and Games page layouts');
+assert.ok(community.includes("call('handoff-list'")&&community.includes("call('handoff-send'")&&community.includes("handoff-items")&&community.includes("inbox.addEventListener('change'"),'Handoff works in both Feature Center and Games page layouts');
 assert.ok(worker.includes("action==='social_preferences_save'")&&worker.includes("presenceSettings.live_presence_enabled"),'Live Presence preference is mirrored to the Chat profile');
 assert.ok(hub.includes("quest-board-get")&&hub.includes("quest-board-update")&&hub.includes('Not interested'),'Discovery and Quest Board use account-aware actions');
 assert.ok(worker.includes("action==='quest-board-get'")&&worker.includes("action==='quest-board-update'"),'Worker exposes weekly Quest Board get/update actions');

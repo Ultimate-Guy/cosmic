@@ -3,6 +3,7 @@ if(window.__COSMIC_EXPANDED_COMMUNITY__)return;window.__COSMIC_EXPANDED_COMMUNIT
 const API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features':'/api/cosmic-features';
 const KEY='cosmicCloudAccountV1', $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let latestHandoffItems=new Map();
 function account(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x?.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null}
 async function call(action,extra={}){const a=account();if(!a)throw Error('Sign in to a Cosmic account to use this feature.');const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,...a})});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw Error(d.message||d.error||('Request failed ('+r.status+')'));return d}
 function status(id,message,error=false){const n=$(id);if(n){n.textContent=message;n.classList.toggle('error',!!error);}}
@@ -153,8 +154,24 @@ function init(){
  
  // Handoff initialization
  if($('handoff-inbox')){
+  const inbox=$('handoff-inbox');
   $('send-handoff')?.addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
   $('handoff-refresh')?.addEventListener('click',()=>loadHandoffInbox());
+  if(inbox.tagName==='SELECT'&&inbox.dataset.handoffBound!=='1'){
+   inbox.dataset.handoffBound='1';
+   inbox.addEventListener('change',async()=>{
+    const item=latestHandoffItems.get(inbox.value);
+    if(!item){inbox.value='';return;}
+    try{
+     const url=new URL(String(item.url||''));
+     if(url.protocol!=='https:'||url.username||url.password)throw new Error('This Handoff item does not contain a supported secure link.');
+     window.open(url.href,'_blank','noopener,noreferrer');
+     if(!item.read_at)await call('handoff-mark-read',{id:item.id});
+    }catch(error){status('handoff-status',error.message,true);}
+    inbox.value='';
+    await loadHandoffInbox();
+   });
+  }
   loadHandoffInbox();
  }
 }
@@ -415,6 +432,7 @@ async function loadHandoffInbox(){
  try{
   const data=await call('handoff-list');
   const handoffs=data.handoffs||[];
+  latestHandoffItems=new Map(handoffs.map(item=>[String(item.id),item]));
   if(select){
    select.replaceChildren(new Option('Select an item…',''));
    handoffs.forEach(item=>select.add(new Option(String(item.title||'Cosmic item')+' · '+String(item.type||'link'),item.id)));

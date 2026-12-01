@@ -1035,7 +1035,7 @@ async function sendCosmicHandoff() {
   const type = $('handoff-type').value;
   if (!url || !title) throw new Error('URL and title are required.');
   try {
-    await call('handoff_send', { url, title, type });
+    await call('handoff-send', { url, title, type });
     status('Handoff sent to your other devices.');
     $('handoff-url').value = ''; $('handoff-title').value = '';
     loadHandoffInbox();
@@ -1046,7 +1046,7 @@ async function sendCosmicHandoff() {
 
 async function loadHandoffInbox() {
   try {
-    const data = await call('handoff_list');
+    const data = await call('handoff-list');
     const inbox = $('handoff-inbox');
     if (!inbox) return;
     inbox.innerHTML = (data.handoffs || []).map(h => {
@@ -1063,11 +1063,11 @@ async function loadHandoffInbox() {
     }).join('') || '<p class="muted">No handoff items.</p>';
     
     inbox.querySelectorAll('[data-handoff-open]').forEach(b => b.addEventListener('click', async () => {
-      const handoff = (await call('handoff_list')).handoffs.find(h => h.id === b.dataset.handoffOpen);
+      const handoff = (await call('handoff-list')).handoffs.find(h => h.id === b.dataset.handoffOpen);
       if (handoff) window.open(handoff.url, '_blank');
     }));
     inbox.querySelectorAll('[data-handoff-dismiss]').forEach(b => b.addEventListener('click', async () => {
-      await call('handoff_dismiss', { handoff_id: b.dataset.handoffDismiss });
+      await call('handoff-dismiss', { id: b.dataset.handoffDismiss });
       loadHandoffInbox();
     }));
   } catch (error) {

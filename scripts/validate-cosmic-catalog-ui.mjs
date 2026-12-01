@@ -85,7 +85,10 @@ async function main(){
     await page.locator('#gamesearchinput').fill(target.name);
     await page.waitForFunction(name=>{
       const cards=[...document.querySelectorAll('#gamesgrid .game-card')];
-      return cards.length===1&&cards[0].querySelector('.game-title')?.textContent===name;
+      if(cards.length!==1)return false;
+      const title=cards[0].querySelector('.game-title')?.textContent||'';
+      const filtered=window.CosmicWordFilter?.filterText?.(name)||name;
+      return title===name||title===filtered;
     },target.name,{timeout:10000});
     const searchMs=Date.now()-searchStarted;
     const deepSearch=await page.evaluate(()=>({

@@ -111,6 +111,9 @@ jobs:
           node --check scripts/test-cosmic-chat.mjs
           node --check scripts/cosmic-wrapper-controls.js
           node --check scripts/cosmic-hub-repair.js
+          node --check scripts/cosmic-devtools-guard.js
+          node --check scripts/cosmic-word-filter.js
+          node --check scripts/validate-cosmic-surfaces.mjs
           python3 - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -183,6 +186,10 @@ jobs:
           node scripts/test-cosmic-api-contracts.mjs
           node scripts/test-cosmic-platform-visibility.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
+          node scripts/test-cosmic-iframe-validation-utils.cjs
+          node scripts/test-cosmic-prxy-option-order.mjs
+          node scripts/test-futurniture-notes.mjs
+          node scripts/test-cosmic-word-filter.mjs
           python3 scripts/test-cosmic-deploy-utils.py
           node scripts/test-private-repo-deploy.mjs
 

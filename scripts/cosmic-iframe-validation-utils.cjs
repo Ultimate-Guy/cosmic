@@ -1,5 +1,7 @@
 'use strict';
 
+const zlib = require('node:zlib');
+
 /**
  * A 5xx from a third-party game host or from one of Cosmic's dedicated
  * upstream-proxy routes is an external availability warning, not proof that
@@ -123,4 +125,145 @@ function addDistributed(items, count, add, seen) {
   }
 }
 
-module.exports = { isUpstreamProxyFailure, sampleBrowserGames };
+function paethPredictor(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/**
+ * Inspects a PNG screenshot buffer (8-bit RGB/RGBA/Grayscale) without external
+ * image dependencies and returns pixel variance metrics to detect solid black
+ * or completely blank frames.
+ */
+function analyzePngPixelVariance(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 33) {
+    return { valid: false, reason: 'not-a-png' };
+  }
+  const sig = buffer.subarray(0, 8);
+  if (!sig.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+    return { valid: false, reason: 'invalid-png-signature' };
+  }
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idatChunks = [];
+  while (offset + 12 <= buffer.length) {
+    const length = buffer.readUInt32BE(offset);
+    const type = buffer.toString('ascii', offset + 4, offset + 8);
+    const dataStart = offset + 8;
+    const dataEnd = dataStart + length;
+    if (dataEnd + 4 > buffer.length) break;
+    if (type === 'IHDR' && length >= 13) {
+      width = buffer.readUInt32BE(dataStart);
+      height = buffer.readUInt32BE(dataStart + 4);
+      bitDepth = buffer[dataStart + 8];
+      colorType = buffer[dataStart + 9];
+    } else if (type === 'IDAT') {
+      idatChunks.push(buffer.subarray(dataStart, dataEnd));
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset = dataEnd + 4;
+  }
+  const channelsMap = { 0: 1, 2: 3, 4: 2, 6: 4 };
+  const bpp = channelsMap[colorType];
+  if (!width || !height || bitDepth !== 8 || !bpp || !idatChunks.length) {
+    return { valid: false, reason: 'unsupported-png-format' };
+  }
+  let raw;
+  try {
+    raw = zlib.inflateSync(Buffer.concat(idatChunks));
+  } catch (_) {
+    return { valid: false, reason: 'png-inflate-failed' };
+  }
+  const stride = width * bpp;
+  if (raw.length < height * (stride + 1)) {
+    return { valid: false, reason: 'truncated-png-scanlines' };
+  }
+  const decoded = Buffer.allocUnsafe(height * stride);
+  for (let y = 0; y < height; y++) {
+    const rowStart = y * (stride + 1);
+    const filter = raw[rowStart];
+    const outRow = y * stride;
+    const prevRow = (y - 1) * stride;
+    for (let x = 0; x < stride; x++) {
+      const val = raw[rowStart + 1 + x];
+      const left = x >= bpp ? decoded[outRow + x - bpp] : 0;
+      const up = y > 0 ? decoded[prevRow + x] : 0;
+      const upLeft = y > 0 && x >= bpp ? decoded[prevRow + x - bpp] : 0;
+      if (filter === 0) decoded[outRow + x] = val;
+      else if (filter === 1) decoded[outRow + x] = (val + left) & 0xff;
+      else if (filter === 2) decoded[outRow + x] = (val + up) & 0xff;
+      else if (filter === 3) decoded[outRow + x] = (val + ((left + up) >> 1)) & 0xff;
+      else if (filter === 4) decoded[outRow + x] = (val + paethPredictor(left, up, upLeft)) & 0xff;
+      else return { valid: false, reason: 'unknown-png-filter' };
+    }
+  }
+  const stepX = Math.max(1, Math.floor(width / 32));
+  const stepY = Math.max(1, Math.floor(height / 24));
+  const buckets = new Map();
+  let samples = 0;
+  let dominantKey = '';
+  let dominantCount = 0;
+  let dominantRgb = [0, 0, 0];
+  for (let y = Math.floor(stepY / 2); y < height; y += stepY) {
+    for (let x = Math.floor(stepX / 2); x < width; x += stepX) {
+      const idx = y * stride + x * bpp;
+      const r = decoded[idx];
+      const g = bpp >= 3 ? decoded[idx + 1] : r;
+      const b = bpp >= 3 ? decoded[idx + 2] : r;
+      const key = `${r >> 4},${g >> 4},${b >> 4}`;
+      const count = (buckets.get(key) || 0) + 1;
+      buckets.set(key, count);
+      samples++;
+      if (count > dominantCount) {
+        dominantCount = count;
+        dominantKey = key;
+        dominantRgb = [r, g, b];
+      }
+    }
+  }
+  const dominantColorRatio = samples ? dominantCount / samples : 1;
+  const isNearBlack = dominantRgb[0] <= 16 && dominantRgb[1] <= 16 && dominantRgb[2] <= 16;
+  return {
+    valid: true,
+    width,
+    height,
+    samples,
+    uniqueBuckets: buckets.size,
+    dominantKey,
+    dominantRgb,
+    dominantColorRatio,
+    isBlackScreen: dominantColorRatio >= 0.996 && isNearBlack,
+    isSolidBlank: dominantColorRatio >= 0.998
+  };
+}
+
+function isCriticalRuntimeAsset(url, resourceType) {
+  const raw = String(url || '').trim();
+  if (!raw || raw.startsWith('data:') || raw.startsWith('blob:')) return false;
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch (_) {
+    return false;
+  }
+  const host = parsed.hostname.toLowerCase();
+  const pathname = parsed.pathname.toLowerCase();
+  if (pathname.endsWith('/favicon.ico') || pathname.endsWith('/robots.txt')) return false;
+  // Ignore third-party ad/analytics networks intentionally blocked or absent
+  if (/(?:googlesyndication|doubleclick|google-analytics|googletagmanager|adservice|pagead|gamedistribution|poki\.com|adinplay|crazygames\.com\/sdk)/i.test(host)) {
+    return false;
+  }
+  if (['script', 'document'].includes(String(resourceType || '').toLowerCase())) return true;
+  return /\.(?:m?js|wasm|unityweb|data|pck|mem|json|zip)(?:$|[?#])/i.test(pathname);
+}
+
+module.exports = { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset };

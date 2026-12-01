@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { isUpstreamProxyFailure, sampleBrowserGames } = require('./cosmic-iframe-validation-utils.cjs');
+const { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset } = require('./cosmic-iframe-validation-utils.cjs');
 
 const firstParty = 'https://cosmicv2.v75ultimate.workers.dev';
 
@@ -118,6 +118,63 @@ const writeValueStart = writeStart + 'document.write("'.length;
 const writeEnd = smashKarts.indexOf('");' + String.fromCharCode(10) + 'document.close()', writeValueStart);
 assert.ok(writeStart >= 0 && writeEnd > writeValueStart,
   'Smash Karts embedded HTML document.write call remains present');
+
+// Verify PNG black-screen / blank-frame detector and critical runtime asset classifier
+const zlib = require('node:zlib');
+function makePng(width, height, pixelFn) {
+  function crc32(buf) {
+    let crc = 0xffffffff;
+    for (const byte of buf) {
+      crc ^= byte;
+      for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function chunk(type, data) {
+    const typeBuf = Buffer.from(type, 'ascii');
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const crcBuf = Buffer.alloc(4);
+    crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+    return Buffer.concat([len, typeBuf, data, crcBuf]);
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; ihdr[9] = 6; // 8-bit RGBA
+  const raw = Buffer.alloc(height * (1 + width * 4));
+  for (let y = 0; y < height; y++) {
+    const row = y * (1 + width * 4);
+    raw[row] = 0;
+    for (let x = 0; x < width; x++) {
+      const [r, g, b, a] = pixelFn(x, y);
+      const p = row + 1 + x * 4;
+      raw[p] = r; raw[p + 1] = g; raw[p + 2] = b; raw[p + 3] = a;
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', zlib.deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+const blackPng = makePng(64, 48, () => [0, 0, 0, 255]);
+const blackCheck = analyzePngPixelVariance(blackPng);
+assert.equal(blackCheck.valid, true);
+assert.equal(blackCheck.isBlackScreen, true, 'solid black PNG must be flagged as black screen');
+assert.equal(blackCheck.isSolidBlank, true);
+
+const gamePng = makePng(64, 48, (x, y) => (x > 20 && x < 44 && y > 12 && y < 36) ? [45, 204, 255, 255] : [6, 16, 26, 255]);
+const gameCheck = analyzePngPixelVariance(gamePng);
+assert.equal(gameCheck.valid, true);
+assert.equal(gameCheck.isBlackScreen, false, 'rendered game UI over dark background must pass');
+assert.equal(gameCheck.isSolidBlank, false);
+
+assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/main.wasm', 'fetch'), true);
+assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/favicon.ico', 'other'), false);
+assert.equal(isCriticalRuntimeAsset('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'script'), false);
 const embeddedHtmlLiteral = smashKarts.slice(writeValueStart, writeEnd);
 assert.ok(!/[\r\n]/.test(embeddedHtmlLiteral),
   'Smash Karts document.write string contains escaped, not literal, line terminators');

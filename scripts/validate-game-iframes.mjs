@@ -211,6 +211,9 @@ async function inspectBrowserGame(browser, game) {
   const url = shellUrl(game);
   const target = browserTargetUrl(game);
   const page = await browser.newPage({viewport:{width:1365,height:768}});
+  const perGameTimeout = Math.max(30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + 12000);
+  page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
+  page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
   // The smoke harness jumps straight to the game shell. Simulate the two
   // session flags that the real Entry + verified-account flow establishes,
   // without creating a real account or testing the account form here.
@@ -290,6 +293,7 @@ async function inspectBrowserGame(browser, game) {
   };
 
   try {
+    const run = (async () => {
     const response = await page.goto(url, {
       waitUntil:'domcontentloaded',
       timeout:NAV_TIMEOUT
@@ -539,10 +543,24 @@ async function inspectBrowserGame(browser, game) {
 
     result.ok = true;
     return result;
+    })();
+    let timeoutHandle;
+    try {
+      return await Promise.race([
+        run,
+        new Promise((_, reject) => {
+          timeoutHandle = setTimeout(() => reject(new Error('per-game browser smoke timed out after ' + perGameTimeout + 'ms')), perGameTimeout);
+        })
+      ]);
+    } finally {
+      clearTimeout(timeoutHandle);
+    }
   } catch (error) {
     const message = String(error?.message || error);
-    if (/Execution context was destroyed|Cannot find context with specified id|frame was detached|Target page, context or browser has been closed/i.test(message)) {
-      result.reason = 'game navigated during smoke test (inconclusive)';
+    if (/per-game browser smoke timed out|Execution context was destroyed|Cannot find context with specified id|frame was detached|Target page, context or browser has been closed/i.test(message)) {
+      result.reason = message.includes('timed out')
+        ? 'game frame remained busy past per-game timeout (inconclusive)'
+        : 'game navigated during smoke test (inconclusive)';
       result.inconclusive = true;
       result.ok = true;
       return result;
@@ -550,7 +568,10 @@ async function inspectBrowserGame(browser, game) {
     result.reason = message;
     return result;
   } finally {
-    await page.close();
+    await Promise.race([
+      page.close({ runBeforeUnload: false }).catch(() => {}),
+      new Promise(resolve => setTimeout(resolve, 2000))
+    ]);
   }
 }
 

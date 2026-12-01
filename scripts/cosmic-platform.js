@@ -131,7 +131,7 @@ function boot(){
  if(b.textContent!=='☄ Cosmic Platform')b.textContent='☄ Cosmic Platform';
  if(b.getAttribute('aria-label')!=='Open Cosmic Platform after Cosmic Entry')b.setAttribute('aria-label','Open Cosmic Platform after Cosmic Entry');
  if(b.title!=='Available after Cosmic Entry')b.title='Available after Cosmic Entry';
- const openPlatformPage=()=>{if(!eligible())return;if(!accountReady()){showAuthHint();return}location.href=siteRoot+'cosmic-platform.html';};
+ const openPlatformPage=()=>{if(!eligible())return;location.href=siteRoot+'cosmic-platform.html';};
  if(b.onclick!==openPlatformPage)b.onclick=openPlatformPage;
  if(accountReady())document.getElementById('cosmic-platform-auth-hint')?.remove();
  maybeStartRequestedPlatformTour();

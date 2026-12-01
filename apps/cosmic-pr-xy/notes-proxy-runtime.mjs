@@ -6,6 +6,7 @@ import {
   encodeTarget,
   normalizeProxyOption,
   toProxyOptionUrl,
+  verifyProxyOption,
   verifyProxyOptions
 } from "./notes-proxy-contract.mjs?v=cosmic-prxy-v15";
 
@@ -239,6 +240,7 @@ function selectProxyOption(optionId) {
   state.available = false;
   state.error = "";
   notify();
+  void checkAvailable(false);
 }
 
 function reportFailure() {

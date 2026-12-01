@@ -15,7 +15,7 @@ function engineeringSectionHtml(){return `<section id="cp-engineering" aria-labe
 <article data-capability="observatory"><strong>04 · Regression Observatory</strong><p>Machine-readable per-build checks are archived for 90 days. Historical failure-rate trends are not yet calculated automatically.</p><a data-artifact="cosmic-regression-summary.json" target="_blank" rel="noopener noreferrer">Open latest build summary ↗</a></article>
 <article data-capability="accessibility"><strong>05 · Accessibility Compatibility</strong><p>Keyboard, touch, focus, resize, and recovery expectations are tracked. Broad wrapper changes are not imposed on third-party or cross-origin games.</p><a data-artifact="scripts/cosmic-compatibility-corpus.json" target="_blank" rel="noopener noreferrer">View accessibility checks ↗</a></article>
 <article data-capability="integrity"><strong>06 · Asset Integrity</strong><p>SHA-256 hashes and sizes for a selected set of 14 critical assets are generated and verified during builds; this is not yet a full-catalog baseline.</p><a data-artifact="asset-integrity-manifest.json" target="_blank" rel="noopener noreferrer">Open asset manifest ↗</a></article>
-<article data-capability="portability"><strong>07 · Data Portability &amp; Account Recovery</strong><p>Export this browser's saved Cosmic data without account credentials. This is not a password reset or complete account recovery flow.</p><button type="button" data-export-local>Export local Cosmic data</button><small class="cp-status" data-export-status role="status"></small></article>
+<article data-capability="portability"><strong>07 · Data Portability &amp; Account Recovery</strong><p>Export or import saved Cosmic data without account credentials. Restores local profile, favorites, settings, and syncs to Cloud when signed in.</p><button type="button" data-export-local>Export local Cosmic data</button><button type="button" data-import-local>Import exported data</button><input type="file" accept="application/json,.json" data-import-local-file hidden><small class="cp-status" data-export-status role="status"></small></article>
 <article data-capability="contracts"><strong>08 · API Contract Tests</strong><p>Build checks cover profile, account creation/login, password updates, export, and activity route expectations between the UI and Worker.</p><a data-artifact="scripts/test-cosmic-api-contracts.mjs" target="_blank" rel="noopener noreferrer">View API contract checks ↗</a></article>
 </div>
 </section>`}
@@ -44,6 +44,22 @@ p.querySelector('[data-export-local]')?.addEventListener('click',()=>{
   document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1500);
   status.textContent='Export downloaded. Account tokens, passwords, and sync metadata are excluded.';
  }catch(error){status.textContent=error?.message||'Export could not be created in this browser.'}
+});
+const importFileInput=p.querySelector('[data-import-local-file]');
+p.querySelector('[data-import-local]')?.addEventListener('click',()=>importFileInput?.click());
+importFileInput?.addEventListener('change',async()=>{
+ const file=importFileInput.files?.[0];
+ importFileInput.value='';
+ if(!file)return;
+ const status=p.querySelector('[data-export-status]');
+ try{
+  if(typeof window.CosmicCloudProfile?.importLocalData!=='function')throw new Error('The import helper is unavailable.');
+  status.textContent='Importing exported Cosmic data…';
+  const text=await file.text();
+  const res=await window.CosmicCloudProfile.importLocalData(text,{sync:true});
+  const syncNote=res.syncDirection==='upload'?' Uploaded to Cosmic Cloud.':res.syncDirection==='conflict'?' Cloud has newer data; open Conflict Center to choose which version to keep.':res.syncDirection==='download'?' Synced with Cosmic Cloud.':'';
+  status.textContent='Imported '+res.applied+' Cosmic item(s).'+syncNote+' Refresh pages to see restored progress.';
+ }catch(error){status.textContent=error?.message||'Could not import the selected file.';}
 });
 const map={games:[new URL(siteRoot+'pages/lessons/lessons.html',location.origin).href,'Games'],youtube:[new URL(siteRoot+'youtube/youtube.html',location.origin).href,'Cosmic YouTube'],apps:[new URL(siteRoot+'apps/apps.html',location.origin).href,'Apps'],studio:[new URL(siteRoot+'cosmic-studio.html',location.origin).href,'Cosmic Studio'],current:[location.href,document.title||'Current Page']};
 p.querySelectorAll('[data-space]').forEach(b=>b.onclick=()=>{const x=map[b.dataset.space];open(new URL(x[0],location.href).href,x[1],b.dataset.space)});

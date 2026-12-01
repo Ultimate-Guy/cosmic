@@ -179,7 +179,7 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
   if (!base) throw new TypeError("Configure a proxy base URL first.");
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 5000);
   const options = {
     mode: "cors",
     cache: "no-store",
@@ -213,7 +213,7 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
     return { baseUrl: base, contentType };
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("The proxy check timed out after 12 seconds.");
+      throw new Error("The proxy check timed out after 5 seconds.");
     }
     throw error;
   } finally {
@@ -231,7 +231,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     const url = toProxyOptionUrl(id, targetUrl);
     let response;
@@ -285,7 +285,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
     return { optionId: id, baseUrl: option.baseUrl, contentType };
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error(`${option.label} proxy check timed out after 12 seconds.`);
+      throw new Error(`${option.label} proxy check timed out after 5 seconds.`);
     }
     throw error;
   } finally {

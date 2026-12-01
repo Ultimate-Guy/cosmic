@@ -530,4 +530,10 @@ assert.equal(aiBody.messages[0].role,"system");
 assert.ok(aiBody.messages[0].content.includes("Cosmic Calculator"));
 assert.ok(!aiBody.messages.some(m=>m.content==="captured third-party prompt"),
   "Captured system prompt must be discarded");
+assert.ok(!prxyHtml.includes("Initializing…"),
+  "Cosmic Pr-xy static HTML must never render stuck on Initializing");
+assert.ok(proxyRuntime.includes("verifyProxyOption") && /import\s*\{[\s\S]*verifyProxyOption[\s\S]*\}\s*from\s*["']\.\/notes-proxy-contract\.mjs/.test(proxyRuntime),
+  "Cosmic Pr-xy runtime must import verifyProxyOption before calling it");
+assert.ok(browserJs.includes("prxy.checkAvailable(true)"),
+  "Cosmic Pr-xy browser startup must probe proxy availability in the background");
 console.log("Futurniture separation, Cosmic Pr-xy browser/proxy, Tools, Calculator, Account, and Cloud Save tests passed.");

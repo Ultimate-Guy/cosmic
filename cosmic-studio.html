@@ -35,7 +35,7 @@
 <div class="notice">Runtime security boundary: extensions use <code>sandbox="allow-scripts"</code> only. This creates an opaque iframe origin, so the host uses a per-load random channel token plus the iframe's exact Window reference; it never grants same-origin access, top navigation, pop-ups, forms, downloads, or clipboard permissions. Each request is checked against the manifest and high-risk actions require user approval.</div><h4>Saved extensions on this device</h4><div id="installed-extensions" class="list"><div class="item muted">No saved extensions yet.</div></div><div class="status" id="extension-list-status" role="status"></div><div id="extension-runtime-panel" hidden style="margin-top:14px"><div class="row"><strong id="extension-runtime-title">Extension runtime</strong><button id="stop-extension" type="button">Stop extension</button></div><p id="extension-runtime-status" class="muted" role="status">No extension is running.</p><div id="extension-navigation-prompt" class="item" hidden><strong>Extension requests navigation</strong><p id="extension-navigation-url" style="overflow-wrap:anywhere"></p><p class="muted">This link will open only after you press Open link. Cosmic does not navigate automatically.</p><div class="row"><button id="extension-navigation-open" class="primary" type="button">Open link</button><button id="extension-navigation-reject" type="button">Reject</button></div></div><div id="extension-frame-host" style="margin-top:10px"></div></div></section>
 <section class="card" id="permissions"><div class="row"><span class="num">7</span><span class="badge">ISOLATION</span></div><h3>Per-Game Permissions</h3><p>Choose the iframe permissions Cosmic should grant when this game next launches. Profiles apply to fullscreen, autoplay, clipboard, and gamepad capabilities; browser and site restrictions still take precedence.</p><label for="permission-game">Game name or ID</label><input id="permission-game" maxlength="100" placeholder="Game name"><div class="split"><label><input id="perm-fullscreen" type="checkbox" checked style="width:auto"> Allow fullscreen</label><label><input id="perm-autoplay" type="checkbox" style="width:auto"> Allow autoplay</label><label><input id="perm-clipboard" type="checkbox" style="width:auto"> Allow clipboard</label><label><input id="perm-gamepad" type="checkbox" checked style="width:auto"> Allow gamepad</label></div><div class="row"><button class="primary" id="save-permissions">Save profile</button><button id="show-permissions">Show saved profiles</button></div><pre id="permission-preview"></pre><div class="status" id="permission-status" role="status"></div></section>
 <section class="card" id="controller"><div class="row"><span class="num">8</span><span class="badge">INPUT LAB</span></div><h3>Controller & Touch Hub</h3><p>Connect a controller, press buttons, and inspect axes. Press any controller button if it is not detected automatically.</p><div class="row"><button class="primary" id="scan-gamepad">Scan controllers</button><button id="calibrate-gamepad">Calibrate neutral</button></div><div id="gamepad-list" class="list"><div class="item">No controller scan yet.</div></div><div class="meter"><span id="gamepad-meter"></span></div><p class="muted" id="gamepad-status">Gamepad API support: checking…</p><div class="notice">The game shell now includes an on-screen direction pad and action buttons. They send keyboard events only when the game frame is same-origin and accessible to Cosmic. Cross-origin UGS games remain unsupported because browser isolation blocks safe input injection, and some same-origin games may ignore synthetic keys or need custom mappings.</div></section>
-<section class="card" id="account"><div class="row"><span class="num">9</span><span class="badge">ACCOUNT CENTER</span></div><h3>Account Security & Data</h3><p>Inspect the account data Cosmic has stored in this browser, export a copy, and review synchronization status before moving devices.</p><div class="row"><button class="primary" id="refresh-account">Inspect account</button><button id="export-account">Export cloud + local data</button><button id="revoke-sessions">Revoke other sessions</button><button id="delete-account" class="danger">Delete account data</button></div><pre id="account-preview">Account data has not been inspected yet.</pre><div class="status" id="account-status" role="status"></div><div class="notice">Exports omit account tokens and password material. Session revocation rotates the account token, invalidating copies on other devices. Deletion removes the Cloud account and its stored server-side records and cannot be undone.</div></section>
+<section class="card" id="account"><div class="row"><span class="num">9</span><span class="badge">ACCOUNT CENTER</span></div><h3>Account Security & Data</h3><p>Inspect the account data Cosmic has stored in this browser, export a copy, or import a previously exported Cosmic JSON backup.</p><div class="row"><button class="primary" id="refresh-account">Inspect account</button><button id="export-account">Export cloud + local data</button><button id="import-account" type="button">Import exported data</button><input id="import-account-file" type="file" accept="application/json,.json" hidden><button id="revoke-sessions">Revoke other sessions</button><button id="delete-account" class="danger">Delete account data</button></div><pre id="account-preview">Account data has not been inspected yet.</pre><div class="status" id="account-status" role="status"></div><div class="notice">Exports omit account tokens and password material. Imports support both Cosmic Studio archives and Cosmic Platform local exports, safely restoring profile, settings, permissions, and drafts without overwriting tokens or passwords (and sync to Cloud if signed in). Session revocation rotates the account token, invalidating copies on other devices. Deletion removes the Cloud account and its stored server-side records and cannot be undone.</div></section>
 </div>
 <section class="card" id="moderator-console" hidden style="margin-top:18px">
  <div class="row"><span class="badge">MODERATOR ONLY</span><h3 style="margin:0">Moderator Console</h3></div>
@@ -53,6 +53,7 @@
 </section>
 <footer>Cosmic Studio • Optional tools are user-initiated. Local drafts and offline caches remain on this device until you remove or export them.</footer>
 </main>
+<script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/', API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
@@ -660,6 +661,49 @@ $('export-account').onclick=async()=>{
  try{const data=await fetchFullAccountData();download('cosmic-account-data-export.json',data);status('account-status','Cloud and local account data exported. Account tokens and password material were omitted.');}
  catch(e){download('cosmic-account-data-export.json',localAccountData());status('account-status',e.message+' Only browser-local data was exported.',true);}
  finally{$('export-account').disabled=false}
+};
+$('import-account').onclick=()=>$('import-account-file')?.click();
+$('import-account-file').onchange=async()=>{
+ const input=$('import-account-file');
+ const file=input?.files?.[0];
+ if(input)input.value='';
+ if(!file)return;
+ $('import-account').disabled=true;
+ status('account-status','Reading exported Cosmic data…');
+ try{
+  const text=await file.text();
+  if(!window.CosmicCloudProfile?.importLocalData)throw Error('Cosmic import helper is unavailable.');
+  const result=await window.CosmicCloudProfile.importLocalData(text,{sync:true});
+  const account=cloudAccount();
+  let cloudRestored=0;
+  const archive=result.parsed?.cloud?.archive;
+  if(account.username&&account.account_token&&archive&&typeof archive==='object'){
+   const accList=Array.isArray(archive.accessibility_profiles)?archive.accessibility_profiles:[];
+   for(const prof of accList.slice(0,50)){
+    if(!prof?.game_id)continue;
+    try{
+     await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'accessibility_save',username:account.username,account_token:account.account_token,game_id:prof.game_id,touch_scale:prof.touch_scale,high_contrast:!!prof.high_contrast,reduced_motion:!!prof.reduced_motion,key_remaps:prof.key_remaps||{}}});
+     cloudRestored++;
+    }catch(_){}
+   }
+   const wsList=Array.isArray(archive.spaces_workspaces)?archive.spaces_workspaces:[];
+   for(const ws of wsList.slice(0,25)){
+    if(!ws?.name||!ws?.layout)continue;
+    try{
+     await apiRequest('/api/cosmic-features',{method:'POST',body:{action:'spaces_workspace_save',username:account.username,account_token:account.account_token,name:ws.name,layout:ws.layout}});
+     cloudRestored++;
+    }catch(_){}
+   }
+  }
+  renderDrafts();
+  $('account-preview').textContent=JSON.stringify({importedAt:new Date().toISOString(),appliedItems:result.applied,restoredKeys:result.keys,cloudArchiveItemsRestored:cloudRestored,syncDirection:result.syncDirection,local:localAccountData()},null,2);
+  const syncMsg=result.syncDirection==='upload'?' Synced restored data to Cosmic Cloud.':result.syncDirection==='conflict'?' Cloud has newer data; review Conflict Center in Feature Center if needed.':result.syncDirection==='download'?' Synced with Cosmic Cloud.':account.username?'':' (Sign in to sync restored data to Cosmic Cloud.)';
+  status('account-status','Imported '+result.applied+' local item(s)'+(cloudRestored?' and '+cloudRestored+' Cloud archive record(s)':'')+'.'+syncMsg);
+ }catch(e){
+  status('account-status',e?.message||'Could not import the selected JSON file.',true);
+ }finally{
+  $('import-account').disabled=false;
+ }
 };
 $('revoke-sessions').onclick=async()=>{
  const account=cloudAccount();

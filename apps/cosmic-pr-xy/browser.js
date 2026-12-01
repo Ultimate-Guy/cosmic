@@ -940,4 +940,12 @@ function restoreSession() {
 
   // Extra safety: call once more after a tick to catch any late state changes
   queueMicrotask(() => updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false }));
+
+  // Auto-connect to an available proxy in the background without blocking direct mode
+  setTimeout(() => {
+    const prxy = window.COSMIC_PRXY;
+    if (prxy && typeof prxy.checkAvailable === "function" && !prxy.state?.checking && !prxy.state?.available) {
+      void prxy.checkAvailable(true);
+    }
+  }, 0);
 })();

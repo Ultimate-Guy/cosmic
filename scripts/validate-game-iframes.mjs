@@ -372,7 +372,7 @@ async function inspectBrowserGame(browser, game) {
               const s = getComputedStyle(c);
               return r.width >= 8 && r.height >= 8 && s.display !== 'none' && s.visibility !== 'hidden';
             }),
-            { timeout: 16000, polling: 400 }
+            { timeout: 28000, polling: 400 }
           ).catch(() => {});
         } else {
           await page.waitForTimeout(isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);

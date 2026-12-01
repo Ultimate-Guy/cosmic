@@ -2,7 +2,7 @@ name: Sync Rivals catalog
 
 on:
   schedule:
-    - cron: "47 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
   push:
     branches: ["master"]

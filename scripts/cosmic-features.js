@@ -831,7 +831,7 @@ async function refreshAll(){
   return;
  }
  status('Loading your Cloud data…');
- const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths()]);
+ const results=await Promise.allSettled([loadAchievements(),loadQuizzes(),loadGuides(),loadTickets(),loadYouTube(),loadSync(),loadWorkspaces(),loadNotifications(),loadPushControls(),loadAdmin(),loadAccountRequests(),loadDeviceLoginRequests(),loadLearningPaths(),loadPlayerShowcase()]);
  const failed=results.filter(x=>x.status==='rejected');
  if(failed.length)status(failed.length+' section(s) could not load. '+failed.map(x=>x.reason?.message||'Unknown error').join(' · '),true);else status('All available feature sections loaded.');
 }
@@ -967,18 +967,49 @@ async function loadCommunityEvents() {
   }
 }
 
-async function savePlayerShowcase() {
-  if (!account) throw new Error('Sign in to save showcase settings.');
-  const data = await call('player_showcase_save', {
-    show_favorites: $('showcase-favorites').checked,
-    show_badges: $('showcase-badges').checked,
-    show_guides: $('showcase-guides').checked,
-    show_communities: $('showcase-communities').checked,
-    show_intro: $('showcase-intro').checked,
-    preferred_categories: $('showcase-categories').value.trim(),
-    intro_text: $('showcase-intro-text').value.trim()
+function parseShowcaseList(id){
+ return String($(id)?.value||'').split(/[\r\n,]+/).map(value=>value.trim()).filter(Boolean).slice(0,10);
+}
+async function loadPlayerShowcase(){
+ if(!$('player-showcase')||!account)return;
+ try{
+  const data=await call('showcase-get',{username:account.username});
+  const showcase=data.showcase||{},visibility=showcase.visibility||{};
+  $('showcase-games').value=(showcase.featured_games||[]).join('\n');
+  $('showcase-badges-list').value=(showcase.featured_badges||[]).join('\n');
+  $('showcase-guides-list').value=(showcase.featured_guides||[]).join('\n');
+  $('showcase-communities-list').value=(showcase.featured_communities||[]).join('\n');
+  $('showcase-favorites').checked=visibility.favorites===true;
+  $('showcase-badges').checked=visibility.badges===true;
+  $('showcase-guides').checked=visibility.guides===true;
+  $('showcase-communities').checked=visibility.communities===true;
+  $('showcase-intro').checked=visibility.intro===true;
+  $('showcase-categories').value=showcase.preferred_categories||'';
+  $('showcase-intro-text').value=showcase.introduction||'';
+  if($('showcase-status'))$('showcase-status').textContent='Showcase settings loaded.';
+ }catch(error){if($('showcase-status'))$('showcase-status').textContent='Could not load Showcase: '+friendlyCloudError(error);}
+}
+async function savePlayerShowcase(){
+ if(!account)throw new Error('Sign in to save showcase settings.');
+ try{
+  await call('showcase-save',{
+   featured_games:parseShowcaseList('showcase-games'),
+   featured_badges:parseShowcaseList('showcase-badges-list'),
+   featured_guides:parseShowcaseList('showcase-guides-list'),
+   featured_communities:parseShowcaseList('showcase-communities-list'),
+   introduction:$('showcase-intro-text').value.trim(),
+   preferred_categories:$('showcase-categories').value.trim(),
+   visibility:{
+    favorites:$('showcase-favorites').checked,
+    badges:$('showcase-badges').checked,
+    guides:$('showcase-guides').checked,
+    communities:$('showcase-communities').checked,
+    intro:$('showcase-intro').checked
+   }
   });
-  status('Player showcase settings saved.');
+  if($('showcase-status'))$('showcase-status').textContent='Showcase settings saved.';
+  await loadPlayerShowcase();
+ }catch(error){if($('showcase-status'))$('showcase-status').textContent='Could not save Showcase: '+friendlyCloudError(error);}
 }
 
 async function launchGuideCompanion() {

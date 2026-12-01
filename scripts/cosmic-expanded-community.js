@@ -93,6 +93,14 @@ async function openDuel(id){
  });
  host.appendChild(form);host.scrollIntoView({behavior:'smooth',block:'center'});
 }
+function updateCommunityManagerControls(selectId,buttonId){
+ const select=$(selectId),button=$(buttonId);
+ const role=String(select?.selectedOptions?.[0]?.dataset.role||'member').toLowerCase();
+ const canManage=['owner','admin','mod'].includes(role);
+ if(button)button.disabled=!canManage;
+ const panel=button?.closest('.item');
+ if(panel)panel.classList.toggle('community-read-only',!canManage);
+}
 function init(){
  if($('social-save')){
   $('social-save').addEventListener('click',()=>saveSocialPrefs().catch(e=>status('social-status',e.message,true)));
@@ -105,14 +113,14 @@ function init(){
  
  // Community Events initialization
  if($('events-community-select')){
-  $('events-community-select').addEventListener('change',()=>loadCommunityEvents());
+  $('events-community-select').addEventListener('change',()=>{updateCommunityManagerControls('events-community-select','event-create');loadCommunityEvents();});
   $('event-create')?.addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
   loadCommunityListForEvents();
  }
  
  // Community Polls initialization
  if($('polls-community-select')){
-  $('polls-community-select').addEventListener('change',()=>loadCommunityPolls());
+  $('polls-community-select').addEventListener('change',()=>{updateCommunityManagerControls('polls-community-select','poll-create');loadCommunityPolls();});
   $('poll-create')?.addEventListener('click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
   loadCommunityListForPolls();
  }
@@ -128,16 +136,18 @@ function init(){
 async function loadCommunityListForEvents(){
  const select=$('events-community-select');if(!select)return;
  try{
-  const d=await call('community-list');
-  select.innerHTML='<option value="">Select a community...</option>';
-  for(const c of d.communities||[]){
-   if(c.role==='owner'||c.role==='admin'||c.role==='mod'){
-    select.add(new Option(c.name,c.id));
-   }
+  const data=await call('community-list');
+  const previous=select.value;
+  select.replaceChildren(new Option('Select a community...',''));
+  for(const community of data.communities||[]){
+   const option=new Option(community.name,community.id);
+   option.dataset.role=String(community.role||'member');
+   select.add(option);
   }
- }catch(e){status('events-status',e.message,true);}
+  if(previous)select.value=previous;
+  updateCommunityManagerControls('events-community-select','event-create');
+ }catch(error){status('events-status',error.message,true);}
 }
-
 async function loadCommunityEvents(){
  const select=$('events-community-select');if(!select)return;
  const communityId=select.value;
@@ -247,16 +257,18 @@ async function createCommunityEvent(){
 async function loadCommunityListForPolls(){
  const select=$('polls-community-select');if(!select)return;
  try{
-  const d=await call('community-list');
-  select.innerHTML='<option value="">Select a community...</option>';
-  for(const c of d.communities||[]){
-   if(c.role==='owner'||c.role==='admin'||c.role==='mod'){
-    select.add(new Option(c.name,c.id));
-   }
+  const data=await call('community-list');
+  const previous=select.value;
+  select.replaceChildren(new Option('Select a community...',''));
+  for(const community of data.communities||[]){
+   const option=new Option(community.name,community.id);
+   option.dataset.role=String(community.role||'member');
+   select.add(option);
   }
- }catch(e){status('polls-status',e.message,true);}
+  if(previous)select.value=previous;
+  updateCommunityManagerControls('polls-community-select','poll-create');
+ }catch(error){status('polls-status',error.message,true);}
 }
-
 async function loadCommunityPolls(){
  const select=$('polls-community-select');if(!select)return;
  const communityId=select.value;
@@ -281,56 +293,55 @@ async function loadCommunityPolls(){
 function renderPollsList(polls,containerId,communityId,isClosed){
  const host=$(containerId);if(!host)return;
  host.replaceChildren();
- if(!polls.length){
-  host.textContent=isClosed?'No closed polls.':'No active polls. Create one above!';
-  return;
- }
- for(const p of polls){
+ if(!polls.length){host.textContent=isClosed?'No closed polls.':'No active polls yet.';return;}
+ const role=String($('polls-community-select')?.selectedOptions?.[0]?.dataset.role||'member').toLowerCase();
+ const canManage=['owner','admin','mod'].includes(role);
+ for(const poll of polls){
   const card=document.createElement('article');card.className='item';
-  const closes=p.closes_at?new Date(p.closes_at).toLocaleString():'No deadline';
-  const voteCounts=p.vote_counts||[];
-  const totalVotes=voteCounts.reduce((a,b)=>a+b,0);
-  
-  let html=`<strong>${safe(p.question)}</strong><br><small>Closes: ${closes} · ${totalVotes} votes${p.is_closed?' · CLOSED':''}</small><div style="margin-top:8px;">`;
-  
-  for(let i=0;i<p.options.length;i++){
-   const count=voteCounts[i]||0;
-   const pct=totalVotes>0?Math.round((count/totalVotes)*100):0;
-   const isUserVote=p.user_vote===i;
-   html+=`<div style="margin:4px 0;display:flex;gap:8px;align-items:center;">
-     <span style="width:24px;text-align:right;color:${isUserVote?'var(--good)':'var(--muted)'};font-weight:bold;">${i+1}.</span>
-     <span style="flex:1;color:${isUserVote?'var(--good)':'inherit'};">${safe(p.options[i])}${isUserVote?' ✓':''}</span>
-     <div style="width:100px;height:8px;background:rgba(0,0,0,.3);border-radius:4px;overflow:hidden;">
-       <div style="width:${pct}%;height:100%;background:${isUserVote?'var(--good)':'var(--accent)'};"></div>
-     </div>
-     <small style="width:35px;text-align:right;color:var(--muted);">${count} (${pct}%)</small>
-   </div>`;
-  }
-  
-  // Voting buttons for active polls
-  if(!isClosed){
-   html+=`<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">`;
-   for(let i=0;i<p.options.length;i++){
-    const btn=document.createElement('button');btn.type='button';btn.textContent=`Vote ${i+1}`;btn.className=p.user_vote===i?'primary':'';
-    btn.style.fontSize='0.75rem';btn.style.padding='4px 12px';
-    const optIdx=i;
-    btn.addEventListener('click',async()=>{
-     try{await call('community-poll-vote',{community_id:communityId,poll_id:p.id,option_index:optIdx});status('polls-status','Vote recorded!');await loadCommunityPolls();}catch(e){status('polls-status',e.message,true);}
+  const heading=document.createElement('strong');heading.textContent=String(poll.question||'Community poll');
+  const voteCounts=Array.isArray(poll.vote_counts)?poll.vote_counts:[];
+  const totalVotes=voteCounts.reduce((sum,value)=>sum+(Number(value)||0),0);
+  const meta=document.createElement('small');
+  meta.textContent=' · '+totalVotes+' votes'+(poll.closes_at?' · Closes '+new Date(poll.closes_at).toLocaleString():'')+(poll.is_closed?' · CLOSED':'');
+  card.append(heading,document.createElement('br'),meta);
+  const options=Array.isArray(poll.options)?poll.options:[];
+  options.forEach((option,index)=>{
+   const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:8px;margin:8px 0';
+   const label=document.createElement('span');label.style.flex='1';label.textContent=String(option);
+   const bar=document.createElement('progress');bar.max=100;bar.value=totalVotes?Math.round((Number(voteCounts[index])||0)*100/totalVotes):0;
+   const count=document.createElement('small');count.textContent=String(Number(voteCounts[index])||0)+' votes';
+   row.append(label,bar,count);card.appendChild(row);
+  });
+  if(!isClosed&&!poll.is_closed){
+   const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:12px';
+   options.forEach((option,index)=>{
+    const vote=document.createElement('button');vote.type='button';
+    vote.textContent=poll.user_vote===index?'Voted · '+(index+1):'Vote '+(index+1);
+    vote.className=poll.user_vote===index?'primary':'';
+    vote.disabled=poll.user_vote!==undefined&&poll.user_vote!==null;
+    vote.addEventListener('click',async()=>{
+     vote.disabled=true;
+     try{
+      await call('community-poll-vote',{community_id:communityId,poll_id:poll.id,option_index:index});
+      status('polls-status','Vote recorded.');await loadCommunityPolls();
+     }catch(error){vote.disabled=false;status('polls-status',error.message,true);}
     });
-    html+=btn.outerHTML;
-   }
-   // Close button for admins
-   const closeBtn=document.createElement('button');closeBtn.type='button';closeBtn.textContent='Close Poll';closeBtn.style.fontSize='0.75rem';closeBtn.style.padding='4px 12px';closeBtn.style.background='var(--warn)';
-   closeBtn.addEventListener('click',async()=>{
-    if(!confirm('Close this poll?'))return;
-    try{await call('community-poll-close',{community_id:communityId,poll_id:p.id});status('polls-status','Poll closed.');await loadCommunityPolls();}catch(e){status('polls-status',e.message,true);}
+    actions.appendChild(vote);
    });
-   html+=closeBtn.outerHTML;
-   html+=`</div>`;
+   if(canManage){
+    const close=document.createElement('button');close.type='button';close.textContent='Close Poll';
+    close.addEventListener('click',async()=>{
+     if(!confirm('Close this poll?'))return;
+     close.disabled=true;
+     try{
+      await call('community-poll-close',{community_id:communityId,poll_id:poll.id});
+      status('polls-status','Poll closed.');await loadCommunityPolls();
+     }catch(error){close.disabled=false;status('polls-status',error.message,true);}
+    });
+    actions.appendChild(close);
+   }
+   card.appendChild(actions);
   }
-  
-  html+=`</div>`;
-  card.innerHTML=html;
   host.appendChild(card);
  }
 }

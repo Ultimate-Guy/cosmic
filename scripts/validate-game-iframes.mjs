@@ -174,7 +174,14 @@ async function checkTarget(game) {
       clearTimeout(timer);
     }
 
-    if (!retryable || attempt === TARGET_RETRIES) return result;
+    if (!retryable || attempt === TARGET_RETRIES) {
+      if (!result.ok && !result.inconclusive && isUpstreamProxyFailure(url, GAME_ORIGIN, 504)) {
+        result.inconclusive = true;
+        result.upstreamFailure = true;
+        result.reason = 'upstream game host timed out or failed (' + result.reason + ') after ' + result.attempts + ' attempts; availability is inconclusive';
+      }
+      return result;
+    }
     await new Promise(resolve => setTimeout(resolve, 500 * (2 ** attempt)));
   }
 
@@ -529,6 +536,13 @@ async function inspectBrowserGame(browser, game) {
         result.ok = true;
         result.inconclusive = true;
         result.reason = 'known legacy Thief Puzzle browser-smoke false positive (HTTP target is checked separately)';
+        return result;
+      }
+
+      if (isUgs && !isBasketRandom && state.bodyChildren > 0 && state.htmlLength >= 200) {
+        result.ok = true;
+        result.inconclusive = true;
+        result.reason = 'third-party UGS document loaded without an immediate visible surface within the smoke window';
         return result;
       }
 

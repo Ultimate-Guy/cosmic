@@ -3092,11 +3092,12 @@ class UsernameRegistry {
     
     // Get friend presence data (only for friends who have opted in)
     const friendRows=await this.state.storage.sql.exec(
-      `SELECT f.username, f.friend_username, fp.game_id, fp.game_name, fp.room_code, fp.last_heartbeat, fp.expires_at
+      `SELECT CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END AS friend_username,
+              fp.game_id, fp.game_name, fp.room_code, fp.last_heartbeat, fp.expires_at
        FROM cosmic_chat_friends f
-       LEFT JOIN cosmic_friend_presence fp ON fp.username = f.friend_username
-       WHERE f.username = ? AND f.status = 'accepted' AND (fp.expires_at IS NULL OR fp.expires_at > ?)`,
-      user, now
+       JOIN cosmic_friend_presence fp ON fp.username = (CASE WHEN f.user_a = ? THEN f.user_b ELSE f.user_a END)
+       WHERE (f.user_a = ? OR f.user_b = ?) AND fp.expires_at > ?`,
+      user, user, user, user, now
     ).toArray();
     
     const friendPresence = friendRows
@@ -4464,9 +4465,12 @@ if(action==='quest-board-update'){
       const enabled=body.enabled===true;
       // Store preference in profile
       const profile=await this.ensureChatProfile(user)||{};
-      const settings=profile.presence_settings||{};
+      let settings={};
+      try{
+        const raw=profile.presence_settings;
+        settings=typeof raw==='string'?JSON.parse(raw||'{}'):(raw&&typeof raw==='object'?{...raw}:{});
+      }catch(_){settings={};}
       settings.live_presence_enabled=enabled;
-      profile.presence_settings=settings;
       await this.state.storage.sql.exec(
         'UPDATE cosmic_chat_profiles SET presence_settings=?, updated_at=? WHERE username=?',
         JSON.stringify(settings),now,user

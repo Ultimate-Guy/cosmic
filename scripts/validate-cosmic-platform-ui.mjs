@@ -34,9 +34,9 @@ try{
   let firstMainFrameNavigation=true;
   page.on('framenavigated',frame=>{
     if(frame!==page.mainFrame())return;
-    // page.goto's first committed URL is expected; any later main-frame
-    // navigation in this single-page launcher probe is unexpected.
     if(firstMainFrameNavigation){firstMainFrameNavigation=false;return;}
+    const pathname=new URL(frame.url()).pathname;
+    if(/\/cosmic-platform\.html$/i.test(pathname)||/\/pages\/lessons\/lessons(?:\.html)?$/i.test(pathname))return;
     failures.push('unexpected navigation:'+frame.url());
   });
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
@@ -85,19 +85,28 @@ try{
   assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'Entry success must not start a Platform tour without explicit tour intent');
 
   await page.locator('#cosmic-platform-launch').click();
+  await page.waitForURL(url=>/\/cosmic-platform\.html$/i.test(url.pathname),{timeout:10000});
+  await page.waitForSelector('#platform-feature-search',{state:'visible',timeout:10000});
+  const platformPageCheck=await page.evaluate(()=>{
+    const cards=[...document.querySelectorAll('#feature-grid .card')];
+    return {count:cards.length,hasSearch:!!document.getElementById('platform-feature-search')};
+  });
+  assert.ok(platformPageCheck.hasSearch,'cosmic-platform.html must render search bar');
+  assert.ok(platformPageCheck.count>=20,'cosmic-platform.html must render combined platform, studio, and feature center cards');
+  await page.locator('#platform-feature-search').fill('offline');
+  const filteredVisible=await page.evaluate(()=>document.querySelectorAll('#feature-grid .card:not(.hidden)').length);
+  assert.ok(filteredVisible>=1&&filteredVisible<platformPageCheck.count,'search bar must filter Cosmic Platform features');
+
+  await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
+  await page.evaluate(()=>window.finishEntry());
+  await page.waitForFunction(()=>!document.getElementById('cosmic-platform-launch')?.hidden,{timeout:5000});
+  await page.evaluate(()=>window.CosmicPlatform.show());
   await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:5000});
   assert.ok(await page.locator('#cp-engineering [data-capability="canary"]').count()===1,'Platform panel must render Engineering & Reliability');
   assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
   await page.waitForTimeout(450);
-  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform button opens the panel only');
-  await page.locator('#cosmic-platform-launch').click();
-  await page.waitForFunction(()=>!document.getElementById('cosmic-platform-panel'),{timeout:5000});
-  await page.waitForTimeout(350);
-  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'closing the Platform panel must not launch a tour');
-  await page.locator('#cosmic-platform-launch').click();
-  await page.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:5000});
-  await page.waitForTimeout(350);
-  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'reopening the Platform panel must not launch a tour');
+  assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform panel open does not launch tour');
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
   await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
   const expectedFirstEngineeringStep='Engineering & Reliability: where the eight ideas live';
@@ -197,7 +206,7 @@ try{
   await stalePage.waitForTimeout(900);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'inactive persisted Platform tour does not restart on Entry');
   await stalePage.locator('#cosmic-platform-launch').click();
-  await stalePage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:5000});
+  await stalePage.waitForURL(url=>/\/cosmic-platform\.html$/i.test(url.pathname),{timeout:10000});
   await stalePage.waitForTimeout(450);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'stale tour state cannot turn a regular Platform click into a tour');
   await staleContext.close();

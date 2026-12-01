@@ -6,6 +6,18 @@ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'
 function account(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');if(x?.username&&(x.account_token||x.accountToken))return {username:String(x.username),account_token:String(x.account_token||x.accountToken)}}catch(_){}return null}
 async function call(action,extra={}){const a=account();if(!a)throw Error('Sign in to a Cosmic account to use this feature.');const r=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra,...a})});let d={};try{d=await r.json()}catch(_){}if(!r.ok||d.ok===false)throw Error(d.message||d.error||('Request failed ('+r.status+')'));return d}
 function status(id,message,error=false){const n=$(id);if(n){n.textContent=message;n.classList.toggle('error',!!error);}}
+function syncLocalPresencePreference(enabled){
+ try{
+  const cloud=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
+  const session=String(localStorage.getItem('cosmicCurrentUserV1')||'').trim();
+  const username=session&&session.toLowerCase()!=='guest'?session:String(cloud?.username||'').trim();
+  if(!username)return;
+  const key='cosmicProfile:'+username;
+  const profile=JSON.parse(localStorage.getItem(key)||'{}');
+  profile.presence_settings={...(profile.presence_settings||{}),live_presence_enabled:!!enabled};
+  localStorage.setItem(key,JSON.stringify(profile));
+ }catch(_){}
+}
 async function loadSocialPrefs(){
  const d=await call('social_preferences_get'),p=d.preferences||{};
  $('social-share-games').checked=p.share_recent_games===true;
@@ -13,6 +25,7 @@ async function loadSocialPrefs(){
  $('social-share-publications').checked=p.share_publications===true;
  $('social-pause').checked=p.paused===true;
  $('social-live-presence').checked=p.live_presence_enabled===true;
+ syncLocalPresencePreference($('social-live-presence').checked);
 }
 async function saveSocialPrefs(){
  const preferences={
@@ -22,7 +35,9 @@ async function saveSocialPrefs(){
    paused:$('social-pause').checked,
    live_presence_enabled:$('social-live-presence').checked
  };
- await call('social_preferences_save',{preferences});status('social-status','Saved. Activity sharing is opt-in and only visible to accepted friends.');
+ await call('social_preferences_save',{preferences});
+ syncLocalPresencePreference(preferences.live_presence_enabled);
+ status('social-status','Saved. Activity sharing is opt-in and only visible to accepted friends.');
  await loadSocialFeed();
 }
 function relativeTime(ts){const age=Math.max(0,Date.now()-(Number(ts)||0));if(age<60000)return 'just now';if(age<3600000)return Math.floor(age/60000)+' min ago';if(age<86400000)return Math.floor(age/3600000)+' hr ago';return new Date(ts).toLocaleDateString();}

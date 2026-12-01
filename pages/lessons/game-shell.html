@@ -284,139 +284,97 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 <script>
 (function(){
   'use strict';
-  // Playtime tracking and live presence reporting
-  const frame = document.getElementById('game');
-  const params = new URLSearchParams(location.search);
-  const gameId = params.get('game');
-  const gameName = params.get('name') || 'Unknown Game';
-  
-  if (!gameId) return;
-  
-  let sessionStart = Date.now();
-  let lastActiveTime = Date.now();
-  let totalActiveTime = 0;
-  let isVisible = true;
-  let presenceInterval = null;
-  let playtimeInterval = null;
-  let presenceEnabled = false;
-  
-  // Check if live presence is enabled in user settings
-  function checkPresenceEnabled() {
-    try {
-      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
-      const key = 'cosmicProfile:' + current;
-      const profile = JSON.parse(localStorage.getItem(key) || '{}');
-      const settings = profile.presence_settings || {};
-      return settings.live_presence_enabled === true;
-    } catch (_) { return false; }
+  const params=new URLSearchParams(location.search);
+  const gameId=params.get('game');
+  const gameName=params.get('name')||'Unknown Game';
+  if(!gameId)return;
+  const sessionKey='game:'+String(gameName).trim().toLowerCase();
+  let totalActiveTime=0;
+  let lastActiveTime=Date.now();
+  let lastPresenceReported=0;
+  let isActive=!document.hidden&&document.hasFocus();
+  let presenceEnabled=false;
+  let playtimeInterval=null;
+  let presenceInterval=null;
+  function profile(){
+    try{
+      const current=localStorage.getItem('cosmicCurrentUserV1')||'Guest';
+      return JSON.parse(localStorage.getItem('cosmicProfile:'+current)||'{}');
+    }catch(_){return {};}
   }
-  
-  presenceEnabled = checkPresenceEnabled();
-  
-  // Track visibility changes
-  function onVisibilityChange() {
-    if (document.hidden) {
-      // Tab hidden - pause tracking
-      totalActiveTime += Date.now() - lastActiveTime;
-      isVisible = false;
-    } else {
-      // Tab visible - resume tracking
-      lastActiveTime = Date.now();
-      isVisible = true;
-    }
+  function writeProfile(value){
+    try{
+      const current=localStorage.getItem('cosmicCurrentUserV1')||'Guest';
+      localStorage.setItem('cosmicProfile:'+current,JSON.stringify(value));
+    }catch(_){}
   }
-  
-  document.addEventListener('visibilitychange', onVisibilityChange);
-  
-  // Track focus/blur
-  window.addEventListener('blur', () => {
-    totalActiveTime += Date.now() - lastActiveTime;
-    isVisible = false;
-  });
-  
-  window.addEventListener('focus', () => {
-    lastActiveTime = Date.now();
-    isVisible = true;
-  });
-  
-  // Heartbeat for live presence (every 30 seconds)
-  function sendPresenceHeartbeat(ended) {
-    if (window.CosmicGameBridgeSession && presenceEnabled) {
-      window.CosmicGameBridgeSession.send({
-        type: 'presence-heartbeat',
-        game_id: gameId,
-        game_name: gameName,
-        active_time_ms: totalActiveTime + (isVisible && !ended ? Date.now() - lastActiveTime : 0),
-        ended: ended === true
-      });
-    }
-    
-    // Also store locally for playtime insights
-    const p = profile ? profile() : {};
-    if (p) {
-      const stats = p.stats || {};
-      const id = 'game:' + gameId;
-      stats[id] = stats[id] || {};
-      stats[id].lastPlayed = Date.now();
-      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime + (isVisible && !ended ? Date.now() - lastActiveTime : 0);
-      stats[id].opens = (stats[id].opens || 0) + 1;
-      writeProfile(p);
-    }
+  function currentDay(timestamp){return new Date(timestamp).toISOString().slice(0,10);}
+  try{presenceEnabled=profile().presence_settings?.live_presence_enabled===true;}catch(_){}
+  function recordActiveDelta(delta,now){
+    if(delta<=0)return;
+    const p=profile(),stats=p.stats||{},stat=stats[sessionKey]||{};
+    const day=currentDay(now);
+    stat.playtime=(Number(stat.playtime)||0)+delta;
+    stat.playtimeByDay=stat.playtimeByDay||{};
+    stat.playtimeByDay[day]=(Number(stat.playtimeByDay[day])||0)+delta;
+    stat.lastPlayed=now;
+    stats[sessionKey]=stat;p.stats=stats;writeProfile(p);
   }
-  
-  // Playtime tracking (every 10 seconds when visible)
-  function updatePlaytime() {
-    if (isVisible) {
-      totalActiveTime += Date.now() - lastActiveTime;
-      lastActiveTime = Date.now();
-    }
+  function flushActiveTime(){
+    if(!isActive)return 0;
+    const now=Date.now();
+    const delta=Math.min(15000,Math.max(0,now-lastActiveTime));
+    lastActiveTime=now;
+    totalActiveTime+=delta;
+    recordActiveDelta(delta,now);
+    return delta;
   }
-  
-  // Start intervals
-  presenceInterval = setInterval(() => sendPresenceHeartbeat(false), 30000);
-  playtimeInterval = setInterval(updatePlaytime, 10000);
-  
-  // Initial heartbeat
-  sendPresenceHeartbeat(false);
-  
-  // Cleanup on unload
-  window.addEventListener('pagehide', () => {
-    if (presenceInterval) clearInterval(presenceInterval);
-    if (playtimeInterval) clearInterval(playtimeInterval);
-    // Final update
-    if (isVisible) {
-      totalActiveTime += Date.now() - lastActiveTime;
-    }
-    // Save final playtime
-    const p = profile ? profile() : {};
-    if (p) {
-      const stats = p.stats || {};
-      const id = 'game:' + gameId;
-      stats[id] = stats[id] || {};
-      stats[id].lastPlayed = Date.now();
-      stats[id].playtime = (stats[id].playtime || 0) + totalActiveTime;
-      writeProfile(p);
-    }
-    // Send final presence update (marking as ended)
+  function pauseActiveTime(){
+    if(!isActive)return;
+    flushActiveTime();
+    isActive=false;
+  }
+  function resumeActiveTime(){
+    if(document.hidden||!document.hasFocus()||isActive)return;
+    isActive=true;
+    lastActiveTime=Date.now();
+  }
+  function recordSession(){
+    const p=profile(),stats=p.stats||{},stat=stats[sessionKey]||{};
+    const day=currentDay(Date.now());
+    stat.opens=(Number(stat.opens)||0)+1;
+    stat.sessions=(Number(stat.sessions)||0)+1;
+    stat.sessionsByDay=stat.sessionsByDay||{};
+    stat.sessionsByDay[day]=(Number(stat.sessionsByDay[day])||0)+1;
+    stat.lastPlayed=Date.now();
+    stats[sessionKey]=stat;p.stats=stats;writeProfile(p);
+  }
+  function sendPresenceHeartbeat(ended){
+    if(!window.CosmicGameBridgeSession||!presenceEnabled)return;
+    const currentTotal=totalActiveTime+(isActive&&!ended?Math.min(15000,Math.max(0,Date.now()-lastActiveTime)):0);
+    const delta=Math.max(0,currentTotal-lastPresenceReported);
+    lastPresenceReported=currentTotal;
+    window.CosmicGameBridgeSession.send({
+      type:'presence-heartbeat',
+      game_id:gameId,
+      game_name:gameName,
+      active_time_ms:Math.floor(delta),
+      ended:ended===true
+    });
+  }
+  recordSession();
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseActiveTime();else resumeActiveTime();});
+  window.addEventListener('blur',pauseActiveTime);
+  window.addEventListener('focus',resumeActiveTime);
+  playtimeInterval=setInterval(flushActiveTime,10000);
+  presenceInterval=setInterval(()=>sendPresenceHeartbeat(false),30000);
+  if(isActive)sendPresenceHeartbeat(false);
+  window.addEventListener('pagehide',()=>{
+    clearInterval(playtimeInterval);
+    clearInterval(presenceInterval);
+    pauseActiveTime();
     sendPresenceHeartbeat(true);
-  }, {once: true});
-  
-  // Helper functions for profile
-  function profile() {
-    try {
-      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
-      const key = 'cosmicProfile:' + current;
-      return JSON.parse(localStorage.getItem(key) || '{}');
-    } catch (_) { return {}; }
-  }
-  
-  function writeProfile(p) {
-    try {
-      const current = localStorage.getItem('cosmicCurrentUserV1') || 'Guest';
-      const key = 'cosmicProfile:' + current;
-      localStorage.setItem(key, JSON.stringify(p));
-    } catch (_) {}
-  }
+  },{once:true});
 })();
 </script>
 <script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v9-stable-drag-size"></script>

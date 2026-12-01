@@ -6290,6 +6290,13 @@ class UsernameRegistry {
       const preferences={share_recent_games:supplied.share_recent_games===true,share_achievements:supplied.share_achievements===true,share_publications:supplied.share_publications===true,paused:supplied.paused===true,live_presence_enabled:supplied.live_presence_enabled===true};
       const now=Date.now();
       await this.state.storage.sql.exec('INSERT INTO cosmic_social_preferences(username,value,updated_at) VALUES (?,?,?) ON CONFLICT(username) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at',user,JSON.stringify(preferences),now);
+      const chatProfile=await this.ensureChatProfile(user);
+      if(chatProfile){
+        const presenceSettings=chatProfile.presence_settings&&typeof chatProfile.presence_settings==='object'?chatProfile.presence_settings:{};
+        presenceSettings.live_presence_enabled=preferences.live_presence_enabled;
+        await this.state.storage.sql.exec('UPDATE cosmic_chat_profiles SET presence_settings=?,updated_at=? WHERE username=?',JSON.stringify(presenceSettings),now,user);
+        if(!preferences.live_presence_enabled)await this.state.storage.sql.exec('DELETE FROM cosmic_friend_presence WHERE username=?',user);
+      }
       if(preferences.paused)await this.state.storage.sql.exec('DELETE FROM cosmic_social_activity WHERE username=?',user);
       return this.json({ok:true,preferences,updated_at:now});
     }

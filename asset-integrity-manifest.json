@@ -71,14 +71,14 @@
     },
     {
       "path": "scripts/cosmic-platform.js",
-      "size": 23870,
-      "sha256": "cb0db2f3d68a5111c0cab2723f7093073168cd31b2cfbf065c2823637fd85907",
+      "size": 25145,
+      "sha256": "54c6752f156d4da2541e5f32583d3c07e76d6593bf26c547e252f602f1229852",
       "contentType": "application/javascript"
     },
     {
       "path": "scripts/cosmic-cloud-profile.js",
-      "size": 18110,
-      "sha256": "b5258f78c9d1c122c6a5146b46e06b3adae58c0eecdab07ce762d6d69843f905",
+      "size": 21455,
+      "sha256": "069b6258abab24bff1695d63e35137f45e807f06e1035c07bb49eac6650dd4e6",
       "contentType": "application/javascript"
     },
     {

@@ -259,6 +259,84 @@ async function syncAfterAuthentication(){
     return null;
   }
 }
+function extractImportBundle(rawPayload){
+  let parsed=rawPayload;
+  if(typeof parsed==='string'){
+    try{parsed=JSON.parse(parsed);}catch(_){throw new Error('The selected file is not valid JSON.');}
+  }
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)){
+    throw new Error('The selected file does not contain a Cosmic export object.');
+  }
+  const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1','cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1']);
+  const bundle={};
+  const mergeRecord=(record)=>{
+    if(!record||typeof record!=='object'||Array.isArray(record))return;
+    for(const [k,v] of Object.entries(record)){
+      if(!k||blocked.has(k)||k.startsWith('cosmicCloudSync')||v===undefined||v===null)continue;
+      bundle[k]=typeof v==='string'?v:JSON.stringify(v);
+    }
+  };
+  let recognized=false;
+  if(parsed.format==='cosmic-account-export'&&parsed.data&&typeof parsed.data==='object'){
+    recognized=true;
+    mergeRecord(parsed.data);
+  }
+  if(parsed.cloud&&typeof parsed.cloud==='object'){
+    recognized=true;
+    mergeRecord(parsed.cloud.profile?.syncBundle);
+    mergeRecord(parsed.cloud.archive?.profile?.syncBundle);
+  }
+  if(parsed.local&&typeof parsed.local==='object'&&parsed.local.items&&typeof parsed.local.items==='object'){
+    recognized=true;
+    mergeRecord(parsed.local.items);
+  }
+  if(parsed.items&&typeof parsed.items==='object'&&!Array.isArray(parsed.items)){
+    recognized=true;
+    mergeRecord(parsed.items);
+  }
+  if(!recognized){
+    const keys=Object.keys(parsed);
+    if(keys.some(k=>k.startsWith('cosmic')||k==='savedata_cache')){
+      recognized=true;
+      mergeRecord(parsed);
+    }
+  }
+  if(!recognized||!Object.keys(bundle).length){
+    throw new Error('No importable Cosmic profile, settings, or game data was found in that file.');
+  }
+  const activeUser=String(local().username||(()=>{try{return localStorage.getItem('cosmicCurrentUserV1')||'';}catch(_){return '';}})()).trim();
+  if(activeUser){
+    const activeProfileKey='cosmicProfile:'+activeUser;
+    if(!Object.prototype.hasOwnProperty.call(bundle,activeProfileKey)){
+      const importedProfileKeys=Object.keys(bundle).filter(k=>k.startsWith('cosmicProfile:'));
+      const caseMatch=importedProfileKeys.find(k=>k.slice('cosmicProfile:'.length).toLowerCase()===activeUser.toLowerCase());
+      const sourceKey=caseMatch||importedProfileKeys[0];
+      if(sourceKey)bundle[activeProfileKey]=bundle[sourceKey];
+    }
+  }
+  return {bundle,parsed};
+}
+async function importLocalData(rawPayload,options={}){
+  const {bundle,parsed}=extractImportBundle(rawPayload);
+  const result=applySnapshot(bundle);
+  if(!result.applied&&result.failed.length){
+    throw new Error('Browser storage could not save the imported Cosmic data.');
+  }
+  try{
+    window.dispatchEvent(new CustomEvent('cosmic-data-imported',{detail:{applied:result.applied,keys:Object.keys(bundle)}}));
+  }catch(_){}
+  let syncDirection=null;
+  const p=local();
+  if(options.sync!==false&&p.username&&p.account_token){
+    try{
+      const syncResult=await sync();
+      syncDirection=syncResult?.direction||null;
+    }catch(_){
+      syncDirection='error';
+    }
+  }
+  return {ok:true,applied:result.applied,failed:result.failed,keys:Object.keys(bundle),syncDirection,parsed};
+}
 window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()});
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,inspectConflict,resolveConflict,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()})};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,inspectConflict,resolveConflict,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

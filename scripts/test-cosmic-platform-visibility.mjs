@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 const read=path=>fs.readFileSync(path,'utf8');
 const platform=read('scripts/cosmic-platform.js');
 const tour=read('scripts/cosmic-site-tour.js');
 const profile=read('scripts/cosmic-cloud-profile.js');
+const studio=read('cosmic-studio.html');
+const platformHtml=read('cosmic-platform.html');
 const games=read('pages/lessons/lessons.html');
 const auth=read('scripts/cosmic-required-account.js');
 const entryGate=platform.slice(platform.indexOf('function eligible()'),platform.indexOf('function boot()'));
@@ -25,6 +28,60 @@ assert.ok(platform.includes('hasRequestedPlatformTour')&&platform.includes('mayb
 assert.ok(platform.includes('cosmic-platform-tour-request'),'Platform dispatches its tour request');
 assert.ok(platform.includes('data-capability="canary"')&&platform.includes('data-capability="contracts"'),'Engineering & Reliability section includes the first and last capability');
 assert.ok(platform.includes('data-export-local')&&profile.includes('exportLocalData'),'local data export is wired');
+assert.ok(platform.includes('data-import-local')&&profile.includes('importLocalData'),'local data import is wired in Platform');
+assert.ok(studio.includes('id="import-account"')&&studio.includes('id="import-account-file"'),'Cosmic Studio has exported data import controls');
+assert.ok(platformHtml.includes('id="platform-import-data"')&&platformHtml.includes('id="platform-import-file"'),'Cosmic Platform page has exported data import controls');
+
+// Runtime verification of CosmicCloudProfile.importLocalData across export formats
+const storageMap=new Map([
+  ['cosmicCloudAccountV1',JSON.stringify({username:'NewUserAfterReset',account_token:'keep-secret-token'})],
+  ['cosmicCurrentUserV1','NewUserAfterReset']
+]);
+const profileWindow={
+  location:{hostname:'cosmicv2.v75ultimate.workers.dev',origin:'https://cosmicv2.v75ultimate.workers.dev'},
+  localStorage:{
+    get length(){return storageMap.size},
+    key:i=>[...storageMap.keys()][i]??null,
+    getItem:k=>storageMap.has(k)?storageMap.get(k):null,
+    setItem:(k,v)=>storageMap.set(k,String(v)),
+    removeItem:k=>storageMap.delete(k)
+  },
+  crypto:globalThis.crypto,
+  TextEncoder,
+  Event:class{constructor(t){this.type=t}},
+  CustomEvent:class{constructor(t,d){this.type=t;this.detail=d?.detail}},
+  addEventListener:()=>{},
+  dispatchEvent:()=>{},
+  setTimeout,
+  clearTimeout
+};
+profileWindow.window=profileWindow;
+vm.runInNewContext(profile,{...profileWindow,localStorage:profileWindow.localStorage,Headers,AbortController,fetch:async()=>({ok:false,status:503,headers:new Headers({'content-type':'application/json'}),text:async()=>'{}'})});
+const studioArchiveImport=await profileWindow.CosmicCloudProfile.importLocalData(JSON.stringify({
+  exportedAt:'2026-11-01T00:00:00.000Z',
+  cloud:{profile:{syncBundle:{cosmicSettingsV1:JSON.stringify({theme:'nebula'})}}},
+  local:{items:{
+    cosmicCloudAccountV1:{username:'OldUser',hasAccountToken:true},
+    'cosmicProfile:OldUser':{xp:420,favorites:['slope']},
+    cosmicGamePermissionsV1:{Slope:{fullscreen:true}}
+  }}
+}),{sync:false});
+assert.ok(studioArchiveImport.applied>=3,'Studio export should restore settings, profile, and permissions');
+assert.equal(JSON.parse(storageMap.get('cosmicCloudAccountV1')).account_token,'keep-secret-token','import must never overwrite active account token');
+assert.equal(JSON.parse(storageMap.get('cosmicProfile:NewUserAfterReset')).xp,420,'pre-reset profile must map to active user');
+assert.equal(JSON.parse(storageMap.get('cosmicSettingsV1')).theme,'nebula');
+assert.equal(JSON.parse(storageMap.get('cosmicGamePermissionsV1')).Slope.fullscreen,true);
+
+const localFormatImport=await profileWindow.CosmicCloudProfile.importLocalData(JSON.stringify({
+  format:'cosmic-account-export',
+  version:1,
+  data:{cosmicThemeV1:'aurora','cosmicProfile:Guest':JSON.stringify({xp:77})}
+}),{sync:false});
+assert.ok(localFormatImport.applied>=2,'Platform local export format must import cleanly');
+assert.equal(JSON.parse(storageMap.get('cosmicProfile:Guest')).xp,77);
+assert.equal(storageMap.get('cosmicThemeV1'),'aurora');
+await assert.rejects(()=>profileWindow.CosmicCloudProfile.importLocalData('not valid json',{sync:false}),/valid JSON/i);
+await assert.rejects(()=>profileWindow.CosmicCloudProfile.importLocalData(JSON.stringify({hello:'world'}),{sync:false}),/No importable Cosmic/i);
 assert.ok(tour.includes('Engineering & Reliability: where the eight ideas live'),'tour explains where the eight ideas live');
 for(const title of ['01 · Canary Releases','02 · Compatibility Corpus','03 · Cloud Profile Schema','04 · Regression Observatory','05 · Accessibility Compatibility','06 · Asset Integrity','07 · Data Portability & Account Recovery','08 · API Contract Tests'])assert.ok(tour.includes(title),'Platform tour covers '+title);
 const weekly=tour.slice(tour.indexOf('const weeklySteps=['),tour.indexOf('const steps=[',tour.indexOf('const weeklySteps=[')));

@@ -89,9 +89,9 @@
         <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Spaces &amp; Rooms</h3><p>Save named arrangements of Cosmic pages, games, and apps for study or play sessions.</p></div>
         <div class="card-actions"><a class="btn primary" href="cosmic-features.html#spaces-workspaces">Open Spaces</a></div>
       </article>
-      <article class="card" data-category="platform" data-search="cloud profile sync preferences backup restore">
-        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cloud Profile &amp; Sync</h3><p>Manage your Cosmic Cloud account sync categories and resolve local vs Cloud conflicts.</p></div>
-        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#sync-controls">Sync Controls</a><a class="btn" href="cosmic-features.html#cloud-conflict-center">Conflicts</a></div>
+      <article class="card" data-category="platform" data-search="cloud profile sync preferences backup restore import export load data">
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cloud Profile &amp; Sync</h3><p>Manage your Cosmic Cloud account sync categories, resolve conflicts, or import exported Cosmic JSON data.</p><small id="platform-import-status" style="display:block;margin:-6px 0 10px;color:#7fffd4"></small></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#sync-controls">Sync Controls</a><a class="btn" href="cosmic-features.html#cloud-conflict-center">Conflicts</a><button class="btn" id="platform-import-data" type="button">Import Exported Data</button><input id="platform-import-file" type="file" accept="application/json,.json" hidden></div>
       </article>
       <article class="card" data-category="platform" data-search="doctor repair diagnostics hub health check">
         <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Doctor &amp; Repair</h3><p>Run registry diagnostics, verify local assets, and repair cached Cosmic Hub state.</p></div>
@@ -194,6 +194,7 @@
     </div>
   </main>
 
+  <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
   <script>
     (() => {
       const searchInput = document.getElementById('platform-feature-search');
@@ -229,6 +230,33 @@
         });
       });
       applyFilter();
+
+      const importBtn = document.getElementById('platform-import-data');
+      const importFile = document.getElementById('platform-import-file');
+      const importStatus = document.getElementById('platform-import-status');
+      importBtn?.addEventListener('click', () => importFile?.click());
+      importFile?.addEventListener('change', async () => {
+        const file = importFile.files?.[0];
+        importFile.value = '';
+        if (!file) return;
+        importBtn.disabled = true;
+        if (importStatus) importStatus.textContent = 'Importing exported Cosmic data…';
+        try {
+          if (!window.CosmicCloudProfile?.importLocalData) throw new Error('Cosmic import helper is unavailable.');
+          const text = await file.text();
+          const res = await window.CosmicCloudProfile.importLocalData(text, { sync: true });
+          const syncNote = res.syncDirection === 'upload'
+            ? ' Synced to Cosmic Cloud.'
+            : res.syncDirection === 'conflict'
+            ? ' Cloud has newer data; check Conflict Center to choose.'
+            : '';
+          if (importStatus) importStatus.textContent = `Imported ${res.applied} item(s).${syncNote}`;
+        } catch (err) {
+          if (importStatus) importStatus.textContent = err?.message || 'Could not import the selected JSON file.';
+        } finally {
+          importBtn.disabled = false;
+        }
+      });
     })();
   </script>
 </body>

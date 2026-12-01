@@ -259,9 +259,12 @@ async function inspectBrowserGame(browser, game) {
     }
   });
   page.on('requestfailed', r => {
+    const reqUrl = r.url();
+    const reqType = r.resourceType();
+    if (!isCriticalRuntimeAsset(reqUrl, reqType) && !isBasketRandomAssetUrl(reqUrl)) return;
     if (failed.length < ((isDeadplate || isBasketRandom)?16:5)) {
       failed.push({
-        url: r.url(),
+        url: reqUrl,
         error: r.failure()?.errorText || 'request failed'
       });
     }
@@ -590,7 +593,7 @@ async function inspectBrowserGame(browser, game) {
     } catch (_) {}
 
     if (pixelCheck?.valid && (pixelCheck.isBlackScreen || pixelCheck.isSolidBlank) && state.visibleTextLength < 12) {
-      if (fatal || firstPartyAssetErrors.length || failed.length || state.canvasCount === 0 || isBasketRandom) {
+      if (fatal || firstPartyAssetErrors.length || failed.length || state.visibleSurfaceCount === 0 || isBasketRandom) {
         result.reason = (pixelCheck.isBlackScreen ? 'game iframe rendered a solid black screen' : 'game iframe rendered a solid blank frame') +
           ' (dominantColorRatio=' + pixelCheck.dominantColorRatio.toFixed(4) + ')' +
           (fatal ? '; ' + fatal : '') +

@@ -240,7 +240,20 @@ jobs:
               value=re.sub(r'<script\b(?=[^>]*cosmic-notification-toasts\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*cosmic-devtools-guard\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*cosmic-word-filter\.js)[^>]*>\s*</script>', '', value, flags=re.I)
-              injected=f'{tag}\n{devtools_tag}\n{word_filter_tag}'
+              has_external_base=bool(re.search(r'<base\b[^>]*\bhref\s*=\s*["\']?(?:https?:)?//',value,re.I))
+              if has_external_base:
+                  injected=(
+                      '<script data-cosmic-origin-loader>'
+                      '(function(){var r=location.hostname.endsWith(".github.io")?"/cosmic/":"/";'
+                      'var items=[["data-cosmic-notification-toasts-loader","scripts/cosmic-notification-toasts.js?v='+toast_version+'"],'
+                      '["data-cosmic-devtools-guard","scripts/cosmic-devtools-guard.js?build='+build_tag+'"],'
+                      '["data-cosmic-word-filter","scripts/cosmic-word-filter.js?build='+build_tag+'"]];'
+                      'for(var i=0;i<items.length;i++){var s=document.createElement("script");s.defer=true;s.setAttribute(items[i][0],"");'
+                      's.src=new URL(r+items[i][1],location.origin).href;(document.body||document.documentElement).appendChild(s);}'
+                      '})();</script>'
+                  )
+              else:
+                  injected=f'{tag}\n{devtools_tag}\n{word_filter_tag}'
               if re.search(r'</body\s*>',value,re.I):
                   value=re.sub(r'</body\s*>',lambda match:injected+'\n'+match.group(0),value,count=1,flags=re.I)
               elif re.search(r'</head\s*>',value,re.I):

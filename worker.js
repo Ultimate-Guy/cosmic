@@ -5516,16 +5516,39 @@ if(action==='quest-board-update'){
     if(action==='public_profile_get'){
       const target=cosmicUsernameKey(String(body.username||user));if(!await this.chatAccountExists(target))return this.json({ok:false,error:'profile-not-found'},404);
       const row=await this.state.storage.sql.exec('SELECT username,enabled,display_name,bio,avatar_color,selected_badges,show_favorites,updated_at FROM cosmic_profile_public WHERE username=?',target).toArray()[0];
-      if(!row)return this.json({ok:true,profile:{username:target,enabled:false,display_name:target,bio:'',avatar_color:'#2dccff',selected_badges:[],favorites:[],updated_at:null}});
+      if(!row)return this.json({ok:true,profile:{username:target,enabled:false,display_name:target,bio:'',avatar_color:'#2dccff',selected_badges:[],favorites:[],showcase:{},updated_at:null}});
       if(target!==user&&!row.enabled)return this.json({ok:false,error:'profile-private'},403);
       let selected=[];try{selected=JSON.parse(row.selected_badges||'[]')}catch(_){}
       let favorites=[];
       if(!!row.show_favorites&&row.enabled||target===user&&!!row.show_favorites){
         favorites=await this.state.storage.sql.exec('SELECT item_id,item_name,kind FROM cosmic_feature_favorites WHERE username=? ORDER BY created_at DESC LIMIT 25',target).toArray();
       }
-      return this.json({ok:true,profile:{username:target,enabled:!!row.enabled,display_name:row.display_name||target,bio:row.bio||'',avatar_color:row.avatar_color||'#2dccff',selected_badges:selected,favorites,updated_at:Number(row.updated_at)||null}});
+      let showcase={featured_games:[],featured_badges:[],featured_guides:[],featured_communities:[],introduction:'',preferred_categories:'',visibility:{favorites:false,badges:false,guides:false,communities:false,intro:false}};
+      const showcaseRow=await this.state.storage.sql.exec('SELECT featured_games,featured_badges,featured_guides,featured_communities,introduction,preferred_categories,visibility_favorites,visibility_badges,visibility_guides,visibility_communities,visibility_intro FROM cosmic_player_showcase WHERE username=?',target).toArray()[0];
+      if(showcaseRow){
+        try{showcase.featured_games=JSON.parse(showcaseRow.featured_games||'[]')}catch(_){}
+        try{showcase.featured_badges=JSON.parse(showcaseRow.featured_badges||'[]')}catch(_){}
+        try{showcase.featured_guides=JSON.parse(showcaseRow.featured_guides||'[]')}catch(_){}
+        try{showcase.featured_communities=JSON.parse(showcaseRow.featured_communities||'[]')}catch(_){}
+        showcase.introduction=showcaseRow.introduction||'';
+        showcase.preferred_categories=showcaseRow.preferred_categories||'';
+        showcase.visibility={
+          favorites:!!showcaseRow.visibility_favorites,
+          badges:!!showcaseRow.visibility_badges,
+          guides:!!showcaseRow.visibility_guides,
+          communities:!!showcaseRow.visibility_communities,
+          intro:!!showcaseRow.visibility_intro
+        };
+        if(!showcase.visibility.favorites)showcase.featured_games=[];
+        if(!showcase.visibility.badges)showcase.featured_badges=[];
+        if(!showcase.visibility.guides)showcase.featured_guides=[];
+        if(!showcase.visibility.communities)showcase.featured_communities=[];
+        if(!showcase.visibility.intro){showcase.introduction='';showcase.preferred_categories='';}
+      }
+      return this.json({ok:true,profile:{username:target,enabled:!!row.enabled,display_name:row.display_name||target,bio:row.bio||'',avatar_color:row.avatar_color||'#2dccff',selected_badges:selected,favorites,showcase,updated_at:Number(row.updated_at)||null}});
     }
-    if(action==='public_profile_save'){
+    
+if(action==='public_profile_save'){
       const display=String(body.display_name||'').trim().slice(0,60),bio=String(body.bio||'').trim().slice(0,180),color=String(body.avatar_color||'#2dccff').toLowerCase(),enabled=!!body.enabled,showFavorites=!!body.show_favorites;
       if(!/^#[0-9a-f]{6}$/.test(color))return this.json({ok:false,error:'invalid-color'},400);
       const requested=Array.isArray(body.selected_badges)?body.selected_badges.map(x=>String(x).slice(0,80)).slice(0,5):[];

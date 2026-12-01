@@ -839,10 +839,17 @@ async function refreshAll(){
 async function renderPublicProfile(username){
  const host=$('public-profile-view');host.classList.remove('hide');
  try{
-  const data=await call('public_profile_get',{username});const p=data.profile||{};
+  const data=await call('public_profile_get',{username}),p=data.profile||{},showcase=p.showcase||{},visibility=showcase.visibility||{};
   if(!p.enabled){host.innerHTML='<h2>Profile not public</h2><p class="muted">This user has not enabled public profile sharing.</p>';return;}
-  host.innerHTML='<div class="public-avatar" style="background:'+safe(p.avatar_color||'#2dccff')+'">'+safe((p.display_name||p.username||'?').slice(0,1).toUpperCase())+'</div><h1>'+safe(p.display_name||p.username)+'</h1><p class="muted">@'+safe(p.username)+'</p><p>'+safe(p.bio||'')+'</p>'+((p.selected_badges||[]).map(b=>'<span class="pill">'+safe(b)+'</span>').join(' '))+'<h2>Favorites</h2>'+((p.favorites||[]).map(f=>item(f.item_name,f.kind)).join('')||'<p class="muted">No public favorites shared.</p>');
- }catch(e){host.innerHTML='<h2>Profile unavailable</h2><p class="muted">'+safe(e.message)+'</p>';}
+  const list=(heading,values)=>Array.isArray(values)&&values.length?'<section><h2>'+heading+'</h2><ul>'+values.map(value=>'<li>'+safe(value)+'</li>').join('')+'</ul></section>':'';
+  let sections='';
+  if(visibility.favorites)sections+=list('Featured games',showcase.featured_games);
+  if(visibility.badges)sections+=list('Featured badges',showcase.featured_badges);
+  if(visibility.guides)sections+=list('Contributed guides',showcase.featured_guides);
+  if(visibility.communities)sections+=list('Community contributions',showcase.featured_communities);
+  if(visibility.intro)sections+='<section><h2>About</h2><p>'+safe(showcase.introduction||'')+'</p><p class="muted">'+safe(showcase.preferred_categories||'')+'</p></section>';
+  host.innerHTML='<div class="public-avatar" style="background:'+safe(p.avatar_color||'#2dccff')+'">'+safe((p.display_name||p.username||'?').slice(0,1).toUpperCase())+'</div><h1>'+safe(p.display_name||p.username)+'</h1><p class="muted">@'+safe(p.username)+'</p><p>'+safe(p.bio||'')+'</p>'+((p.selected_badges||[]).map(b=>'<span class="pill">'+safe(b)+'</span>').join(' '))+'<h2>Favorites</h2>'+((p.favorites||[]).map(item=>'<p>'+safe(item.item_name)+' · '+safe(item.kind)+'</p>').join('')||'<p class="muted">No public favorites shared.</p>')+sections;
+ }catch(error){host.innerHTML='<h2>Profile unavailable</h2><p class="muted">'+safe(error.message)+'</p>';}
 }
 
 const FEATURE_TOUR_STEPS=[

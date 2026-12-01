@@ -282,7 +282,7 @@
         fetch('/api/cosmic-features', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'handoff_send', url: handoffUrl, title: gameName, type: 'game' })
+          body: JSON.stringify({ action: 'handoff-send', url: handoffUrl, title: gameName, type: 'game' })
         }).catch(() => {});
       }
       // Fallback: copy to clipboard and show notification

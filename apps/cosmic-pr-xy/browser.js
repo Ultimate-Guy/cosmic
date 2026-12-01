@@ -849,6 +849,8 @@ function restoreSession() {
     }
   }
 
+  let cosmicProxyCheckStartedAt=0;
+  let cosmicProxyCheckWatchdog=null;
   function updateProxyState(snapshot) {
     const state = snapshot || window.COSMIC_PRXY && window.COSMIC_PRXY.state || {};
     if (!proxyState || !statusMode) return;
@@ -856,11 +858,28 @@ function restoreSession() {
     const subtitle = document.querySelector("#cn-browser .cn-subtitle");
     proxyState.classList.remove("is-ready", "is-unverified", "is-direct", "is-checking");
     if (state.checking) {
-      proxyState.textContent = "Checking proxy…";
+      if(!cosmicProxyCheckStartedAt){
+        cosmicProxyCheckStartedAt=Date.now();
+        cosmicProxyCheckWatchdog=setTimeout(()=>{
+          if(window.COSMIC_PRXY?.state?.checking){
+            proxyState.textContent="Connection test is taking longer than expected";
+            statusMode.textContent="Verification is delayed. The selected proxy and browsing remain unchanged.";
+            if(subtitle)subtitle.textContent="Cosmic Pr-xy · verification delayed";
+          }
+        },12000);
+      }
+      if(Date.now()-cosmicProxyCheckStartedAt>=12000){
+        proxyState.textContent="Connection test is taking longer than expected";
+        statusMode.textContent="Verification is delayed. The selected proxy and browsing remain unchanged.";
+      }else{
+        proxyState.textContent = "Checking proxy…";
+        statusMode.textContent = "Testing the selected proxy endpoint.";
+        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · checking proxy…") subtitle.textContent = "Cosmic Pr-xy · checking proxy…";
+      }
       proxyState.classList.add("is-checking");
-      statusMode.textContent = "Testing the selected proxy endpoint.";
-      if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · checking proxy…") subtitle.textContent = "Cosmic Pr-xy · checking proxy…";
     } else if (state.available) {
+      cosmicProxyCheckStartedAt=0;
+      if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
       if (state.verification === "opaque") {
         proxyState.textContent = (option && option.label || "Proxy") + " reachable";
@@ -878,6 +897,8 @@ function restoreSession() {
         if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active") subtitle.textContent = "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active";
       }
     } else {
+      cosmicProxyCheckStartedAt=0;
+      if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
       proxyState.textContent = "Direct mode";
       proxyState.classList.add("is-direct");
       statusMode.textContent = state.error

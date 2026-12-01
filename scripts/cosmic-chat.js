@@ -4,6 +4,7 @@
   window.__COSMIC_CHAT_APP__ = true;
 
   const API = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev/api/chat' : '/api/chat';
+  const API_FALLBACK = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
   const DEVICE_KEY='cosmicDeviceIdV1';
   const TOUR_KEY = 'cosmicChatTourCompletedV2';
@@ -117,25 +118,33 @@
     const account=readAccount();
     if(!account)throw Object.assign(new Error('unauthorized'),{payload:{error:'unauthorized'}});
     state.account=account;
-    let response,data;
-    try {
-      response=await fetch(API,{
-        method:'POST',
-        headers:(()=>{const h=new Headers({'Content-Type':'application/json'});const id=String(window.__COSMIC_DEVICE_ID__||localStorage.getItem(DEVICE_KEY)||'').trim();if(/^[a-f0-9]{32}$/i.test(id))h.set('X-Cosmic-Device',id);return h;})(),
-        credentials:'include',
-        cache:'no-store',
-        body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})
-      });
-      data=await response.json();
-    } catch (_) {
-      throw Object.assign(new Error('account-service-unavailable'),{payload:{error:'account-service-unavailable'}});
+    const body=JSON.stringify({action,...extra,username:account.username,account_token:account.account_token});
+    const headers=()=>{
+      const h=new Headers({'Content-Type':'application/json'});
+      const id=String(window.__COSMIC_DEVICE_ID__||localStorage.getItem(DEVICE_KEY)||'').trim();
+      if(/^[a-f0-9]{32}$/i.test(id))h.set('X-Cosmic-Device',id);
+      return h;
+    };
+    const endpoints=API===API_FALLBACK?[API]:[API,API_FALLBACK];
+    let response=null,data=null,lastError=null;
+    for(let index=0;index<endpoints.length;index++){
+      try{
+        response=await fetch(endpoints[index],{method:'POST',headers:headers(),credentials:'include',cache:'no-store',body});
+        data=await response.json();
+        if(index===0&&endpoints.length>1&&(response.status===404||response.status===405||response.status>=500))continue;
+        break;
+      }catch(error){
+        lastError=error;
+        if(index===endpoints.length-1)break;
+      }
+    }
+    if(!response||!data){
+      throw Object.assign(new Error('account-service-unavailable'),{payload:{error:'account-service-unavailable',cause:String(lastError||'network-error')}});
     }
     if(!response.ok||data?.ok===false){
       if(data?.error==='site-banned'||data?.banned===true)window.__COSMIC_SHOW_SITE_BAN__?.(data);
       const error=new Error(data?.error||'chat-request-failed');
-      error.payload=data;
-      error.status=response.status;
-      throw error;
+      error.payload=data;error.status=response.status;throw error;
     }
     return data;
   }

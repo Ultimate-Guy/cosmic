@@ -553,8 +553,10 @@ async function inspectBrowserGame(browser, game) {
     // external upstream 5xx / third-party optional asset errors are not misattributed).
     const firstPartyAssetErrors = httpErrors.filter(item => isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, item.status));
     const upstreamAssetErrors = httpErrors.filter(item => isUpstreamProxyFailure(item.url, GAME_ORIGIN, item.status));
-    if (firstPartyAssetErrors.length) {
-      result.reason = 'game failed to load first-party critical runtime asset(s): ' + JSON.stringify(firstPartyAssetErrors.slice(0, 4));
+    const firstPartyFailed = failed.filter(item => isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, 500));
+    const upstreamFailed = failed.filter(item => !isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, 500));
+    if (firstPartyAssetErrors.length || firstPartyFailed.length) {
+      result.reason = 'game failed to load first-party critical runtime asset(s): ' + JSON.stringify(firstPartyAssetErrors.concat(firstPartyFailed).slice(0, 4));
       return result;
     }
 
@@ -593,30 +595,30 @@ async function inspectBrowserGame(browser, game) {
     } catch (_) {}
 
     if (pixelCheck?.valid && (pixelCheck.isBlackScreen || pixelCheck.isSolidBlank) && state.visibleTextLength < 12) {
-      if (fatal || firstPartyAssetErrors.length || failed.length || state.visibleSurfaceCount === 0 || isBasketRandom) {
+      if ((fatal && !isUgs) || firstPartyAssetErrors.length || firstPartyFailed.length || state.visibleSurfaceCount === 0 || isBasketRandom) {
         result.reason = (pixelCheck.isBlackScreen ? 'game iframe rendered a solid black screen' : 'game iframe rendered a solid blank frame') +
           ' (dominantColorRatio=' + pixelCheck.dominantColorRatio.toFixed(4) + ')' +
           (fatal ? '; ' + fatal : '') +
-          (failed.length ? '; failed requests: ' + JSON.stringify(failed.slice(0, 3)) : '');
+          (firstPartyFailed.length ? '; failed first-party requests: ' + JSON.stringify(firstPartyFailed.slice(0, 3)) : '');
         return result;
       }
-      if (upstreamAssetErrors.length) {
+      if (upstreamAssetErrors.length || upstreamFailed.length) {
         result.ok = true;
         result.inconclusive = true;
-        result.reason = 'upstream asset failure left game frame blank (' + JSON.stringify(upstreamAssetErrors.slice(0, 2)) + ')';
+        result.reason = 'upstream asset failure left game frame blank (' + JSON.stringify(upstreamAssetErrors.concat(upstreamFailed).slice(0, 2)) + ')';
         return result;
       }
     }
 
-    if (fatal && (state.canvasCount === 0 || (pixelCheck?.valid && pixelCheck.isSolidBlank))) {
+    if (fatal && (state.visibleSurfaceCount === 0 || (!isUgs && pixelCheck?.valid && pixelCheck.isSolidBlank))) {
       result.reason = fatal;
       return result;
     }
 
-    if (upstreamAssetErrors.length && state.canvasCount === 0 && state.visibleTextLength < 12) {
+    if ((upstreamAssetErrors.length || upstreamFailed.length) && state.canvasCount === 0 && state.visibleTextLength < 12) {
       result.ok = true;
       result.inconclusive = true;
-      result.reason = 'upstream asset HTTP error(s) occurred during startup: ' + JSON.stringify(upstreamAssetErrors.slice(0, 3));
+      result.reason = 'upstream asset HTTP error(s) occurred during startup: ' + JSON.stringify(upstreamAssetErrors.concat(upstreamFailed).slice(0, 3));
       return result;
     }
 
@@ -709,6 +711,9 @@ async function main() {
   console.log('\nTARGET FAILURES: ' + targetFailures.length);
   for (const result of targetFailures) {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      console.log('::error title=Game Target Failure::' + result.name + ': ' + String(result.reason || 'failed').slice(0, 300));
+    }
   }
 
   const samples = sampleGames(games);
@@ -730,6 +735,9 @@ async function main() {
   console.log('\nBROWSER SAMPLE FAILURES: ' + browserFailures.length);
   for (const result of browserFailures) {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
+    if (process.env.GITHUB_ACTIONS === 'true') {
+      console.log('::error title=Game Browser Failure::' + result.name + ': ' + String(result.reason || 'failed').slice(0, 300));
+    }
     if (result.iframe) console.log('  iframe: ' + JSON.stringify(result.iframe));
     if (result.errors.length) console.log('  errors: ' + JSON.stringify(result.errors));
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));

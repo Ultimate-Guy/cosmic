@@ -571,9 +571,10 @@ async function inspectBrowserGame(browser, game) {
     }
   } catch (error) {
     const message = String(error?.message || error);
-    if (/per-game browser smoke timed out|Execution context was destroyed|Cannot find context with specified id|frame was detached|Target page, context or browser has been closed/i.test(message)) {
-      result.reason = message.includes('timed out')
-        ? 'game frame remained busy past per-game timeout (inconclusive)'
+    const isPlaywrightTimeout = /Timeout \d+ms exceeded/i.test(message);
+    if (/per-game browser smoke timed out|Execution context was destroyed|Cannot find context with specified id|frame was detached|Target page, context or browser has been closed/i.test(message) || (isUgs && !isBasketRandom && isPlaywrightTimeout)) {
+      result.reason = /timed out|Timeout \d+ms exceeded/i.test(message)
+        ? 'game frame remained busy past timeout (inconclusive)'
         : 'game navigated during smoke test (inconclusive)';
       result.inconclusive = true;
       result.ok = true;

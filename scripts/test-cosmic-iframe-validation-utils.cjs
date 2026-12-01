@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset } = require('./cosmic-iframe-validation-utils.cjs');
+const { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = require('./cosmic-iframe-validation-utils.cjs');
 
 const firstParty = 'https://cosmicv2.v75ultimate.workers.dev';
 
@@ -175,6 +175,9 @@ assert.equal(gameCheck.isSolidBlank, false);
 assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/main.wasm', 'fetch'), true);
 assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/favicon.ico', 'other'), false);
 assert.equal(isCriticalRuntimeAsset('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'script'), false);
+assert.equal(isFirstPartyCriticalFailure('https://cosmicv2.v75ultimate.workers.dev/pages/lessons/2048/main.js', firstParty, 404), true);
+assert.equal(isFirstPartyCriticalFailure('https://cosmicv2.v75ultimate.workers.dev/ugs/optional.js', firstParty, 404), false);
+assert.equal(isFirstPartyCriticalFailure('https://cdn.example.com/optional.js', firstParty, 404), false);
 const embeddedHtmlLiteral = smashKarts.slice(writeValueStart, writeEnd);
 assert.ok(!/[\r\n]/.test(embeddedHtmlLiteral),
   'Smash Karts document.write string contains escaped, not literal, line terminators');

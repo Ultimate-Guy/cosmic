@@ -39,7 +39,7 @@ assert.ok(localTourStart>=0&&localTourEnd>localTourStart,'Feature Center guide i
 assert.equal(featureClient.slice(localTourStart,localTourEnd).split('{id:').length-1,30,'Feature Center tour contains exactly its 30 local sections');
 
 assert.ok(chatPage.includes('cosmic-chat.js?build=voice-relay-trickle-v3'),'Cosmic Chat preserves the validated client build marker');
-assert.ok(chat.includes('API_FALLBACK')&&chat.includes("body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})'),'Chat retries the canonical Worker while keeping authenticated identity fields last');
+assert.ok(chat.includes('API_FALLBACK')&&chat.includes('body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})'),'Chat retries the canonical Worker while keeping authenticated identity fields last');
 assert.ok(gamesPage.includes('cosmic-expanded-community.js'),'Games page loads the guarded Events/Handoff integrations');
 assert.ok(community.includes("call('community-poll-vote'")&&!community.includes('btn.outerHTML'),'Poll voting uses retained DOM event handlers');
 assert.ok(community.includes("call('handoff-list'")&&community.includes("call('handoff-send'")&&community.includes("handoff-items"),'Handoff works in both Feature Center and Games page layouts');

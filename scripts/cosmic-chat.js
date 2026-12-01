@@ -118,7 +118,6 @@
     const account=readAccount();
     if(!account)throw Object.assign(new Error('unauthorized'),{payload:{error:'unauthorized'}});
     state.account=account;
-    const body=JSON.stringify({action,...extra,username:account.username,account_token:account.account_token});
     const headers=()=>{
       const h=new Headers({'Content-Type':'application/json'});
       const id=String(window.__COSMIC_DEVICE_ID__||localStorage.getItem(DEVICE_KEY)||'').trim();
@@ -129,7 +128,7 @@
     let response=null,data=null,lastError=null;
     for(let index=0;index<endpoints.length;index++){
       try{
-        response=await fetch(endpoints[index],{method:'POST',headers:headers(),credentials:'include',cache:'no-store',body});
+        response=await fetch(endpoints[index],{method:'POST',headers:headers(),credentials:'include',cache:'no-store',body:JSON.stringify({action,...extra,username:account.username,account_token:account.account_token})});
         data=await response.json();
         if(index===0&&endpoints.length>1&&(response.status===404||response.status===405||response.status>=500))continue;
         break;

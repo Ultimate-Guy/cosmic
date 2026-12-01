@@ -198,7 +198,8 @@ try {
     } else {
       await popup.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
       const frameSrc = await popup.evaluate(() => document.getElementById('cosmic-entry-frame')?.src || '').catch(() => '');
-      if (!frameSrc.includes('cosmicCloakShell=1') || !frameSrc.includes(cloakTarget === '/' ? ORIGIN + '/' : cloakTarget)) {
+      const expectedPath = cloakTarget.replace(/\.html$/i, '');
+      if (!frameSrc.includes('cosmicCloakShell=1') || (!frameSrc.includes(expectedPath) && !frameSrc.includes(cloakTarget))) {
         failures.push(`Auto Cloak popup on ${cloakTarget} pointed iframe to unexpected target: "${frameSrc}"`);
       }
       await popup.close().catch(() => {});

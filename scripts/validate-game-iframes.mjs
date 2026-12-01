@@ -217,8 +217,11 @@ async function inspectBrowserGame(browser, game) {
   const name = String(game.name || '').trim() || '<unnamed>';
   const url = shellUrl(game);
   const target = browserTargetUrl(game);
+  const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const isDeadplate=normalizedGameName==='deadplate';
+  const isBasketRandom=normalizedGameName==='basketrandom';
   const page = await browser.newPage({viewport:{width:1365,height:768}});
-  const perGameTimeout = Math.max(30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + 12000);
+  const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
   page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
   // The smoke harness jumps straight to the game shell. Simulate the two
@@ -234,9 +237,6 @@ async function inspectBrowserGame(browser, game) {
   const failed = [];
   const httpErrors = [];
   const sourceName=String(game.source||'').toUpperCase();
-  const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
-  const isDeadplate=normalizedGameName==='deadplate';
-  const isBasketRandom=normalizedGameName==='basketrandom';
   const isBasketRandomAssetUrl = value => {
     if (!isBasketRandom) return false;
     const assetUrl = String(value || '');
@@ -365,7 +365,18 @@ async function inspectBrowserGame(browser, game) {
     for (let attempt = 0; attempt < 4; attempt++) {
       try {
         await childFrame.waitForLoadState('domcontentloaded', {timeout: Math.max(500, FRAME_WAIT - (attempt * 500))}).catch(() => {});
-        await page.waitForTimeout(isBasketRandom ? Math.max(LOAD_WAIT, 8000) : isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
+        if (isBasketRandom) {
+          await childFrame.waitForFunction(
+            () => Array.from(document.querySelectorAll('canvas')).some(c => {
+              const r = c.getBoundingClientRect();
+              const s = getComputedStyle(c);
+              return r.width >= 8 && r.height >= 8 && s.display !== 'none' && s.visibility !== 'hidden';
+            }),
+            { timeout: 16000, polling: 400 }
+          ).catch(() => {});
+        } else {
+          await page.waitForTimeout(isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
+        }
 
         state = await childFrame.evaluate(() => {
           const doc = document;

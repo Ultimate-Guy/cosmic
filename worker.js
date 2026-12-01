@@ -3058,6 +3058,34 @@ class UsernameRegistry {
       communities.push({...item,updated_at:Number(item.updated_at)||0,channels:communityChannels});
     }
     const community_invites=await this.state.storage.sql.exec("SELECT i.id,i.community_id,i.invited_by,i.created_at,c.name FROM cosmic_chat_community_invites i JOIN cosmic_chat_communities c ON c.id=i.community_id WHERE i.invitee=? AND i.status='pending' AND i.expires_at>? ORDER BY i.created_at DESC LIMIT 30",user,now).toArray();
+    // Active Community Polls for communities this account has joined.
+    // Only accepted memberships are included, and voter identities are never exposed.
+    const communityPollRows=await this.state.storage.sql.exec(
+      "SELECT p.id,p.community_id,p.created_by,p.question,p.options,p.closes_at,p.created_at,p.status,v.option_index AS user_vote FROM cosmic_community_polls p JOIN cosmic_chat_community_members m ON m.community_id=p.community_id AND m.username=? AND m.status='accepted' LEFT JOIN cosmic_community_poll_votes v ON v.poll_id=p.id AND v.username=? WHERE p.status='open' ORDER BY p.created_at DESC LIMIT 30",
+      user,user
+    ).toArray();
+    const communityPolls=[];
+    if(communityPollRows.length){
+      const pollIds=communityPollRows.map(row=>row.id);
+      const placeholders=pollIds.map(()=>'?').join(',');
+      const countRows=await this.state.storage.sql.exec(
+        "SELECT poll_id,option_index,COUNT(*) AS count FROM cosmic_community_poll_votes WHERE poll_id IN ("+placeholders+") GROUP BY poll_id,option_index",
+        ...pollIds
+      ).toArray();
+      for(const row of communityPollRows){
+        let options=[];try{options=JSON.parse(row.options||'[]')}catch(_){}
+        const counts=countRows.filter(count=>count.poll_id===row.id);
+        const voteCounts=options.map((_,index)=>Number(counts.find(count=>Number(count.option_index)===index)?.count)||0);
+        const isClosed=!!(row.closes_at&&Number(row.closes_at)<=now);
+        communityPolls.push({
+          id:row.id,community_id:row.community_id,created_by:row.created_by,
+          question:row.question,options,closes_at:Number(row.closes_at)||null,
+          created_at:Number(row.created_at)||0,status:row.status,
+          vote_counts:voteCounts,user_vote:row.user_vote===null||row.user_vote===undefined?null:Number(row.user_vote),
+          is_closed:isClosed
+        });
+      }
+    }
     
     // Clean up expired friend presence entries periodically
     await this.state.storage.sql.exec('DELETE FROM cosmic_friend_presence WHERE expires_at < ?', now);
@@ -3093,6 +3121,7 @@ class UsernameRegistry {
       badges:myBadges.map(item=>({...item,definition:COSMIC_CHAT_BADGES.find(b=>b.id===item.badge_id)||null})),
       badge_catalog:COSMIC_CHAT_BADGES,
       channels,members,warnings,conversations,groups,communities,community_invites,personal_nicknames,
+      community_polls:communityPolls,
       mute:mute&&Number(mute.expires_at)>now?mute:null,
       warning_count:warningCount,
       friend_presence: friendPresence

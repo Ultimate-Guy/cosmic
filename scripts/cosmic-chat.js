@@ -382,98 +382,76 @@
   }
 
   function renderCommunityPolls() {
-    const list = $('chat-polls-list');
-    if (!list) return;
-    
-    const polls = state.boot?.community_polls || [];
-    const communities = state.boot?.communities || [];
-    
-    if (!polls.length) {
-      list.replaceChildren(element('p', 'placeholder', 'Active polls in your communities will appear here.'));
+    const list=$('chat-polls-list');
+    if(!list)return;
+    const polls=state.boot?.community_polls||[];
+    const communities=state.boot?.communities||[];
+    if(!polls.length){
+      list.replaceChildren(element('p','placeholder','Active polls in your communities will appear here.'));
       return;
     }
-    
-    list.replaceChildren(...polls.map(poll => {
-      const community = communities.find(c => c.id === poll.community_id);
-      const communityName = community ? community.name : 'Unknown Community';
-      const isExpired = poll.closes_at && new Date(poll.closes_at) < new Date();
-      const hasVoted = poll.votes?.some(v => v.username === state.account?.username);
-      const userVote = poll.votes?.find(v => v.username === state.account?.username);
-      
-      const article = element('article', 'item');
-      article.style.cssText = 'margin-bottom:12px;';
-      
-      const questionStrong = element('strong', '', poll.question);
-      article.appendChild(questionStrong);
-      
-      const metaDiv = element('div', '', '');
-      metaDiv.style.cssText = 'color:var(--chat-muted);font-size:0.8rem;margin:4px 0;';
-      metaDiv.appendChild(document.createTextNode('📍 ' + communityName + ' · '));
-      const statusSpan = element('span', '', isExpired ? 'Closed' : 'Open');
-      statusSpan.style.color = isExpired ? '#ff6b6b' : 'var(--chat-green)';
-      metaDiv.appendChild(statusSpan);
-      article.appendChild(metaDiv);
-      
-      // Options with vote counts
-      const totalVotes = poll.votes?.length || 0;
-      (poll.options || []).forEach((option, index) => {
-        const votes = poll.votes?.filter(v => v.option_index === index).length || 0;
-        const percent = totalVotes > 0 ? Math.round((votes / totalVotes) * 100) : 0;
-        const isUserVote = userVote?.option_index === index;
-        
-        const optionRow = element('div', '', '');
-        optionRow.style.cssText = 'margin:6px 0;display:flex;align-items:center;gap:8px;';
-        
-        const optionDiv = element('div', '', '');
-        optionDiv.style.cssText = 'flex:1;background:' + (isUserVote ? 'rgba(45,204,255,.2)' : 'rgba(0,0,0,.2)') + ';border:1px solid ' + (isUserVote ? 'var(--chat-accent)' : 'var(--chat-border)') + ';border-radius:8px;padding:8px 12px;';
-        optionDiv.appendChild(document.createTextNode(option));
-        
-        if (totalVotes > 0) {
-          const voteCount = element('span', '', votes + ' vote' + (votes !== 1 ? 's' : '') + ' (' + percent + '%)');
-          voteCount.style.cssText = 'float:right;font-size:0.75rem;color:var(--chat-muted);';
-          optionDiv.appendChild(voteCount);
+    list.replaceChildren(...polls.map(poll=>{
+      const community=communities.find(item=>item.id===poll.community_id);
+      const communityName=community?.name||'Unknown Community';
+      const isClosed=poll.is_closed===true||(poll.closes_at&&Number(poll.closes_at)<=Date.now());
+      const counts=Array.isArray(poll.vote_counts)?poll.vote_counts:[];
+      const totalVotes=counts.reduce((sum,value)=>sum+(Number(value)||0),0);
+      const hasVoted=poll.user_vote!==null&&poll.user_vote!==undefined;
+      const article=element('article','item');
+      article.style.cssText='margin-bottom:12px;';
+      article.appendChild(element('strong','',poll.question||'Community poll'));
+      const meta=element('div','','📍 '+communityName+' · '+(isClosed?'Closed':'Open'));
+      meta.style.cssText='color:var(--chat-muted);font-size:0.8rem;margin:4px 0;';
+      meta.lastChild?.style&&(meta.lastChild.style.color=isClosed?'#ff6b6b':'var(--chat-green)');
+      article.appendChild(meta);
+      (poll.options||[]).forEach((option,index)=>{
+        const count=Number(counts[index])||0;
+        const percent=totalVotes?Math.round(count*100/totalVotes):0;
+        const isUserVote=poll.user_vote===index;
+        const row=element('div','','');
+        row.style.cssText='margin:6px 0;display:flex;align-items:center;gap:8px;';
+        const optionCopy=element('div','',String(option));
+        optionCopy.style.cssText='flex:1;background:'+(isUserVote?'rgba(45,204,255,.2)':'rgba(0,0,0,.2)')+';border:1px solid '+(isUserVote?'var(--chat-accent)':'var(--chat-border)')+';border-radius:8px;padding:8px 12px;';
+        if(totalVotes){
+          const tally=element('span','',count+' vote'+(count!==1?'s':'')+' ('+percent+'%)');
+          tally.style.cssText='float:right;font-size:0.75rem;color:var(--chat-muted);';
+          optionCopy.appendChild(tally);
         }
-        optionRow.appendChild(optionDiv);
-        
-        if (!isExpired && !hasVoted) {
-          const voteBtn = button('Vote', 'tiny-action primary', null);
-          voteBtn.dataset.pollVote = poll.id;
-          voteBtn.dataset.optionIndex = index;
-          optionRow.appendChild(voteBtn);
-        } else if (hasVoted) {
-          const votedSpan = element('span', '', '✓ You voted');
-          votedSpan.style.cssText = 'color:var(--chat-green);font-size:0.75rem;';
-          optionRow.appendChild(votedSpan);
+        row.appendChild(optionCopy);
+        if(!isClosed&&!hasVoted){
+          const vote=button('Vote','tiny-action primary',null);
+          vote.dataset.pollVote=poll.id;
+          vote.dataset.pollCommunity=poll.community_id;
+          vote.dataset.optionIndex=String(index);
+          row.appendChild(vote);
+        }else if(hasVoted){
+          row.appendChild(element('span','',isUserVote?'✓ Your vote':'✓ You voted'));
         }
-        
-        article.appendChild(optionRow);
+        article.appendChild(row);
       });
-      
-      if (isExpired) {
-        const closedP = element('p', '', 'Poll closed ' + new Date(poll.closes_at).toLocaleString());
-        closedP.style.cssText = 'color:var(--chat-muted);font-size:0.75rem;margin-top:8px;';
-        article.appendChild(closedP);
+      if(isClosed&&poll.closes_at){
+        article.appendChild(element('p','','Poll closed '+new Date(Number(poll.closes_at)).toLocaleString()));
       }
-      
       return article;
     }));
-    
-    // Add vote handlers
-    setTimeout(() => {
-      list.querySelectorAll('[data-poll-vote]').forEach(btn => {
-        btn.onclick = async () => {
-          const pollId = btn.dataset.pollVote;
-          const optionIndex = parseInt(btn.dataset.optionIndex, 10);
-          try {
-            await request('community_poll_vote', { poll_id: pollId, option_index: optionIndex });
-            banner('Vote recorded.');
-            renderCommunityPolls();
-          } catch (e) {
-            showRequestError(e);
-          }
-        };
-      });
-    }, 0);
+    list.querySelectorAll('[data-poll-vote]').forEach(vote=>{
+      vote.onclick=async()=>{
+        vote.disabled=true;
+        try{
+          await request('community-poll-vote',{
+            community_id:vote.dataset.pollCommunity,
+            poll_id:vote.dataset.pollVote,
+            option_index:Number(vote.dataset.optionIndex)
+          });
+          await refreshBootstrap(false);
+          renderCommunityPolls();
+          banner('Vote recorded.');
+        }catch(error){
+          vote.disabled=false;
+          showRequestError(error);
+        }
+      };
+    });
   }
 
   function renderMembers() {

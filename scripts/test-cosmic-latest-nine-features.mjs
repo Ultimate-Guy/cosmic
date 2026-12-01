@@ -44,6 +44,10 @@ assert.ok(worker.includes('community_polls:communityPolls')&&worker.includes('co
 assert.ok(chat.includes("request('community-poll-vote'")&&chat.includes("community_id:vote.dataset.pollCommunity"),'Chat poll voting uses the membership-checked Worker action and community ID');
 assert.ok(worker.includes("const canModerate=canManage||membership.role==='mod'")&&worker.includes("if(!canModerate)return this.json({ok:false,error:'community-admin-required'},403);"),'Community moderators can manage events and polls without receiving broader admin privileges');
 assert.ok(worker.includes("if(existing)return this.json({ok:false,error:'already-voted'},409);"),'Community Polls enforce one vote per member server-side');
+const chatCommunityMethod=worker.slice(worker.indexOf('async chatCommunityAction(auth,body,action)'),worker.indexOf('async chatReadMessages',worker.indexOf('async chatCommunityAction(auth,body,action)')));
+assert.ok(worker.includes('sharedCommunityActions.has(action)')&&worker.includes('return this.chatCommunityAction(auth,body,action);'),'Feature API and Chat API share the authenticated community action handler');
+assert.ok(chatCommunityMethod.indexOf("if(action==='handoff-send')")<chatCommunityMethod.indexOf("const community=await this.state.storage.sql.exec('SELECT id,name,created_by,visibility"),'Handoff is handled before community membership is required');
+assert.ok(chatCommunityMethod.indexOf("if(action==='quest-board-get')")<chatCommunityMethod.indexOf("const community=await this.state.storage.sql.exec('SELECT id,name,created_by,visibility"),'Quest Board is available to signed-in users outside a community');
 assert.ok(gamesPage.includes('cosmic-expanded-community.js'),'Games page loads the guarded Events/Handoff integrations');
 assert.ok(community.includes("call('community-poll-vote'")&&!community.includes('btn.outerHTML'),'Poll voting uses retained DOM event handlers');
 assert.ok(community.includes("call('handoff-list'")&&community.includes("call('handoff-send'")&&community.includes("handoff-items")&&community.includes("inbox.addEventListener('change'"),'Handoff works in both Feature Center and Games page layouts');

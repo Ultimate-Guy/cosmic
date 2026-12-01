@@ -3503,6 +3503,113 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("UPDATE cosmic_chat_community_qa SET status='answered',accepted_answer_id=?,updated_at=? WHERE id=?",aid,now,qid);
       return this.json({ok:true});
     }
+    // Cosmic Handoff
+    if(action==='handoff-send'){
+      if(!(await this.consumeRateLimit('handoff-send:'+user,20,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      const url=String(body.url||'').trim().slice(0,500);
+      const title=String(body.title||'').trim().slice(0,100);
+      const type=String(body.type||'').trim().slice(0,20);
+      
+      if(!url || !url.startsWith('https://'))return this.json({ok:false,error:'invalid-url-must-be-https'},400);
+      if(!title)return this.json({ok:false,error:'missing-title'},400);
+      if(!['game','youtube','guide','prxy','workspace'].includes(type))return this.json({ok:false,error:'invalid-type'},400);
+      
+      // Send to all of user's other devices (we'll just store one record per user for now)
+      const handoffId='ho_'+crypto.randomUUID();
+      const expiresAt=now+7*24*60*60*1000; // 7 days
+      await this.state.storage.sql.exec(
+        "INSERT INTO cosmic_handoff(id,username,title,url,type,created_at,expires_at) VALUES (?,?,?,?,?,?,?)",
+        handoffId,user,title,url,type,now,expiresAt
+      );
+      
+      return this.json({ok:true,handoff:{id:handoffId,title,url,type,expires_at:expiresAt}});
+    }
+    
+    if(action==='handoff-list'){
+      const rows=await this.state.storage.sql.exec("SELECT id,title,url,type,created_at,expires_at,read_at FROM cosmic_handoff WHERE username=? AND expires_at>? ORDER BY created_at DESC LIMIT 50",user,now).toArray();
+      const handoffs=rows.map(r=>({...r,created_at:Number(r.created_at),expires_at:Number(r.expires_at),read_at:r.read_at?Number(r.read_at):null}));
+      return this.json({ok:true,handoffs});
+    }
+    
+    if(action==='handoff-mark-read'){
+      const id=String(body.id||'').trim().slice(0,100);
+      await this.state.storage.sql.exec("UPDATE cosmic_handoff SET read_at=? WHERE id=? AND username=?",now,id,user);
+      return this.json({ok:true});
+    }
+    
+    if(action==='handoff-dismiss'){
+      const id=String(body.id||'').trim().slice(0,100);
+      await this.state.storage.sql.exec("DELETE FROM cosmic_handoff WHERE id=? AND username=?",id,user);
+      return this.json({ok:true,dismissed:true});
+    }
+    
+    // Cosmic Quest Board
+    if(action==='quest-board-get'){
+      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
+      let quest=await this.state.storage.sql.exec('SELECT id,week_start,objectives FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
+      if(!quest){
+        const questId='qb_'+crypto.randomUUID();
+        const objectives=[
+          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
+          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you have never opened before',target:1,type:'new-game'},
+          {id:'attend-event',title:'Community Spirit',desc:'RSVP Going to a community event',target:1,type:'event'},
+          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
+          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
+        ];
+        const serialized=JSON.stringify(objectives);
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,serialized,Date.now());
+        quest={id:questId,week_start:weekStart,objectives:serialized};
+      }
+      const rows=await this.state.storage.sql.exec('SELECT objective_id,current,completed,completed_at FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND week_start=?',user,quest.id,weekStart).toArray();
+      const progress={};
+      for(const row of rows)progress[row.objective_id]={current:Number(row.current)||0,completed:row.completed===1,completed_at:row.completed_at};
+      return this.json({ok:true,quest:{id:quest.id,week_start:quest.week_start,objectives:quest.objectives,progress}});
+    }
+
+if(action==='quest-board-update'){
+      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
+      const objectiveId=String(body.objective_id||'').trim().slice(0,100);
+      const increment=Math.max(1,Math.min(3,Math.floor(Number(body.increment)||1)));
+      
+      if(!objectiveId)return this.json({ok:false,error:'missing-objective-id'},400);
+      
+      // Get or create quest for this week
+      let quest=await this.state.storage.sql.exec('SELECT id FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
+      if(!quest){
+        const questId='qb_'+crypto.randomUUID();
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,JSON.stringify([
+          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
+          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you\'ve never opened before',target:1,type:'new-game'},
+          {id:'attend-event',title:'Community Spirit',desc:'Attend a community event',target:1,type:'event'},
+          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
+          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
+        ]),now);
+        quest={id:questId};
+      }
+      
+      // Update progress
+      const existing=await this.state.storage.sql.exec('SELECT current,completed FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',user,quest.id,objectiveId,weekStart).toArray()[0];
+      const targetMap={'explore-categories':3,'try-new-game':1,'attend-event':1,'read-guide':1,'complete-quiz':1};
+      if(!Object.prototype.hasOwnProperty.call(targetMap,objectiveId))return this.json({ok:false,error:'invalid-objective-id'},400);
+      const target=targetMap[objectiveId];
+      const current=Math.min(target,(existing?.current||0)+increment);
+      const completed=current>=target?1:0;
+      const completedAt=completed && !existing?.completed?now:null;
+      
+      if(existing){
+        await this.state.storage.sql.exec('UPDATE cosmic_quest_progress SET current=?,completed=?,completed_at=? WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',[current,completed,completedAt||existing.completed_at,user,quest.id,objectiveId,weekStart]);
+      }else{
+        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_progress(username,quest_id,objective_id,current,completed,completed_at,week_start) VALUES (?,?,?,?,?,?,?)',[user,quest.id,objectiveId,current,completed,completedAt,weekStart]);
+      }
+      
+      // Award XP for completing objectives
+      if(completed && !existing?.completed){
+        await this.featureCounter(user,'quest_complete',10,false);
+      }
+      
+      return this.json({ok:true,progress:{current,completed:completed===1,target}});
+    }
+    
     if(!id)return this.json({ok:false,error:'missing-community-id'},400);
     const community=await this.state.storage.sql.exec('SELECT id,name,created_by,visibility FROM cosmic_chat_communities WHERE id=?',id).toArray()[0];
     if(!community)return this.json({ok:false,error:'community-not-found'},404);
@@ -3787,113 +3894,6 @@ class UsernameRegistry {
       if(poll.status==='closed')return this.json({ok:true,already_closed:true});
       await this.state.storage.sql.exec("UPDATE cosmic_community_polls SET status='closed',updated_at=? WHERE id=?",now,pollId);
       return this.json({ok:true,closed:true});
-    }
-    
-    // Cosmic Handoff
-    if(action==='handoff-send'){
-      if(!(await this.consumeRateLimit('handoff-send:'+user,20,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
-      const url=String(body.url||'').trim().slice(0,500);
-      const title=String(body.title||'').trim().slice(0,100);
-      const type=String(body.type||'').trim().slice(0,20);
-      
-      if(!url || !url.startsWith('https://'))return this.json({ok:false,error:'invalid-url-must-be-https'},400);
-      if(!title)return this.json({ok:false,error:'missing-title'},400);
-      if(!['game','youtube','guide','prxy','workspace'].includes(type))return this.json({ok:false,error:'invalid-type'},400);
-      
-      // Send to all of user's other devices (we'll just store one record per user for now)
-      const handoffId='ho_'+crypto.randomUUID();
-      const expiresAt=now+7*24*60*60*1000; // 7 days
-      await this.state.storage.sql.exec(
-        "INSERT INTO cosmic_handoff(id,username,title,url,type,created_at,expires_at) VALUES (?,?,?,?,?,?,?)",
-        handoffId,user,title,url,type,now,expiresAt
-      );
-      
-      return this.json({ok:true,handoff:{id:handoffId,title,url,type,expires_at:expiresAt}});
-    }
-    
-    if(action==='handoff-list'){
-      const rows=await this.state.storage.sql.exec("SELECT id,title,url,type,created_at,expires_at,read_at FROM cosmic_handoff WHERE username=? AND expires_at>? ORDER BY created_at DESC LIMIT 50",user,now).toArray();
-      const handoffs=rows.map(r=>({...r,created_at:Number(r.created_at),expires_at:Number(r.expires_at),read_at:r.read_at?Number(r.read_at):null}));
-      return this.json({ok:true,handoffs});
-    }
-    
-    if(action==='handoff-mark-read'){
-      const id=String(body.id||'').trim().slice(0,100);
-      await this.state.storage.sql.exec("UPDATE cosmic_handoff SET read_at=? WHERE id=? AND username=?",now,id,user);
-      return this.json({ok:true});
-    }
-    
-    if(action==='handoff-dismiss'){
-      const id=String(body.id||'').trim().slice(0,100);
-      await this.state.storage.sql.exec("DELETE FROM cosmic_handoff WHERE id=? AND username=?",id,user);
-      return this.json({ok:true,dismissed:true});
-    }
-    
-    // Cosmic Quest Board
-    if(action==='quest-board-get'){
-      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
-      let quest=await this.state.storage.sql.exec('SELECT id,week_start,objectives FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
-      if(!quest){
-        const questId='qb_'+crypto.randomUUID();
-        const objectives=[
-          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
-          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you have never opened before',target:1,type:'new-game'},
-          {id:'attend-event',title:'Community Spirit',desc:'RSVP Going to a community event',target:1,type:'event'},
-          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
-          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
-        ];
-        const serialized=JSON.stringify(objectives);
-        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,serialized,Date.now());
-        quest={id:questId,week_start:weekStart,objectives:serialized};
-      }
-      const rows=await this.state.storage.sql.exec('SELECT objective_id,current,completed,completed_at FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND week_start=?',user,quest.id,weekStart).toArray();
-      const progress={};
-      for(const row of rows)progress[row.objective_id]={current:Number(row.current)||0,completed:row.completed===1,completed_at:row.completed_at};
-      return this.json({ok:true,quest:{id:quest.id,week_start:quest.week_start,objectives:quest.objectives,progress}});
-    }
-
-if(action==='quest-board-update'){
-      const weekStart=body.week_start?Number(body.week_start):Date.now()-(Date.now()%(7*24*60*60*1000));
-      const objectiveId=String(body.objective_id||'').trim().slice(0,100);
-      const increment=Math.max(1,Math.min(3,Math.floor(Number(body.increment)||1)));
-      
-      if(!objectiveId)return this.json({ok:false,error:'missing-objective-id'},400);
-      
-      // Get or create quest for this week
-      let quest=await this.state.storage.sql.exec('SELECT id FROM cosmic_quest_board WHERE week_start=?',weekStart).toArray()[0];
-      if(!quest){
-        const questId='qb_'+crypto.randomUUID();
-        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_board(id,week_start,objectives,created_at) VALUES (?,?,?,?)',questId,weekStart,JSON.stringify([
-          {id:'explore-categories',title:'Category Explorer',desc:'Open games from 3 different categories this week',target:3,type:'categories'},
-          {id:'try-new-game',title:'Fresh Experience',desc:'Play a game you\'ve never opened before',target:1,type:'new-game'},
-          {id:'attend-event',title:'Community Spirit',desc:'Attend a community event',target:1,type:'event'},
-          {id:'read-guide',title:'Guide Reader',desc:'Read an approved Game Guide',target:1,type:'guide'},
-          {id:'complete-quiz',title:'Quiz Master',desc:'Complete a community quiz',target:1,type:'quiz'}
-        ]),now);
-        quest={id:questId};
-      }
-      
-      // Update progress
-      const existing=await this.state.storage.sql.exec('SELECT current,completed FROM cosmic_quest_progress WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',user,quest.id,objectiveId,weekStart).toArray()[0];
-      const targetMap={'explore-categories':3,'try-new-game':1,'attend-event':1,'read-guide':1,'complete-quiz':1};
-      if(!Object.prototype.hasOwnProperty.call(targetMap,objectiveId))return this.json({ok:false,error:'invalid-objective-id'},400);
-      const target=targetMap[objectiveId];
-      const current=Math.min(target,(existing?.current||0)+increment);
-      const completed=current>=target?1:0;
-      const completedAt=completed && !existing?.completed?now:null;
-      
-      if(existing){
-        await this.state.storage.sql.exec('UPDATE cosmic_quest_progress SET current=?,completed=?,completed_at=? WHERE username=? AND quest_id=? AND objective_id=? AND week_start=?',[current,completed,completedAt||existing.completed_at,user,quest.id,objectiveId,weekStart]);
-      }else{
-        await this.state.storage.sql.exec('INSERT INTO cosmic_quest_progress(username,quest_id,objective_id,current,completed,completed_at,week_start) VALUES (?,?,?,?,?,?,?)',[user,quest.id,objectiveId,current,completed,completedAt,weekStart]);
-      }
-      
-      // Award XP for completing objectives
-      if(completed && !existing?.completed){
-        await this.featureCounter(user,'quest_complete',10,false);
-      }
-      
-      return this.json({ok:true,progress:{current,completed:completed===1,target}});
     }
     
     return this.json({ok:false,error:'unknown-community-action'},400);
@@ -5105,6 +5105,20 @@ if(action==='quest-board-update'){
     const auth=await this.authenticatedAccount(request,body);
     if(!auth&&action!=='public_profile_get')return this.json({ok:false,error:'unauthorized'},401);
     const user=auth?.key||'';
+    const sharedCommunityActions=new Set([
+      'community-list','community-create','community-invite','community-accept','community-decline',
+      'community-channel-create','community-role-set','community-member-remove','community-leave',
+      'community-rename','community-directory','community-join-request','community-join-requests',
+      'community-join-decide','community-qa-list','community-qa-create','community-qa-answer',
+      'community-qa-upvote','community-qa-accept','community-event-create','community-event-list',
+      'community-event-rsvp','community-event-rsvp-list','community-poll-create','community-poll-list',
+      'community-poll-vote','community-poll-close','handoff-send','handoff-list','handoff-mark-read',
+      'handoff-dismiss','quest-board-get','quest-board-update'
+    ]);
+    if(sharedCommunityActions.has(action)){
+      if(!(await this.consumeRateLimit('community-feature-api:'+user,120,60*1000)))return this.json({ok:false,error:'rate-limited'},429);
+      return this.chatCommunityAction(auth,body,action);
+    }
     if(action==='device_login_requests_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const now=Date.now(),retention=30*24*60*60*1000;

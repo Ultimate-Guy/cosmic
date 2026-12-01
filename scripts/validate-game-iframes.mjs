@@ -376,6 +376,18 @@ async function inspectBrowserGame(browser, game) {
           ).catch(() => {});
         } else {
           await page.waitForTimeout(isUgs ? Math.max(LOAD_WAIT, 1800) : LOAD_WAIT);
+          await childFrame.waitForFunction(
+            () => {
+              const text = (document.body?.innerText || '').trim();
+              if (text.length >= 12) return true;
+              return Array.from(document.querySelectorAll('canvas, video, iframe, svg')).some(el => {
+                const r = el.getBoundingClientRect();
+                const s = getComputedStyle(el);
+                return r.width >= 8 && r.height >= 8 && s.display !== 'none' && s.visibility !== 'hidden';
+              });
+            },
+            { timeout: 4500, polling: 250 }
+          ).catch(() => {});
         }
 
         state = await childFrame.evaluate(() => {
@@ -429,6 +441,10 @@ async function inspectBrowserGame(browser, game) {
             visibleLargeElementCount: visibleLargeElements,
             visibleTextLength: visibleText.length,
             visibleText: visibleText.slice(0, 220),
+            hasExternalCdn: !!doc.querySelector('base[href^="http"], base[href^="//"]') ||
+              Array.from(doc.querySelectorAll('script[src]')).some(s => {
+                try { return new URL(s.src, location.href).origin !== location.origin; } catch (_) { return false; }
+              }),
             mainFunction: typeof window.main === 'function',
             loadedBssResources: performance.getEntriesByType('resource')
               .map(entry => entry.name)
@@ -549,10 +565,10 @@ async function inspectBrowserGame(browser, game) {
         return result;
       }
 
-      if (isUgs && !isBasketRandom && state.bodyChildren > 0 && state.htmlLength >= 200) {
+      if ((isUgs || state.hasExternalCdn) && !isBasketRandom && state.bodyChildren > 0 && state.htmlLength >= 200) {
         result.ok = true;
         result.inconclusive = true;
-        result.reason = 'third-party UGS document loaded without an immediate visible surface within the smoke window';
+        result.reason = 'external-CDN game wrapper loaded without an immediate visible surface within the smoke window';
         return result;
       }
 

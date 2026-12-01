@@ -36,7 +36,7 @@ try{
     if(frame!==page.mainFrame())return;
     if(firstMainFrameNavigation){firstMainFrameNavigation=false;return;}
     const pathname=new URL(frame.url()).pathname;
-    if(/\/cosmic-platform\.html$/i.test(pathname)||/\/pages\/lessons\/lessons(?:\.html)?$/i.test(pathname))return;
+    if(/\/cosmic-platform(?:\.html)?\/?$/i.test(pathname)||/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(pathname))return;
     failures.push('unexpected navigation:'+frame.url());
   });
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
@@ -85,7 +85,7 @@ try{
   assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'Entry success must not start a Platform tour without explicit tour intent');
 
   await page.locator('#cosmic-platform-launch').click();
-  await page.waitForURL(url=>/\/cosmic-platform\.html$/i.test(url.pathname),{timeout:10000});
+  await page.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:10000});
   await page.waitForSelector('#platform-feature-search',{state:'visible',timeout:10000});
   const platformPageCheck=await page.evaluate(()=>{
     const cards=[...document.querySelectorAll('#feature-grid .card')];
@@ -206,7 +206,7 @@ try{
   await stalePage.waitForTimeout(900);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'inactive persisted Platform tour does not restart on Entry');
   await stalePage.locator('#cosmic-platform-launch').click();
-  await stalePage.waitForURL(url=>/\/cosmic-platform\.html$/i.test(url.pathname),{timeout:10000});
+  await stalePage.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:10000});
   await stalePage.waitForTimeout(450);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'stale tour state cannot turn a regular Platform click into a tour');
   await staleContext.close();

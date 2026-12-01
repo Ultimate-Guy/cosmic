@@ -277,13 +277,13 @@ jobs:
           # Routine deploys intentionally sample production traffic. Set the
           # workflow_dispatch input full_catalog_audit=true for the expensive sweep.
           COSMIC_TARGET_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '60' }}
-          COSMIC_TARGET_CONCURRENCY: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '8' || '4' }}
+          COSMIC_TARGET_CONCURRENCY: "8"
           COSMIC_TARGET_RETRIES: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '3' || '1' }}
           COSMIC_GAME_HTTP_TIMEOUT: "10000"
           COSMIC_FULL_BROWSER_AUDIT: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '1' || '0' }}
           COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '4' }}
           COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '4' }}
-          COSMIC_BROWSER_CONCURRENCY: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '4' || '2' }}
+          COSMIC_BROWSER_CONCURRENCY: "4"
           COSMIC_GAME_NAV_TIMEOUT: "10000"
           COSMIC_GAME_FRAME_WAIT: "7000"
           COSMIC_GAME_LOAD_WAIT: "1200"

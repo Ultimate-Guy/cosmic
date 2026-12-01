@@ -400,9 +400,12 @@
       const article=element('article','item');
       article.style.cssText='margin-bottom:12px;';
       article.appendChild(element('strong','',poll.question||'Community poll'));
-      const meta=element('div','','📍 '+communityName+' · '+(isClosed?'Closed':'Open'));
+      const meta=element('div','','');
       meta.style.cssText='color:var(--chat-muted);font-size:0.8rem;margin:4px 0;';
-      meta.lastChild?.style&&(meta.lastChild.style.color=isClosed?'#ff6b6b':'var(--chat-green)');
+      meta.appendChild(document.createTextNode('📍 '+communityName+' · '));
+      const stateLabel=element('span','',isClosed?'Closed':'Open');
+      stateLabel.style.color=isClosed?'#ff6b6b':'var(--chat-green)';
+      meta.appendChild(stateLabel);
       article.appendChild(meta);
       (poll.options||[]).forEach((option,index)=>{
         const count=Number(counts[index])||0;

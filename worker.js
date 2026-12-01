@@ -3523,6 +3523,7 @@ class UsernameRegistry {
     if(!membership||membership.status!=='accepted')return this.json({ok:false,error:'community-membership-required'},403);
     const isOwner=membership.role==='owner'||community.created_by===user;
     const canManage=membership.role==='owner'||membership.role==='admin';
+    const canModerate=canManage||membership.role==='mod';
     if(action==='community-invite'){
       if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
       if(!(await this.consumeRateLimit('community-invite:'+user,30,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
@@ -3595,7 +3596,7 @@ class UsernameRegistry {
     
     // Community Events
     if(action==='community-event-create'){
-      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      if(!canModerate)return this.json({ok:false,error:'community-admin-required'},403);
       if(!(await this.consumeRateLimit('community-event-create:'+user,10,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const title=String(body.title||'').normalize('NFC').trim().slice(0,120);
       const description=String(body.description||'').trim().slice(0,2000);
@@ -3706,7 +3707,7 @@ class UsernameRegistry {
     
     // Community Polls
     if(action==='community-poll-create'){
-      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      if(!canModerate)return this.json({ok:false,error:'community-admin-required'},403);
       if(!(await this.consumeRateLimit('community-poll-create:'+user,5,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       const question=String(body.question||'').normalize('NFC').trim().slice(0,200);
       const options=Array.isArray(body.options)?body.options.slice(0,8).map(o=>String(o||'').trim().slice(0,60)).filter(Boolean):[];
@@ -3772,18 +3773,14 @@ class UsernameRegistry {
       if(optionIndex<0 || optionIndex>=JSON.parse(poll.options||'[]').length)return this.json({ok:false,error:'invalid-option'},400);
       
       const existing=await this.state.storage.sql.exec("SELECT option_index FROM cosmic_community_poll_votes WHERE poll_id=? AND username=?",pollId,user).toArray()[0];
-      if(existing){
-        if(existing.option_index===optionIndex)return this.json({ok:true,already_voted:true});
-        await this.state.storage.sql.exec("UPDATE cosmic_community_poll_votes SET option_index=?,created_at=? WHERE poll_id=? AND username=?",optionIndex,now,pollId,user);
-      }else{
-        await this.state.storage.sql.exec("INSERT INTO cosmic_community_poll_votes(poll_id,username,option_index,created_at) VALUES (?,?,?,?)",pollId,user,optionIndex,now);
-      }
+      if(existing)return this.json({ok:false,error:'already-voted'},409);
+      await this.state.storage.sql.exec("INSERT INTO cosmic_community_poll_votes(poll_id,username,option_index,created_at) VALUES (?,?,?,?)",pollId,user,optionIndex,now);
       
       return this.json({ok:true,voted:optionIndex});
     }
     
     if(action==='community-poll-close'){
-      if(!canManage)return this.json({ok:false,error:'community-admin-required'},403);
+      if(!canModerate)return this.json({ok:false,error:'community-admin-required'},403);
       const pollId=String(body.poll_id||'').trim().slice(0,100);
       const poll=await this.state.storage.sql.exec('SELECT id,community_id,status FROM cosmic_community_polls WHERE id=?',pollId).toArray()[0];
       if(!poll||poll.community_id!==id)return this.json({ok:false,error:'poll-not-found'},404);

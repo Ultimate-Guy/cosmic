@@ -3,7 +3,7 @@
   if (window.__COSMIC_CHAT_APP__) return;
   window.__COSMIC_CHAT_APP__ = true;
 
-  const API = 'https://cosmicv2.v75ultimate.workers.dev/api/chat';
+  const API = location.hostname.endsWith('.github.io') ? 'https://cosmicv2.v75ultimate.workers.dev/api/chat' : '/api/chat';
   const ACCOUNT_KEY = 'cosmicCloudAccountV1';
   const DEVICE_KEY='cosmicDeviceIdV1';
   const TOUR_KEY = 'cosmicChatTourCompletedV2';

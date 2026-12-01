@@ -12,6 +12,9 @@
       const t=e.target;
       if(t&&(t.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(t.tagName)))return;
       e.preventDefault();e.stopImmediatePropagation();
+      try{sessionStorage.removeItem('cosmicCloakSessionV1');sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1');}catch(_){}
+      try{if(window.top&&window.top!==window){window.top.sessionStorage.removeItem('cosmicCloakSessionV1');window.top.sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1');}}catch(_){}
+      try{localStorage.setItem('cosmicLastPanicAt',String(Date.now()));}catch(_){}
       try{window.top.location.assign(url);}catch(_){try{location.assign(url);}catch(__){}}
     },true);
   }

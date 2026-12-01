@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
-  "commit": "fd3852af36b2103f7521657dd4c427bad84c885b",
+  "commit": "bb01d9e994e63439f8c52ec08c1ccd802a4cc1bc",
   "candidateOnly": true,
   "automaticPromotion": false,
   "rollbackPolicy": "Keep last successful deployment available; promotion and rollback remain manual until preview and rollback are separately proven.",
   "assets": [
     {
       "path": "index.html",
-      "size": 1770,
-      "sha256": "33e497f60ca0df95a948e666879106e903fdd19cd9573813322d5b69c2e68622"
+      "size": 1872,
+      "sha256": "9e98d6038fb716919a868e3269a095157a7ed44dae8d93de8af936e3dae1a60d"
     },
     {
       "path": "pages/lessons/lessons.html",
@@ -42,8 +42,8 @@
     },
     {
       "path": "worker.js",
-      "size": 617274,
-      "sha256": "f56370a883f94df0c7c6dc090aadc88623859fe2e82c2d3294dae8af6d9f0a96"
+      "size": 619978,
+      "sha256": "bdc49e2c9ec43e373a5766791d0f4b81ffef6a98cba84058da64a5ac903d79fc"
     },
     {
       "path": "pages/lessons/games.json",

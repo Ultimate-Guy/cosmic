@@ -99,6 +99,7 @@ try {
       textLength: (document.body?.innerText || '').trim().length,
       guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true,
       guardVersion: window.CosmicDevToolsGuard?.version || 0,
+      entryCloakActive: window.__COSMIC_ENTRY_CLOAK__ === true,
       filterActive: window.__COSMIC_WORD_FILTER__ === true,
       filterCheck: window.CosmicWordFilter?.filterText?.('kill game proxy') || ''
     }));
@@ -108,6 +109,9 @@ try {
     }
     if (!diag.guardActive || diag.guardVersion < 2) {
       failures.push(`${surface.name} (${surface.path}) is missing active v2 DevTools guard on ${diag.finalPath}`);
+    }
+    if (!diag.entryCloakActive) {
+      failures.push(`${surface.name} (${surface.path}) is missing universal Auto Cloak runtime on ${diag.finalPath}`);
     }
     if (!diag.filterActive || diag.filterCheck !== 'ki-l g-me pr-xy') {
       failures.push(`${surface.name} (${surface.path}) failed CosmicWordFilter check on ${diag.finalPath}: "${diag.filterCheck}"`);
@@ -160,6 +164,45 @@ try {
     }
 
     summary.push({ name: surface.name, path: surface.path, ...diag });
+    await context.close();
+  }
+
+  // Verify live universal Auto Cloak + post-panic recovery across multiple Cosmic URLs
+  for (const cloakTarget of ['/', '/pages/lessons/lessons.html', '/cosmic-studio.html']) {
+    const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
+        localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
+        localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
+        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blank' }));
+        sessionStorage.setItem('cosmicGamesUnlocked', '1');
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+        // Simulate stale session flags left after pressing the Panic Key
+        sessionStorage.setItem('cosmicCloakSessionV1', '1');
+        sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
+      } catch (_) {}
+    });
+    await page.route('https://www.google.com/**', route => route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><title>Google</title>'
+    }));
+    const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
+    await page.goto(ORIGIN + cloakTarget, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+    const popup = await popupPromise;
+    if (!popup) {
+      failures.push(`Auto Cloak did not open popup for ${cloakTarget} when enabled with stale panic session flags`);
+    } else {
+      await popup.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
+      const frameSrc = await popup.evaluate(() => document.getElementById('cosmic-entry-frame')?.src || '').catch(() => '');
+      if (!frameSrc.includes('cosmicCloakShell=1') || !frameSrc.includes(cloakTarget === '/' ? ORIGIN + '/' : cloakTarget)) {
+        failures.push(`Auto Cloak popup on ${cloakTarget} pointed iframe to unexpected target: "${frameSrc}"`);
+      }
+      await popup.close().catch(() => {});
+    }
     await context.close();
   }
 

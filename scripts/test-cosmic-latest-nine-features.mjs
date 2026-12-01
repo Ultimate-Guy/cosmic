@@ -18,20 +18,20 @@ const wrapper=read('scripts/cosmic-wrapper-controls.js');
 const prxy=read('apps/cosmic-pr-xy/browser.js');
 
 const required=[
-  ['#live-presence',"page:'chat'"],
-  ['#community-events',"page:'features'"],
-  ['#discovery-engine',"page:'games'"],
-  ['#playtime-insights',"page:'games'"],
-  ['#cosmic-handoff',"page:'features'"],
-  ['#community-polls',"page:'chat'"],
-  ['#quest-board',"page:'games'"],
-  ['#player-showcase',"page:'features'"],
-  ['#guide-companion',"page:'features'']
-];
+  ['#live-presence','chat'],
+  ['#community-events','features'],
+  ['#discovery-engine','games'],
+  ['#playtime-insights','games'],
+  ['#cosmic-handoff','features'],
+  ['#community-polls','chat'],
+  ['#quest-board','games'],
+  ['#player-showcase','features'],
+  ['#guide-companion','features']
+]
 for(const [selector,page] of required){
   const entry=tour.split('\n').find(line=>line.includes("selector:'"+selector+"'"));
   assert.ok(entry,'Global Site Tour is missing '+selector);
-  assert.ok(entry.includes(page),'Global Site Tour maps '+selector+' to the wrong page');
+  assert.ok(entry.includes("page:'"+page+"'"),'Global Site Tour maps '+selector+' to the wrong page');
 }
 const localTourStart=featureClient.indexOf('const FEATURE_TOUR_STEPS=[');
 const localTourEnd=featureClient.indexOf('];',localTourStart);

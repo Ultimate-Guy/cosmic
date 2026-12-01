@@ -132,8 +132,10 @@
     if (!filterVisible) return out;
 
     // 3. Filter static text segments outside tags and outside raw-text elements
-    // (<script>, <style>, <textarea>, <pre>, <code>, <noscript>, <svg>).
-    const rawBlockRe = /(<(?:script|style|textarea|pre|code|noscript)\b[^>]*>[\s\S]*?<\/(?:script|style|textarea|pre|code|noscript)>|<[^>]+>)/gi;
+    // (<script>, <style>, <textarea>, <pre>, <code>, <noscript>).
+    // Use an explicit tag-name backreference (\1) so "</style>" inside a <script>
+    // string literal cannot prematurely terminate the <script> block.
+    const rawBlockRe = /(<(script|style|textarea|pre|code|noscript)\b[^>]*>[\s\S]*?<\/\2\s*>|<[^>]+>)/gi;
     let result = '';
     let last = 0;
     let m;

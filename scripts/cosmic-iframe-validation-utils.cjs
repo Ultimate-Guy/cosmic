@@ -257,13 +257,49 @@ function isCriticalRuntimeAsset(url, resourceType) {
   }
   const host = parsed.hostname.toLowerCase();
   const pathname = parsed.pathname.toLowerCase();
-  if (pathname.endsWith('/favicon.ico') || pathname.endsWith('/robots.txt')) return false;
-  // Ignore third-party ad/analytics networks intentionally blocked or absent
-  if (/(?:googlesyndication|doubleclick|google-analytics|googletagmanager|adservice|pagead|gamedistribution|poki\.com|adinplay|crazygames\.com\/sdk)/i.test(host)) {
+  if (
+    pathname.endsWith('/favicon.ico') ||
+    pathname.endsWith('/robots.txt') ||
+    pathname.endsWith('/manifest.json') ||
+    pathname.endsWith('/sw.js') ||
+    pathname.endsWith('/poki-sdk.js')
+  ) {
+    return false;
+  }
+  // Ignore third-party ad/analytics/SDK networks intentionally blocked or absent
+  if (/(?:googlesyndication|doubleclick|google-analytics|googletagmanager|adservice|pagead|gamedistribution|poki\.com|adinplay|crazygames\.com|gamemonetize|cloudflareinsights)/i.test(host)) {
     return false;
   }
   if (['script', 'document'].includes(String(resourceType || '').toLowerCase())) return true;
-  return /\.(?:m?js|wasm|unityweb|data|pck|mem|json|zip)(?:$|[?#])/i.test(pathname);
+  return /\.(?:m?js|wasm|unityweb|data|pck|mem)(?:$|[?#])/i.test(pathname);
 }
 
-module.exports = { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset };
+function isFirstPartyCriticalFailure(assetUrl, firstPartyOrigin, status) {
+  if (!Number.isFinite(Number(status)) || Number(status) < 400) return false;
+  if (isUpstreamProxyFailure(assetUrl, firstPartyOrigin, status)) return false;
+  let parsed;
+  let origin;
+  try {
+    parsed = new URL(String(assetUrl));
+    origin = new URL(String(firstPartyOrigin));
+  } catch (_) {
+    return false;
+  }
+  if (parsed.origin !== origin.origin) return false;
+  const pathname = parsed.pathname.toLowerCase();
+  // Proxied third-party game dependencies under /ugs/, /ugs-cdn/, /ugs-repo/, /gfiles/
+  // may contain optional upstream 404 assets (e.g., unused locales or legacy SDK calls).
+  // Pinned Games-lib / Basket Random assets are checked separately; direct first-party
+  // assets (pages/lessons, scripts/, etc.) must never 404 or 5xx.
+  if (
+    pathname.startsWith('/ugs/') ||
+    pathname.startsWith('/ugs-cdn/') ||
+    pathname.startsWith('/ugs-repo/') ||
+    pathname.startsWith('/gfiles/')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+module.exports = { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure };

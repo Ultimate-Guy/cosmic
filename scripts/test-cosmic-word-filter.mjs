@@ -48,6 +48,28 @@ assert.ok(filteredHtml.includes('>Play G-me</a>'), 'link display text must be fi
 assert.ok(filteredHtml.includes('const gameName="kill";function startProxy(){return gameName;}'), 'inline JavaScript must stay completely untouched');
 assert.ok(filteredHtml.includes('.game-box{color:red}'), 'inline CSS must stay completely untouched');
 
+// 3b. Verify filtering across ALL local game HTML files never touches any <script> or <style> block
+{
+  const path = require('node:path');
+  const lessonsDir = 'pages/lessons';
+  let checkedFiles = 0;
+  for (const entry of fs.readdirSync(lessonsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    for (const file of fs.readdirSync(path.join(lessonsDir, entry.name))) {
+      if (!/\.html?$/i.test(file)) continue;
+      const fullPath = path.join(lessonsDir, entry.name, file);
+      const raw = fs.readFileSync(fullPath, 'utf8');
+      const out = filterHtmlDocument(raw, { filterVisibleText: true });
+      checkedFiles++;
+      const scriptsRaw = [...raw.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+      const scriptsOut = [...out.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+      assert.equal(scriptsRaw.length, scriptsOut.length, `script count changed in ${fullPath}`);
+      scriptsRaw.forEach((s, i) => assert.equal(s, scriptsOut[i], `inline script #${i} mutated in ${fullPath}`));
+    }
+  }
+  assert.ok(checkedFiles >= 100, 'must verify all local game HTML files');
+}
+
 // 4. Verify DevTools Guard runtime protections in a clean VM DOM stub
 const guardSource = fs.readFileSync('scripts/cosmic-devtools-guard.js', 'utf8');
 const listeners = new Map();

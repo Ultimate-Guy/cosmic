@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
 
-const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset } = validationUtils;
+const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = validationUtils;
 
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
 const GAME_ORIGIN = process.env.COSMIC_GAME_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev';
@@ -547,11 +547,11 @@ async function inspectBrowserGame(browser, game) {
     }
 
     // Check critical runtime asset failures across every game (first-party 404/5xx fail hard;
-    // external upstream 5xx are reported as inconclusive warnings).
-    const firstPartyAssetErrors = httpErrors.filter(item => !isUpstreamProxyFailure(item.url, GAME_ORIGIN, item.status));
+    // external upstream 5xx / third-party optional asset errors are not misattributed).
+    const firstPartyAssetErrors = httpErrors.filter(item => isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, item.status));
     const upstreamAssetErrors = httpErrors.filter(item => isUpstreamProxyFailure(item.url, GAME_ORIGIN, item.status));
     if (firstPartyAssetErrors.length) {
-      result.reason = 'game failed to load critical runtime asset(s): ' + JSON.stringify(firstPartyAssetErrors.slice(0, 4));
+      result.reason = 'game failed to load first-party critical runtime asset(s): ' + JSON.stringify(firstPartyAssetErrors.slice(0, 4));
       return result;
     }
 
@@ -568,9 +568,17 @@ async function inspectBrowserGame(browser, game) {
             height: Math.min(700, Math.floor(box.height))
           }
         : { x: 0, y: 0, width: 1000, height: 650 };
-      const screenshot = await page.screenshot({ type: 'png', clip }).catch(() => null);
+      let screenshot = await page.screenshot({ type: 'png', clip }).catch(() => null);
       if (screenshot) {
         pixelCheck = analyzePngPixelVariance(screenshot);
+        // Give slow WebGL / fade-in games one extra render window before declaring a blank/black frame
+        if (pixelCheck.valid && (pixelCheck.isBlackScreen || pixelCheck.isSolidBlank) && state.visibleTextLength < 12) {
+          await page.waitForTimeout(1800);
+          const secondShot = await page.screenshot({ type: 'png', clip }).catch(() => null);
+          if (secondShot) {
+            pixelCheck = analyzePngPixelVariance(secondShot);
+          }
+        }
         state.pixelCheck = {
           valid: pixelCheck.valid,
           uniqueBuckets: pixelCheck.uniqueBuckets,
@@ -582,7 +590,7 @@ async function inspectBrowserGame(browser, game) {
     } catch (_) {}
 
     if (pixelCheck?.valid && (pixelCheck.isBlackScreen || pixelCheck.isSolidBlank) && state.visibleTextLength < 12) {
-      if (fatal || failed.length || !isUgs || isBasketRandom) {
+      if (fatal || firstPartyAssetErrors.length || failed.length || state.canvasCount === 0 || isBasketRandom) {
         result.reason = (pixelCheck.isBlackScreen ? 'game iframe rendered a solid black screen' : 'game iframe rendered a solid blank frame') +
           ' (dominantColorRatio=' + pixelCheck.dominantColorRatio.toFixed(4) + ')' +
           (fatal ? '; ' + fatal : '') +

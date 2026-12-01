@@ -491,7 +491,11 @@ def aliases_for_row(row):
     return out
 
 def read_array(path):
-    value=json.loads(path.read_text(encoding="utf-8"))
+    raw=path.read_text(encoding="utf-8")
+    try:
+        value=json.loads(raw)
+    except json.JSONDecodeError:
+        value=json.loads(re.sub(r",(\s*[}\]])",r"\1",raw))
     if not isinstance(value,list) or any(not isinstance(x,dict) for x in value): raise ValueError(str(path)+" must be an array of objects")
     return value
 

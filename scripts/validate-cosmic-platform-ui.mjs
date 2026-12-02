@@ -24,6 +24,22 @@ async function installTestAccount(page,username,entrySession=false){
   await page.route('**/api/private-identity*',route=>route.fulfill({
     status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Smoke Test'})
   }));
+  await page.route('**/api/site-ban-check*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,banned:false})
+  }));
+}
+async function clearBlockingOverlays(p,{dismissTour=false}={}){
+  const noCloakChoice=p.locator('#cc-auto-none');
+  if(await noCloakChoice.isVisible().catch(()=>false)) await noCloakChoice.click().catch(()=>{});
+  if(dismissTour){
+    const initialTourExit=p.locator('#cst-exit');
+    if(await initialTourExit.isVisible().catch(()=>false)) await initialTourExit.click().catch(()=>{});
+  }
+  const toasts=p.locator('.cosmic-site-toast-close');
+  for(let k=0;k<6;k++){
+    if(!(await toasts.count().catch(()=>0)))break;
+    await toasts.first().click().catch(()=>{});
+  }
 }
 try{
   const context=await browser.newContext({viewport:{width:1365,height:768}});
@@ -145,24 +161,29 @@ try{
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
 
-  // A clean Command Center context may legitimately open two first-visit
-  // surfaces: the auto-cloak preference dialog and the regular onboarding tour.
+  // A clean Command Center context may legitimately open first-visit surfaces:
+  // the auto-cloak dialog, the regular onboarding tour, or live notification toasts.
   // Clear them through their real controls before testing the separate weekly
-  // Platform-tour CTA, otherwise they correctly intercept pointer events.
-  const noCloakChoice=flowPage.locator('#cc-auto-none');
-  if(await noCloakChoice.isVisible().catch(()=>false)) await noCloakChoice.click();
-  const initialTourExit=flowPage.locator('#cst-exit');
-  if(await initialTourExit.isVisible().catch(()=>false)) await initialTourExit.click();
-  await flowPage.waitForFunction(()=>{
-    const modal=document.querySelector('#cc-modal.show');
-    const button=document.getElementById('cosmic-weekly-tour-open');
-    // The tour shell itself has pointer-events:none; require the modal to be
-    // closed and test the actual hit target rather than insisting on a detached node.
-    if(modal||!button)return false;
-    const r=button.getBoundingClientRect();
-    return r.width>0&&r.height>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===button;
-  },{timeout:8000});
-  await flowPage.locator('#cosmic-weekly-tour-open').click();
+  // Platform-tour CTA, otherwise they intercept pointer events.
+  const deadline=Date.now()+10000;
+  let buttonUnobstructed=false;
+  while(Date.now()<deadline){
+    await clearBlockingOverlays(flowPage,{dismissTour:true});
+    buttonUnobstructed=await flowPage.evaluate(()=>{
+      const modal=document.querySelector('#cc-modal.show');
+      const button=document.getElementById('cosmic-weekly-tour-open');
+      if(modal||!button)return false;
+      button.scrollIntoView({block:'center',inline:'nearest'});
+      const r=button.getBoundingClientRect();
+      const topEl=r.width>0&&r.height>0?document.elementFromPoint(r.x+r.width/2,r.y+r.height/2):null;
+      return topEl===button||!!(topEl&&button.contains(topEl));
+    });
+    if(buttonUnobstructed)break;
+    await flowPage.waitForTimeout(200);
+  }
+  assert.equal(buttonUnobstructed,true,'#cosmic-weekly-tour-open must become unobstructed after dismissing transient overlays');
+  await clearBlockingOverlays(flowPage,{dismissTour:true});
+  await flowPage.locator('#cosmic-weekly-tour-open').click({timeout:10000});
   await flowPage.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(url.pathname)&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
   await flowPage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});
   await flowPage.evaluate(()=>window.finishEntry());
@@ -289,9 +310,8 @@ try{
   await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
   await featurePage.waitForTimeout(1100);
   assert.equal(await featurePage.locator('#cosmic-feature-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
-  const visibleToasts=featurePage.locator('.cosmic-site-toast-close');
-  while(await visibleToasts.count())await visibleToasts.first().click();
-  await featurePage.locator('#start-feature-tour').click();
+  await clearBlockingOverlays(featurePage);
+  await featurePage.locator('#start-feature-tour').click({timeout:10000});
   await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:8000});
   await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
   await featureContext.close();
@@ -300,6 +320,10 @@ try{
   console.log(JSON.stringify({ok:true,liveOrigin:ORIGIN,checks:['launcher hidden before Entry','launcher visible and topmost after Entry','ordinary panel open/close/reopen never launches tour','stale inactive tour state is ignored','eight Engineering capabilities render','Tour these features opens a visible tour','Command Center CTA redirects to Entry with intent','Entry success auto-opens Platform and shows tour'],handoff:{route:handoff.route,tourText:handoff.tourText.slice(0,220)}},null,2));
   await flowContext.close();
   await context.close();
+}catch(error){
+  console.error('validate-cosmic-platform-ui failed:',error?.stack||error?.message||error);
+  if(failures.length)console.error('Captured page/script failures:',failures);
+  throw error;
 }finally{
   await browser.close();
 }

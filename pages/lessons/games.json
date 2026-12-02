@@ -685,7 +685,8 @@
     "path": "pages/lessons/Krillion/index.html",
     "category": "Arcade",
     "tags": [],
-    "featured": false
+    "featured": false,
+    "image": "pages/lessons/Krillion/assets/icon-192.png"
   },
   {
     "name": "Ninja Obby",

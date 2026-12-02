@@ -373,6 +373,18 @@
     if (attempts >= 80 || document.getElementById('cosmic-wrapper-controls')) clearInterval(timer);
   }, 250);
 
+  if (!window.__COSMIC_CLOSE_GUARD__) {
+    window.__COSMIC_CLOSE_GUARD__ = true;
+    window.addEventListener('beforeunload', event => {
+      try {
+        if (localStorage.getItem('cosmic-close-guard') === 'true') {
+          event.preventDefault();
+          event.returnValue = '';
+        }
+      } catch (_) {}
+    });
+  }
+
   if (!window.__COSMIC_WRAPPER_OBSERVER__) {
     window.__COSMIC_WRAPPER_OBSERVER__ = true;
     const observer = new MutationObserver(() => {

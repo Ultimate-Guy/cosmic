@@ -72,6 +72,18 @@ function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/
         if(query.startsWith('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? AND device_key=?')){
           return rows(state.trusted.has(args[1])?[{device_key:args[1]}]:[]);
         }
+        if(query.startsWith("SELECT id FROM cosmic_device_login_requests WHERE username=? AND device_key=? AND status='approved'")){
+          const found=[...state.requests.values()].find(item=>item.username===args[0]&&item.device_key===args[1]&&item.status==='approved');
+          return rows(found?[{id:found.id}]:[]);
+        }
+        if(query.startsWith("SELECT id FROM cosmic_device_login_requests WHERE username=? AND status='approved' AND ip_address=? AND user_agent=?")){
+          const found=[...state.requests.values()].find(item=>item.username===args[0]&&item.status==='approved'&&item.ip_address===args[1]&&item.user_agent===args[2]&&item.created_at>args[3]);
+          return rows(found?[{id:found.id}]:[]);
+        }
+        if(query.startsWith("SELECT id FROM cosmic_device_login_requests WHERE username=? AND device_key=? AND status='blocked'")){
+          const found=[...state.requests.values()].find(item=>item.username===args[0]&&item.device_key===args[1]&&item.status==='blocked');
+          return rows(found?[{id:found.id}]:[]);
+        }
         if(query.startsWith('SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? LIMIT 1')){
           const first=[...state.trusted][0];
           return rows(first?[{device_key:first}]:[]);
@@ -297,5 +309,23 @@ assert.ok(worker.includes('function cosmicDeviceIdsFromRequest(request)')&&worke
   'the Worker recognizes both the current browser ID and the durable HttpOnly device cookie');
 assert.ok(worker.includes('return cosmicWithDeviceCookie(response,request);'),
   'the account login response refreshes an outdated durable device cookie after accepting the current ID');
+
+// Once the owner explicitly approves a browser request, a subsequent login from that same
+// browser (same IP + User-Agent) succeeds immediately even if ephemeral storage cleared cosmicDeviceIdV1.
+{
+  const f = makeLoginFixture();
+  const initial = await f.login('device-initial');
+  assert.equal(initial.status, 200);
+  const pending = await f.login('device-friend-1');
+  assert.equal(pending.status, 202);
+  const reqRow = f.state.requests.get(pending.body.request_id);
+  reqRow.status = 'approved';
+  reqRow.reviewed_at = Date.now();
+  reqRow.reviewed_by = 'thedevilangel';
+  const rotatedFriendLogin = await f.login('device-friend-rotated');
+  assert.equal(rotatedFriendLogin.status, 200,
+    'an owner-approved browser must not get trapped in repeated approval prompts if local device storage rotates');
+  assert.equal(f.state.trusted.has('device-friend-rotated'), true);
+}
 
 console.log('Cosmic trusted-device recovery tests passed: credential gate, same-browser ID reconciliation, stale-cookie repair, progress-safe password reset, pending no-session behavior, request-token privacy, owner-only decisions, and frontend wiring.');

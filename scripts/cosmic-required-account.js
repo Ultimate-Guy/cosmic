@@ -41,13 +41,30 @@
 
   const API = 'https://cosmicv2.v75ultimate.workers.dev';
   const DEVICE_KEY='cosmicDeviceIdV1';
+  const DEVICE_COOKIE_KEY='cosmic_client_device_id';
+  function readCookieDeviceId(){
+    try{
+      const hit=String(document.cookie||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(DEVICE_COOKIE_KEY+'='));
+      const val=hit?hit.slice(DEVICE_COOKIE_KEY.length+1).trim().toLowerCase():'';
+      return /^[a-f0-9]{32}$/.test(val)?val:'';
+    }catch(_){return '';}
+  }
+  function writeCookieDeviceId(id){
+    try{
+      if(!/^[a-f0-9]{32}$/.test(id))return;
+      const secure=location.protocol==='https:'?'; Secure':'';
+      document.cookie=DEVICE_COOKIE_KEY+'='+id+'; Path=/; Max-Age=63072000; SameSite=Lax'+secure;
+    }catch(_){}
+  }
   function getCosmicDeviceId(){
     try{
       let id=String(localStorage.getItem(DEVICE_KEY)||'').trim().toLowerCase();
+      if(!/^[a-f0-9]{32}$/.test(id))id=readCookieDeviceId();
       if(!/^[a-f0-9]{32}$/.test(id)){
         id=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(n=>n.toString(16).padStart(2,'0')).join('');
-        localStorage.setItem(DEVICE_KEY,id);
       }
+      localStorage.setItem(DEVICE_KEY,id);
+      writeCookieDeviceId(id);
       return id;
     }catch(_){return '';}
   }
@@ -493,6 +510,7 @@
     const submit = form.querySelector('[type=submit]');
     const message = overlay.querySelector('[data-message]');
     const PENDING_SIGNUP_KEY='cosmicAccountSignupPendingV1';
+    const PENDING_DEVICE_LOGIN_KEY='cosmicDeviceLoginPendingV1';
     let pendingRequest=null,pendingPollTimer=0,pendingPollBusy=false;
     const savePendingRequest=value=>{
       pendingRequest=value;
@@ -502,8 +520,37 @@
       if(mode==='create')submit.textContent=pendingRequest?'Request pending':'Send request for approval';
     };
     let pendingDeviceLogin=null,pendingDevicePollTimer=0,pendingDevicePollBusy=false;
+    try{
+      const savedPendingDevice=JSON.parse(sessionStorage.getItem(PENDING_DEVICE_LOGIN_KEY)||'null');
+      if(savedPendingDevice?.request_id&&savedPendingDevice?.request_token&&savedPendingDevice?.username&&(!savedPendingDevice.expires_at||Number(savedPendingDevice.expires_at)>Date.now())){
+        pendingDeviceLogin={
+          request_id:String(savedPendingDevice.request_id),
+          request_token:String(savedPendingDevice.request_token),
+          username:String(savedPendingDevice.username),
+          expires_at:Number(savedPendingDevice.expires_at)||0,
+          needsPasswordPrompt:true
+        };
+      }else{
+        sessionStorage.removeItem(PENDING_DEVICE_LOGIN_KEY);
+      }
+    }catch(_){}
+    const persistPendingDeviceLogin=(value)=>{
+      pendingDeviceLogin=value;
+      try{
+        if(value&&value.request_id&&value.request_token){
+          sessionStorage.setItem(PENDING_DEVICE_LOGIN_KEY,JSON.stringify({
+            request_id:value.request_id,
+            request_token:value.request_token,
+            username:value.username,
+            expires_at:value.expires_at||0
+          }));
+        }else{
+          sessionStorage.removeItem(PENDING_DEVICE_LOGIN_KEY);
+        }
+      }catch(_){}
+    };
     const clearPendingDeviceLogin=()=>{
-      pendingDeviceLogin=null;
+      persistPendingDeviceLogin(null);
       if(pendingDevicePollTimer){clearInterval(pendingDevicePollTimer);pendingDevicePollTimer=0;}
     };
     const finishAuthenticatedLogin=async(account)=>{
@@ -525,6 +572,15 @@
           request_token:pending.request_token
         });
         if(result.status==='approved'){
+          if(pending.needsPasswordPrompt||(!pending.password&&!pending.backupCode)){
+            const approvedUsername=result.username||pending.username;
+            clearPendingDeviceLogin();
+            if(!form.elements.username.value.trim())form.elements.username.value=approvedUsername;
+            submit.disabled=false;
+            submit.textContent='Log in and continue';
+            message.textContent='Your browser was approved! Enter your password and press Log in to sign in.';
+            return;
+          }
           message.textContent='Your new-device request was approved. Completing your login…';
           const loginData=await request('/api/accounts/login',pending.useBackupCode
             ?{username:pending.username,backup_code:pending.backupCode}
@@ -662,6 +718,14 @@
       message.textContent='';
     });
     modeButtons.find(button => button.dataset.mode === mode)?.click();
+    if(pendingDeviceLogin&&mode==='login'){
+      if(!form.elements.username.value.trim())form.elements.username.value=pendingDeviceLogin.username;
+      submit.disabled=true;
+      submit.textContent='Waiting for approval…';
+      message.textContent='Your new-device login request for @'+pendingDeviceLogin.username+' is waiting for the Cosmic owner. Cosmic will check automatically.';
+      void pollPendingDeviceLogin();
+      pendingDevicePollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingDeviceLogin();},10000);
+    }
     if(pendingRequest){
       message.textContent='Your account request is waiting for the Cosmic owner.';
       void pollPendingRequest();
@@ -772,14 +836,15 @@
             const data = await request('/api/accounts/login', useBackupCode?{username,backup_code:backupCodeInput.value.trim()}:{username,password:pass});
             if(data.pending===true){
               if(!data.request_id||!data.request_token)throw new Error('invalid-api-response');
-              pendingDeviceLogin={
+              persistPendingDeviceLogin({
                 request_id:String(data.request_id),
                 request_token:String(data.request_token),
                 username:String(data.username||username),
+                expires_at:Number(data.expires_at)||0,
                 password:pass,
                 backupCode:backupCodeInput.value.trim(),
                 useBackupCode
-              };
+              });
               submit.disabled=true;
               submit.textContent='Waiting for approval…';
               message.textContent='Cosmic sent your new-device login request to the owner. You will be signed in automatically after it is approved.';

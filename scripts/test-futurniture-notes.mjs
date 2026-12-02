@@ -56,8 +56,7 @@ assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
 
 for (const [option, host, number] of [
   ["futurniture", "futurniture.site/api/notes", 1],
-  ["mnm", "mnm.business/api/notes", 2],
-  ["ayoni", "f.ayoni.net/api/notes", 3]
+  ["mnm", "mnm.business/api/notes", 2]
 ]) {
   assert.equal(
     toProxyOptionUrl(option, "https://www.youtube.com/@Poki"),
@@ -66,10 +65,10 @@ for (const [option, host, number] of [
   );
 }
 for (const [option, host, number] of [
-  ["angelfern", "s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522", 4],
-  ["learnhive", "learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202", 5],
-  ["query", "proxy.ikunbeautiful.workers.dev", 6],
-  ["cosmic", "cosmicpr0xy.v75ultimate.workers.dev", 7]
+  ["angelfern", "s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522", 3],
+  ["learnhive", "learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202", 4],
+  ["query", "proxy.ikunbeautiful.workers.dev", 5],
+  ["cosmic", "cosmicpr0xy.v75ultimate.workers.dev", 6]
 ]) {
   const expected = option.startsWith("angelfern") || option.startsWith("learnhive")
     ? `https://${host}`
@@ -133,10 +132,12 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "ayoni", "angelfern", "learnhive", "query", "cosmic"
+  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
+assert.ok(!prxyHtml.includes('data-proxy-option="ayoni"') && !proxyContract.includes('f.ayoni.net'),
+  "The removed f.ayoni.net option must not appear in Settings or contract");
 assert.ok(!prxyHtml.includes('data-proxy-option="ulw"'),
   "The removed ULW option must not appear in Settings");
 assert.ok(prxyHtml.includes('id="cn-proxy-settings-toggle" type="button">Settings</button>'),
@@ -289,7 +290,7 @@ assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctu
   "Cosmic Pr-xy must hide the Desync tabs and toolbar when its empty favorites row collapses");
 assert.ok(browserCss.includes(".cn-bookmarks{display:none}"),
   "Cosmic Pr-xy must hide its own saved-sites row so it does not consume viewport space");
-for (const label of Array.from({ length: 7 }, (_, index) => `Option ${index + 1}`)) {
+for (const label of Array.from({ length: 6 }, (_, index) => `Option ${index + 1}`)) {
   const optionIndex = prxyHtml.indexOf(`<strong>${label}</strong>`);
   assert.ok(optionIndex >= 0, `Proxy settings must show ${label}`);
   const optionEnd = prxyHtml.indexOf("</button>", optionIndex);

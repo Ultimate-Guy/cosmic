@@ -754,8 +754,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS cosmic_private_identity (username TEXT PRIMARY KEY, preferred_name TEXT NOT NULL DEFAULT '', dismissed_at INTEGER, updated_at INTEGER NOT NULL)"
       );
-      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_account_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, preferred_name TEXT NOT NULL DEFAULT '', private_name_prompted INTEGER NOT NULL DEFAULT 0, request_message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '', review_started_at INTEGER NOT NULL DEFAULT 0)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_account_requests (id TEXT PRIMARY KEY, request_token_hash TEXT NOT NULL, username TEXT NOT NULL, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, preferred_name TEXT NOT NULL DEFAULT '', private_name_prompted INTEGER NOT NULL DEFAULT 0, request_message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER, reviewed_by TEXT NOT NULL DEFAULT '', review_started_at INTEGER NOT NULL DEFAULT 0, device_key TEXT NOT NULL DEFAULT '')");
       try { await this.state.storage.sql.exec("ALTER TABLE cosmic_account_requests ADD COLUMN review_started_at INTEGER NOT NULL DEFAULT 0"); } catch (_) {}
+      try { await this.state.storage.sql.exec("ALTER TABLE cosmic_account_requests ADD COLUMN device_key TEXT NOT NULL DEFAULT ''"); } catch (_) {}
       // Do not make this lookup index unique: existing request rows may contain
       // legacy duplicates from pre-index releases. A failed CREATE UNIQUE INDEX
       // inside blockConcurrencyWhile would terminate the whole Durable Object,
@@ -1273,7 +1274,7 @@ class UsernameRegistry {
     if(visitorKey)await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);
     for(const deviceKey of deviceKeys)await this.rememberCosmicDevice(key,deviceKey,now);
     return {key,account,session};
-  }  async reserve(username, password='', preferredName='', privateNamePrompted=false, requestMessage='') {
+  }  async reserve(username, password='', preferredName='', privateNamePrompted=false, requestMessage='', deviceKey='') {
     const normalized=normalizeCosmicUsername(username),key=cosmicUsernameKey(normalized);
     const privateName=normalizeCosmicPrivateName(preferredName);
     const message=typeof requestMessage==='string'?requestMessage.normalize('NFC').trim():'';
@@ -1290,13 +1291,14 @@ class UsernameRegistry {
     }
     catch(error){console.error('Cosmic account request lookup failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-read-unavailable'},503);}
     const now=Date.now(),salt=crypto.randomUUID(),requestId=crypto.randomUUID(),requestToken=crypto.randomUUID();
+    const safeDeviceKey=typeof deviceKey==='string'&&/^[a-f0-9]{64}$/i.test(deviceKey)?deviceKey.toLowerCase():'';
     let passwordHash,requestTokenHash;
     try{passwordHash=await this.passwordHash(password,salt);requestTokenHash=await this.hashSessionToken(requestToken);}
     catch(error){console.error('Cosmic account request credential hashing failed:',String(error?.name||'Error'));return this.json({ok:false,error:'account-crypto-unavailable'},503);}
     try{
       if(findAccount())return this.json({ok:false,error:'taken'},409);
       if(findPending())return this.json({ok:false,error:'request-pending'},409);
-      this.state.storage.sql.exec("INSERT INTO cosmic_account_requests (id,request_token_hash,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",requestId,requestTokenHash,key,salt,passwordHash,privateName,privateNamePrompted?1:0,message,'pending',now);
+      this.state.storage.sql.exec("INSERT INTO cosmic_account_requests (id,request_token_hash,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,device_key) VALUES (?,?,?,?,?,?,?,?,?,?,?)",requestId,requestTokenHash,key,salt,passwordHash,privateName,privateNamePrompted?1:0,message,'pending',now,safeDeviceKey);
     }catch(error){try{this.state.storage.sql.exec('DELETE FROM cosmic_account_requests WHERE id=?',requestId);}catch(_){}console.error('Cosmic account request could not be saved:',String(error?.name||'Error'));return this.json({ok:false,error:'account-storage-write-unavailable'},503);}
     // The request is already durably pending. A notification outage must not
     // delete or reject an otherwise valid signup; the owner queue also reads
@@ -1349,6 +1351,30 @@ class UsernameRegistry {
       if(knownDevice)break;
     }
     if(!knownDevice){
+      for(const candidateKey of deviceKeys){
+        const approvedByKey=await this.state.storage.sql.exec(
+          "SELECT id FROM cosmic_device_login_requests WHERE username=? AND device_key=? AND status='approved' LIMIT 1",
+          key,candidateKey
+        ).toArray()[0]||null;
+        if(approvedByKey){knownDevice={device_key:candidateKey};break;}
+      }
+    }
+    const userAgent=String(request.headers.get('User-Agent')||'').slice(0,240);
+    if(!knownDevice&&ip&&userAgent){
+      const approvalCutoff=Date.now()-30*24*60*60*1000;
+      const approvedBrowser=await this.state.storage.sql.exec(
+        "SELECT id FROM cosmic_device_login_requests WHERE username=? AND status='approved' AND ip_address=? AND user_agent=? AND created_at>? ORDER BY reviewed_at DESC LIMIT 1",
+        key,ip,userAgent,approvalCutoff
+      ).toArray()[0]||null;
+      if(approvedBrowser){
+        const blockedByDevice=await this.state.storage.sql.exec(
+          "SELECT id FROM cosmic_device_login_requests WHERE username=? AND device_key=? AND status='blocked' LIMIT 1",
+          key,deviceKey
+        ).toArray()[0]||null;
+        if(!blockedByDevice)knownDevice={device_key:deviceKey};
+      }
+    }
+    if(!knownDevice){
       const anyKnownDevice=await this.state.storage.sql.exec(
         'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? LIMIT 1',key
       ).toArray()[0];
@@ -1361,7 +1387,6 @@ class UsernameRegistry {
           return this.json({ok:false,error:'rate-limited'},429);
         }
         const requestId=crypto.randomUUID(),requestToken=crypto.randomUUID(),requestTokenHash=await this.hashSessionToken(requestToken);
-        const userAgent=String(request.headers.get('User-Agent')||'').slice(0,240);
         try{
           this.state.storage.transactionSync(()=>{
             this.state.storage.sql.exec(
@@ -5182,10 +5207,11 @@ if(action==='quest-board-update'){
             );
             return {status:'expired',username:row.username};
           }
+          const trustedUsername=String(row.username||'').normalize('NFC').trim().toLowerCase();
           if(decision==='allow'){
             this.state.storage.sql.exec(
               'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',
-              row.username,row.device_key,now
+              trustedUsername,row.device_key,now
             );
           }
           this.state.storage.sql.exec(
@@ -5198,7 +5224,7 @@ if(action==='quest-board-update'){
           if(saved?.status!==(decision==='allow'?'approved':'blocked'))throw new Error('request-state-changed');
           if(decision==='allow'){
             const trusted=this.state.storage.sql.exec(
-              'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? AND device_key=?',row.username,row.device_key
+              'SELECT device_key FROM cosmic_chat_device_sessions WHERE username=? AND device_key=?',trustedUsername,row.device_key
             ).toArray()[0];
             if(!trusted)throw new Error('device-trust-not-saved');
           }
@@ -5366,6 +5392,12 @@ if(action==='quest-board-update'){
           this.state.storage.sql.exec(
             'INSERT OR IGNORE INTO usernames (username, created_at) VALUES (?, ?)',requestRow.username,now
           );
+          if(requestRow.device_key){
+            this.state.storage.sql.exec(
+              'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+              String(requestRow.username||'').normalize('NFC').trim().toLowerCase(),requestRow.device_key,now
+            );
+          }
           if(requestRow.preferred_name||Number(requestRow.private_name_prompted)){
             this.state.storage.sql.exec(
               'INSERT INTO cosmic_private_identity (username,preferred_name,dismissed_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(username) DO UPDATE SET preferred_name=excluded.preferred_name,dismissed_at=excluded.dismissed_at,updated_at=excluded.updated_at',
@@ -6626,7 +6658,7 @@ if(action==='public_profile_save'){
       if(Array.from(requestMessage).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(requestMessage))return this.json({ok:false,error:'invalid-request-message'},400);
       if(deviceKey&&!(await this.consumeRateLimit('signup-device:'+deviceKey,4,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);
       if(ip){const signupIpKey=await this.hashSessionToken('cosmic-ip:'+ip);if(!(await this.consumeRateLimit('signup-ip:'+signupIpKey,12,60*60*1000)))return this.json({ok:false,error:'rate-limited'},429);}
-      return this.reserve(username,password,privateName,privateNameProvided,requestMessage);
+      return this.reserve(username,password,privateName,privateNameProvided,requestMessage,deviceKey);
     }
     if (url.pathname === '/site-ban-check' && request.method === 'GET') {
       // Proactively upgrade every historical chat-only ban on the first
@@ -8211,11 +8243,11 @@ export default {
     }
     if (url.pathname === '/api/chat') {
       if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
-      return forwardRegistryPath(request,env,'/chat');
+      return cosmicWithDeviceCookie(await forwardRegistryPath(request,env,'/chat'),request);
     }
     if (url.pathname === '/api/cosmic-features') {
       if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
-      return forwardRegistryPath(request,env,'/features');
+      return cosmicWithDeviceCookie(await forwardRegistryPath(request,env,'/features'),request);
     }
     if (url.pathname === '/api/private-identity' && ['GET','POST'].includes(request.method)) {
       return forwardRegistryPath(request,env,'/private-identity');

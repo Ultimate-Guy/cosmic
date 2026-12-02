@@ -222,11 +222,42 @@ async function recordSyncAchievement(){
 function compactBundleForUpload(bundle){
   const copy={...(bundle||{})};
   const byteSize=obj=>{try{return new TextEncoder().encode(JSON.stringify(obj)).byteLength;}catch(_){return JSON.stringify(obj).length;}};
-  if(byteSize(copy)<=640*1024)return copy;
+  const SOFT_LIMIT=580*1024;
+  const HARD_LIMIT=3*1024*1024;
+  if(byteSize(copy)<=SOFT_LIMIT)return copy;
   for(const k of Object.keys(copy)){
-    if(k.startsWith('cosmic-bg-image')||k.startsWith('cosmic-music-data')||k==='cosmicHubV1'){
+    if(k.startsWith('cosmic-bg-image')||k.startsWith('cosmic-music-custom')||k.startsWith('cosmic-music-data')||k==='cosmicHubV1'){
       delete copy[k];
-      if(byteSize(copy)<=640*1024)return copy;
+      if(byteSize(copy)<=SOFT_LIMIT)return copy;
+    }
+  }
+  for(const k of Object.keys(copy)){
+    const v=String(copy[k]||'');
+    if(v.length>32*1024&&/^data:(?:image|audio|video)\//i.test(v)){
+      delete copy[k];
+      if(byteSize(copy)<=SOFT_LIMIT)return copy;
+    }
+  }
+  if(byteSize(copy)<=2.6*1024*1024)return copy;
+  for(const k of Object.keys(copy)){
+    if(k==='savedata_cache'||k==='cosmicExtensionsV1'||k.startsWith('cosmicOffline')){
+      delete copy[k];
+      if(byteSize(copy)<=2.6*1024*1024)return copy;
+    }
+  }
+  if(byteSize(copy)>HARD_LIMIT){
+    for(const k of Object.keys(copy)){
+      if(!k.startsWith('cosmicProfile:'))continue;
+      try{
+        const p=JSON.parse(copy[k]);
+        if(p&&typeof p==='object'&&p.stats&&typeof p.stats==='object'&&!Array.isArray(p.stats)){
+          const topStats=Object.entries(p.stats)
+            .sort((a,b)=>(Number(b[1]?.lastOpened||b[1]?.lastPlayed||0)-Number(a[1]?.lastOpened||a[1]?.lastPlayed||0))||(Number(b[1]?.opens||0)-Number(a[1]?.opens||0)))
+            .slice(0,150);
+          p.stats=Object.fromEntries(topStats);
+          copy[k]=JSON.stringify(p);
+        }
+      }catch(_){}
     }
   }
   return copy;
@@ -511,7 +542,21 @@ async function resolveConflict(choice,details){
   const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);
   writeSyncMeta(p.username,{syncedAt:updatedAt,localHash});
   try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
+  try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
   return {choice,updatedAt,localPreserved:choice==='keep-local'||Number(review.localOnlyCount)>0,cloudPreserved:true};
+}
+function friendlySyncError(err){
+  const code=String(err?.message||err||'');
+  const map={
+    'snapshot-too-large':'Your local browser snapshot is larger than Cosmic Cloud allows. Try removing large uploaded media in Settings or choose Use Cloud.',
+    'invalid-snapshot-key':'A local browser item exceeded the allowed Cloud sync size. Try clearing large custom media in Settings and retry.',
+    'sync-conflict-changed':'Cosmic Cloud was updated in another session just now. Retrying with the latest snapshot…',
+    'unauthorized':'Your Cosmic Cloud session expired. Sign out and sign back in to continue syncing.',
+    'account-service-unavailable':'Cosmic Cloud could not be reached. Check your connection and try again.',
+    'account-request-timeout':'Cosmic Cloud took too long to respond. Please try again.',
+    'cosmic-cloud-unavailable':'Cosmic Cloud is temporarily unavailable. Please try again in a moment.'
+  };
+  return map[code]||code||'Could not finish Cloud sync.';
 }
 function showConflictBanner(){
   if(typeof document==='undefined'||!document.body)return;
@@ -554,7 +599,18 @@ function showConflictBanner(){
       await resolveConflict(choice,detail);
       bar.remove();
     }catch(err){
-      statusEl.textContent=err?.message||'Could not finish Cloud sync.';
+      if(err?.message==='sync-conflict-changed'){
+        try{
+          const freshDetail=await inspectConflict();
+          await resolveConflict(choice,freshDetail);
+          bar.remove();
+          return;
+        }catch(retryErr){
+          statusEl.textContent=friendlySyncError(retryErr);
+        }
+      }else{
+        statusEl.textContent=friendlySyncError(err);
+      }
       [mergeBtn,cloudBtn,localBtn,dismissBtn].forEach(b=>{b.disabled=false;});
     }
   };
@@ -680,5 +736,5 @@ if(typeof document!=='undefined'){
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,inspectConflict,resolveConflict,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

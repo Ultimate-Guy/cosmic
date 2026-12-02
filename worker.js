@@ -1503,7 +1503,9 @@ class UsernameRegistry {
     return this.json({ok:true,profile:value});
   }
   async cloudProfileWrite(request) {
-    let body; try { body=await request.json(); } catch { return this.json({ok:false,error:'invalid-json'},400); }
+    const parsed=await this.readLimitedJson(request,4.5*1024*1024);
+    if(!parsed.ok)return this.json({ok:false,error:parsed.error==='payload-too-large'?'snapshot-too-large':parsed.error},parsed.status);
+    const body=parsed.value||{};
     const username=typeof body?.username==='string'?body.username.trim():''; const token=typeof body?.account_token==='string'?body.account_token:'';
     if(!username||!token)return this.json({ok:false,error:'missing-fields'},400);
     const auth=await this.accountForToken(username,token,request);
@@ -1530,8 +1532,8 @@ class UsernameRegistry {
     return this.json({ok:true,profile:JSON.parse(value),syncConflict:false});
   }
   async cloudProfileResolve(request) {
-    const parsed=await this.readLimitedJson(request,760*1024);
-    if(!parsed.ok)return this.json({ok:false,error:parsed.error},parsed.status);
+    const parsed=await this.readLimitedJson(request,4.5*1024*1024);
+    if(!parsed.ok)return this.json({ok:false,error:parsed.error==='payload-too-large'?'snapshot-too-large':parsed.error},parsed.status);
     const body=parsed.value||{},choice=String(body.choice||'');
     if(!['keep-local','use-cloud'].includes(choice))return this.json({ok:false,error:'invalid-conflict-choice'},400);
     const auth=await this.authenticatedAccount(request,body);
@@ -1543,9 +1545,9 @@ class UsernameRegistry {
       if(!bundle)return this.json({ok:false,error:'missing-local-snapshot'},400);
       const keys=Object.keys(bundle);
       if(keys.length>5000)return this.json({ok:false,error:'snapshot-too-large'},413);
-      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync')||typeof bundle[key]!=='string'||bundle[key].length>680*1024)return this.json({ok:false,error:'invalid-snapshot-key'},400);
+      for(const key of keys)if(typeof key!=='string'||key.length>240||key==='cosmicCloudAccountV1'||key==='cosmicAccountsV1'||key==='cosmicCurrentUserV1'||key.startsWith('cosmicCloudSync')||typeof bundle[key]!=='string'||bundle[key].length>3*1024*1024)return this.json({ok:false,error:'invalid-snapshot-key'},400);
       let serialized;try{serialized=JSON.stringify(bundle)}catch(_){return this.json({ok:false,error:'invalid-local-snapshot'},400);}
-      if(serialized.length>680*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
+      if(serialized.length>3.5*1024*1024)return this.json({ok:false,error:'snapshot-too-large'},413);
       const now=Math.max(Date.now(),expectedAt+1);
       const result=this.state.storage.transactionSync(()=>{
         const stored=this.state.storage.sql.exec('SELECT value FROM profiles WHERE username=?',auth.key).toArray()[0];
@@ -2324,7 +2326,8 @@ class UsernameRegistry {
       if(await readRoom())return this.json({ok:false,error:'room-exists'},409);
       if(!incoming?.id)return this.json({ok:false,error:'missing-player'},400);
       const now=Date.now();
-      const room={code,name:String(body?.name||'Cosmic Room').trim().slice(0,80)||'Cosmic Room',host:String(incoming.id),queue:[],watch_queue:[],status:'open',players:[{id:String(incoming.id),name:String(incoming.name||'Guest').trim().slice(0,32)||'Guest',joined_at:now}],created_at:now,updated_at:now};
+      const rawName=typeof body?.name==='string'?body.name:(typeof body?.room?.name==='string'?body.room.name:'');
+      const room={code,name:String(rawName||'Cosmic Room').trim().slice(0,80)||'Cosmic Room',host:String(incoming.id),queue:[],watch_queue:[],status:'open',players:[{id:String(incoming.id),name:String(incoming.name||'Guest').trim().slice(0,32)||'Guest',joined_at:now}],created_at:now,updated_at:now};
       await writeRoom(room);return this.json({ok:true,room});
     }
     const room=await readRoom();if(!room)return this.json({ok:false,error:'room-not-found'},404);

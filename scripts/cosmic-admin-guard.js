@@ -2,8 +2,15 @@
   'use strict';
   const ADMIN = 'TheDevilAngel';
   const SESSION = 'cosmicCurrentUserV1';
-  const user = () => { try { return localStorage.getItem(SESSION) || 'Guest'; } catch (_) { return 'Guest'; } };
-  const allowed = () => user() === ADMIN;
+  const user = () => {
+    try {
+      const acct = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+      const token = String(acct?.account_token || acct?.accountToken || '').trim();
+      if (acct?.username && token) return String(acct.username).trim();
+      return localStorage.getItem(SESSION) || 'Guest';
+    } catch (_) { return 'Guest'; }
+  };
+  const allowed = () => String(user()).trim().toLowerCase() === ADMIN.toLowerCase();
   const PRIVATE_SELECTOR = '#cosmic-dev-fab,#cosmic-dev-panel,#cosmic-dev-confirm,#cosmic-dev-accounts-modal,#cosmic-registry-preview,.cosmic-developer-only,[data-cosmic-developer-only]';
   const isRegistryResult = el => el?.nodeType === 1 && el.matches?.('.cosmic-result') && /registry health check/i.test(el.textContent || '');
   function cleanNode(node) {

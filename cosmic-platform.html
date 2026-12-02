@@ -86,16 +86,16 @@
     <div class="grid" id="feature-grid">
       <!-- Cosmic Platform -->
       <article class="card" data-category="platform" data-search="spaces workspaces rooms split view layout">
-        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Spaces &amp; Rooms</h3><p>Save named arrangements of Cosmic pages, games, and apps for study or play sessions.</p></div>
-        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#spaces-workspaces">Open Spaces</a></div>
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Spaces &amp; Rooms</h3><p>Launch floating Spaces windows, create or join live Game Rooms, or check Arcade Network events directly.</p><div id="platform-room-status" style="margin:-4px 0 10px;font-size:12px;color:#b9eaff"></div></div>
+        <div class="card-actions"><button class="btn primary" id="platform-open-space-games" type="button">Launch Space</button><button class="btn" id="platform-create-room" type="button">Create Room</button><button class="btn" id="platform-join-room" type="button">Join Room</button><button class="btn" id="platform-load-event" type="button">Arcade Event</button><a class="btn" href="cosmic-features.html#spaces-workspaces">Workspaces</a></div>
       </article>
       <article class="card" data-category="platform" data-search="cloud profile sync preferences backup restore import export load data">
-        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cloud Profile &amp; Sync</h3><p>Manage your Cosmic Cloud account sync categories, resolve conflicts, or import exported Cosmic JSON data.</p><small id="platform-import-status" style="display:block;margin:-6px 0 10px;color:#7fffd4"></small></div>
-        <div class="card-actions"><a class="btn primary" href="cosmic-features.html#sync-controls">Sync Controls</a><a class="btn" href="cosmic-features.html#cloud-conflict-center">Conflicts</a><button class="btn" id="platform-import-data" type="button">Import Exported Data</button><input id="platform-import-file" type="file" accept="application/json,.json" hidden></div>
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cloud Profile &amp; Sync</h3><p>Manage your Cosmic Cloud account sync, resolve conflicts, or export/import Cosmic JSON data.</p><small id="platform-account-status" style="display:block;margin:-6px 0 6px;color:#b9eaff"></small><small id="platform-import-status" style="display:block;margin:0 0 10px;color:#7fffd4"></small></div>
+        <div class="card-actions"><button class="btn primary" id="platform-sync-now" type="button">Sync Cloud Now</button><a class="btn" href="cosmic-features.html#sync-controls">Sync Controls</a><a class="btn" href="cosmic-features.html#cloud-conflict-center">Conflicts</a><button class="btn" id="platform-export-data" type="button">Export Local Data</button><button class="btn" id="platform-import-data" type="button">Import Exported Data</button><input id="platform-import-file" type="file" accept="application/json,.json" hidden></div>
       </article>
       <article class="card" data-category="platform" data-search="doctor repair diagnostics hub health check">
-        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Doctor &amp; Repair</h3><p>Run registry diagnostics, verify local assets, and repair cached Cosmic Hub state.</p></div>
-        <div class="card-actions"><a class="btn primary" href="cosmic-repair.html">Cosmic Repair</a><a class="btn" href="cosmic-doctor.html">Doctor</a></div>
+        <div><div class="card-top"><span class="badge">Cosmic Platform</span></div><h3>Cosmic Doctor &amp; Repair</h3><p>Run registry diagnostics, verify local assets, and repair cached Cosmic Hub state.</p><div id="platform-dev-tools-output" style="margin:0 0 8px;font-size:12px;color:#9ab2bf;white-space:pre-wrap"></div></div>
+        <div class="card-actions"><a class="btn primary" href="cosmic-repair.html">Cosmic Repair</a><a class="btn" href="cosmic-doctor.html">Doctor</a><button class="btn" id="platform-run-shield" type="button" hidden>Deployment Shield</button></div>
       </article>
 
       <!-- Cosmic Studio -->
@@ -194,7 +194,13 @@
     </div>
   </main>
 
-  <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
+  <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v6-compaction"></script>
+  <script src="scripts/cosmic-runtime.js?build=guide-companion-v2"></script>
+  <script src="scripts/cosmic-spaces.js?build=guide-companion-v2"></script>
+  <script src="scripts/cosmic-runtime-manifest.js?build=guide-companion-v2"></script>
+  <script src="scripts/cosmic-events.js?v=2"></script>
+  <script src="scripts/cosmic-rooms.js?v=2"></script>
+  <script src="scripts/cosmic-deployment-shield.js?v=2"></script>
   <script>
     (() => {
       const searchInput = document.getElementById('platform-feature-search');
@@ -231,9 +237,61 @@
       });
       applyFilter();
 
+      const accountStatus = document.getElementById('platform-account-status');
+      function updateAccountStatus() {
+        const acct = window.CosmicCloudProfile?.local?.() || {};
+        const name = acct.username || (() => { try { return localStorage.getItem('cosmicCurrentUserV1') || ''; } catch (_) { return ''; } })();
+        if (accountStatus) {
+          accountStatus.textContent = acct.username && acct.account_token
+            ? `Signed in as ${acct.username} · Cosmic Cloud connected`
+            : (name ? `Local profile: ${name} (Sign in via Games to sync)` : 'Not signed in to Cosmic Cloud');
+        }
+        const shieldBtn = document.getElementById('platform-run-shield');
+        if (shieldBtn) shieldBtn.hidden = String(name || '').trim().toLowerCase() !== 'thedevilangel';
+      }
+      updateAccountStatus();
+      window.addEventListener('cosmic-account-changed', updateAccountStatus);
+
+      const syncBtn = document.getElementById('platform-sync-now');
       const importBtn = document.getElementById('platform-import-data');
       const importFile = document.getElementById('platform-import-file');
+      const exportBtn = document.getElementById('platform-export-data');
       const importStatus = document.getElementById('platform-import-status');
+
+      syncBtn?.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        if (importStatus) importStatus.textContent = 'Syncing Cosmic Cloud…';
+        try {
+          const res = await window.CosmicCloudProfile?.sync?.();
+          if (res?.direction === 'conflict') {
+            window.CosmicCloudProfile?.showConflictBanner?.();
+            if (importStatus) importStatus.textContent = 'Sync conflict detected — choose Merge Both, Use Cloud, or Keep Browser in the banner.';
+          } else {
+            if (importStatus) importStatus.textContent = res?.direction === 'download' ? 'Downloaded Cosmic data from Cloud.' : res?.direction === 'noop' ? 'Cloud and browser are already up to date.' : 'Synced this browser to Cosmic Cloud.';
+          }
+        } catch (err) {
+          if (importStatus) importStatus.textContent = err?.message || 'Cloud sync failed.';
+        } finally {
+          syncBtn.disabled = false;
+        }
+      });
+
+      exportBtn?.addEventListener('click', () => {
+        try {
+          const payload = window.CosmicCloudProfile?.exportLocalData?.();
+          if (!payload) throw new Error('Export helper is unavailable.');
+          const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'cosmic-local-data-export.json';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          if (importStatus) importStatus.textContent = `Exported ${Object.keys(payload.data || {}).length} item(s).`;
+        } catch (err) {
+          if (importStatus) importStatus.textContent = err?.message || 'Could not export local data.';
+        }
+      });
+
       importBtn?.addEventListener('click', () => importFile?.click());
       importFile?.addEventListener('change', async () => {
         const file = importFile.files?.[0];
@@ -256,6 +314,61 @@
         } finally {
           importBtn.disabled = false;
         }
+      });
+
+      const roomStatus = document.getElementById('platform-room-status');
+      const renderRoomSummary = room => {
+        if (!roomStatus) return;
+        if (!room) { roomStatus.textContent = 'Not currently in a Game Room.'; return; }
+        roomStatus.replaceChildren();
+        const line = document.createElement('span');
+        line.textContent = `Room "${room.name}" · Code: ${room.code} · ${(room.players || []).length} member(s) `;
+        const leave = document.createElement('button');
+        leave.type = 'button';
+        leave.className = 'btn';
+        leave.style.padding = '3px 8px';
+        leave.textContent = 'Leave';
+        leave.onclick = async () => {
+          leave.disabled = true;
+          try { await window.CosmicRooms?.leave?.(); renderRoomSummary(null); } catch (e) { roomStatus.textContent = e?.message || 'Could not leave room.'; }
+        };
+        roomStatus.append(line, leave);
+      };
+      window.CosmicRooms?.current?.().then(renderRoomSummary).catch(() => renderRoomSummary(null));
+
+      document.getElementById('platform-open-space-games')?.addEventListener('click', () => {
+        const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
+        window.CosmicSpaces?.open?.({ id: 'games', name: 'Games', type: 'page', url: new URL(base + 'pages/lessons/lessons.html', location.origin).href });
+      });
+      document.getElementById('platform-create-room')?.addEventListener('click', async () => {
+        const name = (window.prompt('Room name:', 'Cosmic Room') || '').trim();
+        if (!name) return;
+        const code = Math.random().toString(36).slice(2, 6).toUpperCase();
+        try { const d = await window.CosmicRooms.create(name, code); renderRoomSummary(d.room); }
+        catch (e) { if (roomStatus) roomStatus.textContent = e?.message || 'Could not create room.'; }
+      });
+      document.getElementById('platform-join-room')?.addEventListener('click', async () => {
+        const code = (window.prompt('Enter Room join code:') || '').trim().toUpperCase();
+        if (!code) return;
+        try { const d = await window.CosmicRooms.join(code); renderRoomSummary(d.room); }
+        catch (e) { if (roomStatus) roomStatus.textContent = e?.message || 'Could not join room.'; }
+      });
+      document.getElementById('platform-load-event')?.addEventListener('click', async () => {
+        if (!roomStatus) return;
+        roomStatus.textContent = 'Loading Arcade Network event…';
+        try {
+          const d = await window.CosmicEvents.get();
+          roomStatus.textContent = d?.event ? `Active Event: ${d.event.title || d.event.name || JSON.stringify(d.event)}` : 'No active Arcade Network event right now.';
+        } catch (e) { roomStatus.textContent = e?.message || 'Could not load Arcade Network event.'; }
+      });
+      document.getElementById('platform-run-shield')?.addEventListener('click', async () => {
+        const out = document.getElementById('platform-dev-tools-output');
+        if (!out) return;
+        out.textContent = 'Running Deployment Shield checks…';
+        try {
+          const d = await window.CosmicDeploymentShield?.check?.();
+          out.textContent = d ? `${d.ok ? 'PASS' : 'WARN'} · ${(d.checks || []).filter(c => c.ok).length}/${(d.checks || []).length} checks ok` : 'Shield unavailable.';
+        } catch (e) { out.textContent = e?.message || 'Shield check failed.'; }
       });
     })();
   </script>

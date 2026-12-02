@@ -127,36 +127,41 @@ function updateCommunityManagerControls(selectId,buttonId){
  const panel=button?.closest('.item');
  if(panel)panel.classList.toggle('community-read-only',!canManage);
 }
+function bindOnce(el,event,handler,flag='cosmicBound'){
+ if(!el||el.dataset?.[flag]==='1')return;
+ if(el.dataset)el.dataset[flag]='1';
+ el.addEventListener(event,handler);
+}
 function init(){
  if($('social-save')){
-  $('social-save').addEventListener('click',()=>saveSocialPrefs().catch(e=>status('social-status',e.message,true)));
-  $('social-refresh').addEventListener('click',()=>loadSocialFeed());
-  $('social-clear').addEventListener('click',async()=>{if(!confirm('Clear your activity history?'))return;try{await call('social_activity_clear');await loadSocialFeed();status('social-status','Your activity history was cleared.')}catch(e){status('social-status',e.message,true)}});
-  $('duel-create').addEventListener('click',()=>createDuel().catch(e=>status('duel-status',e.message,true)));
-  $('duel-refresh').addEventListener('click',()=>loadDuels());
+  bindOnce($('social-save'),'click',()=>saveSocialPrefs().catch(e=>status('social-status',e.message,true)));
+  bindOnce($('social-refresh'),'click',()=>loadSocialFeed());
+  bindOnce($('social-clear'),'click',async()=>{if(!confirm('Clear your activity history?'))return;try{await call('social_activity_clear');await loadSocialFeed();status('social-status','Your activity history was cleared.')}catch(e){status('social-status',e.message,true)}});
+  bindOnce($('duel-create'),'click',()=>createDuel().catch(e=>status('duel-status',e.message,true)));
+  bindOnce($('duel-refresh'),'click',()=>loadDuels());
   Promise.all([loadSocialPrefs(),loadSocialFeed(),loadDuelPacks(),loadDuels()]).catch(e=>{status('social-status',e.message,true);status('duel-status',e.message,true)});
  }
  
  // Community Events initialization
  if($('events-community-select')){
-  $('events-community-select').addEventListener('change',()=>{updateCommunityManagerControls('events-community-select','event-create');loadCommunityEvents();});
-  $('event-create')?.addEventListener('click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
-  $('events-refresh')?.addEventListener('click',()=>loadCommunityEvents());
+  bindOnce($('events-community-select'),'change',()=>{updateCommunityManagerControls('events-community-select','event-create');loadCommunityEvents();});
+  bindOnce($('event-create'),'click',()=>createCommunityEvent().catch(e=>status('events-status',e.message,true)));
+  bindOnce($('events-refresh'),'click',()=>loadCommunityEvents());
   loadCommunityListForEvents();
  }
  
  // Community Polls initialization
  if($('polls-community-select')){
-  $('polls-community-select').addEventListener('change',()=>{updateCommunityManagerControls('polls-community-select','poll-create');loadCommunityPolls();});
-  $('poll-create')?.addEventListener('click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
+  bindOnce($('polls-community-select'),'change',()=>{updateCommunityManagerControls('polls-community-select','poll-create');loadCommunityPolls();});
+  bindOnce($('poll-create'),'click',()=>createCommunityPoll().catch(e=>status('polls-status',e.message,true)));
   loadCommunityListForPolls();
  }
  
  // Handoff initialization
  if($('handoff-inbox')){
   const inbox=$('handoff-inbox');
-  $('send-handoff')?.addEventListener('click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
-  $('handoff-refresh')?.addEventListener('click',()=>loadHandoffInbox());
+  bindOnce($('send-handoff'),'click',()=>sendHandoff().catch(e=>status('handoff-status',e.message,true)));
+  bindOnce($('handoff-refresh'),'click',()=>loadHandoffInbox());
   if(inbox.tagName==='SELECT'&&inbox.dataset.handoffBound!=='1'){
    inbox.dataset.handoffBound='1';
    inbox.addEventListener('change',async()=>{
@@ -179,17 +184,22 @@ function init(){
 // Community Events functions
 async function loadCommunityListForEvents(){
  const select=$('events-community-select');if(!select)return;
+ if($('community-events-section'))$('community-events-section').hidden=false;
  try{
   const data=await call('community-list');
+  const communities=data.communities||[];
   const previous=select.value;
-  select.replaceChildren(new Option('Select a community...',''));
-  for(const community of data.communities||[]){
+  select.replaceChildren(new Option(communities.length?'Select a community...':'No communities yet — join or create one in Cosmic Chat',''));
+  for(const community of communities){
    const option=new Option(community.name,community.id);
    option.dataset.role=String(community.role||'member');
    select.add(option);
   }
-  if(previous)select.value=previous;
+  if(previous&&communities.some(c=>c.id===previous))select.value=previous;
+  else if(communities.length===1)select.value=communities[0].id;
   updateCommunityManagerControls('events-community-select','event-create');
+  if(select.value)await loadCommunityEvents();
+  else if(!communities.length)status('events-status','Join or create a community in Cosmic Chat to schedule or RSVP to events.');
  }catch(error){status('events-status',error.message,true);}
 }
 async function loadCommunityEvents(){
@@ -228,7 +238,10 @@ function renderEventsList(events,containerId,communityId,isPast){
   const capacity=e.attendance_limit?` · ${e.rsvp_counts?.going||0}/${e.attendance_limit} going`:'';
   const room=e.room_code?` · Room: ${e.room_code}`:'';
   const game=e.featured_game_name?` · Game: ${e.featured_game_name}`:'';
-  card.innerHTML=`<strong>${e.title}</strong><br><small>${start}${end?' - '+end:''}${game}${room}${capacity}${rsvp}</small><p>${e.description||''}</p>`;
+  const heading=document.createElement('strong');heading.textContent=String(e.title||'Community event');
+  const meta=document.createElement('small');meta.textContent=`${start}${end?' - '+end:''}${game}${room}${capacity}${rsvp}`;
+  const desc=document.createElement('p');desc.textContent=String(e.description||'');
+  card.append(heading,document.createElement('br'),meta,desc);
   
   // Add RSVP buttons for upcoming events
   if(!isPast){
@@ -300,17 +313,22 @@ async function createCommunityEvent(){
 // Community Polls functions
 async function loadCommunityListForPolls(){
  const select=$('polls-community-select');if(!select)return;
+ if($('community-polls-section'))$('community-polls-section').hidden=false;
  try{
   const data=await call('community-list');
+  const communities=data.communities||[];
   const previous=select.value;
-  select.replaceChildren(new Option('Select a community...',''));
-  for(const community of data.communities||[]){
+  select.replaceChildren(new Option(communities.length?'Select a community...':'No communities yet — join or create one in Cosmic Chat',''));
+  for(const community of communities){
    const option=new Option(community.name,community.id);
    option.dataset.role=String(community.role||'member');
    select.add(option);
   }
-  if(previous)select.value=previous;
+  if(previous&&communities.some(c=>c.id===previous))select.value=previous;
+  else if(communities.length===1)select.value=communities[0].id;
   updateCommunityManagerControls('polls-community-select','poll-create');
+  if(select.value)await loadCommunityPolls();
+  else if(!communities.length)status('polls-status','Join or create a community in Cosmic Chat to view or create polls.');
  }catch(error){status('polls-status',error.message,true);}
 }
 async function loadCommunityPolls(){
@@ -447,7 +465,12 @@ async function loadHandoffInbox(){
      const title=document.createElement('strong');title.textContent=String(item.title||'Cosmic item');
      const meta=document.createElement('small');
      meta.textContent='Type: '+String(item.type||'link')+' · Sent '+new Date(item.created_at).toLocaleString()+' · Expires '+new Date(item.expires_at).toLocaleString()+' · '+(item.read_at?'Read':'Unread');
-     const open=document.createElement('a');open.className='play-btn';open.textContent='Open';open.href=String(item.url||'#');open.target='_blank';open.rel='noopener noreferrer';open.style.cssText='display:inline-block;margin:8px 8px 0 0';
+     const open=document.createElement('a');open.className='play-btn';open.textContent='Open';
+     let safeHref='#';
+     try{const u=new URL(String(item.url||''));if(u.protocol==='https:'&&!u.username&&!u.password)safeHref=u.href;}catch(_){}
+     open.href=safeHref;
+     if(safeHref==='#'){open.setAttribute('aria-disabled','true');}else{open.target='_blank';open.rel='noopener noreferrer';}
+     open.style.cssText='display:inline-block;margin:8px 8px 0 0';
      const actions=document.createElement('div');actions.style.marginTop='8px';
      if(!item.read_at){
       const read=document.createElement('button');read.type='button';read.textContent='Mark Read';

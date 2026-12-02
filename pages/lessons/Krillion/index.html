@@ -1,1 +1,27 @@
-<iframe src="https://krillion-tau.vercel.app" style="position:fixed; top:0; left:0; width:100%; height:100%; border:none;" allowfullscreen></iframe>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Krillion</title>
+  <style>
+    html,body,iframe{width:100%;height:100%;margin:0;border:0;background:#000}
+  </style>
+</head>
+<body>
+  <iframe
+    src="https://codegister.github.io/krillon/"
+    title="Krillion"
+    allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"
+    allowfullscreen></iframe>
+
+<script id="cosmic-game-runtime-loader">
+(() => {
+  const script = document.createElement('script');
+  script.src = location.origin + '/scripts/game-guard.js?v=guard';
+  script.async = false;
+  (document.body || document.documentElement).appendChild(script);
+})();
+</script>
+</body>
+</html>

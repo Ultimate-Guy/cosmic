@@ -46,6 +46,13 @@ def main():
     assert any(alias.get('fromEntry')=='site/index.html' and alias.get('toEntry')=='Rivals/index.html' for alias in stable.get('fileAliases',[])), 'legacy site/ launch URLs must alias to Rivals/'
     legacy=[value for value in stable.get('paths',{}).values() if str(value).endswith('/site/index.html')]
     assert legacy, 'the first browser-visible launch URL must stay frozen at site/index.html'
+    antimatter_local=[game for game in local if str(game.get('name') or '').casefold()=='antimatter dimensions']
+    antimatter_imported=[game for game in imported if str(game.get('name') or '').casefold()=='antimatter dimensions']
+    assert len(antimatter_local)==0 and not (ROOT/'pages'/'lessons'/'Antimatter Dimensions').exists(), 'legacy local Antimatter Dimensions wrapper must be removed'
+    assert len(antimatter_imported)==1, 'Antimatter Dimensions must be a single imported catalog entry'
+    assert re.search(r'/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@[a-f0-9]{40}/index\.html$',str(antimatter_imported[0].get('path') or '')), 'Antimatter Dimensions must load through the pinned Worker proxy'
+    krillion_html=(ROOT/'pages'/'lessons'/'Krillion'/'index.html').read_text(encoding='utf-8')
+    assert 'https://codegister.github.io/krillon/' in krillion_html, 'Krillion must iframe https://codegister.github.io/krillon/'
     worker_html=(ROOT/'worker.js').read_text(encoding='utf-8')
     assert "effectiveParts.slice(3).join('/') === 'basket-random/index.html'" in worker_html, 'The Worker must recognize only the Basket Random entry for its legacy script cleanup'
     assert 'sitelock\\.js' in worker_html, 'The Worker must remove the missing site-lock script reference from this game export'

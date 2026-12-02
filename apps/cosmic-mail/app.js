@@ -8,9 +8,26 @@
 
   var VAULT_KEY = 'nullmail.vault.v1';
   var MAIL_API = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/null-mail-relay';
+  var COSMIC_WORKER_MAIL_API = (function () {
+    try {
+      if (/\.workers\.dev$/i.test(window.location.hostname || '')) {
+        return window.location.origin + '/api/mail-relay';
+      }
+    } catch (error) { /* ignore */ }
+    return 'https://cosmicv2.v75ultimate.workers.dev/api/mail-relay';
+  })();
   var MAIL_PROVIDERS = { duck: '/duck', tm: '' };
   var DUCKMAIL_DOMAIN = 'duckmail.sbs';
-  function providerBase(provider) { return MAIL_API + (MAIL_PROVIDERS[provider] === '/duck' ? '/duck' : ''); }
+  function relayCandidates() {
+    var sameWorker = false;
+    try {
+      sameWorker = /\.workers\.dev$/i.test(window.location.hostname || '');
+    } catch (error) { sameWorker = false; }
+    return sameWorker ? [COSMIC_WORKER_MAIL_API, MAIL_API] : [MAIL_API, COSMIC_WORKER_MAIL_API];
+  }
+  function providerBase(provider, baseOverride) {
+    return (baseOverride || MAIL_API) + (MAIL_PROVIDERS[provider] === '/duck' ? '/duck' : '');
+  }
   function accountProvider(account) { return account && account.api && account.api.provider === 'duck' ? 'duck' : 'tm'; }
   function pickDomain(list) {
     if (!Array.isArray(list)) return null;
@@ -120,10 +137,12 @@
   async function fetchWithTimeout(url, options) {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var requestOptions = Object.assign({}, options || {});
+    var timeoutMs = Number(requestOptions.timeoutMs) || REQUEST_TIMEOUT_MS;
+    delete requestOptions.timeoutMs;
     var timer = 0;
     if (controller) {
       requestOptions.signal = controller.signal;
-      timer = window.setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS);
+      timer = window.setTimeout(function () { controller.abort(); }, timeoutMs);
     }
     try {
       return await fetch(url, requestOptions);
@@ -137,6 +156,27 @@
     } finally {
       if (timer) window.clearTimeout(timer);
     }
+  }
+
+  async function fetchRelay(provider, path, options) {
+    var bases = relayCandidates();
+    var lastError = null;
+    var lastResponse = null;
+    for (var i = 0; i < bases.length; i++) {
+      var targetUrl = providerBase(provider, bases[i]) + path;
+      try {
+        var res = await fetchWithTimeout(targetUrl, options);
+        if (i < bases.length - 1 && (res.status >= 500 || res.status === 404)) {
+          lastResponse = res;
+          continue;
+        }
+        return res;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    if (lastResponse) return lastResponse;
+    throw lastError || new Error('network');
   }
 
   async function readProviderError(response) {
@@ -321,6 +361,7 @@
   var DB_NAME = 'nullmail';
   var DB_STORE = 'vault';
   var DB_KEY = 'mailbox';
+  var DB_PROBE_KEY = 'mailbox-write-probe';
   var dbPromise = null;
 
   function openDb() {
@@ -367,6 +408,42 @@
         tx.onabort = function () { reject(tx.error || new Error('idb-abort')); };
       });
     });
+  }
+
+  function probeDbWrite() {
+    var probe = db().then(function (database) {
+      return new Promise(function (resolve, reject) {
+        var tx = database.transaction(DB_STORE, 'readwrite');
+        var store = tx.objectStore(DB_STORE);
+        store.put({ probe: true }, DB_PROBE_KEY);
+        store.delete(DB_PROBE_KEY);
+        tx.oncomplete = function () { resolve(true); };
+        tx.onerror = function () { reject(tx.error || new Error('idb-probe')); };
+        tx.onabort = function () { reject(tx.error || new Error('idb-probe-abort')); };
+      });
+    });
+    return Promise.race([
+      probe,
+      new Promise(function (_resolve, reject) {
+        window.setTimeout(function () { reject(new Error('idb-probe-timeout')); }, 2500);
+      })
+    ]);
+  }
+
+  async function ensureStorageAvailable() {
+    try {
+      await probeDbWrite();
+      return;
+    } catch (error) { /* try the legacy storage fallback before account creation */ }
+    try {
+      var key = 'cosmic-mail-storage-probe';
+      window.localStorage.setItem(key, '1');
+      window.localStorage.removeItem(key);
+    } catch (error) {
+      var unavailable = new Error('storage-unavailable');
+      unavailable.code = 'storage-unavailable';
+      throw unavailable;
+    }
   }
 
   function readLegacyRecord() {
@@ -486,7 +563,7 @@
 
   async function ensureDomains() {
     if (state.domains && state.domains.length) return state.domains;
-    var res = await fetchWithTimeout(providerBase('duck') + '/domains', { headers: { Accept: 'application/json' } });
+    var res = await fetchRelay('duck', '/domains', { headers: { Accept: 'application/json' } });
     if (!res.ok) {
       var domainFailure = await readProviderError(res);
       throw makeProviderError('domains', res.status, domainFailure.detail);
@@ -501,7 +578,7 @@
         item.isActive !== false &&
         item.isVerified !== false &&
         item.isPrivate !== true &&
-        (item.ownerId === undefined || item.ownerId === null);
+        (item.ownerId === undefined || item.ownerId === null || item.ownerId === '');
     }).map(function (item) {
       return { id: item.id, domain: String(item.domain).toLowerCase() };
     });
@@ -522,11 +599,12 @@
     return out;
   }
 
-  async function loginRaw(address, password, provider) {
-    var res = await fetchWithTimeout(providerBase(provider) + '/token', {
+  async function loginRaw(address, password, provider, timeoutMs) {
+    var res = await fetchRelay(provider, '/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ address: address, password: password })
+      body: JSON.stringify({ address: address, password: password }),
+      timeoutMs: timeoutMs || 30000
     });
     if (!res.ok) {
       var failure = await readProviderError(res);
@@ -549,11 +627,24 @@
     var domain = DUCKMAIL_DOMAIN;
     var address = local + '@' + domain;
     var password = makePassword();
-    var res = await fetchWithTimeout(providerBase(provider) + '/accounts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ address: address, password: password, expiresIn: -1 })
-    });
+    var res;
+    try {
+      res = await fetchRelay(provider, '/accounts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ address: address, password: password, expiresIn: -1 }),
+        // Account provisioning can take longer than normal mailbox requests,
+        // especially when the relay or provider is waking from idle.
+        timeoutMs: 30000
+      });
+    } catch (requestError) {
+      // A relay timeout can happen after DuckMail has committed the account.
+      // Verify with the generated credentials before reporting failure; this
+      // avoids stranding a newly-created address that the user cannot recover.
+      var recoveredToken = await recoverCreatedAccount();
+      if (recoveredToken) return makeAccount(recoveredToken);
+      throw requestError;
+    }
     if (!res.ok) {
       var failure = await readProviderError(res);
       if (res.status === 429) throw makeProviderError('slow', res.status, failure.detail);
@@ -563,17 +654,41 @@
       if (res.status === 422 || res.status === 400) {
         throw makeProviderError('validation', res.status, failure.detail);
       }
+      if (res.status >= 500) {
+        // The upstream may have created the mailbox even if its response was
+        // lost while the relay was returning an error.
+        var recoveredTokenAfterError = await recoverCreatedAccount();
+        if (recoveredTokenAfterError) return makeAccount(recoveredTokenAfterError);
+      }
       throw makeProviderError('create', res.status, failure.detail);
     }
     var token = await loginRaw(address, password, provider);
-    return {
-      id: uid(),
-      localPart: local,
-      address: address,
-      createdAt: new Date().toISOString(),
-      api: { password: password, token: token, tokenAt: Date.now(), domain: domain, provider: provider },
-      messages: []
-    };
+    return makeAccount(token);
+
+    async function recoverCreatedAccount() {
+      // The create request can still be settling upstream after a relay error.
+      // A second login after a short pause handles that race without asking the
+      // user to retry and accidentally claim the address is already taken.
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          return await loginRaw(address, password, provider, 12000);
+        } catch (loginError) {
+          if (attempt === 0) await delay(1000);
+        }
+      }
+      return null;
+    }
+
+    function makeAccount(token) {
+      return {
+        id: uid(),
+        localPart: local,
+        address: address,
+        createdAt: new Date().toISOString(),
+        api: { password: password, token: token, tokenAt: Date.now(), domain: domain, provider: provider },
+        messages: []
+      };
+    }
   }
 
   async function mailRequest(account, path, options) {
@@ -584,7 +699,7 @@
     }
     var provider = accountProvider(account);
     if (account.api && account.api.token) headers.Authorization = 'Bearer ' + account.api.token;
-    var res = await fetchWithTimeout(providerBase(provider) + path, {
+    var res = await fetchRelay(provider, path, {
       method: opts.method || 'GET',
       headers: headers,
       body: opts.body
@@ -630,7 +745,7 @@
       return true;
     }
     if (!res.ok) {
-      // The DuckMail is busy. Keep the first part and let them try again.
+      // DuckMail is busy. Keep the first part and let them try again.
       message.detailError = res.status === 429 ? 'busy' : 'error';
       return false;
     }
@@ -859,7 +974,7 @@
     } catch (error) {
       live = false;
       label = error && error.code === 'slow'
-        ? 'The DuckMail is busy. We will try again in a minute.'
+        ? 'DuckMail is busy. We will try again in a minute.'
         : (error && error.code === 'timeout'
           ? 'The mail service took too long to respond. Try again in a moment.'
           : 'The mail service could not be reached. We will try again.');
@@ -939,7 +1054,10 @@
     if (!account) return [];
     var query = state.search.trim().toLowerCase();
     return account.messages.filter(function (message) {
-      if (message.folder !== folder) return false;
+      var inFolder = folder === 'starred'
+        ? message.starred && message.folder !== 'trash'
+        : message.folder === folder;
+      if (!inFolder) return false;
       if (!query) return true;
       return [message.fromName, message.fromAddress, message.to, message.subject, message.text]
         .join(' ').toLowerCase().indexOf(query) !== -1;
@@ -1035,7 +1153,9 @@
       (error.detail ? ': ' + error.detail : '. Use a name with at least 3 characters.');
     if (error && error.code === 'slow') return 'DuckMail is rate-limiting account creation. Wait a moment and try again.' +
       (error.detail ? ' ' + error.detail : '');
-    if (error && error.code === 'timeout') return 'DuckMail did not respond within 15 seconds. Try again in a moment.';
+    if (error && error.code === 'timeout') return 'DuckMail did not respond within 30 seconds. The address may still have been created; wait before retrying this name.';
+    if (error && error.code === 'storage-unavailable') return 'This browser is blocking mailbox storage. Allow site data for Cosmic Mail, then try again; no address has been created yet.';
+    if (error && error.code === 'storage') return 'DuckMail created the address, but this browser could not save its encrypted mailbox. Allow site storage before trying another address.';
     if (error && error.code === 'login') return 'DuckMail created the address but sign-in failed' +
       (error.status ? ' (HTTP ' + error.status + ')' : '') +
       (error.detail ? ': ' + error.detail : '. The address may already exist; try another name if it repeats.');
@@ -1081,11 +1201,17 @@
     state.busy = true;
     setBusy(button, true, 'Creating your inbox…');
     try {
+      await ensureStorageAvailable();
       var salt = randomBytes(16);
       var key = await deriveKey(pass, salt);
       var account = await createRealAccount(local);
       var vault = { version: 1, accounts: [account], activeId: account.id, createdAt: new Date().toISOString() };
-      await persistVault(vault, key, salt);
+      try {
+        await persistVault(vault, key, salt);
+      } catch (storageError) {
+        storageError.code = 'storage';
+        throw storageError;
+      }
       state.busy = false;
       $('#create-form').reset();
       $('#create-local').value = 'you';
@@ -1146,6 +1272,9 @@
     $('#current-address').textContent = account.address;
     $('#address-count').textContent = state.vault.accounts.length + ' / ' + MAX_ACCOUNTS;
     $('#inbox-count').textContent = unreadCount(account);
+    $('#starred-count').textContent = account.messages.filter(function (message) {
+      return message.starred && message.folder !== 'trash';
+    }).length;
     var tag = $('.local-demo-tag');
     if (tag) tag.textContent = account.api ? 'FREE INBOX' : 'OLD DEMO';
     renderAccounts();
@@ -1174,7 +1303,8 @@
     var account = activeAccount();
     var folder = state.folder;
     var titles = {
-      inbox: ['FREE INBOX', 'Inbox', 'Real messages for this address.'],
+      inbox: ['DUCKMAIL INBOX', 'Inbox', 'Real messages for this address.'],
+      starred: ['SAVED MESSAGES', 'Starred', 'Messages you marked to come back to.'],
       trash: ['RECENTLY DELETED', 'Trash', 'Messages you removed from a folder.']
     };
     var copy = titles[folder] || titles.inbox;
@@ -1206,10 +1336,11 @@
     if (!messages.length) {
       var emptyCopy = {
         inbox: ['No mail yet', state.search ? 'No messages match that search.' : 'Share your address and real mail will arrive here.'],
+        starred: ['Nothing starred yet', state.search ? 'No starred messages match that search.' : 'Star a message to keep it close at hand.'],
         trash: ['Trash is empty', state.search ? 'No messages match that search.' : 'Messages you delete will wait here until you empty the trash.']
       };
       var empty = emptyCopy[state.folder] || emptyCopy.inbox;
-      var icon = state.folder === 'trash' ? '#i-trash' : '#i-inbox';
+      var icon = state.folder === 'trash' ? '#i-trash' : (state.folder === 'starred' ? '#i-star' : '#i-inbox');
       list.innerHTML = '<div class="empty-list"><div class="empty-icon"><svg class="icon"><use href="' + icon + '"/></svg></div>' +
         '<h2>' + escapeHtml(empty[0]) + '</h2><p>' + escapeHtml(empty[1]) + '</p></div>';
       return;
@@ -1302,7 +1433,7 @@
     if (message.needDetail) {
       var detailCopy = message.loadingDetail
         ? 'Loading the rest of this message…'
-        : (message.detailError === 'busy' ? 'The DuckMail is busy. Wait a minute, then try again.' : 'Showing the first part of this message.');
+        : (message.detailError === 'busy' ? 'DuckMail is busy. Wait a minute, then try again.' : 'Showing the first part of this message.');
       detailNote = '<div class="reader-loading"><span>' + escapeHtml(detailCopy) + '</span>' +
         (message.loadingDetail ? '' : '<button type="button" class="text-btn" data-load-detail="' + escapeHtml(message.id) + '">Load the whole message</button>') +
         '</div>';
@@ -1388,9 +1519,9 @@
     var message = findMessage(account, id);
     if (!message) return;
     message.starred = !message.starred;
+    if (state.folder === 'starred' && !message.starred) state.messageId = null;
     queueSave();
-    renderList();
-    renderReader();
+    render();
   }
 
   function deleteOnServer(account, message) {
@@ -1450,7 +1581,7 @@
   }
 
   function switchFolder(folder) {
-    if (folder !== 'inbox' && folder !== 'trash') return;
+    if (folder !== 'inbox' && folder !== 'starred' && folder !== 'trash') return;
     state.folder = folder;
     state.messageId = null;
     state.search = '';
@@ -1525,6 +1656,7 @@
     state.busy = true;
     setBusy(button, true, 'Creating address…');
     try {
+      await ensureStorageAvailable();
       var account = await createRealAccount(local);
       state.vault.accounts.push(account);
       state.vault.activeId = account.id;

@@ -8205,6 +8205,78 @@ async function serveHub(request, env) {
   return new Response(html, { status: source.status, statusText: source.statusText, headers });
 }
 
+const COSMIC_MAIL_RELAY_ORIGIN = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/null-mail-relay';
+const COSMIC_DUCKMAIL_ORIGIN = 'https://api.duckmail.sbs';
+const COSMIC_MAILTM_ORIGIN = 'https://api.mail.tm';
+
+async function handleCosmicMailRelay(request, url) {
+  if (!['GET', 'POST', 'DELETE', 'HEAD'].includes(request.method)) {
+    return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
+  }
+  const suffixPath = url.pathname.slice('/api/mail-relay'.length) || '/';
+  if (suffixPath.includes('..') || suffixPath.includes('\\')) {
+    return jsonResponse(request, { ok: false, error: 'invalid-path' }, 400);
+  }
+  const suffix = suffixPath + (url.search || '');
+  const forwardHeaders = new Headers();
+  for (const name of ['accept', 'content-type', 'authorization']) {
+    const val = request.headers.get(name);
+    if (val) forwardHeaders.set(name, val);
+  }
+  if (!forwardHeaders.has('accept')) forwardHeaders.set('accept', 'application/json');
+
+  let bodyBuffer = null;
+  if (request.method === 'POST') {
+    bodyBuffer = await request.arrayBuffer();
+  }
+
+  const targets = [COSMIC_MAIL_RELAY_ORIGIN + suffix];
+  if (suffixPath === '/duck' || suffixPath.startsWith('/duck/')) {
+    const duckPath = suffixPath.slice('/duck'.length) || '/';
+    targets.push(COSMIC_DUCKMAIL_ORIGIN + duckPath + (url.search || ''));
+  } else {
+    targets.push(COSMIC_MAILTM_ORIGIN + suffix);
+  }
+
+  let lastResponse = null;
+  let lastError = null;
+  for (let i = 0; i < targets.length; i++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    try {
+      const upstream = await fetch(targets[i], {
+        method: request.method,
+        headers: forwardHeaders,
+        body: bodyBuffer ? bodyBuffer.slice(0) : undefined,
+        signal: controller.signal
+      });
+      if (i === 0 && targets.length > 1 && (upstream.status >= 500 || upstream.status === 404)) {
+        lastResponse = upstream;
+        continue;
+      }
+      const outHeaders = corsHeaders(request);
+      const ct = upstream.headers.get('content-type');
+      if (ct) outHeaders.set('Content-Type', ct);
+      const cd = upstream.headers.get('content-disposition');
+      if (cd) outHeaders.set('Content-Disposition', cd);
+      outHeaders.set('Cache-Control', 'no-store');
+      return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: outHeaders });
+    } catch (err) {
+      lastError = err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  if (lastResponse) {
+    const outHeaders = corsHeaders(request);
+    const ct = lastResponse.headers.get('content-type');
+    if (ct) outHeaders.set('Content-Type', ct);
+    outHeaders.set('Cache-Control', 'no-store');
+    return new Response(lastResponse.body, { status: lastResponse.status, statusText: lastResponse.statusText, headers: outHeaders });
+  }
+  return jsonResponse(request, { ok: false, error: 'mail-relay-unreachable', detail: String(lastError?.message || 'upstream failed') }, 502);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -8298,6 +8370,7 @@ export default {
     if (url.pathname === '/api/developer/sysinfo') return handleDeveloperSysinfo(request, env);
     if (url.pathname === '/api/hub-diagnostics') return handleHubDiagnostics(request, env);
     if (url.pathname === '/api/ai') return handleAI(request, env);
+    if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname === '/api/admin/auth' || url.pathname === '/api/admin-auth') return handleAdminAuth(request, env);
     if (url.pathname === '/api/site-ban-check' && request.method === 'GET') {
       const response=await forwardRegistryPath(request, env, '/site-ban-check');

@@ -6777,6 +6777,17 @@ function cosmicWithDeviceCookie(response,request) {
   headers.append('Set-Cookie','cosmic_device_id='+id+'; Path=/; Max-Age=63072000; Secure; HttpOnly; SameSite=None');
   return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
 }
+function withGameAssetCors(response, request) {
+  if (!response || !request) return response;
+  const origin = request.headers.get('Origin') || '';
+  if (!origin || !(ALLOWED_ORIGINS.has(origin) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(origin))) {
+    return response;
+  }
+  const headers = new Headers(response.headers);
+  headers.set('Access-Control-Allow-Origin', origin);
+  headers.set('Vary', 'Origin');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 function shouldCheckGlobalSiteBan(request,url) {
   const path=String(url?.pathname||'');
   // API handlers check bans inside the operation they perform. A second
@@ -8504,23 +8515,23 @@ export default {
       }
       if (url.pathname.startsWith('/deadplate-assets/')) {
         const asset = await serveDeadplateAsset(request);
-        if (asset) return cosmicWithDeviceCookie(asset,request);
+        if (asset) return cosmicWithDeviceCookie(withGameAssetCors(asset, request), request);
       }
       if (url.pathname.startsWith('/gfiles/')) {
         const gfiles = await serveGfiles(request, env);
-        if (gfiles) return cosmicWithDeviceCookie(gfiles,request);
+        if (gfiles) return cosmicWithDeviceCookie(withGameAssetCors(gfiles, request), request);
       }
       if (url.pathname.startsWith('/ugs-cdn/')) {
         const asset = await serveUgsCdn(request, env);
-        if (asset) return cosmicWithDeviceCookie(asset,request);
+        if (asset) return cosmicWithDeviceCookie(withGameAssetCors(asset, request), request);
       }
       if (url.pathname.startsWith('/ugs-repo/')) {
         const asset = await serveUgsRepoAsset(request);
-        if (asset) return cosmicWithDeviceCookie(asset,request);
+        if (asset) return cosmicWithDeviceCookie(withGameAssetCors(asset, request), request);
       }
       if (url.pathname.startsWith('/ugs/')) {
         const ugs = await serveUgs(request, env);
-        if (ugs) return cosmicWithDeviceCookie(ugs,request);
+        if (ugs) return cosmicWithDeviceCookie(withGameAssetCors(ugs, request), request);
       }
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);

@@ -251,7 +251,49 @@ assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pa
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
 assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
 assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)'), 'Service worker caches only Command Center shell and installed packs for offline use');
+assert.ok(swJs.includes('./scripts/cosmic-devtools-guard.js') && swJs.includes('./scripts/cosmic-word-filter.js'), 'Service worker precaches all cloak shell scripts for offline Auto Cloak');
 assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player'), 'Command Center includes Installed Offline Game Packs section and in-page player');
+assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
+assert.ok(catalog.some((g) => g.name === 'Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
 
-console.log(`Offline packs verified: ${catalog.length} catalog games, online-only multiplayer excluded, internal install & Command Center sync verified.`);
+// 8. Zero-lag scaling test for 2,000+ stored offline packs via ManifestStore
+const fakeLsMap = new Map();
+const fakeLs = {
+  getItem: (k) => (fakeLsMap.has(k) ? fakeLsMap.get(k) : null),
+  setItem: (k, v) => fakeLsMap.set(k, String(v))
+};
+const store = offlinePacks.createOfflinePackManifestStore({ localStorage: fakeLs, indexedDB: null });
+const t0 = Date.now();
+for (let i = 0; i < 2000; i++) {
+  await store.upsert({
+    id: `pages/lessons/Game${i}/index.html`,
+    name: `Offline Game ${i}`,
+    source: i % 2 ? 'UGS' : 'Cosmic Local',
+    category: 'Arcade',
+    path: `pages/lessons/Game${i}/index.html`,
+    url: `https://cosmic.example/pages/lessons/Game${i}/index.html`,
+    bytes: 51200,
+    files: 5,
+    installedAt: new Date(1700000000000 + i).toISOString()
+  });
+}
+const compactMirror = JSON.parse(fakeLs.getItem('cosmicOfflinePackManifestV1'));
+assert.equal(compactMirror.indexedDbBacked, true, 'localStorage switches to compact sentinel above 100 packs so sync storage never bloats');
+assert.equal(compactMirror.count, 2000);
+assert.equal(store.countSync(), 2000);
+const page1 = store.filter('', 0, 24);
+assert.equal(page1.items.length, 24);
+assert.equal(page1.hasMore, true);
+assert.equal(store.findSync({ path: 'pages/lessons/Game1337/index.html' })?.name, 'Offline Game 1337');
+const filtered2k = store.filter('Offline Game 1999', 0, 24);
+assert.equal(filtered2k.items.length, 1);
+await store.remove('pages/lessons/Game1337/index.html');
+assert.equal(store.countSync(), 1999);
+assert.equal(store.findSync({ path: 'pages/lessons/Game1337/index.html' }), null);
+assert.ok(Date.now() - t0 < 5000, '2,000 pack operations complete quickly without main-thread stalls');
+
+const tourJs = fs.readFileSync('scripts/cosmic-offline-packs-tour.js', 'utf8');
+assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.includes('cosmic-studio.html#offline') && tourJs.includes('index.html#cc-offline-packs'), 'Offline Game Packs mini tour routes cleanly between Command Center and Studio');
+
+console.log(`Offline packs verified: ${catalog.length} catalog games, online-only multiplayer excluded, 2,000-pack zero-lag ManifestStore & mini tour verified.`);

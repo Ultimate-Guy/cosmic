@@ -99,7 +99,6 @@
     'assessment examination',
     'asteroids',
     'aviamasters',
-    'krillion',
     'scratch'
   ]);
 
@@ -727,6 +726,308 @@
     };
   }
 
+  const MANIFEST_KEY = 'cosmicOfflinePackManifestV1';
+  const MANIFEST_DB_NAME = 'cosmicOfflinePacksDB';
+  const MANIFEST_STORE_NAME = 'packs';
+  const COMPACT_LOCAL_LIMIT = 100;
+
+  function createOfflinePackManifestStore(env = {}) {
+    const ls = env.localStorage !== undefined
+      ? env.localStorage
+      : (typeof localStorage !== 'undefined' ? localStorage : null);
+    const idbFactory = env.indexedDB !== undefined
+      ? env.indexedDB
+      : (typeof indexedDB !== 'undefined' ? indexedDB : null);
+
+    let list = [];
+    let hydrated = false;
+    let hydratePromise = null;
+    let dbPromise = null;
+    const byPath = new Map();
+    const byUrl = new Map();
+    const byName = new Map();
+
+    function normalizeRecord(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const path = String(raw.path || '').trim();
+      const name = String(raw.name || '').trim();
+      if (!path || !name) return null;
+      return {
+        id: String(raw.id || path),
+        name,
+        source: String(raw.source || 'Cosmic Local'),
+        category: String(raw.category || 'Arcade'),
+        path,
+        url: String(raw.url || ''),
+        sameOriginUrl: String(raw.sameOriginUrl || ''),
+        bytes: Number(raw.bytes) || 0,
+        files: Number(raw.files) || 0,
+        assets: Array.isArray(raw.assets) ? raw.assets.slice(0, 8) : [],
+        installedAt: String(raw.installedAt || ''),
+        scope: String(raw.scope || 'cosmic-internal-offline-pack')
+      };
+    }
+
+    function rebuildIndexes() {
+      byPath.clear();
+      byUrl.clear();
+      byName.clear();
+      for (const pk of list) {
+        byPath.set(pk.path, pk);
+        if (pk.url) byUrl.set(pk.url, pk);
+        if (pk.sameOriginUrl) byUrl.set(pk.sameOriginUrl, pk);
+        const lower = pk.name.toLowerCase();
+        if (!byName.has(lower)) byName.set(lower, pk);
+      }
+    }
+
+    function readLegacyLocal() {
+      if (!ls) return [];
+      try {
+        const parsed = JSON.parse(ls.getItem(MANIFEST_KEY) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        const out = [];
+        for (const item of parsed) {
+          const rec = normalizeRecord(item);
+          if (rec) out.push(rec);
+        }
+        return out;
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function syncCompactMirror() {
+      if (!ls) return;
+      try {
+        if (list.length <= COMPACT_LOCAL_LIMIT) {
+          ls.setItem(MANIFEST_KEY, JSON.stringify(list));
+        } else {
+          // Avoid synchronous localStorage bloat/quota freeze when storing hundreds or thousands of packs
+          ls.setItem(MANIFEST_KEY, JSON.stringify({
+            indexedDbBacked: true,
+            count: list.length,
+            updatedAt: Date.now()
+          }));
+        }
+      } catch (_) {
+        try {
+          ls.setItem(MANIFEST_KEY, JSON.stringify({ indexedDbBacked: true, count: list.length }));
+        } catch (__) {}
+      }
+    }
+
+    // Seed immediately from compact localStorage when small so tick-0 render is synchronous
+    list = readLegacyLocal();
+    rebuildIndexes();
+
+    function openDb() {
+      if (!idbFactory || typeof idbFactory.open !== 'function') return Promise.resolve(null);
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        try {
+          const req = idbFactory.open(MANIFEST_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(MANIFEST_STORE_NAME)) {
+              db.createObjectStore(MANIFEST_STORE_NAME, { keyPath: 'path' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    function idbGetAll(db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(MANIFEST_STORE_NAME, 'readonly');
+          const store = tx.objectStore(MANIFEST_STORE_NAME);
+          const req = store.getAll();
+          req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+          req.onerror = () => resolve([]);
+        } catch (_) {
+          resolve([]);
+        }
+      });
+    }
+
+    function idbPutMany(db, records) {
+      if (!records.length) return Promise.resolve();
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(MANIFEST_STORE_NAME, 'readwrite');
+          const store = tx.objectStore(MANIFEST_STORE_NAME);
+          for (const r of records) store.put(r);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) {
+          resolve();
+        }
+      });
+    }
+
+    function idbDelete(db, path) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(MANIFEST_STORE_NAME, 'readwrite');
+          tx.objectStore(MANIFEST_STORE_NAME).delete(path);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) {
+          resolve();
+        }
+      });
+    }
+
+    function idbClear(db) {
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(MANIFEST_STORE_NAME, 'readwrite');
+          tx.objectStore(MANIFEST_STORE_NAME).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch (_) {
+          resolve();
+        }
+      });
+    }
+
+    async function hydrate() {
+      if (hydrated) return list;
+      if (hydratePromise) return hydratePromise;
+      hydratePromise = (async () => {
+        const db = await openDb();
+        if (db) {
+          const rows = (await idbGetAll(db)).map(normalizeRecord).filter(Boolean);
+          if (rows.length > 0) {
+            // Merge any newer in-memory/local records not yet in IDB
+            const merged = new Map();
+            for (const r of rows) merged.set(r.path, r);
+            const missingInIdb = [];
+            for (const r of list) {
+              if (!merged.has(r.path)) {
+                merged.set(r.path, r);
+                missingInIdb.push(r);
+              }
+            }
+            if (missingInIdb.length) await idbPutMany(db, missingInIdb);
+            list = Array.from(merged.values()).sort((a, b) =>
+              String(b.installedAt || '').localeCompare(String(a.installedAt || ''))
+            );
+          } else if (list.length > 0) {
+            await idbPutMany(db, list);
+          }
+        }
+        rebuildIndexes();
+        syncCompactMirror();
+        hydrated = true;
+        return list;
+      })();
+      try {
+        return await hydratePromise;
+      } finally {
+        hydratePromise = null;
+      }
+    }
+
+    function getAllSync() {
+      if (!hydrated && list.length === 0) {
+        const legacy = readLegacyLocal();
+        if (legacy.length) {
+          list = legacy;
+          rebuildIndexes();
+        }
+      }
+      return list;
+    }
+
+    function findSync({ path, url, name } = {}) {
+      if (path && byPath.has(path)) return byPath.get(path);
+      if (url && byUrl.has(url)) return byUrl.get(url);
+      if (name) {
+        const lower = String(name).trim().toLowerCase();
+        if (byName.has(lower)) return byName.get(lower);
+      }
+      return null;
+    }
+
+    function filter(query = '', offset = 0, limit = 24) {
+      const all = getAllSync();
+      const q = String(query || '').trim().toLowerCase();
+      const matched = q
+        ? all.filter((pk) =>
+            pk.name.toLowerCase().includes(q) ||
+            pk.source.toLowerCase().includes(q) ||
+            pk.category.toLowerCase().includes(q)
+          )
+        : all;
+      const safeOffset = Math.max(0, Number(offset) || 0);
+      const safeLimit = Math.max(1, Number(limit) || 24);
+      return {
+        total: matched.length,
+        totalInstalled: all.length,
+        items: matched.slice(safeOffset, safeOffset + safeLimit),
+        hasMore: safeOffset + safeLimit < matched.length
+      };
+    }
+
+    async function upsert(rawRecord) {
+      const rec = normalizeRecord(rawRecord);
+      if (!rec) return null;
+      await hydrate();
+      list = [rec, ...list.filter((x) => x.path !== rec.path)];
+      rebuildIndexes();
+      syncCompactMirror();
+      const db = await openDb();
+      if (db) await idbPutMany(db, [rec]);
+      return rec;
+    }
+
+    async function remove(path) {
+      const targetPath = String(path || '').trim();
+      if (!targetPath) return null;
+      await hydrate();
+      const removed = byPath.get(targetPath) || null;
+      list = list.filter((x) => x.path !== targetPath);
+      rebuildIndexes();
+      syncCompactMirror();
+      const db = await openDb();
+      if (db) await idbDelete(db, targetPath);
+      return removed;
+    }
+
+    async function clear() {
+      list = [];
+      hydrated = true;
+      rebuildIndexes();
+      if (ls) {
+        try { ls.setItem(MANIFEST_KEY, '[]'); } catch (_) {}
+      }
+      const db = await openDb();
+      if (db) await idbClear(db);
+    }
+
+    return {
+      MANIFEST_KEY,
+      COMPACT_LOCAL_LIMIT,
+      hydrate,
+      getAllSync,
+      countSync: () => getAllSync().length,
+      findSync,
+      filter,
+      upsert,
+      remove,
+      clear
+    };
+  }
+
+  const ManifestStore = createOfflinePackManifestStore();
+
   globalScope.CosmicOfflinePacks = {
     MAX_PACK_FILES,
     MAX_PACK_BYTES,
@@ -738,7 +1039,9 @@
     escapeInlineScript,
     rewriteCssForOffline,
     buildOfflineAssetShim,
-    buildStandaloneOfflinePack
+    buildStandaloneOfflinePack,
+    createOfflinePackManifestStore,
+    ManifestStore
   };
 
   if (typeof module !== 'undefined' && module.exports) {

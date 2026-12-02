@@ -13,10 +13,13 @@ const COMMAND_CENTER_PRECACHE = [
   './scripts/cosmic-cloud-profile.js',
   './scripts/cosmic-command-center.js',
   './scripts/cosmic-dev-tools.js',
+  './scripts/cosmic-devtools-guard.js',
   './scripts/cosmic-global-state.js',
   './scripts/cosmic-site-tour.js',
+  './scripts/cosmic-offline-packs-tour.js',
   './scripts/cosmic-notification-toasts.js',
   './scripts/cosmic-offline-packs.js',
+  './scripts/cosmic-word-filter.js',
   './pages/lessons/games.json',
   './apps/apps.json'
 ];
@@ -32,10 +35,13 @@ const COMMAND_CENTER_ASSET_PATHS = new Set([
   '/scripts/cosmic-cloud-profile.js',
   '/scripts/cosmic-command-center.js',
   '/scripts/cosmic-dev-tools.js',
+  '/scripts/cosmic-devtools-guard.js',
   '/scripts/cosmic-global-state.js',
   '/scripts/cosmic-site-tour.js',
+  '/scripts/cosmic-offline-packs-tour.js',
   '/scripts/cosmic-notification-toasts.js',
   '/scripts/cosmic-offline-packs.js',
+  '/scripts/cosmic-word-filter.js',
   '/pages/lessons/games.json',
   '/pages/lessons/games-search-index.json',
   '/apps/apps.json'

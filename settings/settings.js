@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
     card.addEventListener('click',()=>{
       const type=card.dataset.autoCloak;
       localStorage.setItem(AUTO_CLOAK_PREF,JSON.stringify({enabled:type!=='off',type:type==='off'?'blank':type}));
+      localStorage.setItem('cosmicAutoCloakPromptV3','true');
       markAutoCloak();
     });
   });

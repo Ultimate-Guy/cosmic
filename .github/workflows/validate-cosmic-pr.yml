@@ -190,6 +190,7 @@ jobs:
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-word-filter.mjs
+          node scripts/test-cosmic-reported-fixes.mjs
           python3 scripts/test-cosmic-deploy-utils.py
           node scripts/test-private-repo-deploy.mjs
 

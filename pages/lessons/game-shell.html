@@ -171,15 +171,14 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   setTimeout(focusGameFrame, 500);
   setTimeout(focusGameFrame, 2000);
 
-  // On click in the game area, focus iframe and ask bridge to request
-  // pointer lock on the canvas (preserves user gesture for the lock call).
+  // On click in the game area, focus the iframe so keyboard input works.
+  // Shift lock is only entered when the player explicitly clicks Re-enter Shift Lock.
   document.addEventListener('pointerdown', function (e) {
     var rect = gameFrame.getBoundingClientRect();
     if (e.clientX < rect.left || e.clientX > rect.right ||
         e.clientY < rect.top || e.clientY > rect.bottom) return;
     try { gameFrame.contentWindow.focus(); } catch (_) {}
     try { gameFrame.focus(); } catch (_) {}
-    try { gameFrame.contentWindow.postMessage({ type: 'cosmic-request-pointer-lock' }, '*'); } catch (_) {}
   }, true);
 
   function syncPanicToGame(){
@@ -296,16 +295,28 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
   let presenceEnabled=false;
   let playtimeInterval=null;
   let presenceInterval=null;
+  function resolveProfileKey(){
+    try{
+      const current=localStorage.getItem('cosmicCurrentUserV1')||'Guest';
+      const exact='cosmicProfile:'+current;
+      if(localStorage.getItem(exact)!==null)return exact;
+      const lower=current.toLowerCase();
+      for(let i=0;i<localStorage.length;i++){
+        const k=localStorage.key(i);
+        if(k&&k.startsWith('cosmicProfile:')&&k.slice('cosmicProfile:'.length).toLowerCase()===lower)return k;
+      }
+      return exact;
+    }catch(_){return 'cosmicProfile:Guest';}
+  }
   function profile(){
     try{
-      const current=localStorage.getItem('cosmicCurrentUserV1')||'Guest';
-      return JSON.parse(localStorage.getItem('cosmicProfile:'+current)||'{}');
+      return JSON.parse(localStorage.getItem(resolveProfileKey())||'{}');
     }catch(_){return {};}
   }
-  function writeProfile(value){
+  function writeProfile(value,delayMs=8000){
     try{
-      const current=localStorage.getItem('cosmicCurrentUserV1')||'Guest';
-      localStorage.setItem('cosmicProfile:'+current,JSON.stringify(value));
+      localStorage.setItem(resolveProfileKey(),JSON.stringify(value));
+      window.CosmicCloudProfile?.scheduleSync?.(delayMs);
     }catch(_){}
   }
   function currentDay(timestamp){return new Date(timestamp).toISOString().slice(0,10);}
@@ -318,7 +329,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     stat.playtimeByDay=stat.playtimeByDay||{};
     stat.playtimeByDay[day]=(Number(stat.playtimeByDay[day])||0)+delta;
     stat.lastPlayed=now;
-    stats[sessionKey]=stat;p.stats=stats;writeProfile(p);
+    stats[sessionKey]=stat;p.stats=stats;writeProfile(p,15000);
   }
   function flushActiveTime(){
     if(!isActive)return 0;
@@ -333,6 +344,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     if(!isActive)return;
     flushActiveTime();
     isActive=false;
+    window.CosmicCloudProfile?.scheduleSync?.(300);
   }
   function resumeActiveTime(){
     if(document.hidden||!document.hasFocus()||isActive)return;
@@ -347,7 +359,7 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
     stat.sessionsByDay=stat.sessionsByDay||{};
     stat.sessionsByDay[day]=(Number(stat.sessionsByDay[day])||0)+1;
     stat.lastPlayed=Date.now();
-    stats[sessionKey]=stat;p.stats=stats;writeProfile(p);
+    stats[sessionKey]=stat;p.stats=stats;writeProfile(p,2000);
   }
   function sendPresenceHeartbeat(ended){
     if(!window.CosmicGameBridgeSession||!presenceEnabled)return;
@@ -805,5 +817,6 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
  });
 })();
 </script>
+<script defer src="../../scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
 </body>
 </html>

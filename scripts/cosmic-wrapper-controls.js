@@ -297,8 +297,6 @@
 
     add('⚠', 'Report this game', () => {
       window.cosmicOpenStudioGameReport?.();
-    }, warningStyle);add('⚠', 'Report this game', () => {
-      window.cosmicOpenStudioGameReport?.();
     }, warningStyle);
 
     document.body.appendChild(wrap);

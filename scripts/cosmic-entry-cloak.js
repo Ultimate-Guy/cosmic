@@ -63,7 +63,7 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>' +
       '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
       '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad"></iframe>' +
-      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var iconSequence=0;function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){try{frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}});frame.src=target;})();</scr' + 'ipt>' +
+      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var iconSequence=0;function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src=target;})();</scr' + 'ipt>' +
       '<script defer src="' + panicSrc + '"></scr' + 'ipt>' +
       '<script defer src="' + guardSrc + '"></scr' + 'ipt>' +
       '<script defer src="' + filterSrc + '"></scr' + 'ipt>' +
@@ -77,14 +77,14 @@
     try {
       if (mode === 'blank') {
         popup = window.open('about:blank', '_blank');
-        if (!popup) throw new Error('popup-blocked');
+        if (!popup || popup.closed) throw new Error('popup-blocked');
         popup.document.open();
         popup.document.write(shellHtml());
         popup.document.close();
       } else {
         const blobUrl = URL.createObjectURL(new Blob([shellHtml()], {type:'text/html'}));
         popup = window.open(blobUrl, '_blank');
-        if (!popup) {
+        if (!popup || popup.closed) {
           URL.revokeObjectURL(blobUrl);
           throw new Error('popup-blocked');
         }
@@ -95,7 +95,13 @@
         localStorage.setItem(PREF_KEY, JSON.stringify({enabled:true,type:mode}));
         sessionStorage.removeItem(SKIP_SESSION_KEY);
       } catch (_) {}
-      location.replace('https://www.google.com');
+      window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = true;
+      try { document.getElementById('cosmic-auto-cloak-status')?.remove?.(); } catch (_) {}
+      if (mode === 'blank' || typeof setTimeout !== 'function') {
+        location.replace('https://www.google.com');
+      } else {
+        setTimeout(() => location.replace('https://www.google.com'), 220);
+      }
       return true;
     } catch (_) {
       if (panel) {
@@ -109,11 +115,20 @@
         if (!note) {
           note = document.createElement('p');
           note.id = 'cosmic-auto-cloak-status';
-          note.setAttribute('role','status');
-          note.style.cssText = 'margin:12px auto;padding:10px;max-width:420px;color:#ffd39a;text-align:center;font:13px system-ui,sans-serif';
+          note.setAttribute('role','button');
+          note.setAttribute('tabindex','0');
+          note.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483645;margin:0;padding:11px 16px;max-width:min(92vw,520px);border:1px solid #2dccff;border-radius:12px;background:rgba(5,19,29,.96);color:#ffd39a;text-align:center;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.6);cursor:pointer';
           const attach = () => {
             if (note.isConnected) return;
-            (document.getElementById('password-gate') || document.body || document.documentElement).appendChild(note);
+            const gate = document.getElementById('password-gate');
+            if (gate) {
+              note.style.position = 'static';
+              note.style.transform = 'none';
+              note.style.margin = '12px auto';
+              gate.appendChild(note);
+            } else {
+              (document.body || document.documentElement).appendChild(note);
+            }
           };
           if (document.body || document.getElementById('password-gate')) attach();
           else document.addEventListener('DOMContentLoaded', attach, { once: true });
@@ -126,7 +141,8 @@
 
   // Re-run Auto Cloak if the browser restores this page from bfcache (e.g. Back button after Panic Key)
   window.addEventListener('pageshow', (event) => {
-    if (!event.persisted || window.top !== window.self) return;
+    if (window.top !== window.self || window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;
+    if (!event.persisted && typeof navigator !== 'undefined' && navigator.onLine !== false) return;
     try { sessionStorage.removeItem(CLOAK_SESSION_KEY); } catch (_) {}
     const fresh = readPref();
     if (fresh.pref?.enabled && (fresh.pref.type === 'blank' || fresh.pref.type === 'blob')) {
@@ -138,13 +154,19 @@
   // first user interaction on Entry or any Cosmic page, supplying user activation.
   if (enabled) {
     if (openCloaked(preference.type)) return;
+    document.addEventListener('DOMContentLoaded', () => {
+      if (!window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) openCloaked(preference.type);
+    }, { once: true });
 
     let keyboardLaunchAttempted = false;
     const launchFromEntry = event => {
-      const hasGate = !!document.getElementById('password-gate');
+      const gateEl = document.getElementById('password-gate');
+      const hasGate = !!gateEl && (typeof getComputedStyle !== 'function' || getComputedStyle(gateEl).display !== 'none');
       const entryClick = event.type === 'click' &&
-        (hasGate ? !!event.target?.closest?.('#password-gate') : true);
-      const passwordKey = event.type === 'keydown' &&
+        (hasGate ? (!!event.target?.closest?.('#password-gate') || !!event.target?.closest?.('#cosmic-auto-cloak-status')) : true);
+      const isModifierOnly = event.type === 'keydown' &&
+        ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(event.key);
+      const passwordKey = event.type === 'keydown' && !isModifierOnly &&
         (hasGate
           ? (event.target?.id === 'pass-field' && (!keyboardLaunchAttempted || event.key === 'Enter'))
           : true);

@@ -92,14 +92,16 @@ function renderOfflineSourceFilter(){
  [...counts.keys()].filter(k=>k!=='local').sort((a,b)=>a.localeCompare(b)).forEach(k=>addOpt(k,k+' ('+counts.get(k)+')'));
  if([...srcSel.options].some(o=>o.value===current))srcSel.value=current;
 }
+const MAX_OFFLINE_SELECT_OPTIONS=150;
 function renderOfflineGameOptions(){
  const sel=$('pack-game'),query=$('pack-search')?.value||'',source=$('pack-source')?.value||'all',label=$('pack-game-label');
  if(!sel)return;
  const prev=sel.value;
  const filtered=window.CosmicOfflinePacks?CosmicOfflinePacks.filterOfflinePackCatalog(offlineGames,query,source):offlineGames;
+ const shown=filtered.slice(0,MAX_OFFLINE_SELECT_OPTIONS);
  sel.innerHTML='';
  const frag=document.createDocumentFragment();
- for(const g of filtered){
+ for(const g of shown){
   const o=document.createElement('option');
   o.value=g.id;
   o.textContent=g.name+' · '+g.source+' ('+g.category+')';
@@ -107,8 +109,12 @@ function renderOfflineGameOptions(){
  }
  sel.appendChild(frag);
  if(!sel.options.length)sel.innerHTML='<option value="">No matching games found</option>';
- else if(prev&&filtered.some(g=>g.id===prev))sel.value=prev;
- if(label)label.textContent='Available games (showing '+filtered.length+' of '+offlineGames.length+')';
+ else if(prev&&shown.some(g=>g.id===prev))sel.value=prev;
+ if(label){
+  label.textContent=filtered.length>MAX_OFFLINE_SELECT_OPTIONS
+   ?'Available games (showing top '+shown.length+' of '+filtered.length+' matches — type to narrow all '+offlineGames.length+')'
+   :'Available games (showing '+filtered.length+' of '+offlineGames.length+')';
+ }
 }
 async function initGames(){
  try{
@@ -124,21 +130,54 @@ async function initGames(){
    :localGames.filter(g=>g.path&&/^pages\/lessons\//.test(g.path)).map(g=>({id:g.path,name:g.name,path:g.path,launchUrl:new URL(g.path,location.href).href,category:g.category||'Arcade',source:'Cosmic Local',isLocal:true}));
   renderOfflineSourceFilter();
   renderOfflineGameOptions();
-  renderPacks();
+  if(window.CosmicOfflinePacks?.ManifestStore)await CosmicOfflinePacks.ManifestStore.hydrate();
+  await renderPacks();
  }catch(e){
   $('pack-game').innerHTML='<option value="">Game registry unavailable</option>';
   status('pack-status',e.message,true);
  }
 }
-$('pack-search')?.addEventListener('input',renderOfflineGameOptions);
+let packSearchTimer=0;
+$('pack-search')?.addEventListener('input',()=>{clearTimeout(packSearchTimer);packSearchTimer=setTimeout(renderOfflineGameOptions,60);});
 $('pack-source')?.addEventListener('change',renderOfflineGameOptions);
-const PACK_KEY='cosmicOfflinePackManifestV1',PACK_CACHE='cosmic-offline-packs-v1';
+const PACK_KEY='cosmicOfflinePackManifestV1',PACK_CACHE='cosmic-offline-packs-v1',PACK_LIST_BATCH=24;
+let installedPackSearchQuery='',installedPackLimit=PACK_LIST_BATCH;
 async function renderPacks(){
- const packs=read(PACK_KEY,[]);
- $('pack-list').innerHTML=packs.map(p=>'<div class="item"><strong>'+esc(p.name)+' <span class="badge">'+esc(p.source||'Cosmic Local')+'</span></strong><small>Saved inside Cosmic · '+(p.bytes?Math.ceil(p.bytes/1024)+' KB':'size unknown')+(p.files?' · '+p.files+' bundled asset(s)':'')+'</small><div class="row" style="margin-top:6px"><button type="button" data-open-cc-pack="'+esc(p.path)+'">Open in Command Center</button><button type="button" data-remove-pack="'+esc(p.path)+'">Remove</button></div></div>').join('')||'<div class="item muted">No packs installed.</div>';
- $('pack-list').querySelectorAll('[data-open-cc-pack]').forEach(b=>b.onclick=()=>{location.href=BASE+'index.html?offlinePack='+encodeURIComponent(b.dataset.openCcPack);});
- $('pack-list').querySelectorAll('[data-remove-pack]').forEach(b=>b.onclick=()=>removePack(b.dataset.removePack));
+ const store=window.CosmicOfflinePacks?.ManifestStore;
+ const view=store
+  ?store.filter(installedPackSearchQuery,0,installedPackLimit)
+  :(()=>{const all=read(PACK_KEY,[]),q=installedPackSearchQuery.trim().toLowerCase(),m=q?all.filter(p=>String(p.name||'').toLowerCase().includes(q)):all;return {total:m.length,totalInstalled:all.length,items:m.slice(0,installedPackLimit),hasMore:m.length>installedPackLimit};})();
+ const host=$('pack-list');
+ if(!host)return;
+ const activeSearch=document.activeElement?.id==='studio-installed-pack-search';
+ const selStart=activeSearch?document.activeElement.selectionStart:null;
+ if(!view.totalInstalled){
+  host.innerHTML='<div class="item muted">No packs installed.</div>';
+  return;
+ }
+ const tools=view.totalInstalled>6?'<div class="row" style="margin-bottom:8px;align-items:center"><input id="studio-installed-pack-search" type="search" value="'+esc(installedPackSearchQuery)+'" placeholder="Filter '+view.totalInstalled+' installed packs…" style="flex:1;min-width:180px"><span class="muted">Showing '+view.items.length+' of '+view.total+'</span></div>':'';
+ const cards=view.items.length?view.items.map(p=>'<div class="item" style="content-visibility:auto;contain-intrinsic-size:86px"><strong>'+esc(p.name)+' <span class="badge">'+esc(p.source||'Cosmic Local')+'</span></strong><small>Saved inside Cosmic · '+(p.bytes?Math.ceil(p.bytes/1024)+' KB':'size unknown')+(p.files?' · '+p.files+' bundled asset(s)':'')+'</small><div class="row" style="margin-top:6px"><button type="button" data-open-cc-pack="'+esc(p.path)+'">Open in Command Center</button><button type="button" data-remove-pack="'+esc(p.path)+'">Remove</button></div></div>').join(''):'<div class="item muted">No installed packs match “'+esc(installedPackSearchQuery)+'”.</div>';
+ const more=view.hasMore?'<div class="row" style="margin-top:8px"><button type="button" id="studio-pack-more">Show '+Math.min(PACK_LIST_BATCH,view.total-view.items.length)+' more ('+(view.total-view.items.length)+' remaining)</button></div>':'';
+ host.innerHTML=tools+cards+more;
+ if(activeSearch){
+  const input=host.querySelector('#studio-installed-pack-search');
+  if(input){input.focus();if(selStart!==null)try{input.setSelectionRange(selStart,selStart);}catch(_){}}
+ }
 }
+$('pack-list')?.addEventListener('click',e=>{
+ const openBtn=e.target.closest('[data-open-cc-pack]');
+ if(openBtn){location.href=BASE+'index.html?offlinePack='+encodeURIComponent(openBtn.dataset.openCcPack);return;}
+ const rmBtn=e.target.closest('[data-remove-pack]');
+ if(rmBtn){void removePack(rmBtn.dataset.removePack);return;}
+ if(e.target.closest('#studio-pack-more')){installedPackLimit+=PACK_LIST_BATCH;void renderPacks();}
+});
+$('pack-list')?.addEventListener('input',e=>{
+ if(e.target?.id==='studio-installed-pack-search'){
+  installedPackSearchQuery=e.target.value;
+  installedPackLimit=PACK_LIST_BATCH;
+  void renderPacks();
+ }
+});
 $('install-pack').onclick=async()=>{
  const id=$('pack-game').value;
  const g=offlineGames.find(x=>x.id===id||x.path===id);
@@ -165,8 +204,7 @@ $('install-pack').onclick=async()=>{
   for(const targetUrl of cacheTargets){
    await cache.put(targetUrl,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
   }
-  const packs=read(PACK_KEY,[]).filter(p=>p.path!==g.path);
-  packs.unshift({
+  const record={
    id:g.id||g.path,
    name:g.name,
    source:g.source,
@@ -179,8 +217,14 @@ $('install-pack').onclick=async()=>{
    assets:cacheTargets,
    installedAt:new Date().toISOString(),
    scope:'cosmic-internal-offline-pack'
-  });
-  write(PACK_KEY,packs);
+  };
+  if(window.CosmicOfflinePacks?.ManifestStore){
+   await CosmicOfflinePacks.ManifestStore.upsert(record);
+  }else{
+   const packs=read(PACK_KEY,[]).filter(p=>p.path!==g.path);
+   packs.unshift(record);
+   write(PACK_KEY,packs);
+  }
   await renderPacks();
   $('pack-meter').style.width='100%';
   const kb=Math.ceil(pack.totalBytes/1024);
@@ -195,8 +239,36 @@ $('install-pack').onclick=async()=>{
   $('install-pack').disabled=false;
  }
 };
-async function removePack(path){try{const packs=read(PACK_KEY,[]),target=packs.find(x=>x.path===path),remaining=packs.filter(x=>x.path!==path),cache=await caches.open(PACK_CACHE);if(target){const referenced=new Set(remaining.flatMap(x=>Array.isArray(x.assets)?x.assets:[x.url]));for(const asset of (Array.isArray(target.assets)?target.assets:[target.url]))if(!referenced.has(asset))await cache.delete(asset);}write(PACK_KEY,remaining);await renderPacks();status('pack-status','Pack removed; shared assets used by other installed packs were kept.')}catch(e){status('pack-status',e.message,true)}}
-$('remove-packs').onclick=async()=>{await caches.delete(PACK_CACHE);write(PACK_KEY,[]);renderPacks();$('pack-meter').style.width='0';status('pack-status','All installed entry packs removed.')};
+async function removePack(path){
+ try{
+  const store=window.CosmicOfflinePacks?.ManifestStore;
+  const target=store?store.findSync({path}):read(PACK_KEY,[]).find(x=>x.path===path);
+  const remaining=store?(await store.remove(path),store.getAllSync()):read(PACK_KEY,[]).filter(x=>x.path!==path);
+  const cache=await caches.open(PACK_CACHE);
+  if(target){
+   const referenced=new Set();
+   for(const x of remaining){
+    if(Array.isArray(x.assets))for(const a of x.assets)referenced.add(a);
+    if(x.url)referenced.add(x.url);
+    if(x.sameOriginUrl)referenced.add(x.sameOriginUrl);
+   }
+   for(const asset of (Array.isArray(target.assets)?target.assets:[target.url,target.sameOriginUrl].filter(Boolean))){
+    if(!referenced.has(asset))await cache.delete(asset);
+   }
+  }
+  if(!store)write(PACK_KEY,remaining);
+  await renderPacks();
+  status('pack-status','Pack removed; shared assets used by other installed packs were kept.');
+ }catch(e){status('pack-status',e.message,true);}
+}
+$('remove-packs').onclick=async()=>{
+ await caches.delete(PACK_CACHE);
+ if(window.CosmicOfflinePacks?.ManifestStore)await CosmicOfflinePacks.ManifestStore.clear();
+ else write(PACK_KEY,[]);
+ await renderPacks();
+ $('pack-meter').style.width='0';
+ status('pack-status','All installed entry packs removed.');
+};
 async function buildLockfile(){try{const u=await fetch(BASE+'pages/lessons/ugs-games.json',{cache:'no-store'}).then(r=>r.ok?r.json():[]);const all=[...localGames,...(Array.isArray(u)?u:[])];lockfile={schemaVersion:1,generatedAt:new Date().toISOString(),note:'Audit manifest only. Mutable branches are not immutable pins; missing revisions are not guessed.',games:all.map(g=>({name:g.name,path:g.path,source:g.source||(/^https?:/i.test(g.path||'')?'external':'Cosmic-local'),revision:g.revision||g.commit||null,source_path:g.source_path||null,mutableExternal:/^https?:/i.test(g.path||'')&&!/@[a-f0-9]{7,40}(?:\/|$)/i.test(g.path||'')}))};$('lock-preview').textContent=JSON.stringify({schemaVersion:lockfile.schemaVersion,generatedAt:lockfile.generatedAt,total:all.length,unpinned:lockfile.games.filter(g=>g.mutableExternal).length,sample:lockfile.games.slice(0,8)},null,2);status('lock-status','Audited '+all.length+' local and UGS entries. Unpinned sources are flagged, not changed automatically.')}catch(e){status('lock-status',e.message,true)};return lockfile}
 $('build-lockfile').onclick=buildLockfile;
 $('download-lockfile').onclick=async()=>{if(!lockfile)await buildLockfile();if(lockfile)download('cosmic-game-source-lockfile.json',lockfile)};
@@ -922,4 +994,5 @@ $('refresh').click();initGames();renderDrafts();handleStudioDeepLink();loadMyRev
 })();
 </script>
 <script src="scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour"></script>
+<script defer src="scripts/cosmic-offline-packs-tour.js?v=1"></script>
 </body></html>

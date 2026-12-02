@@ -52,7 +52,8 @@ def main():
     assert len(antimatter_imported)==1, 'Antimatter Dimensions must be a single imported catalog entry'
     assert re.search(r'/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@[a-f0-9]{40}/index\.html$',str(antimatter_imported[0].get('path') or '')), 'Antimatter Dimensions must load through the pinned Worker proxy'
     krillion_html=(ROOT/'pages'/'lessons'/'Krillion'/'index.html').read_text(encoding='utf-8')
-    assert 'https://sammypars.github.io/Krillion/' in krillion_html, 'Krillion must iframe https://sammypars.github.io/Krillion/'
+    assert 'Krillion — Cosmic Edition' in krillion_html and 'sammypars.github.io' not in krillion_html, 'Krillion must run Cosmic\'s owned local build instead of iframing sammypars.github.io'
+    assert (ROOT/'pages'/'lessons'/'Krillion'/'js'/'bank.js').is_file(), 'Krillion local game assets must exist under pages/lessons/Krillion/'
     worker_html=(ROOT/'worker.js').read_text(encoding='utf-8')
     assert "effectiveParts.slice(3).join('/') === 'basket-random/index.html'" in worker_html, 'The Worker must recognize only the Basket Random entry for its legacy script cleanup'
     assert 'sitelock\\.js' in worker_html, 'The Worker must remove the missing site-lock script reference from this game export'

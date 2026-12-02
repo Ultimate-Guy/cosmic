@@ -243,6 +243,16 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-news{display:flex;flex-direction:column;gap:8px;max-height:min(70vh,640px);min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 4px 2px 0;scrollbar-width:thin;scrollbar-color:rgba(45,204,255,.42) transparent}.cc-news::-webkit-scrollbar{width:6px}.cc-news::-webkit-scrollbar-track{background:transparent}.cc-news::-webkit-scrollbar-thumb{background:rgba(45,204,255,.42);border-radius:10px}.cc-news::-webkit-scrollbar-thumb:hover{background:rgba(45,204,255,.7)}.cc-news-hint{margin:7px 1px 0;color:#718a96;font-size:.62rem;line-height:1.4;text-align:center;overflow-wrap:anywhere}.cc-news article{position:relative;flex:0 0 auto;min-width:0;height:auto;padding:12px 12px 11px;border:1px solid rgba(45,204,255,.28);border-radius:12px;background:linear-gradient(145deg,rgba(9,29,41,.98),rgba(5,17,26,.98));box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 6px 18px rgba(0,0,0,.12);overflow:visible;overflow-wrap:anywhere;word-break:normal}.cc-news article::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#2dccff,#7f6cff);box-shadow:0 0 14px rgba(45,204,255,.45)}.cc-news article:hover{border-color:rgba(45,204,255,.5);box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 8px 22px rgba(0,0,0,.18),0 0 14px rgba(45,204,255,.05)}.cc-news span{display:inline-flex;padding:3px 7px;border-radius:999px;border:1px solid rgba(45,204,255,.22);background:rgba(45,204,255,.07);color:#79ddfa;font-size:.56rem;font-weight:800;letter-spacing:.03em}.cc-news b{display:block;margin-top:7px;color:#f2fbff;font-size:.77rem}.cc-news p{display:block;height:auto;max-height:none;min-width:0;margin:5px 0 0;color:#b9ccd7;font-size:.68rem;line-height:1.55;white-space:pre-wrap;overflow:visible;overflow-wrap:anywhere;word-break:normal}
 .cc-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.cc-quick{padding:11px;text-align:left;border:1px solid rgba(45,204,255,.17);border-radius:11px;background:#081b25;color:#b9e8f5;font-weight:700;cursor:pointer}
 .cc-empty{padding:12px;border:1px dashed rgba(45,204,255,.2);border-radius:11px;color:#748b97;font-size:.7rem}
+.cc-offline-banner{margin:0 auto 12px;max-width:1240px;width:100%;padding:11px 16px;border:1px solid rgba(45,204,255,.42);border-radius:14px;background:linear-gradient(135deg,rgba(12,35,48,.96),rgba(7,19,29,.96));display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 10px 26px rgba(0,0,0,.22)}
+.cc-offline-banner strong{display:block;color:#7fe5ff;font-size:.82rem}.cc-offline-banner span{display:block;margin-top:2px;color:#9dc0cf;font-size:.66rem;line-height:1.4}
+.cc-btn[data-offline-disabled="1"],.cc-quick[data-offline-disabled="1"]{opacity:.48}
+.cc-player{position:fixed;inset:0;z-index:100001;display:none;flex-direction:column;background:#000}
+.cc-player.show{display:flex}
+.cc-player-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;background:#06131c;border-bottom:1px solid rgba(45,204,255,.32);color:#eef8fb;font-size:.78rem}
+.cc-player-meta{display:flex;align-items:center;gap:10px;min-width:0}
+.cc-player-meta strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#7fe5ff}
+.cc-player-meta span{color:#8fb2c2;font-size:.66rem;white-space:nowrap}
+.cc-player-frame{flex:1;width:100%;height:100%;border:0;background:#000}
 .cc-dashboard-bar{margin:0 auto 12px;max-width:1240px;width:100%;padding:14px 16px;border:1px solid rgba(45,204,255,.34);border-radius:15px;background:linear-gradient(135deg,rgba(9,27,39,.98),rgba(7,16,26,.98));display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .cc-dashboard-bar strong{display:block;color:#f4fcff;font-size:.92rem}.cc-dashboard-bar span{display:block;margin-top:3px;color:#819aa7;font-size:.65rem}
 .cc-dashboard-btn{border:1px solid #2dccff;border-radius:11px;padding:12px 18px;background:#2dccff;color:#031721;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 0 22px rgba(45,204,255,.16)}
@@ -253,6 +263,122 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 @media(max-width:560px){.cc-shell{padding:12px}.cc-grid{grid-template-columns:1fr}.cc-item{flex-basis:155px}.cc-cloak-grid{grid-template-columns:1fr}.cc-cloak-btn{min-height:72px}.cc-prompt-options{grid-template-columns:1fr}}
 `;
 document.head.appendChild(css);
+
+const OFFLINE_PACK_KEY='cosmicOfflinePackManifestV1';
+const OFFLINE_PACK_CACHE='cosmic-offline-packs-v1';
+let activeOfflinePlayer=null;
+let activeOfflinePlayTimer=0;
+function isOfflineMode(){return (typeof navigator!=='undefined'&&navigator.onLine===false)||window.__COSMIC_OFFLINE_MODE__===true;}
+function readInstalledOfflinePacks(){const raw=load(OFFLINE_PACK_KEY,[]);return Array.isArray(raw)?raw.filter(p=>p&&p.path&&p.name):[];}
+function resolveOfflinePackLaunchUrl(pack){
+  if(!pack)return '';
+  const raw=String(pack.url||'').trim();
+  if(raw){
+    try{
+      const parsed=new URL(raw,location.origin);
+      if(parsed.origin===location.origin)return parsed.href;
+    }catch(_){}
+  }
+  if(pack.sameOriginUrl)return String(pack.sameOriginUrl);
+  if(raw)return raw;
+  return new URL(BASE+String(pack.path||'').replace(/^\/+/,''),location.origin).href;
+}
+function findInstalledOfflinePackForItem(x){
+  if(!x)return null;
+  const packs=readInstalledOfflinePacks();
+  const target=resolveLaunchTarget(x);
+  const nameLower=String(x.name||'').trim().toLowerCase();
+  return packs.find(p=>p.path===x.path||p.url===target||String(p.name||'').trim().toLowerCase()===nameLower)||null;
+}
+function formatPackBytes(bytes){
+  const b=Number(bytes)||0;
+  if(!b)return 'Saved offline';
+  const kb=Math.ceil(b/1024);
+  return kb>=1024?(b/(1024*1024)).toFixed(1)+' MB':kb+' KB';
+}
+function flushActiveOfflineSession(){
+  if(!activeOfflinePlayer)return;
+  const item={name:activeOfflinePlayer.name,kind:'game',category:activeOfflinePlayer.category||'Offline Pack',path:activeOfflinePlayer.path};
+  const key=id(item);
+  const elapsedSec=Math.max(0,Math.round((Date.now()-activeOfflinePlayer.lastTickAt)/1000));
+  activeOfflinePlayer.lastTickAt=Date.now();
+  if(elapsedSec>0){
+    const p=profile();
+    p.stats[key]=p.stats[key]||{opens:1};
+    p.stats[key].seconds=(Number(p.stats[key].seconds)||0)+elapsedSec;
+    p.stats[key].lastOpened=Date.now();
+    persistActivity(p,key);
+  }
+  if(isOfflineMode()){
+    window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+  }else{
+    window.CosmicCloudProfile?.scheduleSync?.(250);
+  }
+}
+function closeOfflinePlayer(){
+  if(activeOfflinePlayTimer){clearInterval(activeOfflinePlayTimer);activeOfflinePlayTimer=0;}
+  flushActiveOfflineSession();
+  activeOfflinePlayer=null;
+  const player=document.getElementById('cc-offline-player');
+  const frame=document.getElementById('cc-player-frame');
+  if(frame)frame.src='about:blank';
+  if(player)player.classList.remove('show');
+  if(!isOfflineMode()){
+    window.CosmicCloudProfile?.flushOfflineSync?.().catch(()=>{});
+  }
+  render();
+}
+async function openOfflinePack(pack){
+  if(!pack)return;
+  const launchUrl=resolveOfflinePackLaunchUrl(pack);
+  if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
+  if('caches' in window){
+    try{
+      const cache=await caches.open(OFFLINE_PACK_CACHE);
+      const cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
+      if(!cached){
+        toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
+        return;
+      }
+    }catch(_){}
+  }
+  const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
+  record(item);
+  if(isOfflineMode()){
+    window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+  }
+  const player=document.getElementById('cc-offline-player');
+  const title=document.getElementById('cc-player-title');
+  const status=document.getElementById('cc-player-status');
+  const frame=document.getElementById('cc-player-frame');
+  if(!player||!frame)return;
+  activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
+  if(title)title.textContent=pack.name;
+  if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
+  frame.src=launchUrl;
+  player.classList.add('show');
+  if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
+  activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
+}
+async function removeInstalledOfflinePack(path){
+  try{
+    const packs=readInstalledOfflinePacks();
+    const target=packs.find(x=>x.path===path);
+    const remaining=packs.filter(x=>x.path!==path);
+    if('caches' in window&&target){
+      const cache=await caches.open(OFFLINE_PACK_CACHE);
+      const referenced=new Set(remaining.flatMap(x=>Array.isArray(x.assets)?x.assets:[x.url,x.sameOriginUrl].filter(Boolean)));
+      for(const asset of (Array.isArray(target.assets)?target.assets:[target.url,target.sameOriginUrl].filter(Boolean))){
+        if(!referenced.has(asset))await cache.delete(asset);
+      }
+    }
+    localStorage.setItem(OFFLINE_PACK_KEY,JSON.stringify(remaining));
+    toast('Removed '+String(target?.name||'pack')+' from offline packs.');
+    render();
+  }catch(e){
+    toast('Could not remove offline pack.');
+  }
+}
 
 function toast(t){const x=document.createElement('div');x.className='cc-toast';x.textContent=t;document.body.appendChild(x);setTimeout(()=>x.remove(),2400)}
 async function json(url,fallback){try{const r=await fetch(url,{cache:'no-store'});return r.ok?await r.json():fallback}catch(_){return fallback}}
@@ -266,11 +392,38 @@ function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',locatio
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
 function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if((isAranProfile()?readActivityIndex().length:Object.keys(p.stats).length)>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
 function hasVerifiedEntryAccess(){try{const account=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');return sessionStorage.getItem('cosmicGamesUnlocked')==='1'&&sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'&&!!account?.username&&!!(account.account_token||account.accountToken);}catch(_){return false;}}
-function launch(x){if(!hasVerifiedEntryAccess()){warp();return;}record(x);location.href=x.kind==='game'?gameUrl(x):appUrl(x)}
+function launch(x){
+  if(!x)return;
+  if(isOfflineMode()){
+    if(x.kind==='game'){
+      const installedPack=findInstalledOfflinePackForItem(x);
+      if(installedPack){void openOfflinePack(installedPack);return;}
+    }
+    toast('You are offline — only installed offline game packs can be played from Command Center.');
+    return;
+  }
+  if(!hasVerifiedEntryAccess()){warp();return;}
+  record(x);
+  location.href=x.kind==='game'?gameUrl(x):appUrl(x);
+}
 function modal(title,html){const m=document.getElementById('cc-modal');m.querySelector('.cc-dialog').innerHTML='<button id="cc-close" class="cc-btn" style="float:right">×</button>'+html;m.classList.add('show');m.querySelector('#cc-close').onclick=()=>m.classList.remove('show');return m}
 function pin(x){const p=profile(),key=id(x),i=p.favorites.indexOf(key);if(i>=0)p.favorites.splice(i,1);else p.favorites.unshift(key);write(p);render()}
 function mini(x,pinable){const p=profile(),pinned=p.favorites.includes(id(x));return '<article class="cc-item"><b>'+safe(x.name)+'</b><small>'+safe(x.kind)+' • '+safe(x.category)+'</small><button class="cc-btn" data-launch="'+safe(id(x))+'">Launch</button><button class="cc-btn" data-detail="'+safe(id(x))+'">Details</button>'+(pinable?'<button class="cc-btn" data-pin="'+safe(id(x))+'">'+(pinned?'★ Pinned':'☆ Pin')+'</button>':'')+'</article>'}
-function action(a){if(a==='games')location.href=BASE+'pages/lessons/lessons.html';else if(a==='apps')location.href=BASE+'apps/apps.html';else if(a==='settings')location.href=BASE+'settings/settings.html';else if(a==='warp')warp();else if(a==='missions')missions();else if(a==='profile')profileModal();else if(a==='performance')performanceModal();else if(a==='quick')quick();else if(a==='doctor')location.href=BASE+'cosmic-doctor.html'}
+function action(a){
+  if(isOfflineMode()&&['games','apps','settings','warp','doctor'].includes(a)){
+    toast('Offline Mode: only the Command Center and installed offline game packs are available.');
+    return;
+  }
+  if(a==='games')location.href=BASE+'pages/lessons/lessons.html';
+  else if(a==='apps')location.href=BASE+'apps/apps.html';
+  else if(a==='settings')location.href=BASE+'settings/settings.html';
+  else if(a==='warp')warp();
+  else if(a==='missions')missions();
+  else if(a==='profile')profileModal();
+  else if(a==='performance')performanceModal();
+  else if(a==='quick')quick();
+  else if(a==='doctor')location.href=BASE+'cosmic-doctor.html';
+}
 function warp(){
   // Warp is a protected navigation. Re-run Cosmic Entry and the administrator
   // password gate before returning to the dashboard to perform the random launch.
@@ -381,23 +534,42 @@ function updateFeaturedCard(){
  if(description)description.textContent=item?.description||'A rotating pick from the Cosmic library.';
  if(launchButton)launchButton.onclick=()=>{if(item)launch(item);};
 }
+function ensureOfflinePlayerContainer(){
+ let player=document.getElementById('cc-offline-player');
+ if(player)return player;
+ player=document.createElement('div');
+ player.id='cc-offline-player';
+ player.className='cc-player';
+ player.innerHTML='<div class="cc-player-bar"><div class="cc-player-meta"><strong id="cc-player-title">Offline Game</strong><span id="cc-player-status"></span></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="cc-btn" id="cc-player-close">← Back to Command Center</button></div></div><iframe id="cc-player-frame" class="cc-player-frame" allow="fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>';
+ document.body.appendChild(player);
+ player.querySelector('#cc-player-close').onclick=closeOfflinePlayer;
+ return player;
+}
 function render(){
 const root=document.getElementById('cc-root');
 if(!root)return;
+ensureOfflinePlayerContainer();
 const existingNewsFeed=root.querySelector('.cc-news');
 if(existingNewsFeed)newsScrollTop=existingNewsFeed.scrollTop;
 const p=profile();
+const offline=isOfflineMode();
+const installedPacks=readInstalledOfflinePacks();
 const pin=p.favorites.map(findItem).filter(Boolean);
 const recent=p.recent.map(findItem).filter(Boolean);
 const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.slice(0,8);
 const f=pool[featured%Math.max(1,pool.length)]||items[0];
 const pref=autoCloakPreference();
-const showQuickLaunch=!(pref&&pref.enabled);
+const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
+const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode — Command Center Only</strong><span>You have no internet connection. Only the Command Center and your installed offline game packs are available; progress saves locally and syncs to Cosmic Cloud once back online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
 const shellBar=isCloakShell()?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
 
 const quickLaunch=showQuickLaunch?'<section class="cc-launch"><div class="cc-launch-head"><p class="cc-launch-kicker">Quick Launch</p><h2>Choose how to open Cosmic</h2><p>Use the same launch modes from the classic Cosmic home screen, now built directly into the Command Center.</p></div><div class="cc-launch-body"><div class="cc-cloak-grid"><button class="cc-cloak-btn" id="cc-blank"><strong>About:Blank Cloak</strong><span>Open Cosmic in a clean about:blank launcher. Popups must be allowed for this to work.</span></button><button class="cc-cloak-btn" id="cc-blob"><strong>Blob Cloak</strong><span>Open Cosmic through a temporary Blob URL launcher. Popups must be allowed for this to work.</span></button></div><a class="cc-no-cloak" href="'+BASE+'pages/lessons/lessons.html">Open Cosmic without cloak</a></div></section>':'';
 
-root.innerHTML='<div class="cc-shell"><header class="cc-top"><div class="cc-brand"><img class="cc-logo" src="'+BASE+'imgs/cosmic.png"><div><h1>Cosmic</h1><p>'+safe(p.localName||user())+' • '+gameCount+' g-mes</p></div></div><div class="cc-actions"><button class="cc-btn primary" data-action="games">Games</button><button class="cc-btn" data-action="apps">Apps</button><button class="cc-btn" data-action="warp">⌁ Warp</button><button class="cc-btn" data-action="quick">⌘ Quick Actions</button><button class="cc-btn" data-action="settings">Settings</button>'+(isDev()?'<button class="cc-btn" data-action="doctor">Cosmic Doctor</button>':'')+'</div></header>'+shellBar+quickLaunch+'<main class="cc-layout"><div style="display:flex;flex-direction:column;gap:14px"><section class="cc-panel"><div class="cc-feature"><span class="cc-tag">Featured</span><h2>'+safe(f?.name||'Explore Cosmic')+'</h2><p>'+safe(f?.description||'A rotating pick from the Cosmic library.')+'</p><div><button class="cc-btn primary" id="cc-feature-launch">Launch</button> <button class="cc-btn" id="cc-next">Next</button></div></div></section><section class="cc-panel"><div class="cc-head">Continue where you left off</div><div class="cc-body" id="cc-continue"></div></section><section class="cc-panel"><div class="cc-head">★ Pinned</div><div class="cc-body">'+(pin.length?'<div class="cc-row">'+pin.slice(0,10).map(x=>mini(x,true)).join('')+'</div>':'<div class="cc-empty">Pin games and apps to keep them here.</div>')+'</div></section><section class="cc-panel"><div class="cc-head">↻ Recently Opened</div><div class="cc-body">'+(recent.length?'<div class="cc-row">'+recent.slice(0,10).map(x=>mini(x,false)).join('')+'</div>':'<div class="cc-empty">Your recent launches will appear here.</div>')+'</div></section></div><div style="display:flex;flex-direction:column;gap:14px"><section class="cc-panel"><div class="cc-head">Updates</div><div class="cc-body"><div class="cc-news" tabindex="0" role="region" aria-label="Cosmic updates history">'+(news.length?news.map(n=>'<article><span>'+safe(n.tag)+' • '+safe(n.date)+'</span><b>'+safe(n.title)+'</b><p>'+safe(n.text)+'</p></article>').join(''):'<div class="cc-empty">No news yet.</div>')+'</div><p class="cc-news-hint">Newest updates appear first · scroll down for past updates</p></div></section><section class="cc-panel"><div class="cc-head">Quick Actions</div><div class="cc-body"><div class="cc-grid"><button class="cc-quick" data-action="warp">⌁ Random Warp</button><button class="cc-quick" data-action="missions">✦ Missions</button><button class="cc-quick" data-action="profile">◉ Local Profile</button><button class="cc-quick" data-action="performance">⚙ Performance</button></div></div></section></div></main><div class="cc-footer"></div></div><div id="cc-modal" class="cc-modal"><div class="cc-dialog"></div></div>';
+const offlinePacksPanel='<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+(!offline?'<a class="cc-btn" href="'+BASE+'cosmic-studio.html#offline" style="text-decoration:none;font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>':'')+'</div><div class="cc-body">'+(installedPacks.length?'<div class="cc-row">'+installedPacks.map(pk=>'<article class="cc-item"><b>'+safe(pk.name)+'</b><small>'+safe(pk.source||'Cosmic Local')+' • '+safe(formatPackBytes(pk.bytes))+'</small><small>Cloud Sync ready</small><button class="cc-btn primary" data-play-offline-pack="'+safe(pk.path)+'">Play</button><button class="cc-btn" data-remove-offline-pack="'+safe(pk.path)+'">Remove</button></article>').join('')+'</div>':'<div class="cc-empty">No offline game packs installed yet. '+(offline?'Connect to the internet and open Cosmic Studio to install offline packs.':'Open <a href="'+BASE+'cosmic-studio.html#offline" style="color:#7fe5ff">Cosmic Studio → Offline Game Packs</a> to save games inside Cosmic for offline play.')+'</div>')+'</div></section>';
+
+const offlineAttr=offline?' data-offline-disabled="1"':'';
+
+root.innerHTML='<div class="cc-shell"><header class="cc-top"><div class="cc-brand"><img class="cc-logo" src="'+BASE+'imgs/cosmic.png"><div><h1>Cosmic</h1><p>'+safe(p.localName||user())+' • '+gameCount+' g-mes'+(offline?' • Offline':'')+'</p></div></div><div class="cc-actions"><button class="cc-btn primary" data-action="games"'+offlineAttr+'>Games</button><button class="cc-btn" data-action="apps"'+offlineAttr+'>Apps</button><button class="cc-btn" data-action="warp"'+offlineAttr+'>⌁ Warp</button><button class="cc-btn" data-action="quick">⌘ Quick Actions</button><button class="cc-btn" data-action="settings"'+offlineAttr+'>Settings</button>'+(isDev()?'<button class="cc-btn" data-action="doctor"'+offlineAttr+'>Cosmic Doctor</button>':'')+'</div></header>'+offlineBanner+shellBar+quickLaunch+'<main class="cc-layout"><div style="display:flex;flex-direction:column;gap:14px">'+offlinePacksPanel+'<section class="cc-panel"><div class="cc-feature"><span class="cc-tag">Featured</span><h2>'+safe(f?.name||'Explore Cosmic')+'</h2><p>'+safe(f?.description||'A rotating pick from the Cosmic library.')+'</p><div><button class="cc-btn primary" id="cc-feature-launch">Launch</button> <button class="cc-btn" id="cc-next">Next</button></div></div></section><section class="cc-panel"><div class="cc-head">Continue where you left off</div><div class="cc-body" id="cc-continue"></div></section><section class="cc-panel"><div class="cc-head">★ Pinned</div><div class="cc-body">'+(pin.length?'<div class="cc-row">'+pin.slice(0,10).map(x=>mini(x,true)).join('')+'</div>':'<div class="cc-empty">Pin games and apps to keep them here.</div>')+'</div></section><section class="cc-panel"><div class="cc-head">↻ Recently Opened</div><div class="cc-body">'+(recent.length?'<div class="cc-row">'+recent.slice(0,10).map(x=>mini(x,false)).join('')+'</div>':'<div class="cc-empty">Your recent launches will appear here.</div>')+'</div></section></div><div style="display:flex;flex-direction:column;gap:14px"><section class="cc-panel"><div class="cc-head">Updates</div><div class="cc-body"><div class="cc-news" tabindex="0" role="region" aria-label="Cosmic updates history">'+(news.length?news.map(n=>'<article><span>'+safe(n.tag)+' • '+safe(n.date)+'</span><b>'+safe(n.title)+'</b><p>'+safe(n.text)+'</p></article>').join(''):'<div class="cc-empty">No news yet.</div>')+'</div><p class="cc-news-hint">Newest updates appear first · scroll down for past updates</p></div></section><section class="cc-panel"><div class="cc-head">Quick Actions</div><div class="cc-body"><div class="cc-grid"><button class="cc-quick" data-action="warp"'+offlineAttr+'>⌁ Random Warp</button><button class="cc-quick" data-action="missions">✦ Missions</button><button class="cc-quick" data-action="profile">◉ Local Profile</button><button class="cc-quick" data-action="performance">⚙ Performance</button></div></div></section></div></main><div class="cc-footer"></div></div><div id="cc-modal" class="cc-modal"><div class="cc-dialog"></div></div>';
 
 const newsFeed=root.querySelector('.cc-news');
 if(newsFeed){
@@ -413,6 +585,11 @@ root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset
 root.querySelectorAll('[data-launch]').forEach(b=>b.onclick=()=>launch(findItem(b.dataset.launch)));
 root.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(findItem(b.dataset.detail)));
 root.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>pin(findItem(b.dataset.pin)));
+root.querySelectorAll('[data-play-offline-pack]').forEach(b=>b.onclick=()=>{
+ const pk=readInstalledOfflinePacks().find(x=>x.path===b.dataset.playOfflinePack);
+ if(pk)void openOfflinePack(pk);
+});
+root.querySelectorAll('[data-remove-offline-pack]').forEach(b=>b.onclick=()=>removeInstalledOfflinePack(b.dataset.removeOfflinePack));
 document.getElementById('cc-feature-launch').onclick=()=>f&&launch(f);
 document.getElementById('cc-next').onclick=()=>{featured++;updateFeaturedCard()};
 if(showQuickLaunch){
@@ -464,6 +641,37 @@ async function boot(){
   history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);
   performWarp();return;
  }
+ const requestedOfflinePack=params.get('offlinePack');
+ if(requestedOfflinePack){
+  params.delete('offlinePack');
+  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params.toString():'')+location.hash);
+  const targetPack=readInstalledOfflinePacks().find(pk=>pk.path===requestedOfflinePack);
+  if(targetPack)void openOfflinePack(targetPack);
+ }
+ window.addEventListener('online',()=>{
+  render();
+  if(activeOfflinePlayer){
+   const status=document.getElementById('cc-player-status');
+   if(status)status.textContent='Offline Pack • Back online — syncing progress to Cosmic Cloud';
+  }
+  window.CosmicCloudProfile?.flushOfflineSync?.().then(res=>{
+   if(res?.direction==='upload'||res?.direction==='merged'){
+    toast('Back online — offline progress synced to Cosmic Cloud.');
+   }
+  }).catch(()=>{});
+ });
+ window.addEventListener('offline',()=>{
+  render();
+  if(activeOfflinePlayer){
+   const status=document.getElementById('cc-player-status');
+   if(status)status.textContent='Offline Pack • Progress saved & queued for Cosmic Cloud';
+  }
+ });
+ window.addEventListener('cosmic-offline-command-center-ready',()=>render());
+ window.addEventListener('cosmic-account-authenticated',()=>render());
+ window.addEventListener('cosmic-cloud-sync-complete',()=>render());
+ window.addEventListener('pagehide',()=>flushActiveOfflineSession());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushActiveOfflineSession();});
  /* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */
 }
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();quick()}if(e.key==='Escape')document.getElementById('cc-modal')?.classList.remove('show')});boot();

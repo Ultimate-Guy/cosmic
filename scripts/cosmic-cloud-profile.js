@@ -442,20 +442,78 @@ function sync(){
   return run.finally(()=>{if(activeSyncPromise===run)activeSyncPromise=null;});
 }
 
+const OFFLINE_PENDING_PREFIX='cosmicCloudSyncPendingOfflineV1:';
+function offlinePendingKey(username){
+  const u=String(username||local().username||'').trim().toLowerCase();
+  return u?OFFLINE_PENDING_PREFIX+u:'';
+}
+function hasOfflinePendingSync(username){
+  const key=offlinePendingKey(username);
+  if(!key)return false;
+  try{return localStorage.getItem(key)==='1';}catch(_){return false;}
+}
+function markOfflineProgressDirty(username){
+  const key=offlinePendingKey(username);
+  if(!key)return false;
+  try{localStorage.setItem(key,'1');return true;}catch(_){return false;}
+}
+function clearOfflineProgressDirty(username){
+  const key=offlinePendingKey(username);
+  if(!key)return;
+  try{localStorage.removeItem(key);}catch(_){}
+}
+async function flushOfflineSync(){
+  const p=local();
+  if(!p.username||!p.account_token)return {direction:'skipped'};
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    markOfflineProgressDirty(p.username);
+    return {direction:'offline-queued'};
+  }
+  if(!hasOfflinePendingSync(p.username)){
+    return {direction:'noop'};
+  }
+  const result=await sync();
+  if(result?.direction==='conflict'){
+    const merged=await resolveConflict('merge');
+    clearOfflineProgressDirty(p.username);
+    return {direction:'merged',merged};
+  }
+  if(result?.direction==='upload'||result?.direction==='download'||result?.direction==='noop'){
+    clearOfflineProgressDirty(p.username);
+  }
+  return result;
+}
 function scheduleSync(delayMs=1500){
   const p=local();
   if(!p.username||!p.account_token)return;
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){
+    markOfflineProgressDirty(p.username);
+    return;
+  }
   if(pendingScheduledTimer)clearTimeout(pendingScheduledTimer);
   pendingScheduledTimer=setTimeout(()=>{
     pendingScheduledTimer=0;
     const current=local();
     if(!current.username||!current.account_token)return;
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){
+      markOfflineProgressDirty(current.username);
+      return;
+    }
     sync().then(result=>{
-      if(result?.direction==='conflict'){
+      if(result?.direction==='upload'||result?.direction==='download'||result?.direction==='noop'){
+        clearOfflineProgressDirty(current.username);
+      }else if(result?.direction==='conflict'){
+        if(hasOfflinePendingSync(current.username)){
+          void resolveConflict('merge').then(()=>clearOfflineProgressDirty(current.username)).catch(()=>{
+            try{window.dispatchEvent(new Event('cosmic-cloud-sync-conflict'));}catch(_){}
+            showConflictBanner();
+          });
+          return;
+        }
         try{window.dispatchEvent(new Event('cosmic-cloud-sync-conflict'));}catch(_){}
         showConflictBanner();
       }
-    }).catch(()=>{});
+    }).catch(()=>{markOfflineProgressDirty(current.username);});
   },Math.max(150,Number(delayMs)||1500));
 }
 function conflictCategory(key){
@@ -714,6 +772,12 @@ async function importLocalData(rawPayload,options={}){
   return {ok:true,applied:result.applied,failed:result.failed,keys:Object.keys(bundle),syncDirection,parsed};
 }
 window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()});
+window.addEventListener('cosmic-account-authenticated',()=>{
+  if(hasOfflinePendingSync())void flushOfflineSync().catch(()=>{});
+});
+window.addEventListener('online',()=>{
+  void flushOfflineSync().catch(()=>{});
+});
 if(typeof document!=='undefined'){
   document.addEventListener('visibilitychange',()=>{
     if(document.visibilityState==='hidden'){
@@ -736,5 +800,5 @@ if(typeof document!=='undefined'){
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();
 }
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,markOfflineProgressDirty,hasOfflinePendingSync,flushOfflineSync,inspectConflict,resolveConflict,showConflictBanner,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

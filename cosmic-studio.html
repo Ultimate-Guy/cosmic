@@ -15,7 +15,7 @@
 <main class="wrap">
 <section class="hero"><div class="eyebrow">COSMIC PLATFORM LAB</div><h2>More control over your Cosmic experience.</h2><p>Install supported offline packs, capture moments, manage game permissions, test controllers, prepare submissions, and manage your Cosmic account data from one place.</p><div class="row"><span class="badge">Local-first tools</span><span class="badge">Permission-aware</span><span class="badge">No automatic downloads</span></div><div class="notice">Some browser capabilities vary by device. Offline packs only cache files served by Cosmic and do not guarantee that a game with remote dependencies works offline. Community submissions and reviews are sent to Cosmic Cloud for moderator review; unsent drafts remain on this device.</div></section>
 <div class="grid">
-<section class="card" id="offline"><div class="row"><span class="num">1</span><span class="badge">OFFLINE</span></div><h3>Offline Game Packs</h3><p>Choose from local Cosmic games and imported UGS games to bundle into a standalone offline HTML file and download to your device. Packs are opt-in and removable.</p><label for="pack-search">Search offline-ready games</label><div class="split"><input id="pack-search" type="search" maxlength="100" placeholder="Search 3,200+ games…"><select id="pack-source" aria-label="Filter games by source"><option value="all">All sources</option></select></div><label for="pack-game" id="pack-game-label">Available games</label><select id="pack-game"><option>Loading game list…</option></select><div class="row"><button class="primary" id="install-pack">Install &amp; download file</button><button id="remove-packs">Remove installed packs</button></div><div class="meter"><span id="pack-meter"></span></div><p class="muted" id="pack-size">Clicking install bundles the game into a single .html file you can open offline without internet.</p><div class="list" id="pack-list"></div><div class="status" id="pack-status" role="status"></div></section>
+<section class="card" id="offline"><div class="row"><span class="num">1</span><span class="badge">OFFLINE</span></div><h3>Offline Game Packs</h3><p>Choose from supported single-player local Cosmic games and imported UGS games to save directly inside Cosmic for offline play in your Command Center. Real-time online multiplayer games (like Smash Karts or Rivals) are excluded. Packs stay inside Cosmic without downloading files to your device.</p><label for="pack-search">Search offline-ready games</label><div class="split"><input id="pack-search" type="search" maxlength="100" placeholder="Search offline-ready games…"><select id="pack-source" aria-label="Filter games by source"><option value="all">All sources</option></select></div><label for="pack-game" id="pack-game-label">Available games</label><select id="pack-game"><option>Loading game list…</option></select><div class="row"><button class="primary" id="install-pack">Install offline pack</button><button id="remove-packs">Remove installed packs</button></div><div class="meter"><span id="pack-meter"></span></div><p class="muted" id="pack-size">Installed packs save inside Cosmic and appear in your Command Center with full save progress &amp; Cloud Sync.</p><div class="list" id="pack-list"></div><div class="status" id="pack-status" role="status"></div></section>
 <section class="card" id="source-locks"><div class="row"><span class="num">2</span><span class="badge">REPRODUCIBILITY</span></div><h3>Game Source Lockfiles</h3><p>Generate an auditable lockfile from the current game registry. External mutable branches are flagged so they can be pinned before an approved update.</p><div class="row"><button class="primary" id="build-lockfile">Build source audit</button><button id="download-lockfile">Download JSON</button><button id="track-lockfile">Track snapshot in Cloud</button><button id="load-lockfiles">Load history</button></div><p class="muted">Cloud snapshots preserve audit history for review and rollback proposals. Approving a snapshot does not deploy new code.</p><pre id="lock-preview">Build a lockfile to inspect source URLs and revision status.</pre><div class="list" id="lockfile-history"></div><div class="status" id="lock-status" role="status"></div></section>
 <section class="card" id="capture"><div class="row"><span class="num">3</span><span class="badge">CREATOR TOOLS</span></div><h3>Capture Studio</h3><p>Capture this Cosmic tab after you choose the browser's screen-sharing source. A visible indicator remains while recording.</p><div class="row"><button class="primary" id="start-record">Start tab recording</button><button id="stop-record" disabled>Stop & save clip</button><button id="screenshot">Screenshot help</button></div><p class="muted" id="capture-indicator">Not recording.</p><video id="preview" controls playsinline style="display:none;width:100%;max-height:230px;border-radius:10px;background:#000"></video><div class="status" id="capture-status" role="status"></div></section>
 <section class="card" id="submissions"><div class="row"><span class="num">4</span><span class="badge">COMMUNITY</span></div><h3>Submission Inbox</h3><p>Submit a suggestion to Cosmic’s server-backed moderation queue. Submitted source code is stored as a URL only—it is never executed automatically.</p><label for="submit-kind">Submission type</label><select id="submit-kind"><option value="game">Game</option><option value="app">App</option></select><label for="submit-name">Game or app name</label><input id="submit-name" maxlength="80" placeholder="Name"><label for="submit-url">Source URL</label><input id="submit-url" type="url" maxlength="500" placeholder="https://…"><label for="submit-notes">Why should Cosmic add it?</label><textarea id="submit-notes" maxlength="1200" placeholder="Description, controls, and source ownership/permission"></textarea><div class="row"><button class="primary" id="save-submission">Submit for review</button><button id="save-submission-local">Save local draft</button><button id="export-submissions">Export drafts</button><button id="load-submissions">Refresh server queue</button></div><div class="list" id="submission-list"></div><div class="list" id="server-submission-list"></div><div class="status" id="submission-status" role="status"></div></section>
@@ -135,22 +135,9 @@ $('pack-source')?.addEventListener('change',renderOfflineGameOptions);
 const PACK_KEY='cosmicOfflinePackManifestV1',PACK_CACHE='cosmic-offline-packs-v1';
 async function renderPacks(){
  const packs=read(PACK_KEY,[]);
- $('pack-list').innerHTML=packs.map(p=>'<div class="item"><strong>'+esc(p.name)+' <span class="badge">'+esc(p.source||'Cosmic Local')+'</span></strong><small>'+esc(p.fileName||p.path)+' · '+(p.bytes?Math.ceil(p.bytes/1024)+' KB':'size unknown')+(p.files?' · '+p.files+' bundled asset(s)':'')+'</small><div class="row" style="margin-top:6px"><button type="button" data-download-pack="'+esc(p.path)+'">Download .html</button><button type="button" data-remove-pack="'+esc(p.path)+'">Remove</button></div></div>').join('')||'<div class="item muted">No packs installed.</div>';
- $('pack-list').querySelectorAll('[data-download-pack]').forEach(b=>b.onclick=()=>redownloadPack(b.dataset.downloadPack));
+ $('pack-list').innerHTML=packs.map(p=>'<div class="item"><strong>'+esc(p.name)+' <span class="badge">'+esc(p.source||'Cosmic Local')+'</span></strong><small>Saved inside Cosmic · '+(p.bytes?Math.ceil(p.bytes/1024)+' KB':'size unknown')+(p.files?' · '+p.files+' bundled asset(s)':'')+'</small><div class="row" style="margin-top:6px"><button type="button" data-open-cc-pack="'+esc(p.path)+'">Open in Command Center</button><button type="button" data-remove-pack="'+esc(p.path)+'">Remove</button></div></div>').join('')||'<div class="item muted">No packs installed.</div>';
+ $('pack-list').querySelectorAll('[data-open-cc-pack]').forEach(b=>b.onclick=()=>{location.href=BASE+'index.html?offlinePack='+encodeURIComponent(b.dataset.openCcPack);});
  $('pack-list').querySelectorAll('[data-remove-pack]').forEach(b=>b.onclick=()=>removePack(b.dataset.removePack));
-}
-async function redownloadPack(path){
- try{
-  const packs=read(PACK_KEY,[]),target=packs.find(x=>x.path===path);
-  if(!target)return status('pack-status','Installed pack record not found.',true);
-  const cache=await caches.open(PACK_CACHE);
-  const cached=await cache.match(target.packFileUrl||target.url);
-  if(!cached)return status('pack-status','Cached offline file was cleared by the browser. Install it again while online.',true);
-  const blob=await cached.blob();
-  const fileName=target.fileName||(window.CosmicOfflinePacks?CosmicOfflinePacks.safeOfflineFilename(target.name):'cosmic-game-offline.html');
-  download(fileName,blob,'text/html;charset=utf-8');
-  status('pack-status','Downloaded '+fileName+' ('+Math.ceil(blob.size/1024)+' KB). Open it offline without internet.');
- }catch(e){status('pack-status',e.message,true);}
 }
 $('install-pack').onclick=async()=>{
  const id=$('pack-game').value;
@@ -158,7 +145,7 @@ $('install-pack').onclick=async()=>{
  if(!g)return status('pack-status','Choose an offline-ready game first.',true);
  const url=g.launchUrl||new URL(g.path,location.href).href;
  try{
-  status('pack-status','Fetching and bundling '+g.name+' into a standalone offline HTML file…');
+  status('pack-status','Fetching and saving '+g.name+' inside Cosmic for offline play…');
   $('pack-meter').style.width='20%';
   $('install-pack').disabled=true;
   const pack=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,g,{
@@ -167,31 +154,40 @@ $('install-pack').onclick=async()=>{
    onProgress:({files,bytes})=>{
     const pct=Math.min(85,20+Math.round(files*1.2));
     $('pack-meter').style.width=pct+'%';
-    status('pack-status','Bundling '+g.name+'… '+files+' file(s), '+Math.ceil(bytes/1024)+' KB');
+    status('pack-status','Saving '+g.name+'… '+files+' file(s), '+Math.ceil(bytes/1024)+' KB');
    }
   });
   $('pack-meter').style.width='95%';
-  download(pack.fileName,pack.blob,'text/html;charset=utf-8');
-  const packFileUrl=new URL('/__cosmic_offline_packs__/'+encodeURIComponent(pack.fileName),location.origin).href;
-  let cachedInBrowser=false;
-  try{
-   const cache=await caches.open(PACK_CACHE);
-   await cache.put(url,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
-   await cache.put(packFileUrl,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8'}}));
-   cachedInBrowser=true;
-  }catch(_){}
-  if(cachedInBrowser){
-   const packs=read(PACK_KEY,[]).filter(p=>p.path!==g.path);
-   packs.unshift({name:g.name,source:g.source,path:g.path,url,packFileUrl,fileName:pack.fileName,bytes:pack.totalBytes,files:pack.fileCount,assets:[url,packFileUrl],installedAt:new Date().toISOString(),scope:'standalone-html-bundle'});
-   write(PACK_KEY,packs);
-   renderPacks();
+  const parsedUrl=new URL(url);
+  const sameOriginUrl=parsedUrl.origin===location.origin?url:new URL(parsedUrl.pathname+parsedUrl.search,location.origin).href;
+  const cache=await caches.open(PACK_CACHE);
+  const cacheTargets=Array.from(new Set([url,sameOriginUrl]));
+  for(const targetUrl of cacheTargets){
+   await cache.put(targetUrl,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
   }
+  const packs=read(PACK_KEY,[]).filter(p=>p.path!==g.path);
+  packs.unshift({
+   id:g.id||g.path,
+   name:g.name,
+   source:g.source,
+   category:g.category||'Arcade',
+   path:g.path,
+   url,
+   sameOriginUrl,
+   bytes:pack.totalBytes,
+   files:pack.fileCount,
+   assets:cacheTargets,
+   installedAt:new Date().toISOString(),
+   scope:'cosmic-internal-offline-pack'
+  });
+  write(PACK_KEY,packs);
+  await renderPacks();
   $('pack-meter').style.width='100%';
   const kb=Math.ceil(pack.totalBytes/1024);
   const sizeLabel=kb>=1024?(pack.totalBytes/(1024*1024)).toFixed(1)+' MB':kb+' KB';
-  const warn=pack.hasExternalEmbed?' Note: this game embeds an external site that may still require internet.':(pack.skippedExternal.length?' Note: '+pack.skippedExternal.length+' external URL(s) could not be bundled.':'');
-  $('pack-size').textContent=pack.fileName+' · '+sizeLabel+' · '+pack.fileCount+' bundled asset(s).'+warn;
-  status('pack-status','Downloaded '+pack.fileName+' ('+sizeLabel+'). Open that file in any browser offline without internet!'+(cachedInBrowser?' Also saved to browser cache.':' (File downloaded; browser cache skipped due to storage limit.)')+warn);
+  const warn=pack.skippedExternal.length?' Note: '+pack.skippedExternal.length+' optional external URL(s) could not be bundled.':'';
+  $('pack-size').textContent=g.name+' · '+sizeLabel+' · '+pack.fileCount+' bundled asset(s) saved inside Cosmic.'+warn;
+  status('pack-status','Installed '+g.name+' ('+sizeLabel+') inside Cosmic. Open the Command Center anytime (online or offline) to play it!'+warn);
  }catch(e){
   $('pack-meter').style.width='0';
   status('pack-status',e.message,true);

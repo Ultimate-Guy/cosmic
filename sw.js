@@ -1,13 +1,82 @@
 const CACHE = 'cosmic-shell-v11';
+const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
+const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
 const STATIC_ASSETS = [OFFLINE_URL];
+const COMMAND_CENTER_PRECACHE = [
+  './',
+  './index.html',
+  './imgs/cosmic.png',
+  './scripts/cosmic-panic.js',
+  './scripts/cosmic-entry-cloak.js',
+  './scripts/cosmic-required-account.js',
+  './scripts/cosmic-cloud-profile.js',
+  './scripts/cosmic-command-center.js',
+  './scripts/cosmic-dev-tools.js',
+  './scripts/cosmic-global-state.js',
+  './scripts/cosmic-site-tour.js',
+  './scripts/cosmic-notification-toasts.js',
+  './scripts/cosmic-offline-packs.js',
+  './pages/lessons/games.json',
+  './apps/apps.json'
+];
+const COMMAND_CENTER_ASSET_PATHS = new Set([
+  '/',
+  '/index.html',
+  '/cosmic/',
+  '/cosmic/index.html',
+  '/imgs/cosmic.png',
+  '/scripts/cosmic-panic.js',
+  '/scripts/cosmic-entry-cloak.js',
+  '/scripts/cosmic-required-account.js',
+  '/scripts/cosmic-cloud-profile.js',
+  '/scripts/cosmic-command-center.js',
+  '/scripts/cosmic-dev-tools.js',
+  '/scripts/cosmic-global-state.js',
+  '/scripts/cosmic-site-tour.js',
+  '/scripts/cosmic-notification-toasts.js',
+  '/scripts/cosmic-offline-packs.js',
+  '/pages/lessons/games.json',
+  '/pages/lessons/games-search-index.json',
+  '/apps/apps.json'
+]);
+
+function normalizeCommandCenterPath(pathname) {
+  const path = String(pathname || '/');
+  if (path.startsWith('/cosmic/')) {
+    const trimmed = path.slice('/cosmic'.length) || '/';
+    return trimmed;
+  }
+  return path;
+}
+
+function isCommandCenterNav(url) {
+  const path = normalizeCommandCenterPath(url.pathname);
+  return path === '/' || path === '/index.html';
+}
+
+function isCommandCenterAsset(url) {
+  const path = normalizeCommandCenterPath(url.pathname);
+  return COMMAND_CENTER_ASSET_PATHS.has(path) || COMMAND_CENTER_ASSET_PATHS.has(url.pathname);
+}
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(STATIC_ASSETS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const shellCache = await caches.open(CACHE);
+    await shellCache.addAll(STATIC_ASSETS);
+    try {
+      const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+      await Promise.allSettled(COMMAND_CENTER_PRECACHE.map(async asset => {
+        try {
+          const response = await fetch(asset, { cache: 'no-cache' });
+          if (response.ok && response.type === 'basic') {
+            await ccCache.put(new URL(asset, self.location.href).href, response);
+          }
+        } catch (_) {}
+      }));
+    } catch (_) {}
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
@@ -98,12 +167,30 @@ self.addEventListener('fetch', event => {
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
+        .then(async response => {
+          if (isCommandCenterNav(url) && response.ok && response.type === 'basic') {
+            try {
+              const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+              await ccCache.put(url.origin + url.pathname, response.clone());
+            } catch (_) {}
+          }
+          return response;
+        })
         .catch(async () => {
-          // Prefer an explicitly installed offline game entry before the
-          // generic offline page. This makes the Studio's opt-in pack cache
-          // useful for same-origin game navigations while offline.
-          const cachedEntry = await caches.match(event.request);
-          return cachedEntry || caches.match(OFFLINE_URL);
+          // Offline mode allows ONLY the Command Center screen and explicitly
+          // installed offline game packs; anything past Command Center gets OFFLINE_URL.
+          if (isCommandCenterNav(url)) {
+            const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+            const cachedRoot = await ccCache.match(event.request, { ignoreSearch: true }) ||
+              await ccCache.match(new URL('./index.html', self.location.href).href, { ignoreSearch: true });
+            if (cachedRoot) return cachedRoot;
+          } else {
+            const packCache = await caches.open(PACK_CACHE);
+            const cachedPack = await packCache.match(event.request) ||
+              await packCache.match(event.request, { ignoreSearch: true });
+            if (cachedPack) return cachedPack;
+          }
+          return caches.match(OFFLINE_URL);
         })
     );
     return;
@@ -111,6 +198,26 @@ self.addEventListener('fetch', event => {
 
   event.respondWith(
     fetch(event.request)
-      .catch(() => caches.match(event.request).then(cached => cached || Response.error()))
+      .then(async response => {
+        if (isCommandCenterAsset(url) && response.ok && response.type === 'basic') {
+          try {
+            const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+            await ccCache.put(url.origin + url.pathname, response.clone());
+          } catch (_) {}
+        }
+        return response;
+      })
+      .catch(async () => {
+        const packCache = await caches.open(PACK_CACHE);
+        const packHit = await packCache.match(event.request) ||
+          await packCache.match(event.request, { ignoreSearch: true });
+        if (packHit) return packHit;
+        if (isCommandCenterAsset(url)) {
+          const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+          const ccHit = await ccCache.match(event.request, { ignoreSearch: true });
+          if (ccHit) return ccHit;
+        }
+        return caches.match(event.request).then(cached => cached || Response.error());
+      })
   );
 });

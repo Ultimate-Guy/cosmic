@@ -107,12 +107,13 @@ def clean_game_page(folder):
     cleaned=cleaned.replace('navigator.serviceWorker.register(', 'Promise.resolve(')
     if cleaned!=text:index.write_text(cleaned,encoding='utf-8')
 def registry_path(path):return urllib.parse.quote(path.relative_to(ROOT).as_posix() + '/index.html',safe='/')
+def asset_path(path):return urllib.parse.quote(path.relative_to(ROOT).as_posix(),safe='/')
 def build_game(folder,metadata):
     image=choose_image(folder,metadata); entry=choose_entry(folder,metadata); name=str(metadata.get('title',display_name(folder.name))); tags=metadata.get('tags',[])
     if not isinstance(tags,list):tags=[tags]
     game={'name':name,'path':registry_path(folder),'category':infer_category(name,metadata),'tags':[str(x) for x in tags],'featured':bool(metadata.get('featured',False))}
     if entry:game['entry']=entry
-    if image:game['image']=registry_path(image).rstrip('/')
+    if image:game['image']=asset_path(image)
     return game
 def normalize_search_text(value):
     text=unicodedata.normalize('NFKD',str(value or ''))

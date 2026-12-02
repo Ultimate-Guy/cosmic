@@ -32537,7 +32537,7 @@
     "name_evidence": "meta-title",
     "source_bytes": 41740653,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ResentCli/favicon.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ResentCli/favicon.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32570,7 +32570,7 @@
     "name_evidence": "h1",
     "source_bytes": 815654,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ball-dodge/icon.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/ball-dodge/icon.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32603,7 +32603,7 @@
     "name_evidence": "html-title",
     "source_bytes": 7715812,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge-2/dog_girl_1.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/chicken-merge-2/dog_girl_1.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32636,7 +32636,7 @@
     "name_evidence": "folder-name-fallback",
     "source_bytes": 1625677,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/eclicker/1e0387e7db58479ccb896a55b62f6db0955c926ad0f92a28d4306045c44245b2_White%20Sleek%20Button_Pressed.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/eclicker/1e0387e7db58479ccb896a55b62f6db0955c926ad0f92a28d4306045c44245b2_White%20Sleek%20Button_Pressed.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32733,7 +32733,7 @@
     "name_evidence": "folder-name-fallback",
     "source_bytes": 17641514,
     "payload_fingerprint": ".wasm:747690:a73b547ed4289aa174bf3424b14b3cb8addc7fe708cd2636d306b72880d6ad13",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/polytrack.jpeg",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/polytrack/polytrack.jpeg",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32801,7 +32801,7 @@
     "name_evidence": "html-title",
     "source_bytes": 29932156,
     "payload_fingerprint": ".wasm:13793958:aa9c78b233f756452c937caceb79b272736a6667e20301e05b23689b88db6c2e",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-major-miner/index.apple-touch-icon.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/space-major-miner/index.apple-touch-icon.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32818,7 +32818,7 @@
     "name_evidence": "meta-title",
     "source_bytes": 308013,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spacehuggers/screenshot.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/spacehuggers/screenshot.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32851,7 +32851,7 @@
     "name_evidence": "html-title",
     "source_bytes": 10941204,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst-2/favicon.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/super-fowlst-2/favicon.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32884,7 +32884,7 @@
     "name_evidence": "html-title",
     "source_bytes": 19250600,
     "payload_fingerprint": ".wasm:659433:772899614f44ea350189c1c7f181c9d76cf6820c3ead129e8e3d3c0f46dc1799",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tower-defense-mingling/logo.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/tower-defense-mingling/logo.png",
     "dependency_validation": "static-entry-assets-pass",
     "asset_warnings": [
       "tower-defense-mingling/styles.css"
@@ -32904,7 +32904,7 @@
     "name_evidence": "meta-title",
     "source_bytes": 88407229,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge-io/favicon-96x96.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/venge-io/favicon-96x96.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {
@@ -32937,7 +32937,7 @@
     "name_evidence": "html-title",
     "source_bytes": 18896432,
     "payload_fingerprint": "",
-    "image": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yokai-dungeon/favicon.png",
+    "image": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/yokai-dungeon/favicon.png",
     "dependency_validation": "static-entry-assets-pass"
   },
   {

@@ -14,7 +14,7 @@
         :root { --card-bg: rgba(6, 20, 16, 0.76); --accent: #2dccff; --card-border: rgba(45, 204, 255, 0.42); --card-hover: rgba(127, 255, 212, 0.16); }
         #gamesgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:14px; align-items:stretch; }
         .game-card { display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:16px; background:var(--card-bg); border:1px solid var(--card-border); box-shadow:0 3px 10px rgba(0,0,0,.22); }
-        .game-thumb { display:block; width:100%; aspect-ratio:1/1; border-radius:12px; object-fit:cover; background:#000; }
+        .game-thumb { display:block; width:100%; height:auto; aspect-ratio:1/1; border-radius:12px; object-fit:cover; background:#000; }
         .game-title { font-size:.85rem; line-height:1.2; text-align:center; min-height:2.2em; display:grid; place-items:center; }
         .card-actions { display:grid; grid-template-columns:1fr; gap:8px; }
         .play-btn,.blank-btn { width:100%; height:36px; font-size:.72rem; border-radius:999px; cursor:pointer; font-weight:bold; }
@@ -159,7 +159,15 @@
         async function checkAdminPass(){const field=document.getElementById('admin-pass-field'),error=document.getElementById('admin-error-msg');const value=field.value;if(!value)return;error.style.display='none';try{const response=await fetch(ADMIN_VERIFY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:value})});const result=await response.json().catch(()=>({}));if(response.status===500&&result.error==='server-not-configured'){error.textContent='Admin authentication is not configured on the server. Please try again later.';error.style.display='block';return;}if(!response.ok||result.ok!==true){error.textContent='Invalid Admin Password.';error.style.display='block';return;}const context=adminGateContext;markAdminGateComplete();if(adminGateResolve)restoreAccountAfterAdminGate(true);if(context==='entry'){window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();await finishEntry();return;}if(context==='signup'||context==='warp')return;await finishEntry();}catch(e){error.textContent='Unable to verify the Admin Password right now. Please try again.';error.style.display='block';}}
         function checkPass(){const field=document.getElementById('pass-field'),error=document.getElementById('error-msg');if(field.value===PASSWORD_PLACEHOLDER){error.style.display='none';window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();finishEntry();}else error.style.display='block';}
         document.getElementById('pass-field').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkPass();}}); document.getElementById('admin-pass-field').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkAdminPass();}});
-        function normalizeUrl(url){return new URL(url,window.location.href).href;} function gameUrl(game){const rawPath=String(game?.path||'');if(/^https?:\/\//i.test(rawPath)){return rawPath+(game.entry||'');} const localUrl=normalizeUrl('../../'+rawPath+(game.entry||''));if(window.location.hostname.endsWith('.github.io')){const url=new URL(localUrl);const marker='/pages/lessons/';const index=url.pathname.indexOf(marker);if(index>=0){url.pathname=url.pathname.slice(index);url.hostname=new URL(WORKER_ORIGIN).hostname;url.protocol='https:';url.port='';return url.href;}}return localUrl;} function shellUrl(game){const target=gameUrl(game);return normalizeUrl('game-shell.html?game='+encodeURIComponent(target)+'&shell=cosmic-loader-v11-recovery-rearm&name='+encodeURIComponent(game?.name||''));}
+        function normalizeUrl(url){return new URL(url,window.location.href).href;} function gameUrl(game){const rawPath=String(game?.path||'');if(/^https?:\/\//i.test(rawPath)){return rawPath+(game.entry||'');} const cleanPath=rawPath.replace(/^\/+/,'');const localUrl=normalizeUrl('../../'+cleanPath+(game.entry||''));if(window.location.hostname.endsWith('.github.io')){const url=new URL(localUrl);const marker='/pages/lessons/';const index=url.pathname.indexOf(marker);if(index>=0){url.pathname=url.pathname.slice(index);url.hostname=new URL(WORKER_ORIGIN).hostname;url.protocol='https:';url.port='';return url.href;}if(cleanPath.startsWith('ugs-cdn/')){return WORKER_ORIGIN+'/'+cleanPath+(game.entry||'');}}return localUrl;} function shellUrl(game){const target=gameUrl(game);return normalizeUrl('game-shell.html?game='+encodeURIComponent(target)+'&shell=cosmic-loader-v11-recovery-rearm&name='+encodeURIComponent(game?.name||''));}
+        function makeThumbPlaceholder(){
+            const placeholder=document.createElement('div');
+            placeholder.className='game-thumb game-thumb-placeholder';
+            placeholder.style.display='grid';
+            placeholder.style.placeItems='center';
+            placeholder.textContent='No Image';
+            return placeholder;
+        }
         function createGameCard(game){
             const card=document.createElement('article');
             card.className='game-card';
@@ -173,15 +181,13 @@
                 image.height=320;
                 image.loading='lazy';
                 image.decoding='async';
+                image.addEventListener('error',()=>{
+                    if(image.parentNode===card)card.replaceChild(makeThumbPlaceholder(),image);
+                },{once:true});
                 image.src=thumbPath;
                 card.appendChild(image);
             }else{
-                const placeholder=document.createElement('div');
-                placeholder.className='game-thumb game-thumb-placeholder';
-                placeholder.style.display='grid';
-                placeholder.style.placeItems='center';
-                placeholder.textContent='No Image';
-                card.appendChild(placeholder);
+                card.appendChild(makeThumbPlaceholder());
             }
             const title=document.createElement('div');
             title.className='game-title';

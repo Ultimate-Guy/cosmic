@@ -402,14 +402,21 @@ body { color: var(--cc-text); }
 .server-card strong { display: block; overflow: hidden; color: var(--cc-text); font-size: 13px; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
 .server-card small { display: block; margin-top: 3px; color: var(--cc-muted); font-size: 10px; }
 .server-status { width: 8px; height: 8px; flex: 0 0 8px; margin-left: auto; border-radius: 50%; background: var(--cc-green); box-shadow: 0 0 0 3px color-mix(in srgb,var(--cc-green) 15%,transparent); }
-.channel-nav {
+.sidebar-scroll {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
-  padding: 12px 8px 8px;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-color: var(--cc-dim) transparent;
   scrollbar-width: thin;
+}
+.channel-nav {
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 12px 8px 8px;
+  overflow: visible;
 }
 .channel-category {
   margin: 12px 8px 6px;
@@ -449,11 +456,11 @@ body { color: var(--cc-text); }
 .channel-meta { color: var(--cc-accent); font-size: 10px; }
 .sidebar-section {
   flex: 0 0 auto;
-  max-height: 34%;
-  min-height: 68px;
+  max-height: none;
+  min-height: 0;
   margin: 0;
   padding: 9px 9px 10px;
-  overflow: hidden;
+  overflow: visible;
   border-top: 1px solid var(--cc-border);
 }
 .section-title {
@@ -1069,6 +1076,7 @@ button:disabled, textarea:disabled { cursor: not-allowed; }
   .server-card strong { font-size: 11px; }
   .server-card small { margin-top: 1px; font-size: 9px; }
   .server-status { width: 7px; height: 7px; }
+  .sidebar-scroll { display: contents; }
   .channel-nav {
     display: flex;
     flex: 1 1 auto;

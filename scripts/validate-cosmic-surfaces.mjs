@@ -57,8 +57,19 @@ const browser = await chromium.launch({
 const failures = [];
 const summary = [];
 
+async function runPool(items, concurrency, worker) {
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      await worker(items[idx]);
+    }
+  });
+  await Promise.all(workers);
+}
+
 try {
-  for (const surface of SURFACES) {
+  await runPool(SURFACES, 4, async (surface) => {
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -82,7 +93,7 @@ try {
     if (!response || response.status() >= 400) {
       failures.push(`${surface.name} (${surface.path}) returned HTTP ${response?.status() || 'none'}`);
       await context.close();
-      continue;
+      return;
     }
 
     // Wait for deferred guards, word filter, and authenticated surface content to render
@@ -165,10 +176,10 @@ try {
 
     summary.push({ name: surface.name, path: surface.path, ...diag });
     await context.close();
-  }
+  });
 
   // Verify live universal Auto Cloak + post-panic recovery across multiple Cosmic URLs
-  for (const cloakTarget of ['/', '/pages/lessons/lessons.html', '/cosmic-studio.html']) {
+  await runPool(['/', '/pages/lessons/lessons.html', '/cosmic-studio.html'], 3, async (cloakTarget) => {
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
@@ -205,7 +216,7 @@ try {
       await popup.close().catch(() => {});
     }
     await context.close();
-  }
+  });
 
   console.log('COSMIC_SURFACES_SUMMARY=' + JSON.stringify(summary));
   if (failures.length && process.env.GITHUB_ACTIONS === 'true') {

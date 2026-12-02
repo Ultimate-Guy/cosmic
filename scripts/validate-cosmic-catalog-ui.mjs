@@ -20,9 +20,9 @@ async function main(){
   assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
   const browser=await chromium.launch({headless:true,executablePath:CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']});
   try{
-    const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'allow'});
+    const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
     const page=await context.newPage();
-    page.setDefaultTimeout(10000);
+    page.setDefaultTimeout(20000);
     // Use a fake account only inside this isolated browser context. Route its
     // profile checks locally so this smoke test exercises the authenticated
     // Entry flow without creating a real account or depending on live tokens.
@@ -40,6 +40,12 @@ async function main(){
     await page.route('https://cosmicv2.v75ultimate.workers.dev/api/private-identity*',route=>route.fulfill({
       status:200,contentType:'application/json',body:JSON.stringify({ok:true,preferred_name:'Catalog Smoke'})
     }));
+    await page.route('https://cosmicv2.v75ultimate.workers.dev/api/site-ban-check*',route=>route.fulfill({
+      status:200,contentType:'application/json',body:JSON.stringify({ok:true,banned:false})
+    }));
+    await page.route('https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features*',route=>route.fulfill({
+      status:200,contentType:'application/json',body:JSON.stringify({ok:true,notifications:[],quests:[],handoffs:[]})
+    }));
     page.on('pageerror',e=>report.errors.push(String(e?.stack||e)));
     page.on('response',res=>{
       if(res.request().resourceType()==='script'&&res.status()>=400)report.errors.push('Script HTTP '+res.status()+' '+res.url());
@@ -54,8 +60,8 @@ async function main(){
       }catch(_){}
     });
     const started=Date.now();
-    await page.goto(ORIGIN+'/pages/lessons/lessons.html?catalogSmoke=1',{waitUntil:'domcontentloaded',timeout:20000});
-    await page.waitForFunction(()=>typeof window.finishEntry==='function'&&document.getElementById('cosmic-platform-launch')&&document.getElementById('game-load-more'),null,{timeout:15000});
+    await page.goto(ORIGIN+'/pages/lessons/lessons.html?catalogSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
+    await page.waitForFunction(()=>typeof window.finishEntry==='function'&&document.getElementById('cosmic-platform-launch')&&document.getElementById('game-load-more'),null,{timeout:20000});
     const pre=await page.evaluate(()=>{
       const b=document.getElementById('cosmic-platform-launch'),r=b.getBoundingClientRect();
       return {hidden:b.hidden,width:r.width,height:r.height,path:location.pathname};

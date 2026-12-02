@@ -42,7 +42,7 @@ async function clearBlockingOverlays(p,{dismissTour=false}={}){
   }
 }
 try{
-  const context=await browser.newContext({viewport:{width:1365,height:768}});
+  const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   const page=await context.newPage();
   await installTestAccount(page,'CosmicPlatformSmoke');
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));

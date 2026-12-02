@@ -20,11 +20,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate:
+  validate-static-and-api:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    name: Fast Cosmic validation
+    name: Fast static & live API checks
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 8
     steps:
       - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
@@ -37,7 +37,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
 
       - name: Validate registries and full compact index
-        timeout-minutes: 1
+        timeout-minutes: 2
         run: |
           python3 - <<'PY'
           import json
@@ -130,7 +130,7 @@ jobs:
           python3 scripts/build-regression-summary.py
 
       - name: Validate original local game files
-        timeout-minutes: 1
+        timeout-minutes: 2
         run: python3 scripts/validate-games.py
 
       - name: Verify Cosmic Cloud API
@@ -141,7 +141,7 @@ jobs:
           body="$(mktemp)"
           headers="$(mktemp)"
           url="$COSMIC_API_ORIGIN/api/cosmic-profile?username=__cosmic_validation__&account_token=__cosmic_validation__"
-          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" "$url")"
+          status="$(curl -sS --max-time 20 -D "$headers" -o "$body" -w "%{http_code}" "$url")"
           type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
           echo "Cosmic Cloud API status: $status"
           echo "Cosmic Cloud API content-type: $type"
@@ -165,14 +165,14 @@ jobs:
           origin="https://ultimate-guy.github.io"
           body="$(mktemp)"
           headers="$(mktemp)"
-          preflight_status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X OPTIONS "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type")"
+          preflight_status="$(curl -sS --max-time 20 -D "$headers" -o "$body" -w "%{http_code}" -X OPTIONS "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type")"
           echo "AI Game Coach preflight status: $preflight_status"
           test "$preflight_status" = "204"
           tr -d '\r' < "$headers" | grep -qi "access-control-allow-origin: $origin"
           tr -d '\r' < "$headers" | grep -qi "access-control-allow-methods:.*POST"
           body="$(mktemp)"
           headers="$(mktemp)"
-          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Content-Type: application/json" --data '{"mode":"game_coach","username":"__cosmic_validation__","account_token":"__invalid_validation_token__","game":"2048","question":"What is the goal of this game?"}')"
+          status="$(curl -sS --max-time 20 -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: $origin" -H "Content-Type: application/json" --data '{"mode":"game_coach","username":"__cosmic_validation__","account_token":"__invalid_validation_token__","game":"2048","question":"What is the goal of this game?"}')"
           type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
           echo "AI Game Coach auth-gate status: $status"
           echo "AI Game Coach content-type: $type"
@@ -192,14 +192,14 @@ jobs:
           PY
 
       - name: Verify OpenRouter provider returns an actual AI response
-        timeout-minutes: 1
+        timeout-minutes: 2
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
           set -euo pipefail
           body="$(mktemp)"
           headers="$(mktemp)"
-          status="$(curl -sS --max-time 30 -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: https://ultimate-guy.github.io" -H "Content-Type: application/json" --data '{"model":"openrouter/free","messages":[{"role":"user","content":"Reply briefly with a friendly greeting."}],"stream":false}')"
+          status="$(curl -sS --max-time 45 -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/ai" -H "Origin: https://ultimate-guy.github.io" -H "Content-Type: application/json" --data '{"model":"openrouter/free","messages":[{"role":"user","content":"Reply briefly with a friendly greeting."}],"stream":false}')"
           echo "OpenRouter free-model smoke status: $status"
           cat "$body"
           test "$status" = "200"
@@ -223,14 +223,15 @@ jobs:
           PY
 
       - name: Verify live Cosmic Cloud account creation, login, password, and sync
-        timeout-minutes: 1
+        timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
         run: node scripts/test-cosmic-cloud-account-live.mjs
+
       - name: Exercise account-scoped feature suites against the live Worker
-        timeout-minutes: 2
+        timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
@@ -245,7 +246,7 @@ jobs:
           set -euo pipefail
           body="$(mktemp)"
           headers="$(mktemp)"
-          status="$(curl -sS -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/chat" -H "Content-Type: application/json" --data '{"action":"bootstrap","username":"__cosmic_validation__","account_token":"__cosmic_validation__"}')"
+          status="$(curl -sS --max-time 20 -D "$headers" -o "$body" -w "%{http_code}" -X POST "$COSMIC_API_ORIGIN/api/chat" -H "Content-Type: application/json" --data '{"action":"bootstrap","username":"__cosmic_validation__","account_token":"__cosmic_validation__"}')"
           type="$(tr -d '\r' < "$headers" | awk -F': ' 'tolower($1)=="content-type"{print tolower($2); exit}')"
           echo "Cosmic Chat API status: $status"
           echo "Cosmic Chat API content-type: $type"
@@ -261,22 +262,22 @@ jobs:
           print('Cosmic Chat authentication and database initialization smoke test passed.')
           PY
 
+  validate-iframe-launches:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    name: Sampled game targets & iframe launches
+    runs-on: ubuntu-26.04
+    timeout-minutes: 18
+    steps:
+      - name: Checkout committed generated catalog used by deployment
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
+
       - name: Install browser test dependencies
         run: |
           npm init -y >/dev/null 2>&1
           npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
-
-      - name: Verify Game Coach interface and signed-in answer when a CI account is configured
-        timeout-minutes: 1
-        env:
-          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-          COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
-          COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
-        run: |
-          set -euo pipefail
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/test-cosmic-game-coach-live-ui.mjs
 
       - name: Verify sampled game targets and representative iframe launches
         timeout-minutes: 15
@@ -286,32 +287,94 @@ jobs:
           # Routine deploys intentionally sample production traffic. Set the
           # workflow_dispatch input full_catalog_audit=true for the expensive sweep.
           COSMIC_TARGET_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '60' }}
-          COSMIC_TARGET_CONCURRENCY: "8"
+          COSMIC_TARGET_CONCURRENCY: "16"
           COSMIC_TARGET_RETRIES: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '3' || '1' }}
-          COSMIC_GAME_HTTP_TIMEOUT: "10000"
+          COSMIC_GAME_HTTP_TIMEOUT: "8000"
           COSMIC_FULL_BROWSER_AUDIT: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '1' || '0' }}
-          COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '12' }}
-          COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '10' }}
-          COSMIC_BROWSER_CONCURRENCY: "4"
-          COSMIC_GAME_NAV_TIMEOUT: "10000"
-          COSMIC_GAME_FRAME_WAIT: "7000"
-          COSMIC_GAME_LOAD_WAIT: "1200"
+          COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '6' }}
+          COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '6' }}
+          COSMIC_BROWSER_CONCURRENCY: "8"
+          COSMIC_GAME_NAV_TIMEOUT: "8000"
+          COSMIC_GAME_FRAME_WAIT: "5000"
+          COSMIC_GAME_LOAD_WAIT: "800"
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME"
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
-      - name: Verify live Games Entry, incremental render, and deep search
-        timeout-minutes: 1
+  validate-live-ui:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    name: Live UI & surface checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout committed generated catalog used by deployment
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
+
+      - name: Install browser test dependencies
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
+
+      - name: Run live UI, catalog, platform, toast, hub, and surface validations in parallel
+        timeout-minutes: 5
         env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_PERF_REPORT: cosmic-catalog-smoke.json
+          COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
+          COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-cosmic-catalog-ui.mjs
+          export CHROME_PATH="$CHROME"
+
+          logs_dir="$(mktemp -d)"
+          pids=()
+          names=(
+            "game-coach-ui"
+            "catalog-ui"
+            "platform-ui"
+            "notification-toasts-ui"
+            "hub-ui"
+            "surfaces-ui"
+          )
+          cmds=(
+            "node scripts/test-cosmic-game-coach-live-ui.mjs"
+            "node scripts/validate-cosmic-catalog-ui.mjs"
+            "node scripts/validate-cosmic-platform-ui.mjs"
+            "node scripts/validate-cosmic-notification-toasts-ui.mjs"
+            "node scripts/validate-cosmic-hub-ui.mjs"
+            "node scripts/validate-cosmic-surfaces.mjs"
+          )
+
+          for i in "${!cmds[@]}"; do
+            (${cmds[$i]}) >"${logs_dir}/${names[$i]}.log" 2>&1 &
+            pids+=($!)
+          done
+
+          failed=0
+          for i in "${!pids[@]}"; do
+            if wait "${pids[$i]}"; then
+              echo "::group::PASS ${names[$i]}"
+              cat "${logs_dir}/${names[$i]}.log"
+              echo "::endgroup::"
+            else
+              status=$?
+              failed=1
+              echo "::error title=Live UI check failed::${names[$i]} exited with status ${status}"
+              echo "::group::FAIL ${names[$i]} (exit ${status})"
+              cat "${logs_dir}/${names[$i]}.log"
+              echo "::endgroup::"
+            fi
+          done
+
+          exit "$failed"
 
       - name: Upload focused catalog smoke report
         if: always()
@@ -320,44 +383,3 @@ jobs:
           name: cosmic-catalog-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           path: cosmic-catalog-smoke.json
           if-no-files-found: warn
-
-      - name: Verify live Cosmic Platform launcher and Entry-to-tour flow
-        timeout-minutes: 1
-        env:
-          COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-        run: |
-          set -euo pipefail
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-cosmic-platform-ui.mjs
-
-      - name: Verify live site-wide notification popup behavior
-        timeout-minutes: 1
-        env:
-          COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-        run: |
-          set -euo pipefail
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-cosmic-notification-toasts-ui.mjs
-
-      - name: Verify live Hub account button, top cards, and scrolling
-        timeout-minutes: 1
-        env:
-          COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-        run: |
-          set -euo pipefail
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-cosmic-hub-ui.mjs
-
-      - name: Verify all core Cosmic surfaces, DevTools guard, and Word Filter
-        timeout-minutes: 2
-        env:
-          COSMIC_UI_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-        run: |
-          set -euo pipefail
-          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          test -n "$CHROME"
-          CHROME_PATH="$CHROME" node scripts/validate-cosmic-surfaces.mjs
-

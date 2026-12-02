@@ -13,7 +13,7 @@ const browser = await chromium.launch({
 });
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1365, height: 768 } });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
   await page.addInitScript(() => {
     localStorage.setItem('cosmicAutoCloakPromptV3','true');
     localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));

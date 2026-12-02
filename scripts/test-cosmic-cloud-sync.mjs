@@ -151,4 +151,22 @@ assert.ok(source.includes("window.addEventListener('cosmic-account-authenticated
   assert.equal(h.calls.filter(c=>c.method==='POST').length,0,
     'a no-op sync does not record a Cloud-sync achievement');
 }
-console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, and empty-data protection.');
+{
+  const baselineCopy={'cosmicProfile:Alice':'Online save',game_save_2048:'2048'};
+  const localHash=await harness().api.hashSnapshot(baselineCopy);
+  const h = harness({
+    initial:{
+      [metaKey]:JSON.stringify({syncedAt:100,localHash}),
+      'cosmicProfile:Alice':'Offline play save',
+      game_save_2048:'4096'
+    },
+    remote:{syncUpdatedAt:100,syncBundle:baselineCopy}
+  });
+  h.api.markOfflineProgressDirty('Alice');
+  assert.equal(h.api.hasOfflinePendingSync('Alice'),true,'offline play flags pending sync');
+  const flushed=await h.api.flushOfflineSync();
+  assert.equal(flushed.direction,'upload','offline progress automatically uploads once online');
+  assert.equal(h.api.hasOfflinePendingSync('Alice'),false,'pending offline sync flag clears after upload');
+  assert.equal(h.getRemote().syncBundle.game_save_2048,'4096','game save made offline reaches Cosmic Cloud');
+}
+console.log('Cosmic Cloud sync tests passed: newer server data, local changes, conflict preservation, baseline tracking, offline-queue upload, and empty-data protection.');

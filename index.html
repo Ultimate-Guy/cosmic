@@ -6,14 +6,18 @@
 (() => {
   const entryUrl = new URL((location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'pages/lessons/lessons.html', location.origin);
   let ready = false;
+  let hasSavedAccount = false;
   try {
     const account = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
     const token = String(account?.account_token || account?.accountToken || '');
+    hasSavedAccount = !!account?.username && !!token;
     ready = sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
       sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1' &&
-      !!account?.username && !!token;
+      hasSavedAccount;
   } catch (_) {}
-  if (!ready) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false && hasSavedAccount) {
+    window.__COSMIC_OFFLINE_COMMAND_CENTER__ = true;
+  } else if (!ready) {
     try { sessionStorage.setItem('cosmicPendingProtectedDestinationV1', location.href); } catch (_) {}
     location.replace(entryUrl.href);
   }
@@ -22,11 +26,17 @@
 </head><body><div id="cc-root" style="visibility:hidden"></div>
 <script src="scripts/cosmic-required-account.js?v=cosmic-entry-account-gate-v3-20261111"></script>
 <script defer src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
+<script defer src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v1"></script>
 <script>
-window.addEventListener('cosmic-account-authenticated', () => {
-  const root = document.getElementById('cc-root');
-  if (root) root.style.visibility = 'visible';
-});
+(() => {
+  const reveal = () => {
+    const root = document.getElementById('cc-root');
+    if (root) root.style.visibility = 'visible';
+  };
+  window.addEventListener('cosmic-account-authenticated', reveal);
+  window.addEventListener('cosmic-offline-command-center-ready', reveal);
+  if (window.__COSMIC_OFFLINE_MODE__) reveal();
+})();
 </script>
 <script defer src="scripts/cosmic-command-center.js?build=cc-preentry-cloak-v10"></script><script defer src="scripts/cosmic-dev-tools.js?build=dev-global"></script><script defer src="scripts/cosmic-global-state.js?v=global-state"></script>
 <script src="scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour"></script>

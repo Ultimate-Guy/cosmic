@@ -50,11 +50,87 @@
     return new URL(path, baseUrl).href;
   }
 
+  const ONLINE_MULTIPLAYER_TITLE_RE = new RegExp(
+    '(?:' +
+    '\\.io\\b|' +
+    '\\b(?:io|multiplayer)\\b|' +
+    'multiplayer|' +
+    'smash\\s*karts|' +
+    '\\brivals\\b|' +
+    '\\b1v1\\.?lol\\b|' +
+    '\\bamong\\s*us\\b|' +
+    '\\bkrunker\\b|' +
+    '\\bshell\\s*shockers?\\b|' +
+    '\\bkour\\s*io\\b|\\bkourio\\b|' +
+    '\\bvenge\\b|' +
+    '\\bbloxd\\b|' +
+    '\\bkirka\\b|' +
+    '\\bdeadshot\\b|' +
+    '\\bvoxiom\\b|' +
+    '\\bzombs\\s*royale\\b|' +
+    '\\bslither\\s*io\\b|\\bslitherio\\b|' +
+    '\\bagar\\s*io\\b|\\bagario\\b|' +
+    '\\bdiep\\.?io\\b|' +
+    '\\bpaper\\s*io\\b|\\bpaperio\\b|' +
+    '\\bbrawl\\s*stars\\b|\\bbrawl\\s*guys\\b|' +
+    '\\bbattle\\s*karts\\b|' +
+    '\\bbasket\\s*bros\\b|\\bbasketbros\\b|' +
+    '\\broblox\\b|\\bfortnite\\b|\\bfall\\s*guys\\b|\\bfallguys\\b|' +
+    '\\bmmo\\b|\\bbattle\\s*royale\\b|' +
+    'online\\b' +
+    ')',
+    'i'
+  );
+
+  // Local entries that are thin external-site iframe wrappers (Google Drive, external web apps, live daily trivia)
+  const EXTERNAL_ONLY_LOCAL_NAMES = new Set([
+    'a small world cup',
+    'ant art tycoon',
+    'apes vs. helium',
+    'arcade volley',
+    'archery world tour',
+    'archesspelago',
+    'are we there yet',
+    'arsonate',
+    'arthur’s nightmare',
+    "arthur's nightmare",
+    'as duty demands',
+    'ascent',
+    'assessment examination',
+    'asteroids',
+    'aviamasters',
+    'krillion',
+    'scratch'
+  ]);
+
+  function isOfflinePackSupported(game) {
+    if (!game || !game.name || !game.path) return false;
+    const name = String(game.name).trim();
+    const lowerName = name.toLowerCase();
+    const category = String(game.category || '').trim().toLowerCase();
+    const tags = Array.isArray(game.tags) ? game.tags.map((t) => String(t || '').toLowerCase()) : [];
+    if (category === 'multiplayer' || tags.includes('multiplayer')) return false;
+    if (EXTERNAL_ONLY_LOCAL_NAMES.has(lowerName)) return false;
+    if (ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
+    const rawPath = String(game.path || '').trim();
+    if (/^https?:\/\//i.test(rawPath)) {
+      try {
+        const parsed = new URL(rawPath);
+        if (parsed.hostname !== 'cosmicv2.v75ultimate.workers.dev' && parsed.hostname !== 'cdn.jsdelivr.net') {
+          return false;
+        }
+      } catch (_) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   function buildOfflinePackCatalog(localGames, ugsGames, options = {}) {
     const seen = new Set();
     const out = [];
     const addEntry = (game, defaultSource) => {
-      if (!game || !game.name || !game.path) return;
+      if (!isOfflinePackSupported(game)) return;
       const launchUrl = resolveOfflineGameUrl(game.path, options);
       if (!launchUrl) return;
       const key = launchUrl.toLowerCase();
@@ -632,6 +708,9 @@
     }
 
     const result = await bundleDocument(entryUrl, 0);
+    if (result.hasExternalEmbed && cache.size <= 1) {
+      throw new Error((gameInfo.name || 'This game') + ' embeds an external online site and cannot be saved as an offline pack.');
+    }
     const html = result.serialized;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const fileName = safeOfflineFilename(gameInfo.name);
@@ -651,6 +730,7 @@
   globalScope.CosmicOfflinePacks = {
     MAX_PACK_FILES,
     MAX_PACK_BYTES,
+    isOfflinePackSupported,
     safeOfflineFilename,
     resolveOfflineGameUrl,
     buildOfflinePackCatalog,

@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import offlinePacks from './cosmic-offline-packs.js';
 
 const {
+  isOfflinePackSupported,
   safeOfflineFilename,
   resolveOfflineGameUrl,
   buildOfflinePackCatalog,
@@ -18,8 +19,10 @@ const localGames = JSON.parse(fs.readFileSync('pages/lessons/games.json', 'utf8'
 const ugsGames = JSON.parse(fs.readFileSync('pages/lessons/ugs-games.json', 'utf8'));
 const studioHtml = fs.readFileSync('cosmic-studio.html', 'utf8');
 const workerJs = fs.readFileSync('worker.js', 'utf8');
+const swJs = fs.readFileSync('sw.js', 'utf8');
+const ccJs = fs.readFileSync('scripts/cosmic-command-center.js', 'utf8');
 
-// 1. Catalog merges local + UGS/CDN games cleanly (> 3,000 games)
+// 1. Catalog merges local + UGS/CDN games cleanly (> 3,100 games) and excludes online-only multiplayer games
 const catalog = buildOfflinePackCatalog(localGames, ugsGames, {
   origin: 'https://ultimate-guy.github.io',
   base: '/cosmic/',
@@ -29,13 +32,14 @@ assert.ok(catalog.length >= 3100, `Expected 3,100+ offline games, got ${catalog.
 assert.ok(catalog.some((g) => g.isLocal && g.launchUrl.startsWith('https://ultimate-guy.github.io/cosmic/pages/lessons/')), 'Local games resolve under Pages base');
 assert.ok(catalog.some((g) => g.source === 'UGS' && g.launchUrl.startsWith('https://cosmicv2.v75ultimate.workers.dev/ugs/')), 'UGS games resolve against Worker API origin');
 assert.ok(catalog.some((g) => g.name === 'Antimatter Dimensions' && g.launchUrl.includes('/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@')), 'Antimatter Dimensions is in offline catalog');
-assert.ok(catalog.some((g) => g.name === 'Rivals' && g.launchUrl.includes('/ugs-cdn/gh/Ultimate-Guy/rivals@')), 'Rivals is in offline catalog');
+assert.equal(catalog.some((g) => /\bsmash\s*karts|\bsmashkarts|\brivals\b|\b1v1\.?lol|\bamong\s*us\b/i.test(g.name)), false, 'Online multiplayer games like Smash Karts and Rivals must be excluded from offline pack options');
+assert.equal(catalog.some((g) => String(g.category).toLowerCase() === 'multiplayer'), false, 'Multiplayer category games must be excluded from offline pack options');
 
 // 2. Search & source filtering
 const antimatterMatches = filterOfflinePackCatalog(catalog, 'antimatter', 'all');
 assert.ok(antimatterMatches.some((g) => g.name === 'Antimatter Dimensions'));
 const localOnly = filterOfflinePackCatalog(catalog, '', 'local');
-assert.equal(localOnly.length, localGames.filter((g) => /^pages\/lessons\//.test(g.path)).length);
+assert.equal(localOnly.length, localGames.filter((g) => /^pages\/lessons\//.test(g.path) && isOfflinePackSupported(g)).length);
 const ugsOnly = filterOfflinePackCatalog(catalog, '2048', 'UGS');
 assert.ok(ugsOnly.length >= 1 && ugsOnly.every((g) => g.source === 'UGS'));
 
@@ -241,10 +245,13 @@ assert.ok(bundled.html.includes('data-cosmic-offline-shim="1"'), 'Dynamic asset 
 assert.ok(bundled.html.includes('level1.json'), 'Dynamic JSON asset must be embedded in the offline shim');
 assert.ok(bundled.fileCount >= 5, `Expected >= 5 bundled assets, got ${bundled.fileCount}`);
 
-// 7. Wiring checks in cosmic-studio.html and worker.js
+// 7. Wiring checks in cosmic-studio.html, sw.js, Command Center, Cloud Sync, and worker.js
 assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must load cosmic-offline-packs.js');
 assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-source"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
+assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
+assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)'), 'Service worker caches only Command Center shell and installed packs for offline use');
+assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player'), 'Command Center includes Installed Offline Game Packs section and in-page player');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
 
-console.log(`Offline packs verified: ${catalog.length} catalog games, standalone HTML bundler & worker CORS checks passed.`);
+console.log(`Offline packs verified: ${catalog.length} catalog games, online-only multiplayer excluded, internal install & Command Center sync verified.`);

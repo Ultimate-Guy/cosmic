@@ -335,7 +335,6 @@ jobs:
           export CHROME_PATH="$CHROME"
 
           logs_dir="$(mktemp -d)"
-          pids=()
           names=(
             "game-coach-ui"
             "catalog-ui"
@@ -353,26 +352,37 @@ jobs:
             "node scripts/validate-cosmic-surfaces.mjs"
           )
 
-          for i in "${!cmds[@]}"; do
-            (${cmds[$i]}) >"${logs_dir}/${names[$i]}.log" 2>&1 &
-            pids+=($!)
-          done
+          run_batch() {
+            local pids=()
+            local batch_indices=("$@")
+            for idx in "${batch_indices[@]}"; do
+              (${cmds[$idx]}) >"${logs_dir}/${names[$idx]}.log" 2>&1 &
+              pids+=($!)
+            done
+            local batch_failed=0
+            for j in "${!batch_indices[@]}"; do
+              local idx="${batch_indices[$j]}"
+              if wait "${pids[$j]}"; then
+                echo "::group::PASS ${names[$idx]}"
+                cat "${logs_dir}/${names[$idx]}.log"
+                echo "::endgroup::"
+              else
+                local status=$?
+                batch_failed=1
+                local summary
+                summary="$(tail -n 10 "${logs_dir}/${names[$idx]}.log" | tr '\r\n' ' ' | cut -c1-450)"
+                echo "::error title=Live UI check failed::${names[$idx]} exited with status ${status}: ${summary}"
+                echo "::group::FAIL ${names[$idx]} (exit ${status})"
+                cat "${logs_dir}/${names[$idx]}.log"
+                echo "::endgroup::"
+              fi
+            done
+            return "$batch_failed"
+          }
 
           failed=0
-          for i in "${!pids[@]}"; do
-            if wait "${pids[$i]}"; then
-              echo "::group::PASS ${names[$i]}"
-              cat "${logs_dir}/${names[$i]}.log"
-              echo "::endgroup::"
-            else
-              status=$?
-              failed=1
-              echo "::error title=Live UI check failed::${names[$i]} exited with status ${status}"
-              echo "::group::FAIL ${names[$i]} (exit ${status})"
-              cat "${logs_dir}/${names[$i]}.log"
-              echo "::endgroup::"
-            fi
-          done
+          run_batch 0 1 2 || failed=1
+          run_batch 3 4 5 || failed=1
 
           exit "$failed"
 

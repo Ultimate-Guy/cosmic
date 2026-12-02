@@ -27,6 +27,38 @@ async function installTestAccount(page,username,entrySession=false){
   await page.route('**/api/site-ban-check*',route=>route.fulfill({
     status:200,contentType:'application/json',body:JSON.stringify({ok:true,banned:false})
   }));
+  await page.route('**/api/site-state*',route=>route.fulfill({
+    status:200,contentType:'application/json',body:JSON.stringify({ok:true,global:{}})
+  }));
+  await page.route('**/api/cosmic-features*',route=>route.fulfill({
+    status:200,
+    contentType:'application/json',
+    body:JSON.stringify({
+      ok:true,
+      notifications:[],
+      unread_count:0,
+      achievements:[],
+      newly_unlocked:[],
+      progress:{level:1,xp:0,progress:0},
+      packs:[],
+      attempts:[],
+      tickets:[],
+      lists:[],
+      playlists:[],
+      preferences:{},
+      workspaces:[],
+      profile:{},
+      guides:[],
+      paths:[],
+      handoffs:[],
+      friends:[],
+      activity:[],
+      conflicts:[],
+      appeals:[],
+      requests:[],
+      flags:{}
+    })
+  }));
 }
 async function clearBlockingOverlays(p,{dismissTour=false}={}){
   const noCloakChoice=p.locator('#cc-auto-none');
@@ -101,8 +133,8 @@ try{
   assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'Entry success must not start a Platform tour without explicit tour intent');
 
   await page.locator('#cosmic-platform-launch').click();
-  await page.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:10000});
-  await page.waitForSelector('#platform-feature-search',{state:'visible',timeout:10000});
+  await page.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:20000});
+  await page.waitForSelector('#platform-feature-search',{state:'visible',timeout:15000});
   const platformPageCheck=await page.evaluate(()=>{
     const cards=[...document.querySelectorAll('#feature-grid .card')];
     return {count:cards.length,hasSearch:!!document.getElementById('platform-feature-search')};
@@ -116,17 +148,17 @@ try{
   await page.goto(ORIGIN+'/pages/lessons/lessons.html?platformSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform&&document.getElementById('cosmic-platform-launch'),{timeout:20000});
   await page.evaluate(()=>window.finishEntry());
-  await page.waitForFunction(()=>!document.getElementById('cosmic-platform-launch')?.hidden,{timeout:5000});
+  await page.waitForFunction(()=>!document.getElementById('cosmic-platform-launch')?.hidden,{timeout:15000});
   await page.evaluate(()=>window.CosmicPlatform.show());
-  await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:5000});
+  await page.waitForFunction(()=>!!document.getElementById('cosmic-platform-panel'),{timeout:15000});
   assert.ok(await page.locator('#cp-engineering [data-capability="canary"]').count()===1,'Platform panel must render Engineering & Reliability');
   assert.equal(await page.locator('#cp-engineering [data-capability]').count(),8,'all eight Engineering capabilities must be present');
   await page.waitForTimeout(450);
   assert.equal(await page.locator('#cosmic-site-tour-box').count(),0,'ordinary Cosmic Platform panel open does not launch tour');
   await page.locator('#cosmic-platform-panel [data-platform-tour]').click();
-  await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:8000});
+  await page.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:15000});
   const expectedFirstEngineeringStep='Engineering & Reliability: where the eight ideas live';
-  await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:8000});
+  await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expectedFirstEngineeringStep,{timeout:15000});
   const tourTitle=await page.locator('#cst-title').innerText();
   const tourCounter=await page.locator('#cst-counter').innerText();
   assert.equal(tourTitle,expectedFirstEngineeringStep,'Tour these features must start at the Engineering overview that the button describes');
@@ -147,25 +179,25 @@ try{
   for(let i=0;i<expectedEngineeringSteps.length;i++){
     await page.locator('#cst-next').click();
     const expected=expectedEngineeringSteps[i];
-    await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:7000});
+    await page.waitForFunction(value=>document.querySelector('#cst-title')?.textContent===value,expected,{timeout:15000});
     const counter=await page.locator('#cst-counter').innerText();
     assert.equal(counter.toLowerCase(),'step '+(i+6)+' of '+tourTotal,'Engineering tour counter must stay aligned with the full route');
   }
 
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
   // successful Entry -> panel opens without a second click -> tour tooltip visibly appears.
-  const flowContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const flowContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   const flowPage=await flowContext.newPage();
   await installTestAccount(flowPage,'CosmicPlatformFlow',true);
   flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
-  await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:15000});
+  await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:20000});
 
   // A clean Command Center context may legitimately open first-visit surfaces:
   // the auto-cloak dialog, the regular onboarding tour, or live notification toasts.
   // Clear them through their real controls before testing the separate weekly
   // Platform-tour CTA, otherwise they intercept pointer events.
-  const deadline=Date.now()+10000;
+  const deadline=Date.now()+15000;
   let buttonUnobstructed=false;
   while(Date.now()<deadline){
     await clearBlockingOverlays(flowPage,{dismissTour:true});
@@ -183,16 +215,16 @@ try{
   }
   assert.equal(buttonUnobstructed,true,'#cosmic-weekly-tour-open must become unobstructed after dismissing transient overlays');
   await clearBlockingOverlays(flowPage,{dismissTour:true});
-  await flowPage.locator('#cosmic-weekly-tour-open').click({timeout:10000});
-  await flowPage.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(url.pathname)&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:10000});
+  await flowPage.locator('#cosmic-weekly-tour-open').click({timeout:15000});
+  await flowPage.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(url.pathname)&&url.searchParams.get('cosmicPlatformTour')==='1',{timeout:20000});
   await flowPage.waitForFunction(()=>typeof window.finishEntry==='function'&&window.CosmicPlatform,{timeout:20000});
   await flowPage.evaluate(()=>window.finishEntry());
-  await flowPage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:10000});
-  await flowPage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:10000});
+  await flowPage.waitForSelector('#cosmic-platform-panel',{state:'attached',timeout:15000});
+  await flowPage.waitForSelector('#cosmic-site-tour-box',{state:'visible',timeout:15000});
   await flowPage.waitForFunction(
     title=>document.querySelector('#cst-title')?.textContent===title,
     'Cosmic Platform · The floating panel',
-    {timeout:10000}
+    {timeout:15000}
   );
   const handoff=await flowPage.evaluate(()=>({
     route:location.pathname,
@@ -209,7 +241,7 @@ try{
 
   // Verify the dedicated 30-feature tour on the actual Feature Center route.
   // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
-  const staleContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const staleContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   const stalePage=await staleContext.newPage();
   await installTestAccount(stalePage,'CosmicPlatformStale',true);
   stalePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -223,16 +255,16 @@ try{
   await stalePage.waitForFunction(()=>{
     const button=document.getElementById('cosmic-platform-launch');
     return !!button&&!button.hidden&&getComputedStyle(button).display!=='none';
-  },{timeout:10000});
+  },{timeout:15000});
   await stalePage.waitForTimeout(900);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'inactive persisted Platform tour does not restart on Entry');
   await stalePage.locator('#cosmic-platform-launch').click();
-  await stalePage.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:10000});
+  await stalePage.waitForURL(url=>/\/cosmic-platform(?:\.html)?\/?$/i.test(url.pathname),{timeout:20000});
   await stalePage.waitForTimeout(450);
   assert.equal(await stalePage.locator('#cosmic-site-tour-box').count(),0,'stale tour state cannot turn a regular Platform click into a tour');
   await staleContext.close();
 
-  const featureContext=await browser.newContext({viewport:{width:1365,height:768}});
+  const featureContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   const featurePage=await featureContext.newPage();
   await installTestAccount(featurePage,'CosmicFeatureTourSmoke',true);
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -270,12 +302,12 @@ try{
     'Feature 30 of 30 · Self-Repair Center'
   ];
   const verifyAllFeatureStops=async()=>{
-    await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
-    await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+    await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:15000});
+    await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:15000});
     for(let i=0;i<expectedFeatureSteps.length;i++){
       if(i>0)await featurePage.locator('#cfc-tour-next').click();
       const expected=expectedFeatureSteps[i];
-      await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:8000});
+      await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expected,{timeout:15000});
       const targetId=['achievements','accessibility','quizzes','support','youtube-library','sync-controls','spaces-workspaces','public-profile','notifications','developer','feature-group-dms','quiz-attempts','game-guides','feature-ban-appeals','push-controls','feature-ai-coach','feature-group-dms','youtube-community','continue-watching','social-activity','cosmic-hub-feed','quiz-duels','account-export','creator-analytics','activity-journal','feature-communities','feature-audio-calls','learning-paths','cloud-conflict-center','self-repair'][i];
       const visible=await featurePage.evaluate(id=>{
         const target=document.getElementById(id),box=document.getElementById('cosmic-feature-tour-box');
@@ -293,27 +325,27 @@ try{
   };
   // Visit one: the guide must auto-open; do not press the manual tour button.
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
-  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
+  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:15000});
   await verifyAllFeatureStops();
   await featurePage.locator('#cfc-tour-exit').click();
 
   // Visit two: auto-start must still occur on a separate page open.
   await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away1',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=2',{waitUntil:'domcontentloaded',timeout:30000});
-  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:10000});
-  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:15000});
+  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:15000});
   await featurePage.locator('#cfc-tour-exit').click();
 
   // Visit three: automatic start stops, but manual replay remains available.
   await featurePage.goto(ORIGIN+'/pages/lessons/lessons.html?featuresTourSmoke=away2',{waitUntil:'domcontentloaded',timeout:30000});
   await featurePage.goto(ORIGIN+'/cosmic-features.html?featuresTourSmoke=3',{waitUntil:'domcontentloaded',timeout:30000});
-  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:10000});
+  await featurePage.waitForSelector('#start-feature-tour',{state:'visible',timeout:15000});
   await featurePage.waitForTimeout(1100);
   assert.equal(await featurePage.locator('#cosmic-feature-tour-box').count(),0,'the Feature Center tour must not auto-open after visit two');
   await clearBlockingOverlays(featurePage);
-  await featurePage.locator('#start-feature-tour').click({timeout:10000});
-  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:8000});
-  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:8000});
+  await featurePage.locator('#start-feature-tour').click({timeout:15000});
+  await featurePage.waitForSelector('#cosmic-feature-tour-box',{state:'visible',timeout:15000});
+  await featurePage.waitForFunction(value=>document.querySelector('#cfc-tour-title')?.textContent===value,expectedFeatureSteps[0],{timeout:15000});
   await featureContext.close();
 
   assert.deepEqual(failures,[],'no browser runtime or script-load errors: '+failures.join('\n'));

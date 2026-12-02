@@ -7,7 +7,8 @@
   const profileKey=()=> 'cosmicProfile:'+(localStorage.getItem(SESSION)||'Guest');
   const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(_){return f}};
   const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
-  const user=()=>{try{return localStorage.getItem(SESSION)||'Guest'}catch(_){return 'Guest'}};
+  const user=()=>{try{const acct=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');const token=String(acct?.account_token||acct?.accountToken||'').trim();if(acct?.username&&token)return String(acct.username).trim();return localStorage.getItem(SESSION)||'Guest'}catch(_){return 'Guest'}};
+  const isDoctorUser=()=>String(user()).trim().toLowerCase()==='thedevilangel';
   const profile=()=>load(profileKey(),{favorites:[],recent:[],stats:{},theme:'nebula',motion:1});
   const itemId=x=>(x.kind+':'+x.name).toLowerCase();
   const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -40,7 +41,7 @@
   const record=x=>{const p=profile(),id=itemId(x);p.recent=[id,...p.recent.filter(v=>v!==id)].slice(0,16);p.stats[id]=p.stats[id]||{opens:0};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();p.session={lastItem:id,scrollY:scrollY,lastOpened:Date.now()};save(profileKey(),p);if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';save(profileKey(),p);notify('✦ Starlight theme unlocked!')}};
   function notify(t){let n=document.getElementById('cosmic-enhancement-toast');if(!n){n=document.createElement('div');n.id='cosmic-enhancement-toast';n.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2147483646;padding:9px 12px;border:1px solid #2dccff;border-radius:999px;background:rgba(4,12,18,.96);color:#a8ecff;font:700 12px system-ui,sans-serif;box-shadow:0 10px 35px rgba(0,0,0,.5)';document.body.appendChild(n)}n.textContent=t;n.hidden=false;clearTimeout(n.__timer);n.__timer=setTimeout(()=>n.hidden=true,2600)}
   function rootHost(){let h=document.getElementById('cosmic-platform-tools');if(h)return h;h=document.createElement('section');h.id='cosmic-platform-tools';h.style.cssText='max-width:1400px;margin:0 auto;padding:0 40px 14px;position:relative;z-index:25';h.innerHTML='<div style="display:flex;flex-wrap:wrap;gap:7px"><button data-pe="continue">↻ Continue</button><button data-pe="warp">⌁ Warp Me</button><button data-pe="missions">✦ Missions</button><button data-pe="news">What\'s New</button><button data-pe="performance">⚙ Performance</button><button data-pe="profile">◉ Local Profile</button><button data-pe="doctor" style="display:none">Cosmic Doctor</button></div>';const style='border:1px solid var(--card-border,#2dccff);border-radius:999px;padding:8px 12px;background:rgba(0,0,0,.22);color:var(--accent,#2dccff);cursor:pointer;font-weight:700';h.querySelectorAll('button').forEach(b=>b.style.cssText=style);document.querySelector('main')?.insertBefore(h,document.querySelector('main').firstChild);return h}
-  function action(name){const p=profile();if(name==='continue'){const x=items.find(y=>itemId(y)===p.session?.lastItem);if(x)launch(x);else notify('Nothing to continue yet.')}if(name==='warp'){const x=items[Math.floor(Math.random()*items.length)];if(x){notify('⌁ Warp target: '+x.name);setTimeout(()=>launch(x),400)}}if(name==='news'){newsModal()}if(name==='performance'){performanceModal()}if(name==='profile'){profileModal()}if(name==='missions'){missionsModal()}if(name==='doctor'&&user()==='TheDevilAngel')location.href=BASE+'cosmic-doctor.html'}
+  function action(name){const p=profile();if(name==='continue'){const x=items.find(y=>itemId(y)===p.session?.lastItem);if(x)launch(x);else notify('Nothing to continue yet.')}if(name==='warp'){const x=items[Math.floor(Math.random()*items.length)];if(x){notify('⌁ Warp target: '+x.name);setTimeout(()=>launch(x),400)}}if(name==='news'){newsModal()}if(name==='performance'){performanceModal()}if(name==='profile'){profileModal()}if(name==='missions'){missionsModal()}if(name==='doctor'&&isDoctorUser())location.href=BASE+'cosmic-doctor.html'}
   function rebuildItemIndex(gameRecords){
     const gameItems=(Array.isArray(gameRecords)?gameRecords:[]).filter(x=>x&&typeof x==='object'&&typeof x.name==='string');
     gameItems.forEach(item=>{if(!item.kind)item.kind='game';});
@@ -89,7 +90,8 @@
     rebuildItemIndex(games);
     const host=rootHost();
     host.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>action(b.dataset.pe));
-    host.querySelector('[data-pe="doctor"]').style.display=user()==='TheDevilAngel'?'inline-block':'none';
+    host.querySelector('[data-pe="doctor"]').style.display=isDoctorUser()?'inline-block':'none';
+    window.addEventListener('cosmic-account-changed',()=>{try{host.querySelector('[data-pe="doctor"]').style.display=isDoctorUser()?'inline-block':'none';}catch(_){}});
     applyPerformance();
     window.addEventListener('beforeunload',()=>{const p=profile();p.session=p.session||{};p.session.scrollY=scrollY;save(profileKey(),p)});
     const p=profile();if(p.session?.scrollY)setTimeout(()=>scrollTo(0,Number(p.session.scrollY)||0),350);

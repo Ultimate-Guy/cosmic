@@ -184,7 +184,14 @@ window.addEventListener('storage',event=>{
 window.addEventListener('cosmic-account-changed',refreshSyncedCommandCenter);
 window.addEventListener('cosmic-cloud-sync-complete',refreshSyncedCommandCenter);
 window.addEventListener('cosmic-cloud-sync-resolved',refreshSyncedCommandCenter);
-const isDev=()=>user()==='TheDevilAngel';
+const isDev=()=>{
+ try{
+  const acct=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');
+  const token=String(acct?.account_token||acct?.accountToken||'').trim();
+  const name=(acct?.username&&token)?String(acct.username):String(user()||'');
+  return name.trim().toLowerCase()==='thedevilangel';
+ }catch(_){return String(user()||'').trim().toLowerCase()==='thedevilangel';}
+};
 const params=new URLSearchParams(location.search);
 const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1'||(window.top!==window.self&&(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})());
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(_){}

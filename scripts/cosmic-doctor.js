@@ -1,8 +1,8 @@
 (() => {
   'use strict';
   const ADMIN='TheDevilAngel',SESSION='cosmicCurrentUserV1',BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/',WORKER='https://cosmicv2.v75ultimate.workers.dev';
-  const user=()=>{try{return localStorage.getItem(SESSION)||'Guest'}catch(_){return 'Guest'}};
-  if(user()!==ADMIN){location.replace(BASE+'pages/lessons/lessons.html');return}
+  const user=()=>{try{const acct=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');const token=String(acct?.account_token||acct?.accountToken||'').trim();if(acct?.username&&token)return String(acct.username).trim();return localStorage.getItem(SESSION)||'Guest'}catch(_){return 'Guest'}};
+  if(String(user()).trim().toLowerCase()!==ADMIN.toLowerCase()){location.replace(BASE+'pages/lessons/lessons.html');return}
   const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const allowed=new Set(['Arcade','Multiplayer','Puzzle','Utility','AI','New']);
   const get=async u=>{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};const el=id=>document.getElementById(id);let issues=[],stats={};

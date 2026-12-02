@@ -20,7 +20,8 @@ function engineeringSectionHtml(){return `<section id="cp-engineering" aria-labe
 </div>
 </section>`}
 function accountReady(){try{return window.__COSMIC_ACCOUNT_AUTHENTICATED__===true&&!!window.CosmicAccount?.isSignedIn?.()}catch(_){return false}}
-async function show(){if(!eligible())return;document.getElementById('cosmic-platform-auth-hint')?.remove();let p=document.getElementById('cosmic-platform-panel');if(p){p.remove();return}p=document.createElement('div');p.id='cosmic-platform-panel';p.innerHTML='<h3>☄ Cosmic Platform</h3><button data-close>Close</button><section><b>Cosmic Spaces</b><div><button data-space="games">Games</button><button data-space="youtube">YouTube</button><button data-space="apps">Apps</button><button data-space="studio">Cosmic Studio</button><button data-space="current">Current Page</button></div><small>Open multiple Cosmic surfaces as movable/resizable windows.</small></section>'+engineeringSectionHtml()+'<section><b>Cosmic Feature Center</b><p style="opacity:.8">Achievements, accessibility, quiz packs and duels, live chat, Cosmic YouTube discussions and Continue Watching, Friends Activity, support tickets, account archives, Creator Analytics, scalable activity journals, saved YouTube, sync choices, Spaces workspaces, public profiles, notifications, and developer diagnostics.</p><button data-open-feature-center>Open Feature Center</button></section><section><b>New Features (v39)</b><p style="opacity:.8">Live Presence, Community Events, Discovery Engine, Playtime Insights, Handoff, Community Polls, Quest Board, Player Showcase, Guide Companion Mode.</p><button data-open-new-features>Open Feature Center for New Features</button></section><section><b>Cloud Profile</b><input id="cp-user" placeholder="Choose any username" value="'+esc(profile().username||localStorage.getItem('cosmicCurrentUserV1')||'')+'"><input id="cp-pass" type="password" autocomplete="current-password" placeholder="Cloud password"><textarea id="cp-request-message" rows="2" maxlength="280" placeholder="Optional short message to the Cosmic owner"></textarea><button data-account>Create / Connect</button><button data-sync>Sync Profile</button><div id="cp-status"></div></section><section><b>Arcade Network</b><button data-events>Load Event</button><div id="cp-event"></div></section><section><b>Game Rooms</b><input id="cp-room" placeholder="Room name"><button data-create-room>Create Room</button><input id="cp-code" placeholder="Join code"><button data-join-room>Join Room</button><div id="cp-room-status"></div></section>'+((()=>{try{return localStorage.getItem('cosmicCurrentUserV1')==='TheDevilAngel'}catch(_){return false}})()?'<section><b>Developer Tools</b><div><input id="cp-entry" placeholder="HTML entry URL or path"><button data-foundry>Foundry Scan</button><button data-shield>Deployment Shield</button></div><pre id="cp-foundry" style="white-space:pre-wrap"></pre><pre id="cp-shield" style="white-space:pre-wrap"></pre></section>':'');document.body.appendChild(p);
+function isPlatformDeveloper(){try{const acct=profile();const name=String(acct?.username||localStorage.getItem('cosmicCurrentUserV1')||'').trim().toLowerCase();return name==='thedevilangel';}catch(_){return false;}}
+async function show(){if(!eligible())return;document.getElementById('cosmic-platform-auth-hint')?.remove();let p=document.getElementById('cosmic-platform-panel');if(p){p.remove();return}p=document.createElement('div');p.id='cosmic-platform-panel';p.innerHTML='<h3>☄ Cosmic Platform</h3><button data-close>Close</button><section><b>Cosmic Spaces</b><div><button data-space="games">Games</button><button data-space="youtube">YouTube</button><button data-space="apps">Apps</button><button data-space="studio">Cosmic Studio</button><button data-space="current">Current Page</button></div><small>Open multiple Cosmic surfaces as movable/resizable windows.</small></section>'+engineeringSectionHtml()+'<section><b>Cosmic Feature Center</b><p style="opacity:.8">Achievements, accessibility, quiz packs and duels, live chat, Cosmic YouTube discussions and Continue Watching, Friends Activity, support tickets, account archives, Creator Analytics, scalable activity journals, saved YouTube, sync choices, Spaces workspaces, public profiles, notifications, and developer diagnostics.</p><button data-open-feature-center>Open Feature Center</button></section><section><b>New Features (v39)</b><p style="opacity:.8">Live Presence, Community Events, Discovery Engine, Playtime Insights, Handoff, Community Polls, Quest Board, Player Showcase, Guide Companion Mode.</p><button data-open-new-features>Open Feature Center for New Features</button></section><section><b>Cloud Profile</b><input id="cp-user" placeholder="Choose any username" value="'+esc(profile().username||localStorage.getItem('cosmicCurrentUserV1')||'')+'"><input id="cp-pass" type="password" autocomplete="current-password" placeholder="Cloud password"><textarea id="cp-request-message" rows="2" maxlength="280" placeholder="Optional short message to the Cosmic owner"></textarea><button data-account>Create / Connect</button><button data-sync>Sync Profile</button><div id="cp-status"></div></section><section><b>Arcade Network</b><button data-events>Load Event</button><div id="cp-event"></div></section><section><b>Game Rooms</b><input id="cp-room" placeholder="Room name"><button data-create-room>Create Room</button><input id="cp-code" placeholder="Join code"><button data-join-room>Join Room</button><div id="cp-room-status"></div></section>'+(isPlatformDeveloper()?'<section><b>Developer Tools</b><div><input id="cp-entry" placeholder="HTML entry URL or path"><button data-foundry>Foundry Scan</button><button data-shield>Deployment Shield</button></div><pre id="cp-foundry" style="white-space:pre-wrap"></pre><pre id="cp-shield" style="white-space:pre-wrap"></pre></section>':'');document.body.appendChild(p);
 p.querySelector('[data-close]').onclick=()=>p.remove();
 p.querySelector('[data-open-feature-center]')?.addEventListener('click',()=>{location.href=siteRoot+'cosmic-features.html';});
 p.querySelector('[data-open-new-features]')?.addEventListener('click',()=>{location.href=siteRoot+'cosmic-features.html';});
@@ -82,12 +83,24 @@ connectButton.onclick=async()=>{
       return;
     }
     const result=await window.CosmicCloudProfile.sync();
-    statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded Cloud data.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Uploaded this device’s Cosmic data to Cloud.');
+    if(result.direction==='conflict'){
+      try{window.dispatchEvent(new Event('cosmic-cloud-sync-conflict'));}catch(_){}
+      window.CosmicCloudProfile.showConflictBanner?.();
+      statusNode.textContent='Connected as '+account.username+'. Cosmic Cloud has progress from another session — choose Merge Both, Use Cloud, or Keep Browser in the banner.';
+    }else{
+      statusNode.textContent='Connected as '+account.username+'. '+(result.direction==='download'?'Downloaded Cloud data.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Uploaded this device’s Cosmic data to Cloud.');
+    }
   }catch(error){
     const code=error?.message||'';
     const messages={
       'invalid-credentials':'That username exists, but the password did not match.',
       'request-pending':'A request for that username is already waiting for the owner to review.',
+      'signup-blocked':'The owner blocked account creation for this username.',
+      'site-banned':'This account or browser has been blocked from Cosmic.',
+      'invalid-username':'Enter a valid username without control characters.',
+      'device-login-blocked':'The Cosmic owner denied this device login.',
+      'device-login-expired':'This device login request expired. Try connecting again.',
+      'device-login-superseded':'A newer device login request replaced this one. Try again.',
       'invalid-request-message':'Keep your optional message under 280 characters and remove control characters.',
       'rate-limited':'Too many account requests were sent from this browser or network. Please try again later.',
       'cloud-login-not-enabled':'This older account needs a Cloud password set before it can connect.',
@@ -106,17 +119,32 @@ syncButton.onclick=async()=>{
   syncButton.disabled=true;statusNode.textContent='Syncing Cosmic data…';
   try{
     const result=await window.CosmicCloudProfile.sync();
-    statusNode.textContent=result.direction==='download'?'Downloaded Cosmic data from Cloud.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Synced this device’s Cosmic data to Cloud.';
+    if(result.direction==='conflict'){
+      try{window.dispatchEvent(new Event('cosmic-cloud-sync-conflict'));}catch(_){}
+      window.CosmicCloudProfile.showConflictBanner?.();
+      statusNode.textContent='Sync conflict detected — choose Merge Both, Use Cloud, or Keep Browser in the banner (or Feature Center Conflict Center).';
+    }else{
+      statusNode.textContent=result.direction==='download'?'Downloaded Cosmic data from Cloud.':result.direction==='noop'?'No local snapshot to upload; Cloud data was left unchanged.':'Synced this device’s Cosmic data to Cloud.';
+    }
   }catch(error){statusNode.textContent=error?.message||'Cosmic Cloud sync failed.';}
   finally{syncButton.disabled=false;}
 };
-p.querySelector('[data-events]').onclick=async()=>{const d=await window.CosmicEvents.get();p.querySelector('#cp-event').textContent=d?.event?JSON.stringify(d.event,null,2):'No active event yet.'};
+p.querySelector('[data-events]').onclick=async()=>{
+  const out=p.querySelector('#cp-event');
+  out.textContent='Loading event…';
+  try{
+    const d=await window.CosmicEvents.get();
+    out.textContent=d?.event?JSON.stringify(d.event,null,2):'No active event yet.';
+  }catch(err){
+    out.textContent=err?.message||'Could not load Cosmic Arcade events right now.';
+  }
+};
 const roomStatus=p.querySelector('#cp-room-status');
 const renderRoom=room=>{if(!room){roomStatus.innerHTML='<span style="opacity:.8">You are not currently in a room.</span>';return}const s=window.CosmicRooms.session?.();const members=(room.players||[]).map(x=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>👤 '+esc(x.name)+'</span><small>'+(String(x.id)===String(room.host)?'HOST':'')+'</small></div>').join('');roomStatus.innerHTML='<div style="margin-top:8px;padding:9px;border:1px solid #22566b;border-radius:9px"><b>'+esc(room.name)+'</b><br><small>Join code: <strong>'+esc(room.code)+'</strong> • '+(room.players?.length||0)+' member(s)</small><div style="margin-top:6px">'+members+'</div><button data-leave-room style="margin-top:7px">Leave Room</button></div>';roomStatus.querySelector('[data-leave-room]').onclick=async()=>{const b=roomStatus.querySelector('[data-leave-room]');b.disabled=true;try{await window.CosmicRooms.leave();renderRoom(null)}catch(e){roomStatus.textContent=e.message}}};
 p.querySelector('[data-create-room]').onclick=async()=>{try{const name=p.querySelector('#cp-room').value.trim()||'Cosmic Room';const code=Math.random().toString(36).slice(2,6).toUpperCase();const d=await window.CosmicRooms.create(name,code);renderRoom(d.room)}catch(e){roomStatus.textContent=e.message}};
 p.querySelector('[data-join-room]').onclick=async()=>{try{const code=p.querySelector('#cp-code').value.trim().toUpperCase();const d=await window.CosmicRooms.join(code);renderRoom(d.room)}catch(e){roomStatus.textContent=e.message}};
 window.CosmicRooms.current?.().then(renderRoom).catch(()=>renderRoom(null));
-const devAuthorized=(()=>{try{return localStorage.getItem('cosmicCurrentUserV1')==='TheDevilAngel'}catch(_){return false}})();
+const devAuthorized=isPlatformDeveloper();
 p.querySelector('[data-foundry]')?.addEventListener('click',()=>{if(!devAuthorized)return;const x=window.CosmicFoundry.scan(p.querySelector('#cp-entry').value);p.querySelector('#cp-foundry').textContent=JSON.stringify(x,null,2)});
 p.querySelector('[data-shield]')?.addEventListener('click',async()=>{if(!devAuthorized)return;const d=await window.CosmicDeploymentShield.check();p.querySelector('#cp-shield').textContent=JSON.stringify(d,null,2)});
 }

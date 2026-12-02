@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {webcrypto} from 'node:crypto';
 
+const read = path => fs.readFileSync(path, 'utf8');
 const wrapper = fs.readFileSync('scripts/cosmic-wrapper-controls.js', 'utf8');
 const bridge = fs.readFileSync('scripts/cosmic-shift-lock-bridge.js', 'utf8');
 const shell = fs.readFileSync('pages/lessons/game-shell.html', 'utf8');
@@ -232,6 +233,107 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     'Index, Game Shell, and Settings must load Cosmic Cloud Profile');
   assert.ok(settingsJs.includes('window.CosmicCloudProfile?.scheduleSync?.('),
     'Settings changes must schedule Cloud sync');
+
+  // 4e. snapshot-too-large fix: oversized custom media is compacted before Cloud upload/merge & Worker accepts up to 4.5MB
+  {
+    const hugeBg = 'data:image/png;base64,' + 'A'.repeat(1_200_000);
+    const hugeAudio = 'data:audio/mp3;base64,' + 'B'.repeat(1_200_000);
+    const h = makeCloudHarness({
+      username: 'TheDevilAngel',
+      initial: {
+        'cosmicCloudSyncMetaV1:thedevilangel': JSON.stringify({ syncedAt: 100, localHash: 'old-hash' }),
+        'cosmic-bg-image': hugeBg,
+        'cosmic-music-custom': hugeAudio,
+        'cosmicProfile:TheDevilAngel': JSON.stringify({ favorites: ['game:1v1.lol'], recent: ['game:1v1.lol'], stats: { 'game:1v1.lol': { opens: 5 } } })
+      },
+      remote: {
+        syncUpdatedAt: 200,
+        syncBundle: {
+          'cosmicProfile:TheDevilAngel': JSON.stringify({ favorites: ['game:slope'], recent: ['game:slope'], stats: { 'game:slope': { opens: 2 } } })
+        }
+      }
+    });
+    const detail = await h.api.inspectConflict();
+    const resolved = await h.api.resolveConflict('merge', detail);
+    assert.equal(resolved.choice, 'merge');
+    const uploadedBundle = h.getRemote().syncBundle;
+    assert.equal(Object.hasOwn(uploadedBundle, 'cosmic-bg-image'), false,
+      'oversized cosmic-bg-image data URL must be omitted from Cloud sync bundle');
+    assert.equal(Object.hasOwn(uploadedBundle, 'cosmic-music-custom'), false,
+      'oversized cosmic-music-custom data URL must be omitted from Cloud sync bundle');
+    const mergedRemote = JSON.parse(uploadedBundle['cosmicProfile:TheDevilAngel']);
+    assert.deepEqual(mergedRemote.favorites.sort(), ['game:1v1.lol', 'game:slope']);
+    assert.ok(h.values.get('cosmic-bg-image') === hugeBg,
+      'compacting for Cloud upload must keep local browser wallpaper intact');
+  }
+  assert.ok(worker.includes('readLimitedJson(request,4.5*1024*1024)') &&
+    worker.includes('serialized.length>3.5*1024*1024'),
+    'Worker cloudProfileWrite and cloudProfileResolve allow safe larger snapshots instead of failing at 680KB');
 }
 
-console.log('Cosmic reported fixes regression tests passed: single report button, manual-only Rivals Shift Lock, TheDevilAngel Studio moderation visibility, and Cloud/logout persistence.');
+// 5. Cosmic Platform & Feature Center fixes
+{
+  const platformJs = read('scripts/cosmic-platform.js');
+  const platformHtml = read('cosmic-platform.html');
+  const foundryJs = read('scripts/cosmic-foundry.js');
+  const roomsJs = read('scripts/cosmic-rooms.js');
+  const featuresHtml = read('cosmic-features.html');
+  const expandedCommunity = read('scripts/cosmic-expanded-community.js');
+
+  assert.ok(platformJs.includes("result.direction==='conflict'"),
+    'Cosmic Platform connect and sync buttons must surface conflict banners instead of claiming upload success');
+  assert.ok(platformJs.includes("name==='thedevilangel'"),
+    'Cosmic Platform developer check must be case-insensitive');
+  assert.ok(platformHtml.includes('id="platform-open-space-games"') &&
+    platformHtml.includes('id="platform-create-room"') &&
+    platformHtml.includes('id="platform-load-event"') &&
+    platformHtml.includes('id="platform-sync-now"') &&
+    platformHtml.includes('id="platform-export-data"'),
+    'Cosmic Platform page exposes interactive Spaces, Rooms, Arcade Event, Sync, and Export controls');
+  assert.ok(!featuresHtml.includes('<div id="community-events-section" hidden>') &&
+    !featuresHtml.includes('<div id="community-polls-section" hidden>'),
+    'Community Events and Community Polls sections on Feature Center must not be permanently hidden');
+  assert.ok(expandedCommunity.includes('function bindOnce(') &&
+    !expandedCommunity.includes('card.innerHTML=`<strong>${e.title}'),
+    'Expanded community scripts avoid duplicate listener binding and escape event text safely');
+
+  // Foundry scan runtime test
+  const foundryCtx = { window: {}, URL };
+  foundryCtx.window = foundryCtx;
+  vm.runInNewContext(foundryJs, foundryCtx, { filename: 'cosmic-foundry.js' });
+  const cleanScan = foundryCtx.CosmicFoundry.scan('pages/lessons/slope/index.html');
+  assert.equal(cleanScan.ok, true);
+  assert.equal(cleanScan.compatibility.service_worker, true,
+    'Foundry scan must report service_worker=true when no serviceWorker reference exists');
+  const swScan = foundryCtx.CosmicFoundry.scan('navigator.serviceWorker.register("sw.js")');
+  assert.equal(swScan.compatibility.service_worker, false);
+  const badUrlScan = foundryCtx.CosmicFoundry.scan('https://[::1');
+  assert.equal(badUrlScan.ok, false);
+
+  // Room creation preserves custom room name on both client and Worker
+  assert.ok(roomsJs.includes('name:room?.name') && worker.includes("typeof body?.room?.name==='string'"),
+    'Cosmic Rooms and Worker preserve custom room names on create');
+}
+
+// 6. Account & Developer identity fixes across Hub, Admin Guard, Doctor, Command Center, and Enhancements
+{
+  const hub = read('scripts/cosmic-hub.js');
+  const adminGuard = read('scripts/cosmic-admin-guard.js');
+  const doctor = read('scripts/cosmic-doctor.js');
+  const cc = read('scripts/cosmic-command-center.js');
+  const enhancements = read('scripts/cosmic-platform-enhancements.js');
+
+  assert.ok(!hub.includes('if(!isDeveloper)'),
+    'Cosmic Hub must invoke isDeveloper() rather than testing the function reference');
+  assert.ok(hub.includes('username:ADMIN_NAME,password'),
+    'Cosmic Hub developerSession must send username alongside password to /api/admin/session');
+  assert.ok(hub.includes('id="cosmic-sync-now"'),
+    'Cosmic Hub Account modal includes a Sync Cloud Now button');
+  assert.ok(adminGuard.includes('.toLowerCase() === ADMIN.toLowerCase()') &&
+    doctor.includes('.toLowerCase()!==ADMIN.toLowerCase()') &&
+    cc.includes("=== 'thedevilangel'") || cc.includes("==='thedevilangel'") &&
+    enhancements.includes("==='thedevilangel'"),
+    'Admin Guard, Doctor, Command Center, and Platform Enhancements identify TheDevilAngel case-insensitively from Cloud account');
+}
+
+console.log('Cosmic reported fixes regression tests passed: single report button, manual-only Rivals Shift Lock, TheDevilAngel Studio moderation visibility, Cloud/logout/compaction persistence, Cosmic Platform features, and Hub developer/account checks.');

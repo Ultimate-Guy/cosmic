@@ -19,7 +19,7 @@
 <section class="card" id="source-locks"><div class="row"><span class="num">2</span><span class="badge">REPRODUCIBILITY</span></div><h3>Game Source Lockfiles</h3><p>Generate an auditable lockfile from the current game registry. External mutable branches are flagged so they can be pinned before an approved update.</p><div class="row"><button class="primary" id="build-lockfile">Build source audit</button><button id="download-lockfile">Download JSON</button><button id="track-lockfile">Track snapshot in Cloud</button><button id="load-lockfiles">Load history</button></div><p class="muted">Cloud snapshots preserve audit history for review and rollback proposals. Approving a snapshot does not deploy new code.</p><pre id="lock-preview">Build a lockfile to inspect source URLs and revision status.</pre><div class="list" id="lockfile-history"></div><div class="status" id="lock-status" role="status"></div></section>
 <section class="card" id="capture"><div class="row"><span class="num">3</span><span class="badge">CREATOR TOOLS</span></div><h3>Capture Studio</h3><p>Capture this Cosmic tab after you choose the browser's screen-sharing source. A visible indicator remains while recording.</p><div class="row"><button class="primary" id="start-record">Start tab recording</button><button id="stop-record" disabled>Stop & save clip</button><button id="screenshot">Screenshot help</button></div><p class="muted" id="capture-indicator">Not recording.</p><video id="preview" controls playsinline style="display:none;width:100%;max-height:230px;border-radius:10px;background:#000"></video><div class="status" id="capture-status" role="status"></div></section>
 <section class="card" id="submissions"><div class="row"><span class="num">4</span><span class="badge">COMMUNITY</span></div><h3>Submission Inbox</h3><p>Submit a suggestion to Cosmic’s server-backed moderation queue. Submitted source code is stored as a URL only—it is never executed automatically.</p><label for="submit-kind">Submission type</label><select id="submit-kind"><option value="game">Game</option><option value="app">App</option></select><label for="submit-name">Game or app name</label><input id="submit-name" maxlength="80" placeholder="Name"><label for="submit-url">Source URL</label><input id="submit-url" type="url" maxlength="500" placeholder="https://…"><label for="submit-notes">Why should Cosmic add it?</label><textarea id="submit-notes" maxlength="1200" placeholder="Description, controls, and source ownership/permission"></textarea><div class="row"><button class="primary" id="save-submission">Submit for review</button><button id="save-submission-local">Save local draft</button><button id="export-submissions">Export drafts</button><button id="load-submissions">Refresh server queue</button></div><div class="list" id="submission-list"></div><div class="list" id="server-submission-list"></div><div class="status" id="submission-status" role="status"></div></section>
-<section class="card" id="reviews"><div class="row"><span class="num">5</span><span class="badge">PLAYER FEEDBACK</span></div><h3>Reviews & Play Reports</h3><p>Submit account-backed ratings and structured play reports. All new or edited reports remain pending until reviewed by a Cosmic moderator.</p><label for="review-game">Game name</label><input id="review-game" maxlength="100" placeholder="Game name"><div class="split"><div><label for="review-rating">Rating</label><select id="review-rating"><option value="5">5 — Great</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Broken</option></select></div><div><label for="review-result">Play result</label><select id="review-result"><option value="worked">Worked</option><option value="partial">Partly worked</option><option value="broken">Did not work</option></select></div></div><label for="review-text">Brief review</label><textarea id="review-text" maxlength="1000" placeholder="What worked well? Any loading or control issues?"></textarea><div class="row"><button class="primary" id="save-review">Submit report for review</button><button id="save-review-local">Save local draft</button><button id="load-public-reviews">Load approved reviews</button><button id="export-reviews">Export reports</button></div><div class="list" id="review-list"></div><div class="list" id="public-review-list"></div><div class="status" id="review-status" role="status"></div></section>
+<section class="card" id="reviews"><div class="row"><span class="num">5</span><span class="badge">PLAYER FEEDBACK</span></div><h3>Reviews & Play Reports</h3><p>Submit account-backed ratings and structured play reports. All new or edited reports remain pending until reviewed by a Cosmic moderator.</p><div id="owner-reports-callout" class="item" hidden style="margin-bottom:10px;border-color:var(--cyan)"><strong>Moderator Inbox Active</strong><small id="owner-reports-summary">Checking pending game reports…</small><div class="row" style="margin-top:8px"><button type="button" class="primary" id="jump-to-moderator-reports">View reported games</button></div></div><label for="review-game">Game name</label><input id="review-game" maxlength="100" placeholder="Game name"><div class="split"><div><label for="review-rating">Rating</label><select id="review-rating"><option value="5">5 — Great</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Poor</option><option value="1">1 — Broken</option></select></div><div><label for="review-result">Play result</label><select id="review-result"><option value="worked">Worked</option><option value="partial">Partly worked</option><option value="broken">Did not work</option></select></div></div><label for="review-text">Brief review</label><textarea id="review-text" maxlength="1000" placeholder="What worked well? Any loading or control issues?"></textarea><div class="row"><button class="primary" id="save-review">Submit report for review</button><button id="save-review-local">Save local draft</button><button id="load-public-reviews">Load approved reviews</button><button id="export-reviews">Export reports</button></div><div class="list" id="review-list"></div><div class="list" id="my-review-list"></div><div class="list" id="public-review-list"></div><div class="status" id="review-status" role="status"></div></section>
 <section class="card" id="extensions"><div class="row"><span class="num">6</span><span class="badge">DEVELOPER SDK</span></div><h3>Cosmic Extension SDK</h3><p>Create and save an extension manifest in this browser, then launch the entry page inside a sandboxed iframe. Extensions are optional and require your confirmation to run. They receive no direct access to Cosmic's page, password, or account token; manifest capabilities are narrowly mediated by the host.</p><label for="ext-name">Extension name</label><input id="ext-name" maxlength="80" value="Example Cosmic Extension"><label for="ext-url">Extension entry URL (pinned jsDelivr HTML)</label><input id="ext-url" type="url" maxlength="2048" placeholder="https://cdn.jsdelivr.net/gh/owner/repo@FULL_40_CHAR_SHA/extension.html"><p class="muted">For catalog publication, the entry URL must resolve to an HTML file at the exact GitHub commit you submit below. Local manifests can still use other HTTPS hosts.</p><label for="ext-version">Extension version</label><input id="ext-version" maxlength="64" value="0.1.0" placeholder="1.0.0"><label for="ext-source-repo">Public GitHub source repository</label><input id="ext-source-repo" type="url" maxlength="300" placeholder="https://github.com/owner/extension"><label for="ext-source-commit">Immutable source commit SHA (40 characters)</label><input id="ext-source-commit" maxlength="40" spellcheck="false" placeholder="Full 40-character Git commit"><div class="row"><button id="audit-extension-source" type="button">Scan pinned source</button></div><pre id="extension-source-audit-result">Source scanning is advisory. A GitHub commit is verified and bounded source files are scanned without executing them.</pre><div class="split"><label><input id="ext-perm-profile" type="checkbox" checked style="width:auto"> Allow minimal profile read</label><label><input id="ext-perm-navigation" type="checkbox" checked style="width:auto"> Allow user-confirmed navigation requests</label></div><div class="row"><button class="primary" id="make-manifest">Generate manifest</button><button id="save-extension">Save extension locally</button><button id="download-manifest">Download manifest</button><button id="run-extension">Run in sandbox</button></div><pre id="manifest-preview">Generate a manifest to review the exact entry URL and permissions.</pre><div class="status" id="ext-status" role="status"></div>
 <h4>Community Extension Catalog</h4><p>Browse extensions whose metadata was approved by a Cosmic moderator. Approval does not mean the third-party code was audited. Catalog entries are not run automatically.</p>
 <div class="row"><input id="extension-catalog-search" maxlength="100" placeholder="Search approved extensions" aria-label="Search approved extensions"><button id="load-extension-catalog" type="button">Refresh catalog</button><button id="submit-extension-catalog" class="primary" type="button">Submit current manifest for review</button></div>
@@ -147,10 +147,26 @@ $('save-review-local').onclick=()=>{
  const game=$('review-game').value.trim();if(!game)return status('review-status','Enter a game name.',true);
  const a=read(REV,[]);a.unshift({game,rating:+$('review-rating').value,result:$('review-result').value,text:$('review-text').value.trim(),date:new Date().toISOString()});write(REV,a);renderDrafts();status('review-status','Report saved locally only. Submit it to have it reviewed for public display.');
 };
+async function loadMyReviews(){
+ const host=$('my-review-list');
+ if(!host)return;
+ const p=cloudAccount();
+ if(!p.username||!p.account_token){host.innerHTML='';return;}
+ try{
+  const d=await apiRequest('/api/community/reviews?mine=1');
+  const rows=d.reviews||[];
+  host.innerHTML=rows.length?rows.map(x=>'<div class="item"><strong>'+esc(x.game_name)+' · '+esc(x.rating)+'/5 <span class="badge">'+esc(x.status||'pending')+'</span></strong><small>Your report · '+esc(x.result)+' · '+esc(new Date(Number(x.updated_at||x.created_at)||Date.now()).toLocaleDateString())+'</small><p>'+esc(x.text||'')+'</p>'+(x.review_note?'<small>Moderator note: '+esc(x.review_note)+'</small>':'')+'</div>').join(''):'';
+ }catch(_){}
+}
 $('save-review').onclick=async()=>{
  const game=$('review-game').value.trim();if(!game)return status('review-status','Enter a game name.',true);
  const b=$('save-review');b.disabled=true;
- try{const d=await apiRequest('/api/community/reviews',{method:'POST',body:{game,rating:+$('review-rating').value,result:$('review-result').value,text:$('review-text').value.trim()}});status('review-status',d.message||'Report submitted for moderator review.');}
+ try{
+  const d=await apiRequest('/api/community/reviews',{method:'POST',body:{game,rating:+$('review-rating').value,result:$('review-result').value,text:$('review-text').value.trim()}});
+  status('review-status',d.message||'Report submitted for moderator review.');
+  await loadMyReviews();
+  if(isOwnerUser())loadAdminQueue({silent:true}).catch(()=>{});
+ }
  catch(e){status('review-status',e.message,true)}
  finally{b.disabled=false}
 };
@@ -185,8 +201,25 @@ async function loadLockfiles(){
 }
 $('load-lockfiles').onclick=()=>loadLockfiles().catch(e=>status('lock-status',e.message,true));
 function currentUser(){try{return localStorage.getItem('cosmicCurrentUserV1')||''}catch(_){return ''}}
-if(currentUser()==='TheDevilAngel')$('moderator-access').hidden=false;
+function isOwnerUser(){
+ const acct=cloudAccount();
+ const name=String(acct.username||currentUser()||'').trim().toLowerCase();
+ return name==='thedevilangel';
+}
+if(isOwnerUser()){
+ $('moderator-access').hidden=false;
+ if($('owner-reports-callout'))$('owner-reports-callout').hidden=false;
+}
+$('jump-to-moderator-reports')?.addEventListener('click',()=>{
+ const el=$('moderator-console');
+ if(el&&!el.hidden)el.scrollIntoView({behavior:'smooth',block:'start'});
+ else loadAdminQueue().then(()=>$('moderator-console').scrollIntoView({behavior:'smooth',block:'start'})).catch(e=>status('moderator-status',e.message,true));
+});
 const moderatorNL=String.fromCharCode(10);
+function ownerAccountAuthAvailable(){
+ const acct=cloudAccount();
+ return String(acct.username||'').trim().toLowerCase()==='thedevilangel'&&!!(acct.account_token||acct.accountToken);
+}
 async function getAdminToken(forceLogin=false){
  let token='';try{token=sessionStorage.getItem('cosmicStudioAdminToken')||''}catch(_){}
  if(token&&!forceLogin)return token;
@@ -197,7 +230,7 @@ async function getAdminToken(forceLogin=false){
  if(!d.token)throw Error('The server did not issue a moderator session.');
  token=d.token;try{sessionStorage.setItem('cosmicStudioAdminToken',token)}catch(_){}return token;
 }
-function renderAdminQueue(data,token){
+function renderAdminQueue(data,authContext){
  const items=[];
  for(const x of data.submissions||[]){
   let desc=x.kind+' · '+x.source_url+moderatorNL+(x.notes||''),sourceCommit='';
@@ -239,35 +272,61 @@ function renderAdminQueue(data,token){
    source_reviewed=true;
   }
   try{
-   await apiRequest('/api/admin/community/moderate',{method:'POST',auth:'admin',token:token,body:{type:b.dataset.type,id:b.dataset.id,game_key:b.dataset.game,username:b.dataset.user,status:b.dataset.moderate,note:note,source_reviewed:source_reviewed,source_commit_confirmation:source_commit_confirmation}});
+   const reqOpts={method:'POST',body:{type:b.dataset.type,id:b.dataset.id,game_key:b.dataset.game,username:b.dataset.user,status:b.dataset.moderate,note:note,source_reviewed:source_reviewed,source_commit_confirmation:source_commit_confirmation}};
+   if(authContext?.auth==='account')reqOpts.auth='account';
+   else{reqOpts.auth='admin';reqOpts.token=authContext?.token;}
+   await apiRequest('/api/admin/community/moderate',reqOpts);
    status('moderator-status','Moderation decision saved. Refreshing inbox.');
    await loadAdminQueue();
   }catch(e){status('moderator-status',e.message,true)}
  });
 }
-async function fetchAdminQueue(filter){
+async function fetchAdminQueue(filter,options={}){
+ const url='/api/admin/community/queue?status='+encodeURIComponent(filter);
+ if(ownerAccountAuthAvailable()){
+  try{
+   const data=await apiRequest(url,{auth:'account'});
+   return {data,authContext:{auth:'account'}};
+  }catch(e){
+   if(options.silent)throw e;
+   if(!/401|unauthorized|session is no longer valid|log in again/i.test(String(e.message||e)))throw e;
+  }
+ }
+ if(options.silent){
+  let token='';try{token=sessionStorage.getItem('cosmicStudioAdminToken')||''}catch(_){}
+  if(!token)throw Error('Admin session required.');
+  const data=await apiRequest(url,{auth:'admin',token});
+  return {data,authContext:{auth:'admin',token}};
+ }
  let token=await getAdminToken();
  try{
-  const data=await apiRequest('/api/admin/community/queue?status='+encodeURIComponent(filter),{auth:'admin',token:token});
-  return {data:data,token:token};
+  const data=await apiRequest(url,{auth:'admin',token});
+  return {data,authContext:{auth:'admin',token}};
  }catch(e){
   if(!/401|unauthorized|session is no longer valid|log in again/i.test(String(e.message||e)))throw e;
   token=await getAdminToken(true);
-  const data=await apiRequest('/api/admin/community/queue?status='+encodeURIComponent(filter),{auth:'admin',token:token});
-  return {data:data,token:token};
+  const data=await apiRequest(url,{auth:'admin',token});
+  return {data,authContext:{auth:'admin',token}};
  }
 }
-async function loadAdminQueue(){
+async function loadAdminQueue(options={}){
  const filter=$('moderator-status-filter').value||'pending';
- const result=await fetchAdminQueue(filter);
+ const result=await fetchAdminQueue(filter,options);
  $('moderator-console').hidden=false;
- renderAdminQueue(result.data,result.token);
+ renderAdminQueue(result.data,result.authContext);
  $('moderator-status-filter').value=filter;
  const data=result.data;
- status('moderator-status','Loaded '+(data.submissions||[]).length+' suggestion(s), '+(data.reviews||[]).length+' game report(s), and '+(data.source_lockfiles||[]).length+' source audit(s) · view: '+filter+'.');
+ const reviewCount=(data.reviews||[]).length;
+ const subCount=(data.submissions||[]).length;
+ const lockCount=(data.source_lockfiles||[]).length;
+ if($('owner-reports-summary')){
+  $('owner-reports-summary').textContent=reviewCount+' game report(s), '+subCount+' suggestion(s), and '+lockCount+' source audit(s) ('+filter+').';
+ }
+ status('moderator-status','Loaded '+subCount+' suggestion(s), '+reviewCount+' game report(s), and '+lockCount+' source audit(s) · view: '+filter+'.');
 }
-$('moderator-access').onclick=()=>loadAdminQueue().catch(e=>status('moderator-status',e.message,true));
+$('moderator-access').onclick=()=>loadAdminQueue().then(()=>$('moderator-console').scrollIntoView({behavior:'smooth',block:'start'})).catch(e=>status('moderator-status',e.message,true));
 $('moderator-load').onclick=()=>loadAdminQueue().catch(e=>status('moderator-status',e.message,true));
+$('moderator-status-filter').onchange=()=>loadAdminQueue().catch(e=>status('moderator-status',e.message,true));
 $('moderator-load-youtube-comments').onclick=async()=>{
  const button=$('moderator-load-youtube-comments'),host=$('moderator-youtube-comment-list');
  button.disabled=true;host.textContent='Loading comment reports…';
@@ -764,8 +823,8 @@ function handleStudioDeepLink(){
   document.title='Cosmic Studio · Suggest a '+(kind==='app'?'App':'Game');
  }
 }
-$('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account').click();status('account-status','Status refreshed.')};
-$('refresh').click();initGames();renderDrafts();handleStudioDeepLink();if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
+$('refresh').onclick=async()=>{await initGames();scanPads();$('refresh-account').click();loadMyReviews();if(isOwnerUser())loadAdminQueue({silent:true}).catch(()=>{});status('account-status','Status refreshed.')};
+$('refresh').click();initGames();renderDrafts();handleStudioDeepLink();loadMyReviews();if(isOwnerUser())loadAdminQueue({silent:true}).catch(()=>{});if(navigator.getGamepads){$('gamepad-status').textContent='Gamepad API supported. Connect a controller and press Scan.'}else $('gamepad-status').textContent='Gamepad API unavailable in this browser.';
 })();
 </script>
 <script src="scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour"></script>

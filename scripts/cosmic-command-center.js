@@ -31,7 +31,7 @@ window.addEventListener('message',replyToCloakShellRequest);
 const profileKey=()=> 'cosmicProfile:'+(localStorage.getItem(SESSION)||'Guest');
 const user=()=>localStorage.getItem(SESSION)||'Guest';
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));window.CosmicCloudProfile?.scheduleSync?.();}catch(_){}};
 const safe=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ACTIVITY_JOURNAL_THRESHOLD=80;
 const isAranProfile=()=>String(user()).normalize('NFC').trim().toLowerCase()==='aran'||load(activityMigrationKey(),0)===2;
@@ -114,8 +114,21 @@ function migrateAranActivity(p,key=profileKey()){
 const profile=()=>{
  const key=profileKey();
  if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
+ let raw=load(key,null);
+ if(!raw){
+  const lower=String(user()).normalize('NFC').trim().toLowerCase();
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(k&&k.startsWith('cosmicProfile:')&&k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase()===lower){
+     const candidate=load(k,null);
+     if(candidate){raw=candidate;break;}
+    }
+   }
+  }catch(_){}
+ }
  profileCacheKey=key;
- profileCacheValue=migrateAranActivity(load(key,{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'}),key);
+ profileCacheValue=migrateAranActivity(raw||{favorites:[],recent:[],stats:{},session:{},localName:user(),avatarColor:'#2dccff'},key);
  return profileCacheValue;
 };
 const write=p=>{
@@ -139,6 +152,7 @@ const write=p=>{
    localStorage.setItem(key,JSON.stringify({...p,stats:{},recent:[]}));
   }else localStorage.setItem(key,JSON.stringify(p));
   profileCacheKey=key;profileCacheValue=p;
+  window.CosmicCloudProfile?.scheduleSync?.();
  }catch(_){}
 };
 function persistActivity(p,id){
@@ -154,15 +168,22 @@ function persistActivity(p,id){
   localStorage.setItem(activitySummaryKey(),JSON.stringify(summary));
   localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,16)));
   profileCacheKey=profileKey();profileCacheValue=p;
+  window.CosmicCloudProfile?.scheduleSync?.();
  }catch(_){try{localStorage.setItem(profileKey(),JSON.stringify(p));localStorage.removeItem(activityMigrationKey())}catch(__){}p.__cosmicAranMigrationFailed=true;}
 }
 const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[]};
+const refreshSyncedCommandCenter=()=>{
+ invalidateProfileCache();
+ if(items.length)try{render();}catch(_){}
+};
 window.addEventListener('storage',event=>{
  const key=event.key||'';
  if(!key||key===SESSION||key===profileCacheKey||
-  (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))invalidateProfileCache();
+  (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))refreshSyncedCommandCenter();
 });
-window.addEventListener('cosmic-account-changed',invalidateProfileCache);
+window.addEventListener('cosmic-account-changed',refreshSyncedCommandCenter);
+window.addEventListener('cosmic-cloud-sync-complete',refreshSyncedCommandCenter);
+window.addEventListener('cosmic-cloud-sync-resolved',refreshSyncedCommandCenter);
 const isDev=()=>user()==='TheDevilAngel';
 const params=new URLSearchParams(location.search);
 const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1'||(window.top!==window.self&&(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})());

@@ -64,8 +64,101 @@ async function requestJson(url,options={}) {
 async function reserve(username,password,requestMessage=''){username=String(username??'').normalize('NFC').trim();requestMessage=String(requestMessage??'').normalize('NFC').trim();if(!username||Array.from(username).length>128||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(username))throw new Error('Enter a username without control characters. Spaces, symbols, and non-English characters are allowed.');if(Array.from(requestMessage).length>280||/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(requestMessage))throw new Error('Keep the optional request message under 280 characters and remove control characters.');const d=await requestJson(API+'/api/usernames/reserve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password,request_message:requestMessage})});if(!d.pending||!d.request_id||!d.request_token)throw new Error('invalid-api-response');const pending={username:d.username||username,request_id:d.request_id,request_token:d.request_token};try{sessionStorage.setItem('cosmicAccountSignupPendingV1',JSON.stringify(pending))}catch(_){}return {pending:true,...pending}}
 async function load(){const p=local();if(!p.username||!p.account_token)return null;try{const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));if(d.profile&&typeof d.profile==='object'){save({...p,...d.profile,username:p.username,account_token:p.account_token});return {...p,...d.profile}}return p}catch(_){return p}}
 async function syncActivity(game_name){const p=local();if(!p.username||!p.account_token)return false;try{await requestJson(API+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:p.username,account_token:p.account_token,game_name})});return true}catch(_){return false}}
-function snapshotLocal(){const out={};const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1','cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1']);for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||blocked.has(k)||k.startsWith('cosmicCloudSync'))continue;try{out[k]=localStorage.getItem(k)}catch(_){}}return out}
-function applySnapshot(bundle){const result={applied:0,failed:[]};if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1']);Object.entries(bundle).forEach(([k,v])=>{if(blocked.has(k))return;try{localStorage.setItem(k,String(v));result.applied++}catch(_){result.failed.push(k)}});return result}
+const TRANSIENT_LOCAL_KEYS=new Set([
+  'cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1',
+  'cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1',
+  'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3',
+  'cosmicOfflinePackManifestV1','cosmicAccountSignupPendingV1',
+  'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1'
+]);
+function activeAccountUsername(){
+  try{
+    const acct=local();
+    return String(acct?.username||localStorage.getItem('cosmicCurrentUserV1')||'').normalize('NFC').trim();
+  }catch(_){return '';}
+}
+function isEmptyProfileJson(raw){
+  try{
+    const p=JSON.parse(raw);
+    if(!p||typeof p!=='object'||Array.isArray(p))return false;
+    const favs=Array.isArray(p.favorites)?p.favorites.length:0;
+    const rec=Array.isArray(p.recent)?p.recent.length:0;
+    const notes=p.notes&&typeof p.notes==='object'?Object.keys(p.notes).length:0;
+    const stats=p.stats&&typeof p.stats==='object'?Object.keys(p.stats).length:0;
+    const backlog=p.backlog&&typeof p.backlog==='object'?Object.keys(p.backlog).length:0;
+    return !favs&&!rec&&!notes&&!stats&&!backlog&&!p.starlightUnlocked;
+  }catch(_){return false;}
+}
+function belongsToOtherAccount(key,activeKey){
+  if(!activeKey)return false;
+  if(key.startsWith('cosmicProfile:')){
+    const owner=key.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
+    return !!owner&&owner!==activeKey&&owner!=='guest';
+  }
+  for(const prefix of ['cosmicHubActivityIndexV1:','cosmicHubRecentV1:','cosmicHubActivitySummaryV1:','cosmicHubActivityMigrationV2:','cosmicHubActivityV1:']){
+    if(key.startsWith(prefix)){
+      const rawScope=key.slice(prefix.length).split(':')[0]||'';
+      let scope=rawScope;
+      try{scope=decodeURIComponent(rawScope);}catch(_){}
+      scope=scope.normalize('NFC').trim().toLowerCase();
+      return !!scope&&scope!==activeKey&&scope!=='guest';
+    }
+  }
+  return false;
+}
+function snapshotLocal(){
+  const out={};
+  const activeKey=activeAccountUsername().toLowerCase();
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(!k||TRANSIENT_LOCAL_KEYS.has(k)||k.startsWith('cosmicCloudSync'))continue;
+    if(belongsToOtherAccount(k,activeKey))continue;
+    try{
+      const v=localStorage.getItem(k);
+      if(v===null)continue;
+      if(activeKey&&k.toLowerCase()==='cosmicprofile:guest'&&isEmptyProfileJson(v))continue;
+      out[k]=v;
+    }catch(_){}
+  }
+  return out;
+}
+function applySnapshot(bundle){
+  const result={applied:0,failed:[]};
+  if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;
+  const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1']);
+  const activeUser=activeAccountUsername();
+  const activeLower=activeUser.toLowerCase();
+  let matchedCaseProfileValue=null;
+  let hasExactActiveProfile=false;
+  const activeProfileKey=activeUser?'cosmicProfile:'+activeUser:'';
+  Object.entries(bundle).forEach(([k,v])=>{
+    if(blocked.has(k))return;
+    if(activeUser&&k.startsWith('cosmicProfile:')){
+      const owner=k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
+      if(k===activeProfileKey)hasExactActiveProfile=true;
+      else if(owner===activeLower)matchedCaseProfileValue=String(v);
+    }
+    try{localStorage.setItem(k,String(v));result.applied++}catch(_){result.failed.push(k)}
+  });
+  if(activeProfileKey&&!hasExactActiveProfile&&matchedCaseProfileValue!==null){
+    try{localStorage.setItem(activeProfileKey,matchedCaseProfileValue);result.applied++}catch(_){result.failed.push(activeProfileKey)}
+  }
+  return result;
+}
+function hasAccountProgressKeys(bundle,username){
+  const lower=String(username||'').normalize('NFC').trim().toLowerCase();
+  const scope=encodeURIComponent(lower);
+  for(const [k,v] of Object.entries(bundle||{})){
+    if(k.startsWith('cosmicProfile:')){
+      const owner=k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase();
+      if((owner===lower||!lower)&&!isEmptyProfileJson(v))return true;
+    }
+    if(scope&&(k==='cosmicHubActivityIndexV1:'+scope||k==='cosmicHubRecentV1:'+scope||k.startsWith('cosmicHubActivityV1:'+scope+':'))){
+      return true;
+    }
+  }
+  return false;
+}
 async function waitForDeviceLoginApproval(requestData){
   if(!requestData?.request_id||!requestData?.request_token)throw new Error('invalid-api-response');
   try{window.dispatchEvent(new CustomEvent('cosmic-device-login-pending',{detail:{username:requestData.username||'',expires_at:requestData.expires_at||0}}))}catch(_){}
@@ -126,7 +219,131 @@ async function recordSyncAchievement(){
   }
 }
 
-async function sync(){
+function compactBundleForUpload(bundle){
+  const copy={...(bundle||{})};
+  const byteSize=obj=>{try{return new TextEncoder().encode(JSON.stringify(obj)).byteLength;}catch(_){return JSON.stringify(obj).length;}};
+  if(byteSize(copy)<=640*1024)return copy;
+  for(const k of Object.keys(copy)){
+    if(k.startsWith('cosmic-bg-image')||k.startsWith('cosmic-music-data')||k==='cosmicHubV1'){
+      delete copy[k];
+      if(byteSize(copy)<=640*1024)return copy;
+    }
+  }
+  return copy;
+}
+
+function mergeStatEntry(a,b){
+  const x=a&&typeof a==='object'&&!Array.isArray(a)?a:{};
+  const y=b&&typeof b==='object'&&!Array.isArray(b)?b:{};
+  const mergeByDay=(da,db)=>{
+    const out={...(da&&typeof da==='object'?da:{})};
+    for(const [day,val] of Object.entries(db&&typeof db==='object'?db:{})){
+      out[day]=Math.max(Number(out[day])||0,Number(val)||0);
+    }
+    return out;
+  };
+  const out={
+    ...y,...x,
+    opens:Math.max(Number(x.opens)||0,Number(y.opens)||0),
+    sessions:Math.max(Number(x.sessions)||0,Number(y.sessions)||0),
+    playtime:Math.max(Number(x.playtime)||0,Number(y.playtime)||0),
+    lastPlayed:Math.max(Number(x.lastPlayed)||0,Number(y.lastPlayed)||0),
+    lastOpened:Math.max(Number(x.lastOpened)||0,Number(y.lastOpened)||0)
+  };
+  if(x.playtimeByDay||y.playtimeByDay)out.playtimeByDay=mergeByDay(x.playtimeByDay,y.playtimeByDay);
+  if(x.sessionsByDay||y.sessionsByDay)out.sessionsByDay=mergeByDay(x.sessionsByDay,y.sessionsByDay);
+  const hx=Number(x.highScore),hy=Number(y.highScore);
+  if(Number.isFinite(hx)&&Number.isFinite(hy))out.highScore=String(Math.max(hx,hy));
+  else if(x.highScore!==undefined&&x.highScore!=='')out.highScore=x.highScore;
+  else if(y.highScore!==undefined&&y.highScore!=='')out.highScore=y.highScore;
+  if(!out.lastScore&&y.lastScore)out.lastScore=y.lastScore;
+  return out;
+}
+
+function mergeProfileJson(localRaw,remoteRaw){
+  let lp=null,rp=null;
+  try{lp=JSON.parse(localRaw);}catch(_){}
+  try{rp=JSON.parse(remoteRaw);}catch(_){}
+  if(!lp||typeof lp!=='object'||Array.isArray(lp))return remoteRaw;
+  if(!rp||typeof rp!=='object'||Array.isArray(rp))return localRaw;
+  const favSet=new Set();
+  const favorites=[];
+  for(const id of [...(Array.isArray(lp.favorites)?lp.favorites:[]),...(Array.isArray(rp.favorites)?rp.favorites:[])]){
+    if(typeof id==='string'&&id&&!favSet.has(id)){favSet.add(id);favorites.push(id);}
+  }
+  const recSet=new Set();
+  const recent=[];
+  for(const id of [...(Array.isArray(lp.recent)?lp.recent:[]),...(Array.isArray(rp.recent)?rp.recent:[])]){
+    if(typeof id==='string'&&id&&!recSet.has(id)){recSet.add(id);recent.push(id);}
+  }
+  const notes={...(rp.notes&&typeof rp.notes==='object'?rp.notes:{})};
+  for(const [k,v] of Object.entries(lp.notes&&typeof lp.notes==='object'?lp.notes:{})){
+    if(String(v||'').trim()||!notes[k])notes[k]=v;
+  }
+  const backlog={...(rp.backlog&&typeof rp.backlog==='object'?rp.backlog:{})};
+  for(const [k,v] of Object.entries(lp.backlog&&typeof lp.backlog==='object'?lp.backlog:{})){
+    const prev=backlog[k];
+    if(!prev||(Number(v?.updatedAt)||0)>=(Number(prev?.updatedAt)||0))backlog[k]=v;
+  }
+  const stats={...(rp.stats&&typeof rp.stats==='object'?rp.stats:{})};
+  for(const [k,v] of Object.entries(lp.stats&&typeof lp.stats==='object'?lp.stats:{})){
+    stats[k]=stats[k]?mergeStatEntry(v,stats[k]):v;
+  }
+  const merged={
+    ...rp,...lp,
+    favorites,
+    recent:recent.slice(0,16),
+    notes,
+    backlog,
+    stats,
+    starlightUnlocked:Boolean(lp.starlightUnlocked||rp.starlightUnlocked)
+  };
+  return JSON.stringify(merged);
+}
+
+function mergeSnapshots(localBundle,remoteBundle,username){
+  const merged={...(remoteBundle&&typeof remoteBundle==='object'?remoteBundle:{})};
+  const lower=String(username||'').normalize('NFC').trim().toLowerCase();
+  const remoteProfileKey=Object.keys(merged).find(k=>k.startsWith('cosmicProfile:')&&k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase()===lower);
+  for(const [k,v] of Object.entries(localBundle||{})){
+    if(k.startsWith('cosmicProfile:')&&k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase()===lower){
+      const baseRemote=merged[k]??(remoteProfileKey?merged[remoteProfileKey]:undefined);
+      merged[k]=baseRemote!==undefined?mergeProfileJson(v,baseRemote):v;
+      continue;
+    }
+    if(k.startsWith('cosmicHubActivityIndexV1:')||k.startsWith('cosmicHubRecentV1:')){
+      try{
+        const la=JSON.parse(v),ra=merged[k]?JSON.parse(merged[k]):[];
+        if(Array.isArray(la)&&Array.isArray(ra)){
+          const seen=new Set(),combined=[];
+          for(const item of [...la,...ra]){const s=String(item);if(!seen.has(s)){seen.add(s);combined.push(s);}}
+          merged[k]=JSON.stringify(k.startsWith('cosmicHubRecentV1:')?combined.slice(0,16):combined);
+          continue;
+        }
+      }catch(_){}
+    }
+    if(k.startsWith('cosmicHubActivityV1:')&&merged[k]){
+      try{
+        merged[k]=JSON.stringify(mergeStatEntry(JSON.parse(v),JSON.parse(merged[k])));
+        continue;
+      }catch(_){}
+    }
+    if(k.startsWith('cosmicHubActivitySummaryV1:')&&merged[k]){
+      try{
+        const ls=JSON.parse(v),rs=JSON.parse(merged[k]);
+        merged[k]=JSON.stringify({totalOpens:Math.max(Number(ls?.totalOpens)||0,Number(rs?.totalOpens)||0)});
+        continue;
+      }catch(_){}
+    }
+    merged[k]=v;
+  }
+  return compactBundleForUpload(merged);
+}
+
+let activeSyncPromise=null;
+let pendingScheduledTimer=0;
+
+async function runSyncOnce(){
   const p=local();
   if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
   const d=await requestJson(API+'/api/cosmic-profile?username='+encodeURIComponent(p.username)+'&account_token='+encodeURIComponent(p.account_token));
@@ -144,25 +361,34 @@ async function sync(){
   // state. Older clients have no baseline hash, so treat their local data as
   // changed until a successful sync establishes one.
   const localChanged=localHasData&&(!baselineHash||baselineHash!==localHash);
-  if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged){
+  const localHasAccountProgress=hasAccountProgressKeys(localBundle,p.username);
+  const remoteHasAccountProgress=hasAccountProgressKeys(remoteBundle,p.username);
+  const freshDevicePrefOnly=syncedAt===0&&!localHasAccountProgress&&remoteHasAccountProgress;
+  if(remoteHasData&&localHasData&&remoteAt>syncedAt&&localChanged&&!freshDevicePrefOnly){
     return {direction:'conflict',updatedAt:remoteAt,localPreserved:true,cloudPreserved:true};
   }
-  // Download only when this browser has no data, or when its local snapshot is
-  // unchanged since the last acknowledged sync.
-  if(remoteHasData&&(!localHasData||remoteAt>syncedAt)){
+  // Download when this browser has no data, only has non-profile prefs on first
+  // login, or when its local snapshot is unchanged since the last acknowledged sync.
+  if(remoteHasData&&(!localHasData||freshDevicePrefOnly||remoteAt>syncedAt)){
     applySnapshot(remoteBundle);
     const restoredHash=await snapshotHash(snapshotLocal());
     writeSyncMeta(p.username,{syncedAt:remoteAt,localHash:restoredHash});
     await recordSyncAchievement();
+    try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
     return {direction:'download',updatedAt:remoteAt};
   }
   if(!localHasData)return {direction:'noop',updatedAt:remoteAt};
+  if(remoteHasData&&syncedAt>0&&syncedAt>=remoteAt&&baselineHash&&baselineHash===localHash){
+    return {direction:'noop',updatedAt:remoteAt};
+  }
 
+  const uploadBundle=compactBundleForUpload(localBundle);
+  const uploadHash=uploadBundle===localBundle?localHash:await snapshotHash(uploadBundle);
   const now=Math.max(Date.now(),remoteAt+1);
   const saved=await requestJson(API+'/api/cosmic-profile',{
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:localBundle,syncUpdatedAt:now,syncBaseUpdatedAt:remoteAt}})
+    body:JSON.stringify({username:p.username,account_token:p.account_token,profile:{...remote,syncBundle:uploadBundle,syncUpdatedAt:now,syncBaseUpdatedAt:remoteAt}})
   });
   const accepted=saved.profile&&typeof saved.profile==='object'&&!Array.isArray(saved.profile)?saved.profile:null;
   const acceptedAt=Number(accepted?.syncUpdatedAt||0);
@@ -171,9 +397,35 @@ async function sync(){
   if(saved.syncConflict){
     return {direction:'conflict',updatedAt:acceptedAt||remoteAt,localPreserved:true,cloudPreserved:true};
   }
-  writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash});
+  writeSyncMeta(p.username,{syncedAt:acceptedAt||now,localHash:uploadHash});
   await recordSyncAchievement();
   return {direction:'upload',updatedAt:acceptedAt||now};
+}
+
+function sync(){
+  if(activeSyncPromise){
+    return activeSyncPromise.then(()=>runSyncOnce(),()=>runSyncOnce());
+  }
+  const run=runSyncOnce();
+  activeSyncPromise=run;
+  return run.finally(()=>{if(activeSyncPromise===run)activeSyncPromise=null;});
+}
+
+function scheduleSync(delayMs=1500){
+  const p=local();
+  if(!p.username||!p.account_token)return;
+  if(pendingScheduledTimer)clearTimeout(pendingScheduledTimer);
+  pendingScheduledTimer=setTimeout(()=>{
+    pendingScheduledTimer=0;
+    const current=local();
+    if(!current.username||!current.account_token)return;
+    sync().then(result=>{
+      if(result?.direction==='conflict'){
+        try{window.dispatchEvent(new Event('cosmic-cloud-sync-conflict'));}catch(_){}
+        showConflictBanner();
+      }
+    }).catch(()=>{});
+  },Math.max(150,Number(delayMs)||1500));
 }
 function conflictCategory(key){
   const value=String(key||'').toLowerCase();
@@ -206,13 +458,27 @@ async function inspectConflict(){
   };
 }
 async function resolveConflict(choice,details){
-  if(!['keep-local','use-cloud'].includes(choice))throw new Error('Choose Keep this device or Use Cloud.');
+  if(!['keep-local','use-cloud','merge'].includes(choice))throw new Error('Choose Keep this device, Use Cloud, or Merge both.');
   const p=local();
   if(!p.username||!p.account_token)throw new Error('Log in to your Cloud Account first.');
   const review=details&&typeof details==='object'?details:await inspectConflict();
   const expectedAt=Number(review.cloudUpdatedAt||0);
+  if(choice==='merge'){
+    const mergedBundle=mergeSnapshots(review.localBundle||snapshotLocal(),review.cloudBundle||{},p.username);
+    const applyResult=applySnapshot(mergedBundle);
+    if(applyResult.failed.length)throw new Error('Browser storage could not apply the merged save. Free storage space and retry.');
+    const body={username:p.username,account_token:p.account_token,choice:'keep-local',expected_updated_at:expectedAt,local_bundle:mergedBundle};
+    const d=await requestJson(API+'/api/cosmic-profile/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const profile=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
+    const localHash=await snapshotHash(snapshotLocal());
+    const updatedAt=Number(profile.syncUpdatedAt||d.resolved_at||expectedAt);
+    writeSyncMeta(p.username,{syncedAt:updatedAt,localHash});
+    try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
+    try{window.dispatchEvent(new Event('cosmic-cloud-sync-complete'));}catch(_){}
+    return {choice:'merge',updatedAt,localPreserved:true,cloudPreserved:true};
+  }
   const body={username:p.username,account_token:p.account_token,choice,expected_updated_at:expectedAt};
-  if(choice==='keep-local')body.local_bundle=snapshotLocal();
+  if(choice==='keep-local')body.local_bundle=compactBundleForUpload(snapshotLocal());
   const d=await requestJson(API+'/api/cosmic-profile/resolve',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const profile=d.profile&&typeof d.profile==='object'&&!Array.isArray(d.profile)?d.profile:{};
   if(choice==='use-cloud'){
@@ -247,11 +513,65 @@ async function resolveConflict(choice,details){
   try{window.dispatchEvent(new Event('cosmic-cloud-sync-resolved'));}catch(_){}
   return {choice,updatedAt,localPreserved:choice==='keep-local'||Number(review.localOnlyCount)>0,cloudPreserved:true};
 }
+function showConflictBanner(){
+  if(typeof document==='undefined'||!document.body)return;
+  if(/\/cosmic-features(?:\.html)?$/i.test(location.pathname||''))return;
+  if(document.getElementById('cosmic-cloud-conflict-banner'))return;
+  const bar=document.createElement('aside');
+  bar.id='cosmic-cloud-conflict-banner';
+  bar.setAttribute('role','dialog');
+  bar.setAttribute('aria-label','Cosmic Cloud sync choice');
+  bar.style.cssText='position:fixed;right:14px;bottom:56px;z-index:2147483645;width:min(380px,92vw);padding:14px 16px;border:1px solid #2dccff;border-radius:14px;background:#07151f;color:#eefaff;font:13px/1.45 system-ui,sans-serif;box-shadow:0 18px 50px rgba(0,0,0,.6)';
+  const title=document.createElement('strong');
+  title.textContent='Cosmic Cloud has progress from another session';
+  title.style.cssText='display:block;color:#8be9ff;margin-bottom:6px';
+  const copy=document.createElement('p');
+  copy.textContent='Merge keeps your favorites, recent games, and stats from both this browser and Cosmic Cloud.';
+  copy.style.cssText='margin:0 0 10px;color:#c2d7e2';
+  const statusEl=document.createElement('p');
+  statusEl.style.cssText='margin:0 0 8px;color:#ffd099;font-size:12px;display:none';
+  const row=document.createElement('div');
+  row.style.cssText='display:flex;gap:6px;flex-wrap:wrap';
+  const mkBtn=(label,primary)=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.textContent=label;
+    btn.style.cssText=primary
+      ?'border:1px solid #2dccff;border-radius:8px;padding:7px 10px;background:#2dccff;color:#031721;font-weight:800;cursor:pointer'
+      :'border:1px solid #2c5b6f;border-radius:8px;padding:7px 10px;background:#0c2330;color:#d6f4ff;font-weight:700;cursor:pointer';
+    return btn;
+  };
+  const mergeBtn=mkBtn('Merge Both',true);
+  const cloudBtn=mkBtn('Use Cloud',false);
+  const localBtn=mkBtn('Keep Browser',false);
+  const dismissBtn=mkBtn('Dismiss',false);
+  const choose=async choice=>{
+    [mergeBtn,cloudBtn,localBtn,dismissBtn].forEach(b=>{b.disabled=true;});
+    statusEl.style.display='block';
+    statusEl.textContent='Syncing Cosmic Cloud…';
+    try{
+      const detail=await inspectConflict();
+      await resolveConflict(choice,detail);
+      bar.remove();
+    }catch(err){
+      statusEl.textContent=err?.message||'Could not finish Cloud sync.';
+      [mergeBtn,cloudBtn,localBtn,dismissBtn].forEach(b=>{b.disabled=false;});
+    }
+  };
+  mergeBtn.onclick=()=>choose('merge');
+  cloudBtn.onclick=()=>choose('use-cloud');
+  localBtn.onclick=()=>choose('keep-local');
+  dismissBtn.onclick=()=>bar.remove();
+  row.append(mergeBtn,cloudBtn,localBtn,dismissBtn);
+  bar.append(title,copy,statusEl,row);
+  document.body.appendChild(bar);
+}
 async function syncAfterAuthentication(){
   try{
     const result=await sync();
     const eventName=result?.direction==='conflict'?'cosmic-cloud-sync-conflict':'cosmic-cloud-sync-complete';
     try{window.dispatchEvent(new Event(eventName));}catch(_){}
+    if(result?.direction==='conflict')showConflictBanner();
     return result;
   }catch(error){
     try{window.dispatchEvent(new Event('cosmic-cloud-sync-error'));}catch(_){}
@@ -338,5 +658,27 @@ async function importLocalData(rawPayload,options={}){
   return {ok:true,applied:result.applied,failed:result.failed,keys:Object.keys(bundle),syncDirection,parsed};
 }
 window.addEventListener('cosmic-account-authenticated',()=>{void syncAfterAuthentication()});
-window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,syncAfterAuthentication,inspectConflict,resolveConflict,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
+if(typeof document!=='undefined'){
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState==='hidden'){
+      const p=local();
+      if(p.username&&p.account_token)void sync().catch(()=>{});
+    }
+  });
+}
+window.addEventListener('pagehide',()=>{
+  const p=local();
+  if(p.username&&p.account_token)void sync().catch(()=>{});
+});
+if(typeof document!=='undefined'){
+  setInterval(()=>{
+    if(document.visibilityState!=='visible')return;
+    const p=local();
+    if(p.username&&p.account_token)void sync().catch(()=>{});
+  },90000);
+}
+if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
+  void syncAfterAuthentication();
+}
+window.CosmicCloudProfile={local,reserve,login,setPassword,load,syncActivity,sync,scheduleSync,syncAfterAuthentication,inspectConflict,resolveConflict,mergeSnapshots,snapshotLocal,applySnapshot,hashSnapshot:snapshotHash,api:API,profileSchemaVersion:PROFILE_SCHEMA_VERSION,migration:()=>({...profileMigration}),exportLocalData:()=>({format:'cosmic-account-export',version:1,exportedAt:new Date().toISOString(),profileSchemaVersion:PROFILE_SCHEMA_VERSION,data:snapshotLocal()}),importLocalData};
 })();

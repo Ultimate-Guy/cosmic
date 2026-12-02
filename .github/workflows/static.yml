@@ -68,6 +68,7 @@ jobs:
           node --check scripts/cosmic-devtools-guard.js
           node --check scripts/cosmic-word-filter.js
           node scripts/test-cosmic-word-filter.mjs
+          node scripts/test-cosmic-reported-fixes.mjs
           node scripts/test-cosmic-dom-performance-guards.mjs
           node scripts/test-cosmic-command-center-performance.mjs
           node scripts/test-cosmic-service-worker-cache.mjs

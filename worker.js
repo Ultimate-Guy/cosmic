@@ -1890,6 +1890,14 @@ class UsernameRegistry {
       "INSERT INTO community_reviews (game_key, username, game_name, rating, result, text, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?) ON CONFLICT(game_key, username) DO UPDATE SET game_name=excluded.game_name,rating=excluded.rating,result=excluded.result,text=excluded.text,status='pending',updated_at=excluded.updated_at,reviewed_at=NULL,reviewer='',review_note=''",
       gameKey, auth.key, gameName, rating, result, reviewText, now, now
     );
+    try{
+      await this.featureNotify(
+        'thedevilangel','game_report','New game report: '+gameName,
+        '@'+auth.key+' reported '+gameName+' ('+result+', '+rating+'/5).'+(reviewText?' '+reviewText.slice(0,120):''),
+        'cosmic-studio.html#moderator-console',
+        {game_key:gameKey,game_name:gameName,reporter:auth.key,rating,result,created_at:now}
+      );
+    }catch(_){}
     const newlyUnlocked=!existing?await this.featureCounter(auth.key,'report',1,false):[];
     return this.json({ok:true,status:'pending',message:'Report submitted for review before it appears publicly.',newly_unlocked:newlyUnlocked},201);
   }
@@ -2196,6 +2204,10 @@ class UsernameRegistry {
   }
 
   async adminCommunity(request) {
+    if(request.headers.get('X-Cosmic-Admin-Verified')!=='1'){
+      const auth=await this.authenticatedAccount(request);
+      if(!auth||auth.key!=='thedevilangel')return this.json({ok:false,error:'unauthorized'},401);
+    }
     if(request.method==='GET') {
       const requestedStatus=new URL(request.url).searchParams.get('status')||'pending';
       const statusFilter=['pending','approved','rejected','all'].includes(requestedStatus)?requestedStatus:'pending';
@@ -6960,13 +6972,22 @@ async function isMaintenanceMode(env) {
   }
 }
 
-async function forwardRegistryPath(request, env, path) {
+async function forwardRegistryPath(request, env, path, extraHeaders = null) {
   try {
     const url = new URL(request.url);
     const target = new URL(path, request.url);
     target.search = url.search;
+    const headers = new Headers(request.headers);
+    headers.delete('X-Cosmic-Admin-Verified');
+    if (extraHeaders && typeof extraHeaders === 'object') {
+      for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, String(v));
+    }
     const id = env.USERNAME_REGISTRY.idFromName('global');
-    const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, request));
+    const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, {
+      method: request.method,
+      headers,
+      body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+    }));
     if(response.status===101&&response.webSocket)return response;
     return forwardJsonResponse(request, response);
   } catch (error) {
@@ -8222,10 +8243,17 @@ export default {
       return forwardRegistryPath(request, env, '/delete-account');
     }
     if (url.pathname === '/api/admin/community/queue' || url.pathname === '/api/admin/community/moderate') {
-      if (!(await verifyAdminSession(request, env))) return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+      const adminAuthorized = await verifyAdminSession(request, env);
+      if (!adminAuthorized) {
+        const authHeader = request.headers.get('Authorization') || '';
+        const ownerUser = String(request.headers.get('X-Cosmic-Username') || url.searchParams.get('username') || '').trim().toLowerCase();
+        if (!authHeader.startsWith('Bearer ') || (ownerUser && ownerUser !== 'thedevilangel')) {
+          return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+        }
+      }
       if (url.pathname.endsWith('/queue') && request.method !== 'GET') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       if (url.pathname.endsWith('/moderate') && request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
-      return forwardRegistryPath(request, env, '/admin/community');
+      return forwardRegistryPath(request, env, '/admin/community', { 'X-Cosmic-Admin-Verified': adminAuthorized ? '1' : '0' });
     }
     if (url.pathname === '/api/admin/accounts' || url.pathname === '/api/admin/account') return handleAdminAccounts(request, env);
     if (url.pathname === '/api/site-state') return handleSiteState(request, env);

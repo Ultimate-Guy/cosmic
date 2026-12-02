@@ -223,6 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
   panicUrl.value=localStorage.getItem('cosmic-panic-url')||'';
   panicKey.addEventListener('keydown',e=>{e.preventDefault();if(['Escape','Shift','Control','Alt','Meta'].includes(e.key))return;panicKey.value=e.key;localStorage.setItem('cosmic-panic-key',e.key);settings.applyPanicShortcut();panicKey.blur();});
   panicUrl.addEventListener('change',()=>{localStorage.setItem('cosmic-panic-url',panicUrl.value.trim());settings.applyPanicShortcut();});
+  document.addEventListener('click',()=>window.CosmicCloudProfile?.scheduleSync?.(2500),{passive:true});
+  document.addEventListener('change',()=>window.CosmicCloudProfile?.scheduleSync?.(1500),{passive:true});
 
   document.getElementById('clearDataBtn').addEventListener('click',()=>{
     if(!confirm('Reset all Cosmic settings saved in this browser?'))return;

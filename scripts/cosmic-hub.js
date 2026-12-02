@@ -141,8 +141,21 @@
   const profile = () => {
     const key=profileKey();
     if(profileCacheKey===key&&profileCacheValue)return profileCacheValue;
+    let raw=load(key,null);
+    if(!raw){
+      const lower=String(currentUser()).normalize('NFC').trim().toLowerCase();
+      try{
+        for(let i=0;i<localStorage.length;i++){
+          const k=localStorage.key(i);
+          if(k&&k.startsWith('cosmicProfile:')&&k.slice('cosmicProfile:'.length).normalize('NFC').trim().toLowerCase()===lower){
+            const candidate=load(k,null);
+            if(candidate){raw=candidate;break;}
+          }
+        }
+      }catch(_){}
+    }
     profileCacheKey=key;
-    profileCacheValue=migrateAranActivity(normalizeProfile(load(key,{})),key);
+    profileCacheValue=migrateAranActivity(normalizeProfile(raw||{}),key);
     return profileCacheValue;
   };
   const writeProfile = p => {
@@ -171,6 +184,7 @@
       }
       profileCacheKey=key;
       profileCacheValue=p;
+      window.CosmicCloudProfile?.scheduleSync?.();
     }catch(_){}
   };
   function persistActivity(p,id){
@@ -187,6 +201,7 @@
       localStorage.setItem(activityRecentKey(),JSON.stringify((p.recent||[]).slice(0,12)));
       profileCacheKey=profileKey();
       profileCacheValue=p;
+      window.CosmicCloudProfile?.scheduleSync?.();
     }catch(_){
       // Preserve recoverability if local storage runs out of space.
       try{localStorage.setItem(profileKey(),JSON.stringify(p));localStorage.removeItem(activityMigrationKey());}catch(__){}
@@ -194,15 +209,36 @@
     }
   }
   const invalidateProfileCache=()=>{profileCacheKey='';profileCacheValue=null;activityIndexCacheKey='';activityIndexCache=[];};
+  function refreshDecoratedCardStars(){
+    const favs=new Set(profile().favorites||[]);
+    const index=isGames?gameItemsByName:appItemsByName;
+    document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{
+      const star=card.querySelector('.cosmic-star');
+      if(!star)return;
+      const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
+      const item=index.get(name);
+      if(!item)return;
+      const pinned=favs.has(itemId(item));
+      star.textContent=pinned?'★':'☆';
+      star.title=pinned?'Remove from favorites':'Star this game';
+      star.setAttribute('aria-label',pinned?'Remove from favorites':'Star this game');
+      star.setAttribute('aria-pressed',String(pinned));
+    });
+  }
+  function refreshSyncedHubState(){
+    invalidateProfileCache();
+    try{applyTheme();}catch(_){}
+    try{refreshAccountButton();}catch(_){}
+    if(bootStarted)setTimeout(()=>{try{renderHubSections();refreshDecoratedCardStars();}catch(_){}},0);
+  }
   window.addEventListener('storage',event=>{
     const key=event.key||'';
     if(!key||key===SESSION||key===profileCacheKey||
-       (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))invalidateProfileCache();
+       (isAranProfile()&&(key===activityIndexKey()||key===activityRecentKey()||key.startsWith(activityStatPrefix()))))refreshSyncedHubState();
   });
-  window.addEventListener('cosmic-account-changed',()=>{
-    invalidateProfileCache();
-    if(bootStarted)setTimeout(()=>{try{renderHubSections()}catch(_){}},0);
-  });
+  window.addEventListener('cosmic-account-changed',refreshSyncedHubState);
+  window.addEventListener('cosmic-cloud-sync-complete',refreshSyncedHubState);
+  window.addEventListener('cosmic-cloud-sync-resolved',refreshSyncedHubState);
 
   function itemId(item) { return `${item.kind}:${item.name}`.toLowerCase(); }
   function kindFor(item) { return item.kind || (isApps ? 'app' : 'game'); }
@@ -450,8 +486,10 @@
       if(!p){msg.textContent='Enter your password.';return;}
       go.disabled=true;msg.textContent='Checking your login…';
       try{
+        if(hasCloudAccount()){try{await window.CosmicCloudProfile?.sync?.();}catch(_){}}
         const account=await loginCloudOrLegacy(u,p,()=>{msg.textContent='Request sent to the Cosmic owner. This window will complete the login when the device is approved.';});
         await saveAccountSession(account,p);
+        try{await window.CosmicCloudProfile?.syncAfterAuthentication?.();}catch(_){}
         location.reload();
       }catch(error){msg.textContent=accountErrorText(error);}
       finally{go.disabled=false;}
@@ -504,9 +542,10 @@
     p.recent=[id,...p.recent.filter(x=>x!==id)].slice(0,12);
     p.stats[id]=p.stats[id]||{opens:0,lastScore:'',highScore:''};
     p.stats[id].opens++;p.stats[id].lastOpened=Date.now();persistActivity(p,id);
-    const username=currentUser(),account=load(ACCOUNTS,{})[String(username).toLowerCase()];
-    if(username!=='Guest'&&account?.accountToken&&item.kind==='game'){
-      fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,account_token:account.accountToken,game_name:item.name})}).catch(()=>{});
+    const username=currentUser(),cloud=load('cosmicCloudAccountV1',{}),account=load(ACCOUNTS,{})[String(username).toLowerCase()];
+    const activeToken=String(cloud?.account_token||cloud?.accountToken||account?.accountToken||account?.account_token||'');
+    if(username!=='Guest'&&activeToken&&item.kind==='game'){
+      fetch(apiBase+'/api/accounts/activity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:cloud?.username||username,account_token:activeToken,game_name:item.name})}).catch(()=>{});
       if(p.stats[id].opens===1)recordQuestProgress('try-new-game','game:'+id);
       const category=String(item.category||'').trim().toLowerCase();
       if(category)recordQuestProgress('explore-categories','category:'+category);

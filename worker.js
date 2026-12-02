@@ -8205,17 +8205,48 @@ async function serveHub(request, env) {
   return new Response(html, { status: source.status, statusText: source.statusText, headers });
 }
 
-const COSMIC_MAIL_RELAY_ORIGIN = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/null-mail-relay';
 const COSMIC_DUCKMAIL_ORIGIN = 'https://api.duckmail.sbs';
 const COSMIC_MAILTM_ORIGIN = 'https://api.mail.tm';
 
+function mailRelayCorsHeaders(request) {
+  const origin = request.headers.get('Origin') || '';
+  const h = new Headers({
+    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, X-Cosmic-Username, X-Cosmic-Device',
+    'Cache-Control': 'no-store'
+  });
+  if (origin && (ALLOWED_ORIGINS.has(origin) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(origin))) {
+    h.set('Access-Control-Allow-Origin', origin);
+    if (ALLOWED_ORIGINS.has(origin)) h.set('Access-Control-Allow-Credentials', 'true');
+    h.set('Vary', 'Origin');
+  }
+  return h;
+}
+
 async function handleCosmicMailRelay(request, url) {
-  if (!['GET', 'POST', 'DELETE', 'HEAD'].includes(request.method)) {
-    return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: mailRelayCorsHeaders(request) });
+  }
+  if (!['GET', 'POST', 'PATCH', 'DELETE', 'HEAD'].includes(request.method)) {
+    return new Response(JSON.stringify({ ok: false, error: 'method-not-allowed' }), {
+      status: 405,
+      headers: (() => {
+        const h = mailRelayCorsHeaders(request);
+        h.set('Content-Type', 'application/json');
+        return h;
+      })()
+    });
   }
   const suffixPath = url.pathname.slice('/api/mail-relay'.length) || '/';
   if (suffixPath.includes('..') || suffixPath.includes('\\')) {
-    return jsonResponse(request, { ok: false, error: 'invalid-path' }, 400);
+    return new Response(JSON.stringify({ ok: false, error: 'invalid-path' }), {
+      status: 400,
+      headers: (() => {
+        const h = mailRelayCorsHeaders(request);
+        h.set('Content-Type', 'application/json');
+        return h;
+      })()
+    });
   }
   const suffix = suffixPath + (url.search || '');
   const forwardHeaders = new Headers();
@@ -8224,62 +8255,53 @@ async function handleCosmicMailRelay(request, url) {
     if (val) forwardHeaders.set(name, val);
   }
   if (!forwardHeaders.has('accept')) forwardHeaders.set('accept', 'application/json');
+  forwardHeaders.set('user-agent', 'Cosmic-Mail-Relay/1.0');
 
   let bodyBuffer = null;
-  if (request.method === 'POST') {
+  if (request.method === 'POST' || request.method === 'PATCH') {
     bodyBuffer = await request.arrayBuffer();
   }
 
-  const targets = [COSMIC_MAIL_RELAY_ORIGIN + suffix];
+  let targetUrl;
   if (suffixPath === '/duck' || suffixPath.startsWith('/duck/')) {
     const duckPath = suffixPath.slice('/duck'.length) || '/';
-    targets.push(COSMIC_DUCKMAIL_ORIGIN + duckPath + (url.search || ''));
+    targetUrl = COSMIC_DUCKMAIL_ORIGIN + duckPath + (url.search || '');
   } else {
-    targets.push(COSMIC_MAILTM_ORIGIN + suffix);
+    targetUrl = COSMIC_MAILTM_ORIGIN + suffix;
   }
 
-  let lastResponse = null;
-  let lastError = null;
-  for (let i = 0; i < targets.length; i++) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
-    try {
-      const upstream = await fetch(targets[i], {
-        method: request.method,
-        headers: forwardHeaders,
-        body: bodyBuffer ? bodyBuffer.slice(0) : undefined,
-        signal: controller.signal
-      });
-      if (i === 0 && targets.length > 1 && (upstream.status >= 500 || upstream.status === 404)) {
-        lastResponse = upstream;
-        continue;
-      }
-      const outHeaders = corsHeaders(request);
-      const ct = upstream.headers.get('content-type');
-      if (ct) outHeaders.set('Content-Type', ct);
-      const cd = upstream.headers.get('content-disposition');
-      if (cd) outHeaders.set('Content-Disposition', cd);
-      outHeaders.set('Cache-Control', 'no-store');
-      return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: outHeaders });
-    } catch (err) {
-      lastError = err;
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  if (lastResponse) {
-    const outHeaders = corsHeaders(request);
-    const ct = lastResponse.headers.get('content-type');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    const upstream = await fetch(targetUrl, {
+      method: request.method,
+      headers: forwardHeaders,
+      body: bodyBuffer ? bodyBuffer.slice(0) : undefined,
+      signal: controller.signal
+    });
+    const outHeaders = mailRelayCorsHeaders(request);
+    const ct = upstream.headers.get('content-type');
     if (ct) outHeaders.set('Content-Type', ct);
+    const cd = upstream.headers.get('content-disposition');
+    if (cd) outHeaders.set('Content-Disposition', cd);
     outHeaders.set('Cache-Control', 'no-store');
-    return new Response(lastResponse.body, { status: lastResponse.status, statusText: lastResponse.statusText, headers: outHeaders });
+    return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: outHeaders });
+  } catch (err) {
+    const h = mailRelayCorsHeaders(request);
+    h.set('Content-Type', 'application/json');
+    return new Response(JSON.stringify({ ok: false, error: 'mail-relay-unreachable', detail: String(err?.message || 'upstream failed') }), {
+      status: 502,
+      headers: h
+    });
+  } finally {
+    clearTimeout(timer);
   }
-  return jsonResponse(request, { ok: false, error: 'mail-relay-unreachable', detail: String(lastError?.message || 'upstream failed') }, 502);
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     if (url.pathname === '/api/motd') {
       if (request.method !== 'GET') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);

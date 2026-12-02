@@ -7,7 +7,6 @@
   'use strict';
 
   var VAULT_KEY = 'nullmail.vault.v1';
-  var MAIL_API = 'https://sczkzwfcpmngwglbydmu.supabase.co/functions/v1/null-mail-relay';
   var COSMIC_WORKER_MAIL_API = (function () {
     try {
       if (/\.workers\.dev$/i.test(window.location.hostname || '')) {
@@ -16,17 +15,16 @@
     } catch (error) { /* ignore */ }
     return 'https://cosmicv2.v75ultimate.workers.dev/api/mail-relay';
   })();
+  var DIRECT_PROVIDER_APIS = {
+    duck: 'https://api.duckmail.sbs',
+    tm: 'https://api.mail.tm'
+  };
   var MAIL_PROVIDERS = { duck: '/duck', tm: '' };
   var DUCKMAIL_DOMAIN = 'duckmail.sbs';
-  function relayCandidates() {
-    var sameWorker = false;
-    try {
-      sameWorker = /\.workers\.dev$/i.test(window.location.hostname || '');
-    } catch (error) { sameWorker = false; }
-    return sameWorker ? [COSMIC_WORKER_MAIL_API, MAIL_API] : [MAIL_API, COSMIC_WORKER_MAIL_API];
-  }
-  function providerBase(provider, baseOverride) {
-    return (baseOverride || MAIL_API) + (MAIL_PROVIDERS[provider] === '/duck' ? '/duck' : '');
+  function providerEndpoints(provider) {
+    var suffix = MAIL_PROVIDERS[provider] === '/duck' ? '/duck' : '';
+    var direct = provider === 'duck' ? DIRECT_PROVIDER_APIS.duck : DIRECT_PROVIDER_APIS.tm;
+    return [COSMIC_WORKER_MAIL_API + suffix, direct];
   }
   function accountProvider(account) { return account && account.api && account.api.provider === 'duck' ? 'duck' : 'tm'; }
   function pickDomain(list) {
@@ -159,14 +157,14 @@
   }
 
   async function fetchRelay(provider, path, options) {
-    var bases = relayCandidates();
+    var bases = providerEndpoints(provider);
     var lastError = null;
     var lastResponse = null;
     for (var i = 0; i < bases.length; i++) {
-      var targetUrl = providerBase(provider, bases[i]) + path;
+      var targetUrl = bases[i] + path;
       try {
         var res = await fetchWithTimeout(targetUrl, options);
-        if (i < bases.length - 1 && (res.status >= 500 || res.status === 404)) {
+        if (i < bases.length - 1 && (res.status >= 500 || res.status === 404 || res.status === 403)) {
           lastResponse = res;
           continue;
         }

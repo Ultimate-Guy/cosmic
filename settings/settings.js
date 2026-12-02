@@ -15,6 +15,48 @@ document.addEventListener('DOMContentLoaded', () => {
   function markTheme(){document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('active',c.dataset.theme===current()));}
   markTheme();
 
+  const customAccentPicker=document.getElementById('customAccentPicker');
+  const resetAccentBtn=document.getElementById('resetAccentBtn');
+  const textSizeSelect=document.getElementById('textSizeSelect');
+  const fontFamilySelect=document.getElementById('fontFamilySelect');
+  const resetCustomizationBtn=document.getElementById('resetCustomizationBtn');
+  const syncCustomAppearanceControls=()=>{
+    const activeTheme=themes[current()]||themes.default;
+    const savedAccent=localStorage.getItem('cosmic-custom-accent')||'';
+    if(customAccentPicker)customAccentPicker.value=/^#[0-9a-f]{6}$/i.test(savedAccent)?savedAccent:activeTheme.accent;
+    if(textSizeSelect)textSizeSelect.value=localStorage.getItem('cosmic-text-size')||'normal';
+    if(fontFamilySelect)fontFamilySelect.value=localStorage.getItem('cosmic-font-family')||'system';
+  };
+  syncCustomAppearanceControls();
+  customAccentPicker?.addEventListener('input',()=>{
+    localStorage.setItem('cosmic-custom-accent',customAccentPicker.value);
+    settings.applyTheme(current());
+    settings.applyBackground();
+  });
+  resetAccentBtn?.addEventListener('click',()=>{
+    localStorage.removeItem('cosmic-custom-accent');
+    settings.applyTheme(current());
+    settings.applyBackground();
+    syncCustomAppearanceControls();
+  });
+  textSizeSelect?.addEventListener('change',()=>{
+    localStorage.setItem('cosmic-text-size',textSizeSelect.value);
+    settings.applyCustomization?.();
+  });
+  fontFamilySelect?.addEventListener('change',()=>{
+    localStorage.setItem('cosmic-font-family',fontFamilySelect.value);
+    settings.applyCustomization?.();
+  });
+  resetCustomizationBtn?.addEventListener('click',()=>{
+    localStorage.removeItem('cosmic-custom-accent');
+    localStorage.removeItem('cosmic-text-size');
+    localStorage.removeItem('cosmic-font-family');
+    localStorage.setItem('cosmic-theme','default');
+    settings.applyAll();
+    markTheme();
+    syncCustomAppearanceControls();
+  });
+
   const interactive=document.getElementById('interactiveBgToggle');
   interactive.checked=localStorage.getItem('cosmic-interactive-bg')!=='false';
   interactive.addEventListener('change',()=>{localStorage.setItem('cosmic-interactive-bg',interactive.checked);settings.applyBackground();});
@@ -26,6 +68,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const study=document.getElementById('studyCloakToggle');
   study.checked=localStorage.getItem('disableStudyCloak')==='true';
   study.addEventListener('change',()=>{localStorage.setItem('disableStudyCloak',study.checked);settings.applyStudyCloak();});
+
+  const closeGuard=document.getElementById('closeGuardToggle');
+  if(closeGuard){
+    closeGuard.checked=localStorage.getItem('cosmic-close-guard')==='true';
+    closeGuard.addEventListener('change',()=>{localStorage.setItem('cosmic-close-guard',closeGuard.checked?'true':'false');});
+  }
 
   const bgInput=document.getElementById('bgImageInput');
   const bgPreview=document.getElementById('bgImagePreview');
@@ -219,8 +267,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const panicKey=document.getElementById('panicKeyInput'),panicUrl=document.getElementById('panicUrlInput');
+  const panicMode=document.getElementById('panicModeSelect'),panicDecoy=document.getElementById('panicDecoySelect'),previewDecoyBtn=document.getElementById('previewDecoyBtn');
   panicKey.value=localStorage.getItem('cosmic-panic-key')||'`';
   panicUrl.value=localStorage.getItem('cosmic-panic-url')||'';
+  if(panicMode){
+    panicMode.value=localStorage.getItem('cosmic-panic-mode')||(panicUrl.value?'redirect':'decoy');
+    panicMode.addEventListener('change',()=>{localStorage.setItem('cosmic-panic-mode',panicMode.value);settings.applyPanicShortcut();});
+  }
+  if(panicDecoy){
+    const templates=window.CosmicPanic?.templates||{};
+    Object.entries(templates).forEach(([id,tpl])=>{
+      const opt=document.createElement('option');opt.value=id;opt.textContent=tpl.label||id;panicDecoy.appendChild(opt);
+    });
+    panicDecoy.value=localStorage.getItem('cosmic-panic-decoy-template')||'goguardian';
+    panicDecoy.addEventListener('change',()=>{localStorage.setItem('cosmic-panic-decoy-template',panicDecoy.value);});
+  }
+  previewDecoyBtn?.addEventListener('click',()=>{
+    const tplId=panicDecoy?.value||localStorage.getItem('cosmic-panic-decoy-template')||'goguardian';
+    window.CosmicPanic?.preview?.(tplId);
+  });
   panicKey.addEventListener('keydown',e=>{e.preventDefault();if(['Escape','Shift','Control','Alt','Meta'].includes(e.key))return;panicKey.value=e.key;localStorage.setItem('cosmic-panic-key',e.key);settings.applyPanicShortcut();panicKey.blur();});
   panicUrl.addEventListener('change',()=>{localStorage.setItem('cosmic-panic-url',panicUrl.value.trim());settings.applyPanicShortcut();});
   document.addEventListener('click',()=>window.CosmicCloudProfile?.scheduleSync?.(2500),{passive:true});

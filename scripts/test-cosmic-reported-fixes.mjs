@@ -336,4 +336,65 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     'Admin Guard, Doctor, Command Center, and Platform Enhancements identify TheDevilAngel case-insensitively from Cloud account');
 }
 
+// 7. YouTube fallback, f.ayoni.net removal, Panic decoys, Settings upgrades, Navigation consistency, and DevTools guard hardening
+{
+  const ytHtml = read('youtube/youtube.html');
+  const ytJs = read('youtube/youtube.js');
+  const ytCommunity = read('scripts/cosmic-youtube-community.js');
+  const ytFallback = read('scripts/cosmic-youtube-prxy-fallback.mjs');
+  const prxyHtml = read('apps/cosmic-pr-xy/index.html');
+  const prxyContract = read('apps/cosmic-pr-xy/notes-proxy-contract.mjs');
+  const futurnitureHtml = read('apps/futurniture/index.html');
+  const panicJs = read('scripts/cosmic-panic.js');
+  const settingsHtml = read('settings/settings.html');
+  const settingsEngine = read('settings/settings-engine.js');
+  const wrapperControls = read('scripts/cosmic-wrapper-controls.js');
+  const devtoolsGuard = read('scripts/cosmic-devtools-guard.js');
+
+  assert.ok(!prxyHtml.includes('ayoni') && !prxyContract.includes('f.ayoni.net') && !ytFallback.includes('ayoni') && !futurnitureHtml.includes('f.ayoni.net'),
+    'f.ayoni.net / ayoni must be removed from Cosmic Pr-xy, YouTube fallback, and Futurniture');
+  assert.ok(ytCommunity.includes('Boolean(state.player&&state.ready)') && ytCommunity.includes('openVideoThroughPrxy'),
+    'YouTube community player must require ready state before reusing player and trigger proxy fallback on API/init failures');
+  assert.ok(ytHtml.includes('id="watchProxyBtn"') && ytHtml.includes('id="watchStandardEmbedBtn"') && ytJs.includes('watchProxyBtn'),
+    'YouTube watch view exposes manual Proxy and Alt Player recovery buttons');
+  assert.ok(Object.keys(JSON.parse(JSON.stringify(
+    vm.runInNewContext(panicJs + '; window.CosmicPanic.templates', {
+      window: { addEventListener() {} },
+      document: { getElementById: () => null, querySelectorAll: () => [], documentElement: {}, body: null },
+      localStorage: { getItem: () => null, setItem() {} },
+      sessionStorage: { removeItem() {} },
+      location: { assign() {} }
+    })
+  ))).length === 20, 'Panic module must expose all 20 decoy filter templates');
+  assert.ok(panicJs.includes("event.key === 'b' || event.key === 'B'") && panicJs.includes("event.key === 'Escape'"),
+    'Panic decoy screen must support Alt+B and double-Escape dismissal');
+  assert.ok(settingsHtml.includes('id="customAccentPicker"') && settingsHtml.includes('id="textSizeSelect"') &&
+    settingsHtml.includes('id="fontFamilySelect"') && settingsHtml.includes('id="resetCustomizationBtn"') &&
+    settingsHtml.includes('id="closeGuardToggle"') && settingsHtml.includes('id="panicModeSelect"') &&
+    settingsHtml.includes('id="panicDecoySelect"') && settingsHtml.includes('id="previewDecoyBtn"'),
+    'Settings UI must expose accent color, text size, font family, reset customization, game exit warning, and panic decoy controls');
+  assert.ok(settingsEngine.includes('clever') && settingsEngine.includes('khan') && settingsEngine.includes('desmos') && settingsEngine.includes('applyCustomization'),
+    'Settings engine must provide expanded Tab Cloak presets and customization helper');
+  assert.ok(wrapperControls.includes("beforeunload") && wrapperControls.includes("cosmic-close-guard"),
+    'Game wrapper controls must enforce optional Game Exit Warning on beforeunload');
+  assert.ok(devtoolsGuard.includes('detectUndockedConsole') && devtoolsGuard.includes('e.button === 2') && devtoolsGuard.includes("key === 'F7'"),
+    'DevTools guard must include undocked console probe, right-click mousedown block, and F7 protection');
+
+  for (const [page, checks] of [
+    ['apps/apps.html', ['youtube.html', 'chat.html', 'settings.html']],
+    ['youtube/youtube.html', ['topAppsBtn', 'topChatBtn', 'topGamesBtn', 'topSettingsBtn']],
+    ['settings/settings.html', ['lessons.html', 'apps.html', 'youtube.html', 'chat.html']],
+    ['cosmic-platform.html', ['apps/apps.html', 'youtube/youtube.html', 'settings/settings.html']],
+    ['cosmic-features.html', ['apps/apps.html', 'youtube/youtube.html', 'chat.html', 'settings/settings.html']],
+    ['cosmic-studio.html', ['apps/apps.html', 'youtube/youtube.html', 'chat.html', 'settings/settings.html']],
+    ['cosmic-repair.html', ['apps/apps.html', 'youtube/youtube.html', 'chat.html', 'settings/settings.html']],
+    ['chat.html', ['settings/settings.html', 'cosmic-platform.html']]
+  ]) {
+    const html = read(page);
+    for (const needle of checks) {
+      assert.ok(html.includes(needle), `${page} navigation must include ${needle}`);
+    }
+  }
+}
+
 console.log('Cosmic reported fixes regression tests passed: single report button, manual-only Rivals Shift Lock, TheDevilAngel Studio moderation visibility, Cloud/logout/compaction persistence, Cosmic Platform features, and Hub developer/account checks.');

@@ -52,7 +52,7 @@
     const alt = Boolean(e.altKey);
 
     // Function & menu keys
-    if (key === 'F12' || code === 'F12') return true;
+    if (key === 'F12' || code === 'F12' || key === 'F7' || code === 'F7') return true;
     if (key === 'CONTEXTMENU' || code === 'CONTEXTMENU') return true;
     if (shift && (key === 'F10' || code === 'F10' || key === 'F7' || key === 'F9')) return true;
 
@@ -78,6 +78,9 @@
     target.addEventListener('keydown', onKeyEvent, true);
     target.addEventListener('keypress', onKeyEvent, true);
     target.addEventListener('keyup', onKeyEvent, true);
+    target.addEventListener('mousedown', (e) => {
+      if (e.button === 2 && !isEditable(e.target)) return blockEvent(e);
+    }, true);
     target.addEventListener('contextmenu', (e) => {
       if (!isEditable(e.target)) return blockEvent(e);
     }, true);
@@ -106,6 +109,22 @@
   let consecutiveDetections = 0;
   const LOCK_ID = 'cosmic-devtools-lock';
 
+  const LOCK_CSS = [
+    'position:fixed',
+    'inset:0',
+    'z-index:2147483647',
+    'display:flex',
+    'flex-direction:column',
+    'align-items:center',
+    'justify-content:center',
+    'gap:12px',
+    'padding:24px',
+    'text-align:center',
+    'background:radial-gradient(circle at top,#0e2736,#040a11 72%)',
+    'color:#effaff',
+    'font:600 16px/1.5 system-ui,-apple-system,sans-serif'
+  ].join(';');
+
   const ensureLockOverlay = () => {
     if (!document.body) return null;
     let overlay = document.getElementById(LOCK_ID);
@@ -115,21 +134,7 @@
       overlay.setAttribute('role', 'alertdialog');
       overlay.setAttribute('aria-modal', 'true');
       overlay.setAttribute('aria-label', 'Inspect Protection Active');
-      overlay.style.cssText = [
-        'position:fixed',
-        'inset:0',
-        'z-index:2147483647',
-        'display:flex',
-        'flex-direction:column',
-        'align-items:center',
-        'justify-content:center',
-        'gap:12px',
-        'padding:24px',
-        'text-align:center',
-        'background:radial-gradient(circle at top,#0e2736,#040a11 72%)',
-        'color:#effaff',
-        'font:600 16px/1.5 system-ui,-apple-system,sans-serif'
-      ].join(';');
+      overlay.style.cssText = LOCK_CSS;
       const title = document.createElement('div');
       title.style.cssText = 'font-size:22px;font-weight:800;color:#2dccff';
       title.textContent = 'Inspect & Developer Tools Disabled';
@@ -138,6 +143,8 @@
       body.textContent = 'Close developer tools to continue using Cosmic.';
       overlay.append(title, body);
       document.body.appendChild(overlay);
+    } else if (overlay.getAttribute('style') !== LOCK_CSS) {
+      overlay.style.cssText = LOCK_CSS;
     }
     return overlay;
   };
@@ -175,16 +182,38 @@
     }
   };
 
+  let lastConsoleProbeAt = 0;
+  const detectUndockedConsole = () => {
+    if (!isTopFrame || isAutomated || isMobileTouchViewport()) return false;
+    if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
+    const now = Date.now();
+    if (now - lastConsoleProbeAt < 2500) return false;
+    lastConsoleProbeAt = now;
+    try {
+      let opened = false;
+      const probe = /./;
+      probe.toString = () => {
+        opened = true;
+        return '';
+      };
+      console.debug('%c', probe);
+      return opened;
+    } catch (_) {
+      return false;
+    }
+  };
+
   const detectDockedDevTools = () => {
     if (!isTopFrame || isAutomated || isMobileTouchViewport()) return false;
     try {
       const widthGap = Math.max(0, (window.outerWidth || 0) - (window.innerWidth || 0));
       const heightGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
-      // Docked DevTools panes typically create >= 200px width or >= 220px height delta
+      // Docked DevTools panes typically create >= 180px width or >= 220px height delta
       // beyond normal browser chrome on desktop windows.
-      if ((window.outerWidth > 0 && widthGap > 210) || (window.outerHeight > 0 && heightGap > 240)) {
+      if ((window.outerWidth > 0 && widthGap > 180) || (window.outerHeight > 0 && heightGap > 220)) {
         return true;
       }
+      if (detectUndockedConsole()) return true;
     } catch (_) {}
     return false;
   };
@@ -209,14 +238,19 @@
     window.addEventListener('resize', evaluateGuard, { passive: true });
     window.setInterval(evaluateGuard, 900);
 
-    // Self-heal if someone removes the lock overlay or guard script from the DOM
+    // Self-heal if someone removes or edits the lock overlay from the DOM
     try {
       const observer = new MutationObserver(() => {
-        if (triggered && !document.getElementById(LOCK_ID)) {
+        if (triggered) {
           ensureLockOverlay();
         }
       });
-      observer.observe(document.documentElement, { childList: true, subtree: true });
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden']
+      });
     } catch (_) {}
   }
 

@@ -57,8 +57,10 @@ async function call(action,extra={}){
   if(account){body.username=account.username;body.account_token=account.account_token;}
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   let response;
+  const headers={'Content-Type':'application/json'};
+  try{const devId=localStorage.getItem('cosmicDeviceIdV1');if(devId&&/^[a-f0-9]{32}$/i.test(devId))headers['X-Cosmic-Device']=devId;}catch(_){}
   try{
-    response=await fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+    response=await fetch(API,{method:'POST',cache:'no-store',credentials:'include',headers,body:JSON.stringify(body),signal:controller.signal});
   }catch(error){
     if(error?.name==='AbortError')throw new Error('account-request-timeout');
     throw new Error('cosmic-cloud-unavailable');

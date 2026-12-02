@@ -57,6 +57,132 @@
       fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACEklEQVR4nO1b2ZWDMBAz+7YN+qAQyqQQ+qAQ9ot9TuJjxpZ8Rr8JY0toxjYDy33fZmb81J5AbUwvwG/qhde+NZc763Eu2msWTQ1okbQPUjHEKdATeWPk8406oDfiLoTcEHTACOSNCfPwCjAK+Qc+PtMvg04BRrv7D1y8PopgCfLrcQZ/v/aNPf5/UUzeCCkHzPo/UxCqAFrisTgMIV5qANL+KPKMmDZPuAMYxF3xUW6ALoNs8oyxYAKUJI8cE5IC2onE7KuJtx5nVjpkO0Az2WvfRJOV/i9lDu8osg9IvUPPdcz0ynKAZGKIah2LUSUFSpEPxdKmigu00yBj12bHRMWn1ADm3h0dO8kBNdZ8FuApwD7KovF9IqS9oKb9GWNDHVDC/utxQoUoshNkwBah6lmgBeS4olsHuJDiiqEESEmFIQTIqQHdCjDtM0HECdCGWoCaW116X2BGwAXo7aSYJEBvJ74QKCnAdAH6LECrAezeYPXOkCQNkCK4YiHckOWAUiLEYjTfGEnt6JZYUbJrgLaFJSGltXb1s8C1b+qGJgrNNEZq7A0QY3b3TBA9FrwIsju61M5Qyvv2PrB7gzko9p4gyg3dvif44J1A7TdFbTi/Fxj1XWFjPtPcuQoga0FLcPH6PhHy/TCaC3x8gg4YRYQQD/Fncz0WRskNFNeA3twgna/qw0kbLTqC/uXoiJh+GfwDIk4DIyQ4wikAAAAASUVORK5CYII=',
       accent: '#e66000',
       iconClass: 'fa-layer-group'
+    },
+    clever: {
+      label: 'Clever',
+      description: 'Tab title: Clever | Portal',
+      url: 'https://clever.com/',
+      title: 'Clever | Portal',
+      icon: 'https://assets.clever.com/favicon.ico',
+      accent: '#2563eb',
+      iconClass: 'fa-graduation-cap'
+    },
+    khan: {
+      label: 'Khan Academy',
+      description: 'Tab title: Dashboard | Khan Academy',
+      url: 'https://www.khanacademy.org/',
+      title: 'Dashboard | Khan Academy',
+      icon: 'https://cdn.kastatic.org/images/favicon.ico',
+      accent: '#14bf96',
+      iconClass: 'fa-leaf'
+    },
+    docs: {
+      label: 'Google Docs',
+      description: 'Tab title: Untitled document - Google Docs',
+      url: 'https://docs.google.com/',
+      title: 'Untitled document - Google Docs',
+      icon: 'https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico',
+      accent: '#4285f4',
+      iconClass: 'fa-file-lines'
+    },
+    slides: {
+      label: 'Google Slides',
+      description: 'Tab title: Untitled presentation - Google Slides',
+      url: 'https://docs.google.com/presentation/',
+      title: 'Untitled presentation - Google Slides',
+      icon: 'https://ssl.gstatic.com/docs/presentations/images/favicon-2023q4.ico',
+      accent: '#f4b400',
+      iconClass: 'fa-display'
+    },
+    sheets: {
+      label: 'Google Sheets',
+      description: 'Tab title: Untitled spreadsheet - Google Sheets',
+      url: 'https://docs.google.com/spreadsheets/',
+      title: 'Untitled spreadsheet - Google Sheets',
+      icon: 'https://ssl.gstatic.com/docs/spreadsheets/images/favicon-2023q4.ico',
+      accent: '#0f9d58',
+      iconClass: 'fa-table'
+    },
+    desmos: {
+      label: 'Desmos Graphing',
+      description: 'Tab title: Desmos | Graphing Calculator',
+      url: 'https://www.desmos.com/calculator',
+      title: 'Desmos | Graphing Calculator',
+      icon: 'https://www.desmos.com/assets/img/apps/graphing/favicon.ico',
+      accent: '#2f72dc',
+      iconClass: 'fa-chart-line'
+    },
+    edpuzzle: {
+      label: 'Edpuzzle',
+      description: 'Tab title: Edpuzzle',
+      url: 'https://edpuzzle.com/',
+      title: 'Edpuzzle',
+      icon: 'https://edpuzzle.com/favicon.ico',
+      accent: '#2563eb',
+      iconClass: 'fa-puzzle-piece'
+    },
+    ixl: {
+      label: 'IXL Learning',
+      description: 'Tab title: IXL | Math, Language Arts, Science',
+      url: 'https://www.ixl.com/',
+      title: 'IXL | Math, Language Arts, Science',
+      icon: 'https://www.ixl.com/favicon.ico',
+      accent: '#54b728',
+      iconClass: 'fa-square-check'
+    },
+    schoology: {
+      label: 'Schoology',
+      description: 'Tab title: Home | Schoology',
+      url: 'https://app.schoology.com/',
+      title: 'Home | Schoology',
+      icon: 'https://asset-cdn.schoology.com/sites/all/themes/schoology_theme/favicon.ico',
+      accent: '#0284c7',
+      iconClass: 'fa-school'
+    },
+    wikipedia: {
+      label: 'Wikipedia',
+      description: 'Tab title: Wikipedia, the free encyclopedia',
+      url: 'https://en.wikipedia.org/',
+      title: 'Wikipedia, the free encyclopedia',
+      icon: 'https://en.wikipedia.org/static/favicon/wikipedia.ico',
+      accent: '#3366cc',
+      iconClass: 'fa-book-open'
+    },
+    brainly: {
+      label: 'Brainly',
+      description: 'Tab title: Brainly - Homework Help',
+      url: 'https://brainly.com/',
+      title: 'Brainly - Homework Help',
+      icon: 'https://brainly.com/favicon.ico',
+      accent: '#0ea5e9',
+      iconClass: 'fa-brain'
+    },
+    gimkit: {
+      label: 'Gimkit',
+      description: 'Tab title: Gimkit - live learning game show',
+      url: 'https://www.gimkit.com/',
+      title: 'Gimkit - live learning game show',
+      icon: 'https://www.gimkit.com/favicon.ico',
+      accent: '#4f46e5',
+      iconClass: 'fa-bolt'
+    },
+    blooket: {
+      label: 'Blooket',
+      description: 'Tab title: Blooket',
+      url: 'https://www.blooket.com/',
+      title: 'Blooket',
+      icon: 'https://www.blooket.com/favicon.ico',
+      accent: '#0891b2',
+      iconClass: 'fa-cubes'
+    },
+    quizlet: {
+      label: 'Quizlet',
+      description: 'Tab title: Quizlet: Study Tools & Flashcards',
+      url: 'https://quizlet.com/',
+      title: 'Quizlet: Study Tools & Flashcards',
+      icon: 'https://quizlet.com/favicon.ico',
+      accent: '#4255ff',
+      iconClass: 'fa-clone'
     }
   });
   const CROSSHAIRS={original:['+', '#2dccff'], 'cyan-hud':['⊕','#00f2ff'], 'red-reticle':['⊙','#ff3b3b'], 'gold-lock':['✣','#ffd700'], 'minimal-dot':['•','#ffffff'], 'neon-pulse':['✦','#00ffef'], 'mono-sharp':['×','#ffffff'], 'purple-tactical':['⊹','#a855f7']};
@@ -66,11 +192,31 @@
   function applyTheme(name){
     const key=Object.prototype.hasOwnProperty.call(THEMES,name)?name:'default',t=THEMES[key];
     localStorage.setItem('cosmic-theme',key); root.dataset.cosmicTheme=key;
-    root.style.setProperty('--cosmic-bg',t.bg); root.style.setProperty('--cosmic-accent',t.accent); root.style.setProperty('--accent',t.accent);
-    root.style.setProperty('--card-border',t.accent+'66'); root.style.setProperty('--card-hover',t.accent+'22'); root.style.setProperty('--bg',t.bg);
+    const customAccent=get('cosmic-custom-accent','').trim();
+    const accent=/^#[0-9a-f]{6}$/i.test(customAccent)?customAccent:t.accent;
+    root.style.setProperty('--cosmic-bg',t.bg); root.style.setProperty('--cosmic-accent',accent); root.style.setProperty('--accent',accent);
+    root.style.setProperty('--card-border',accent+'66'); root.style.setProperty('--card-hover',accent+'22'); root.style.setProperty('--bg',t.bg);
     const body=document.body;
-    if(body){body.dataset.cosmicTheme=key;body.style.setProperty('--cosmic-bg',t.bg);body.style.setProperty('--cosmic-accent',t.accent);body.style.setProperty('--accent',t.accent);}
-    root.classList.toggle('cosmic-rgb-theme',key==='rgb');
+    if(body){body.dataset.cosmicTheme=key;body.style.setProperty('--cosmic-bg',t.bg);body.style.setProperty('--cosmic-accent',accent);body.style.setProperty('--accent',accent);}
+    root.classList.toggle('cosmic-rgb-theme',key==='rgb'&&!customAccent);
+  }
+
+  function applyCustomization(){
+    const size=get('cosmic-text-size','normal');
+    const sizeMap={small:'14px',normal:'',large:'18px'};
+    root.style.fontSize=Object.prototype.hasOwnProperty.call(sizeMap,size)?sizeMap[size]:'';
+    const font=get('cosmic-font-family','system');
+    const fontMap={
+      system:'',
+      inter:'"Inter",system-ui,-apple-system,sans-serif',
+      mono:'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
+      serif:'Georgia,"Times New Roman",serif',
+      rounded:'"Trebuchet MS","Segoe UI",system-ui,sans-serif'
+    };
+    const chosen=Object.prototype.hasOwnProperty.call(fontMap,font)?fontMap[font]:'';
+    if(document.body){
+      document.body.style.fontFamily=chosen;
+    }
   }
 
   function applyBackground(){
@@ -269,7 +415,14 @@
   function enableMusicGesture(){if(musicReady)return;musicReady=true;applyMusic();document.removeEventListener('pointerdown',enableMusicGesture,true);document.removeEventListener('keydown',enableMusicGesture,true);}
 
   function applyPanicShortcut(){
-    if(window.__cosmicPanicHandler)window.removeEventListener('keydown',window.__cosmicPanicHandler,true);
+    if(window.__cosmicPanicHandler){
+      window.removeEventListener('keydown',window.__cosmicPanicHandler,true);
+      window.__cosmicPanicHandler=null;
+    }
+    if(window.CosmicPanic&&typeof window.CosmicPanic.install==='function'){
+      window.CosmicPanic.install();
+      return;
+    }
     window.__cosmicPanicHandler=e=>{const key=localStorage.getItem('cosmic-panic-key'),url=localStorage.getItem('cosmic-panic-url');if(!key||!url||e.key!==key)return;const target=document.activeElement;if(target&&['INPUT','TEXTAREA','SELECT'].includes(target.tagName))return;e.preventDefault();e.stopPropagation();try{window.top.location.assign(url);}catch{window.location.assign(url);}};
     window.addEventListener('keydown',window.__cosmicPanicHandler,true);
   }
@@ -281,11 +434,11 @@
     (document.head||document.documentElement).appendChild(style);
   }
 
-  function applyAll(){applyTheme(get('cosmic-theme','default'));applyBackground();applyCloak();applyStudyCloak();applyCrosshair();applyCursor();applyMusic();applyPanicShortcut();}
+  function applyAll(){applyTheme(get('cosmic-theme','default'));applyCustomization();applyBackground();applyCloak();applyStudyCloak();applyCrosshair();applyCursor();applyMusic();applyPanicShortcut();}
 
   function boot(){
     installStyle();
-    window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyCursor,applyMusic,applyPanicShortcut,applyAll};
+    window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyCustomization,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyCursor,applyMusic,applyPanicShortcut,applyAll};
     applyAll();
     // A newly opened Auto Cloak shell requests the saved tab appearance again
     // after its iframe has loaded, avoiding a lost first postMessage.

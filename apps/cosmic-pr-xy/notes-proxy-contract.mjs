@@ -11,27 +11,22 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://mnm.business/api/notes",
     contract: "notes-proxy"
   },
-  ayoni: {
-    label: "Option 3",
-    baseUrl: "https://f.ayoni.net/api/notes",
-    contract: "notes-proxy"
-  },
   angelfern: {
-    label: "Option 4",
+    label: "Option 3",
     baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",
     contract: "baked-route"
   },
   learnhive: {
-    label: "Option 5",
+    label: "Option 4",
     baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202",
     contract: "baked-route"
   },
   query: {
-    label: "Option 6",
+    label: "Option 5",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 7",
+    label: "Option 6",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });

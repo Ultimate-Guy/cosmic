@@ -7615,7 +7615,11 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
     headers.set('Content-Type', 'application/wasm');
   }
   const contentType = headers.get('Content-Type') || '';
-  if (upstream.ok && (/(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType) || htmlPath)) {
+  const shouldTransformText = upstream.ok && (
+    htmlPath ||
+    (!sourceOverride?.streamNonHtmlText && /(?:text\/|javascript|ecmascript|json|xml)/i.test(contentType))
+  );
+  if (shouldTransformText) {
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
     if (htmlPath) {
       body = rewriteTinyMinersPokiSdk(body, url.pathname);
@@ -7773,6 +7777,10 @@ async function serveUgsCdn(request, env) {
   const isRivalsRepo = effectiveParts[0] === 'gh' &&
     /^ultimate-guy$/i.test(String(effectiveParts[1] || '')) &&
     rivalsRevision;
+  const antimatterRevision = /^antimatterdimensions@([a-f0-9]{40})$/i.exec(String(effectiveParts[2] || ''));
+  const isAntimatterRepo = effectiveParts[0] === 'gh' &&
+    /^ultimate-guy$/i.test(String(effectiveParts[1] || '')) &&
+    antimatterRevision;
   let response;
   if (isRivalsRepo) {
     // Only the game document tree is reachable. The rest of the private
@@ -7799,6 +7807,21 @@ async function serveUgsCdn(request, env) {
       // raw-GitHub fallback to resolve the pinned files.
       response = await proxyUgsAsset(effectiveRequest, prefix, 'https://cdn.jsdelivr.net/', null, fallback);
     }
+  } else if (isAntimatterRepo) {
+    // Built Antimatter Dimensions bundle (js/app.js is ~27 MB, above jsDelivr's
+    // per-file limit). Proxy directly from the pinned gh-pages commit and
+    // stream non-HTML assets without buffering.
+    response = await proxyUgsAsset(
+      effectiveRequest,
+      prefix,
+      'https://raw.githubusercontent.com/Ultimate-Guy/AntimatterDimensions/' + antimatterRevision[1] + '/',
+      null,
+      null,
+      {
+        parts: effectiveParts.slice(3),
+        streamNonHtmlText: true
+      }
+    );
   } else {
     response = await proxyUgsAsset(effectiveRequest,prefix,'https://cdn.jsdelivr.net/',null,fallback);
   }

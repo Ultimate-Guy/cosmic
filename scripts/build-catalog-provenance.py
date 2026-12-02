@@ -37,15 +37,15 @@ def source_for(kind,entry):
         if not source_path or any(part in ("",".","..") for part in parts):
             return {"status":"invalid-source",**empty}
         url=f"https://cdn.jsdelivr.net/gh/{owner}/{repo}@{ref}/{quote(source_path,safe='/')}"
-        if owner.casefold()=="ultimate-guy" and repo.casefold()=="rivals":
-            # Rivals is mirrored from a private repository, so jsDelivr cannot
-            # resolve it. Record the authenticated GitHub source instead.
+        if owner.casefold()=="ultimate-guy" and repo.casefold() in {"rivals","antimatterdimensions"}:
+            # Rivals and AntimatterDimensions are served directly from their
+            # pinned GitHub trees rather than jsDelivr. Record the GitHub source.
             url=f"https://github.com/{owner}/{repo}/blob/{ref}/{quote(source_path,safe='/')}"
         return {"status":"recorded","repository":owner+"/"+repo,"repository_url":"https://github.com/"+owner+"/"+repo,"url":url,"reference":ref,"revision":ref,"revision_mode":"pinned","revision_pinned":True,"path":source_path}
     if raw.startswith(("http://","https://")):
         if not safe_url(raw): return {"status":"invalid-source",**empty}
         rivals=re.fullmatch(r"https?://[^/]+/ugs-cdn/gh/([^/]+)/([^/@]+)@([a-f0-9]{40})/(.+)",raw,re.I)
-        if rivals and rivals.group(1).casefold()=="ultimate-guy" and rivals.group(2).casefold()=="rivals":
+        if rivals and rivals.group(1).casefold()=="ultimate-guy" and rivals.group(2).casefold() in {"rivals","antimatterdimensions"}:
             owner,repo,ref,source_path=rivals.groups()
             url=f"https://github.com/{owner}/{repo}/blob/{ref}/{quote(source_path,safe='/')}"
             return {"status":"recorded","repository":owner+"/"+repo,"repository_url":"https://github.com/"+owner+"/"+repo,"url":url,"reference":ref,"revision":ref,"revision_mode":"pinned","revision_pinned":True,"path":source_path}

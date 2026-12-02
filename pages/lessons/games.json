@@ -688,6 +688,13 @@
     "featured": false
   },
   {
+    "name": "Krillion",
+    "path": "pages/lessons/Krillion/index.html",
+    "category": "Arcade",
+    "tags": [],
+    "featured": false
+  },
+  {
     "name": "Ninja Obby",
     "path": "pages/lessons/Ninja%20Obby/index.html",
     "category": "Arcade",

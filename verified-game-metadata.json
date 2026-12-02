@@ -6380,12 +6380,12 @@
       "confidence": 0
     },
     {
-      "id": "g_c147dbd24c3aaeb5bbc2",
+      "id": "g_5509d856459edc0082d6",
       "selection_order": 99,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
-          "value": "Ninja Obby",
+          "value": "Krillion",
           "verification_status": "catalog-declared",
           "evidence": [
             {
@@ -6405,7 +6405,7 @@
           ]
         },
         "launch_reference": {
-          "value": "pages/lessons/Ninja%20Obby/index.html",
+          "value": "pages/lessons/Krillion/index.html",
           "verification_status": "catalog-declared",
           "evidence": [
             {
@@ -6445,12 +6445,12 @@
       "confidence": 0
     },
     {
-      "id": "g_0ebec88c1a16dd55d9d8",
+      "id": "g_c147dbd24c3aaeb5bbc2",
       "selection_order": 100,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
-          "value": "Ragdoll Archers",
+          "value": "Ninja Obby",
           "verification_status": "catalog-declared",
           "evidence": [
             {
@@ -6470,7 +6470,7 @@
           ]
         },
         "launch_reference": {
-          "value": "pages/lessons/Ragdoll%20Archers/index.html",
+          "value": "pages/lessons/Ninja%20Obby/index.html",
           "verification_status": "catalog-declared",
           "evidence": [
             {

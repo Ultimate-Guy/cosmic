@@ -1,13 +1,13 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T16:01:38.450395+00:00",
+  "generatedAt": "2026-12-02T11:10:12.707872+00:00",
   "sources": {
     "schemaVersion": 2,
     "importer_sha": "26ebb87d7d158bcc544f931540d9a62ff5ca2591a27e8c594c4b0122d51e222f",
     "cosmicgames2": {
       "repository": "Ultimate-Guy/cosmicgames2",
       "branch": "main",
-      "commit": "63c1608976000f23e4466c6d3b58f283149eeff5"
+      "commit": "568ef84b81470690711481f1ed8e3379f4cc21ad"
     },
     "cosmicgames": {
       "repository": "Ultimate-Guy/cosmicgames",
@@ -31,7 +31,7 @@
       "catalogStatus": "individual games imported"
     }
   },
-  "sourceHtmlFiles": 948,
+  "sourceHtmlFiles": 972,
   "gnMathSourceRecords": 878,
   "gnMathSkippedNonGameIds": [
     -1
@@ -40,8 +40,8 @@
   "newGnMathGames": 90,
   "gnMathDuplicatesSkipped": 784,
   "addedCount": 356,
-  "duplicateCount": 1285,
-  "unresolvedCount": 160,
+  "duplicateCount": 1289,
+  "unresolvedCount": 180,
   "blockedCount": 25,
   "titleNormalizationCount": 0,
   "titleNormalizations": [],
@@ -50,7 +50,7 @@
       "name": "The World's Hardest Game",
       "source": "UGS2",
       "source_path": "cosmicgames2/103-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/vjspranav/FlashGames@c4afbfe9dd12f23ef93e19d7f3d298105448f349/games/The%20World's%20Hardest%20Game.swf"
     },
@@ -58,7 +58,7 @@
       "name": "The World's Hardest Game 4",
       "source": "UGS2",
       "source_path": "cosmicgames2/105-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/jackilyna/framework@edf481486f0511f8bf64cfb7eeee777433da6495/src/eclipse/worlds4.swf"
     },
@@ -66,7 +66,7 @@
       "name": "Tomb of the Mask",
       "source": "UGS2",
       "source_path": "cosmicgames2/109-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/rcmcom/tombofthemask@main/"
     },
@@ -74,7 +74,7 @@
       "name": "MX Offroad Mountain Bike",
       "source": "UGS2",
       "source_path": "cosmicgames2/116-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -82,7 +82,7 @@
       "name": "Fortzone Battle Royale",
       "source": "UGS2",
       "source_path": "cosmicgames2/120-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -90,7 +90,7 @@
       "name": "Flappy Bird Multiplayer",
       "source": "UGS2",
       "source_path": "cosmicgames2/129-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -98,7 +98,7 @@
       "name": "Flappy Dunk",
       "source": "UGS2",
       "source_path": "cosmicgames2/153-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -106,7 +106,7 @@
       "name": "Hide",
       "source": "UGS2",
       "source_path": "cosmicgames2/16-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -114,7 +114,7 @@
       "name": "Crazy Cattle 3 D Mobile",
       "source": "UGS2",
       "source_path": "cosmicgames2/164-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/genizy/cc3d-mobile/main/"
     },
@@ -122,7 +122,7 @@
       "name": "Bad Parenting 1",
       "source": "UGS2",
       "source_path": "cosmicgames2/166-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -130,7 +130,7 @@
       "name": "WorldBox",
       "source": "UGS2",
       "source_path": "cosmicgames2/174-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/freebuisness/assets/174/worldbox.swf"
     },
@@ -138,7 +138,7 @@
       "name": "FNaF World",
       "source": "UGS2",
       "source_path": "cosmicgames2/190-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/w/"
     },
@@ -146,7 +146,7 @@
       "name": "Freddy Fazbear's Pizzeria Simulator",
       "source": "UGS2",
       "source_path": "cosmicgames2/191-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@f9b32ba6486504f1f6a2117c3201590fcbb132c5/ps/"
     },
@@ -154,7 +154,7 @@
       "name": "Ultimate Custom Night",
       "source": "UGS2",
       "source_path": "cosmicgames2/192-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/ucn/"
     },
@@ -162,7 +162,7 @@
       "name": "Do Not Take This Cat Home",
       "source": "UGS2",
       "source_path": "cosmicgames2/193-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/donottakethiscathome/"
     },
@@ -170,7 +170,7 @@
       "name": "R.E.P.O.",
       "source": "UGS2",
       "source_path": "cosmicgames2/195-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -178,7 +178,7 @@
       "name": "Time Shooter",
       "source": "UGS2",
       "source_path": "cosmicgames2/199-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -186,7 +186,7 @@
       "name": "Time Shooter SWAT",
       "source": "UGS2",
       "source_path": "cosmicgames2/201-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -194,7 +194,7 @@
       "name": "Carrom Clash",
       "source": "UGS2",
       "source_path": "cosmicgames2/202-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/carrom-clash/"
     },
@@ -202,7 +202,7 @@
       "name": "Snowbattle",
       "source": "UGS2",
       "source_path": "cosmicgames2/207-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/snowbattle/"
     },
@@ -210,7 +210,7 @@
       "name": "Draw the Hill",
       "source": "UGS2",
       "source_path": "cosmicgames2/209-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/draw-the-hill/"
     },
@@ -218,7 +218,7 @@
       "name": "Dragon vs Bricks",
       "source": "UGS2",
       "source_path": "cosmicgames2/210-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/dragon-vs-bricks/"
     },
@@ -226,7 +226,7 @@
       "name": "Death Run 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/211-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/death-run-3d/"
     },
@@ -234,7 +234,7 @@
       "name": "Time Travel",
       "source": "UGS2",
       "source_path": "cosmicgames2/213-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/ubg42/CutTheRopeGames@main/time-travel/"
     },
@@ -242,7 +242,7 @@
       "name": "Bendy",
       "source": "UGS2",
       "source_path": "cosmicgames2/215-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/bendy/"
     },
@@ -250,7 +250,7 @@
       "name": "Thats Not My Neighbor",
       "source": "UGS2",
       "source_path": "cosmicgames2/216-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@de75523557e46f375fc9173a9a0c0d34d8ed34f9/thats-not-my-neighbor/"
     },
@@ -258,7 +258,7 @@
       "name": "Hotline Miami",
       "source": "UGS2",
       "source_path": "cosmicgames2/217-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@latest/hotline-miami/"
     },
@@ -266,7 +266,7 @@
       "name": "Papasburgeria",
       "source": "UGS2",
       "source_path": "cosmicgames2/219-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bagel-man/eggyolkers@638d286c58b7952af5ee59af75587db454f3b798/games/swf/papasburgeria.swf"
     },
@@ -274,7 +274,7 @@
       "name": "Circlo",
       "source": "UGS2",
       "source_path": "cosmicgames2/274-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/circlo/"
     },
@@ -282,7 +282,7 @@
       "name": "Madalin Stunt Cars 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/279-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/genizy/assets/main/madalin-stunt-cars-3/"
     },
@@ -290,7 +290,7 @@
       "name": "Papery Planes",
       "source": "UGS2",
       "source_path": "cosmicgames2/280-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/genizy/assets/main/papery-planes/"
     },
@@ -298,7 +298,7 @@
       "name": "Pixel Gun Survival",
       "source": "UGS2",
       "source_path": "cosmicgames2/281-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -306,7 +306,7 @@
       "name": "Protektor",
       "source": "UGS2",
       "source_path": "cosmicgames2/282-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/protektor/"
     },
@@ -314,7 +314,7 @@
       "name": "Publ",
       "source": "UGS2",
       "source_path": "cosmicgames2/284-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Sharon-Eva/home@0e6a3e7b393557c56f318855343173b63eac8c21/publ/js/kb.loader.js"
     },
@@ -322,7 +322,7 @@
       "name": "Basketbros Io",
       "source": "UGS2",
       "source_path": "cosmicgames2/285-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/basketbros-io/"
     },
@@ -330,7 +330,7 @@
       "name": "\"Service Pack #1\" for Eaglercraft b1.3 (23w49a)",
       "source": "UGS2",
       "source_path": "cosmicgames2/299-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h2"
     },
@@ -338,7 +338,7 @@
       "name": "Bottle Jump 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/30-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/bottle-jump-3d/"
     },
@@ -346,7 +346,7 @@
       "name": "Play Blackjack",
       "source": "UGS2",
       "source_path": "cosmicgames2/312-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -354,7 +354,7 @@
       "name": "Angry Birds Chrome",
       "source": "UGS2",
       "source_path": "cosmicgames2/316-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/angrybirds-s4uk/angrybirdschrome-source-html5@main/"
     },
@@ -362,7 +362,7 @@
       "name": "Roulette",
       "source": "UGS2",
       "source_path": "cosmicgames2/318-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -370,7 +370,7 @@
       "name": "Build a Queen",
       "source": "UGS2",
       "source_path": "cosmicgames2/319-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -378,7 +378,7 @@
       "name": "3 D Bowling",
       "source": "UGS2",
       "source_path": "cosmicgames2/320-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/3d-bowling/"
     },
@@ -386,7 +386,7 @@
       "name": "Room Sort",
       "source": "UGS2",
       "source_path": "cosmicgames2/321-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -394,7 +394,7 @@
       "name": "Sushi Roll",
       "source": "UGS2",
       "source_path": "cosmicgames2/322-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/sushi-roll/"
     },
@@ -402,7 +402,7 @@
       "name": "Maze Speedrun",
       "source": "UGS2",
       "source_path": "cosmicgames2/324-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/maze-speedrun/"
     },
@@ -410,7 +410,7 @@
       "name": "Kitchen Bazar",
       "source": "UGS2",
       "source_path": "cosmicgames2/325-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/kitchen-bazar/"
     },
@@ -418,7 +418,7 @@
       "name": "Pokey Ball",
       "source": "UGS2",
       "source_path": "cosmicgames2/326-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/pokey-ball/"
     },
@@ -426,7 +426,7 @@
       "name": "Slime Io",
       "source": "UGS2",
       "source_path": "cosmicgames2/327-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/slime-io/"
     },
@@ -434,7 +434,7 @@
       "name": "Om Nom Run",
       "source": "UGS2",
       "source_path": "cosmicgames2/328-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/youtube-playables@main/om-nom-run/"
     },
@@ -442,7 +442,7 @@
       "name": "Tiletopia",
       "source": "UGS2",
       "source_path": "cosmicgames2/329-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -450,7 +450,7 @@
       "name": "FPA World 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/335-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/bubbls/ugss/0ee58e0c98781c822a21217f33b7f3f74c5ebe32/593275_FPAWorld3.swf"
     },
@@ -458,7 +458,7 @@
       "name": "Secure Learn to Fly Idle",
       "source": "UGS2",
       "source_path": "cosmicgames2/343-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@06fda9100fefe4f32cf5b5d5ba022b61a7fa74f6/secure_LearnToFlyIdle.swf"
     },
@@ -466,7 +466,7 @@
       "name": "The Binding of Isaac: Wrath of the Lamb v1.666",
       "source": "UGS2",
       "source_path": "cosmicgames2/350-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/bubbls/ugss/3eb957d7d5b10de8e9cba751f6a792ca2c355322/tboiwotl-v1.666.swf"
     },
@@ -474,7 +474,7 @@
       "name": "Blumgi Rocket Main",
       "source": "UGS2",
       "source_path": "cosmicgames2/353-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/blumgi-rocket-main/blumgi-rocket-main/"
     },
@@ -482,7 +482,7 @@
       "name": "Dadish 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/355-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/dadish-2/"
     },
@@ -490,7 +490,7 @@
       "name": "Dadish 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/356-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/dadish-3/"
     },
@@ -498,7 +498,7 @@
       "name": "Dadish 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/358-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/dadish3d/"
     },
@@ -506,7 +506,7 @@
       "name": "Daily Dadish",
       "source": "UGS2",
       "source_path": "cosmicgames2/359-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/daily-dadish/"
     },
@@ -514,7 +514,7 @@
       "name": "Evowars",
       "source": "UGS2",
       "source_path": "cosmicgames2/360-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/evowars/"
     },
@@ -522,7 +522,7 @@
       "name": "Google Feud",
       "source": "UGS2",
       "source_path": "cosmicgames2/361-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/google-feud-main/google-feud-main/"
     },
@@ -530,7 +530,7 @@
       "name": "Idle Lumber Inc Main",
       "source": "UGS2",
       "source_path": "cosmicgames2/363-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/idle-lumber-inc-main/idle-lumber-inc-main/"
     },
@@ -538,7 +538,7 @@
       "name": "Idle Mining Empire Main",
       "source": "UGS2",
       "source_path": "cosmicgames2/364-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/idle-mining-empire-main/idle-mining-empire-main/"
     },
@@ -546,7 +546,7 @@
       "name": "Merge Harvest",
       "source": "UGS2",
       "source_path": "cosmicgames2/366-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -554,7 +554,7 @@
       "name": "Parking Fury 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/367-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -562,7 +562,7 @@
       "name": "Smash Karts Main",
       "source": "UGS2",
       "source_path": "cosmicgames2/370-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io/de2858a9fa7b7176cee2788842d4278686969811/games/smash-karts-main/smash-karts-main/"
     },
@@ -570,7 +570,7 @@
       "name": "Stickman Fighto",
       "source": "UGS2",
       "source_path": "cosmicgames2/371-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-fighto/"
     },
@@ -578,7 +578,7 @@
       "name": "Stickmanboost",
       "source": "UGS2",
       "source_path": "cosmicgames2/372-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/stickmanboost/"
     },
@@ -586,7 +586,7 @@
       "name": "Stickmanclimb",
       "source": "UGS2",
       "source_path": "cosmicgames2/373-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/fork-so-the-site-i-take-wont-be-deleted/bulbasaurchat.github.io@main/games/stickmanclimb/"
     },
@@ -594,7 +594,7 @@
       "name": "Stickman Golf",
       "source": "UGS2",
       "source_path": "cosmicgames2/374-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@4e2ced5ad916836e4d6bc31dab3b9c660b51d678/stickman-golf/"
     },
@@ -602,7 +602,7 @@
       "name": "Elitecomposite",
       "source": "UGS2",
       "source_path": "cosmicgames2/375-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/axo323lotl-bit/elitecomposite@main/2048-merge-run/"
     },
@@ -610,7 +610,7 @@
       "name": "Andys Apple Farm",
       "source": "UGS2",
       "source_path": "cosmicgames2/426-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/andys-apple-farm/"
     },
@@ -618,7 +618,7 @@
       "name": "Omori Fixed",
       "source": "UGS2",
       "source_path": "cosmicgames2/427-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://rawcdn.githack.com/genizy/web-port/4e018d7f2ca2b3d77ecfd0123d2926421e2b26a5/omori-fixed/"
     },
@@ -626,7 +626,7 @@
       "name": "Five Nights at Freddy's 4: Halloween Edition",
       "source": "UGS2",
       "source_path": "cosmicgames2/428-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/blazerida/fnaf@latest/4-halloween/"
     },
@@ -634,7 +634,7 @@
       "name": "GN Code Editor",
       "source": "UGS2",
       "source_path": "cosmicgames2/429-ff.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -642,7 +642,7 @@
       "name": "Adventure Drivers",
       "source": "UGS2",
       "source_path": "cosmicgames2/443-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wnasmile/LAMAR@main/adventure-drivers/"
     },
@@ -650,7 +650,7 @@
       "name": "Kindergarten",
       "source": "UGS2",
       "source_path": "cosmicgames2/445-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -658,7 +658,7 @@
       "name": "Kindergarten2",
       "source": "UGS2",
       "source_path": "cosmicgames2/446-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -666,7 +666,7 @@
       "name": "City Smash",
       "source": "UGS2",
       "source_path": "cosmicgames2/449-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -674,7 +674,7 @@
       "name": "Amanda the Adventurer",
       "source": "UGS2",
       "source_path": "cosmicgames2/450-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -682,7 +682,7 @@
       "name": "Slender",
       "source": "UGS2",
       "source_path": "cosmicgames2/451-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/slender/"
     },
@@ -690,7 +690,7 @@
       "name": "Raft",
       "source": "UGS2",
       "source_path": "cosmicgames2/457-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/raft/"
     },
@@ -698,7 +698,7 @@
       "name": "The Man from the Window",
       "source": "UGS2",
       "source_path": "cosmicgames2/459-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -706,7 +706,7 @@
       "name": "Fears to Fathom",
       "source": "UGS2",
       "source_path": "cosmicgames2/460-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -714,7 +714,7 @@
       "name": "Game Webports Onawebsite",
       "source": "UGS2",
       "source_path": "cosmicgames2/463-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/lacysflashgames/"
     },
@@ -722,7 +722,7 @@
       "name": "Cuphead",
       "source": "UGS2",
       "source_path": "cosmicgames2/465-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/cuphead@c9ff1b6b16f9d402b78a42fc2200e1c076c0ab6e/"
     },
@@ -730,7 +730,7 @@
       "name": "Options",
       "source": "UGS2",
       "source_path": "cosmicgames2/469-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h2"
     },
@@ -738,7 +738,7 @@
       "name": "Monkey",
       "source": "UGS2",
       "source_path": "cosmicgames2/473-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -746,7 +746,7 @@
       "name": "Miku",
       "source": "UGS2",
       "source_path": "cosmicgames2/477-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/miku/"
     },
@@ -754,7 +754,7 @@
       "name": "Yokai",
       "source": "UGS2",
       "source_path": "cosmicgames2/484-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf@00d21c48bb912e5b6b3373ca21c793c135aae5d8/yokai/"
     },
@@ -762,7 +762,7 @@
       "name": "Legacy",
       "source": "UGS2",
       "source_path": "cosmicgames2/486-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnf/legacy/"
     },
@@ -770,7 +770,7 @@
       "name": "Nextyou",
       "source": "UGS2",
       "source_path": "cosmicgames2/491-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/nextyou/"
     },
@@ -778,7 +778,7 @@
       "name": "Underwheels",
       "source": "UGS2",
       "source_path": "cosmicgames2/492-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/underwheels/"
     },
@@ -786,7 +786,7 @@
       "name": "Rigbmx",
       "source": "UGS2",
       "source_path": "cosmicgames2/493-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/rigbmx/rigbmx-en-290817/"
     },
@@ -794,7 +794,7 @@
       "name": "Rigbmx 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/494-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/rigbmx2/"
     },
@@ -802,7 +802,7 @@
       "name": "Groongroon",
       "source": "UGS2",
       "source_path": "cosmicgames2/495-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/groongroon/"
     },
@@ -810,7 +810,7 @@
       "name": "17 Bucks",
       "source": "UGS2",
       "source_path": "cosmicgames2/498-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/17bucks/"
     },
@@ -818,7 +818,7 @@
       "name": "Lobotomy",
       "source": "UGS2",
       "source_path": "cosmicgames2/499-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/waycrosspublicmedia.github.io/lobotomy/"
     },
@@ -826,7 +826,7 @@
       "name": "Kindergarten3",
       "source": "UGS2",
       "source_path": "cosmicgames2/501-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -834,7 +834,7 @@
       "name": "Portaboy",
       "source": "UGS2",
       "source_path": "cosmicgames2/514-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/portaboy/"
     },
@@ -842,7 +842,7 @@
       "name": "Pac Man Horror",
       "source": "UGS2",
       "source_path": "cosmicgames2/515-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/pac-man-horror/"
     },
@@ -850,7 +850,7 @@
       "name": "Oshi Oshi Punch",
       "source": "UGS2",
       "source_path": "cosmicgames2/516-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -858,7 +858,7 @@
       "name": "Luminous Strike",
       "source": "UGS2",
       "source_path": "cosmicgames2/518-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/biologyexams@main/luminous-strike/"
     },
@@ -866,7 +866,7 @@
       "name": "LD47",
       "source": "UGS2",
       "source_path": "cosmicgames2/521-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -874,7 +874,7 @@
       "name": "Touhou Mother",
       "source": "UGS2",
       "source_path": "cosmicgames2/523-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/aukak/gameports@main/touhou%20mother/"
     },
@@ -882,7 +882,7 @@
       "name": "Darkness Takeover",
       "source": "UGS2",
       "source_path": "cosmicgames2/525-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/livediesmos/darkness-takeover/"
     },
@@ -890,7 +890,7 @@
       "name": "Spongebob Landho",
       "source": "UGS2",
       "source_path": "cosmicgames2/526-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-landho/"
     },
@@ -898,7 +898,7 @@
       "name": "Spongebob Run",
       "source": "UGS2",
       "source_path": "cosmicgames2/527-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-run/"
     },
@@ -906,7 +906,7 @@
       "name": "Spongebob Sizzle",
       "source": "UGS2",
       "source_path": "cosmicgames2/528-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-sizzle/"
     },
@@ -914,7 +914,7 @@
       "name": "Spongebob Stacker",
       "source": "UGS2",
       "source_path": "cosmicgames2/529-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-stacker/"
     },
@@ -922,7 +922,7 @@
       "name": "Spongebob Tasty",
       "source": "UGS2",
       "source_path": "cosmicgames2/530-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-tasty/"
     },
@@ -930,7 +930,7 @@
       "name": "Spongebob Weresquirrel",
       "source": "UGS2",
       "source_path": "cosmicgames2/532-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/spongebob-weresquirrel/"
     },
@@ -938,7 +938,7 @@
       "name": "Krabbykatch",
       "source": "UGS2",
       "source_path": "cosmicgames2/533-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/krabbykatch/"
     },
@@ -946,7 +946,7 @@
       "name": "Jumpjousts",
       "source": "UGS2",
       "source_path": "cosmicgames2/534-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/jumpjousts/"
     },
@@ -954,7 +954,7 @@
       "name": "Jumpjousts 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/535-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/jumpjousts2/"
     },
@@ -962,7 +962,7 @@
       "name": "Catconnection",
       "source": "UGS2",
       "source_path": "cosmicgames2/536-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/catconnection/"
     },
@@ -970,7 +970,7 @@
       "name": "Catgunner",
       "source": "UGS2",
       "source_path": "cosmicgames2/537-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/catgunner/"
     },
@@ -978,7 +978,7 @@
       "name": "Love Letters",
       "source": "UGS2",
       "source_path": "cosmicgames2/538-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/love-letters/"
     },
@@ -986,7 +986,7 @@
       "name": "Chiipuz",
       "source": "UGS2",
       "source_path": "cosmicgames2/539-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/whatver/chiipuz/"
     },
@@ -994,7 +994,7 @@
       "name": "Teardrop",
       "source": "UGS2",
       "source_path": "cosmicgames2/540-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/teardrop/play/"
     },
@@ -1002,7 +1002,7 @@
       "name": "Sonic 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/549-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/assets/sonic2/"
     },
@@ -1010,7 +1010,7 @@
       "name": "Sonic 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/550-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/assets/sonic3/"
     },
@@ -1018,7 +1018,7 @@
       "name": "Bit Gun.Io",
       "source": "UGS2",
       "source_path": "cosmicgames2/561-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1026,7 +1026,7 @@
       "name": "CG FC 25",
       "source": "UGS2",
       "source_path": "cosmicgames2/563-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1034,7 +1034,7 @@
       "name": "Dalgona Candy Honeycomb Cookie",
       "source": "UGS2",
       "source_path": "cosmicgames2/565-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1042,7 +1042,7 @@
       "name": "Highway Racer",
       "source": "UGS2",
       "source_path": "cosmicgames2/567-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1050,7 +1050,7 @@
       "name": "Hula Hoop Race",
       "source": "UGS2",
       "source_path": "cosmicgames2/569-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1058,7 +1058,7 @@
       "name": "Jelly Restaurant",
       "source": "UGS2",
       "source_path": "cosmicgames2/570-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1066,7 +1066,7 @@
       "name": "Layers Roll",
       "source": "UGS2",
       "source_path": "cosmicgames2/571-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1074,7 +1074,7 @@
       "name": "Lazy Jumper",
       "source": "UGS2",
       "source_path": "cosmicgames2/572-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1082,7 +1082,7 @@
       "name": "CG Rip",
       "source": "UGS2",
       "source_path": "cosmicgames2/573-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubblfan/cg-rip@main/man-runner-2048/"
     },
@@ -1090,7 +1090,7 @@
       "name": "Pottery Master",
       "source": "UGS2",
       "source_path": "cosmicgames2/574-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1098,7 +1098,7 @@
       "name": "Shovel 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/575-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1106,7 +1106,7 @@
       "name": "Super Star Car",
       "source": "UGS2",
       "source_path": "cosmicgames2/579-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1114,7 +1114,7 @@
       "name": "Traffic Rider",
       "source": "UGS2",
       "source_path": "cosmicgames2/580-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1122,7 +1122,7 @@
       "name": "Lullaby",
       "source": "UGS2",
       "source_path": "cosmicgames2/583-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/mll-enh/die@fe0e5b08118dacdefc79f2b1427b283be80a9447/lullaby/"
     },
@@ -1130,7 +1130,7 @@
       "name": "Ngr",
       "source": "UGS2",
       "source_path": "cosmicgames2/587-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/ngr.swf"
     },
@@ -1138,7 +1138,7 @@
       "name": "Slime Ranchers",
       "source": "UGS2",
       "source_path": "cosmicgames2/591-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/slime-ranchers@f0c5856ac43cf0cfbab4c58139282fc75f9b1861/"
     },
@@ -1146,7 +1146,7 @@
       "name": "Shapezio",
       "source": "UGS2",
       "source_path": "cosmicgames2/595-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/shapezio/"
     },
@@ -1154,7 +1154,7 @@
       "name": "Warning!",
       "source": "UGS2",
       "source_path": "cosmicgames2/596-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h2"
     },
@@ -1162,7 +1162,7 @@
       "name": "Tattletail",
       "source": "UGS2",
       "source_path": "cosmicgames2/607-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1170,7 +1170,7 @@
       "name": "Sunday Hd",
       "source": "UGS2",
       "source_path": "cosmicgames2/609-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@72c8d4c250ac08d604f1c928274e52373d998fad/sunday-hd/"
     },
@@ -1178,7 +1178,7 @@
       "name": "Carol V 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/610-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/carol-v2/"
     },
@@ -1186,7 +1186,7 @@
       "name": "Toy Rider",
       "source": "UGS2",
       "source_path": "cosmicgames2/614-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1194,7 +1194,7 @@
       "name": "FNF Bob.S Onslaught",
       "source": "UGS2",
       "source_path": "cosmicgames2/618-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/FirePlayz132/Fnf_Bob.s_onslaught/"
     },
@@ -1202,7 +1202,7 @@
       "name": "Gumballs",
       "source": "UGS2",
       "source_path": "cosmicgames2/621-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/images@9ef355430f540158e43461a9aba4908bb1a78d8e/gumballs/"
     },
@@ -1210,7 +1210,7 @@
       "name": "Open Wheels",
       "source": "UGS2",
       "source_path": "cosmicgames2/624-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/jargdev/openWheels@main/"
     },
@@ -1218,7 +1218,7 @@
       "name": "Doom 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/626-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/doom-3@master/"
     },
@@ -1226,7 +1226,7 @@
       "name": "Scoutdingo",
       "source": "UGS2",
       "source_path": "cosmicgames2/628-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/scoutdingo@main/"
     },
@@ -1234,7 +1234,7 @@
       "name": "Ugs Assets",
       "source": "UGS2",
       "source_path": "cosmicgames2/629-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/off/"
     },
@@ -1242,7 +1242,7 @@
       "name": "Space Funeral",
       "source": "UGS2",
       "source_path": "cosmicgames2/630-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/space-funeral/"
     },
@@ -1250,7 +1250,7 @@
       "name": "ENDROLL",
       "source": "UGS2",
       "source_path": "cosmicgames2/631-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Paracks342/ENDROLL@master/"
     },
@@ -1258,7 +1258,7 @@
       "name": "Alternated",
       "source": "UGS2",
       "source_path": "cosmicgames2/633-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/alternated/"
     },
@@ -1266,7 +1266,7 @@
       "name": "Mawilite",
       "source": "UGS2",
       "source_path": "cosmicgames2/638-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/5bshi@main/mawilite/"
     },
@@ -1274,7 +1274,7 @@
       "name": "Imposter Bside",
       "source": "UGS2",
       "source_path": "cosmicgames2/639-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/imposter-bside/"
     },
@@ -1282,7 +1282,7 @@
       "name": "Idkgodzila",
       "source": "UGS2",
       "source_path": "cosmicgames2/641-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ugss@main/idkgodzila/"
     },
@@ -1290,7 +1290,7 @@
       "name": "Sunday Rookie",
       "source": "UGS2",
       "source_path": "cosmicgames2/642-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/fnf-mods@main/sunday-rookie/"
     },
@@ -1298,7 +1298,7 @@
       "name": "Rio Rex",
       "source": "UGS2",
       "source_path": "cosmicgames2/643-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/rio-rex/"
     },
@@ -1306,7 +1306,7 @@
       "name": "Super Smash Flash 1",
       "source": "UGS2",
       "source_path": "cosmicgames2/647-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/super-smash-flash@main/ssf1.swf"
     },
@@ -1314,7 +1314,7 @@
       "name": "Look Outside",
       "source": "UGS2",
       "source_path": "cosmicgames2/649-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/look-outside@main/"
     },
@@ -1322,7 +1322,7 @@
       "name": "Inside",
       "source": "UGS2",
       "source_path": "cosmicgames2/650-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/milk-bag-games@main/inside/"
     },
@@ -1330,7 +1330,7 @@
       "name": "Outside",
       "source": "UGS2",
       "source_path": "cosmicgames2/651-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/milk-bag-games@main/outside/"
     },
@@ -1338,7 +1338,7 @@
       "name": "1 Date Danger",
       "source": "UGS2",
       "source_path": "cosmicgames2/653-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@latest/1-date-danger/"
     },
@@ -1346,7 +1346,7 @@
       "name": "Midnight Shift",
       "source": "UGS2",
       "source_path": "cosmicgames2/658-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ports@main/midnight-shift/"
     },
@@ -1354,7 +1354,7 @@
       "name": "Please Dont Touch",
       "source": "UGS2",
       "source_path": "cosmicgames2/660-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/please-dont-touch/"
     },
@@ -1362,7 +1362,7 @@
       "name": "Pin Match 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/663-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1370,7 +1370,7 @@
       "name": "Match Triple 3 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/665-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1378,7 +1378,7 @@
       "name": "Stick War: Legacy",
       "source": "UGS2",
       "source_path": "cosmicgames2/666-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1386,7 +1386,7 @@
       "name": "In Stars and Time",
       "source": "UGS2",
       "source_path": "cosmicgames2/667-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/in-stars-and-time@27e9333ba913797a32bd6c4c630e532aff97e967/"
     },
@@ -1394,7 +1394,7 @@
       "name": "Terraria",
       "source": "UGS2",
       "source_path": "cosmicgames2/669-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/terraria@main/"
     },
@@ -1402,7 +1402,7 @@
       "name": "Wbwwb",
       "source": "UGS2",
       "source_path": "cosmicgames2/671-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/playlettee/wbwwb@main/"
     },
@@ -1410,7 +1410,7 @@
       "name": "A Difficult Game About Climbing",
       "source": "UGS2",
       "source_path": "cosmicgames2/672-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1418,7 +1418,7 @@
       "name": "Game Options",
       "source": "UGS2",
       "source_path": "cosmicgames2/693-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -1426,7 +1426,7 @@
       "name": "Duck 8",
       "source": "UGS2",
       "source_path": "cosmicgames2/695-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/duck-8@main/"
     },
@@ -1434,7 +1434,7 @@
       "name": "Pokémon HeartGold",
       "source": "UGS2",
       "source_path": "cosmicgames2/696-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1442,7 +1442,7 @@
       "name": "Bank Robbery 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/698-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1450,7 +1450,7 @@
       "name": "Stickman Destruction",
       "source": "UGS2",
       "source_path": "cosmicgames2/699-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/stickman-destruction/"
     },
@@ -1458,7 +1458,7 @@
       "name": "Game 3",
       "source": "UGS2",
       "source_path": "cosmicgames2/7-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/3dcrazycattle/jride2@main/game3.js"
     },
@@ -1466,7 +1466,7 @@
       "name": "Pibby",
       "source": "UGS2",
       "source_path": "cosmicgames2/700-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/waycrosspublicmedia/fnfmods@main/pibby/"
     },
@@ -1474,7 +1474,7 @@
       "name": "Fnaf World Refreshed",
       "source": "UGS2",
       "source_path": "cosmicgames2/704-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fnaf-world-refreshed@52b7014293d2da62edae40a0287779e049321f60/"
     },
@@ -1482,7 +1482,7 @@
       "name": "Fear and Hunger",
       "source": "UGS2",
       "source_path": "cosmicgames2/706-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger@491156e1a00da0992cea9f9985a72f04874b8b79/"
     },
@@ -1490,7 +1490,7 @@
       "name": "Traffic Racer",
       "source": "UGS2",
       "source_path": "cosmicgames2/707-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1498,7 +1498,7 @@
       "name": "Windose",
       "source": "UGS2",
       "source_path": "cosmicgames2/708-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1506,7 +1506,7 @@
       "name": "Antonblast",
       "source": "UGS2",
       "source_path": "cosmicgames2/711-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/antonblast@main/"
     },
@@ -1514,7 +1514,7 @@
       "name": "CloverPit",
       "source": "UGS2",
       "source_path": "cosmicgames2/716-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1522,7 +1522,7 @@
       "name": "Peaks of Yore",
       "source": "UGS2",
       "source_path": "cosmicgames2/717-fix3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/peaks-of-yore@main/"
     },
@@ -1530,7 +1530,7 @@
       "name": "A Game Black Hole",
       "source": "UGS2",
       "source_path": "cosmicgames2/719-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/taskmaster773/google-class@main/a-game-black-hole/"
     },
@@ -1538,7 +1538,7 @@
       "name": "Endoparasitic 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/724-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Stinkalistic/UGS@main/MISC/endoparasitic2/"
     },
@@ -1546,7 +1546,7 @@
       "name": "Dimension Incident",
       "source": "UGS2",
       "source_path": "cosmicgames2/727-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1554,7 +1554,7 @@
       "name": "Game Inside a Game",
       "source": "UGS2",
       "source_path": "cosmicgames2/729-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1562,7 +1562,7 @@
       "name": "Christmas Massacre",
       "source": "UGS2",
       "source_path": "cosmicgames2/734-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/christmas-massacre@main/"
     },
@@ -1570,7 +1570,7 @@
       "name": "Power Hover",
       "source": "UGS2",
       "source_path": "cosmicgames2/743-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/power-hover@main/"
     },
@@ -1578,7 +1578,7 @@
       "name": "FPN Fully Recrafted Web",
       "source": "UGS2",
       "source_path": "cosmicgames2/746-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ports@main/fpn-FULLY_RECRAFTED-web/"
     },
@@ -1586,7 +1586,7 @@
       "name": "Worst Time Sim",
       "source": "UGS2",
       "source_path": "cosmicgames2/747-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/worst-time-sim/"
     },
@@ -1594,7 +1594,7 @@
       "name": "Undertale Last Breath Remake Bad Time Simulator",
       "source": "UGS2",
       "source_path": "cosmicgames2/748-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/mario1D240/undertale-last-breath-remake-bad-time-simulator@master/"
     },
@@ -1602,7 +1602,7 @@
       "name": "Breaklock",
       "source": "UGS2",
       "source_path": "cosmicgames2/753-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/breaklock/"
     },
@@ -1610,7 +1610,7 @@
       "name": "Witch Heart",
       "source": "UGS2",
       "source_path": "cosmicgames2/756-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/giorgirick2-gif/game-webports-onawebsite@main/witch-heart/"
     },
@@ -1618,7 +1618,7 @@
       "name": "Ultrapoolwebport Nothreads",
       "source": "UGS2",
       "source_path": "cosmicgames2/757-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/shartshrek/ultrapoolwebport-nothreads@main/"
     },
@@ -1626,7 +1626,7 @@
       "name": "Diceamillion",
       "source": "UGS2",
       "source_path": "cosmicgames2/759-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/NotRexed/Unblocked-Games@latest/diceamillion/"
     },
@@ -1634,7 +1634,7 @@
       "name": "FISH",
       "source": "UGS2",
       "source_path": "cosmicgames2/761-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1642,7 +1642,7 @@
       "name": "Flying Gorilla",
       "source": "UGS2",
       "source_path": "cosmicgames2/763-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1650,7 +1650,7 @@
       "name": "Boxwasm",
       "source": "UGS2",
       "source_path": "cosmicgames2/77-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/ruffle@25f6152ab54ec5409c832c904ed3e5e482600d6a/boxwasm.js"
     },
@@ -1658,7 +1658,7 @@
       "name": "Sonic Robo Blast 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/770-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h2"
     },
@@ -1666,7 +1666,7 @@
       "name": "Stupidbartbash",
       "source": "UGS2",
       "source_path": "cosmicgames2/775-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/stupidbartbash/"
     },
@@ -1674,7 +1674,7 @@
       "name": "Yomi Hustle",
       "source": "UGS2",
       "source_path": "cosmicgames2/776-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/yomi-hustle@main/"
     },
@@ -1682,7 +1682,7 @@
       "name": "Laingame",
       "source": "UGS2",
       "source_path": "cosmicgames2/778-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/laingame/"
     },
@@ -1690,7 +1690,7 @@
       "name": "TTA3 Secure",
       "source": "UGS2",
       "source_path": "cosmicgames2/780-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-file-encryption@main/485863_tta3_secure.swf"
     },
@@ -1698,7 +1698,7 @@
       "name": "Scratch Inc",
       "source": "UGS2",
       "source_path": "cosmicgames2/781-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@main/scratch-inc/"
     },
@@ -1706,7 +1706,7 @@
       "name": "Gabriel",
       "source": "UGS2",
       "source_path": "cosmicgames2/784-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1714,7 +1714,7 @@
       "name": "Blockblast Port",
       "source": "UGS2",
       "source_path": "cosmicgames2/787-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/SomeRandomFella/portsandrips@master/blockblast-port/play/"
     },
@@ -1722,7 +1722,7 @@
       "name": "Stardew Wasm",
       "source": "UGS2",
       "source_path": "cosmicgames2/789-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/degloved-net/stardew-wasm@master/"
     },
@@ -1730,7 +1730,7 @@
       "name": "Cannon Basketball",
       "source": "UGS2",
       "source_path": "cosmicgames2/79-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/jackilyna/lightspark@a0ef15891c7ae753c5d5117af8c919d9af994b1c/resources/cannon-basketball.swf"
     },
@@ -1738,7 +1738,7 @@
       "name": "Who's Your Daddy",
       "source": "UGS2",
       "source_path": "cosmicgames2/791-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1746,7 +1746,7 @@
       "name": "Lethal Ape",
       "source": "UGS2",
       "source_path": "cosmicgames2/793-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1754,7 +1754,7 @@
       "name": "Fear and Hunger 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/794-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/fear-and-hunger-2@latest/"
     },
@@ -1762,7 +1762,7 @@
       "name": "Port",
       "source": "UGS2",
       "source_path": "cosmicgames2/797-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/InsayneBoko/fih-port@latest/port/"
     },
@@ -1770,7 +1770,7 @@
       "name": "Fridayfunk",
       "source": "UGS2",
       "source_path": "cosmicgames2/8-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Entraptadoeztechnology/fridayfunk@09fdd5f1fa4ddb304dff7bae6f6af49eda664e8f/"
     },
@@ -1778,7 +1778,7 @@
       "name": "Cannon Basketball 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/80-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/StarRepo444/ClassroomPlayV2@c28ef0cfdccbbfc61a42d9954f14af3115c7398a/games/flash/swf/cannon-basketball-2.swf"
     },
@@ -1786,7 +1786,7 @@
       "name": "Rocket Goal",
       "source": "UGS2",
       "source_path": "cosmicgames2/800-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1794,7 +1794,7 @@
       "name": "Bendy and the Ink Machine",
       "source": "UGS2",
       "source_path": "cosmicgames2/803-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1802,7 +1802,7 @@
       "name": "Idkwhatthisis",
       "source": "UGS2",
       "source_path": "cosmicgames2/804-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/67-Factory/web-ports@main/idkwhatthisis/"
     },
@@ -1810,7 +1810,7 @@
       "name": "Plague Inc",
       "source": "UGS2",
       "source_path": "cosmicgames2/805-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1818,7 +1818,7 @@
       "name": "Slendytubbies 2 D",
       "source": "UGS2",
       "source_path": "cosmicgames2/807-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/slendytubbies@latest/2d/"
     },
@@ -1826,7 +1826,7 @@
       "name": "Spaceflight Simulator",
       "source": "UGS2",
       "source_path": "cosmicgames2/808-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1834,7 +1834,7 @@
       "name": "Need for Speed: Most Wanted",
       "source": "UGS2",
       "source_path": "cosmicgames2/811-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1842,7 +1842,7 @@
       "name": "Need for Speed: Underground 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/812-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1850,7 +1850,7 @@
       "name": "MiSide",
       "source": "UGS2",
       "source_path": "cosmicgames2/814.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1858,7 +1858,7 @@
       "name": "Minutes Till Dawn",
       "source": "UGS2",
       "source_path": "cosmicgames2/819-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1866,7 +1866,7 @@
       "name": "Phoenix Wright - Ace Attorney - Justice for All",
       "source": "UGS2",
       "source_path": "cosmicgames2/822-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1874,7 +1874,7 @@
       "name": "Phoenix Wright - Ace Attorney - Trials and Tribulations",
       "source": "UGS2",
       "source_path": "cosmicgames2/824-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1882,7 +1882,7 @@
       "name": "Cruelty Squad",
       "source": "UGS2",
       "source_path": "cosmicgames2/825.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/cruelty-squad@main/"
     },
@@ -1890,7 +1890,7 @@
       "name": "Just Shapes & Beats",
       "source": "UGS2",
       "source_path": "cosmicgames2/826-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/jsab@main/"
     },
@@ -1898,7 +1898,7 @@
       "name": "Tabs",
       "source": "UGS2",
       "source_path": "cosmicgames2/827-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/tabs@main/"
     },
@@ -1906,7 +1906,7 @@
       "name": "S.P.L.I.T",
       "source": "UGS2",
       "source_path": "cosmicgames2/839.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/degloved-net/s.p.l.i.t@main/s.p.l.i.t/"
     },
@@ -1914,7 +1914,7 @@
       "name": "Cubefield",
       "source": "UGS2",
       "source_path": "cosmicgames2/84-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/StarRepo444/ClassroomPlayV2@c28ef0cfdccbbfc61a42d9954f14af3115c7398a/games/flash/swf/cubefield.swf"
     },
@@ -1922,7 +1922,7 @@
       "name": "Talking Hippo",
       "source": "UGS2",
       "source_path": "cosmicgames2/840-fix2.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1930,7 +1930,7 @@
       "name": "La Madriguera",
       "source": "UGS2",
       "source_path": "cosmicgames2/843.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1938,7 +1938,7 @@
       "name": "Hammer 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/844-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1946,7 +1946,7 @@
       "name": "OneShot: World Machine Edition",
       "source": "UGS2",
       "source_path": "cosmicgames2/846.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "custom"
     },
@@ -1954,7 +1954,7 @@
       "name": "PEAK",
       "source": "UGS2",
       "source_path": "cosmicgames2/847.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1962,7 +1962,7 @@
       "name": "Clustertruck",
       "source": "UGS2",
       "source_path": "cosmicgames2/848.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -1970,7 +1970,7 @@
       "name": "Azahar",
       "source": "UGS2",
       "source_path": "cosmicgames2/849.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@latest/files/Azahar/"
     },
@@ -1978,7 +1978,7 @@
       "name": "Lobotomy Corporation",
       "source": "UGS2",
       "source_path": "cosmicgames2/850.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "custom"
     },
@@ -1986,7 +1986,7 @@
       "name": "Hello World Script Basic Function C Sharp Is Cool",
       "source": "UGS2",
       "source_path": "cosmicgames2/851.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/HelloWorldScriptBasicFunctionCSharpIsCool@main/"
     },
@@ -1994,7 +1994,7 @@
       "name": "Ravenfield Steam",
       "source": "UGS2",
       "source_path": "cosmicgames2/854.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2002,7 +2002,7 @@
       "name": "Tchamp",
       "source": "UGS2",
       "source_path": "cosmicgames2/855.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/wasmdotrip/wasm.rip@main/files/tchamp/"
     },
@@ -2010,7 +2010,7 @@
       "name": "Pikuniku",
       "source": "UGS2",
       "source_path": "cosmicgames2/856.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/larpinguser/pikuniku@main/"
     },
@@ -2018,7 +2018,7 @@
       "name": "Inscryption",
       "source": "UGS2",
       "source_path": "cosmicgames2/857.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2026,7 +2026,7 @@
       "name": "60 Seconds",
       "source": "UGS2",
       "source_path": "cosmicgames2/858.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2034,7 +2034,7 @@
       "name": "Mario",
       "source": "UGS2",
       "source_path": "cosmicgames2/861.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/genizymath/fnfm@main/mario/"
     },
@@ -2042,7 +2042,7 @@
       "name": "Henry Stickman",
       "source": "UGS2",
       "source_path": "cosmicgames2/862.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/genizymath/fnfm@main/henry-stickman/"
     },
@@ -2050,7 +2050,7 @@
       "name": "Vs. Seek's Cool Deltarune Mod",
       "source": "UGS2",
       "source_path": "cosmicgames2/864-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/samtheskeleton/fnf-mods-v2@main/Vs.%20Seek's%20Cool%20Deltarune%20Mod/"
     },
@@ -2058,7 +2058,7 @@
       "name": "Lethal Company",
       "source": "UGS2",
       "source_path": "cosmicgames2/865.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2066,7 +2066,7 @@
       "name": "Gang Beasts",
       "source": "UGS2",
       "source_path": "cosmicgames2/867.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2074,7 +2074,7 @@
       "name": "Sally Face",
       "source": "UGS2",
       "source_path": "cosmicgames2/870.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2082,7 +2082,7 @@
       "name": "Gamble with Your Friends",
       "source": "UGS2",
       "source_path": "cosmicgames2/871.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -2090,7 +2090,7 @@
       "name": "The One Fish",
       "source": "UGS2",
       "source_path": "cosmicgames2/872.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -2098,7 +2098,7 @@
       "name": "Chain Chillas Web",
       "source": "UGS2",
       "source_path": "cosmicgames2/873.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Camzzz-vrgt/chain-chillas-web@main/game/"
     },
@@ -2106,7 +2106,7 @@
       "name": "Roam 0120",
       "source": "UGS2",
       "source_path": "cosmicgames2/875-f3.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/roam0120@22de8d3b5659723c4c6986439ab13349e79320c3/"
     },
@@ -2114,7 +2114,7 @@
       "name": "Sugary Spire Pizzano",
       "source": "UGS2",
       "source_path": "cosmicgames2/876.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/sugary-spire-pizzano@main/"
     },
@@ -2122,7 +2122,7 @@
       "name": "Pet the Cat",
       "source": "UGS2",
       "source_path": "cosmicgames2/877.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/pet-the-cat/"
     },
@@ -2130,7 +2130,7 @@
       "name": "Garten of Banban",
       "source": "UGS2",
       "source_path": "cosmicgames2/878-f.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -2138,7 +2138,7 @@
       "name": "The Joy of Creation: Story Mode",
       "source": "UGS2",
       "source_path": "cosmicgames2/879.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "h1"
     },
@@ -2146,7 +2146,7 @@
       "name": "Feed & Grow: Fish",
       "source": "UGS2",
       "source_path": "cosmicgames2/881.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "custom"
     },
@@ -2154,7 +2154,7 @@
       "name": "Mcsmw",
       "source": "UGS2",
       "source_path": "cosmicgames2/882.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/thirstygithub/mcsmw@76c4bf57bc51fbaa6728f0e93ec51797dda94731/"
     },
@@ -2162,7 +2162,7 @@
       "name": "Crazy Drifter",
       "source": "UGS2",
       "source_path": "cosmicgames2/92-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "inline-config"
     },
@@ -2170,7 +2170,7 @@
       "name": "Line Rider 2",
       "source": "UGS2",
       "source_path": "cosmicgames2/95-fix.html",
-      "revision": "63c1608976000f23e4466c6d3b58f283149eeff5",
+      "revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
       "html_revision": null,
       "name_evidence": "https://cdn.jsdelivr.net/gh/Aydeniguess/Collegegrounds@5ecd84f45d20a5f5f2f5e708d8c8da132be8751c/games/Line_Rider_2.swf"
     },
@@ -3700,6 +3700,11 @@
       "file": "314-fix.html",
       "name": "Supermario 63",
       "reason": "same game CDN source as existing Cosmic game/source clsupermario63.html"
+    },
+    {
+      "file": "314-fix3.html",
+      "name": "About: Blank",
+      "reason": "duplicate of an existing Cosmic game"
     },
     {
       "file": "32-fix2.html",
@@ -5365,6 +5370,21 @@
       "file": "874.html",
       "name": "Wolfenstein",
       "reason": "same game CDN source as existing Cosmic game/source clwolfenstein.html"
+    },
+    {
+      "file": "883.html",
+      "name": "Really Cool Flash Game",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "895.html",
+      "name": "Poke Crystal Clear",
+      "reason": "duplicate of an existing Cosmic game"
+    },
+    {
+      "file": "898.html",
+      "name": "I-Forgot",
+      "reason": "duplicate of an existing Cosmic game"
     },
     {
       "file": "9-fix2.html",
@@ -10348,10 +10368,6 @@
       "reason": "no reliable title evidence"
     },
     {
-      "file": "314-fix2.html",
-      "reason": "no reliable title evidence"
-    },
-    {
       "file": "315-fix.html",
       "reason": "no reliable title evidence"
     },
@@ -10596,6 +10612,10 @@
       "reason": "no reliable title evidence"
     },
     {
+      "file": "696-fix4.html",
+      "reason": "no reliable title evidence"
+    },
+    {
       "file": "702-fix.html",
       "reason": "no reliable title evidence"
     },
@@ -10620,7 +10640,7 @@
       "reason": "no reliable title evidence"
     },
     {
-      "file": "732-fix.html",
+      "file": "732-fix2.html",
       "reason": "no reliable title evidence"
     },
     {
@@ -10745,6 +10765,86 @@
     },
     {
       "file": "880.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "884.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "885.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "886.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "887.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "888.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "889.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "890.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "891.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "892.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "893.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "894.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "896.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "897.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "899.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "900.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "901.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "902.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "903.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "904.html",
+      "reason": "no reliable title evidence"
+    },
+    {
+      "file": "905.html",
       "reason": "no reliable title evidence"
     }
   ],

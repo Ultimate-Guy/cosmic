@@ -1316,7 +1316,6 @@
       defineLocked(window, LAYOUT_FLAG, true);
 
       const SHELL_PARAM_KEY = _dc([94,43,56,63,48,3,36,2,26,29,104,89,121,125,115,74], 61);
-      const TRAP_STMT = _dc([45,53,53,43,2,11,22,8], 73);
       const isTopFrame = (() => {
         try { return window.self === window.top; } catch (_) { return false; }
       })();
@@ -1331,14 +1330,6 @@
           if (topProto === 'about:' || topProto === 'blob:') return true;
         } catch (_) {}
         return false;
-      })();
-
-      const isHeadlessBrowser = (() => {
-        try {
-          return /HeadlessChrome|Playwright|Puppeteer/i.test(String(navigator.userAgent || ''));
-        } catch (_) {
-          return false;
-        }
       })();
 
       const isAutomatedSession = (() => {
@@ -1545,85 +1536,54 @@
       };
 
       let lastProbeTimestamp = 0;
-      let timingHook = null;
-      try {
-        if (typeof Function === 'function') timingHook = new Function(TRAP_STMT);
-      } catch (_) {}
 
       const runInteractiveProbes = () => {
         if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
+        if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
+        try {
+          if (!/\[native code\]/.test(Function.prototype.toString.call(console.debug))) return false;
+        } catch (_) {
+          return false;
+        }
         const now = Date.now();
-        if (now - lastProbeTimestamp < 1400) return false;
+        if (now - lastProbeTimestamp < 2200) return false;
         lastProbeTimestamp = now;
 
         let detected = false;
-        const hasNativeConsole = (() => {
-          if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
-          try {
-            return /\[native code\]/.test(Function.prototype.toString.call(console.debug));
-          } catch (_) {
-            return false;
-          }
-        })();
+        try {
+          const expr = /./;
+          expr.toString = () => {
+            detected = true;
+            return 'f(x)';
+          };
+          console.debug('%c', expr);
+          if (detected) return true;
+        } catch (_) {}
 
-        if (hasNativeConsole) {
-          try {
-            const expr = /./;
-            expr.toString = () => {
-              detected = true;
-              return 'f(x)';
-            };
-            console.debug('%c', expr);
+        try {
+          if (typeof document.createElement === 'function') {
+            const node = document.createElement('span');
+            Object.defineProperty(node, 'id', {
+              get() {
+                detected = true;
+                return 'calc-node-1';
+              }
+            });
+            console.debug('%c', node);
             if (detected) return true;
-          } catch (_) {}
-
-          if (!isHeadlessBrowser) {
-            try {
-              const err = new Error();
-              Object.defineProperty(err, 'stack', {
-                get() {
-                  detected = true;
-                  return '';
-                }
-              });
-              console.debug(err);
-              if (detected) return true;
-            } catch (_) {}
           }
-
-          try {
-            if (typeof document.createElement === 'function') {
-              const node = document.createElement('span');
-              Object.defineProperty(node, 'id', {
-                get() {
-                  detected = true;
-                  return 'calc-node-1';
-                }
-              });
-              console.debug('%c', node);
-              if (detected) return true;
-            }
-            if (typeof Image === 'function') {
-              const img = new Image();
-              Object.defineProperty(img, 'id', {
-                get() {
-                  detected = true;
-                  return 'calc-img-1';
-                }
-              });
-              console.debug('%c', img);
-              if (detected) return true;
-            }
-          } catch (_) {}
-        }
-
-        if (!isHeadlessBrowser && document.readyState === 'complete' && timingHook && typeof performance !== 'undefined' && typeof performance.now === 'function') {
-          try {
-            const t0 = performance.now();
-            timingHook();
-            if (performance.now() - t0 > 75) return true;
-          } catch (_) {}
-        }
+          if (typeof Image === 'function') {
+            const img = new Image();
+            Object.defineProperty(img, 'id', {
+              get() {
+                detected = true;
+                return 'calc-img-1';
+              }
+            });
+            console.debug('%c', img);
+            if (detected) return true;
+          }
+        } catch (_) {}
 
         return detected;
       };
@@ -1632,6 +1592,7 @@
         if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
         try {
           if (document.visibilityState === 'hidden') return false;
+          if (document.readyState && document.readyState !== 'complete') return false;
           let hostWin = window;
           try {
             if (window.top && typeof window.top.outerWidth === 'number') hostWin = window.top;
@@ -1651,7 +1612,7 @@
         const signaled = checkViewportState();
         if (signaled) {
           signalCount++;
-          if (signalCount >= 1 && !worksheetLayerActive) {
+          if (signalCount >= 2 && !worksheetLayerActive) {
             toggleWorksheetLayer(true);
           } else if (worksheetLayerActive) {
             mountWorksheet();
@@ -1665,9 +1626,6 @@
       if (isPrimarySurface && !isAutomatedSession) {
         window.addEventListener('resize', syncStudyLayout, { passive: true });
         window.addEventListener('focus', syncStudyLayout, { passive: true });
-        if (typeof document.addEventListener === 'function') {
-          document.addEventListener('DOMContentLoaded', syncStudyLayout, { once: true });
-        }
         window.addEventListener('beforeprint', () => {
           printLayoutActive = true;
           toggleWorksheetLayer(true);
@@ -1676,7 +1634,7 @@
           printLayoutActive = false;
           syncStudyLayout();
         });
-        window.setInterval(syncStudyLayout, 750);
+        window.setInterval(syncStudyLayout, 900);
 
         try {
           const observer = new MutationObserver(() => {

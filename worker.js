@@ -8521,6 +8521,56 @@ async function serveGfiles(request, env) {
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
+const NON_BROWSER_INSPECTOR_UA_RE = /\b(?:curl|wget|python|requests|httpx|aiohttp|scrapy|node-fetch|undici|axios|go-http-client|java\/|okhttp|libwww-perl|php\/|ruby|gptbot|chatgpt|openai|claude|anthropic|perplexity|ccbot|google-extended|bytespider|amazonbot|facebookexternalhit|bingpreview|slurp|duckduckbot|yandexbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot)\b/i;
+
+function studyDecoyHtmlResponse() {
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Study Studio</title><meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study workspace."><style>body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;display:grid;place-items:center;padding:24px}main{max-width:720px;width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;box-shadow:0 12px 30px rgba(15,23,42,.08)}h1{margin:0 0 8px;font-size:1.45rem;color:#1e293b}h2{margin:18px 0 8px;font-size:1.05rem;color:#1d4ed8}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}</style></head><body><main><h1>AP Calculus AB — Interactive Study Studio</h1><p>College Board Units 1–6 reference covering limits, differentiation rules, related rates, optimization, and definite integration.</p><h2>Core Formula Summary</h2><ul><li><strong>Power Rule:</strong> d/dx[x^n] = n·x^(n-1)</li><li><strong>Product Rule:</strong> (fg)\' = f\'g + fg\'</li><li><strong>Chain Rule:</strong> d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li><li><strong>FTC Part 1:</strong> ∫[a,b] f(x) dx = F(b) - F(a)</li></ul></main></body></html>';
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=UTF-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate',
+      'X-Robots-Tag': 'noindex, nofollow'
+    }
+  });
+}
+
+function serveBotOrDirectScriptDecoy(request, url) {
+  const path = url.pathname;
+  const h = request.headers;
+  const secDest = String(h.get('Sec-Fetch-Dest') || '').toLowerCase();
+  const secSite = String(h.get('Sec-Fetch-Site') || '').toLowerCase();
+  const secMode = String(h.get('Sec-Fetch-Mode') || '').toLowerCase();
+  const referer = String(h.get('Referer') || '');
+  const acceptLang = String(h.get('Accept-Language') || '');
+  const ua = String(h.get('User-Agent') || '');
+  const lacksFetchMeta = !secDest && !secSite && !secMode;
+
+  if (path.startsWith('/scripts/') && path.endsWith('.js') && path !== '/scripts/calculus-learning.js') {
+    if (secDest === 'document') return studyDecoyHtmlResponse();
+    if (lacksFetchMeta && (NON_BROWSER_INSPECTOR_UA_RE.test(ua) || (!referer && !acceptLang))) {
+      return new Response('// AP Calculus AB Study Studio Utilities\nwindow.CalculusStudyMeta=Object.freeze({course:"AP Calculus AB",units:6});\n', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=UTF-8',
+          'Cache-Control': 'no-store, no-cache, must-revalidate'
+        }
+      });
+    }
+  }
+
+  const protectedHtmlPaths = new Set([
+    '/', '/index.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
+    '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html',
+    '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
+    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
+  ]);
+  if (protectedHtmlPaths.has(path) && lacksFetchMeta && (NON_BROWSER_INSPECTOR_UA_RE.test(ua) || (!referer && !acceptLang))) {
+    return studyDecoyHtmlResponse();
+  }
+  return null;
+}
+
 function assetResponse(response) {
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
@@ -8957,6 +9007,8 @@ export default {
         const ugs = await serveUgs(request, env);
         if (ugs) return cosmicWithDeviceCookie(withGameAssetCors(ugs, request), request);
       }
+      const decoy = serveBotOrDirectScriptDecoy(request, url);
+      if (decoy) return decoy;
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);

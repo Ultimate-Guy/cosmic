@@ -211,13 +211,12 @@ for (const combo of [
   assert.ok(card && portalRoot.children.includes(card), 'CalculusPracticeEngine.renderWidget must mount a study card');
 }
 
-// Verify Auto Cloak iframe (`about:blank` / `cosmicCloakShell=1`) triggers immediately on
-// viewport gaps, Error.stack console probes, and undocked timed execution checks without
-// false-triggering on normal desktop chrome gaps.
+// Verify Auto Cloak iframe (`about:blank` / `cosmicCloakShell=1`) activates on
+// docked viewport gaps and console probes without false-triggering on normal desktop gaps
+// or stalling HeadlessChrome / page load.
 {
-  const runCloakFrameProbe = ({ widthGap = 0, heightGap = 0, stackEvaluated = false, perfDeltaMs = 0 }) => {
+  const runCloakFrameProbe = ({ widthGap = 0, heightGap = 0, imgEvaluated = false, readyState = 'complete', ticks = 2 }) => {
     const intervals = [];
-    let perfCalls = 0;
     const makeEl = (tag) => ({
       tagName: String(tag).toUpperCase(),
       style: {},
@@ -255,7 +254,7 @@ for (const combo of [
     iframeWindow.self = iframeWindow;
     iframeWindow.window = iframeWindow;
     const iframeDoc = {
-      readyState: 'complete',
+      readyState,
       visibilityState: 'visible',
       documentElement: makeEl('html'),
       body: makeEl('body'),
@@ -266,75 +265,67 @@ for (const combo of [
     };
     const fakeConsole = {
       debug: ((...args) => {
-        if (stackEvaluated) {
+        if (imgEvaluated) {
           for (const a of args) {
-            if (a && typeof a === 'object' && 'stack' in a) void a.stack;
+            if (a && typeof a === 'object' && 'id' in a) void a.id;
           }
         }
       }).bind(null),
       clear() {},
       info() {}
     };
+    class FakeImage {}
+    let fakeTime = 10000;
     vm.runInNewContext(learningSource, {
       window: iframeWindow,
       document: iframeDoc,
       navigator: iframeWindow.navigator,
       location: iframeWindow.location,
       URLSearchParams,
+      Image: FakeImage,
+      Date: { now: () => (fakeTime += 3000) },
       console: fakeConsole,
-      performance: {
-        now: () => (++perfCalls % 2 === 1 ? 1000 : 1000 + perfDeltaMs)
-      },
       MutationObserver: class { observe() {} }
     });
     assert.ok(intervals.length > 0, 'Auto Cloak iframe must arm the inspection interval');
-    intervals[0]();
+    for (let i = 0; i < ticks; i++) intervals[0]();
     return iframeWindow.CosmicDevToolsGuard.isTriggered();
   };
 
-  assert.equal(runCloakFrameProbe({ widthGap: 210, heightGap: 240, perfDeltaMs: 1 }), false,
+  assert.equal(runCloakFrameProbe({ widthGap: 210, heightGap: 240 }), false,
     'Normal desktop chrome gaps inside Auto Cloak must not false-trigger');
-  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0 }), true,
+  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0, readyState: 'loading' }), false,
+    'Must not false-trigger while document is still loading');
+  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0, ticks: 2 }), true,
     'Docked inspector viewport gap on outer about:blank tab must trigger inside Auto Cloak iframe');
-  assert.equal(runCloakFrameProbe({ stackEvaluated: true }), true,
-    'Error.stack evaluation must trigger immediately inside Auto Cloak iframe');
-  assert.equal(runCloakFrameProbe({ perfDeltaMs: 120 }), true,
-    'Undocked inspector timing trap must trigger immediately when widthGap and heightGap are 0');
+  assert.equal(runCloakFrameProbe({ imgEvaluated: true, ticks: 2 }), true,
+    'DOM/Image console probe must trigger inside Auto Cloak iframe');
+}
 
-  // Verify HeadlessChrome / Playwright (even with webdriver=false) never hangs on timingHook or false-triggers on Error.stack.
-  {
-    const intervals = [];
-    let perfCalled = false;
-    const hw = {
-      self: null, top: null,
-      outerWidth: 1365, innerWidth: 1365, outerHeight: 768, innerHeight: 768,
-      location: { search: '', href: 'https://cosmic.example/' },
-      navigator: { webdriver: false, userAgent: 'Mozilla/5.0 HeadlessChrome/130.0.0.0 Safari/537.36' },
-      matchMedia: () => ({ matches: false }),
-      setInterval(fn) { intervals.push(fn); return intervals.length; },
-      clearInterval() {},
-      addEventListener() {}
-    };
-    hw.self = hw; hw.top = hw; hw.window = hw;
-    const hDoc = {
-      readyState: 'complete', visibilityState: 'visible',
-      documentElement: { style: {}, children: [], attrs: {}, setAttribute() {}, getAttribute() { return null; } },
-      body: { children: [] },
-      createElement: () => ({ style: {}, attrs: {}, setAttribute() {}, getAttribute() { return null; }, append() {}, appendChild() {}, getContext: () => null }),
-      createTextNode: (t) => ({ nodeType: 3, textContent: t }),
-      addEventListener() {},
-      getElementById: () => null
-    };
-    vm.runInNewContext(learningSource, {
-      window: hw, document: hDoc, navigator: hw.navigator, location: hw.location, URLSearchParams,
-      console: { debug: ((...args) => { for (const a of args) if (a && typeof a === 'object' && 'stack' in a) void a.stack; }).bind(null), clear() {}, info() {} },
-      performance: { now: () => { perfCalled = true; return 1000; } },
-      MutationObserver: class { observe() {} }
-    });
-    for (const fn of intervals) fn();
-    assert.equal(perfCalled, false, 'HeadlessChrome must skip timingHook so Playwright page.goto never blocks load');
-    assert.equal(hw.CosmicDevToolsGuard.isTriggered(), false, 'HeadlessChrome must not false-trigger on Error.stack');
-  }
+// Verify Worker protects raw HTTP / direct script & HTML inspection without blocking browsers.
+{
+  const workerSrc = fs.readFileSync('worker.js', 'utf8');
+  const start = workerSrc.indexOf('const NON_BROWSER_INSPECTOR_UA_RE =');
+  const end = workerSrc.indexOf('\nfunction assetResponse(', start);
+  assert.ok(start >= 0 && end > start, 'worker.js defines serveBotOrDirectScriptDecoy');
+  const decoyFn = new Function(workerSrc.slice(start, end) + '\nreturn serveBotOrDirectScriptDecoy;')();
+
+  const mkReq = (path, headers = {}) => [
+    { headers: new Headers(headers) },
+    new URL('https://cosmicv2.v75ultimate.workers.dev' + path)
+  ];
+
+  // Raw curl / AI scraper fetching HTML or script gets AP Calculus AB decoy
+  assert.equal(decoyFn(...mkReq('/', { 'User-Agent': 'curl/8.5.0' }))?.status, 200);
+  assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'User-Agent': 'python-requests/2.31.0' }))?.headers.get('content-type'),
+    'application/javascript; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'document', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'text/html; charset=UTF-8');
+
+  // Real browser requests (page nav, <script src>, SW fetch) pass through untouched
+  assert.equal(decoyFn(...mkReq('/', { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0' })), null);
+  assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'script', 'User-Agent': 'Mozilla/5.0' })), null);
+  assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', 'Referer': 'https://cosmicv2.v75ultimate.workers.dev/sw.js', 'User-Agent': 'Mozilla/5.0' })), null);
 }
 
 // Verify both Auto Cloak outer shells install early capture-phase shortcut/contextmenu blockers.

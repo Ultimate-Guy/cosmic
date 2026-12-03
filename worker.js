@@ -891,6 +891,9 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_extension_install_metrics (extension_id TEXT NOT NULL, installer_hash TEXT NOT NULL, installed_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL, version TEXT NOT NULL DEFAULT '', PRIMARY KEY(extension_id,installer_hash))");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_extension_install_metrics_seen ON cosmic_extension_install_metrics(extension_id,last_seen_at)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_flags (flag_key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_accounts (address TEXT PRIMARY KEY, mailbox_secret_hash TEXT NOT NULL, display_name TEXT NOT NULL DEFAULT '', owner_username TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_messages (id TEXT PRIMARY KEY, owner_address TEXT NOT NULL, folder TEXT NOT NULL DEFAULT 'inbox', thread_id TEXT NOT NULL, from_address TEXT NOT NULL, from_name TEXT NOT NULL DEFAULT '', to_addresses TEXT NOT NULL DEFAULT '[]', cc_addresses TEXT NOT NULL DEFAULT '[]', bcc_addresses TEXT NOT NULL DEFAULT '[]', subject TEXT NOT NULL DEFAULT '', text_body TEXT NOT NULL DEFAULT '', html_body TEXT NOT NULL DEFAULT '', attachments TEXT NOT NULL DEFAULT '[]', is_read INTEGER NOT NULL DEFAULT 0, is_starred INTEGER NOT NULL DEFAULT 0, external_status TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_mail_messages_owner_folder ON cosmic_mail_messages(owner_address, folder, created_at)");
       // Do not silently swallow a failed credential-column migration: signup
       // approval and login both require these two columns.
       let accountColumns=await this.state.storage.sql.exec('PRAGMA table_info(accounts)').toArray();
@@ -6714,7 +6717,397 @@ if(action==='public_profile_save'){
     if (url.pathname === '/analytics' && request.method === 'GET') return this.analytics();
     if (url.pathname === '/state' && request.method === 'GET') return this.siteState();
     if (url.pathname === '/admin-site-state' && request.method === 'POST') return this.adminSharedState(request);
+    if (url.pathname === '/mail/register' && request.method === 'POST') return this.cosmicMailRegister(request);
+    if (url.pathname === '/mail/send' && request.method === 'POST') return this.cosmicMailSend(request);
+    if (url.pathname === '/mail/messages' && ['GET', 'PATCH', 'DELETE'].includes(request.method)) return this.cosmicMailMessages(request);
+    if (url.pathname === '/mail/directory' && request.method === 'GET') return this.cosmicMailDirectory(request);
     return this.json({ ok: false, error: 'not-found' }, 404);
+  }
+
+  normalizeMailAddress(raw) {
+    const addr = String(raw || '').trim().toLowerCase();
+    if (!addr || addr.length > 160 || !/^[^\s@<>,"']+@[^\s@<>,"']+\.[^\s@<>,"']+$/.test(addr)) return '';
+    return addr;
+  }
+
+  normalizeMailAddressList(list) {
+    const raw = Array.isArray(list) ? list : (typeof list === 'string' ? list.split(/[,;\n]+/) : []);
+    const seen = new Set();
+    const out = [];
+    for (const item of raw) {
+      const val = typeof item === 'object' && item ? item.address : item;
+      const addr = this.normalizeMailAddress(val);
+      if (addr && !seen.has(addr)) {
+        seen.add(addr);
+        out.push(addr);
+      }
+      if (out.length >= 25) break;
+    }
+    return out;
+  }
+
+  async verifyCosmicMailMailbox(address, secret, autoCreate = false, displayName = '') {
+    const cleanAddr = this.normalizeMailAddress(address);
+    const cleanSecret = String(secret || '').trim();
+    if (!cleanAddr || cleanSecret.length < 12) return { ok: false, status: 401, error: 'unauthorized' };
+    const secretHash = await this.hashSessionToken('cosmic-mail:' + cleanAddr + ':' + cleanSecret);
+    const now = Date.now();
+    const existing = await this.state.storage.sql.exec(
+      'SELECT address, mailbox_secret_hash, display_name FROM cosmic_mail_accounts WHERE address = ?',
+      cleanAddr
+    ).toArray()[0];
+    if (!existing) {
+      if (!autoCreate) return { ok: false, status: 401, error: 'mailbox-not-registered' };
+      const cleanName = String(displayName || cleanAddr.split('@')[0] || '').trim().slice(0, 80);
+      await this.state.storage.sql.exec(
+        'INSERT INTO cosmic_mail_accounts (address, mailbox_secret_hash, display_name, owner_username, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)',
+        cleanAddr, secretHash, cleanName, '', now, now
+      );
+      return { ok: true, address: cleanAddr, displayName: cleanName, created: true };
+    }
+    if (existing.mailbox_secret_hash !== secretHash) {
+      return { ok: false, status: 401, error: 'invalid-mailbox-secret' };
+    }
+    await this.state.storage.sql.exec(
+      'UPDATE cosmic_mail_accounts SET last_seen_at = ? WHERE address = ?',
+      now, cleanAddr
+    );
+    return { ok: true, address: cleanAddr, displayName: existing.display_name || '', created: false };
+  }
+
+  async cosmicMailRegister(request) {
+    let body;
+    try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
+    const address = this.normalizeMailAddress(body?.address);
+    const secret = String(body?.secret || '').trim();
+    const displayName = String(body?.displayName || '').trim().slice(0, 80);
+    if (!address) return this.json({ ok: false, error: 'invalid-address' }, 400);
+    if (secret.length < 12) return this.json({ ok: false, error: 'invalid-secret' }, 400);
+    const verified = await this.verifyCosmicMailMailbox(address, secret, true, displayName);
+    if (!verified.ok) return this.json({ ok: false, error: verified.error }, verified.status);
+    if (displayName && displayName !== verified.displayName) {
+      await this.state.storage.sql.exec(
+        'UPDATE cosmic_mail_accounts SET display_name = ? WHERE address = ?',
+        displayName, address
+      );
+    }
+    return this.json({ ok: true, address: verified.address, registered: true, created: verified.created });
+  }
+
+  async cosmicMailDirectory(request) {
+    const url = new URL(request.url);
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().slice(0, 64);
+    const exact = this.normalizeMailAddress(url.searchParams.get('address') || '');
+    if (exact) {
+      const row = await this.state.storage.sql.exec(
+        'SELECT address, display_name FROM cosmic_mail_accounts WHERE address = ?',
+        exact
+      ).toArray()[0];
+      return this.json({ ok: true, exists: !!row, accounts: row ? [{ address: row.address, displayName: row.display_name || '' }] : [] });
+    }
+    const rows = q
+      ? await this.state.storage.sql.exec(
+          'SELECT address, display_name FROM cosmic_mail_accounts WHERE address LIKE ? OR LOWER(display_name) LIKE ? ORDER BY last_seen_at DESC LIMIT 12',
+          '%' + q + '%', '%' + q + '%'
+        ).toArray()
+      : await this.state.storage.sql.exec(
+          'SELECT address, display_name FROM cosmic_mail_accounts ORDER BY last_seen_at DESC LIMIT 12'
+        ).toArray();
+    return this.json({
+      ok: true,
+      accounts: rows.map((r) => ({ address: r.address, displayName: r.display_name || '' }))
+    });
+  }
+
+  async dispatchExternalMail(payload) {
+    const { fromAddress, fromName, to, cc, bcc, subject, textBody, htmlBody, attachments } = payload;
+    const resendKey = typeof this.env?.RESEND_API_KEY === 'string' ? this.env.RESEND_API_KEY.trim() : '';
+    const customRelayUrl = typeof this.env?.COSMIC_SMTP_RELAY_URL === 'string' ? this.env.COSMIC_SMTP_RELAY_URL.trim() : '';
+    const customRelayToken = typeof this.env?.COSMIC_SMTP_RELAY_TOKEN === 'string' ? this.env.COSMIC_SMTP_RELAY_TOKEN.trim() : '';
+    const mcKey = typeof this.env?.MAILCHANNELS_API_KEY === 'string' ? this.env.MAILCHANNELS_API_KEY.trim() : '';
+
+    if (resendKey) {
+      const senderDomainFrom = typeof this.env?.COSMIC_MAIL_FROM === 'string' && this.env.COSMIC_MAIL_FROM.trim()
+        ? this.env.COSMIC_MAIL_FROM.trim()
+        : 'Cosmic Mail <onboarding@resend.dev>';
+      const resendBody = {
+        from: senderDomainFrom,
+        reply_to: fromAddress,
+        to,
+        subject: subject || '(no subject)',
+        text: textBody || '',
+        html: htmlBody || undefined
+      };
+      if (cc.length) resendBody.cc = cc;
+      if (bcc.length) resendBody.bcc = bcc;
+      if (attachments.length) {
+        resendBody.attachments = attachments.map((a) => ({ filename: a.filename, content: a.dataBase64 }));
+      }
+      try {
+        const res = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + resendKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify(resendBody)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) return { attempted: true, delivered: true, provider: 'resend', id: data.id || '' };
+        return { attempted: true, delivered: false, provider: 'resend', status: res.status, error: data.message || data.name || 'resend-error' };
+      } catch (err) {
+        return { attempted: true, delivered: false, provider: 'resend', error: String(err?.message || 'network-error') };
+      }
+    }
+
+    if (customRelayUrl) {
+      try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (customRelayToken) headers.Authorization = 'Bearer ' + customRelayToken;
+        const res = await fetch(customRelayUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ from: fromAddress, fromName, replyTo: fromAddress, to, cc, bcc, subject, text: textBody, html: htmlBody, attachments })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) return { attempted: true, delivered: true, provider: 'custom-relay', id: data.id || '' };
+        return { attempted: true, delivered: false, provider: 'custom-relay', status: res.status, error: data.error || data.message || 'relay-error' };
+      } catch (err) {
+        return { attempted: true, delivered: false, provider: 'custom-relay', error: String(err?.message || 'network-error') };
+      }
+    }
+
+    if (mcKey) {
+      const fromEmail = typeof this.env?.COSMIC_MAIL_FROM === 'string' && this.env.COSMIC_MAIL_FROM.includes('@')
+        ? this.env.COSMIC_MAIL_FROM.replace(/^.*<([^>]+)>.*$/, '$1').trim()
+        : fromAddress;
+      const mcBody = {
+        personalizations: [{
+          to: to.map((email) => ({ email })),
+          cc: cc.length ? cc.map((email) => ({ email })) : undefined,
+          bcc: bcc.length ? bcc.map((email) => ({ email })) : undefined
+        }],
+        from: { email: fromEmail, name: fromName || fromAddress },
+        reply_to: { email: fromAddress, name: fromName || fromAddress },
+        subject: subject || '(no subject)',
+        content: [
+          { type: 'text/plain', value: textBody || '' },
+          ...(htmlBody ? [{ type: 'text/html', value: htmlBody }] : [])
+        ]
+      };
+      try {
+        const res = await fetch('https://api.mailchannels.net/tx/v1/send', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Api-Key': mcKey },
+          body: JSON.stringify(mcBody)
+        });
+        if (res.ok) return { attempted: true, delivered: true, provider: 'mailchannels' };
+        const txt = await res.text().catch(() => '');
+        return { attempted: true, delivered: false, provider: 'mailchannels', status: res.status, error: txt.slice(0, 180) };
+      } catch (err) {
+        return { attempted: true, delivered: false, provider: 'mailchannels', error: String(err?.message || 'network-error') };
+      }
+    }
+
+    return { attempted: false, delivered: false, reason: 'external-relay-not-configured' };
+  }
+
+  async cosmicMailSend(request) {
+    let body;
+    try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
+    const fromAddress = this.normalizeMailAddress(body?.from || body?.address);
+    const secret = String(request.headers.get('X-Cosmic-Mail-Secret') || body?.secret || '').trim();
+    const fromName = String(body?.fromName || '').trim().slice(0, 80);
+    const verified = await this.verifyCosmicMailMailbox(fromAddress, secret, true, fromName);
+    if (!verified.ok) return this.json({ ok: false, error: verified.error }, verified.status);
+
+    const to = this.normalizeMailAddressList(body?.to);
+    const cc = this.normalizeMailAddressList(body?.cc);
+    const bcc = this.normalizeMailAddressList(body?.bcc);
+    const allRecipients = Array.from(new Set([...to, ...cc, ...bcc]));
+    if (!allRecipients.length) return this.json({ ok: false, error: 'missing-recipients' }, 400);
+
+    const subject = String(body?.subject || '(no subject)').trim().slice(0, 300) || '(no subject)';
+    const textBody = String(body?.text || '').slice(0, 200000);
+    const htmlBody = String(body?.html || '').slice(0, 300000);
+    const rawAttachments = Array.isArray(body?.attachments) ? body.attachments.slice(0, 5) : [];
+    const attachments = [];
+    let totalAttachBytes = 0;
+    for (const att of rawAttachments) {
+      if (!att || typeof att !== 'object') continue;
+      const filename = String(att.filename || 'attachment').replace(/[^\w.\- ()]/g, '_').slice(0, 120) || 'attachment';
+      const contentType = String(att.contentType || 'application/octet-stream').slice(0, 100);
+      const dataBase64 = String(att.dataBase64 || '');
+      if (!dataBase64 || dataBase64.length > 2 * 1024 * 1024) continue;
+      totalAttachBytes += dataBase64.length;
+      if (totalAttachBytes > 3 * 1024 * 1024) break;
+      attachments.push({
+        id: 'att-' + crypto.randomUUID(),
+        filename,
+        contentType,
+        size: Number(att.size) || Math.floor(dataBase64.length * 0.75),
+        dataBase64
+      });
+    }
+
+    const baseSubject = subject.replace(/^(?:re|fwd?):\s*/gi, '').trim().toLowerCase() || '(no subject)';
+    const threadId = String(body?.threadId || '').trim().slice(0, 120) || ('thr-' + (await this.hashSessionToken(baseSubject)).slice(0, 20));
+    const now = Date.now();
+    const senderDisplay = fromName || verified.displayName || fromAddress.split('@')[0];
+
+    const internalSet = new Set();
+    for (const recip of allRecipients) {
+      const exists = await this.state.storage.sql.exec(
+        'SELECT address FROM cosmic_mail_accounts WHERE address = ?',
+        recip
+      ).toArray()[0];
+      if (exists) internalSet.add(recip);
+    }
+
+    const deliveredInternal = [];
+    const externalTo = to.filter((r) => !internalSet.has(r));
+    const externalCc = cc.filter((r) => !internalSet.has(r));
+    const externalBcc = bcc.filter((r) => !internalSet.has(r));
+    const hasExternal = externalTo.length + externalCc.length + externalBcc.length > 0;
+
+    let externalDelivery = { attempted: false, delivered: false, reason: 'none' };
+    if (hasExternal) {
+      externalDelivery = await this.dispatchExternalMail({
+        fromAddress,
+        fromName: senderDisplay,
+        to: externalTo,
+        cc: externalCc,
+        bcc: externalBcc,
+        subject,
+        textBody,
+        htmlBody,
+        attachments
+      });
+    }
+
+    const attachmentsJson = JSON.stringify(attachments);
+    const toJson = JSON.stringify(to);
+    const ccJson = JSON.stringify(cc);
+    const extStatusText = hasExternal
+      ? (externalDelivery.delivered ? 'sent-external:' + externalDelivery.provider : (externalDelivery.reason || externalDelivery.error || 'external-pending'))
+      : 'sent-internal';
+
+    for (const recip of internalSet) {
+      const inboxId = 'cm-' + crypto.randomUUID();
+      const visibleBcc = recip === fromAddress ? JSON.stringify(bcc) : (bcc.includes(recip) ? JSON.stringify([recip]) : '[]');
+      await this.state.storage.sql.exec(
+        'INSERT INTO cosmic_mail_messages (id, owner_address, folder, thread_id, from_address, from_name, to_addresses, cc_addresses, bcc_addresses, subject, text_body, html_body, attachments, is_read, is_starred, external_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        inboxId, recip, 'inbox', threadId, fromAddress, senderDisplay, toJson, ccJson, visibleBcc, subject, textBody, htmlBody, attachmentsJson, 0, 0, 'delivered-internal', now
+      );
+      deliveredInternal.push(recip);
+    }
+
+    const sentId = 'cm-' + crypto.randomUUID();
+    await this.state.storage.sql.exec(
+      'INSERT INTO cosmic_mail_messages (id, owner_address, folder, thread_id, from_address, from_name, to_addresses, cc_addresses, bcc_addresses, subject, text_body, html_body, attachments, is_read, is_starred, external_status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      sentId, fromAddress, 'sent', threadId, fromAddress, senderDisplay, toJson, ccJson, JSON.stringify(bcc), subject, textBody, htmlBody, attachmentsJson, 1, 0, extStatusText, now
+    );
+
+    return this.json({
+      ok: true,
+      id: sentId,
+      threadId,
+      createdAt: now,
+      deliveredInternal,
+      externalRecipients: [...externalTo, ...externalCc, ...externalBcc],
+      externalDelivery
+    });
+  }
+
+  async cosmicMailMessages(request) {
+    const url = new URL(request.url);
+    const secret = String(request.headers.get('X-Cosmic-Mail-Secret') || '').trim();
+    if (request.method === 'GET') {
+      const address = this.normalizeMailAddress(url.searchParams.get('address') || '');
+      const verified = await this.verifyCosmicMailMailbox(address, secret, false);
+      if (!verified.ok) return this.json({ ok: false, error: verified.error }, verified.status);
+      const since = Math.max(0, Number(url.searchParams.get('since') || 0) || 0);
+      const limit = Math.min(200, Math.max(1, Number(url.searchParams.get('limit') || 100) || 100));
+      const rows = await this.state.storage.sql.exec(
+        'SELECT * FROM cosmic_mail_messages WHERE owner_address = ? AND created_at > ? ORDER BY created_at DESC LIMIT ?',
+        verified.address, since, limit
+      ).toArray();
+      const parseArr = (raw) => { try { const v = JSON.parse(raw || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+      return this.json({
+        ok: true,
+        address: verified.address,
+        messages: rows.map((r) => ({
+          id: r.id,
+          folder: r.folder,
+          threadId: r.thread_id,
+          fromAddress: r.from_address,
+          fromName: r.from_name || r.from_address,
+          toList: parseArr(r.to_addresses),
+          ccList: parseArr(r.cc_addresses),
+          bccList: parseArr(r.bcc_addresses),
+          subject: r.subject,
+          text: r.text_body,
+          html: r.html_body,
+          attachments: parseArr(r.attachments),
+          read: Boolean(r.is_read),
+          starred: Boolean(r.is_starred),
+          externalStatus: r.external_status || '',
+          date: new Date(Number(r.created_at) || Date.now()).toISOString(),
+          createdAt: Number(r.created_at) || 0,
+          cosmicInternal: true
+        }))
+      });
+    }
+
+    let body;
+    try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
+    const address = this.normalizeMailAddress(body?.address || url.searchParams.get('address') || '');
+    const verified = await this.verifyCosmicMailMailbox(address, secret, false);
+    if (!verified.ok) return this.json({ ok: false, error: verified.error }, verified.status);
+    const ids = Array.isArray(body?.ids) ? body.ids.map((v) => String(v || '').trim()).filter(Boolean).slice(0, 100) : [];
+
+    if (request.method === 'PATCH') {
+      if (!ids.length) return this.json({ ok: false, error: 'missing-ids' }, 400);
+      const validFolders = new Set(['inbox', 'sent', 'archive', 'trash', 'drafts']);
+      for (const id of ids) {
+        if (typeof body?.read === 'boolean') {
+          await this.state.storage.sql.exec(
+            'UPDATE cosmic_mail_messages SET is_read = ? WHERE id = ? AND owner_address = ?',
+            body.read ? 1 : 0, id, verified.address
+          );
+        }
+        if (typeof body?.starred === 'boolean') {
+          await this.state.storage.sql.exec(
+            'UPDATE cosmic_mail_messages SET is_starred = ? WHERE id = ? AND owner_address = ?',
+            body.starred ? 1 : 0, id, verified.address
+          );
+        }
+        if (typeof body?.folder === 'string' && validFolders.has(body.folder)) {
+          await this.state.storage.sql.exec(
+            'UPDATE cosmic_mail_messages SET folder = ? WHERE id = ? AND owner_address = ?',
+            body.folder, id, verified.address
+          );
+        }
+      }
+      return this.json({ ok: true, updated: ids.length });
+    }
+
+    if (request.method === 'DELETE') {
+      if (body?.folder === 'trash') {
+        await this.state.storage.sql.exec(
+          'DELETE FROM cosmic_mail_messages WHERE owner_address = ? AND folder = ?',
+          verified.address, 'trash'
+        );
+        return this.json({ ok: true, cleared: 'trash' });
+      }
+      if (!ids.length) return this.json({ ok: false, error: 'missing-ids' }, 400);
+      for (const id of ids) {
+        await this.state.storage.sql.exec(
+          'DELETE FROM cosmic_mail_messages WHERE id = ? AND owner_address = ?',
+          id, verified.address
+        );
+      }
+      return this.json({ ok: true, deleted: ids.length });
+    }
+
+    return this.json({ ok: false, error: 'method-not-allowed' }, 405);
   }
 }
 
@@ -8245,7 +8638,7 @@ function mailRelayCorsHeaders(request) {
   const origin = request.headers.get('Origin') || '';
   const h = new Headers({
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, HEAD, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, X-Cosmic-Username, X-Cosmic-Device',
+    'Access-Control-Allow-Headers': 'Content-Type, Accept, Authorization, X-Cosmic-Username, X-Cosmic-Device, X-Cosmic-Mail-Secret',
     'Cache-Control': 'no-store'
   });
   if (origin && (ALLOWED_ORIGINS.has(origin) || /^http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/i.test(origin))) {
@@ -8254,6 +8647,37 @@ function mailRelayCorsHeaders(request) {
     h.set('Vary', 'Origin');
   }
   return h;
+}
+
+async function handleCosmicMailApi(request, env, url) {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: mailRelayCorsHeaders(request) });
+  }
+  const subPath = url.pathname.slice('/api/mail'.length) || '/';
+  const allowedPaths = new Set(['/register', '/send', '/messages', '/directory']);
+  if (!allowedPaths.has(subPath)) {
+    const h = mailRelayCorsHeaders(request);
+    h.set('Content-Type', 'application/json');
+    return new Response(JSON.stringify({ ok: false, error: 'not-found' }), { status: 404, headers: h });
+  }
+  try {
+    const target = new URL('/mail' + subPath, request.url);
+    target.search = url.search;
+    const headers = new Headers(request.headers);
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const upstream = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, {
+      method: request.method,
+      headers,
+      body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+    }));
+    const outHeaders = mailRelayCorsHeaders(request);
+    outHeaders.set('Content-Type', upstream.headers.get('Content-Type') || 'application/json');
+    return new Response(upstream.body, { status: upstream.status, headers: outHeaders });
+  } catch (err) {
+    const h = mailRelayCorsHeaders(request);
+    h.set('Content-Type', 'application/json');
+    return new Response(JSON.stringify({ ok: false, error: 'cosmic-mail-unavailable', detail: String(err?.message || '') }), { status: 503, headers: h });
+  }
 }
 
 async function handleCosmicMailRelay(request, url) {
@@ -8335,6 +8759,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
+    if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     if (url.pathname === '/api/motd') {
       if (request.method !== 'GET') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);

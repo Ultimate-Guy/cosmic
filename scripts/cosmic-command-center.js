@@ -388,8 +388,9 @@ async function openOfflinePack(pack){
   let frameSrc=launchUrl;
   try{
     const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
-    if(hasSwController){
-      const parsed=new URL(launchUrl,location.href);
+    const parsed=new URL(launchUrl,location.href);
+    const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
+    if(hasSwController&&inSwScope){
       parsed.searchParams.set('cosmicOfflinePack','1');
       frameSrc=parsed.href;
     }else if(cached){

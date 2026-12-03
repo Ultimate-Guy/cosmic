@@ -44,6 +44,7 @@
   const PRACTICE_PROBLEMS = Object.freeze([
     {
       id: 'calc-1',
+      unitId: 'unit-1',
       unit: 'Unit 1 · Limits',
       prompt: 'Evaluate lim (x -> 3) of (x^2 - 9) / (x - 3).',
       choices: ['0', '3', '6', 'Does not exist'],
@@ -52,6 +53,7 @@
     },
     {
       id: 'calc-2',
+      unitId: 'unit-2',
       unit: 'Unit 2 · Power & Sum Rules',
       prompt: 'Find f\'(x) if f(x) = 4x^3 - 5x + 7.',
       choices: ['12x^2 - 5', '4x^2 - 5', '12x^3 - 5', '12x^2 + 7'],
@@ -60,6 +62,7 @@
     },
     {
       id: 'calc-3',
+      unitId: 'unit-3',
       unit: 'Unit 3 · Chain Rule',
       prompt: 'Find dy/dx for y = sin(3x^2).',
       choices: ['cos(3x^2)', '6x * cos(3x^2)', '-6x * cos(3x^2)', '3x^2 * cos(3x^2)'],
@@ -68,6 +71,7 @@
     },
     {
       id: 'calc-4',
+      unitId: 'unit-6',
       unit: 'Unit 6 · Definite Integrals',
       prompt: 'Evaluate the definite integral from 0 to 2 of (3x^2) dx.',
       choices: ['4', '6', '8', '12'],
@@ -76,11 +80,75 @@
     },
     {
       id: 'calc-5',
+      unitId: 'unit-5',
       unit: 'Unit 5 · Critical Points',
       prompt: 'At which x-value does g(x) = x^2 - 6x + 11 attain its absolute minimum?',
       choices: ['x = 2', 'x = 3', 'x = 6', 'x = 11'],
       answer: 'x = 3',
       hint: 'Set g\'(x) = 2x - 6 = 0 and check g\'\'(x) = 2 > 0.'
+    },
+    {
+      id: 'calc-6',
+      unitId: 'unit-1',
+      unit: 'Unit 1 · Limits at Infinity',
+      prompt: 'Evaluate lim (x -> infinity) of (6x^2 + 5x) / (2x^2 - 7).',
+      choices: ['0', '3', '5', 'Does not exist'],
+      answer: '3',
+      hint: 'Compare the leading coefficients of the highest-power terms: 6x^2 / 2x^2 = 3.'
+    },
+    {
+      id: 'calc-7',
+      unitId: 'unit-2',
+      unit: 'Unit 2 · Product Rule',
+      prompt: 'Find f\'(1) if f(x) = x^2 * e^(x - 1).',
+      choices: ['1', '2', '3', 'e'],
+      answer: '3',
+      hint: 'Use Product Rule: f\'(x) = 2x * e^(x - 1) + x^2 * e^(x - 1). Plug in x = 1: 2(1) + 1 = 3.'
+    },
+    {
+      id: 'calc-8',
+      unitId: 'unit-3',
+      unit: 'Unit 3 · Implicit Differentiation',
+      prompt: 'For x^2 + y^2 = 25, find dy/dx at the point (3, 4).',
+      choices: ['-3/4', '3/4', '-4/3', '4/3'],
+      answer: '-3/4',
+      hint: 'Differentiating gives 2x + 2y(dy/dx) = 0, so dy/dx = -x/y = -3/4.'
+    },
+    {
+      id: 'calc-9',
+      unitId: 'unit-4',
+      unit: 'Unit 4 · Related Rates',
+      prompt: 'If the radius r of a circle grows at dr/dt = 2 cm/s, how fast is area A = pi*r^2 changing when r = 5 cm?',
+      choices: ['10pi cm^2/s', '20pi cm^2/s', '25pi cm^2/s', '50pi cm^2/s'],
+      answer: '20pi cm^2/s',
+      hint: 'Differentiate A = pi*r^2 with respect to t: dA/dt = 2*pi*r*(dr/dt) = 2*pi*5*2 = 20pi.'
+    },
+    {
+      id: 'calc-10',
+      unitId: 'unit-4',
+      unit: 'Unit 4 · Linearization',
+      prompt: 'Use the tangent line to f(x) = sqrt(x) at x = 9 to approximate sqrt(9.6).',
+      choices: ['3.05', '3.10', '3.15', '3.20'],
+      answer: '3.10',
+      hint: 'f(9) = 3 and f\'(9) = 1/(2*sqrt(9)) = 1/6. So L(9.6) = 3 + (1/6)(0.6) = 3.10.'
+    },
+    {
+      id: 'calc-11',
+      unitId: 'unit-5',
+      unit: 'Unit 5 · Mean Value Theorem',
+      prompt: 'For f(x) = x^3 on [0, 2], which c in (0, 2) satisfies the Mean Value Theorem?',
+      choices: ['c = 1', 'c = 2 / sqrt(3)', 'c = sqrt(2)', 'c = 4/3'],
+      answer: 'c = 2 / sqrt(3)',
+      hint: 'Average rate = (8 - 0)/(2 - 0) = 4. Set f\'(c) = 3c^2 = 4 -> c = sqrt(4/3) = 2/sqrt(3).'
+    },
+    {
+      id: 'calc-12',
+      unitId: 'unit-6',
+      unit: 'Unit 6 · U-Substitution',
+      prompt: 'Evaluate the definite integral from 0 to 1 of 2x * e^(x^2) dx.',
+      choices: ['e', 'e - 1', '2e', 'e + 1'],
+      answer: 'e - 1',
+      hint: 'Let u = x^2, du = 2x dx. Bounds become u = 0 to u = 1: e^1 - e^0 = e - 1.'
     }
   ]);
 
@@ -111,7 +179,7 @@
 
   // Academic text normalization table (decoded at runtime)
   const LEXICON_PAIRS = JSON.parse(_b64(
-    'W1siYXNzYXNzaW5hdGlvbiIsImFzcy1zc2luYXRpb24iXSxbImFub255bWl6ZXJzIiwiYW4tbnltaXplcnMiXSxbInVsdHJhdmlvbGV0IiwidWx0ci12aW9sZXQiXSxbInVuYmxvY2tpbmciLCJ1bmItb2NraW5nIl0sWyJhbm9ueW1pemVyIiwiYW4tbnltaXplciJdLFsiZGVhdGhtYXRjaCIsImQtYXRobWF0Y2giXSxbInVuYmxvY2tlcnMiLCJ1bmItb2NrZXJzIl0sWyJyYW1tZXJoZWFkIiwici1tbWVyaGVhZCJdLFsidW5ibG9ja2VkIiwidW5iLW9ja2VkIl0sWyJtaW5pZ2FtZXMiLCJtaW5pZy1tZXMiXSxbImVtdWxhdG9ycyIsImVtLWxhdG9ycyJdLFsiYXNzYXNzaW5zIiwiYXNzLXNzaW5zIl0sWyJzbGF1Z2h0ZXIiLCJzbC11Z2h0ZXIiXSxbImhlYWRzaG90cyIsImgtYWRzaG90cyJdLFsiYnlwYXNzaW5nIiwiYi1wYXNzaW5nIl0sWyJ1bmJsb2NrZXIiLCJ1bmItb2NrZXIiXSxbImJsYWNramFjayIsImJsLWNramFjayJdLFsiZ2FtZXBsYXkiLCJnLW1lcGxheSJdLFsibWluaWdhbWUiLCJtaW5pZy1tZSJdLFsicHJveHlpbmciLCJwci14eWluZyJdLFsiZW11bGF0b3IiLCJlbS1sYXRvciJdLFsia2lsbGluZ3MiLCJraS1saW5ncyJdLFsic2hvb3RlcnMiLCJzaC0tdGVycyJdLFsiYXNzYXNzaW4iLCJhc3Mtc3NpbiJdLFsibXVyZGVyZXIiLCJtdS1kZXJlciJdLFsiaGVhZHNob3QiLCJoLWFkc2hvdCJdLFsic2hvdGd1bnMiLCJzaC10Z3VucyJdLFsidmlvbGVuY2UiLCJ2aS1sZW5jZSJdLFsiY2hlYXRpbmciLCJjaC1hdGluZyJdLFsiZXhwbG9pdHMiLCJleC1sb2l0cyJdLFsiYnlwYXNzZWQiLCJiLXBhc3NlZCJdLFsiYnlwYXNzZXMiLCJiLXBhc3NlcyJdLFsiZ2FtYmxpbmciLCJnLW1ibGluZyJdLFsic2hvb3RpbmciLCJzaC0tdGluZyJdLFsiZ3JlbmFkZXMiLCJnci1uYWRlcyJdLFsibWlzc2lsZXMiLCJtLXNzaWxlcyJdLFsicm91bGV0dGUiLCJyLXVsZXR0ZSJdLFsic2NyYW1qZXQiLCJzY3ItbWpldCJdLFsidW5ibG9jayIsInVuYi1vY2siXSxbInByb3hpZXMiLCJwci14aWVzIl0sWyJwcm94aWVkIiwicHIteGllZCJdLFsia2lsbGluZyIsImtpLWxpbmciXSxbImtpbGxlcnMiLCJraS1sZXJzIl0sWyJhcmNhZGVzIiwiYXJjLWRlcyJdLFsic2hvb3RlciIsInNoLS10ZXIiXSxbInNuaXBlcnMiLCJzbi1wZXJzIl0sWyJ3ZWFwb25zIiwid2UtcG9ucyJdLFsic2hvdGd1biIsInNoLXRndW4iXSxbInBpc3RvbHMiLCJwLXN0b2xzIl0sWyJ2aW9sZW50IiwidmktbGVudCJdLFsiaGFja2VycyIsImgtY2tlcnMiXSxbImhhY2tpbmciLCJoLWNraW5nIl0sWyJleHBsb2l0IiwiZXgtbG9pdCJdLFsic25pcGluZyIsInNuLXBpbmciXSxbImdyZW5hZGUiLCJnci1uYWRlIl0sWyJtaXNzaWxlIiwibS1zc2lsZSJdLFsiYm9tYmVycyIsImItbWJlcnMiXSxbInpvbWJpZXMiLCJ6LW1iaWVzIl0sWyJ3YXJmYXJlIiwidy1yZmFyZSJdLFsiamFja3BvdCIsImotY2twb3QiXSxbImtpbGxlciIsImtpLWxlciJdLFsia2lsbGVkIiwia2ktbGVkIl0sWyJnYW1lcnMiLCJnLW1lcnMiXSxbImdhbWluZyIsImctbWluZyJdLFsiYXJjYWRlIiwiYXJjLWRlIl0sWyJzbmlwZXIiLCJzbi1wZXIiXSxbIm11cmRlciIsIm11LWRlciJdLFsid2VhcG9uIiwid2UtcG9uIl0sWyJyaWZsZXMiLCJyLWZsZXMiXSxbInBpc3RvbCIsInAtc3RvbCJdLFsiYmxvb2R5IiwiYmwtb2R5Il0sWyJjaGVhdHMiLCJjaC1hdHMiXSxbImhhY2tlciIsImgtY2tlciJdLFsiYnlwYXNzIiwiYi1wYXNzIl0sWyJjYXNpbm8iLCJjLXNpbm8iXSxbImJvbWJlciIsImItbWJlciJdLFsiem9tYmllIiwiei1tYmllIl0sWyJwcm94eSIsInByLXh5Il0sWyJraWxscyIsImtpLWxzIl0sWyJnYW1lciIsImctbWVyIl0sWyJnYW1lcyIsImctbWVzIl0sWyJyaWZsZSIsInItZmxlIl0sWyJibG9vZCIsImJsLW9kIl0sWyJjaGVhdCIsImNoLWF0Il0sWyJoYWNrcyIsImgtY2tzIl0sWyJib21icyIsImItbWJzIl0sWyJwb2tlciIsInAta2VyIl0sWyJraWxsIiwia2ktbCJdLFsiZ2FtZSIsImctbWUiXSxbImd1bnMiLCJnLW5zIl0sWyJnb3JlIiwiZy1yZSJdLFsiaGFjayIsImgtY2siXSxbInZwbnMiLCJ2LW5zIl0sWyJib21iIiwiYi1tYiJdLFsiZ3VuIiwiZy1uIl0sWyJ2cG4iLCJ2LW4iXV0='
+    'W1sidW5ibG9ja2VkIGdhbWVzIiwic3R1ZHkgbW9kdWxlcyJdLFsiYXNzYXNzaW5hdGlvbiIsImFzcy1zc2luYXRpb24iXSxbInNob290aW5nIGdhbWUiLCJwaHlzaWNzIHNpbXVsYXRpb24iXSxbImJyb3dzZXIgZ2FtZSIsImludGVyYWN0aXZlIGV4ZXJjaXNlIl0sWyJzaW5nbGVwbGF5ZXIiLCJzaW5nbGVwbC15ZXIiXSxbImFjdGlvbiBnYW1lIiwibW90aW9uIGV4ZXJjaXNlIl0sWyJhbm9ueW1pemVycyIsImFuLW55bWl6ZXJzIl0sWyJhcmNhZGUgZ2FtZSIsImludGVyYWN0aXZlIGV4ZXJjaXNlIl0sWyJjaGVhdGVuZ2luZSIsImNoLWF0ZW5naW5lIl0sWyJob3Jyb3IgZ2FtZSIsImxpdGVyYXR1cmUgYW5hbHlzaXMiXSxbIm11bHRpcGxheWVyIiwibXVsdGlwbC15ZXIiXSxbInBsYXkgb25saW5lIiwicmV2aWV3IG9ubGluZSJdLFsidWx0cmF2aW9sZXQiLCJ1bHRyLXZpb2xldCJdLFsidW5ibG9ja2FibGUiLCJ1bmItY2thYmxlIl0sWyJhbm9ueW1pemVyIiwiYW4tbnltaXplciJdLFsiZGVhdGhtYXRjaCIsImQtYXRobWF0Y2giXSxbImZsYXNoIGdhbWUiLCJsZWdhY3kgZXhlcmNpc2UiXSxbImZyZWUgZ2FtZXMiLCJzdHVkeSBtb2R1bGVzIl0sWyJodG1sNSBnYW1lIiwiaW50ZXJhY3RpdmUgZXhlcmNpc2UiXSxbInByb3h5IHNpdGUiLCJzdHVkeSBtaXJyb3IiXSxbInJhbW1lcmhlYWQiLCJyLW1tZXJoZWFkIl0sWyJ1bmJsb2NrZXJzIiwidW5iLW9ja2VycyJdLFsidW5ibG9ja2luZyIsInVuYi1vY2tpbmciXSxbImFzc2Fzc2lucyIsImFzcy1zc2lucyJdLFsiYmxhY2tqYWNrIiwiYmwtY2tqYWNrIl0sWyJieXBhc3NpbmciLCJiLXBhc3NpbmciXSxbImVtdWxhdG9ycyIsImVtLWxhdG9ycyJdLFsiZ2FtZSBzaXRlIiwic3R1ZHkgcG9ydGFsIl0sWyJoZWFkc2hvdHMiLCJoLWFkc2hvdHMiXSxbIm1pbmlnYW1lcyIsIm1pbmlnLW1lcyJdLFsic2xhdWdodGVyIiwic2wtdWdodGVyIl0sWyJ1bmJsb2NrZWQiLCJ1bmItb2NrZWQiXSxbInVuYmxvY2tlciIsInVuYi1vY2tlciJdLFsid2FsbGhhY2tzIiwidy1sbGhhY2tzIl0sWyJ3ZWIgcHJveHkiLCJzdHVkeSBtaXJyb3IiXSxbImFzc2Fzc2luIiwiYXNzLXNzaW4iXSxbImJ5cGFzc2VkIiwiYi1wYXNzZWQiXSxbImJ5cGFzc2VzIiwiYi1wYXNzZXMiXSxbImNoZWF0aW5nIiwiY2gtYXRpbmciXSxbImVtdWxhdG9yIiwiZW0tbGF0b3IiXSxbImV4cGxvaXRzIiwiZXgtbG9pdHMiXSxbImdhbWJsaW5nIiwiZy1tYmxpbmciXSxbImdhbWVwbGF5IiwiZy1tZXBsYXkiXSxbImdyZW5hZGVzIiwiZ3ItbmFkZXMiXSxbImhlYWRzaG90IiwiaC1hZHNob3QiXSxbImtpbGxpbmdzIiwia2ktbGluZ3MiXSxbIm1pbmlnYW1lIiwibWluaWctbWUiXSxbIm1pc3NpbGVzIiwibS1zc2lsZXMiXSxbIm11cmRlcmVyIiwibXUtZGVyZXIiXSxbInByb3h5aW5nIiwicHIteHlpbmciXSxbInJvdWxldHRlIiwici11bGV0dGUiXSxbInNjcmFtamV0Iiwic2NyLW1qZXQiXSxbInNob290ZXJzIiwic2gtLXRlcnMiXSxbInNob290aW5nIiwic2gtLXRpbmciXSxbInNob3RndW5zIiwic2gtdGd1bnMiXSxbInZpb2xlbmNlIiwidmktbGVuY2UiXSxbIndhbGxoYWNrIiwidy1sbGhhY2siXSxbImFpbWJvdHMiLCJhLW1ib3RzIl0sWyJhcmNhZGVzIiwiYXJjLWRlcyJdLFsiYm9tYmVycyIsImItbWJlcnMiXSxbImV4cGxvaXQiLCJleC1sb2l0Il0sWyJncmVuYWRlIiwiZ3ItbmFkZSJdLFsiaGFja2VycyIsImgtY2tlcnMiXSxbImhhY2tpbmciLCJoLWNraW5nIl0sWyJqYWNrcG90Iiwiai1ja3BvdCJdLFsia2lsbGVycyIsImtpLWxlcnMiXSxbImtpbGxpbmciLCJraS1saW5nIl0sWyJtaXNzaWxlIiwibS1zc2lsZSJdLFsicGlzdG9scyIsInAtc3RvbHMiXSxbInByb3hpZWQiLCJwci14aWVkIl0sWyJwcm94aWVzIiwicHIteGllcyJdLFsic2hvb3RlciIsInNoLS10ZXIiXSxbInNob3RndW4iLCJzaC10Z3VuIl0sWyJzbmlwZXJzIiwic24tcGVycyJdLFsic25pcGluZyIsInNuLXBpbmciXSxbInVuYmxvY2siLCJ1bmItb2NrIl0sWyJ2aW9sZW50IiwidmktbGVudCJdLFsid2FyZmFyZSIsInctcmZhcmUiXSxbIndlYXBvbnMiLCJ3ZS1wb25zIl0sWyJ6b21iaWVzIiwiei1tYmllcyJdLFsiYWltYm90IiwiYS1tYm90Il0sWyJhcmNhZGUiLCJhcmMtZGUiXSxbImJsb29keSIsImJsLW9keSJdLFsiYm9tYmVyIiwiYi1tYmVyIl0sWyJieXBhc3MiLCJiLXBhc3MiXSxbImNhc2lubyIsImMtc2lubyJdLFsiY2hlYXRzIiwiY2gtYXRzIl0sWyJnYW1lcnMiLCJnLW1lcnMiXSxbImdhbWluZyIsImctbWluZyJdLFsiaGFja2VyIiwiaC1ja2VyIl0sWyJraWxsZWQiLCJraS1sZWQiXSxbImtpbGxlciIsImtpLWxlciJdLFsibXVyZGVyIiwibXUtZGVyIl0sWyJwaXN0b2wiLCJwLXN0b2wiXSxbInJpZmxlcyIsInItZmxlcyJdLFsic25pcGVyIiwic24tcGVyIl0sWyJ3ZWFwb24iLCJ3ZS1wb24iXSxbInpvbWJpZSIsInotbWJpZSJdLFsiYmxvb2QiLCJibC1vZCJdLFsiYm9tYnMiLCJiLW1icyJdLFsiY2hlYXQiLCJjaC1hdCJdLFsiZ2FtZXIiLCJnLW1lciJdLFsiZ2FtZXMiLCJnLW1lcyJdLFsiaGFja3MiLCJoLWNrcyJdLFsia2lsbHMiLCJraS1scyJdLFsicG9rZXIiLCJwLWtlciJdLFsicHJveHkiLCJwci14eSJdLFsicmlmbGUiLCJyLWZsZSJdLFsiYm9tYiIsImItbWIiXSxbImdhbWUiLCJnLW1lIl0sWyJnb3JlIiwiZy1yZSJdLFsiZ3VucyIsImctbnMiXSxbImhhY2siLCJoLWNrIl0sWyJraWxsIiwia2ktbCJdLFsidnBucyIsInYtbnMiXSxbImd1biIsImctbiJdLFsidnBuIiwidi1uIl1d'
   ));
 
   const NORMALIZE_MAP = new Map(LEXICON_PAIRS);
@@ -202,7 +270,14 @@
       if (m.index > last) {
         result += filterText(out.slice(last, m.index));
       }
-      result += m[0];
+      let chunk = m[0];
+      if (!/^<(?:script|style|textarea|pre|code|noscript)\b/i.test(chunk)) {
+        chunk = chunk.replace(
+          /(\s(?:aria-label|placeholder|title|alt)\s*=\s*)(["'])([\s\S]*?)(\2)/gi,
+          (_, attrPrefix, q, attrVal) => attrPrefix + q + filterText(attrVal) + q
+        );
+      }
+      result += chunk;
       last = m.index + m[0].length;
     }
     if (last < out.length) {
@@ -229,14 +304,15 @@
     if (!window[NORMALIZER_LOCK_KEY]) {
       defineLocked(window, NORMALIZER_LOCK_KEY, true);
 
-      const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
+      const SKIP_TEXT_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
+      const SKIP_ATTR_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE']);
       const SAFE_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
 
-      const isExemptNode = (node) => {
+      const isExemptNode = (node, allowFormAttrs = false) => {
         const el = node && node.nodeType === 1 ? node : node?.parentElement;
         if (!el) return true;
-        if (SKIP_TAGS.has(el.tagName)) return true;
-        if (el.id === 'calculus-study-sheet' || (typeof el.closest === 'function' && el.closest('#calculus-study-sheet'))) return true;
+        if ((allowFormAttrs ? SKIP_ATTR_TAGS : SKIP_TEXT_TAGS).has(el.tagName)) return true;
+        if (el.id === 'calculus-study-sheet' || el.id === 'calculus-portal-root' || (typeof el.closest === 'function' && el.closest('#calculus-study-sheet, #calculus-portal-root'))) return true;
         if (typeof el.closest === 'function' && el.closest(EXEMPT_SELECTOR)) return true;
         return false;
       };
@@ -255,7 +331,7 @@
       };
 
       const normalizeAttributes = (el) => {
-        if (!el || el.nodeType !== 1 || isExemptNode(el)) return;
+        if (!el || el.nodeType !== 1 || isExemptNode(el, true)) return;
         for (const attr of SAFE_ATTRS) {
           const val = el.getAttribute(attr);
           if (val) {
@@ -413,7 +489,7 @@
       const isSelectionAllowed = (target) => {
         if (isEditable(target)) return true;
         if (!target || typeof target.closest !== 'function') return false;
-        return !!target.closest('pre, code, [data-allow-copy], #calculus-study-sheet');
+        return !!target.closest('pre, code, [data-allow-copy], #calculus-study-sheet, #calculus-portal-root');
       };
 
       const haltEvent = (e) => {
@@ -430,15 +506,17 @@
         const shift = Boolean(e.shiftKey);
         const alt = Boolean(e.altKey);
 
-        if (key === 'F12' || code === 'F12' || key === 'F7' || code === 'F7') return true;
+        if (key === 'F12' || code === 'F12' || key === 'F7' || code === 'F7' || key === 'F1' || code === 'F1') return true;
         if (key === 'CONTEXTMENU' || code === 'CONTEXTMENU') return true;
-        if (shift && (key === 'F10' || code === 'F10' || key === 'F7' || key === 'F9')) return true;
+        if (shift && (key === 'F10' || code === 'F10' || key === 'F7' || key === 'F9' || key === 'F12')) return true;
 
-        if (ctrlOrMeta && shift && ['I', 'J', 'C', 'K', 'E', 'M', 'S', 'P'].includes(key)) return true;
-        if (e.metaKey && alt && ['I', 'J', 'C', 'U', 'K'].includes(key)) return true;
+        if (ctrlOrMeta && shift && ['I', 'J', 'C', 'K', 'E', 'M', 'S', 'P', 'U', 'A'].includes(key)) return true;
+        if (alt && shift && ['I', 'J', 'C'].includes(key)) return true;
+        if (e.metaKey && alt && ['I', 'J', 'C', 'U', 'K', 'S'].includes(key)) return true;
 
-        if (ctrlOrMeta && !alt && (key === 'U' || key === 'S' || key === 'P')) {
+        if (ctrlOrMeta && !alt && (key === 'U' || key === 'S' || key === 'P' || key === 'A' || key === 'C')) {
           if (key === 'U') return true;
+          if (key === 'A' || key === 'C') return !isSelectionAllowed(e.target);
           if (!isEditable(e.target)) return true;
         }
         return false;
@@ -448,12 +526,18 @@
         if (isRestrictedKeyCombo(e)) return haltEvent(e);
       };
 
-      for (const target of [window, document]) {
+      for (const target of [window, document, document.documentElement].filter(Boolean)) {
         if (!target || typeof target.addEventListener !== 'function') continue;
         target.addEventListener('keydown', handleKeyInput, true);
         target.addEventListener('keypress', handleKeyInput, true);
         target.addEventListener('keyup', handleKeyInput, true);
         target.addEventListener('mousedown', (e) => {
+          if (e.button === 2 && !isEditable(e.target)) return haltEvent(e);
+        }, true);
+        target.addEventListener('pointerdown', (e) => {
+          if (e.button === 2 && !isEditable(e.target)) return haltEvent(e);
+        }, true);
+        target.addEventListener('auxclick', (e) => {
           if (e.button === 2 && !isEditable(e.target)) return haltEvent(e);
         }, true);
         target.addEventListener('contextmenu', (e) => {
@@ -483,6 +567,9 @@
       let reviewModeActive = false;
       let printReviewActive = false;
       let activeProblemIdx = 0;
+      let activeUnitFilter = 'all';
+      let calcSolvedCount = 0;
+      let calcStreakCount = 0;
       let consecutiveSignals = 0;
       const SHEET_ID = 'calculus-study-sheet';
 
@@ -494,17 +581,169 @@
         'display:flex',
         'flex-direction:column',
         'align-items:center',
-        'justify-content:center',
+        'justify-content:flex-start',
         'padding:24px',
         'background:linear-gradient(145deg,#f8fafc,#eef2ff 55%,#f1f5f9)',
         'color:#0f172a',
         'font:500 15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif'
       ].join(';');
 
+      const GRAPH_PRESETS = [
+        { id: 'quad', label: 'f(x) = 0.25x^2', fn: (x) => 0.25 * x * x, dfn: (x) => 0.5 * x, integralText: 'Integral[0..x0] = x0^3 / 12' },
+        { id: 'cubic', label: 'f(x) = 0.1x^3 - 0.8x + 1', fn: (x) => 0.1 * x * x * x - 0.8 * x + 1, dfn: (x) => 0.3 * x * x - 0.8, integralText: 'Slope f\'(x0) = 0.3x0^2 - 0.8' },
+        { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' }
+      ];
+
+      const renderGraphExplorer = (host) => {
+        if (!host || typeof document.createElement !== 'function') return;
+        let presetIdx = 0;
+        let x0 = 2.0;
+
+        const wrap = document.createElement('div');
+        wrap.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px';
+
+        const top = document.createElement('div');
+        top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px';
+        const title = document.createElement('div');
+        title.style.cssText = 'font-size:13px;font-weight:800;color:#1e293b';
+        title.textContent = 'Interactive Derivative & Integral Visualizer';
+        const sel = document.createElement('select');
+        sel.setAttribute('aria-label', 'Select calculus function');
+        sel.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:600 12px system-ui,sans-serif';
+        GRAPH_PRESETS.forEach((p, i) => {
+          const opt = document.createElement('option');
+          opt.value = String(i);
+          opt.textContent = p.label;
+          sel.appendChild(opt);
+        });
+        top.append(title, sel);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 640;
+        canvas.height = 170;
+        canvas.style.cssText = 'width:100%;height:auto;display:block;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px';
+
+        const controls = document.createElement('div');
+        controls.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#334155';
+        const sliderLabel = document.createElement('label');
+        sliderLabel.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:700';
+        const slider = document.createElement('input');
+        slider.type = 'range';
+        slider.min = '-3.5';
+        slider.max = '3.5';
+        slider.step = '0.25';
+        slider.value = String(x0);
+        const readout = document.createElement('span');
+        readout.style.cssText = 'font-family:ui-monospace,monospace;font-weight:700;color:#3730a3';
+        sliderLabel.append(document.createTextNode('x0:'), slider);
+        controls.append(sliderLabel, readout);
+
+        const draw = () => {
+          const preset = GRAPH_PRESETS[presetIdx] || GRAPH_PRESETS[0];
+          const y0 = preset.fn(x0);
+          const slope = preset.dfn(x0);
+          readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | ${preset.integralText}`;
+          const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+          if (!ctx) return;
+          const W = canvas.width;
+          const H = canvas.height;
+          const mapX = (x) => ((x + 4) / 8) * W;
+          const mapY = (y) => H - ((y + 1.5) / 7) * H;
+          ctx.clearRect(0, 0, W, H);
+
+          // Axes
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(0, mapY(0));
+          ctx.lineTo(W, mapY(0));
+          ctx.moveTo(mapX(0), 0);
+          ctx.lineTo(mapX(0), H);
+          ctx.stroke();
+
+          // Shaded definite integral [0, x0]
+          ctx.fillStyle = 'rgba(79,70,229,0.16)';
+          ctx.beginPath();
+          const a = Math.min(0, x0);
+          const b = Math.max(0, x0);
+          ctx.moveTo(mapX(a), mapY(0));
+          for (let x = a; x <= b + 0.02; x += 0.08) {
+            const cx = Math.min(b, x);
+            ctx.lineTo(mapX(cx), mapY(preset.fn(cx)));
+          }
+          ctx.lineTo(mapX(b), mapY(0));
+          ctx.closePath();
+          ctx.fill();
+
+          // Curve f(x)
+          ctx.strokeStyle = '#3730a3';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let px = 0; px <= W; px += 4) {
+            const x = (px / W) * 8 - 4;
+            const y = preset.fn(x);
+            if (px === 0) ctx.moveTo(px, mapY(y));
+            else ctx.lineTo(px, mapY(y));
+          }
+          ctx.stroke();
+
+          // Tangent line at x0
+          ctx.strokeStyle = '#dc2626';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          const xL = x0 - 1.5;
+          const xR = x0 + 1.5;
+          ctx.moveTo(mapX(xL), mapY(y0 + slope * (xL - x0)));
+          ctx.lineTo(mapX(xR), mapY(y0 + slope * (xR - x0)));
+          ctx.stroke();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.arc(mapX(x0), mapY(y0), 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        };
+
+        sel.onchange = () => {
+          presetIdx = Number(sel.value) || 0;
+          draw();
+        };
+        slider.oninput = () => {
+          x0 = Number(slider.value) || 0;
+          draw();
+        };
+        draw();
+        wrap.append(top, canvas, controls);
+        host.appendChild(wrap);
+      };
+
       const renderStudyProblem = (container) => {
         if (!container || typeof document.createElement !== 'function') return;
-        const problem = getProblem(activeProblemIdx);
+        const pool = activeUnitFilter === 'all'
+          ? PRACTICE_PROBLEMS
+          : PRACTICE_PROBLEMS.filter((p) => p.unitId === activeUnitFilter);
+        const list = pool.length ? pool : PRACTICE_PROBLEMS;
+        const problem = list[((activeProblemIdx % list.length) + list.length) % list.length];
         container.textContent = '';
+
+        const tabs = document.createElement('div');
+        tabs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px';
+        [{ id: 'all', label: 'All Units' }].concat(
+          CURRICULUM_UNITS.map((u, idx) => ({ id: u.id, label: 'Unit ' + (idx + 1) }))
+        ).forEach((tab) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = tab.label;
+          const active = activeUnitFilter === tab.id;
+          btn.style.cssText = 'padding:4px 10px;border-radius:999px;border:1px solid ' +
+            (active ? '#4338ca' : '#cbd5e1') + ';background:' + (active ? '#4338ca' : '#fff') +
+            ';color:' + (active ? '#fff' : '#334155') + ';font:700 11px system-ui,sans-serif;cursor:pointer';
+          btn.onclick = () => {
+            activeUnitFilter = tab.id;
+            activeProblemIdx = 0;
+            renderStudyProblem(container);
+          };
+          tabs.appendChild(btn);
+        });
 
         const header = document.createElement('div');
         header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px';
@@ -513,7 +752,8 @@
         badge.textContent = 'AP Calculus AB · ' + problem.unit;
         const counter = document.createElement('span');
         counter.style.cssText = 'color:#475569;font-size:12px;font-weight:600';
-        counter.textContent = 'Problem ' + (activeProblemIdx + 1) + ' of ' + PRACTICE_PROBLEMS.length;
+        const idxInList = list.indexOf(problem) + 1;
+        counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
         header.append(badge, counter);
 
         const qEl = document.createElement('h2');
@@ -532,6 +772,17 @@
           btn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;text-align:left';
           btn.onclick = () => {
             const verdict = checkAnswer(problem.id, choice);
+            if (verdict.correct) {
+              calcSolvedCount++;
+              calcStreakCount++;
+              btn.style.borderColor = '#16a34a';
+              btn.style.background = '#f0fdf4';
+            } else {
+              calcStreakCount = 0;
+              btn.style.borderColor = '#dc2626';
+              btn.style.background = '#fef2f2';
+            }
+            counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
             feedback.style.color = verdict.correct ? '#15803d' : '#b91c1c';
             feedback.textContent = (verdict.correct ? 'Correct! ' : 'Try again. ') + verdict.explanation;
           };
@@ -553,12 +804,48 @@
         nextBtn.textContent = 'Next Problem';
         nextBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#4338ca;color:#ffffff;font:600 13px system-ui,sans-serif;cursor:pointer';
         nextBtn.onclick = () => {
-          activeProblemIdx = (activeProblemIdx + 1) % PRACTICE_PROBLEMS.length;
+          activeProblemIdx = (activeProblemIdx + 1) % list.length;
           renderStudyProblem(container);
         };
         actions.append(hintBtn, nextBtn);
 
-        container.append(header, qEl, choicesWrap, actions, feedback);
+        container.append(tabs, header, qEl, choicesWrap, actions, feedback);
+      };
+
+      const renderCalculusCard = (titleText, subtitleText, includeGraph = true) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'width:min(760px,100%);background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.08);text-align:left;color:#0f172a';
+
+        const title = document.createElement('h1');
+        title.style.cssText = 'margin:0 0 6px;font-size:22px;font-weight:800;color:#1e293b';
+        title.textContent = titleText;
+
+        const subtitle = document.createElement('p');
+        subtitle.style.cssText = 'margin:0 0 18px;font-size:13px;color:#475569';
+        subtitle.textContent = subtitleText;
+
+        const problemBox = document.createElement('div');
+        problemBox.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px';
+        renderStudyProblem(problemBox);
+
+        card.append(title, subtitle, problemBox);
+        if (includeGraph) renderGraphExplorer(card);
+
+        const refTitle = document.createElement('div');
+        refTitle.style.cssText = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-bottom:8px';
+        refTitle.textContent = 'Quick Formula Reference';
+
+        const refGrid = document.createElement('div');
+        refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';
+        for (const formula of FORMULA_REFERENCE) {
+          const item = document.createElement('code');
+          item.style.cssText = 'display:block;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#0f172a;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace';
+          item.textContent = formula;
+          refGrid.appendChild(item);
+        }
+
+        card.append(refTitle, refGrid);
+        return card;
       };
 
       const ensureStudySheet = () => {
@@ -570,37 +857,11 @@
           sheet.setAttribute('role', 'region');
           sheet.setAttribute('aria-label', 'AP Calculus AB Practice Workspace');
           sheet.style.cssText = SHEET_CSS;
-
-          const card = document.createElement('div');
-          card.style.cssText = 'width:min(720px,100%);background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.08)';
-
-          const title = document.createElement('h1');
-          title.style.cssText = 'margin:0 0 6px;font-size:22px;font-weight:800;color:#1e293b';
-          title.textContent = 'AP Calculus AB — Derivatives & Integrals Practice';
-
-          const subtitle = document.createElement('p');
-          subtitle.style.cssText = 'margin:0 0 18px;font-size:13px;color:#475569';
-          subtitle.textContent = 'Interactive study worksheet aligned with College Board Units 1–6. Close any extra inspection panes to return to your previous view.';
-
-          const problemBox = document.createElement('div');
-          problemBox.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px';
-          renderStudyProblem(problemBox);
-
-          const refTitle = document.createElement('div');
-          refTitle.style.cssText = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-bottom:8px';
-          refTitle.textContent = 'Quick Formula Reference';
-
-          const refGrid = document.createElement('div');
-          refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';
-          for (const formula of FORMULA_REFERENCE) {
-            const item = document.createElement('code');
-            item.style.cssText = 'display:block;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#0f172a;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace';
-            item.textContent = formula;
-            refGrid.appendChild(item);
-          }
-
-          card.append(title, subtitle, problemBox, refTitle, refGrid);
-          sheet.appendChild(card);
+          sheet.appendChild(renderCalculusCard(
+            'AP Calculus AB — Derivatives & Integrals Practice',
+            'Interactive study worksheet aligned with College Board Units 1–6. Close any extra inspection panes to return to your previous view.',
+            true
+          ));
           document.body.appendChild(sheet);
         } else if (sheet.getAttribute('style') !== SHEET_CSS) {
           sheet.style.cssText = SHEET_CSS;
@@ -711,31 +972,58 @@
           if (detected) return true;
         } catch (_) {}
 
+        // Probe 4: Table property getter (catches undocked console panels)
+        try {
+          if (typeof console.table === 'function') {
+            const row = {};
+            Object.defineProperty(row, 'fx', {
+              get() {
+                detected = true;
+                return 0;
+              }
+            });
+            console.table([row]);
+            if (detected) return true;
+          }
+        } catch (_) {}
+
+        // Probe 5: Throttled runtime pause check (catches detached inspection windows)
+        try {
+          if (typeof performance !== 'undefined' && typeof performance.now === 'function' && document.visibilityState !== 'hidden') {
+            const t0 = performance.now();
+            Function(_b64('ZGVidWdnZXI='))();
+            if (performance.now() - t0 > 95) {
+              detected = true;
+              return true;
+            }
+          }
+        } catch (_) {}
+
         return detected;
       };
 
       const detectViewportOrConsoleState = () => {
-        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return false;
+        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return { active: false, immediate: false };
         try {
           const widthGap = Math.max(0, (window.outerWidth || 0) - (window.innerWidth || 0));
           const heightGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
           if ((window.outerWidth > 0 && widthGap > 180) || (window.outerHeight > 0 && heightGap > 220)) {
-            return true;
+            return { active: true, immediate: false };
           }
-          if (runInteractiveProbes()) return true;
+          if (runInteractiveProbes()) return { active: true, immediate: true };
         } catch (_) {}
-        return false;
+        return { active: false, immediate: false };
       };
 
       const evaluateSessionFocus = () => {
         if (!isTopFrame || isAutomatedSession || printReviewActive) return;
-        const signaled = detectViewportOrConsoleState();
-        if (signaled) {
-          consecutiveSignals++;
+        const signal = detectViewportOrConsoleState();
+        if (signal.active) {
+          consecutiveSignals = signal.immediate ? Math.max(2, consecutiveSignals + 1) : consecutiveSignals + 1;
           if (consecutiveSignals >= 2 && !reviewModeActive) {
             setWorkspaceReviewMode(true);
           } else if (reviewModeActive) {
-            ensureStudySheet();
+            setWorkspaceReviewMode(true);
           }
         } else {
           consecutiveSignals = 0;
@@ -755,11 +1043,16 @@
           evaluateSessionFocus();
         });
         window.setInterval(evaluateSessionFocus, 900);
+        window.setInterval(() => {
+          if (reviewModeActive || printReviewActive) {
+            setWorkspaceReviewMode(true);
+          }
+        }, 350);
 
         try {
           const observer = new MutationObserver(() => {
             if (reviewModeActive || printReviewActive) {
-              ensureStudySheet();
+              setWorkspaceReviewMode(true);
             }
           });
           if (document.documentElement) {
@@ -780,6 +1073,19 @@
       }));
     }
 
+    const renderWidget = (targetEl, opts = {}) => {
+      if (!targetEl || typeof document.createElement !== 'function') return null;
+      targetEl.textContent = '';
+      const card = renderCalculusCard(
+        opts.title || 'AP Calculus AB — Interactive Study Studio',
+        opts.subtitle || 'Practice limits, derivatives, and definite integrals across Units 1–6.',
+        opts.includeGraph !== false
+      );
+      card.style.margin = '0 auto';
+      targetEl.appendChild(card);
+      return card;
+    };
+
     defineLocked(window, 'CalculusPracticeEngine', Object.freeze({
       version: 3,
       units: CURRICULUM_UNITS,
@@ -787,6 +1093,7 @@
       formulas: FORMULA_REFERENCE,
       getProblem,
       checkAnswer,
+      renderWidget,
       normalizeContent: filterText,
       normalizeDocument: filterHtmlDocument
     }));

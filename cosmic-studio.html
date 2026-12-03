@@ -198,7 +198,8 @@ $('install-pack').onclick=async()=>{
   });
   $('pack-meter').style.width='95%';
   const parsedUrl=new URL(url);
-  const sameOriginUrl=parsedUrl.origin===location.origin?url:new URL(parsedUrl.pathname+parsedUrl.search,location.origin).href;
+  const basePath=typeof BASE==='string'&&BASE?BASE:(location.hostname.endsWith('.github.io')?'/cosmic/':'/');
+  const sameOriginUrl=parsedUrl.origin===location.origin?url:new URL(basePath+parsedUrl.pathname.replace(/^\/+/,'')+parsedUrl.search,location.origin).href;
   const cache=await caches.open(PACK_CACHE);
   const cacheTargets=Array.from(new Set([url,sameOriginUrl]));
   for(const targetUrl of cacheTargets){

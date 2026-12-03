@@ -481,6 +481,8 @@
   }
   try{patchAttrProp(HTMLImageElement.prototype,'src',null)}catch(_){}
   try{patchAttrProp(HTMLAudioElement.prototype,'src',null)}catch(_){}
+  try{patchAttrProp(HTMLVideoElement.prototype,'src',null)}catch(_){}
+  try{patchAttrProp(HTMLEmbedElement.prototype,'src',null)}catch(_){}
   try{patchAttrProp(HTMLSourceElement.prototype,'src',null)}catch(_){}
   try{patchAttrProp(HTMLScriptElement.prototype,'src','application/javascript')}catch(_){}
   try{patchAttrProp(HTMLLinkElement.prototype,'href','text/css')}catch(_){}
@@ -490,7 +492,7 @@
       Element.prototype.setAttribute=function(name,value){
         var lower=String(name||'').toLowerCase();
         var tag=String(this.tagName||'').toUpperCase();
-        if((lower==='src'&&(tag==='IMG'||tag==='AUDIO'||tag==='SOURCE'||tag==='SCRIPT'))||(lower==='href'&&tag==='LINK')){
+        if((lower==='src'&&(tag==='IMG'||tag==='AUDIO'||tag==='VIDEO'||tag==='EMBED'||tag==='SOURCE'||tag==='SCRIPT'))||(lower==='href'&&tag==='LINK')){
           var hit=resolveKey(String(value||''));
           if(hit){
             var mime=tag==='SCRIPT'?'application/javascript':(tag==='LINK'?'text/css':null);
@@ -679,7 +681,10 @@
       // 3. Inline external <script src="..."> (preserving defer/async order at end of body)
       const deferredHeadScripts = [];
       for (const scriptEl of Array.from(doc.querySelectorAll('script'))) {
-        if (scriptEl.getAttribute('id') === 'cosmic-game-runtime-loader') {
+        if (scriptEl.getAttribute('id') === 'cosmic-game-runtime-loader' ||
+            scriptEl.hasAttribute('data-cosmic-notification-toasts-loader') ||
+            scriptEl.hasAttribute('data-calculus-learning') ||
+            scriptEl.hasAttribute('data-cosmic-site-loader')) {
           scriptEl.remove();
           continue;
         }

@@ -127,7 +127,7 @@
 </section>
 <section id="calculus-portal-section" style="margin-top:40px;padding:20px;border:1px solid var(--card-border);border-radius:16px;background:rgba(6,20,16,.6);">
 <h2 style="color:var(--accent);margin-top:0;">∫ AP Calculus AB Study Studio</h2>
-<p style="color:var(--muted);">Interactive College Board Units 1–6 practice problems, derivative/integral grapher, and quick formula reference.</p>
+<p style="color:var(--muted);">Interactive College Board Units 1–6 practice problems, step-by-step worked solutions, derivative/integral grapher, symbolic checker, and formula reference.</p>
 <div id="calculus-portal-root" style="margin-top:16px;"></div>
 </section>
 </main></div>
@@ -266,14 +266,19 @@
         (function initCalculusPortal(){
             const mount=()=>{
                 const root=document.getElementById('calculus-portal-root');
-                if(root&&window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
+                if(!root)return false;
+                if(root.children&&root.children.length>0)return true;
+                if(window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
                     window.CalculusPracticeEngine.renderWidget(root,{theme:'dark'});
                     return true;
                 }
                 return false;
             };
-            if(!mount()&&document.readyState==='loading'){
-                document.addEventListener('DOMContentLoaded',mount,{once:true});
+            if(!mount()){
+                if(document.readyState==='loading'){
+                    document.addEventListener('DOMContentLoaded',mount,{once:true});
+                }
+                window.addEventListener('load',mount,{once:true});
             }
         })();
     </script>

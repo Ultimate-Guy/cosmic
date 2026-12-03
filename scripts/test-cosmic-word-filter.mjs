@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { filterText, filterHtmlDocument, CURRICULUM_UNITS, PRACTICE_PROBLEMS, getProblem, checkAnswer } = require('./calculus-learning.js');
+const { filterText, filterHtmlDocument, CURRICULUM_UNITS, PRACTICE_PROBLEMS, FORMULA_REFERENCE, getProblem, checkAnswer } = require('./calculus-learning.js');
 
 // 1. Word-masking accuracy & casing preservation
 assert.equal(filterText('kill'), 'ki-l');
@@ -28,7 +28,11 @@ for (const forbidden of ['devtools', 'wordfilter', 'linewize', 'cosmic', 'unbloc
     `calculus-learning.js must not expose trigger or security word "${forbidden}" in JS source`
   );
 }
-assert.ok(CURRICULUM_UNITS.length >= 6 && PRACTICE_PROBLEMS.length >= 5, 'Calculus curriculum and practice bank must be populated');
+assert.ok(CURRICULUM_UNITS.length >= 6 && PRACTICE_PROBLEMS.length >= 18, 'Calculus curriculum and 18+ practice bank must be populated');
+assert.ok(Array.isArray(FORMULA_REFERENCE) && FORMULA_REFERENCE.length >= 12, 'Formula reference must have at least 12 entries');
+for (const p of PRACTICE_PROBLEMS) {
+  assert.ok(Array.isArray(p.steps) && p.steps.length >= 3, `Problem ${p.id} must include 3+ worked steps`);
+}
 assert.equal(checkAnswer(getProblem(0).id, '6').correct, true, 'Calculus answer checker must validate real calculus answers');
 assert.equal(checkAnswer(getProblem(0).id, '0').correct, false);
 
@@ -94,6 +98,7 @@ const createTarget = () => ({
     listeners.set(type, { fn, capture });
   }
 });
+const guardIntervals = [];
 const guardWindow = {
   ...createTarget(),
   location: { search: '' },
@@ -103,13 +108,14 @@ const guardWindow = {
   innerWidth: 1365,
   outerHeight: 860,
   innerHeight: 768,
-  setInterval: () => 1
+  setInterval: (fn) => { guardIntervals.push(fn); return guardIntervals.length; }
 };
 guardWindow.self = guardWindow;
 guardWindow.top = guardWindow;
 guardWindow.window = guardWindow;
 const guardDoc = {
   ...createTarget(),
+  visibilityState: 'visible',
   documentElement: {},
   body: { children: [] },
   getElementById: () => null
@@ -128,6 +134,16 @@ assert.equal(guardWindow.CosmicDevToolsGuard.active, true);
 assert.equal(guardWindow.CosmicDevToolsGuard.version, 3);
 assert.equal(guardWindow.CalculusPracticeEngine.version, 3);
 assert.equal(guardWindow.CalculusPracticeEngine.normalizeContent('kill game proxy'), 'ki-l g-me pr-xy');
+for (let i = 0; i < 4; i++) {
+  for (const fn of guardIntervals) fn();
+}
+assert.equal(guardWindow.CosmicDevToolsGuard.isTriggered(), false, 'Normal desktop viewport must never false-trigger DevToolsGuard');
+guardWindow.innerWidth = 1190; // 210px gap (e.g., Chrome side panel/zoom < 260px)
+guardWindow.innerHeight = 620; // 240px gap (e.g., toolbar + OS shelf < 300px)
+for (let i = 0; i < 4; i++) {
+  for (const fn of guardIntervals) fn();
+}
+assert.equal(guardWindow.CosmicDevToolsGuard.isTriggered(), false, 'Moderate browser chrome/zoom gaps must never false-trigger DevToolsGuard');
 
 const keydown = listeners.get('keydown');
 assert.ok(keydown && keydown.capture === true, 'keydown listener must register in capture phase');

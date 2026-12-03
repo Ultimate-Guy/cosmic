@@ -49,7 +49,12 @@
       prompt: 'Evaluate lim (x -> 3) of (x^2 - 9) / (x - 3).',
       choices: ['0', '3', '6', 'Does not exist'],
       answer: '6',
-      hint: 'Factor the numerator as (x - 3)(x + 3), cancel (x - 3), and evaluate at x = 3.'
+      hint: 'Factor the numerator as (x - 3)(x + 3), cancel (x - 3), and evaluate at x = 3.',
+      steps: [
+        'Direct substitution gives 0 / 0 (indeterminate form).',
+        'Factor the numerator: (x^2 - 9) = (x - 3)(x + 3).',
+        'Cancel (x - 3) for x != 3, leaving lim (x -> 3) (x + 3) = 3 + 3 = 6.'
+      ]
     },
     {
       id: 'calc-2',
@@ -58,7 +63,12 @@
       prompt: 'Find f\'(x) if f(x) = 4x^3 - 5x + 7.',
       choices: ['12x^2 - 5', '4x^2 - 5', '12x^3 - 5', '12x^2 + 7'],
       answer: '12x^2 - 5',
-      hint: 'Apply d/dx[x^n] = n*x^(n-1) term by term; the derivative of a constant is 0.'
+      hint: 'Apply d/dx[x^n] = n*x^(n-1) term by term; the derivative of a constant is 0.',
+      steps: [
+        'Differentiate 4x^3: 4 * 3x^2 = 12x^2.',
+        'Differentiate -5x: -5 * 1 = -5.',
+        'Differentiate constant +7: 0. Combine: f\'(x) = 12x^2 - 5.'
+      ]
     },
     {
       id: 'calc-3',
@@ -67,7 +77,12 @@
       prompt: 'Find dy/dx for y = sin(3x^2).',
       choices: ['cos(3x^2)', '6x * cos(3x^2)', '-6x * cos(3x^2)', '3x^2 * cos(3x^2)'],
       answer: '6x * cos(3x^2)',
-      hint: 'Differentiate the outer function sin(u) -> cos(u), then multiply by u\' = 6x.'
+      hint: 'Differentiate the outer function sin(u) -> cos(u), then multiply by u\' = 6x.',
+      steps: [
+        'Let outer function be sin(u) and inner function be u = 3x^2.',
+        'Outer derivative: d/du[sin(u)] = cos(u) = cos(3x^2).',
+        'Multiply by inner derivative u\' = 6x -> 6x * cos(3x^2).'
+      ]
     },
     {
       id: 'calc-4',
@@ -76,7 +91,12 @@
       prompt: 'Evaluate the definite integral from 0 to 2 of (3x^2) dx.',
       choices: ['4', '6', '8', '12'],
       answer: '8',
-      hint: 'An antiderivative of 3x^2 is x^3. Evaluate F(2) - F(0) = 2^3 - 0^3.'
+      hint: 'An antiderivative of 3x^2 is x^3. Evaluate F(2) - F(0) = 2^3 - 0^3.',
+      steps: [
+        'Find an antiderivative of 3x^2: F(x) = x^3.',
+        'Apply FTC Part 1: F(2) - F(0) = 2^3 - 0^3.',
+        'Compute: 8 - 0 = 8.'
+      ]
     },
     {
       id: 'calc-5',
@@ -85,7 +105,12 @@
       prompt: 'At which x-value does g(x) = x^2 - 6x + 11 attain its absolute minimum?',
       choices: ['x = 2', 'x = 3', 'x = 6', 'x = 11'],
       answer: 'x = 3',
-      hint: 'Set g\'(x) = 2x - 6 = 0 and check g\'\'(x) = 2 > 0.'
+      hint: 'Set g\'(x) = 2x - 6 = 0 and check g\'\'(x) = 2 > 0.',
+      steps: [
+        'Compute g\'(x) = 2x - 6.',
+        'Set g\'(x) = 0 -> 2x = 6 -> x = 3.',
+        'Check g\'\'(3) = 2 > 0 (concave up), confirming an absolute minimum at x = 3.'
+      ]
     },
     {
       id: 'calc-6',
@@ -94,7 +119,12 @@
       prompt: 'Evaluate lim (x -> infinity) of (6x^2 + 5x) / (2x^2 - 7).',
       choices: ['0', '3', '5', 'Does not exist'],
       answer: '3',
-      hint: 'Compare the leading coefficients of the highest-power terms: 6x^2 / 2x^2 = 3.'
+      hint: 'Compare the leading coefficients of the highest-power terms: 6x^2 / 2x^2 = 3.',
+      steps: [
+        'Divide numerator and denominator by the highest power x^2.',
+        'Expression becomes (6 + 5/x) / (2 - 7/x^2).',
+        'As x -> infinity, 5/x -> 0 and 7/x^2 -> 0, leaving 6 / 2 = 3.'
+      ]
     },
     {
       id: 'calc-7',
@@ -103,7 +133,12 @@
       prompt: 'Find f\'(1) if f(x) = x^2 * e^(x - 1).',
       choices: ['1', '2', '3', 'e'],
       answer: '3',
-      hint: 'Use Product Rule: f\'(x) = 2x * e^(x - 1) + x^2 * e^(x - 1). Plug in x = 1: 2(1) + 1 = 3.'
+      hint: 'Use Product Rule: f\'(x) = 2x * e^(x - 1) + x^2 * e^(x - 1). Plug in x = 1: 2(1) + 1 = 3.',
+      steps: [
+        'Apply Product Rule: (u*v)\' = u\'v + uv\' with u = x^2, v = e^(x - 1).',
+        'f\'(x) = 2x * e^(x - 1) + x^2 * e^(x - 1).',
+        'Substitute x = 1: 2(1)*e^0 + 1^2*e^0 = 2 + 1 = 3.'
+      ]
     },
     {
       id: 'calc-8',
@@ -112,7 +147,12 @@
       prompt: 'For x^2 + y^2 = 25, find dy/dx at the point (3, 4).',
       choices: ['-3/4', '3/4', '-4/3', '4/3'],
       answer: '-3/4',
-      hint: 'Differentiating gives 2x + 2y(dy/dx) = 0, so dy/dx = -x/y = -3/4.'
+      hint: 'Differentiating gives 2x + 2y(dy/dx) = 0, so dy/dx = -x/y = -3/4.',
+      steps: [
+        'Differentiate both sides with respect to x: 2x + 2y*(dy/dx) = 0.',
+        'Solve for dy/dx: dy/dx = -2x / (2y) = -x / y.',
+        'Evaluate at (3, 4): dy/dx = -3/4.'
+      ]
     },
     {
       id: 'calc-9',
@@ -121,16 +161,26 @@
       prompt: 'If the radius r of a circle grows at dr/dt = 2 cm/s, how fast is area A = pi*r^2 changing when r = 5 cm?',
       choices: ['10pi cm^2/s', '20pi cm^2/s', '25pi cm^2/s', '50pi cm^2/s'],
       answer: '20pi cm^2/s',
-      hint: 'Differentiate A = pi*r^2 with respect to t: dA/dt = 2*pi*r*(dr/dt) = 2*pi*5*2 = 20pi.'
+      hint: 'Differentiate A = pi*r^2 with respect to t: dA/dt = 2*pi*r*(dr/dt) = 2*pi*5*2 = 20pi.',
+      steps: [
+        'Differentiate A = pi*r^2 with respect to time t: dA/dt = 2*pi*r*(dr/dt).',
+        'Substitute r = 5 and dr/dt = 2: dA/dt = 2 * pi * 5 * 2.',
+        'Simplify: dA/dt = 20pi cm^2/s.'
+      ]
     },
     {
       id: 'calc-10',
       unitId: 'unit-4',
       unit: 'Unit 4 · Linearization',
-      prompt: 'Use the tangent line to f(x) = sqrt(x) at x = 9 to approximate sqrt(9.6).',
+      prompt: 'Use the tangent line to f(x) = sqrt(x) at x = 9 to estimate sqrt(9.6).',
       choices: ['3.05', '3.10', '3.15', '3.20'],
       answer: '3.10',
-      hint: 'f(9) = 3 and f\'(9) = 1/(2*sqrt(9)) = 1/6. So L(9.6) = 3 + (1/6)(0.6) = 3.10.'
+      hint: 'f(9) = 3 and f\'(9) = 1/(2*sqrt(9)) = 1/6. So L(9.6) = 3 + (1/6)(0.6) = 3.10.',
+      steps: [
+        'Find f(9) = sqrt(9) = 3 and f\'(x) = 1 / (2*sqrt(x)) -> f\'(9) = 1/6.',
+        'Write tangent line: L(x) = 3 + (1/6)(x - 9).',
+        'Evaluate at x = 9.6: L(9.6) = 3 + (1/6)(0.6) = 3.10.'
+      ]
     },
     {
       id: 'calc-11',
@@ -139,7 +189,12 @@
       prompt: 'For f(x) = x^3 on [0, 2], which c in (0, 2) satisfies the Mean Value Theorem?',
       choices: ['c = 1', 'c = 2 / sqrt(3)', 'c = sqrt(2)', 'c = 4/3'],
       answer: 'c = 2 / sqrt(3)',
-      hint: 'Average rate = (8 - 0)/(2 - 0) = 4. Set f\'(c) = 3c^2 = 4 -> c = sqrt(4/3) = 2/sqrt(3).'
+      hint: 'Average rate = (8 - 0)/(2 - 0) = 4. Set f\'(c) = 3c^2 = 4 -> c = sqrt(4/3) = 2/sqrt(3).',
+      steps: [
+        'Average rate of change on [0, 2]: (2^3 - 0^3) / (2 - 0) = 4.',
+        'Set f\'(c) = 3c^2 = 4 -> c^2 = 4/3.',
+        'Pick positive root in (0, 2): c = 2 / sqrt(3).'
+      ]
     },
     {
       id: 'calc-12',
@@ -148,7 +203,12 @@
       prompt: 'Evaluate the definite integral from 0 to 1 of 2x * e^(x^2) dx.',
       choices: ['e', 'e - 1', '2e', 'e + 1'],
       answer: 'e - 1',
-      hint: 'Let u = x^2, du = 2x dx. Bounds become u = 0 to u = 1: e^1 - e^0 = e - 1.'
+      hint: 'Let u = x^2, du = 2x dx. Bounds become u = 0 to u = 1: e^1 - e^0 = e - 1.',
+      steps: [
+        'Substitute u = x^2 so du = 2x dx.',
+        'Convert bounds: x = 0 -> u = 0, and x = 1 -> u = 1.',
+        'Integrate e^u from 0 to 1: e^1 - e^0 = e - 1.'
+      ]
     },
     {
       id: 'calc-13',
@@ -157,7 +217,12 @@
       prompt: 'Evaluate lim (x -> 0) of (e^(2x) - 1) / x.',
       choices: ['0', '1', '2', 'Does not exist'],
       answer: '2',
-      hint: 'Both numerator and denominator approach 0. Differentiate top and bottom: (2e^(2x)) / 1 -> 2 at x = 0.'
+      hint: 'Both numerator and denominator approach 0. Differentiate top and bottom: (2e^(2x)) / 1 -> 2 at x = 0.',
+      steps: [
+        'Check form at x = 0: (e^0 - 1) / 0 = 0 / 0.',
+        'Apply L\'Hopital\'s Rule: lim (x -> 0) (2e^(2x)) / 1.',
+        'Substitute x = 0: 2 * e^0 = 2.'
+      ]
     },
     {
       id: 'calc-14',
@@ -166,19 +231,84 @@
       prompt: 'If F(x) = Integral from 1 to x^2 of sqrt(t + 3) dt, find F\'(1).',
       choices: ['2', '4', '1', 'sqrt(5)'],
       answer: '4',
-      hint: 'By FTC Part 2 + Chain Rule, F\'(x) = sqrt(x^2 + 3) * (2x). At x = 1: sqrt(4) * 2 = 4.'
+      hint: 'By FTC Part 2 + Chain Rule, F\'(x) = sqrt(x^2 + 3) * (2x). At x = 1: sqrt(4) * 2 = 4.',
+      steps: [
+        'Apply FTC Part 2 with upper bound u = x^2: F\'(x) = sqrt(u + 3) * du/dx.',
+        'Since du/dx = 2x, F\'(x) = 2x * sqrt(x^2 + 3).',
+        'Evaluate at x = 1: 2(1) * sqrt(1 + 3) = 2 * 2 = 4.'
+      ]
+    },
+    {
+      id: 'calc-15',
+      unitId: 'unit-2',
+      unit: 'Unit 2 · Quotient Rule',
+      prompt: 'Find h\'(0) for h(x) = (x + 2) / (x + 1).',
+      choices: ['-1', '0', '1', '2'],
+      answer: '-1',
+      hint: 'Quotient Rule: h\'(x) = ((1)(x + 1) - (x + 2)(1)) / (x + 1)^2 = -1 / (x + 1)^2.',
+      steps: [
+        'Apply Quotient Rule (u/v)\' = (u\'v - uv\') / v^2.',
+        'h\'(x) = ((x + 1) - (x + 2)) / (x + 1)^2 = -1 / (x + 1)^2.',
+        'Evaluate at x = 0: -1 / 1^2 = -1.'
+      ]
+    },
+    {
+      id: 'calc-16',
+      unitId: 'unit-1',
+      unit: 'Unit 1 · Continuity & IVT',
+      prompt: 'If f(x) = x^3 + x - 5 (continuous everywhere), which interval MUST contain a root f(c) = 0 by IVT?',
+      choices: ['[0, 1]', '[1, 2]', '[2, 3]', '[-1, 0]'],
+      answer: '[1, 2]',
+      hint: 'Check endpoints: f(1) = -3 < 0 and f(2) = 5 > 0. Since signs change, IVT guarantees a root in (1, 2).',
+      steps: [
+        'Polynomial f(x) = x^3 + x - 5 is continuous on all intervals.',
+        'Test [1, 2]: f(1) = 1 + 1 - 5 = -3 < 0; f(2) = 8 + 2 - 5 = 5 > 0.',
+        'Because 0 lies between -3 and 5, IVT guarantees f(c) = 0 for some c in (1, 2).'
+      ]
+    },
+    {
+      id: 'calc-17',
+      unitId: 'unit-5',
+      unit: 'Unit 5 · Inflection Points',
+      prompt: 'At what x-value does f(x) = x^3 - 6x^2 + 9x + 2 have a point of inflection?',
+      choices: ['x = 1', 'x = 2', 'x = 3', 'x = 0'],
+      answer: 'x = 2',
+      hint: 'Find f\'\'(x) = 6x - 12, set f\'\'(x) = 0 -> x = 2, and verify concavity changes sign.',
+      steps: [
+        'Differentiate twice: f\'(x) = 3x^2 - 12x + 9, so f\'\'(x) = 6x - 12.',
+        'Set f\'\'(x) = 0 -> 6x - 12 = 0 -> x = 2.',
+        'f\'\'(x) < 0 for x < 2 and f\'\'(x) > 0 for x > 2, so x = 2 is an inflection point.'
+      ]
+    },
+    {
+      id: 'calc-18',
+      unitId: 'unit-3',
+      unit: 'Unit 3 · Inverse Trig Derivative',
+      prompt: 'Find d/dx [arctan(2x)] at x = 0.5.',
+      choices: ['1/2', '1', '2', '1/4'],
+      answer: '1',
+      hint: 'Use d/dx[arctan(u)] = u\' / (1 + u^2) with u = 2x, u\' = 2.',
+      steps: [
+        'Formula: d/dx[arctan(u)] = u\' / (1 + u^2).',
+        'With u = 2x and u\' = 2: dy/dx = 2 / (1 + 4x^2).',
+        'At x = 0.5: 2 / (1 + 4*(0.25)) = 2 / 2 = 1.'
+      ]
     }
   ]);
 
   const FORMULA_REFERENCE = Object.freeze([
     'd/dx [x^n] = n * x^(n - 1)',
-    'd/dx [f(g(x))] = f\'(g(x)) * g\'(x)',
+    'd/dx [f(g(x))] = f\'(g(x)) * g\'(x)  (Chain)',
     'd/dx [f(x) * g(x)] = f\'(x)g(x) + f(x)g\'(x)',
     'd/dx [f(x) / g(x)] = (f\'g - fg\') / g^2',
-    'Integral_a^b f\'(x) dx = f(b) - f(a)',
     'd/dx [ln(x)] = 1 / x  (x > 0)',
     'd/dx [e^(kx)] = k * e^(kx)',
-    'd/dx [sin(x)] = cos(x)  |  d/dx [cos(x)] = -sin(x)'
+    'd/dx [sin(x)] = cos(x) | d/dx [cos(x)] = -sin(x)',
+    'd/dx [arctan(x)] = 1 / (1 + x^2)',
+    'Integral_a^b f\'(x) dx = f(b) - f(a)  (FTC)',
+    'Avg Value on [a, b]: (1 / (b - a)) * Integral_a^b f(x) dx',
+    'MVT: f\'(c) = (f(b) - f(a)) / (b - a) for some c in (a, b)',
+    'Integration by Parts: Int u dv = u*v - Int v du'
   ]);
 
   function getProblem(index = 0) {
@@ -483,12 +613,33 @@
       }));
     }
 
+    const STUDIO_PROGRESS_KEY = 'calcStudioProgressV1';
     let activeProblemIdx = 0;
     let activeUnitFilter = 'all';
     let calcSolvedCount = 0;
     let calcStreakCount = 0;
     let calcBestStreak = 0;
     const calcSolvedIds = new Set();
+    try {
+      const saved = typeof localStorage !== 'undefined' && localStorage ? JSON.parse(localStorage.getItem(STUDIO_PROGRESS_KEY) || 'null') : null;
+      if (saved && Array.isArray(saved.solvedIds)) {
+        for (const id of saved.solvedIds) calcSolvedIds.add(String(id));
+        calcSolvedCount = calcSolvedIds.size;
+      }
+      if (saved && Number.isFinite(Number(saved.bestStreak))) {
+        calcBestStreak = Math.max(0, Number(saved.bestStreak) || 0);
+      }
+    } catch (_) {}
+    const saveStudioProgress = () => {
+      try {
+        if (typeof localStorage !== 'undefined' && localStorage) {
+          localStorage.setItem(STUDIO_PROGRESS_KEY, JSON.stringify({
+            solvedIds: Array.from(calcSolvedIds),
+            bestStreak: calcBestStreak
+          }));
+        }
+      } catch (_) {}
+    };
 
     const getPalette = (theme) => theme === 'dark' ? {
       cardBg: 'rgba(6, 20, 26, 0.92)',
@@ -509,6 +660,7 @@
       gridLine: 'rgba(45, 204, 255, 0.14)',
       axisLine: 'rgba(148, 163, 184, 0.45)',
       curve: '#2dccff',
+      derivCurve: '#34d399',
       area: 'rgba(45, 204, 255, 0.18)',
       riemann: 'rgba(45, 204, 255, 0.35)',
       tangent: '#fb7185',
@@ -544,6 +696,7 @@
       gridLine: '#f1f5f9',
       axisLine: '#cbd5e1',
       curve: '#3730a3',
+      derivCurve: '#059669',
       area: 'rgba(79,70,229,0.16)',
       riemann: 'rgba(79,70,229,0.34)',
       tangent: '#dc2626',
@@ -566,7 +719,9 @@
       { id: 'quad', label: 'f(x) = 0.25x^2', fn: (x) => 0.25 * x * x, dfn: (x) => 0.5 * x, integralText: 'Integral[0..x0] = x0^3 / 12' },
       { id: 'cubic', label: 'f(x) = 0.1x^3 - 0.8x + 1', fn: (x) => 0.1 * x * x * x - 0.8 * x + 1, dfn: (x) => 0.3 * x * x - 0.8, integralText: 'Slope f\'(x0) = 0.3x0^2 - 0.8' },
       { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' },
-      { id: 'exp', label: 'f(x) = e^(0.4x)', fn: (x) => Math.exp(0.4 * x), dfn: (x) => 0.4 * Math.exp(0.4 * x), integralText: 'Integral[0..x0] = 2.5(e^(0.4x0) - 1)' }
+      { id: 'exp', label: 'f(x) = e^(0.4x)', fn: (x) => Math.exp(0.4 * x), dfn: (x) => 0.4 * Math.exp(0.4 * x), integralText: 'Integral[0..x0] = 2.5(e^(0.4x0) - 1)' },
+      { id: 'bell', label: 'f(x) = 3 / (1 + x^2)', fn: (x) => 3 / (1 + x * x), dfn: (x) => (-6 * x) / Math.pow(1 + x * x, 2), integralText: 'Integral[0..x0] = 3*arctan(x0)' },
+      { id: 'coslin', label: 'f(x) = 0.4x + cos(x) + 1', fn: (x) => 0.4 * x + Math.cos(x) + 1, dfn: (x) => 0.4 - Math.sin(x), integralText: 'Integral[0..x0] = 0.2x0^2 + sin(x0) + x0' }
     ];
 
     const numericIntegral = (fn, a, b, steps = 40) => {
@@ -577,13 +732,30 @@
       return sum * h;
     };
 
+    const riemannEstimate = (fn, x0, n, method = 'mid') => {
+      if (Math.abs(x0) < 1e-6 || n < 1) return 0;
+      const dx = x0 / n;
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const sampleX = method === 'left'
+          ? i * dx
+          : (method === 'right' ? (i + 1) * dx : (i + 0.5) * dx);
+        sum += fn(sampleX) * dx;
+      }
+      return sum;
+    };
+
     const renderGraphExplorer = (host, theme = 'light') => {
       if (!host || typeof document.createElement !== 'function') return;
       const pal = getPalette(theme);
       let presetIdx = 0;
       let x0 = 2.0;
       let showRiemann = false;
+      let riemannN = 8;
+      let riemannMethod = 'mid';
       let showSecant = false;
+      let showDeriv = false;
+      let sweepTimer = 0;
 
       const wrap = document.createElement('div');
       wrap.style.cssText = `background:${pal.boxBg};border:1px solid ${pal.boxBorder};border-radius:12px;padding:16px;margin-bottom:16px`;
@@ -606,11 +778,11 @@
 
       const canvas = document.createElement('canvas');
       canvas.width = 640;
-      canvas.height = 190;
+      canvas.height = 200;
       canvas.style.cssText = `width:100%;height:auto;display:block;background:${pal.canvasBg};border:1px solid ${pal.inputBorder};border-radius:10px`;
 
       const controls = document.createElement('div');
-      controls.style.cssText = `display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:${pal.muted}`;
+      controls.style.cssText = `display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:${pal.muted}`;
       const sliderLabel = document.createElement('label');
       sliderLabel.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:700';
       const slider = document.createElement('input');
@@ -620,30 +792,83 @@
       slider.step = '0.25';
       slider.value = String(x0);
 
+      const derivBtn = document.createElement('button');
+      derivBtn.type = 'button';
+      derivBtn.textContent = 'Show f\'(x)';
       const riemannBtn = document.createElement('button');
       riemannBtn.type = 'button';
       riemannBtn.textContent = 'Riemann Rectangles';
+      const methodSel = document.createElement('select');
+      methodSel.setAttribute('aria-label', 'Riemann sum method');
+      methodSel.style.cssText = `padding:4px 8px;border-radius:999px;border:1px solid ${pal.inputBorder};background:${pal.inputBg};color:${pal.text};font:700 11px system-ui,sans-serif`;
+      [['mid', 'Midpoint'], ['left', 'Left'], ['right', 'Right']].forEach(([val, lbl]) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = lbl;
+        methodSel.appendChild(o);
+      });
+      const nSel = document.createElement('select');
+      nSel.setAttribute('aria-label', 'Riemann subintervals');
+      nSel.style.cssText = methodSel.style.cssText;
+      [4, 8, 16, 32].forEach((nVal) => {
+        const o = document.createElement('option');
+        o.value = String(nVal);
+        o.textContent = `n=${nVal}`;
+        if (nVal === riemannN) o.selected = true;
+        nSel.appendChild(o);
+      });
       const secantBtn = document.createElement('button');
       secantBtn.type = 'button';
       secantBtn.textContent = 'Secant (h=1)';
+      const sweepBtn = document.createElement('button');
+      sweepBtn.type = 'button';
+      sweepBtn.textContent = 'Animate x0';
 
       const styleToggleBtn = (btn, active) => {
         btn.style.cssText = `padding:4px 10px;border-radius:999px;border:1px solid ${active ? pal.accent : pal.btnBorder};background:${active ? pal.accent : pal.btnBg};color:${active ? pal.accentText : pal.btnText};font:700 11px system-ui,sans-serif;cursor:pointer`;
       };
 
-      const readout = document.createElement('span');
-      readout.style.cssText = `font-family:ui-monospace,monospace;font-weight:700;color:${pal.badgeText}`;
+      const readout = document.createElement('div');
+      readout.style.cssText = `margin-top:8px;font-family:ui-monospace,monospace;font-size:11.5px;font-weight:700;color:${pal.badgeText};line-height:1.5`;
+
+      const legend = document.createElement('div');
+      legend.style.cssText = `display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:${pal.muted}`;
+      [
+        [pal.curve, 'f(x) Curve'],
+        [pal.tangent, 'Tangent Line at x0'],
+        [pal.derivCurve, 'f\'(x) Derivative'],
+        [pal.secant, 'Secant Line'],
+        [pal.accent, 'Integral / Riemann Area']
+      ].forEach(([color, labelText]) => {
+        const item = document.createElement('span');
+        item.style.cssText = 'display:inline-flex;align-items:center;gap:5px';
+        const dot = document.createElement('span');
+        dot.style.cssText = `width:9px;height:9px;border-radius:999px;background:${color};display:inline-block`;
+        item.append(dot, document.createTextNode(labelText));
+        legend.appendChild(item);
+      });
+
       sliderLabel.append(document.createTextNode('x0:'), slider);
-      controls.append(sliderLabel, riemannBtn, secantBtn, readout);
+      controls.append(sliderLabel, derivBtn, riemannBtn, methodSel, nSel, secantBtn, sweepBtn);
 
       const draw = () => {
+        styleToggleBtn(derivBtn, showDeriv);
         styleToggleBtn(riemannBtn, showRiemann);
         styleToggleBtn(secantBtn, showSecant);
+        styleToggleBtn(sweepBtn, Boolean(sweepTimer));
+        methodSel.style.display = showRiemann ? 'inline-block' : 'none';
+        nSel.style.display = showRiemann ? 'inline-block' : 'none';
+
         const preset = GRAPH_PRESETS[presetIdx] || GRAPH_PRESETS[0];
         const y0 = preset.fn(x0);
         const slope = preset.dfn(x0);
         const areaVal = numericIntegral(preset.fn, 0, x0);
-        readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | Area[0..x0]=${areaVal.toFixed(2)} | ${preset.integralText}`;
+        const riemannVal = showRiemann ? riemannEstimate(preset.fn, x0, riemannN, riemannMethod) : null;
+        const riemannText = riemannVal !== null
+          ? ` | Riemann(${riemannMethod}, n=${riemannN})=${riemannVal.toFixed(2)} (err=${Math.abs(riemannVal - areaVal).toFixed(2)})`
+          : '';
+        readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | Area[0..x0]=${areaVal.toFixed(2)}${riemannText} | ${preset.integralText}`;
+
         const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
         if (!ctx) return;
         const W = canvas.width;
@@ -690,15 +915,17 @@
         ctx.closePath();
         ctx.fill();
 
-        // Optional midpoint Riemann rectangles (n = 8)
+        // Optional Riemann rectangles
         if (showRiemann && Math.abs(x0) >= 0.25) {
-          const n = 8;
-          const dx = x0 / n;
-          ctx.strokeStyle = pal.riemann;
+          const dx = x0 / riemannN;
+          ctx.fillStyle = pal.riemann;
+          ctx.strokeStyle = pal.curve;
           ctx.lineWidth = 1;
-          for (let i = 0; i < n; i++) {
-            const xm = (i + 0.5) * dx;
-            const ym = preset.fn(xm);
+          for (let i = 0; i < riemannN; i++) {
+            const sampleX = riemannMethod === 'left'
+              ? i * dx
+              : (riemannMethod === 'right' ? (i + 1) * dx : (i + 0.5) * dx);
+            const ym = preset.fn(sampleX);
             const xStart = Math.min(i * dx, (i + 1) * dx);
             const rx = mapX(xStart);
             const rw = Math.abs(mapX((i + 1) * dx) - mapX(i * dx));
@@ -707,6 +934,22 @@
             ctx.fillRect(rx, ry, rw, rh);
             ctx.strokeRect(rx, ry, rw, rh);
           }
+        }
+
+        // Optional derivative curve f'(x)
+        if (showDeriv) {
+          ctx.strokeStyle = pal.derivCurve;
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          for (let px = 0; px <= W; px += 4) {
+            const x = (px / W) * 8 - 4;
+            const dy = preset.dfn(x);
+            if (px === 0) ctx.moveTo(px, mapY(dy));
+            else ctx.lineTo(px, mapY(dy));
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
 
         // Curve f(x)
@@ -764,17 +1007,119 @@
         x0 = Number(slider.value) || 0;
         draw();
       };
+      derivBtn.onclick = () => {
+        showDeriv = !showDeriv;
+        draw();
+      };
       riemannBtn.onclick = () => {
         showRiemann = !showRiemann;
+        draw();
+      };
+      methodSel.onchange = () => {
+        riemannMethod = String(methodSel.value || 'mid');
+        draw();
+      };
+      nSel.onchange = () => {
+        riemannN = Math.max(2, Number(nSel.value) || 8);
         draw();
       };
       secantBtn.onclick = () => {
         showSecant = !showSecant;
         draw();
       };
+      sweepBtn.onclick = () => {
+        if (sweepTimer) {
+          clearInterval(sweepTimer);
+          sweepTimer = 0;
+          sweepBtn.textContent = 'Animate x0';
+          draw();
+          return;
+        }
+        sweepBtn.textContent = 'Pause Sweep';
+        let dir = 1;
+        sweepTimer = setInterval(() => {
+          if (!wrap.isConnected) {
+            clearInterval(sweepTimer);
+            sweepTimer = 0;
+            return;
+          }
+          x0 = Number((x0 + dir * 0.25).toFixed(2));
+          if (x0 >= 3.5) { x0 = 3.5; dir = -1; }
+          else if (x0 <= -3.5) { x0 = -3.5; dir = 1; }
+          slider.value = String(x0);
+          draw();
+        }, 180);
+        draw();
+      };
       draw();
-      wrap.append(top, canvas, controls);
+      wrap.append(top, canvas, controls, readout, legend);
       host.appendChild(wrap);
+    };
+
+    const renderSymbolicToolkit = (host, theme = 'light') => {
+      if (!host || typeof document.createElement !== 'function') return;
+      const pal = getPalette(theme);
+      const box = document.createElement('div');
+      box.style.cssText = `background:${pal.boxBg};border:1px solid ${pal.boxBorder};border-radius:12px;padding:16px;margin-bottom:16px`;
+
+      const heading = document.createElement('div');
+      heading.style.cssText = `font-size:13px;font-weight:800;color:${pal.title};margin-bottom:10px`;
+      heading.textContent = 'Interactive Polynomial Derivative & Definite Integral Checker';
+
+      const formRow = document.createElement('div');
+      formRow.style.cssText = `display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;color:${pal.muted};margin-bottom:10px`;
+
+      const makeNumField = (labelTxt, initial) => {
+        const lbl = document.createElement('label');
+        lbl.style.cssText = 'display:inline-flex;align-items:center;gap:5px;font-weight:700';
+        const inp = document.createElement('input');
+        inp.type = 'number';
+        inp.step = '1';
+        inp.value = String(initial);
+        inp.style.cssText = `width:58px;padding:5px 7px;border-radius:7px;border:1px solid ${pal.inputBorder};background:${pal.inputBg};color:${pal.text};font:600 12px ui-monospace,monospace`;
+        lbl.append(document.createTextNode(labelTxt), inp);
+        return { lbl, inp };
+      };
+
+      const fA = makeNumField('a (x^2):', 3);
+      const fB = makeNumField('b (x):', -4);
+      const fC = makeNumField('c:', 5);
+      const fX0 = makeNumField('eval x:', 2);
+      const fLo = makeNumField('from:', 0);
+      const fHi = makeNumField('to:', 2);
+      formRow.append(fA.lbl, fB.lbl, fC.lbl, fX0.lbl, fLo.lbl, fHi.lbl);
+
+      const output = document.createElement('div');
+      output.style.cssText = `padding:10px 12px;border-radius:9px;background:${pal.formulaBg};border:1px solid ${pal.boxBorder};color:${pal.formulaText};font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-line`;
+
+      const compute = () => {
+        const a = Number(fA.inp.value) || 0;
+        const b = Number(fB.inp.value) || 0;
+        const c = Number(fC.inp.value) || 0;
+        const x = Number(fX0.inp.value) || 0;
+        const lo = Number(fLo.inp.value) || 0;
+        const hi = Number(fHi.inp.value) || 0;
+        const fx = a * x * x + b * x + c;
+        const dfx = 2 * a * x + b;
+        const ddfx = 2 * a;
+        const anti = (t) => (a / 3) * t * t * t + (b / 2) * t * t + c * t;
+        const integralVal = anti(hi) - anti(lo);
+        const avgVal = hi !== lo ? integralVal / (hi - lo) : fx;
+        const fmtSign = (n, suffix) => (n >= 0 ? '+ ' + n : '- ' + Math.abs(n)) + suffix;
+        output.textContent = [
+          `f(x)   = ${a}x^2 ${fmtSign(b, 'x')} ${fmtSign(c, '')}`,
+          `f'(x)  = ${2 * a}x ${fmtSign(b, '')}   |   f'(${x}) = ${dfx}   |   f''(${x}) = ${ddfx}`,
+          `F(x)   = ${(a / 3).toFixed(2)}x^3 + ${(b / 2).toFixed(2)}x^2 ${fmtSign(c, 'x')}`,
+          `Int[${lo}..${hi}] f(x) dx = ${integralVal.toFixed(3)}   |   Avg value = ${avgVal.toFixed(3)}`
+        ].join('\n');
+      };
+
+      [fA.inp, fB.inp, fC.inp, fX0.inp, fLo.inp, fHi.inp].forEach((inp) => {
+        inp.oninput = compute;
+      });
+      compute();
+      box.append(heading, formRow, output);
+      host.appendChild(box);
     };
 
     const renderStudyProblem = (container, theme = 'light') => {
@@ -809,7 +1154,7 @@
       header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px';
       const badge = document.createElement('span');
       badge.style.cssText = `background:${pal.badgeBg};color:${pal.badgeText};padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700`;
-      badge.textContent = 'AP Calculus AB · ' + problem.unit;
+      badge.textContent = 'AP Calculus AB · ' + problem.unit + (calcSolvedIds.has(problem.id) ? ' ✓' : '');
       const counter = document.createElement('span');
       counter.style.cssText = `color:${pal.muted};font-size:12px;font-weight:600`;
       const idxInList = list.indexOf(problem) + 1;
@@ -834,6 +1179,9 @@
       const feedback = document.createElement('div');
       feedback.style.cssText = `margin-top:12px;min-height:22px;font-size:13px;font-weight:600;color:${pal.muted}`;
 
+      const stepsBox = document.createElement('div');
+      stepsBox.style.cssText = `display:none;margin-top:10px;padding:10px 12px;border-radius:9px;background:${pal.formulaBg};border:1px solid ${pal.boxBorder};color:${pal.formulaText};font-size:12.5px;line-height:1.55`;
+
       const choicesWrap = document.createElement('div');
       choicesWrap.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px';
       for (const choice of problem.choices) {
@@ -848,6 +1196,7 @@
             calcStreakCount++;
             calcBestStreak = Math.max(calcBestStreak, calcStreakCount);
             calcSolvedIds.add(problem.id);
+            badge.textContent = 'AP Calculus AB · ' + problem.unit + ' ✓';
             btn.style.borderColor = pal.okBorder;
             btn.style.background = pal.okBg;
           } else {
@@ -855,6 +1204,7 @@
             btn.style.borderColor = pal.errBorder;
             btn.style.background = pal.errBg;
           }
+          saveStudioProgress();
           const nowCount = list.filter((item) => calcSolvedIds.has(item.id)).length;
           progressFill.style.width = `${Math.round((nowCount / Math.max(1, list.length)) * 100)}%`;
           updateCounterText();
@@ -883,6 +1233,23 @@
         feedback.style.color = pal.hintText;
         feedback.textContent = 'Hint: ' + problem.hint;
       };
+      const stepsBtn = document.createElement('button');
+      stepsBtn.type = 'button';
+      stepsBtn.textContent = 'Step-by-Step';
+      stepsBtn.style.cssText = secBtnCss;
+      stepsBtn.onclick = () => {
+        const visible = stepsBox.style.display === 'block';
+        if (visible) {
+          stepsBox.style.display = 'none';
+          stepsBtn.textContent = 'Step-by-Step';
+          return;
+        }
+        const steps = Array.isArray(problem.steps) && problem.steps.length ? problem.steps : [problem.hint];
+        stepsBox.textContent = steps.map((s, idx) => `Step ${idx + 1}: ${s}`).join('\n');
+        stepsBox.style.whiteSpace = 'pre-line';
+        stepsBox.style.display = 'block';
+        stepsBtn.textContent = 'Hide Steps';
+      };
       const randomBtn = document.createElement('button');
       randomBtn.type = 'button';
       randomBtn.textContent = 'Random';
@@ -909,17 +1276,19 @@
         calcSolvedIds.clear();
         calcSolvedCount = 0;
         calcStreakCount = 0;
+        calcBestStreak = 0;
+        saveStudioProgress();
         renderStudyProblem(container, theme);
       };
-      actions.append(prevBtn, hintBtn, randomBtn, nextBtn, resetBtn);
+      actions.append(prevBtn, hintBtn, stepsBtn, randomBtn, nextBtn, resetBtn);
 
-      container.append(tabs, header, progressTrack, qEl, choicesWrap, actions, feedback);
+      container.append(tabs, header, progressTrack, qEl, choicesWrap, actions, feedback, stepsBox);
     };
 
     const renderCalculusCard = (titleText, subtitleText, includeGraph = true, theme = 'light') => {
       const pal = getPalette(theme);
       const card = document.createElement('div');
-      card.style.cssText = `width:min(820px,100%);background:${pal.cardBg};border:1px solid ${pal.cardBorder};border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.22);text-align:left;color:${pal.text}`;
+      card.style.cssText = `width:min(860px,100%);background:${pal.cardBg};border:1px solid ${pal.cardBorder};border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.22);text-align:left;color:${pal.text}`;
 
       const title = document.createElement('h1');
       title.style.cssText = `margin:0 0 6px;font-size:21px;font-weight:800;color:${pal.title}`;
@@ -934,11 +1303,14 @@
       renderStudyProblem(problemBox, theme);
 
       card.append(title, subtitle, problemBox);
-      if (includeGraph) renderGraphExplorer(card, theme);
+      if (includeGraph) {
+        renderGraphExplorer(card, theme);
+        renderSymbolicToolkit(card, theme);
+      }
 
       const refTitle = document.createElement('div');
       refTitle.style.cssText = `font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${pal.muted};margin-bottom:8px`;
-      refTitle.textContent = 'Quick Formula Reference';
+      refTitle.textContent = 'Quick Formula & Theorem Reference';
 
       const refGrid = document.createElement('div');
       refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px';
@@ -1156,6 +1528,11 @@
       const runInteractiveProbes = () => {
         if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return false;
         if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
+        try {
+          if (!/\[native code\]/.test(Function.prototype.toString.call(console.debug))) return false;
+        } catch (_) {
+          return false;
+        }
         const now = Date.now();
         if (now - lastProbeTimestamp < 2200) return false;
         lastProbeTimestamp = now;
@@ -1187,71 +1564,32 @@
           }
         } catch (_) {}
 
-        // Probe 3: Error stack serialization getter
-        try {
-          const err = new Error('calculus-eval');
-          Object.defineProperty(err, 'stack', {
-            get() {
-              detected = true;
-              return '';
-            }
-          });
-          console.debug(err);
-          if (detected) return true;
-        } catch (_) {}
-
-        // Probe 4: Table property getter (catches undocked console panels)
-        try {
-          if (typeof console.table === 'function') {
-            const row = {};
-            Object.defineProperty(row, 'fx', {
-              get() {
-                detected = true;
-                return 0;
-              }
-            });
-            console.table([row]);
-            if (detected) return true;
-          }
-        } catch (_) {}
-
-        // Probe 5: Throttled runtime pause check (catches detached inspection windows)
-        try {
-          if (typeof performance !== 'undefined' && typeof performance.now === 'function' && document.visibilityState !== 'hidden') {
-            const t0 = performance.now();
-            Function(_b64('ZGVidWdnZXI='))();
-            if (performance.now() - t0 > 95) {
-              detected = true;
-              return true;
-            }
-          }
-        } catch (_) {}
-
         return detected;
       };
 
       const detectViewportOrConsoleState = () => {
-        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return { active: false, immediate: false };
+        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return false;
         try {
+          if (document.visibilityState === 'hidden') return false;
           const widthGap = Math.max(0, (window.outerWidth || 0) - (window.innerWidth || 0));
           const heightGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
-          if ((window.outerWidth > 0 && widthGap > 180) || (window.outerHeight > 0 && heightGap > 220)) {
-            return { active: true, immediate: false };
+          if ((window.outerWidth > 0 && widthGap > 260) || (window.outerHeight > 0 && heightGap > 300)) {
+            return true;
           }
-          if (runInteractiveProbes()) return { active: true, immediate: true };
+          if (runInteractiveProbes()) return true;
         } catch (_) {}
-        return { active: false, immediate: false };
+        return false;
       };
 
       const evaluateSessionFocus = () => {
         if (!isTopFrame || isAutomatedSession || printReviewActive) return;
-        const signal = detectViewportOrConsoleState();
-        if (signal.active) {
-          consecutiveSignals = signal.immediate ? Math.max(2, consecutiveSignals + 1) : consecutiveSignals + 1;
+        const signaled = detectViewportOrConsoleState();
+        if (signaled) {
+          consecutiveSignals++;
           if (consecutiveSignals >= 2 && !reviewModeActive) {
             setWorkspaceReviewMode(true);
           } else if (reviewModeActive) {
-            setWorkspaceReviewMode(true);
+            ensureStudySheet();
           }
         } else {
           consecutiveSignals = 0;
@@ -1271,16 +1609,11 @@
           evaluateSessionFocus();
         });
         window.setInterval(evaluateSessionFocus, 900);
-        window.setInterval(() => {
-          if (reviewModeActive || printReviewActive) {
-            setWorkspaceReviewMode(true);
-          }
-        }, 350);
 
         try {
           const observer = new MutationObserver(() => {
             if (reviewModeActive || printReviewActive) {
-              setWorkspaceReviewMode(true);
+              ensureStudySheet();
             }
           });
           if (document.documentElement) {
@@ -1306,7 +1639,7 @@
       targetEl.textContent = '';
       const card = renderCalculusCard(
         opts.title || 'AP Calculus AB — Interactive Study Studio',
-        opts.subtitle || 'Practice limits, derivatives, and definite integrals across Units 1–6.',
+        opts.subtitle || 'Practice limits, derivatives, definite integrals, and symbolic rules across Units 1–6.',
         opts.includeGraph !== false,
         opts.theme || 'light'
       );
@@ -1314,6 +1647,20 @@
       targetEl.appendChild(card);
       return card;
     };
+
+    const mountPortalIfPresent = () => {
+      try {
+        const portal = typeof document.getElementById === 'function' ? document.getElementById('calculus-portal-root') : null;
+        if (portal && (!portal.children || portal.children.length === 0)) {
+          renderWidget(portal, { theme: 'dark' });
+        }
+      } catch (_) {}
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountPortalIfPresent, { once: true });
+    } else {
+      mountPortalIfPresent();
+    }
 
     defineLocked(window, 'CalculusPracticeEngine', Object.freeze({
       version: 3,

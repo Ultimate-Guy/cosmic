@@ -262,9 +262,16 @@
         // Keep pagination explicit: the "Load more" button is the single source of batch changes.
         // Avoid a second batch being appended by IntersectionObserver when the browser scrolls the button into view.
         (function initCalculusPortal(){
-            const root=document.getElementById('calculus-portal-root');
-            if(root&&window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
-                window.CalculusPracticeEngine.renderWidget(root);
+            const mount=()=>{
+                const root=document.getElementById('calculus-portal-root');
+                if(root&&window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
+                    window.CalculusPracticeEngine.renderWidget(root);
+                    return true;
+                }
+                return false;
+            };
+            if(!mount()&&document.readyState==='loading'){
+                document.addEventListener('DOMContentLoaded',mount,{once:true});
             }
         })();
     </script>

@@ -904,6 +904,7 @@
   }
 
   async function start(options = {}) {
+    if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;
     const generation = ++authGeneration;
     const forceEntry = options.forceEntry === true || entryReady;
     const siteBanned=await (siteBanPromise || (siteBanPromise=enforcePermanentSiteBan()));

@@ -188,4 +188,96 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
   assert.equal(sessMap.has('cosmicCloakSessionV1'), false, `Outer uncloaked tab must not retain cosmicCloakSessionV1 for ${startUrl}`);
 }
 
+// Verify Auto Cloak waits for the popup shell's ready handshake before navigating
+// the opener away (preventing premature blob: URL revocation and about:blank races),
+// while index.html and cosmic-required-account.js yield when Auto Cloak launched.
+{
+  const timers = new Map();
+  let nextTimerId = 1;
+  const messageListeners = [];
+  let replacedWith = '';
+  let popupWindow = null;
+  const loc = {
+    href: 'https://cosmic.example/',
+    origin: 'https://cosmic.example',
+    pathname: '/',
+    search: '',
+    replace(u) { replacedWith = u; }
+  };
+  const win = {
+    location: loc,
+    document: null,
+    open(url) {
+      popupWindow = {
+        closed: false,
+        url,
+        document: {
+          open() {},
+          write() {},
+          close() {},
+          getElementById: id => (id === 'cosmic-entry-frame' ? {} : null)
+        }
+      };
+      return popupWindow;
+    },
+    addEventListener(type, fn) {
+      if (type === 'message') messageListeners.push(fn);
+    },
+    removeEventListener(type, fn) {
+      if (type !== 'message') return;
+      const idx = messageListeners.indexOf(fn);
+      if (idx >= 0) messageListeners.splice(idx, 1);
+    }
+  };
+  win.self = win;
+  win.top = win;
+  win.window = win;
+  const doc = {
+    getElementById: () => null,
+    addEventListener() {},
+    createElement: () => ({ style: {}, setAttribute() {}, querySelectorAll: () => [], querySelector: () => null })
+  };
+  win.document = doc;
+  const ls = new Map([
+    ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blob' })],
+    ['cosmicAutoCloakPromptV3', 'true']
+  ]);
+  const sess = new Map();
+  vm.runInNewContext(entryCloak, {
+    window: win,
+    document: doc,
+    location: loc,
+    URL,
+    URLSearchParams,
+    Blob,
+    setTimeout(fn, ms) {
+      const id = nextTimerId++;
+      timers.set(id, { fn, ms });
+      return id;
+    },
+    clearTimeout(id) { timers.delete(id); },
+    setInterval() { return 999; },
+    clearInterval() {},
+    localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
+    sessionStorage: { getItem: k => sess.get(k) ?? null, setItem: (k, v) => sess.set(k, String(v)), removeItem: k => sess.delete(k) }
+  });
+  assert.equal(win.__COSMIC_ENTRY_CLOAK_LAUNCHED__, true, 'Auto Cloak must mark __COSMIC_ENTRY_CLOAK_LAUNCHED__ on launch');
+  assert.equal(replacedWith, '', 'Opener must NOT unload immediately at 0ms before the blob popup signals shell readiness');
+  assert.ok(messageListeners.length > 0, 'Opener must listen for cosmic-cloak-shell-ready from the popup');
+  for (const listener of [...messageListeners]) {
+    listener({ source: popupWindow, origin: 'https://cosmic.example', data: { type: 'cosmic-cloak-shell-ready' } });
+  }
+  assert.equal(replacedWith, 'https://www.google.com', 'Opener must redirect to Google once the popup signals cosmic-cloak-shell-ready');
+}
+
+assert.ok(indexHtml.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;'),
+  'index.html must not redirect the opener away while Auto Cloak is completing its popup handshake');
+assert.ok(indexHtml.includes('background:#050b11'),
+  'index.html must paint a dark Cosmic background immediately instead of flashing a white screen');
+const requiredAccount = await read('./cosmic-required-account.js');
+assert.ok(requiredAccount.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;'),
+  'cosmic-required-account.js must not hijack the opener tab with sendToEntry while Auto Cloak is launching');
+assert.ok(generatedShell.includes('cosmic-cloak-shell-ready'),
+  'Entry cloak shell HTML must send cosmic-cloak-shell-ready to its opener');
+
 console.log('Cosmic pre-Entry Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');

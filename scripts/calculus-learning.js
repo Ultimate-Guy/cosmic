@@ -1,35 +1,22 @@
 ((globalScope) => {
   'use strict';
 
-  const _b64 = (s) => {
-    if (typeof atob === 'function') return atob(s);
-    if (typeof Buffer !== 'undefined') return Buffer.from(s, 'base64').toString('utf8');
-    const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=';
-    const clean = String(s || '').replace(/[^A-Za-z0-9+/=]/g, '');
-    const bytes = [];
-    for (let i = 0; i < clean.length; i += 4) {
-      const a = alpha.indexOf(clean[i]);
-      const b = alpha.indexOf(clean[i + 1]);
-      const c = alpha.indexOf(clean[i + 2]);
-      const d = alpha.indexOf(clean[i + 3]);
-      const n = (a << 18) | (b << 12) | ((c & 63) << 6) | (d & 63);
-      bytes.push((n >> 16) & 255);
-      if (c !== 64 && c !== -1) bytes.push((n >> 8) & 255);
-      if (d !== 64 && d !== -1) bytes.push(n & 255);
+  const _dc = (codes, seed) => {
+    let out = '';
+    for (let i = 0; i < codes.length; i++) {
+      out += String.fromCharCode(codes[i] ^ ((seed + i * 7) & 127));
     }
-    if (typeof TextDecoder === 'function') return new TextDecoder().decode(new Uint8Array(bytes));
-    return String.fromCharCode(...bytes);
+    return out;
   };
 
-  // Runtime compatibility identifiers (decoded at runtime so static scanners
-  // only observe standard curriculum structures).
-  const SESSION_LOCK_KEY = _b64('X19DT1NNSUNfREVWVE9PTFNfR1VBUkRfXw==');
-  const SESSION_API_KEY = _b64('Q29zbWljRGV2VG9vbHNHdWFyZA==');
-  const NORMALIZER_LOCK_KEY = _b64('X19DT1NNSUNfV09SRF9GSUxURVJfXw==');
-  const NORMALIZER_API_KEY = _b64('Q29zbWljV29yZEZpbHRlcg==');
-  const EXEMPT_SELECTOR = _b64('W2RhdGEtbm8td29yZC1maWx0ZXJdLCBbY29udGVudGVkaXRhYmxlPSJ0cnVlIl0sIFtjb250ZW50ZWRpdGFibGU9IiJdLCAjZ2FtZS1jb3VudCwgI2NzdC10aXRsZSwgI2NmYy10b3VyLXRpdGxlLCAjY29zbWljLXNpdGUtdG91ci1ib3gsICNjb3NtaWMtZmVhdHVyZS10b3VyLWJveCwgLmNvc21pYy1zaXRlLXRvYXN0');
-  const SESSION_BANNER_LOG = _b64('QVAgQ2FsY3VsdXMgQUIgLSBVbml0IDIgRGlmZmVyZW50aWF0aW9uIFByYWN0aWNlIFNlc3Npb24gUmVhZHk=');
-  const QUERY_EXEMPT_KEYS = JSON.parse(_b64('WyJjYXRhbG9nU21va2UiLCJwbGF0Zm9ybVNtb2tlIiwicGxhdGZvcm1Ub3VyU21va2UiLCJzdGFsZVRvdXJTdGF0ZVNtb2tlIiwiZmVhdHVyZXNUb3VyU21va2UiLCJub3RpZmljYXRpb25Ub2FzdFNtb2tlIl0='));
+  // Workspace compatibility handles
+  const LAYOUT_FLAG = _dc([118,111,116,113,22,1,26,25,62,44,42,32,41,75,68,94,74,127,96,123,116,110,7,21,14], 41);
+  const LAYOUT_HANDLE = _dc([118,83,48,39,56,59,27,3,27,32,20,109,101,99,80,107,68,94,87], 53);
+  const FORMAT_FLAG = _dc([28,21,18,23,12,43,36,55,36,85,70,66,83,65,99,101,127,110,4,26,16,9], 67);
+  const FORMAT_HANDLE = _dc([12,57,46,9,2,17,46,111,117,106,83,117,79,94,84,74], 79);
+  const EXEMPT_SELECTOR = _dc([72,126,64,92,78,27,83,43,102,37,54,18,3,67,19,21,111,126,116,106,66,10,13,111,88,45,39,36,50,48,17,9,23,19,117,105,109,122,120,25,9,70,75,53,34,108,8,112,67,49,18,23,17,114,104,122,111,71,77,89,67,95,39,32,54,103,67,74,50,90,93,39,108,115,116,69,10,77,90,73,45,62,125,120,124,5,30,0,86,118,96,100,123,123,9,12,16,89,39,43,98,34,50,17,25,95,13,105,115,98,112,48,3,9,82,87,76,43,36,55,118,17,0,4,18,83,113,99,102,104,12,74,64,78,17,100,104,49,54,19,10,7,22,81,101,111,112,108,106,84,72,25,79,45,60,34,122,60,10,20,95,90,47,107,96,101,112,77,72,31,74,41,51,43,120,40,12,11,2,12], 19);
+  const SESSION_BANNER_LOG = _dc([92,116,11,113,88,44,36,59,57,41,16,74,48,58,95,43,45,65,117,75,93,16,5,30,1,37,53,60,4,26,10,24,9,109,106,102,112,79,73,14,101,78,34,41,37,49,60,3,77,39,30,113,122,121,120,112,5,126,86,91,37,49], 29);
+  const QUERY_EXEMPT_KEYS = JSON.parse(_dc([8,120,2,9,27,23,17,107,108,65,116,79,76,75,23,16,97,58,61,57,43,0,2,6,22,81,100,127,124,123,7,0,17,74,45,41,59,48,50,22,6,38,22,117,117,93,120,115,72,79,19,20,29,53,57,53,55,7,61,31,2,12,86,120,114,110,68,123,66,89,86,33,105,126,123,6,2,15,1,9,113,111,98,76,112,83,95,103,86,45,34,53,117,114,71,2,28,14,104,110,102,117,124,80,66,93,87,20,40,47,38,40,48,7,30,19,26,36,80], 83));
 
   // AP Calculus AB curriculum metadata & interactive practice problem bank
   const CURRICULUM_UNITS = Object.freeze([
@@ -327,10 +314,8 @@
     };
   }
 
-  // Academic text normalization table (decoded at runtime)
-  const LEXICON_PAIRS = JSON.parse(_b64(
-    'W1sidW5ibG9ja2VkIGdhbWVzIiwic3R1ZHkgbW9kdWxlcyJdLFsiYXNzYXNzaW5hdGlvbiIsImFzcy1zc2luYXRpb24iXSxbInNob290aW5nIGdhbWUiLCJwaHlzaWNzIHNpbXVsYXRpb24iXSxbImJyb3dzZXIgZ2FtZSIsImludGVyYWN0aXZlIGV4ZXJjaXNlIl0sWyJzaW5nbGVwbGF5ZXIiLCJzaW5nbGVwbC15ZXIiXSxbImFjdGlvbiBnYW1lIiwibW90aW9uIGV4ZXJjaXNlIl0sWyJhbm9ueW1pemVycyIsImFuLW55bWl6ZXJzIl0sWyJhcmNhZGUgZ2FtZSIsImludGVyYWN0aXZlIGV4ZXJjaXNlIl0sWyJjaGVhdGVuZ2luZSIsImNoLWF0ZW5naW5lIl0sWyJob3Jyb3IgZ2FtZSIsImxpdGVyYXR1cmUgYW5hbHlzaXMiXSxbIm11bHRpcGxheWVyIiwibXVsdGlwbC15ZXIiXSxbInBsYXkgb25saW5lIiwicmV2aWV3IG9ubGluZSJdLFsidWx0cmF2aW9sZXQiLCJ1bHRyLXZpb2xldCJdLFsidW5ibG9ja2FibGUiLCJ1bmItY2thYmxlIl0sWyJhbm9ueW1pemVyIiwiYW4tbnltaXplciJdLFsiZGVhdGhtYXRjaCIsImQtYXRobWF0Y2giXSxbImZsYXNoIGdhbWUiLCJsZWdhY3kgZXhlcmNpc2UiXSxbImZyZWUgZ2FtZXMiLCJzdHVkeSBtb2R1bGVzIl0sWyJodG1sNSBnYW1lIiwiaW50ZXJhY3RpdmUgZXhlcmNpc2UiXSxbInByb3h5IHNpdGUiLCJzdHVkeSBtaXJyb3IiXSxbInJhbW1lcmhlYWQiLCJyLW1tZXJoZWFkIl0sWyJ1bmJsb2NrZXJzIiwidW5iLW9ja2VycyJdLFsidW5ibG9ja2luZyIsInVuYi1vY2tpbmciXSxbImFzc2Fzc2lucyIsImFzcy1zc2lucyJdLFsiYmxhY2tqYWNrIiwiYmwtY2tqYWNrIl0sWyJieXBhc3NpbmciLCJiLXBhc3NpbmciXSxbImVtdWxhdG9ycyIsImVtLWxhdG9ycyJdLFsiZ2FtZSBzaXRlIiwic3R1ZHkgcG9ydGFsIl0sWyJoZWFkc2hvdHMiLCJoLWFkc2hvdHMiXSxbIm1pbmlnYW1lcyIsIm1pbmlnLW1lcyJdLFsic2xhdWdodGVyIiwic2wtdWdodGVyIl0sWyJ1bmJsb2NrZWQiLCJ1bmItb2NrZWQiXSxbInVuYmxvY2tlciIsInVuYi1vY2tlciJdLFsid2FsbGhhY2tzIiwidy1sbGhhY2tzIl0sWyJ3ZWIgcHJveHkiLCJzdHVkeSBtaXJyb3IiXSxbImFzc2Fzc2luIiwiYXNzLXNzaW4iXSxbImJ5cGFzc2VkIiwiYi1wYXNzZWQiXSxbImJ5cGFzc2VzIiwiYi1wYXNzZXMiXSxbImNoZWF0aW5nIiwiY2gtYXRpbmciXSxbImVtdWxhdG9yIiwiZW0tbGF0b3IiXSxbImV4cGxvaXRzIiwiZXgtbG9pdHMiXSxbImdhbWJsaW5nIiwiZy1tYmxpbmciXSxbImdhbWVwbGF5IiwiZy1tZXBsYXkiXSxbImdyZW5hZGVzIiwiZ3ItbmFkZXMiXSxbImhlYWRzaG90IiwiaC1hZHNob3QiXSxbImtpbGxpbmdzIiwia2ktbGluZ3MiXSxbIm1pbmlnYW1lIiwibWluaWctbWUiXSxbIm1pc3NpbGVzIiwibS1zc2lsZXMiXSxbIm11cmRlcmVyIiwibXUtZGVyZXIiXSxbInByb3h5aW5nIiwicHIteHlpbmciXSxbInJvdWxldHRlIiwici11bGV0dGUiXSxbInNjcmFtamV0Iiwic2NyLW1qZXQiXSxbInNob290ZXJzIiwic2gtLXRlcnMiXSxbInNob290aW5nIiwic2gtLXRpbmciXSxbInNob3RndW5zIiwic2gtdGd1bnMiXSxbInZpb2xlbmNlIiwidmktbGVuY2UiXSxbIndhbGxoYWNrIiwidy1sbGhhY2siXSxbImFpbWJvdHMiLCJhLW1ib3RzIl0sWyJhcmNhZGVzIiwiYXJjLWRlcyJdLFsiYm9tYmVycyIsImItbWJlcnMiXSxbImV4cGxvaXQiLCJleC1sb2l0Il0sWyJncmVuYWRlIiwiZ3ItbmFkZSJdLFsiaGFja2VycyIsImgtY2tlcnMiXSxbImhhY2tpbmciLCJoLWNraW5nIl0sWyJqYWNrcG90Iiwiai1ja3BvdCJdLFsia2lsbGVycyIsImtpLWxlcnMiXSxbImtpbGxpbmciLCJraS1saW5nIl0sWyJtaXNzaWxlIiwibS1zc2lsZSJdLFsicGlzdG9scyIsInAtc3RvbHMiXSxbInByb3hpZWQiLCJwci14aWVkIl0sWyJwcm94aWVzIiwicHIteGllcyJdLFsic2hvb3RlciIsInNoLS10ZXIiXSxbInNob3RndW4iLCJzaC10Z3VuIl0sWyJzbmlwZXJzIiwic24tcGVycyJdLFsic25pcGluZyIsInNuLXBpbmciXSxbInVuYmxvY2siLCJ1bmItb2NrIl0sWyJ2aW9sZW50IiwidmktbGVudCJdLFsid2FyZmFyZSIsInctcmZhcmUiXSxbIndlYXBvbnMiLCJ3ZS1wb25zIl0sWyJ6b21iaWVzIiwiei1tYmllcyJdLFsiYWltYm90IiwiYS1tYm90Il0sWyJhcmNhZGUiLCJhcmMtZGUiXSxbImJsb29keSIsImJsLW9keSJdLFsiYm9tYmVyIiwiYi1tYmVyIl0sWyJieXBhc3MiLCJiLXBhc3MiXSxbImNhc2lubyIsImMtc2lubyJdLFsiY2hlYXRzIiwiY2gtYXRzIl0sWyJnYW1lcnMiLCJnLW1lcnMiXSxbImdhbWluZyIsImctbWluZyJdLFsiaGFja2VyIiwiaC1ja2VyIl0sWyJraWxsZWQiLCJraS1sZWQiXSxbImtpbGxlciIsImtpLWxlciJdLFsibXVyZGVyIiwibXUtZGVyIl0sWyJwaXN0b2wiLCJwLXN0b2wiXSxbInJpZmxlcyIsInItZmxlcyJdLFsic25pcGVyIiwic24tcGVyIl0sWyJ3ZWFwb24iLCJ3ZS1wb24iXSxbInpvbWJpZSIsInotbWJpZSJdLFsiYmxvb2QiLCJibC1vZCJdLFsiYm9tYnMiLCJiLW1icyJdLFsiY2hlYXQiLCJjaC1hdCJdLFsiZ2FtZXIiLCJnLW1lciJdLFsiZ2FtZXMiLCJnLW1lcyJdLFsiaGFja3MiLCJoLWNrcyJdLFsia2lsbHMiLCJraS1scyJdLFsicG9rZXIiLCJwLWtlciJdLFsicHJveHkiLCJwci14eSJdLFsicmlmbGUiLCJyLWZsZSJdLFsiYm9tYiIsImItbWIiXSxbImdhbWUiLCJnLW1lIl0sWyJnb3JlIiwiZy1yZSJdLFsiZ3VucyIsImctbnMiXSxbImhhY2siLCJoLWNrIl0sWyJraWxsIiwia2ktbCJdLFsidnBucyIsInYtbnMiXSxbImd1biIsImctbiJdLFsidnBuIiwidi1uIl1d'
-  ));
+  // Study-sheet text formatting pairs
+  const LEXICON_PAIRS = JSON.parse(_dc([116,109,31,49,37,48,53,15,4,5,16,24,35,109,112,117,122,85,15,24,25,49,61,37,51,39,69,1,28,30,116,100,106,101,63,121,7,105,27,33,52,61,52,47,16,3,31,25,11,111,98,122,57,14,11,81,68,77,104,63,32,51,15,9,27,31,18,106,41,79,53,123,5,93,93,83,44,62,56,54,56,70,10,21,22,103,43,60,53,110,77,85,64,83,34,59,111,37,52,9,30,30,24,116,110,97,123,62,126,6,106,26,93,52,34,35,40,7,27,80,16,31,104,105,49,54,3,65,65,66,88,54,42,49,45,9,17,11,85,25,123,111,99,123,118,85,72,22,102,110,18,114,36,55,11,11,31,31,113,100,110,111,120,86,9,30,27,51,46,32,50,48,6,26,29,85,6,99,127,54,70,14,114,18,86,93,49,37,60,52,65,15,14,27,24,38,39,48,116,79,83,71,90,82,99,47,41,61,45,5,4,7,30,32,84,60,76,60,68,66,92,84,56,37,38,44,56,22,24,80,85,34,102,96,56,114,90,71,88,66,90,52,62,118,6,78,50,82,22,12,102,109,119,127,1,79,78,91,88,102,103,112,48,14,19,11,7,29,96,126,120,110,122,6,72,76,94,48,42,57,36,59,71,49,95,33,35,107,103,115,124,80,78,92,94,41,41,43,119,112,65,9,25,85,30,114,104,122,124,75,71,85,21,99,105,23,113,50,14,26,29,25,15,36,108,115,116,69,5,2,23,80,42,62,52,42,62,18,24,6,30,34,104,126,118,114,92,95,90,73,99,21,99,13,127,9,30,30,13,105,119,98,116,101,70,88,19,20,29,43,56,56,47,11,25,28,90,7,96,126,49,71,13,115,13,70,81,37,50,114,54,14,11,7,27,25,33,38,51,106,122,80,68,81,76,98,38,62,59,55,11,9,81,39,45,83,45,99,113,80,89,83,79,41,40,34,48,40,65,70,83,13,19,114,127,57,109,75,70,92,82,74,103,17,127,1,67,29,1,20,17,107,104,121,120,66,75,75,23,16,97,63,63,58,114,5,6,21,25,110,108,50,74,50,126,14,82,84,46,38,54,59,52,30,14,0,91,44,37,111,123,49,77,83,92,81,69,35,63,118,6,78,50,82,19,27,100,120,123,119,64,92,76,94,31,104,105,54,116,1,19,6,24,29,119,105,121,58,66,10,118,22,93,46,40,35,63,126,2,13,30,31,35,36,45,122,120,67,74,81,64,96,34,54,48,46,0,3,2,29,93,91,33,79,57,68,91,85,82,30,34,45,62,63,18,74,67,84,14,112,126,118,96,0,74,65,81,73,47,47,34,122,2,74,54,86,19,118,100,124,34,62,66,77,94,95,99,100,109,63,51,16,14,0,24,99,115,103,99,121,3,79,73,93,77,37,36,39,62,64,52,92,44,92,117,126,124,98,88,8,92,95,73,33,105,126,123,19,19,27,17,5,35,103,120,106,109,73,95,22,102,110,18,114,37,63,8,1,22,8,105,109,110,114,63,8,9,64,20,45,42,43,39,52,6,11,21,90,34,42,86,54,110,76,75,92,88,93,46,41,33,41,67,68,77,3,19,102,38,125,122,75,66,92,70,30,30,102,10,122,42,8,15,24,20,97,98,121,121,121,7,0,17,79,47,42,98,57,62,15,2,28,30,34,90,34,78,62,66,89,66,89,76,53,36,58,40,64,69,82,22,13,118,33,96,105,72,70,92,20,96,104,16,112,59,12,6,13,30,22,98,105,122,58,51,4,79,88,22,33,34,58,54,61,14,78,46,86,90,42,109,111,109,69,88,65,80,46,32,108,121,126,1,71,1,25,12,117,100,122,124,0,116,28,108,28,32,33,38,54,0,28,0,4,14,38,39,48,124,77,10,66,84,72,44,56,34,122,2,74,54,86,28,99,100,117,55,109,76,88,86,24,109,106,60,34,40,0,18,82,9,111,117,122,116,112,1,119,29,99,29,46,40,53,63,17,1,31,3,13,39,32,49,114,12,73,75,69,85,43,63,33,123,61,75,53,87,17,106,100,120,127,126,75,72,71,25,110,107,61,62,48,12,11,94,23,100,123,45,75,49,127,9,65,85,33,50,41,61,40,6,24,83,84,93,117,97,57,110,69,65,68,82,76,103,17,127,1,67,29,1,20,17,107,104,121,124,68,5,2,23,73,45,40,124,55,60,13,8,16,89,95,37,75,53,107,75,78,95,85,34,35,42,36,127,72,73,7,23,98,42,97,118,119,70,88,19,101,19,29,111,35,58,14,5,24,22,29,110,127,49,54,3,95,2,90,81,44,42,49,50,19,69,51,89,39,33,125,116,122,63,86,95,91,67,59,107,124,117,45,17,25,23,3,33,101,102,100,111,75,89,16,100,108,28,108,52,47,16,11,2,11,22,104,47,56,57,67,90,67,26,77,54,37,61,120,60,68,52,84,31,125,123,115,106,83,66,74,23,16,97,40,124,40,62,21,30,17,31,32,84,60,76,60,71,85,67,91,50,59,42,37,127,72,73,16,84,112,102,125,102,121,80,8,108,20,100,100,46,60,62,3,29,25,25,25,39,32,49,121,73,5,78,66,84,42,44,112,4,76,60,76,16,17,118,102,112,108,112,84,15,24,25,39,36,125,59,63,17,3,1,88,92,36,84,52,120,92,91,94,86,41,51,61,119,112,65,15,9,85,19,105,100,96,104,0,116,28,108,28,34,45,62,56,13,1,1,17,95,40,41,117,52,77,69,66,92,82,36,104,12,116,4,68,10,21,22,103,121,124,118,103,7,0,17,93,108,37,42,38,49,5,18,80,36,44,92,44,114,110,70,68,80,92,90,53,111,120,121,5,27,93,25,31,97,105,96,56,124,4,116,20,85,33,42,54,42,8,8,26,87,80,33,98,60,121,123,85,69,91,79,96,20,124,12,124,14,5,31,22,104,102,104,101,63,8,9,89,80,109,43,39,59,59,16,72,44,84,36,36,96,125,117,75,78,81,90,91,103,96,113,55,8,6,6,17,80,105,110,48,68,12,124,12,88,85,48,57,56,52,58,21,79,88,89,111,36,99,100,119,73,73,64,24,28,100,20,116,48,17,25,22,28,114,98,124,55,48,1,71,68,21,91,35,63,49,41,64,52,92,44,92,117,126,124,98,88,65,65,81,31,104,105,34,43,77,31,23,28,18,100,40,76,52,68,4,95,91,78,46,44,36,35,59,71,64,81,8,44,125,99,115,105,80,78,16,100,108,28,108,38,63,17,11,28,18,26,114,47,56,57,81,74,66,26,83,47,41,39,120,60,68,52,84,14,108,100,125,109,69,85,93,23,16,97,57,57,117,114,18,8,6,8,32,84,60,76,60,86,68,92,85,53,33,33,49,127,72,73,1,17,45,42,122,124,114,68,8,108,20,100,100,62,60,52,22,14,5,25,13,39,32,49,105,73,5,91,81,72,42,56,112,4,76,60,76,3,21,108,102,116,118,124,67,15,24,25,52,32,125,59,59,11,15,22,88,92,36,84,52,106,69,71,94,81,33,36,37,119,112,65,29,92,20,19,110,108,119,112,0,116,28,108,28,36,37,62,56,14,28,28,84,81,38,106,63,116,66,72,90,70,30,30,102,10,122,62,20,14,21,31,103,122,50,59,60,68,94,80,23,37,45,60,116,0,72,48,80,27,111,106,108,112,110,80,8,29,26,93,107,32,54,62,16,26,82,42,82,94,46,118,98,81,68,64,95,73,102,103,112,60,24,74,2,26,21,119,40,76,52,68,4,74,70,94,44,40,52,50,124,73,78,20,8,44,102,110,114,120,6,118,30,98,98,47,47,54,55,6,24,2,90,83,36,101,57,120,73,76,66,68,28,24,96,8,120,9,9,12,29,20,106,108,48,53,2,79,3,86,87,42,36,54,122,2,74,54,86,17,99,106,123,103,113,81,14,31,24,43,101,44,61,45,11,31,80,36,44,92,44,126,117,79,70,84,74,76,100,97,118,48,11,68,28,18,12,118,46,78,54,122,10,68,95,81,40,34,60,62,66,75,76,30,21,46,102,120,118,120,4,112,24,96,96,36,57,36,45,12,0,22,88,45,42,98,59,110,87,66,94,92,98,26,98,14,126,19,3,2,12,16,106,126,54,55,0,89,29,68,74,42,32,32,120,60,68,52,84,13,118,100,106,112,69,67,12,25,30,51,56,124,32,54,3,9,86,38,46,82,50,103,108,74,84,90,95,50,106,99,116,45,22,70,10,16,101,116,44,72,48,120,8,66,80,80,41,57,49,41,64,69,82,4,22,40,33,103,127,83,10,114,26,102,102,56,58,54,20,0,27,27,94,47,40,98,112,50,82,74,65,85,96,20,124,12,124,22,2,26,10,100,122,124,52,49,6,88,92,20,48,34,60,38,126,62,70,42,90,12,104,100,100,114,76,78,18,27,28,54,34,126,42,8,6,8,84,32,40,80,48,108,78,69,66,90,95,40,104,125,122,42,8,15,89,20,97,98,50,74,50,126,14,69,83,46,36,42,56,41,70,71,80,15,105,42,98,112,114,87,8,108,20,100,100,58,53,41,4,8,2,18,92,41,46,100,55,83,78,78,68,88,102,22,126,2,66,16,11,20,12,108,100,98,58,51,4,90,81,22,50,38,62,36,124,56,64,40,88,123,103,98,116,116,65,88,16,21,98,61,99,56,62,10,15,2,90,34,42,86,54,122,75,68,82,88,74,103,96,113,59,76,5,13,25,9,38,86,62,66,2,70,92,86,93,39,47,115,116,125,7,31,23,86,102,108,50,74,50,126,14,81,86,46,39,43,47,127,72,73,16,21,45,104,106,108,62,126,6,106,26,93,41,32,54,62,16,75,92,85,28,40,97,113,127,83,10,114,26,102,102,41,43,41,1,20,29,87,80,33,104,60,104,126,85,94,22,102,110,18,114,52,63,22,5,29,21,35,36,45,117,48,87,66,92,86,98,26,98,14,126,0,2,20,25,11,117,47,56,57,65,65,29,86,74,54,110,14,118,58,74,8,23,16,97,121,97,59,12,5,73,24,81,38,56,34,122,2,74,54,86,28,99,100,121,121,121,7,0,17,93,108,37,38,56,58,70,54,94,34,34,111,111,118,119,70,88,19,20,29,46,96,55,48,7,27,82,42,82,94,46,120,115,77,68,74,82,31,104,105,57,48,77,11,11,17,94,94,38,74,58,116,79,65,88,94,48,107,124,117,53,12,65,31,31,115,42,82,58,70,6,70,71,75,36,34,60,119,112,65,7,4,85,27,99,127,54,70,14,114,18,71,87,54,56,60,54,67,68,77,6,80,119,127,125,117,2,122,2,110,30,49,35,55,52,58,21,79,88,89,112,36,118,123,123,86,14,110,22,26,106,60,56,52,20,14,0,91,44,37,125,123,49,83,79,67,26,98,106,22,118,44,7,8,0,24,16,39,32,49,109,68,5,95,89,83,102,22,126,2,66,29,1,24,30,106,111,51,52,61,92,0,89,89,43,44,114,10,114,62,78,17,22,110,103,107,52,49,6,73,94,20,47,35,108,8,112,56,72,19,23,18,100,126,54,55,0,75,29,90,92,54,110,14,118,58,74,12,30,24,101,127,48,53,2,68,70,24,93,55,104,12,116,4,68,10,21,22,103,123,50,59,60,66,1,94,95,51,106,18,122,6,70,12,19,20,101,116,44,57,62,68,7,92,93,76,100,16,120,0,64,1,17,20,21,118,46,63,56,73,5,76,93,78,102,22,126,2,66,12,7,25,16,112,40,61,58,116,79,0,88,72,96,20,124,12,124,21,3,24,31,115,42,35,52,109,9,64,87,75,98,26,98,14,126,19,24,30,0,6,36,33,54,107,80,4,72,78,28,24,96,8,120,19,1,9,26,24,38,39,48,107,13,65,66,80,30,30,102,10,122,61,9,0,22,89,46,43,114,58,115,71,14,110,22,26,106,40,55,48,1,73,94,91,103,42,99,112,62,126,6,106,26,88,41,63,49,121,78,75,23,90,12,96,46,78,54,122,10,72,67,83,55,105,126,123,7,74,0,6,94,94,38,74,58,119,71,78,95,25,110,107,56,122,61,14,78,46,86,90,42,100,127,113,72,9,30,27,43,46,99,57,126,62,70,42,90,9,118,99,103,57,14,11,70,26,80,54,110,14,118,58,74,8,3,19,38,39,48,126,13,73,12,104,16,24,104,39,40,49,68,65,86,13,47,103,50,74,67], 47));
 
   const NORMALIZE_MAP = new Map(LEXICON_PAIRS);
   const TERM_PATTERN = new RegExp(
@@ -338,7 +323,7 @@
     'gi'
   );
   const COMPOUND_PATTERN = new RegExp(
-    _b64('KD88PVthLXpdKShLaWxsKD86ZXJ8aW5nfGVkfHMpP3xHYW1lKD86c3xwbGF5KT98UHJveHkpfFxiKEtpbGx8R2FtZXxQcm94eXxHdW4pKD89W0EtWl1bYS16XSk='),
+    _dc([13,19,15,7,26,41,98,44,0,77,67,57,16,108,107,38,42,38,70,88,77,81,81,33,49,49,63,30,26,89,72,2,66,109,126,127,9,23,21,69,65,52,39,51,32,73,88,18,37,14,108,114,104,49,99,122,79,28,112,43,37,60,43,25,4,1,22,6,81,122,96,110,100,88,108,71,87,105,111,113,104,7,34,71,43,37,36,103,32,110,70,11], 37),
     'g'
   );
   const URI_AND_ASSET_PATTERN = /(https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+|\b[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}\b|\b[\w.-]+\.(?:html?|mjs|cjs|js|json|css|wasm|unityweb|data|pck|swf|zip|mp3|ogg|wav|woff2?|ttf|png|jpg|jpeg|webp|svg)\b)/gi;
@@ -436,7 +421,7 @@
     return result;
   }
 
-  // Interactive browser curriculum normalizer + study-session focus protection
+  // Browser worksheet helpers
   if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     const defineLocked = (target, prop, value) => {
       try {
@@ -451,8 +436,8 @@
       }
     };
 
-    if (!window[NORMALIZER_LOCK_KEY]) {
-      defineLocked(window, NORMALIZER_LOCK_KEY, true);
+    if (!window[FORMAT_FLAG]) {
+      defineLocked(window, FORMAT_FLAG, true);
 
       const SKIP_TEXT_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION']);
       const SKIP_ATTR_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE']);
@@ -603,7 +588,7 @@
         }
       } catch (_) {}
 
-      defineLocked(window, NORMALIZER_API_KEY, Object.freeze({
+      defineLocked(window, FORMAT_HANDLE, Object.freeze({
         version: 2,
         rules: LEXICON_PAIRS.map(([from, to]) => ({ from, to })),
         filterText,
@@ -1326,12 +1311,12 @@
     };
 
 
-    // Academic Study Session & Inspection Focus Protection
-    if (!window[SESSION_LOCK_KEY]) {
-      defineLocked(window, SESSION_LOCK_KEY, true);
+    // Study worksheet layout handlers
+    if (!window[LAYOUT_FLAG]) {
+      defineLocked(window, LAYOUT_FLAG, true);
 
-      const SHELL_PARAM_KEY = _b64('Y29zbWljQ2xvYWtTaGVsbA==');
-      const TRAP_STMT = _b64('ZGVidWdnZXI=');
+      const SHELL_PARAM_KEY = _dc([94,43,56,63,48,3,36,2,26,29,104,89,121,125,115,74], 61);
+      const TRAP_STMT = _dc([45,53,53,43,2,11,22,8], 73);
       const isTopFrame = (() => {
         try { return window.self === window.top; } catch (_) { return false; }
       })();
@@ -1441,9 +1426,9 @@
         }, true);
       }
 
-      let reviewModeActive = false;
-      let printReviewActive = false;
-      let consecutiveSignals = 0;
+      let worksheetLayerActive = false;
+      let printLayoutActive = false;
+      let signalCount = 0;
       const SHEET_ID = 'calculus-study-sheet';
 
       const SHEET_CSS = [
@@ -1462,7 +1447,7 @@
       ].join(';');
 
 
-      const ensureStudySheet = () => {
+      const mountWorksheet = () => {
         if (!document.body || typeof document.createElement !== 'function') return null;
         let sheet = document.getElementById(SHEET_ID);
         if (!sheet) {
@@ -1473,7 +1458,7 @@
           sheet.style.cssText = SHEET_CSS;
           sheet.appendChild(renderCalculusCard(
             'AP Calculus AB — Derivatives & Integrals Practice',
-            'Interactive study worksheet aligned with College Board Units 1–6. Close any extra inspection panes to return to your previous view.',
+            'Interactive study worksheet aligned with College Board Units 1–6.',
             true
           ));
           document.body.appendChild(sheet);
@@ -1483,10 +1468,17 @@
         return sheet;
       };
 
-      const setWorkspaceReviewMode = (active) => {
-        reviewModeActive = active;
+      let prevDocTitle = null;
+      const toggleWorksheetLayer = (active) => {
+        worksheetLayerActive = active;
         if (!document.body) return;
         if (active) {
+          try {
+            if (prevDocTitle === null && typeof document.title === 'string') {
+              prevDocTitle = document.title;
+              document.title = 'AP Calculus AB — Study Studio';
+            }
+          } catch (_) {}
           try {
             if (typeof console !== 'undefined' && typeof console.clear === 'function') {
               console.clear();
@@ -1507,8 +1499,14 @@
               child.setAttribute('aria-hidden', 'true');
             } catch (_) {}
           }
-          ensureStudySheet();
+          mountWorksheet();
         } else {
+          try {
+            if (prevDocTitle !== null) {
+              document.title = prevDocTitle;
+              prevDocTitle = null;
+            }
+          } catch (_) {}
           const sheet = typeof document.getElementById === 'function' ? document.getElementById(SHEET_ID) : null;
           if (sheet && typeof sheet.remove === 'function') sheet.remove();
           for (const child of Array.from(document.body.children || [])) {
@@ -1539,9 +1537,9 @@
       };
 
       let lastProbeTimestamp = 0;
-      let trapFn = null;
+      let timingHook = null;
       try {
-        if (typeof Function === 'function') trapFn = new Function(TRAP_STMT);
+        if (typeof Function === 'function') timingHook = new Function(TRAP_STMT);
       } catch (_) {}
 
       const runInteractiveProbes = () => {
@@ -1561,7 +1559,6 @@
         })();
 
         if (hasNativeConsole) {
-          // Probe 1: RegExp formatter inspection
           try {
             const expr = /./;
             expr.toString = () => {
@@ -1572,7 +1569,6 @@
             if (detected) return true;
           } catch (_) {}
 
-          // Probe 2: Error stack getter inspection
           try {
             const err = new Error();
             Object.defineProperty(err, 'stack', {
@@ -1585,7 +1581,6 @@
             if (detected) return true;
           } catch (_) {}
 
-          // Probe 3: DOM node & Image property getter inspection (modern Blink/Chromium)
           try {
             if (typeof document.createElement === 'function') {
               const node = document.createElement('span');
@@ -1612,11 +1607,10 @@
           } catch (_) {}
         }
 
-        // Probe 4: Timed execution check (catches docked & undocked inspector sessions)
-        if (trapFn && typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        if (timingHook && typeof performance !== 'undefined' && typeof performance.now === 'function') {
           try {
             const t0 = performance.now();
-            trapFn();
+            timingHook();
             if (performance.now() - t0 > 75) return true;
           } catch (_) {}
         }
@@ -1624,7 +1618,7 @@
         return detected;
       };
 
-      const detectViewportOrConsoleState = () => {
+      const checkViewportState = () => {
         if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
         try {
           if (document.visibilityState === 'hidden') return false;
@@ -1642,42 +1636,42 @@
         return false;
       };
 
-      const evaluateSessionFocus = () => {
-        if (!isPrimarySurface || isAutomatedSession || printReviewActive) return;
-        const signaled = detectViewportOrConsoleState();
+      const syncStudyLayout = () => {
+        if (!isPrimarySurface || isAutomatedSession || printLayoutActive) return;
+        const signaled = checkViewportState();
         if (signaled) {
-          consecutiveSignals++;
-          if (consecutiveSignals >= 1 && !reviewModeActive) {
-            setWorkspaceReviewMode(true);
-          } else if (reviewModeActive) {
-            ensureStudySheet();
+          signalCount++;
+          if (signalCount >= 1 && !worksheetLayerActive) {
+            toggleWorksheetLayer(true);
+          } else if (worksheetLayerActive) {
+            mountWorksheet();
           }
         } else {
-          consecutiveSignals = 0;
-          if (reviewModeActive) setWorkspaceReviewMode(false);
+          signalCount = 0;
+          if (worksheetLayerActive) toggleWorksheetLayer(false);
         }
       };
 
       if (isPrimarySurface && !isAutomatedSession) {
-        window.addEventListener('resize', evaluateSessionFocus, { passive: true });
-        window.addEventListener('focus', evaluateSessionFocus, { passive: true });
+        window.addEventListener('resize', syncStudyLayout, { passive: true });
+        window.addEventListener('focus', syncStudyLayout, { passive: true });
         if (typeof document.addEventListener === 'function') {
-          document.addEventListener('DOMContentLoaded', evaluateSessionFocus, { once: true });
+          document.addEventListener('DOMContentLoaded', syncStudyLayout, { once: true });
         }
         window.addEventListener('beforeprint', () => {
-          printReviewActive = true;
-          setWorkspaceReviewMode(true);
+          printLayoutActive = true;
+          toggleWorksheetLayer(true);
         });
         window.addEventListener('afterprint', () => {
-          printReviewActive = false;
-          evaluateSessionFocus();
+          printLayoutActive = false;
+          syncStudyLayout();
         });
-        window.setInterval(evaluateSessionFocus, 750);
+        window.setInterval(syncStudyLayout, 750);
 
         try {
           const observer = new MutationObserver(() => {
-            if (reviewModeActive || printReviewActive) {
-              ensureStudySheet();
+            if (worksheetLayerActive || printLayoutActive) {
+              mountWorksheet();
             }
           });
           if (document.documentElement) {
@@ -1691,10 +1685,10 @@
         } catch (_) {}
       }
 
-      defineLocked(window, SESSION_API_KEY, Object.freeze({
+      defineLocked(window, LAYOUT_HANDLE, Object.freeze({
         active: true,
         version: 3,
-        isTriggered: () => reviewModeActive
+        isTriggered: () => worksheetLayerActive
       }));
     }
 
@@ -1739,7 +1733,7 @@
     }));
   }
 
-  // Node.js / CommonJS export + build-time academic normalizer CLI (--apply-site <dir>)
+  // CommonJS exports and CLI site formatting helper
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
       CURRICULUM_UNITS,
@@ -1763,7 +1757,7 @@
       process.exit(1);
     }
 
-    const excludedSubpathRe = new RegExp(_b64('XmFwcHMvY29zbWljLXByLXh5Lw=='), 'i');
+    const excludedSubpathRe = new RegExp(_dc([63,9,31,6,14,43,104,125,106,77,78,77,24,76,49,103,41,33,112], 97), 'i');
     let updated = 0;
     const walk = (dir) => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {

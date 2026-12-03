@@ -25,7 +25,7 @@
       try {
         const keys = await caches.keys();
         for (const key of keys) {
-          if (/^cosmic-shell-v\d+$/i.test(key) || /^cosmic-/i.test(key)) {
+          if (/^cosmic-shell-v\d+$/i.test(key) && key !== 'cosmic-shell-v11') {
             changed = (await caches.delete(key)) || changed;
           }
         }

@@ -254,7 +254,9 @@ try {
     }
 
     const popupErrors = [];
+    const popupFailedRequests = [];
     popup.on('pageerror', e => popupErrors.push(String(e?.stack || e?.message || e)));
+    popup.on('requestfailed', req => popupFailedRequests.push(`${req.url()} (${req.failure()?.errorText || 'failed'})`));
 
     const openerRedirected = await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
       .then(() => true)
@@ -283,7 +285,8 @@ try {
         frameHeight: rect?.height || 0,
         bodyBg,
         panicActive: window.__COSMIC_PANIC__ === true,
-        guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true
+        guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true,
+        scripts: Array.from(document.scripts || []).map(s => s.src || '(inline)')
       };
     }).catch(() => null);
 
@@ -298,7 +301,7 @@ try {
         failures.push(`Auto Cloak shell for ${label} stayed on a blank/white background (${shellDiag.bodyBg})`);
       }
       if (!shellDiag.panicActive || !shellDiag.guardActive) {
-        failures.push(`Auto Cloak shell for ${label} failed to initialize panic/guard scripts: ${JSON.stringify(shellDiag)}`);
+        failures.push(`Auto Cloak shell for ${label} failed to initialize panic/guard scripts: ${JSON.stringify({ ...shellDiag, failedRequests: popupFailedRequests })}`);
       }
     }
 

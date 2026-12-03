@@ -117,6 +117,9 @@ function renderOfflineGameOptions(){
  }
 }
 async function initGames(){
+ if('serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=10',{updateViaCache:'none'})).catch(()=>{});
+ }
  try{
   const [localResp,ugsResp]=await Promise.all([
    fetch(BASE+'pages/lessons/games.json',{cache:'no-store'}),

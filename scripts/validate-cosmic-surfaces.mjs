@@ -255,8 +255,12 @@ try {
 
     const popupErrors = [];
     const popupFailedRequests = [];
+    const popupBadResponses = [];
     popup.on('pageerror', e => popupErrors.push(String(e?.stack || e?.message || e)));
     popup.on('requestfailed', req => popupFailedRequests.push(`${req.url()} (${req.failure()?.errorText || 'failed'})`));
+    popup.on('response', res => {
+      if (res.status() >= 400 && !res.url().includes('favicon')) popupBadResponses.push(`${res.status()} ${res.url()}`);
+    });
 
     const openerRedirected = await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
       .then(() => true)
@@ -286,7 +290,7 @@ try {
         bodyBg,
         panicActive: window.__COSMIC_PANIC__ === true,
         guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true,
-        scripts: Array.from(document.scripts || []).map(s => s.src || '(inline)')
+        scripts: Array.from(document.scripts || []).map(s => (s.src ? `${s.src.split('/').pop()}:${s.getAttribute('data-shell-status') || ''}` : 'inline'))
       };
     }).catch(() => null);
 
@@ -301,7 +305,7 @@ try {
         failures.push(`Auto Cloak shell for ${label} stayed on a blank/white background (${shellDiag.bodyBg})`);
       }
       if (!shellDiag.panicActive || !shellDiag.guardActive) {
-        failures.push(`Auto Cloak shell for ${label} failed to initialize panic/guard scripts: ${JSON.stringify({ ...shellDiag, failedRequests: popupFailedRequests })}`);
+        failures.push(`Auto Cloak shell [${label}] failed panic=${shellDiag.panicActive} guard=${shellDiag.guardActive} scripts=${JSON.stringify(shellDiag.scripts)} failed=${JSON.stringify(popupFailedRequests)} bad=${JSON.stringify(popupBadResponses)}`);
       }
     }
 

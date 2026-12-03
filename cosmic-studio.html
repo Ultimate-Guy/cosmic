@@ -229,7 +229,7 @@ $('install-pack').onclick=async()=>{
   $('pack-meter').style.width='100%';
   const kb=Math.ceil(pack.totalBytes/1024);
   const sizeLabel=kb>=1024?(pack.totalBytes/(1024*1024)).toFixed(1)+' MB':kb+' KB';
-  const warn=pack.skippedExternal.length?' Note: '+pack.skippedExternal.length+' optional external URL(s) could not be bundled.':'';
+  const warn=pack.skippedExternal.length?' Note: '+pack.skippedExternal.length+' external link(s) could not be bundled.':'';
   $('pack-size').textContent=g.name+' · '+sizeLabel+' · '+pack.fileCount+' bundled asset(s) saved inside Cosmic.'+warn;
   status('pack-status','Installed '+g.name+' ('+sizeLabel+') inside Cosmic. Open the Command Center anytime (online or offline) to play it!'+warn);
  }catch(e){

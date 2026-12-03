@@ -76,26 +76,78 @@ const rewrittenCss = await rewriteCssForOffline(
 assert.ok(!rewrittenCss.includes('@import'), 'CSS @import should be inlined');
 assert.ok(rewrittenCss.includes('data:image/png;base64,'), 'CSS url() should be converted to data URI');
 
-// 5. Script tag escaping & offline virtual asset shim execution
+// 5. Script tag escaping & offline virtual asset shim execution (fetch + XHR events + BASE_HREF + PokiSDK)
 assert.equal(escapeInlineScript('const x = "</script>";'), 'const x = "<\\/script>";');
-const shimJs = buildOfflineAssetShim({ 'levels/level1.json': 'data:application/json;base64,' + Buffer.from('{"ok":true}').toString('base64') });
+const shimJs = buildOfflineAssetShim(
+  {
+    'levels/level1.json': 'data:application/json;base64,' + Buffer.from('{"ok":true}').toString('base64'),
+    'Build/game.wasm.unityweb': 'data:application/octet-stream;base64,' + Buffer.from('wasm-bytes').toString('base64'),
+    'js/worker.js': 'data:application/javascript;base64,' + Buffer.from('self.postMessage("ready");').toString('base64')
+  },
+  {
+    baseHref: 'https://cdn.jsdelivr.net/gh/demo/game@v1/index.html',
+    stubPokiSdk: true
+  }
+);
 assert.ok(shimJs.includes('__cosmicOfflineHit') || shimJs.includes('ASSETS'), 'Offline shim should include asset resolver');
+const xhrListeners = {};
+class FakeXHR {
+  open() {}
+  send() {}
+  addEventListener(type, fn) {
+    xhrListeners[type] = xhrListeners[type] || [];
+    xhrListeners[type].push(fn);
+  }
+  dispatchEvent(ev) {
+    const list = xhrListeners[ev.type] || [];
+    list.forEach((fn) => fn.call(this, ev));
+  }
+}
 const shimCtx = {
-  location: { href: 'file:///Downloads/test-offline.html' },
+  location: { href: 'blob:https://cosmic.example/12345' },
   fetch: async () => { throw new Error('network disabled offline'); },
   Response: class FakeResponse {
     constructor(body, init) { this.body = body; this.status = init.status; this.headers = init.headers; }
   },
+  XMLHttpRequest: FakeXHR,
+  Event: class FakeEvent { constructor(type) { this.type = type; } },
+  ProgressEvent: class FakeProgressEvent { constructor(type, init = {}) { this.type = type; Object.assign(this, init); } },
+  Blob,
   TextEncoder,
   TextDecoder,
   atob: (s) => Buffer.from(s, 'base64').toString('binary'),
-  URL
+  URL,
+  setTimeout
 };
 shimCtx.window = shimCtx;
 vm.runInNewContext(shimJs, shimCtx);
 const offlineRes = await shimCtx.fetch('levels/level1.json');
 assert.equal(offlineRes.status, 200);
 assert.equal(Buffer.from(offlineRes.body).toString('utf8'), '{"ok":true}');
+assert.equal(typeof shimCtx.PokiSDK?.init, 'function', 'PokiSDK offline stub should be available when requested');
+await shimCtx.PokiSDK.init();
+const xhrResult = await new Promise((resolve) => {
+  const xhr = new shimCtx.XMLHttpRequest();
+  const seenEvents = [];
+  xhr.responseType = 'arraybuffer';
+  xhr.addEventListener('readystatechange', () => seenEvents.push('readystatechange'));
+  xhr.addEventListener('progress', () => seenEvents.push('progress'));
+  xhr.addEventListener('load', () => {
+    seenEvents.push('load');
+    resolve({
+      status: xhr.status,
+      len: xhr.response?.byteLength,
+      ct: xhr.getResponseHeader('Content-Type'),
+      seenEvents
+    });
+  });
+  xhr.open('GET', 'Build/game.wasm.unityweb');
+  xhr.send();
+});
+assert.equal(xhrResult.status, 200);
+assert.equal(xhrResult.len, 10);
+assert.equal(xhrResult.ct, 'application/octet-stream');
+assert.deepEqual(xhrResult.seenEvents, ['readystatechange', 'progress', 'load']);
 
 // 6. Full standalone HTML bundle test via minimal DOM adapter
 function createMiniDom(htmlText) {
@@ -158,8 +210,8 @@ function createMiniDom(htmlText) {
   if (baseMatch) head.appendChild(new MiniEl('base', { href: baseMatch[1] }));
   const linkMatch = htmlText.match(/<link\s+rel="stylesheet"\s+href="([^"]+)"/i);
   if (linkMatch) head.appendChild(new MiniEl('link', { rel: 'stylesheet', href: linkMatch[1] }));
-  const scriptMatch = htmlText.match(/<script\s+defer\s+src="([^"]+)"/i);
-  if (scriptMatch) head.appendChild(new MiniEl('script', { defer: '', src: scriptMatch[1] }));
+  const scriptMatches = Array.from(htmlText.matchAll(/<script\s+(?:defer\s+)?src="([^"]+)"/gi));
+  for (const m of scriptMatches) head.appendChild(new MiniEl('script', { defer: '', src: m[1] }));
   const imgMatch = htmlText.match(/<img\s+src="([^"]+)"/i);
   if (imgMatch) body.appendChild(new MiniEl('img', { src: imgMatch[1] }));
 
@@ -191,7 +243,7 @@ function createMiniDom(htmlText) {
 const mockServer = {
   'https://cosmicv2.v75ultimate.workers.dev/ugs/demo.html': {
     type: 'text/html; charset=utf-8',
-    body: '<!doctype html><html><head><base href="https://cdn.jsdelivr.net/gh/demo/game@v1/"><link rel="stylesheet" href="css/game.css"><script defer src="js/main.js"></script></head><body><img src="img/logo.png"></body></html>'
+    body: '<!doctype html><html><head><base href="https://cdn.jsdelivr.net/gh/demo/game@v1/"><link rel="stylesheet" href="css/game.css"><script src="https://game-cdn.poki.com/scripts/v2/poki-sdk.js"></script><script defer src="js/main.js"></script></head><body><img src="img/logo.png"></body></html>'
   },
   'https://cdn.jsdelivr.net/gh/demo/game@v1/css/game.css': {
     type: 'text/css',
@@ -199,7 +251,15 @@ const mockServer = {
   },
   'https://cdn.jsdelivr.net/gh/demo/game@v1/js/main.js': {
     type: 'application/javascript',
-    body: 'const lvl = "data/level1.json"; const end = "</script>";'
+    body: 'const lvl = "data/level1.json"; const parts = getParts("Build/demo.data.unityweb", 1, 2); const fakeGuess = "never/exists/test.txt"; const end = "</script>";'
+  },
+  'https://cdn.jsdelivr.net/gh/demo/game@v1/Build/demo.data.unityweb.part1': {
+    type: 'application/octet-stream',
+    body: new Uint8Array([1, 2, 3])
+  },
+  'https://cdn.jsdelivr.net/gh/demo/game@v1/Build/demo.data.unityweb.part2': {
+    type: 'application/octet-stream',
+    body: new Uint8Array([4, 5, 6])
   },
   'https://cdn.jsdelivr.net/gh/demo/game@v1/img/logo.png': {
     type: 'image/png',
@@ -211,7 +271,11 @@ const mockServer = {
   },
   'https://cdn.jsdelivr.net/gh/demo/game@v1/data/level1.json': {
     type: 'application/json',
-    body: '{"level":1}'
+    body: '{"level":1,"wasm":"Build/demo.wasm.unityweb"}'
+  },
+  'https://cdn.jsdelivr.net/gh/demo/game@v1/Build/demo.wasm.unityweb': {
+    type: 'application/octet-stream',
+    body: new Uint8Array([0, 97, 115, 109])
   }
 };
 
@@ -238,21 +302,27 @@ const bundled = await buildStandaloneOfflinePack(
 
 assert.equal(bundled.fileName, 'demo-offline-game-offline.html');
 assert.ok(!bundled.html.includes('<base '), '<base> tag must be removed after URL resolution');
+assert.ok(!bundled.html.includes('poki-sdk.js'), 'Online-only PokiSDK tag should be stripped and replaced with offline stub');
+assert.ok(bundled.html.includes('window.PokiSDK='), 'Offline PokiSDK stub must be injected when game uses PokiSDK');
+assert.equal(bundled.skippedExternal.length, 0, 'Speculative JS guesses and stripped SDK tags must not pollute skippedExternal');
 assert.ok(bundled.html.includes('<style data-cosmic-offline-src="css/game.css">'), 'Stylesheet must be inlined');
 assert.ok(bundled.html.includes('data:image/png;base64,'), 'Images & CSS background URLs must be embedded as data URIs');
 assert.ok(bundled.html.includes('const end = "<\\/script>";'), 'Inline script closing tags must be escaped');
 assert.ok(bundled.html.includes('data-cosmic-offline-shim="1"'), 'Dynamic asset shim must be injected for JS fetch/XHR');
 assert.ok(bundled.html.includes('level1.json'), 'Dynamic JSON asset must be embedded in the offline shim');
-assert.ok(bundled.fileCount >= 5, `Expected >= 5 bundled assets, got ${bundled.fileCount}`);
+assert.ok(bundled.html.includes('demo.wasm.unityweb'), 'Nested assets inside JSON manifests (.unityweb) must be bundled recursively');
+assert.ok(bundled.html.includes('demo.data.unityweb.part1') && bundled.html.includes('demo.data.unityweb.part2'), 'Split Unity .part1/.part2 assets from getParts() must be bundled');
+assert.ok(bundled.fileCount >= 8, `Expected >= 8 bundled assets, got ${bundled.fileCount}`);
+assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asset-heavy multi-file games');
 
 // 7. Wiring checks in cosmic-studio.html, sw.js, Command Center, Cloud Sync, and worker.js
 assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must load cosmic-offline-packs.js');
 assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-source"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
 assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
-assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)'), 'Service worker caches only Command Center shell and installed packs for offline use');
+assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)') && swJs.includes('cosmicOfflinePack'), 'Service worker caches only Command Center shell and serves installed packs via ?cosmicOfflinePack=1');
 assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./scripts/cosmic-offline-packs-tour.js'), 'Service worker precaches combined learning guard and tour scripts for offline Auto Cloak');
-assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player'), 'Command Center includes Installed Offline Game Packs section and in-page player');
+assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player') && ccJs.includes('cosmicOfflinePack'), 'Command Center includes Installed Offline Game Packs section and reliable in-page player');
 assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
 assert.ok(catalog.some((g) => g.name === 'Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');

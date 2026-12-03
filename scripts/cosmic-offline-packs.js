@@ -1,8 +1,8 @@
 ((globalScope) => {
   'use strict';
 
-  const MAX_PACK_FILES = 250;
-  const MAX_PACK_BYTES = 75 * 1024 * 1024;
+  const MAX_PACK_FILES = 2000;
+  const MAX_PACK_BYTES = 120 * 1024 * 1024;
   const CORS_FRIENDLY_HOSTS = new Set([
     'cdn.jsdelivr.net',
     'raw.githubusercontent.com',
@@ -13,7 +13,10 @@
     'esm.sh',
     'cosmicv2.v75ultimate.workers.dev'
   ]);
-  const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|css|png|jpe?g|webp|gif|svg|json|mp3|ogg|wav|webm|mp4|woff2?|ttf|otf|wasm|xml|csv|txt|data|pck)(?:[?#][^"']*)?)["']/gi;
+  const IGNORABLE_ONLINE_HOST_RE = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|pagead2\.googlesyndication\.com|game-cdn\.poki\.com|poki\.com|poki-gdn\.com|sdk\.crazygames\.com|api\.crazygames\.com|adinplay\.com|yandex\.ru|mc\.yandex\.ru|connect\.facebook\.net|sentry\.io|cloudflareinsights\.com)$/i;
+  const IGNORABLE_ONLINE_SCRIPT_RE = /(?:\/scripts\/(?:cosmic-notification-toasts|cosmic-entry-cloak|calculus-learning|cosmic-devtools-guard|cosmic-word-filter|game-guard|cosmic-wrapper-controls|cosmic-global-state|cosmic-dev-tools)\.js|\/storage\/js\/cloak\.js|poki-sdk|crazygames-sdk|adinplay|analytics|gtag\/js|adsbygoogle)/i;
+  const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|mjs|css|png|jpe?g|webp|gif|svg|ico|bmp|json|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|wasm|unityweb|mem|bin|bundle|glb|gltf|obj|mtl|atlas|fnt|xml|csv|txt|data|pck|br|gz|swf|nes|gb|gba|nds|n64|smc|sfc|md|iso|rom|unity3d)(?:\.part\d+)?(?:[?#][^"']*)?)["']/gi;
+  const GET_PARTS_PATTERN = /getParts\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
   const CSS_URL_OR_IMPORT_PATTERN = /@import\s+(?:url\(\s*['"]?([^'")]+)['"]?\s*\)|['"]([^'"]+)['"])\s*;|url\(\s*(['"]?)([^'")]+)\3\s*\)/gi;
 
   function safeOfflineFilename(name) {
@@ -201,13 +204,21 @@
       '.mp3': 'audio/mpeg',
       '.ogg': 'audio/ogg',
       '.wav': 'audio/wav',
+      '.m4a': 'audio/mp4',
+      '.aac': 'audio/aac',
+      '.flac': 'audio/flac',
       '.webm': 'video/webm',
       '.mp4': 'video/mp4',
       '.woff': 'font/woff',
       '.woff2': 'font/woff2',
       '.ttf': 'font/ttf',
       '.otf': 'font/otf',
+      '.bmp': 'image/bmp',
       '.wasm': 'application/wasm',
+      '.unityweb': 'application/octet-stream',
+      '.bin': 'application/octet-stream',
+      '.glb': 'model/gltf-binary',
+      '.gltf': 'model/gltf+json',
       '.xml': 'application/xml',
       '.txt': 'text/plain',
       '.csv': 'text/csv'
@@ -310,23 +321,41 @@
     return out;
   }
 
-  function buildOfflineAssetShim(assetMapEntries) {
-    if (!assetMapEntries || !Object.keys(assetMapEntries).length) return '';
-    const payload = JSON.stringify(assetMapEntries).replace(/<\/script/gi, '<\\/script');
+  function isIgnorableOnlineOnlyUrl(urlStr) {
+    try {
+      const u = new URL(String(urlStr || ''));
+      if (IGNORABLE_ONLINE_HOST_RE.test(u.hostname)) return true;
+      if (IGNORABLE_ONLINE_SCRIPT_RE.test(u.pathname + u.search)) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function buildOfflineAssetShim(assetMapEntries, options = {}) {
+    const entries = assetMapEntries || {};
+    const hasAssets = Object.keys(entries).length > 0;
+    const stubPokiSdk = options.stubPokiSdk === true;
+    if (!hasAssets && !stubPokiSdk) return '';
+    const payload = JSON.stringify(entries).replace(/<\/script/gi, '<\\/script');
+    const baseHrefJson = JSON.stringify(String(options.baseHref || '')).replace(/<\/script/gi, '<\\/script');
     return `(function(){
   var ASSETS=${payload};
+  var BASE_HREF=${baseHrefJson};
+  var BLOB_CACHE=Object.create(null);
   function resolveKey(raw){
     if(typeof raw!=='string'||!raw||/^(?:data:|blob:|javascript:)/i.test(raw))return null;
     if(Object.prototype.hasOwnProperty.call(ASSETS,raw))return ASSETS[raw];
     var clean=raw.replace(/^\\.\\//,'');
     if(Object.prototype.hasOwnProperty.call(ASSETS,clean))return ASSETS[clean];
-    try{
-      var u=new URL(raw,location.href);
-      if(Object.prototype.hasOwnProperty.call(ASSETS,u.href))return ASSETS[u.href];
-      if(Object.prototype.hasOwnProperty.call(ASSETS,u.pathname))return ASSETS[u.pathname];
-      var noSlash=u.pathname.replace(/^\\/+/, '');
-      if(Object.prototype.hasOwnProperty.call(ASSETS,noSlash))return ASSETS[noSlash];
-    }catch(_){}
+    var bases=[BASE_HREF,typeof location!=='undefined'?location.href:''].filter(Boolean);
+    for(var b=0;b<bases.length;b++){
+      try{
+        var u=new URL(raw,bases[b]);
+        if(Object.prototype.hasOwnProperty.call(ASSETS,u.href))return ASSETS[u.href];
+        if(Object.prototype.hasOwnProperty.call(ASSETS,u.pathname))return ASSETS[u.pathname];
+        var noSlash=u.pathname.replace(/^\\/+/, '');
+        if(Object.prototype.hasOwnProperty.call(ASSETS,noSlash))return ASSETS[noSlash];
+      }catch(_){}
+    }
     var noQuery=clean.split(/[?#]/)[0];
     if(Object.prototype.hasOwnProperty.call(ASSETS,noQuery))return ASSETS[noQuery];
     var keys=Object.keys(ASSETS);
@@ -351,6 +380,15 @@
     var enc=new TextEncoder().encode(text);
     return {bytes:enc,mime:mime};
   }
+  function toBlobUrl(dataUrl,overrideMime){
+    var cacheKey=(overrideMime||'')+'|'+dataUrl.slice(0,96)+'|'+dataUrl.length;
+    if(BLOB_CACHE[cacheKey])return BLOB_CACHE[cacheKey];
+    var parsed=dataUrlToBytes(dataUrl);
+    var blob=new Blob([parsed.bytes],{type:overrideMime||parsed.mime});
+    var u=URL.createObjectURL(blob);
+    BLOB_CACHE[cacheKey]=u;
+    return u;
+  }
   var origFetch=typeof window.fetch==='function'?window.fetch.bind(window):null;
   if(origFetch){
     window.fetch=function(input,init){
@@ -358,7 +396,7 @@
       var hit=resolveKey(reqUrl);
       if(hit){
         var parsed=dataUrlToBytes(hit);
-        return Promise.resolve(new Response(parsed.bytes,{status:200,headers:{'Content-Type':parsed.mime}}));
+        return Promise.resolve(new Response(parsed.bytes,{status:200,statusText:'OK',headers:{'Content-Type':parsed.mime,'Content-Length':String(parsed.bytes.length)}}));
       }
       return origFetch(input,init);
     };
@@ -383,6 +421,15 @@
             Object.defineProperty(self,'status',{configurable:true,get:function(){return 200}});
             Object.defineProperty(self,'statusText',{configurable:true,get:function(){return 'OK'}});
             Object.defineProperty(self,'responseURL',{configurable:true,get:function(){return self.__cosmicOfflineUrl}});
+            self.getResponseHeader=function(name){
+              var n=String(name||'').toLowerCase();
+              if(n==='content-type')return parsed.mime;
+              if(n==='content-length')return String(parsed.bytes.length);
+              return null;
+            };
+            self.getAllResponseHeaders=function(){
+              return 'content-type: '+parsed.mime+'\\r\\ncontent-length: '+parsed.bytes.length+'\\r\\n';
+            };
             if(self.responseType==='arraybuffer'){
               Object.defineProperty(self,'response',{configurable:true,get:function(){return buf}});
             }else if(self.responseType==='blob'){
@@ -392,58 +439,94 @@
               if(self.responseType==='json'){
                 var j=null;try{j=JSON.parse(txt)}catch(_){}
                 Object.defineProperty(self,'response',{configurable:true,get:function(){return j}});
+              }else if(self.responseType==='document'&&typeof DOMParser!=='undefined'){
+                var doc=null;try{doc=new DOMParser().parseFromString(txt,parsed.mime.indexOf('xml')>=0?'text/xml':'text/html')}catch(_){}
+                Object.defineProperty(self,'response',{configurable:true,get:function(){return doc}});
               }else{
                 Object.defineProperty(self,'response',{configurable:true,get:function(){return txt}});
               }
               Object.defineProperty(self,'responseText',{configurable:true,get:function(){return txt}});
             }
           }catch(_){}
-          if(typeof self.onreadystatechange==='function')self.onreadystatechange();
-          if(typeof self.onload==='function')self.onload();
+          try{if(typeof Event==='function')self.dispatchEvent(new Event('readystatechange'));}catch(_){}
+          if(typeof self.onreadystatechange==='function')try{self.onreadystatechange();}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('progress',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
+          if(typeof self.onprogress==='function')try{self.onprogress({lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length});}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('load',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
+          if(typeof self.onload==='function')try{self.onload();}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('loadend',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
+          if(typeof self.onloadend==='function')try{self.onloadend();}catch(_){}
         },0);
         return;
       }
       return origSend.apply(this,arguments);
     };
   }
-  function patchSrcProp(proto){
+  function patchAttrProp(proto,prop,asBlobMime){
     if(!proto)return;
-    var desc=Object.getOwnPropertyDescriptor(proto,'src');
+    var desc=Object.getOwnPropertyDescriptor(proto,prop);
     if(!desc||!desc.set)return;
-    Object.defineProperty(proto,'src',{
+    Object.defineProperty(proto,prop,{
       configurable:true,
       enumerable:desc.enumerable,
       get:desc.get,
       set:function(v){
         var hit=resolveKey(String(v||''));
-        return desc.set.call(this,hit||v);
+        if(hit){
+          return desc.set.call(this,asBlobMime?toBlobUrl(hit,asBlobMime):hit);
+        }
+        return desc.set.call(this,v);
       }
     });
   }
-  try{patchSrcProp(HTMLImageElement.prototype)}catch(_){}
-  try{patchSrcProp(HTMLAudioElement.prototype)}catch(_){}
-  try{patchSrcProp(HTMLSourceElement.prototype)}catch(_){}
+  try{patchAttrProp(HTMLImageElement.prototype,'src',null)}catch(_){}
+  try{patchAttrProp(HTMLAudioElement.prototype,'src',null)}catch(_){}
+  try{patchAttrProp(HTMLSourceElement.prototype,'src',null)}catch(_){}
+  try{patchAttrProp(HTMLScriptElement.prototype,'src','application/javascript')}catch(_){}
+  try{patchAttrProp(HTMLLinkElement.prototype,'href','text/css')}catch(_){}
+  if(typeof window.Worker==='function'){
+    var OrigWorker=window.Worker;
+    window.Worker=function(scriptUrl,opts){
+      var hit=resolveKey(String(scriptUrl||''));
+      if(hit){
+        var parsed=dataUrlToBytes(hit);
+        var workerCode=new TextDecoder().decode(parsed.bytes);
+        var workerPreamble='var ASSETS='+payload+';var BASE_HREF='+baseHrefJson+';'+resolveKey.toString()+';'+dataUrlToBytes.toString()+';var origWFetch=typeof fetch==="function"?fetch.bind(self):null;if(origWFetch){self.fetch=function(input,init){var u=typeof input==="string"?input:(input&&input.url||"");var h=resolveKey(u);if(h){var p=dataUrlToBytes(h);return Promise.resolve(new Response(p.bytes,{status:200,headers:{"Content-Type":p.mime}}));}return origWFetch(input,init);};}\\n';
+        var blobUrl=URL.createObjectURL(new Blob([workerPreamble+workerCode],{type:'application/javascript'}));
+        return new OrigWorker(blobUrl,opts);
+      }
+      return new OrigWorker(scriptUrl,opts);
+    };
+    window.Worker.prototype=OrigWorker.prototype;
+  }
+  ${stubPokiSdk ? `if(!window.PokiSDK){
+    var noop=function(){return Promise.resolve();};
+    window.PokiSDK={init:noop,gameLoadingStart:function(){},gameLoadingFinished:function(){},gameLoadingProgress:function(){},gameplayStart:function(){},gameplayStop:function(){},commercialBreak:noop,rewardedBreak:function(){return Promise.resolve(true);},displayAd:function(){},destroyAd:function(){},happyTime:function(){},setDebug:function(){},getURLParam:function(){return '';}};
+  }` : ''}
 })();`;
   }
 
-  function registerDynamicKeys(map, resolvedUrl, assetBaseUrl, dataUrl) {
+  function registerDynamicKeys(map, resolvedUrl, assetBaseUrl, dataUrl, scriptBaseUrl) {
     if (!resolvedUrl || !dataUrl) return;
     map[resolvedUrl] = dataUrl;
-    try {
-      const u = new URL(resolvedUrl);
-      const base = new URL(assetBaseUrl);
-      map[u.pathname] = dataUrl;
-      if (u.origin === base.origin) {
-        const baseDir = base.pathname.replace(/[^/]*$/, '');
-        if (u.pathname.startsWith(baseDir)) {
-          const rel = u.pathname.slice(baseDir.length);
-          if (rel) {
-            map[rel] = dataUrl;
-            map['./' + rel] = dataUrl;
+    for (const refBase of [assetBaseUrl, scriptBaseUrl]) {
+      if (!refBase) continue;
+      try {
+        const u = new URL(resolvedUrl);
+        const base = new URL(refBase);
+        map[u.pathname] = dataUrl;
+        if (u.origin === base.origin) {
+          const baseDir = base.pathname.replace(/[^/]*$/, '');
+          if (u.pathname.startsWith(baseDir)) {
+            const rel = u.pathname.slice(baseDir.length);
+            if (rel) {
+              map[rel] = dataUrl;
+              map['./' + rel] = dataUrl;
+            }
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
   }
 
   async function buildStandaloneOfflinePack(entryUrl, gameInfo = {}, env = {}) {
@@ -464,11 +547,13 @@
     const skippedExternal = new Set();
     let totalBytes = 0;
 
-    async function loadAsset(urlStr, expectedKind = 'asset') {
+    async function loadAsset(urlStr, expectedKind = 'asset', options = {}) {
       if (cache.has(urlStr)) return cache.get(urlStr);
       if (cache.size >= maxFiles) return null;
+      if (isIgnorableOnlineOnlyUrl(urlStr)) return null;
+      const isOptional = options && options.optional === true;
       if (!canFetchUrl(urlStr, allowedOrigins)) {
-        skippedExternal.add(urlStr);
+        if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
       let response;
@@ -477,11 +562,11 @@
         const mode = u.origin === currentOrigin ? 'same-origin' : 'cors';
         response = await fetchFn(u.href, { cache: 'no-store', mode });
       } catch (_) {
-        skippedExternal.add(urlStr);
+        if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
       if (!response || !response.ok) {
-        skippedExternal.add(urlStr);
+        if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
       const blob = await response.blob();
@@ -528,16 +613,23 @@
 
       const jsSourcesToScan = [];
       let hasExternalEmbed = false;
+      let needsPokiSdkStub = false;
+      const dynamicAssets = {};
 
       // 1. Inline external stylesheets and rewrite CSS url()/@import
       const links = Array.from(doc.querySelectorAll('link[href]'));
       for (const link of links) {
         const rel = String(link.getAttribute('rel') || '').toLowerCase();
+        const relTokens = rel.split(/\s+/);
         const rawHref = link.getAttribute('href');
         if (isSkippableRef(rawHref)) continue;
         let resolved;
         try { resolved = new URL(rawHref, assetBaseUrl).href; } catch (_) { continue; }
-        if (rel.split(/\s+/).includes('stylesheet')) {
+        if (isIgnorableOnlineOnlyUrl(resolved)) {
+          link.remove();
+          continue;
+        }
+        if (relTokens.includes('stylesheet')) {
           const cssAsset = await loadAsset(resolved, 'css');
           if (!cssAsset) continue;
           cssAsset.inlinedInDom = true;
@@ -548,10 +640,15 @@
           styleEl.textContent = rewritten;
           link.replaceWith(styleEl);
         } else if (/(?:icon|shortcut|apple-touch-icon)/i.test(rel)) {
-          const iconAsset = await loadAsset(resolved, 'asset');
+          const iconAsset = await loadAsset(resolved, 'asset', { optional: true });
           if (iconAsset) {
             iconAsset.inlinedInDom = true;
             link.setAttribute('href', await iconAsset.getDataUrl());
+          }
+        } else if (relTokens.includes('preload') || relTokens.includes('modulepreload') || relTokens.includes('manifest')) {
+          const preAsset = await loadAsset(resolved, 'asset', { optional: true });
+          if (preAsset && !preAsset.inlinedInDom) {
+            registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await preAsset.getDataUrl());
           }
         }
       }
@@ -565,12 +662,17 @@
       // 3. Inline external <script src="..."> (preserving defer/async order at end of body)
       const deferredHeadScripts = [];
       for (const scriptEl of Array.from(doc.querySelectorAll('script'))) {
+        if (scriptEl.getAttribute('id') === 'cosmic-game-runtime-loader') {
+          scriptEl.remove();
+          continue;
+        }
         const typeAttr = String(scriptEl.getAttribute('type') || '').trim().toLowerCase();
         if (typeAttr && !['text/javascript', 'application/javascript', 'module', 'text/ecmascript'].includes(typeAttr)) {
           continue;
         }
         if (!scriptEl.hasAttribute('src')) {
           if (scriptEl.textContent) {
+            if (/PokiSDK\b/.test(scriptEl.textContent)) needsPokiSdkStub = true;
             jsSourcesToScan.push({ text: scriptEl.textContent, baseUrl: assetBaseUrl });
           }
           continue;
@@ -579,10 +681,16 @@
         if (isSkippableRef(rawSrc)) continue;
         let resolved;
         try { resolved = new URL(rawSrc, assetBaseUrl).href; } catch (_) { continue; }
+        if (isIgnorableOnlineOnlyUrl(resolved)) {
+          if (/poki-sdk/i.test(resolved)) needsPokiSdkStub = true;
+          scriptEl.remove();
+          continue;
+        }
         const jsAsset = await loadAsset(resolved, 'js');
         if (!jsAsset) continue;
         jsAsset.inlinedInDom = true;
         const jsText = await jsAsset.blob.text();
+        if (/PokiSDK\b/.test(jsText)) needsPokiSdkStub = true;
         jsSourcesToScan.push({ text: jsText, baseUrl: resolved });
 
         const hadDefer = scriptEl.hasAttribute('defer') || scriptEl.hasAttribute('async');
@@ -612,7 +720,8 @@
         ['source', ['src']],
         ['track', ['src']],
         ['embed', ['src']],
-        ['object', ['data']]
+        ['object', ['data']],
+        ['image', ['href', 'xlink:href']]
       ];
       for (const [selector, attrs] of mediaAttrs) {
         for (const el of Array.from(doc.querySelectorAll(selector))) {
@@ -657,40 +766,90 @@
         skippedExternal.add(resolved);
       }
 
-      // 7. Scan JS sources for dynamic relative/base-origin asset fetches
-      const assetBaseOrigin = new URL(assetBaseUrl).origin;
-      const dynamicAssets = {};
-      for (const srcEntry of jsSourcesToScan) {
-        const regex = new RegExp(DYNAMIC_ASSET_PATTERN.source, 'gi');
-        let match;
-        while ((match = regex.exec(srcEntry.text)) !== null) {
-          if (cache.size >= maxFiles) break;
-          const candidate = match[1];
-          if (!candidate || candidate.length > 260) continue;
-          let resolved;
-          try {
-            resolved = new URL(candidate, assetBaseUrl).href;
-          } catch (_) {
-            continue;
+      // 7. Scan JS and fetched JSON/manifest sources recursively for dynamic assets
+      const scanQueue = jsSourcesToScan.slice();
+      const scannedUrls = new Set();
+      const triedCandidates = new Set();
+      const MAX_NESTED_TEXT_BYTES = 2 * 1024 * 1024;
+      const FETCH_BATCH_SIZE = 8;
+
+      while (scanQueue.length && cache.size < maxFiles) {
+        const pendingUrls = [];
+        const queueCandidate = async (candidate, scriptBaseUrl) => {
+          if (!candidate || candidate.length > 260) return;
+          const bases = [assetBaseUrl];
+          if (scriptBaseUrl && scriptBaseUrl !== assetBaseUrl) {
+            bases.push(scriptBaseUrl);
           }
-          const resolvedOrigin = new URL(resolved).origin;
-          if (!allowedOrigins.has(resolvedOrigin) && resolvedOrigin !== assetBaseOrigin) continue;
-          if (cache.has(resolved)) {
-            const existing = cache.get(resolved);
-            if (!existing.inlinedInDom) {
-              registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await existing.getDataUrl());
+          for (const base of bases) {
+            let resolved;
+            try { resolved = new URL(candidate, base).href; } catch (_) { continue; }
+            if (isIgnorableOnlineOnlyUrl(resolved) || !canFetchUrl(resolved, allowedOrigins)) continue;
+            if (cache.has(resolved)) {
+              const existing = cache.get(resolved);
+              if (!existing.inlinedInDom) {
+                registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await existing.getDataUrl(), scriptBaseUrl);
+              }
+              continue;
             }
-            continue;
+            if (!triedCandidates.has(resolved)) {
+              triedCandidates.add(resolved);
+              pendingUrls.push({ resolved, scriptBaseUrl });
+            }
           }
-          const fetched = await loadAsset(resolved, 'asset');
-          if (fetched && !fetched.inlinedInDom) {
-            registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await fetched.getDataUrl());
+        };
+        while (scanQueue.length) {
+          const srcEntry = scanQueue.shift();
+          const regex = new RegExp(DYNAMIC_ASSET_PATTERN.source, 'gi');
+          let match;
+          while ((match = regex.exec(srcEntry.text)) !== null) {
+            await queueCandidate(match[1], srcEntry.baseUrl);
+          }
+          const partsRegex = new RegExp(GET_PARTS_PATTERN.source, 'gi');
+          let partsMatch;
+          while ((partsMatch = partsRegex.exec(srcEntry.text)) !== null) {
+            const baseFile = partsMatch[1];
+            const startPart = Math.max(0, parseInt(partsMatch[2], 10) || 0);
+            const endPart = Math.min(startPart + 200, parseInt(partsMatch[3], 10) || 0);
+            for (let p = startPart; p <= endPart; p++) {
+              await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl);
+            }
+          }
+        }
+
+        for (let i = 0; i < pendingUrls.length && cache.size < maxFiles; i += FETCH_BATCH_SIZE) {
+          const batch = pendingUrls.slice(i, i + FETCH_BATCH_SIZE);
+          const fetchedBatch = await Promise.all(
+            batch.map(async (item) => {
+              const fetched = await loadAsset(item.resolved, 'asset', { optional: true });
+              return { item, fetched };
+            })
+          );
+          for (const { item, fetched } of fetchedBatch) {
+            if (!fetched) continue;
+            if (!fetched.inlinedInDom) {
+              registerDynamicKeys(dynamicAssets, item.resolved, assetBaseUrl, await fetched.getDataUrl(), item.scriptBaseUrl);
+            }
+            const lowerUrl = item.resolved.split(/[?#]/)[0].toLowerCase();
+            if (!scannedUrls.has(item.resolved) &&
+              fetched.blob.size <= MAX_NESTED_TEXT_BYTES &&
+              (/\.(?:json|js|mjs|atlas|xml|cfg)$/i.test(lowerUrl) ||
+                /(?:json|javascript)/i.test(fetched.contentType || ''))) {
+              scannedUrls.add(item.resolved);
+              try {
+                const nestedText = await fetched.blob.text();
+                scanQueue.push({ text: nestedText, baseUrl: item.resolved });
+              } catch (_) {}
+            }
           }
         }
       }
 
-      // 8. Inject offline virtual asset shim at top of <head> if any dynamic assets exist
-      const shimCode = buildOfflineAssetShim(dynamicAssets);
+      // 8. Inject offline virtual asset shim at top of <head> if any dynamic assets or SDK stubs exist
+      const shimCode = buildOfflineAssetShim(dynamicAssets, {
+        baseHref: assetBaseUrl,
+        stubPokiSdk: needsPokiSdkStub
+      });
       const shimTarget = doc.head || doc.body || doc.documentElement;
       if (shimCode && shimTarget) {
         const shimEl = doc.createElement('script');

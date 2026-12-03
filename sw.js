@@ -168,6 +168,23 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Explicit offline pack launch (?cosmicOfflinePack=1) serves straight from PACK_CACHE
+  // so installed packs play identically online, offline, or when hosted from synthetic paths.
+  if (url.searchParams.get('cosmicOfflinePack') === '1') {
+    event.respondWith((async () => {
+      const packCache = await caches.open(PACK_CACHE);
+      const hit = await packCache.match(event.request) ||
+        await packCache.match(event.request, { ignoreSearch: true });
+      if (hit) return hit;
+      try {
+        const res = await fetch(event.request);
+        if (res && res.ok) return res;
+      } catch (_) {}
+      return caches.match(OFFLINE_URL);
+    })());
+    return;
+  }
+
   if (event.request.mode === 'navigate') {
     event.respondWith(
       fetch(event.request)
@@ -177,6 +194,13 @@ self.addEventListener('fetch', event => {
               const ccCache = await caches.open(COMMAND_CENTER_CACHE);
               await ccCache.put(url.origin + url.pathname, response.clone());
             } catch (_) {}
+            return response;
+          }
+          if (!response.ok && !isCommandCenterNav(url)) {
+            const packCache = await caches.open(PACK_CACHE);
+            const cachedPack = await packCache.match(event.request) ||
+              await packCache.match(event.request, { ignoreSearch: true });
+            if (cachedPack) return cachedPack;
           }
           return response;
         })
@@ -208,6 +232,13 @@ self.addEventListener('fetch', event => {
             const ccCache = await caches.open(COMMAND_CENTER_CACHE);
             await ccCache.put(url.origin + url.pathname, response.clone());
           } catch (_) {}
+          return response;
+        }
+        if (!response.ok) {
+          const packCache = await caches.open(PACK_CACHE);
+          const packHit = await packCache.match(event.request) ||
+            await packCache.match(event.request, { ignoreSearch: true });
+          if (packHit) return packHit;
         }
         return response;
       })

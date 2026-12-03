@@ -365,7 +365,7 @@ async function openOfflinePack(pack){
     let cached=null;
     if(cache){
       try{
-        cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
+        cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.sameOriginUrl?await cache.match(pack.sameOriginUrl)||await cache.match(pack.sameOriginUrl,{ignoreSearch:true}):null)||(pack.url?await cache.match(pack.url)||await cache.match(pack.url,{ignoreSearch:true}):null);
         if(!cached){
           toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
           return;
@@ -785,6 +785,9 @@ async function boot(){
  }
  render();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
+ if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=10',{updateViaCache:'none'})).catch(()=>{});
+ }
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});
  setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);

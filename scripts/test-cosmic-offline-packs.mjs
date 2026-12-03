@@ -210,8 +210,19 @@ function createMiniDom(htmlText) {
   if (baseMatch) head.appendChild(new MiniEl('base', { href: baseMatch[1] }));
   const linkMatch = htmlText.match(/<link\s+rel="stylesheet"\s+href="([^"]+)"/i);
   if (linkMatch) head.appendChild(new MiniEl('link', { rel: 'stylesheet', href: linkMatch[1] }));
-  const scriptMatches = Array.from(htmlText.matchAll(/<script\s+(?:defer\s+)?src="([^"]+)"/gi));
-  for (const m of scriptMatches) head.appendChild(new MiniEl('script', { defer: '', src: m[1] }));
+  const scriptMatches = Array.from(htmlText.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi));
+  for (const m of scriptMatches) {
+    const attrs = {};
+    const rawAttrs = m[1] || '';
+    const srcM = rawAttrs.match(/\bsrc=["']([^"']*)["']/i);
+    const typeM = rawAttrs.match(/\btype=["']([^"']*)["']/i);
+    if (/\bdefer\b/i.test(rawAttrs)) attrs.defer = '';
+    if (srcM) attrs.src = srcM[1];
+    if (typeM) attrs.type = typeM[1];
+    const el = new MiniEl('script', attrs);
+    if (m[2]) el.textContent = m[2];
+    head.appendChild(el);
+  }
   const imgMatch = htmlText.match(/<img\s+src="([^"]+)"/i);
   if (imgMatch) body.appendChild(new MiniEl('img', { src: imgMatch[1] }));
 
@@ -314,6 +325,161 @@ assert.ok(bundled.html.includes('demo.wasm.unityweb'), 'Nested assets inside JSO
 assert.ok(bundled.html.includes('demo.data.unityweb.part1') && bundled.html.includes('demo.data.unityweb.part2'), 'Split Unity .part1/.part2 assets from getParts() must be bundled');
 assert.ok(bundled.fileCount >= 8, `Expected >= 8 bundled assets, got ${bundled.fileCount}`);
 assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asset-heavy multi-file games');
+
+// 6b. Verify POOL deduplication, Google Gadget CDATA unwrapping, JS prefix/template concatenation,
+// fetchParts, GODOT_CONFIG executable discovery, ES module importmap, and runtime shim execution
+{
+  const bigMarker = Buffer.from('COSMIC-DEDUP-ASSET-PAYLOAD-0123456789').toString('base64');
+  const complexServer = {
+    'https://cosmic.example/pages/lessons/Complex/index.html': {
+      type: 'text/html; charset=utf-8',
+      body: '<?xml version="1.0" encoding="UTF-8"?><Module><Content type="html"><![CDATA[<!doctype html><html><head><script src=""></script><script src="https://cdn.jsdelivr.net/gh/demo/coi-serviceworker.min.js"></script><script type="module" src="https://cdn.jsdelivr.net/gh/demo/complex@v1/main.mjs"></script><script>const BUILD_URL = "https://cdn.jsdelivr.net/gh/demo/complex@v1/Build"; const DATA_PARTS = 2; const loader = BUILD_URL + "/Build.loader.js"; const fw = `${BUILD_URL}/Build.framework.js`; fetchParts("Build.data.br", DATA_PARTS); const GODOT_CONFIG = {"executable":"engine/game"};</script></head><body></body></html>]]></Content></Module>'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/main.mjs': {
+      type: 'application/javascript',
+      body: 'import { run } from "./helper.mjs"; run();'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/helper.mjs': {
+      type: 'application/javascript',
+      body: 'export function run() { return "sfx/jump.mp3"; }'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/sfx/jump.mp3': {
+      type: 'audio/mpeg',
+      body: new Uint8Array([73, 68, 51, 3])
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.loader.js': {
+      type: 'application/javascript',
+      body: 'window.__LOADER_OK__ = true;'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.framework.js': {
+      type: 'application/javascript',
+      body: 'window.__FW_OK__ = true;'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.data.br.part0': {
+      type: 'application/octet-stream',
+      body: 'COSMIC-DEDUP-ASSET-PAYLOAD-0123456789'
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.data.br.part1': {
+      type: 'application/octet-stream',
+      body: new Uint8Array([9, 8, 7])
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/engine/game.wasm': {
+      type: 'application/octet-stream',
+      body: new Uint8Array([0, 97, 115, 109])
+    },
+    'https://cdn.jsdelivr.net/gh/demo/complex@v1/engine/game.pck': {
+      type: 'application/octet-stream',
+      body: new Uint8Array([71, 68, 80, 67])
+    }
+  };
+  const complexPack = await buildStandaloneOfflinePack(
+    'https://cosmic.example/pages/lessons/Complex/index.html',
+    { name: 'Complex Game' },
+    {
+      origin: 'https://cosmic.example',
+      apiOrigin: 'https://cosmic.example',
+      parseHtml: createMiniDom,
+      fetch: async (url) => {
+        const entry = complexServer[url];
+        if (!entry) return { ok: false, status: 404 };
+        const blob = new Blob([entry.body], { type: entry.type });
+        return { ok: true, status: 200, headers: new Map([['content-type', entry.type]]), blob: async () => blob };
+      }
+    }
+  );
+  assert.ok(!complexPack.html.includes('coi-serviceworker'), 'coi-serviceworker must be stripped from offline packs');
+  assert.ok(!complexPack.html.includes('<Module>'), 'Google Gadget CDATA wrapper must be unwrapped');
+  assert.ok(complexPack.html.includes('Build.loader.js') && complexPack.html.includes('Build.framework.js'), 'Concatenated and template-literal BUILD_URL scripts must be bundled');
+  assert.ok(complexPack.html.includes('Build.data.br.part0') && complexPack.html.includes('Build.data.br.part1'), 'fetchParts 0-indexed chunks must be bundled');
+  assert.ok(complexPack.html.includes('engine/game.wasm') && complexPack.html.includes('engine/game.pck'), 'Godot executable .wasm/.pck must be bundled');
+  assert.ok(complexPack.html.includes('type="importmap"') && complexPack.html.includes('./helper.mjs'), 'ES module importmap must be generated for module scripts');
+  assert.ok(complexPack.html.includes('sfx/jump.mp3'), 'Assets referenced inside ES module dependencies must be bundled');
+  const payloadMatches = complexPack.html.match(new RegExp(bigMarker.replace(/[+/=]/g, '\\$&'), 'g')) || [];
+  assert.equal(payloadMatches.length, 1, 'ASSET_POOL must deduplicate base64 data URIs so each asset is serialized only once');
+
+  // Execute the generated offline shim in VM and verify runtime behaviors
+  const shimMatch = complexPack.html.match(/<script data-cosmic-offline-shim="1">([\s\S]*?)<\/script>/);
+  assert.ok(shimMatch, 'Offline shim script must be extractable');
+  const scriptSrcDesc = {
+    configurable: true,
+    enumerable: true,
+    get() { return this._src || ''; },
+    set(v) { this._src = String(v); }
+  };
+  function FakeScript() { this.attrs = {}; }
+  FakeScript.prototype.getAttribute = function (k) { return this.attrs[k] ?? null; };
+  FakeScript.prototype.setAttribute = function (k, v) { this.attrs[k] = String(v); };
+  Object.defineProperty(FakeScript.prototype, 'src', scriptSrcDesc);
+
+  function FakeAudio(src) { this.src = src || ''; }
+  function FakeXHR() {}
+  FakeXHR.prototype.open = function () {};
+  FakeXHR.prototype.send = function () { throw new Error('Should be intercepted offline'); };
+  FakeXHR.prototype.overrideMimeType = function () {};
+  FakeXHR.prototype.dispatchEvent = function () {};
+
+  const shimWindow = {
+    location: {
+      href: 'https://cosmic.example/pages/lessons/Complex/index.html?cosmicOfflinePack=1',
+      origin: 'https://cosmic.example',
+      pathname: '/pages/lessons/Complex/index.html',
+      protocol: 'https:'
+    },
+    navigator: {
+      onLine: false,
+      serviceWorker: {
+        register: async () => { throw new Error('Native SW register should be stubbed'); }
+      }
+    },
+    fetch: async () => { throw new Error('Network fetch should be intercepted offline'); },
+    XMLHttpRequest: FakeXHR,
+    Audio: FakeAudio,
+    Request,
+    Response,
+    Blob,
+    URL,
+    HTMLScriptElement: FakeScript
+  };
+  shimWindow.window = shimWindow;
+  vm.runInNewContext(shimMatch[1], {
+    ...shimWindow,
+    TextDecoder,
+    TextEncoder,
+    atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    Event: class { constructor(t) { this.type = t; } },
+    ProgressEvent: class { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    setTimeout
+  });
+
+  // 1. Relative URL resolved against cosmic.example/pages/lessons/Complex/ hits CDN-bundled Build.loader.js
+  const loaderResp = await shimWindow.fetch('https://cosmic.example/pages/lessons/Complex/Build/Build.loader.js');
+  assert.equal(loaderResp.status, 200);
+  assert.ok((await loaderResp.text()).includes('__LOADER_OK__'));
+
+  // 2. .wasm response always returns application/wasm MIME even if server served application/octet-stream
+  const wasmResp = await shimWindow.fetch('engine/game.wasm');
+  assert.equal(wasmResp.headers.get('content-type'), 'application/wasm');
+
+  // 3. Synchronous XHR populates status/responseText immediately
+  const syncXhr = new shimWindow.XMLHttpRequest();
+  syncXhr.open('GET', 'Build/Build.framework.js', false);
+  syncXhr.send();
+  assert.equal(syncXhr.status, 200);
+  assert.ok(syncXhr.responseText.includes('__FW_OK__'));
+
+  // 4. new Audio('sfx/jump.mp3') resolves to blob: URL
+  const audioInst = new shimWindow.Audio('sfx/jump.mp3');
+  assert.ok(String(audioInst.src).startsWith('blob:'), 'new Audio() must resolve bundled audio to blob: URL');
+
+  // 5. document.currentScript.src compatibility on inlined scripts
+  const inlineScript = new FakeScript();
+  inlineScript.setAttribute('data-cosmic-offline-src', 'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.loader.js');
+  assert.equal(inlineScript.src, 'https://cdn.jsdelivr.net/gh/demo/complex@v1/Build/Build.loader.js');
+
+  // 6. navigator.serviceWorker.register is harmlessly stubbed inside offline packs
+  const swReg = await shimWindow.navigator.serviceWorker.register('/sw.js');
+  assert.ok(swReg && typeof swReg.unregister === 'function');
+}
 
 // 7. Wiring checks in cosmic-studio.html, sw.js, Command Center, Cloud Sync, and worker.js
 assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must load cosmic-offline-packs.js');

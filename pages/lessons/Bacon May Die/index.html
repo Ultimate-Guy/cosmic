@@ -9,7 +9,7 @@
  
 <head>
 <meta http-equiv="X-UA-Compatible" content="IE=edge" /> 
-    <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@23edae6437a2cded4027d5c487fc9f6362e3ebfd/bacon%20may%20die/"
+    <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@23edae6437a2cded4027d5c487fc9f6362e3ebfd/bacon%20may%20die/">
     <meta http-equiv="pragma" content="no-cache" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
@@ -19,13 +19,41 @@
     <!-- Set the title bar of the page -->
     <title>Bacon May Die by SnoutUp </title>
     <meta name="robots" content="noindex,nofollow" />
-    <script src="poki-sdk.js"></script>
-    <script></script>
+    <script>
+        (function(){
+            var noop = function(){};
+            var ok = function(){ return Promise.resolve(false); };
+            window.PokiSDK = Object.assign(window.PokiSDK || {}, {
+                init: function(){ return Promise.resolve(); },
+                initWithVideoHB: function(){ return Promise.resolve(false); },
+                setDebug: noop,
+                gameLoadingStart: noop,
+                gameLoadingProgress: noop,
+                gameLoadingFinished: noop,
+                gameplayStart: noop,
+                gameplayStop: noop,
+                happyTime: noop,
+                roundStart: noop,
+                roundEnd: noop,
+                commercialBreak: function(){ return Promise.resolve(); },
+                rewardedBreak: ok,
+                displayAd: ok,
+                destroyAd: noop,
+                customEvent: noop,
+                measure: noop,
+                getLeaderboard: function(){ return Promise.resolve([]); },
+                shareableURL: function(){ return Promise.resolve(location.href); },
+                getSharableURL: function(){ return Promise.reject(); },
+                getURLParam: function(){ return ""; },
+                getLanguage: function(){ return (navigator.language || "en").split("-")[0]; },
+                isAdBlocked: function(){ return true; }
+            });
+        })();
+    </script>
 
     <script>
         var adsAreDisabled = true;
     </script>
-    <script src="html5game/prebid/ads.js"></script>
     <style>
         html {
             height: 100%;
@@ -227,28 +255,34 @@
 			}
 		}
 
-		var bgScale = window.innerHeight / 1024;
+		var bgScale = Math.max(1, window.innerHeight || 0) / 1024;
 		body.style.backgroundSize = (512 * bgScale) + "px " + (1024 * bgScale) + "px";
 		
-		window.onload = function() {
-			sdk.init().then(() => {
-                setTimeout(gamemaker_start, adsAreDisabled ? 5000 : 1);
-                sdk.setDebug(pokiDebug);   
-				sdk.gameLoadingStart();		
-			}).catch(() => {
-                gamemaker_start();
+		var baconBootStarted = false;
+		function startBaconMayDie() {
+			if (baconBootStarted) return;
+			baconBootStarted = true;
+			canvas.width  = Math.max(300, window.innerWidth || 1024);
+			canvas.height = Math.max(200, window.innerHeight || 576);
+			canvas.addEventListener('click', function(){
+				window.focus();
 			});
-        
-            canvas.width  = window.innerWidth;
-            canvas.height = window.innerHeight;
-            canvas.addEventListener('click', function(){
-                window.focus();
-            });           
-
-
-			//document.getElementById("door").style.top= (300 * bgScale) + "px";
-			//document.getElementById("door").style.width = (bgScale * 100) +"%";
-			//document.getElementById("door").style.height = (bgScale * 100) +"%";
+			var initPromise;
+			try { initPromise = Promise.resolve(sdk && sdk.init ? sdk.init() : null); }
+			catch (_) { initPromise = Promise.resolve(); }
+			var bootRun = false;
+			var runGame = function() {
+				if (bootRun) return;
+				bootRun = true;
+				try { sdk.setDebug(pokiDebug); sdk.gameLoadingStart(); } catch (_) {}
+				setTimeout(gamemaker_start, 1);
+			};
+			Promise.race([initPromise, new Promise(function(r){ setTimeout(r, 300); })]).then(runGame, runGame);
+		}
+		if (document.readyState === 'complete') {
+			startBaconMayDie();
+		} else {
+			window.addEventListener('load', startBaconMayDie);
 		}
 		
 		window.addEventListener('wheel', ev => ev.preventDefault(), { passive: false });

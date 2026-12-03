@@ -279,5 +279,12 @@ assert.ok(requiredAccount.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) 
   'cosmic-required-account.js must not hijack the opener tab with sendToEntry while Auto Cloak is launching');
 assert.ok(generatedShell.includes('cosmic-cloak-shell-ready'),
   'Entry cloak shell HTML must send cosmic-cloak-shell-ready to its opener');
+assert.ok(generatedShell.includes('setTimeout(notifyOpenerReady,0)') && generatedShell.includes('bootShellScripts();'),
+  'Entry cloak shell HTML must boot scripts immediately and schedule fast next-tick opener redirect');
+assert.ok(!generatedShell.includes('setTimeout(bootShellScripts,25)') && !generatedShell.includes('setTimeout(notifyOpenerReady,1600)'),
+  'Entry cloak shell HTML must not reintroduce 25ms/1600ms redirect stalls');
+const ccJs = await read('./cosmic-command-center.js');
+assert.ok(ccJs.includes('setTimeout(notifyOpenerReady,0)') && !ccJs.includes('setTimeout(notifyOpenerReady,1400)'),
+  'Command Center cloak shell must use fast next-tick opener redirect');
 
 console.log('Cosmic pre-Entry Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');

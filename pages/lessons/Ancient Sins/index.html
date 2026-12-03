@@ -28,7 +28,7 @@
   <script>
     // Ensure that any query parameters used to load the page aren't available to the game runtime
     // This is mainly to address the visibility of the access_token for private games
-    window.history.replaceState(null, null, window.location.pathname);
+    try { window.history.replaceState(null, null, window.location.pathname); } catch (_) {}
   </script>
 
   <script>

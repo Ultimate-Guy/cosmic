@@ -18,7 +18,7 @@
     's3.amazonaws.com',
     'cosmicv2.v75ultimate.workers.dev'
   ]);
-  const IGNORABLE_ONLINE_HOST_RE = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|pagead2\.googlesyndication\.com|game-cdn\.poki\.com|poki\.com|poki-gdn\.com|sdk\.crazygames\.com|api\.crazygames\.com|adinplay\.com|yandex\.ru|mc\.yandex\.ru|connect\.facebook\.net|sentry\.io|cloudflareinsights\.com|imasdk\.googleapis\.com|s0\.2mdn\.net)$/i;
+  const IGNORABLE_ONLINE_HOST_RE = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|pagead2\.googlesyndication\.com|game-cdn\.poki\.com|poki\.com|poki-gdn\.com|sdk\.crazygames\.com|api\.crazygames\.com|adinplay\.com|yandex\.ru|mc\.yandex\.ru|connect\.facebook\.net|sentry\.io|cloudflareinsights\.com|imasdk\.googleapis\.com|s0\.2mdn\.net|gameanalytics\.com)$/i;
   const IGNORABLE_ONLINE_SCRIPT_RE = /(?:\/scripts\/(?:cosmic-notification-toasts|cosmic-entry-cloak|calculus-learning|cosmic-devtools-guard|cosmic-word-filter|game-guard|cosmic-wrapper-controls|cosmic-global-state|cosmic-dev-tools)\.js|\/storage\/js\/cloak\.js|^\/cloak\.js$|coi-serviceworker|poki-sdk|crazygames-sdk|adinplay|analytics|gtag\/js|adsbygoogle|ima3\.js)/i;
   const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|mjs|cjs|css|png|jpe?g|webp|gif|svg|ico|bmp|json|webmanifest|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|wasm|unityweb|mem|bin|bundle|glb|gltf|obj|mtl|atlas|fnt|xml|csv|txt|data|pck|br|gz|swf|waf|nes|gb|gba|nds|n64|smc|sfc|md|iso|rom|zip|7z|unity3d|assets|resource)(?:\.part\d+)?(?:[?#][^"']*)?)["']/gi;
   const GET_PARTS_PATTERN = /getParts\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
@@ -375,12 +375,19 @@
   }
   function isIgnorableOfflineUrl(raw){
     try{
-      var u=new URL(String(raw||''),BASE_HREF||(typeof location!=='undefined'?location.href:'https://localhost/'));
-      return IGNORABLE_HOST_RE.test(u.hostname);
+      var s=String(raw||'');
+      var u=new URL(s,BASE_HREF||(typeof location!=='undefined'?location.href:'https://localhost/'));
+      return IGNORABLE_HOST_RE.test(u.hostname)||/poki-sdk/i.test(u.pathname+u.search);
     }catch(_){return false;}
+  }
+  var EMPTY_JS_BLOB=null;
+  function getEmptyJsBlobUrl(){
+    if(!EMPTY_JS_BLOB)EMPTY_JS_BLOB=URL.createObjectURL(new Blob([''],{type:'application/javascript'}));
+    return EMPTY_JS_BLOB;
   }
   function resolveKey(raw){
     if(typeof raw!=='string'||!raw||/^(?:data:|javascript:)/i.test(raw))return null;
+    raw=raw.replace(/\\\\\\//g,'/');
     if(raw.indexOf('blob:')===0){
       var bm=raw.match(/^blob:https?:\\/\\/[^/]+(?:\\/[0-9a-f-]+)?\\/(.+)$/i);
       if(!bm||!bm[1])return null;
@@ -486,19 +493,32 @@
     };
     window.Request.prototype=OrigRequest.prototype;
   }
+  if(typeof window!=='undefined'&&typeof window.history!=='undefined'&&typeof location!=='undefined'&&location.protocol==='blob:'){
+    try{
+      var origReplaceState=window.history.replaceState;
+      var origPushState=window.history.pushState;
+      if(typeof origReplaceState==='function'){
+        window.history.replaceState=function(){try{return origReplaceState.apply(this,arguments);}catch(_){}};
+      }
+      if(typeof origPushState==='function'){
+        window.history.pushState=function(){try{return origPushState.apply(this,arguments);}catch(_){}};
+      }
+    }catch(_){}
+  }
   var origFetch=typeof window!=='undefined'&&typeof window.fetch==='function'?window.fetch.bind(window):null;
   if(origFetch){
     window.fetch=function(input,init){
       var reqUrl=typeof input==='string'?input:(input&&typeof input.href==='string'?input.href:(input&&typeof input.url==='string'?input.url:String(input||'')));
+      var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
       var hit=resolveKey(reqUrl);
       if(hit){
         var parsed=dataUrlToBytes(hit,reqUrl);
-        var resp=new Response(parsed.bytes,{status:200,statusText:'OK',headers:{'Content-Type':parsed.mime,'Content-Length':String(parsed.bytes.length)}});
+        var resp=new Response(method==='HEAD'?null:parsed.bytes,{status:200,statusText:'OK',headers:{'Content-Type':parsed.mime,'Content-Length':String(parsed.bytes.length)}});
         try{Object.defineProperty(resp,'url',{configurable:true,get:function(){return resolveHitUrl(reqUrl)}});}catch(_){}
         return Promise.resolve(resp);
       }
       if(typeof navigator!=='undefined'&&navigator.onLine===false&&isIgnorableOfflineUrl(reqUrl)){
-        return Promise.resolve(new Response('',{status:200,statusText:'OK',headers:{'Content-Type':'application/javascript'}}));
+        return Promise.resolve(new Response(method==='HEAD'?null:'',{status:200,statusText:'OK',headers:{'Content-Type':'application/javascript'}}));
       }
       return origFetch(input,init);
     };
@@ -603,6 +623,9 @@
           }
           return desc.set.call(this,asBlobMime?toBlobUrl(hit,asBlobMime,rawStr):hit);
         }
+        if(proto===HTMLScriptElement.prototype&&isIgnorableOfflineUrl(rawStr)){
+          return desc.set.call(this,getEmptyJsBlobUrl());
+        }
         return desc.set.call(this,v);
       }
     });
@@ -643,6 +666,9 @@
             if(tag==='SCRIPT')try{origSetAttr.call(this,'data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
             return origSetAttr.call(this,name,mime?toBlobUrl(hit,mime,rawStr):hit);
           }
+          if(tag==='SCRIPT'&&isIgnorableOfflineUrl(rawStr)){
+            return origSetAttr.call(this,name,getEmptyJsBlobUrl());
+          }
         }
         return origSetAttr.apply(this,arguments);
       };
@@ -681,8 +707,10 @@
     window.Worker.prototype=OrigWorker.prototype;
   }
   ${stubPokiSdk ? `if(!window.PokiSDK){
-    var noop=function(){return Promise.resolve();};
-    window.PokiSDK={init:noop,gameLoadingStart:function(){},gameLoadingFinished:function(){},gameLoadingProgress:function(){},gameplayStart:function(){},gameplayStop:function(){},commercialBreak:noop,rewardedBreak:function(){return Promise.resolve(true);},displayAd:function(){},destroyAd:function(){},happyTime:function(){},setDebug:function(){},getURLParam:function(){return '';}};
+    var pOk=function(){return Promise.resolve();};
+    var pFalse=function(){return Promise.resolve(false);};
+    var pNoop=function(){};
+    window.PokiSDK={init:pOk,initWithVideoHB:pFalse,gameLoadingStart:pNoop,gameLoadingFinished:pNoop,gameLoadingProgress:pNoop,gameInteractive:pNoop,gameplayStart:pNoop,gameplayStop:pNoop,commercialBreak:pOk,rewardedBreak:function(){return Promise.resolve(true);},displayAd:pFalse,destroyAd:pNoop,happyTime:pNoop,setDebug:pNoop,customEvent:pNoop,measure:pNoop,roundStart:pNoop,roundEnd:pNoop,captureError:pNoop,sendCase:pNoop,disableProgrammatic:pNoop,muteAd:pNoop,setPlayerAge:pNoop,togglePlayerAdvertisingConsent:pNoop,toggleNonPersonalized:pNoop,logError:pNoop,sendHighscore:pNoop,setDebugTouchOverlayController:pNoop,isAdBlocked:function(){return true;},getLanguage:function(){return (typeof navigator!=='undefined'&&navigator.language?navigator.language:'en').split('-')[0];},shareableURL:function(){return Promise.resolve(typeof location!=='undefined'?location.href:'');},getSharableURL:function(){return Promise.reject();},getLeaderboard:function(){return Promise.resolve([]);},getURLParam:function(){return '';}};
   }` : ''}
 })();`;
   }
@@ -870,6 +898,7 @@
       for (const scriptEl of Array.from(doc.querySelectorAll('script'))) {
         if (scriptEl.getAttribute('id') === 'cosmic-game-runtime-loader' ||
             scriptEl.hasAttribute('data-cosmic-notification-toasts-loader') ||
+            scriptEl.hasAttribute('data-cosmic-ad-suppressor-loader') ||
             scriptEl.hasAttribute('data-calculus-learning') ||
             scriptEl.hasAttribute('data-cosmic-site-loader')) {
           scriptEl.remove();
@@ -985,8 +1014,9 @@
       const scanQueue = jsSourcesToScan.slice();
       const scannedUrls = new Set();
       const triedCandidates = new Set();
-      const MAX_NESTED_TEXT_BYTES = 2 * 1024 * 1024;
+      const MAX_NESTED_TEXT_BYTES = 12 * 1024 * 1024;
       const FETCH_BATCH_SIZE = 8;
+      const splitProbeBases = new Set();
 
       const extractJsConstantsAndUrls = (code) => {
         const vars = Object.create(null);
@@ -1081,8 +1111,9 @@
 
         while (scanQueue.length) {
           const srcEntry = scanQueue.shift();
-          const { vars, expandedStrings } = extractJsConstantsAndUrls(srcEntry.text);
-          const scanTexts = [srcEntry.text];
+          const normalizedText = srcEntry.text.includes('\\/') ? srcEntry.text.replace(/\\\//g, '/') : srcEntry.text;
+          const { vars, expandedStrings } = extractJsConstantsAndUrls(normalizedText);
+          const scanTexts = [normalizedText];
           if (expandedStrings.length) {
             scanTexts.push(expandedStrings.map((s) => JSON.stringify(s)).join('\n'));
           }
@@ -1093,9 +1124,10 @@
               await queueCandidate(match[1], srcEntry.baseUrl);
             }
           }
-          const partsRegex = new RegExp(GET_PARTS_PATTERN.source, 'gi');
+          // Detect 3-arg getParts("file", start, end) and merge("file", start, end)
+          const partsRegex = /(?:getParts|merge)\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
           let partsMatch;
-          while ((partsMatch = partsRegex.exec(srcEntry.text)) !== null) {
+          while ((partsMatch = partsRegex.exec(normalizedText)) !== null) {
             const baseFile = partsMatch[1];
             const startPart = Math.max(0, parseInt(partsMatch[2], 10) || 0);
             const endPart = Math.min(startPart + 200, parseInt(partsMatch[3], 10) || 0);
@@ -1103,10 +1135,102 @@
               await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl);
             }
           }
+          // Detect 2-arg getParts("file", count) and mergeSplitFiles("file", count)
+          const twoArgPartsRe = /(?:getParts|mergeSplitFiles)\(\s*["']([^"']+)["']\s*,\s*([A-Za-z_$][\w$]*|\d+)\s*\)/gi;
+          let twoMatch;
+          while ((twoMatch = twoArgPartsRe.exec(normalizedText)) !== null) {
+            const baseFile = twoMatch[1];
+            const rawCount = twoMatch[2];
+            const countNum = /^\d+$/.test(rawCount) ? parseInt(rawCount, 10) : parseInt(vars[rawCount], 10);
+            if (Number.isFinite(countNum) && countNum > 0 && countNum <= 200) {
+              for (let p = 1; p <= countNum; p++) {
+                await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl);
+                if (!baseFile.includes('/')) {
+                  await queueCandidate('cc3d-merge/' + baseFile + '.part' + p, srcEntry.baseUrl);
+                }
+              }
+            }
+          }
+          // Detect window.fileMergerConfig ({ basePath, files: [{ name, parts }] })
+          const mergerMatch = normalizedText.match(/fileMergerConfig\s*=\s*\{([\s\S]{1,4000}?)\}\s*;/i);
+          if (mergerMatch) {
+            const cfgBody = mergerMatch[1];
+            const bpMatch = cfgBody.match(/basePath\s*:\s*["']([^"']*)["']/i);
+            const basePath = bpMatch ? bpMatch[1] : '';
+            const itemRe = /\{\s*name\s*:\s*["']([^"']+)["']\s*,\s*parts\s*:\s*(\d+)/gi;
+            let itemM;
+            while ((itemM = itemRe.exec(cfgBody)) !== null) {
+              const fname = itemM[1];
+              const count = Math.min(200, parseInt(itemM[2], 10) || 0);
+              for (let p = 1; p <= count; p++) {
+                await queueCandidate(basePath + fname + '.part' + p, srcEntry.baseUrl);
+              }
+            }
+          }
+          // Detect Angry Birds 2 style filesConfig ([{ name, parts }]) with padded suffixes under Build/
+          const filesConfigMatch = normalizedText.match(/filesConfig\s*=\s*\[([\s\S]{1,4000}?)\]/i);
+          if (filesConfigMatch) {
+            const itemRe = /\{\s*name\s*:\s*["']([^"']+)["']\s*,\s*parts\s*:\s*(\d+)/gi;
+            let itemM;
+            while ((itemM = itemRe.exec(filesConfigMatch[1])) !== null) {
+              const fname = itemM[1];
+              const parts = Math.min(200, parseInt(itemM[2], 10) || 0);
+              if (parts <= 1) {
+                await queueCandidate('Build/' + fname, srcEntry.baseUrl);
+                await queueCandidate(fname, srcEntry.baseUrl);
+              } else {
+                for (let p = 0; p < parts; p++) {
+                  const suf = String(p).padStart(2, '0');
+                  await queueCandidate('Build/' + fname + suf, srcEntry.baseUrl);
+                  await queueCandidate(fname + suf, srcEntry.baseUrl);
+                }
+              }
+            }
+          }
+          // Detect Ren'Py FILE_CONFIG ({ base, count, pad })
+          const fileConfigMatch = normalizedText.match(/FILE_CONFIG\s*=\s*\{([\s\S]{1,2000}?)\}\s*;/i);
+          if (fileConfigMatch) {
+            const entryRe = /\{\s*base\s*:\s*["']([^"']+)["']\s*,\s*count\s*:\s*(\d+)\s*,\s*pad\s*:\s*(\d+)/gi;
+            let eM;
+            while ((eM = entryRe.exec(fileConfigMatch[1])) !== null) {
+              const baseName = eM[1];
+              const count = Math.min(300, parseInt(eM[2], 10) || 0);
+              const pad = Math.min(6, parseInt(eM[3], 10) || 0);
+              for (let p = 1; p <= count; p++) {
+                const suffix = pad > 0 ? String(p).padStart(pad, '0') : String(p);
+                await queueCandidate(baseName + suffix, srcEntry.baseUrl);
+              }
+            }
+          }
+          // Detect mergeUnityWebFilesWithProgress(buildUrl, prefix, count, ext)
+          const unityMergeRe = /mergeUnityWebFilesWithProgress\(\s*(?:["']([^"']+)["']|([A-Za-z_$][\w$]*))\s*,\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*["']([^"']+)["']\s*\)/gi;
+          let umMatch;
+          while ((umMatch = unityMergeRe.exec(normalizedText)) !== null) {
+            const rawBase = umMatch[1] || vars[umMatch[2]] || '';
+            const prefix = umMatch[3];
+            const count = Math.min(100, parseInt(umMatch[4], 10) || 0);
+            const ext = umMatch[5];
+            const cleanBase = rawBase ? rawBase.replace(/\/+$/, '') + '/' : '';
+            for (let p = 1; p <= count; p++) {
+              await queueCandidate(cleanBase + prefix + p + '.' + ext, srcEntry.baseUrl);
+            }
+          }
+          // Detect SPLIT_MAP = { "file.wasm": null, ... } for sequential .part1..N probing
+          const splitMapMatch = normalizedText.match(/SPLIT_MAP\s*=\s*\{([\s\S]{1,2000}?)\}/i);
+          if (splitMapMatch) {
+            const keyRe = /["']([^"']+)["']\s*:/g;
+            let kM;
+            while ((kM = keyRe.exec(splitMapMatch[1])) !== null) {
+              const keyName = kM[1];
+              const prefix = keyName.includes('/') ? keyName : 'Build/' + keyName;
+              splitProbeBases.add(JSON.stringify([prefix, srcEntry.baseUrl]));
+              if (!keyName.includes('/')) splitProbeBases.add(JSON.stringify([keyName, srcEntry.baseUrl]));
+            }
+          }
           // Detect fetchParts("Build.data.br", countVarOrNum, ...) patterns
           const fetchPartsRe = /fetchParts\(\s*["']([^"']+)["']\s*,\s*([A-Za-z_$][\w$]*|\d+)\s*[,)]/gi;
           let fpMatch;
-          while ((fpMatch = fetchPartsRe.exec(srcEntry.text)) !== null) {
+          while ((fpMatch = fetchPartsRe.exec(normalizedText)) !== null) {
             const baseName = fpMatch[1];
             const rawCount = fpMatch[2];
             const countNum = /^\d+$/.test(rawCount) ? parseInt(rawCount, 10) : parseInt(vars[rawCount], 10);
@@ -1174,6 +1298,33 @@
                 const nestedText = await fetched.blob.text();
                 scanQueue.push({ text: nestedText, baseUrl: item.resolved, isModule: item.isModule });
               } catch (_) {}
+            }
+          }
+        }
+
+        if (splitProbeBases.size) {
+          const toProbe = Array.from(splitProbeBases);
+          splitProbeBases.clear();
+          for (const entryJson of toProbe) {
+            let prefix, sBase;
+            try { [prefix, sBase] = JSON.parse(entryJson); } catch (_) { continue; }
+            const candidateBases = [assetBaseUrl, sBase, ...discoveredBases].filter(Boolean);
+            for (let partIdx = 1; partIdx <= 99 && cache.size < maxFiles; partIdx++) {
+              let foundAny = false;
+              for (const b of candidateBases) {
+                let resolved;
+                try { resolved = new URL(prefix + '.part' + partIdx, b).href; } catch (_) { continue; }
+                if (!canFetchUrl(resolved, allowedOrigins)) continue;
+                const fetched = await loadAsset(resolved, 'asset', { optional: true });
+                if (fetched) {
+                  foundAny = true;
+                  if (!fetched.inlinedInDom) {
+                    const dUrl = await fetched.getDataUrl();
+                    registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, dUrl, sBase, Array.from(discoveredBases));
+                  }
+                }
+              }
+              if (!foundAny) break;
             }
           }
         }

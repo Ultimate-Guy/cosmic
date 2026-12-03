@@ -37,33 +37,49 @@
     bootMsg.textContent = 'Opening cloaked Cosmic window…';
   }
   const reveal = () => {
+    const root = document.getElementById('cc-root');
+    if (!root) return;
+    if (!window.__COSMIC_COMMAND_CENTER_RENDERED__ && root.children.length === 0) return;
     hideBootStatus();
-    const root = document.getElementById('cc-root');
-    if (root) root.style.visibility = 'visible';
+    root.style.visibility = 'visible';
   };
-  window.addEventListener('cosmic-account-authenticated', reveal);
-  window.addEventListener('cosmic-offline-command-center-ready', reveal);
-  window.addEventListener('cosmic-account-verification-pending', () => {
-    let hasSaved = false;
-    try {
-      const acct = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
-      hasSaved = !!(acct?.username && (acct.account_token || acct.accountToken)) &&
-        sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
-        sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1';
-    } catch (_) {}
-    if (hasSaved) reveal();
-  });
-  if (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__) reveal();
-  setTimeout(() => {
-    const root = document.getElementById('cc-root');
-    if (!root || getComputedStyle(root).visibility !== 'hidden') return;
-    if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ || document.getElementById('cosmic-required-account') || document.getElementById('cosmic-permanent-site-ban')) return;
-    if (window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ && root.children.length > 0) {
+  const tryRevealIfAuth = () => {
+    if (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__) {
       reveal();
       return;
     }
-    const statusBox = document.getElementById('cc-boot-status');
-    if (!statusBox) return;
+    if (window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__) {
+      let hasSaved = false;
+      try {
+        const acct = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+        hasSaved = !!(acct?.username && (acct.account_token || acct.accountToken)) &&
+          sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
+          sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1';
+      } catch (_) {}
+      if (hasSaved) reveal();
+    }
+  };
+  window.addEventListener('cosmic-account-authenticated', reveal);
+  window.addEventListener('cosmic-offline-command-center-ready', reveal);
+  window.addEventListener('cosmic-command-center-rendered', tryRevealIfAuth);
+  window.addEventListener('cosmic-account-verification-pending', tryRevealIfAuth);
+  tryRevealIfAuth();
+  setTimeout(() => {
+    const root = document.getElementById('cc-root');
+    if (!root) return;
+    if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ || document.getElementById('cosmic-required-account') || document.getElementById('cosmic-permanent-site-ban')) return;
+    if (root.children.length > 0 && getComputedStyle(root).visibility !== 'hidden') return;
+    if (root.children.length > 0 && (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__ || window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__)) {
+      reveal();
+      return;
+    }
+    let statusBox = document.getElementById('cc-boot-status');
+    if (!statusBox) {
+      statusBox = document.createElement('div');
+      statusBox.id = 'cc-boot-status';
+      statusBox.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#050b11;color:#9feaff;font:600 14px/1.5 system-ui,sans-serif;text-align:center;z-index:10';
+      document.body.appendChild(statusBox);
+    }
     const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
     statusBox.innerHTML = '<div style="padding:20px 24px;border:1px solid rgba(45,204,255,.45);border-radius:16px;background:rgba(8,22,31,.96);max-width:min(440px,92vw)"><div style="color:#eefaff;font-weight:700;margin-bottom:8px">Cosmic is taking longer than expected to verify your session</div><div style="color:#9bc4d8;font-size:13px;margin-bottom:14px">Reload this tab or return to Cosmic Entry to restore access.</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" onclick="location.reload()" style="padding:9px 14px;border-radius:9px;border:1px solid #2dccff;background:#2dccff;color:#031721;font-weight:700;cursor:pointer">Retry</button><a href="' + base + 'pages/lessons/lessons.html" style="padding:9px 14px;border-radius:9px;border:1px solid rgba(45,204,255,.5);color:#9feaff;text-decoration:none;font-weight:700">Open Cosmic Entry</a></div></div>';
   }, 6000);

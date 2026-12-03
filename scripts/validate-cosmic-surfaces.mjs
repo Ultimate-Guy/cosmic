@@ -435,6 +435,68 @@ try {
     await ctx.close();
   }
 
+  // Verify real-browser (navigator.webdriver === false) sessions never false-trigger
+  // DevToolsGuard into a white study-sheet screen and that Lessons mounts the full Calculus Studio.
+  for (const realPath of ['/', '/pages/lessons/lessons.html', '/apps/cosmic-mail/index.html']) {
+    const ctx = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(15000);
+    await page.addInitScript(() => {
+      try {
+        Object.defineProperty(Navigator.prototype, 'webdriver', { configurable: true, get: () => false });
+      } catch (_) {}
+      try {
+        localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
+        localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
+        localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
+        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+        sessionStorage.setItem('cosmicGamesUnlocked', '1');
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+      } catch (_) {}
+    });
+    await page.route('**/api/cosmic-profile*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, profile: { username: 'TheDevilAngel', status: 'active' } })
+    }));
+    await page.route('**/api/site-ban-check*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, banned: false })
+    }));
+    await page.route('**/api/mail/**', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, messages: [], directory: [] })
+    }));
+    await page.goto(ORIGIN + realPath, { waitUntil: 'load', timeout: 25000 });
+    await page.waitForTimeout(2400);
+    const realDiag = await page.evaluate(() => {
+      const sheet = document.getElementById('calculus-study-sheet');
+      const guardTriggered = Boolean(window.CosmicDevToolsGuard?.isTriggered?.());
+      const portal = document.getElementById('calculus-portal-root');
+      const portalText = portal ? (portal.innerText || '') : '';
+      const stepBtn = portal ? Array.from(portal.querySelectorAll('button')).find(b => b.textContent === 'Step-by-Step') : null;
+      if (stepBtn) stepBtn.click();
+      return {
+        guardTriggered,
+        hasSheet: Boolean(sheet),
+        bodyChildrenVisible: Array.from(document.body?.children || []).some(el => el.id !== 'calculus-study-sheet' && getComputedStyle(el).visibility !== 'hidden'),
+        portalMounted: portal ? portal.children.length > 0 : false,
+        hasCanvas: portal ? Boolean(portal.querySelector('canvas')) : false,
+        hasChecker: portalText.includes('Interactive Polynomial Derivative'),
+        hasStepsAfterClick: portal ? (portal.innerText || '').includes('Step 1:') : false
+      };
+    });
+    if (realDiag.guardTriggered || realDiag.hasSheet || !realDiag.bodyChildrenVisible) {
+      failures.push(`Real-browser (webdriver=false) DevToolsGuard false-triggered on ${realPath}: ${JSON.stringify(realDiag)}`);
+    }
+    if (realPath === '/pages/lessons/lessons.html' && (!realDiag.portalMounted || !realDiag.hasCanvas || !realDiag.hasChecker || !realDiag.hasStepsAfterClick)) {
+      failures.push(`Calculus Study Studio did not mount completely on ${realPath}: ${JSON.stringify(realDiag)}`);
+    }
+    await ctx.close();
+  }
+
   console.log('COSMIC_SURFACES_SUMMARY=' + JSON.stringify(summary));
   if (failures.length && process.env.GITHUB_ACTIONS === 'true') {
     for (const msg of failures) {

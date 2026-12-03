@@ -358,59 +358,69 @@ function closeOfflinePlayer(){
 }
 async function openOfflinePack(pack){
   if(!pack)return;
-  const launchUrl=resolveOfflinePackLaunchUrl(pack);
-  if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
-  const cache=await getOfflinePackCache();
-  let cached=null;
-  if(cache){
-    try{
-      cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
-      if(!cached){
-        toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
+  try{
+    const launchUrl=resolveOfflinePackLaunchUrl(pack);
+    if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
+    const cache=await getOfflinePackCache();
+    let cached=null;
+    if(cache){
+      try{
+        cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
+        if(!cached){
+          toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
+          return;
+        }
+      }catch(_){
+        toast('Could not read the offline cache for '+pack.name+'.');
         return;
       }
-    }catch(_){}
-  }
-  const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
-  record(item);
-  if(isOfflineMode()){
-    window.CosmicCloudProfile?.markOfflineProgressDirty?.();
-  }
-  const player=document.getElementById('cc-offline-player');
-  const title=document.getElementById('cc-player-title');
-  const status=document.getElementById('cc-player-status');
-  const frame=document.getElementById('cc-player-frame');
-  if(!player||!frame)return;
-  activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
-  if(title)title.textContent=pack.name;
-  if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
-  if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
-  let frameSrc=launchUrl;
-  try{
-    const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
-    const parsed=new URL(launchUrl,location.href);
-    const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
-    if(hasSwController&&inSwScope){
-      parsed.searchParams.set('cosmicOfflinePack','1');
-      frameSrc=parsed.href;
-    }else if(cached){
-      const blob=await cached.blob();
-      activeOfflineBlobUrl=URL.createObjectURL(blob);
-      frameSrc=activeOfflineBlobUrl;
+    }else if(isOfflineMode()){
+      toast('Offline storage is unavailable in this browser context.');
+      return;
     }
-  }catch(_){
-    if(cached){
-      try{
+    const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
+    record(item);
+    if(isOfflineMode()){
+      window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+    }
+    const player=document.getElementById('cc-offline-player');
+    const title=document.getElementById('cc-player-title');
+    const status=document.getElementById('cc-player-status');
+    const frame=document.getElementById('cc-player-frame');
+    if(!player||!frame)return;
+    activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
+    if(title)title.textContent=pack.name;
+    if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
+    if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
+    let frameSrc=launchUrl;
+    try{
+      const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
+      const parsed=new URL(launchUrl,location.href);
+      const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
+      if(hasSwController&&inSwScope){
+        parsed.searchParams.set('cosmicOfflinePack','1');
+        frameSrc=parsed.href;
+      }else if(cached){
         const blob=await cached.blob();
         activeOfflineBlobUrl=URL.createObjectURL(blob);
         frameSrc=activeOfflineBlobUrl;
-      }catch(__){}
+      }
+    }catch(_){
+      if(cached){
+        try{
+          const blob=await cached.blob();
+          activeOfflineBlobUrl=URL.createObjectURL(blob);
+          frameSrc=activeOfflineBlobUrl;
+        }catch(__){}
+      }
     }
+    frame.src=frameSrc;
+    player.classList.add('show');
+    if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
+    activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
+  }catch(err){
+    toast('Failed to open offline pack: '+(err?.message||'unknown error'));
   }
-  frame.src=frameSrc;
-  player.classList.add('show');
-  if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
-  activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
 }
 async function removeInstalledOfflinePack(path){
   try{
@@ -732,6 +742,8 @@ if(showQuickLaunch){
   document.getElementById('cc-blob').onclick=()=>cloak('blob');
 }
 document.getElementById('cc-dashboard')?.addEventListener('click',dashboardFromShell);
+window.__COSMIC_COMMAND_CENTER_RENDERED__=true;
+try{window.dispatchEvent(new CustomEvent('cosmic-command-center-rendered'));}catch(_){}
 }
 function autoCloakPrompt(){if(isCloakShell()||load(AUTO_CLOAK_PROMPT,false))return;const m=modal('', '<div class="cc-prompt"><h2>Enable Auto Cloak?</h2><p>Would you like Cosmic to automatically enter cloak mode on future visits? Choose a cloak below. About:Blank is selected by default.</p><div class="cc-prompt-options"><button class="cc-prompt-choice default" id="cc-auto-blank"><strong>About:Blank Cloak</strong><small>Default • opens the Command Center inside an about:blank shell first.</small></button><button class="cc-prompt-choice" id="cc-auto-blob"><strong>Blob Cloak</strong><small>Opens the Command Center inside a temporary Blob URL shell first.</small></button></div><button class="cc-btn" id="cc-auto-none">No auto cloak</button><div class="cc-prompt-note">After cloaking, use the big Cosmic Dashboard button to enter Cosmic in the same cloaked tab.</div></div>');const finish=(type)=>{save(AUTO_CLOAK_PROMPT,true);save(AUTO_CLOAK_PREF,{enabled:type!=='none',type:type==='none'?'blank':type});m.classList.remove('show');if(type==='none'){toast('Auto cloak disabled.');return}toast('Auto cloak enabled for '+(type==='blank'?'About:Blank':'Blob')+'.');launchCloakShell(type,true,true)};m.querySelector('#cc-auto-blank').onclick=()=>finish('blank');m.querySelector('#cc-auto-blob').onclick=()=>finish('blob');m.querySelector('#cc-auto-none').onclick=()=>finish('none')}
 function registryPreview(){
@@ -742,30 +754,35 @@ async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
  const savedAutoCloak=autoCloakPreference();
  if(!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
- const [localData,indexData,appData]=await Promise.all([
-  json(BASE+'pages/lessons/games.json',[]),
-  json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),
-  json(BASE+'apps/apps.json',[])
- ]);
- const localGames=Array.isArray(localData)?localData:[];
- const indexedGames=Array.isArray(indexData?.games)?indexData.games:[];
- let dashboardGames;
- if(indexedGames.length){
-  const localByName=new Map(localGames.map(game=>[String(game?.name||'').trim().toLowerCase(),game]));
-  dashboardGames=indexedGames.map(game=>{
-   const local=localByName.get(String(game?.name||'').trim().toLowerCase())||{};
-   return normalize({...local,...game,description:game.description||local.description||''},'game');
-  });
- }else{
-  // Recovery path only: use the larger imported registry if the compact index
-  // is unavailable, keeping the dashboard usable during an index outage.
-  const imported=await json(BASE+'pages/lessons/ugs-games.json',[]);
-  dashboardGames=[...localGames,...(Array.isArray(imported)?imported:[])].map(game=>normalize(game,'game'));
+ try{
+  const [localData,indexData,appData]=await Promise.all([
+   json(BASE+'pages/lessons/games.json',[]),
+   json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),
+   json(BASE+'apps/apps.json',[])
+  ]);
+  const localGames=Array.isArray(localData)?localData:[];
+  const indexedGames=Array.isArray(indexData?.games)?indexData.games:[];
+  let dashboardGames;
+  if(indexedGames.length){
+   const localByName=new Map(localGames.map(game=>[String(game?.name||'').trim().toLowerCase(),game]));
+   dashboardGames=indexedGames.map(game=>{
+    const local=localByName.get(String(game?.name||'').trim().toLowerCase())||{};
+    return normalize({...local,...game,description:game.description||local.description||''},'game');
+   });
+  }else{
+   // Recovery path only: use the larger imported registry if the compact index
+   // is unavailable, keeping the dashboard usable during an index outage.
+   const imported=await json(BASE+'pages/lessons/ugs-games.json',[]);
+   dashboardGames=[...localGames,...(Array.isArray(imported)?imported:[])].map(game=>normalize(game,'game'));
+  }
+  const apps=Array.isArray(appData)?appData:[];
+  gameCount=dashboardGames.length;
+  items=[...dashboardGames,...apps.map(x=>normalize(x,'app'))];
+  news=await loadUpdates();
+ }catch(_){
+  items=Array.isArray(items)?items:[];
+  news=Array.isArray(news)?news:[];
  }
- const apps=Array.isArray(appData)?appData:[];
- gameCount=dashboardGames.length;
- items=[...dashboardGames,...apps.map(x=>normalize(x,'app'))];
- news=await loadUpdates();
  render();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
  resetInitialCommandCenterScroll(true);

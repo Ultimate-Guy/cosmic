@@ -1,7 +1,7 @@
 {
-  "name": "Cosmic Hub",
-  "short_name": "Cosmic",
-  "description": "The Cosmic games and apps hub.",
+  "name": "Calculus Studio",
+  "short_name": "Calculus",
+  "description": "AP Calculus AB interactive limits, derivatives, and definite integrals study workspace.",
   "start_url": "./pages/lessons/lessons.html",
   "scope": "./",
   "display": "standalone",

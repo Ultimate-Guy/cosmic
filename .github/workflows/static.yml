@@ -236,13 +236,18 @@ jobs:
               learning_rel=os.path.relpath(learning_asset,p.parent).replace(os.sep,'/')
               cloak_rel=os.path.relpath(entry_cloak_asset,p.parent).replace(os.sep,'/')
               tag=f'<script defer data-cosmic-notification-toasts-loader src="{relative}?v={toast_version}"></script>'
-              learning_tag=f'<script defer data-calculus-learning src="{learning_rel}?build={build_tag}"></script>'
+              learning_tag=f'<script data-calculus-learning src="{learning_rel}?build={build_tag}"></script>'
               # Replace stale or duplicate loaders instead of stacking runtimes.
               value=re.sub(r'<script\b(?=[^>]*cosmic-notification-toasts\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*cosmic-devtools-guard\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*cosmic-word-filter\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               value=re.sub(r'<script\b(?=[^>]*calculus-learning\.js)[^>]*>\s*</script>', '', value, flags=re.I)
               has_external_base=bool(re.search(r'<base\b[^>]*\bhref\s*=\s*["\']?(?:https?:)?//',value,re.I))
+              if not has_external_base:
+                  if re.search(r'<head\b[^>]*>',value,re.I):
+                      value=re.sub(r'(<head\b[^>]*>)',lambda m:m.group(1)+'\n'+learning_tag,value,count=1,flags=re.I)
+                  else:
+                      value=learning_tag+'\n'+value
               if not is_game_subpage and not has_external_base and 'cosmic-entry-cloak.js' not in value:
                   cloak_tag=f'<script data-cosmic-entry-cloak src="{cloak_rel}?build={build_tag}"></script>'
                   if re.search(r'<head\b[^>]*>',value,re.I):
@@ -260,7 +265,7 @@ jobs:
                       '})();</script>'
                   )
               else:
-                  injected=f'{tag}\n{learning_tag}'
+                  injected=tag
               if re.search(r'</body\s*>',value,re.I):
                   value=re.sub(r'</body\s*>',lambda match:injected+'\n'+match.group(0),value,count=1,flags=re.I)
               elif re.search(r'</head\s*>',value,re.I):

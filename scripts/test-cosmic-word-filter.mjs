@@ -246,7 +246,7 @@ for (const combo of [
       outerHeight: 900,
       innerHeight: 900,
       location: { search: '?cosmicCloakShell=1', href: 'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1' },
-      navigator: { webdriver: false },
+      navigator: { webdriver: false, userAgent: 'Mozilla/5.0 Chrome/130.0.0.0 Safari/537.36' },
       matchMedia: () => ({ matches: false }),
       setInterval(fn) { intervals.push(fn); return intervals.length; },
       clearInterval() {},
@@ -300,6 +300,41 @@ for (const combo of [
     'Error.stack evaluation must trigger immediately inside Auto Cloak iframe');
   assert.equal(runCloakFrameProbe({ perfDeltaMs: 120 }), true,
     'Undocked inspector timing trap must trigger immediately when widthGap and heightGap are 0');
+
+  // Verify HeadlessChrome / Playwright (even with webdriver=false) never hangs on timingHook or false-triggers on Error.stack.
+  {
+    const intervals = [];
+    let perfCalled = false;
+    const hw = {
+      self: null, top: null,
+      outerWidth: 1365, innerWidth: 1365, outerHeight: 768, innerHeight: 768,
+      location: { search: '', href: 'https://cosmic.example/' },
+      navigator: { webdriver: false, userAgent: 'Mozilla/5.0 HeadlessChrome/130.0.0.0 Safari/537.36' },
+      matchMedia: () => ({ matches: false }),
+      setInterval(fn) { intervals.push(fn); return intervals.length; },
+      clearInterval() {},
+      addEventListener() {}
+    };
+    hw.self = hw; hw.top = hw; hw.window = hw;
+    const hDoc = {
+      readyState: 'complete', visibilityState: 'visible',
+      documentElement: { style: {}, children: [], attrs: {}, setAttribute() {}, getAttribute() { return null; } },
+      body: { children: [] },
+      createElement: () => ({ style: {}, attrs: {}, setAttribute() {}, getAttribute() { return null; }, append() {}, appendChild() {}, getContext: () => null }),
+      createTextNode: (t) => ({ nodeType: 3, textContent: t }),
+      addEventListener() {},
+      getElementById: () => null
+    };
+    vm.runInNewContext(learningSource, {
+      window: hw, document: hDoc, navigator: hw.navigator, location: hw.location, URLSearchParams,
+      console: { debug: ((...args) => { for (const a of args) if (a && typeof a === 'object' && 'stack' in a) void a.stack; }).bind(null), clear() {}, info() {} },
+      performance: { now: () => { perfCalled = true; return 1000; } },
+      MutationObserver: class { observe() {} }
+    });
+    for (const fn of intervals) fn();
+    assert.equal(perfCalled, false, 'HeadlessChrome must skip timingHook so Playwright page.goto never blocks load');
+    assert.equal(hw.CosmicDevToolsGuard.isTriggered(), false, 'HeadlessChrome must not false-trigger on Error.stack');
+  }
 }
 
 // Verify both Auto Cloak outer shells install early capture-phase shortcut/contextmenu blockers.

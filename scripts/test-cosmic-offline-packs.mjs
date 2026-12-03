@@ -678,9 +678,10 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.equal(readyStateCount, 1, 'Native EventTarget XHR must fire onreadystatechange exactly once');
   assert.equal(onloadCount, 1, 'Native EventTarget XHR must fire onload exactly once');
 
-  // Native cacheAssets mode + Rivals build-manifest.json + redirect stub + large JS speculative cap
+  // Native cacheAssets mode + Rivals build-manifest.json + redirect stub + large JS (>1MB) texture/extension discovery
   const bigWasmBytes = new Uint8Array(96 * 1024).fill(0x61);
-  const bigMinifiedJs = 'var x="a.js","b.bin","c.data";' + ' '.repeat(1200 * 1024);
+  const bigTextureBytes = new Uint8Array(90 * 1024).fill(0x89);
+  const bigMinifiedJs = 'var x="a.js","b.bin","c.data";var textures=["BaconMayDie_texture_0.png"];' + ' '.repeat(1200 * 1024);
   let totalNetworkProbes = 0;
   const rivalsRedirectFiles = {
     'https://cosmic.example/pages/lessons/RedirectStub/index.html': {
@@ -695,6 +696,7 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
       </body></html>`
     },
     'https://cosmic.example/ugs-cdn/rivals/engine.js': { type: 'application/javascript', body: bigMinifiedJs },
+    'https://cosmic.example/ugs-cdn/rivals/BaconMayDie_texture_0.png': { type: 'image/png', body: bigTextureBytes },
     'https://cosmic.example/ugs-cdn/rivals/build-manifest.json': {
       type: 'application/json',
       body: JSON.stringify({ files: ['Build/Rivals.wasm', 'StreamingAssets/catalog.bin'] })
@@ -719,8 +721,9 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
     }
   );
   assert.ok(totalNetworkProbes < 30, `Large JS must not trigger 404 storm (probes=${totalNetworkProbes})`);
-  assert.ok(cachePack.cacheEntries.length === 1 && cachePack.cacheEntries[0].url.includes('/__cosmic_offline_pack__/'), 'Large >=64KB binaries must go to native PACK_CACHE entries, not Base64 POOL');
-  assert.ok(cachePack.htmlBytes < 1300 * 1024, 'HTML stays lean without Base64-encoded 96KB+ binary assets');
+  assert.ok(cachePack.cacheEntries.length === 2 && cachePack.cacheEntries.every((e) => e.url.includes('/__cosmic_offline_pack__/')), 'Large >=64KB binaries and textures must go to native PACK_CACHE entries, not Base64 POOL');
+  assert.ok(cachePack.html.includes('BaconMayDie_texture_0.png'), 'Assets referenced inside >1MB JS bundles (e.g. BaconMayDie.js) must be discovered and bundled');
+  assert.ok(cachePack.htmlBytes < 1300 * 1024, 'HTML stays lean without Base64-encoded 90KB+ binary assets');
   assert.ok(cachePack.html.includes('StreamingAssets/catalog.bin'), 'build-manifest.json files are bundled');
 
   // Verify runtime fetch reads PACK_CACHE entry directly from caches.open even in blob: mode
@@ -770,9 +773,10 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.ok(skPack.html.includes('window.firebase='), 'Firebase stub is injected for offline Smash Karts');
 
   // Legacy already-downloaded pack repair
-  const legacyHtml = '<!doctype html><html><head><script data-cosmic-offline-shim="1">(function(){if(typeof navigator!==\'undefined\'&&navigator.onLine===false&&isIgnorableOfflineUrl(reqUrl))return;})();</script></head><body></body></html>';
+  const legacyHtml = '<!doctype html><html><head><script data-cosmic-offline-shim="1">(function(){if(typeof navigator!==\'undefined\'&&navigator.onLine===false&&isIgnorableOfflineUrl(reqUrl))return;})();</script></head><body><script id="cosmic-game-runtime-loader">console.log("dev")</script></body></html>';
   const repairedHtml = offlinePacks.patchLegacyOfflinePackHtml(legacyHtml);
-  assert.ok(repairedHtml.includes('data-cosmic-offline-runtime="v3"'), 'Legacy packs receive runtime v3 repair');
+  assert.ok(repairedHtml.includes('data-cosmic-offline-runtime="v4"'), 'Legacy packs receive runtime v4 repair');
+  assert.ok(!repairedHtml.includes('cosmic-game-runtime-loader'), 'Legacy repair strips cosmic-game-runtime-loader');
   assert.ok(!repairedHtml.includes('navigator.onLine===false&&isIgnorableOfflineUrl'), 'Legacy navigator.onLine gate is removed');
 }
 

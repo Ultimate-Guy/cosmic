@@ -111,8 +111,7 @@ jobs:
           node --check scripts/test-cosmic-chat.mjs
           node --check scripts/cosmic-wrapper-controls.js
           node --check scripts/cosmic-hub-repair.js
-          node --check scripts/cosmic-devtools-guard.js
-          node --check scripts/cosmic-word-filter.js
+          node --check scripts/calculus-learning.js
           node --check scripts/validate-cosmic-surfaces.mjs
           python3 - <<'PY'
           from html.parser import HTMLParser

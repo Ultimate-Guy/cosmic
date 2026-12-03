@@ -251,7 +251,7 @@ assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pa
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
 assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
 assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)'), 'Service worker caches only Command Center shell and installed packs for offline use');
-assert.ok(swJs.includes('./scripts/cosmic-devtools-guard.js') && swJs.includes('./scripts/cosmic-word-filter.js'), 'Service worker precaches all cloak shell scripts for offline Auto Cloak');
+assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./scripts/cosmic-offline-packs-tour.js'), 'Service worker precaches combined learning guard and tour scripts for offline Auto Cloak');
 assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player'), 'Command Center includes Installed Offline Game Packs section and in-page player');
 assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');

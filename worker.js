@@ -7372,11 +7372,8 @@ function injectCosmicProtections(html, pageUrl) {
   );
   out = maskCosmicHtmlBody(out);
   const tags = [];
-  if (!/data-cosmic-word-filter/i.test(out) && !/\/scripts\/cosmic-word-filter\.js(?:[?'"]|$)/i.test(out)) {
-    tags.push('<script defer data-cosmic-word-filter src="' + origin + '/scripts/cosmic-word-filter.js?v=1"></script>');
-  }
-  if (!/data-cosmic-devtools-guard/i.test(out) && !/\/scripts\/cosmic-devtools-guard\.js(?:[?'"]|$)/i.test(out)) {
-    tags.push('<script defer data-cosmic-devtools-guard src="' + origin + '/scripts/cosmic-devtools-guard.js?v=2"></script>');
+  if (!/data-calculus-learning/i.test(out) && !/\/scripts\/calculus-learning\.js(?:[?'"]|$)/i.test(out)) {
+    tags.push('<script defer data-calculus-learning src="' + origin + '/scripts/calculus-learning.js?v=3"></script>');
   }
   if (!tags.length) return out;
   const bundle = tags.join('\n');

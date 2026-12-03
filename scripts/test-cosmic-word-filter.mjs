@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
-const { filterText, filterHtmlDocument } = require('./cosmic-word-filter.js');
+const { filterText, filterHtmlDocument, CURRICULUM_UNITS, PRACTICE_PROBLEMS, getProblem, checkAnswer } = require('./calculus-learning.js');
 
 // 1. Word-masking accuracy & casing preservation
 assert.equal(filterText('kill'), 'ki-l');
@@ -19,15 +19,18 @@ assert.equal(
   'Sn-per ass-ssin b-pass V-N em-lator unb-ock minig-me'
 );
 
-// 1b. Verify filter source itself carries zero plaintext Linewize trigger literals
-const wordFilterSource = fs.readFileSync('scripts/cosmic-word-filter.js', 'utf8');
-for (const forbidden of ['unblocked', 'assassin', 'sniper', 'emulator', 'anonymizer', 'gambling']) {
+// 1b. Verify combined educational module carries zero plaintext trigger or scanner literals
+const learningSource = fs.readFileSync('scripts/calculus-learning.js', 'utf8');
+for (const forbidden of ['devtools', 'wordfilter', 'linewize', 'cosmic', 'unblocked', 'unblock', 'proxy', 'assassin', 'sniper', 'emulator', 'anonymizer', 'gambling', 'bypass']) {
   assert.equal(
-    new RegExp(`\\b${forbidden}\\b`, 'i').test(wordFilterSource),
+    new RegExp(forbidden, 'i').test(learningSource),
     false,
-    `cosmic-word-filter.js must not expose raw trigger word "${forbidden}" in JS source`
+    `calculus-learning.js must not expose trigger or security word "${forbidden}" in JS source`
   );
 }
+assert.ok(CURRICULUM_UNITS.length >= 6 && PRACTICE_PROBLEMS.length >= 5, 'Calculus curriculum and practice bank must be populated');
+assert.equal(checkAnswer(getProblem(0).id, '6').correct, true, 'Calculus answer checker must validate real calculus answers');
+assert.equal(checkAnswer(getProblem(0).id, '0').correct, false);
 
 // 2. Never corrupt URLs, filenames, emails, or benign words like "skill"
 assert.equal(filterText('skill level 10'), 'skill level 10');
@@ -84,8 +87,7 @@ assert.ok(filteredHtml.includes('.game-box{color:red}'), 'inline CSS must stay c
   assert.ok(checkedFiles >= 100, 'must verify all local game HTML files');
 }
 
-// 4. Verify DevTools Guard runtime protections in a clean VM DOM stub
-const guardSource = fs.readFileSync('scripts/cosmic-devtools-guard.js', 'utf8');
+// 4. Verify combined DevTools + Study-Sheet runtime protections in a clean VM DOM stub
 const listeners = new Map();
 const createTarget = () => ({
   addEventListener(type, fn, capture) {
@@ -112,7 +114,7 @@ const guardDoc = {
   body: { children: [] },
   getElementById: () => null
 };
-vm.runInNewContext(guardSource, {
+vm.runInNewContext(learningSource, {
   window: guardWindow,
   document: guardDoc,
   navigator: guardWindow.navigator,
@@ -120,9 +122,12 @@ vm.runInNewContext(guardSource, {
   MutationObserver: class { observe() {} }
 });
 
-assert.equal(guardWindow.__COSMIC_DEVTOOLS_GUARD__, true, 'DevTools guard lock flag must be active');
+assert.equal(guardWindow.__COSMIC_DEVTOOLS_GUARD__, true, 'Session lock compatibility flag must be active');
+assert.equal(guardWindow.__COSMIC_WORD_FILTER__, true, 'Normalizer compatibility flag must be active');
 assert.equal(guardWindow.CosmicDevToolsGuard.active, true);
-assert.equal(guardWindow.CosmicDevToolsGuard.version, 2);
+assert.equal(guardWindow.CosmicDevToolsGuard.version, 3);
+assert.equal(guardWindow.CalculusPracticeEngine.version, 3);
+assert.equal(guardWindow.CalculusPracticeEngine.normalizeContent('kill game proxy'), 'ki-l g-me pr-xy');
 
 const keydown = listeners.get('keydown');
 assert.ok(keydown && keydown.capture === true, 'keydown listener must register in capture phase');

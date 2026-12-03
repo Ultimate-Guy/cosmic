@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cosmic Mail — Private email, free forever</title>
-<meta name="description" content="A Cosmic-themed DuckMail inbox using @duckmail.sbs, with local encrypted storage.">
+<meta name="description" content="A Gmail-inspired Cosmic Mail client with real sending, DuckMail receiving, and AES-GCM encrypted local storage.">
 <meta name="theme-color" content="#2dccff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a111b'/%3E%3Cpath d='M17 23h30v19a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V23Z' fill='none' stroke='%232dccff' stroke-width='3'/%3E%3Cpath d='m18 25 14 11 14-11' fill='none' stroke='%232dccff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="styles.css?v=cosmic-mail-v6">
-<script src="app.js?v=cosmic-mail-v6" defer></script>
+<link rel="stylesheet" href="styles.css?v=cosmic-mail-v7">
+<script src="app.js?v=cosmic-mail-v7" defer></script>
 </head>
 <body>
 
@@ -20,11 +20,16 @@
   <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v4M15 12v3"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 5h16l2 9v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5l2-9Z"/><path d="M2 14h6l2 3h4l2-3h6"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-9 18-2-8-7-3 18-7Z"/><path d="M21 3 10 13"/></symbol>
+  <symbol id="i-draft" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+  <symbol id="i-allmail" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M7 20h10"/><path d="m5 7 7 5 7-5"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-compose" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="m14 6 4 4"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/></symbol>
   <symbol id="i-reply" viewBox="0 0 24 24"><path d="M9 7 3 12l6 5"/><path d="M3 12h10a7 7 0 0 1 7 7v1"/></symbol>
+  <symbol id="i-forward" viewBox="0 0 24 24"><path d="m15 7 6 5-6 5"/><path d="M21 12H11a7 7 0 0 0-7 7v1"/></symbol>
+  <symbol id="i-paperclip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></symbol>
@@ -33,6 +38,9 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-minimize" viewBox="0 0 24 24"><path d="M5 16h14"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 4h5v5M9 20H4v-5M20 4l-6 6M4 20l6-6"/></symbol>
+  <symbol id="i-markread" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
 </svg>
 
 <div id="auth-view" class="auth-shell">
@@ -56,17 +64,17 @@
 
   <main id="top" class="auth-grid">
     <section class="hero" aria-labelledby="hero-title">
-      <span class="eyebrow">DUCKMAIL INBOX</span>
-      <h1 id="hero-title">Private email,<br><em>without the watching.</em></h1>
-      <p class="tagline">A DuckMail mailbox that receives real mail, keeps pictures hidden until you ask, and stays locked with your passcode. No ads in the app.</p>
+      <span class="eyebrow">COSMIC MAIL + DUCKMAIL</span>
+      <h1 id="hero-title">Private email,<br><em>built to send &amp; read cleanly.</em></h1>
+      <p class="tagline">A Gmail-inspired mailbox that sends directly inside Cosmic Mail, receives real DuckMail messages, keeps pictures hidden until you ask, and locks locally with your passcode.</p>
       <ul class="hero-points">
-        <li><svg class="icon"><use href="#i-shield"/></svg><span><strong>No ads or ad-tech in this app</strong><small>This app adds no advertising or analytics scripts.</small></span></li>
+        <li><svg class="icon"><use href="#i-send"/></svg><span><strong>Real in-app sending &amp; threads</strong><small>Compose, reply, forward, attach files, and keep Sent &amp; Drafts right here.</small></span></li>
         <li><svg class="icon"><use href="#i-image-off"/></svg><span><strong>Images stay hidden</strong><small>Nothing loads until you choose to show it.</small></span></li>
         <li><svg class="icon"><use href="#i-key"/></svg><span><strong>Locked on your device</strong><small>Your passcode turns into the key that locks this inbox.</small></span></li>
       </ul>
       <div class="hero-foot">
-        <div class="mini-avatars" aria-hidden="true"><span>N</span><span>M</span><span>+</span></div>
-        <p>Five addresses. One quiet place.<br><span>A calmer inbox for people who value their privacy.</span></p>
+        <div class="mini-avatars" aria-hidden="true"><span>C</span><span>M</span><span>+</span></div>
+        <p>Five addresses. One fast workspace.<br><span>A calmer, ad-free Gmail alternative for Cosmic.</span></p>
       </div>
     </section>
 
@@ -76,7 +84,7 @@
         <div class="auth-mark"><svg class="icon"><use href="#i-lock"/></svg></div>
         <span id="auth-kicker" class="eyebrow">YOUR PRIVATE MAILBOX</span>
         <h2 id="auth-title">Create your private inbox</h2>
-        <p id="auth-sub" class="auth-sub">Choose an address and a passcode. Real mail arrives here, and this browser stores it in an encrypted vault.</p>
+        <p id="auth-sub" class="auth-sub">Choose an address and a passcode. Send inside Cosmic Mail, receive real DuckMail, and keep everything locked in an encrypted vault.</p>
 
         <form id="create-form" class="auth-form" novalidate>
           <label class="field">
@@ -95,7 +103,7 @@
             <input id="create-pass2" name="pass2" type="password" minlength="6" maxlength="128" autocomplete="new-password" placeholder="Type it again">
           </label>
           <p id="create-pass-note" class="fine">There is no recovery if you forget this passcode. It is the only key to this mailbox.</p>
-          <p id="domain-note" class="fine">DuckMail mailboxes use the mail provider's domain, not a domain owned by Cosmic. DuckMail is currently receive-only.</p>
+          <p id="domain-note" class="fine">Cosmic Mail creates addresses on DuckMail’s @duckmail.sbs domain and routes Cosmic-to-Cosmic delivery through Cosmic Mail.</p>
           <p id="create-error" class="form-error" role="alert"></p>
           <button class="primary-btn" type="submit">
             <span>Create my private inbox</span>
@@ -122,7 +130,7 @@
         </form>
 
         <div class="auth-card-foot">
-          <span><svg class="icon"><use href="#i-info"/></svg>DuckMail mailbox · real mail arrives here</span>
+          <span><svg class="icon"><use href="#i-info"/></svg>In-app compose &amp; DuckMail inbox</span>
           <span class="auth-foot-dot" aria-hidden="true"></span>
           <span>No advertising scripts.</span>
         </div>
@@ -138,9 +146,9 @@
     </div>
     <div class="feature-grid">
       <article class="feature-card">
-        <div class="feature-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
-        <h3>No ads, no profile</h3>
-        <p>No advertising pixels and no analytics of your reading. Your inbox is not a product.</p>
+        <div class="feature-icon"><svg class="icon"><use href="#i-send"/></svg></div>
+        <h3>Send inside Cosmic Mail</h3>
+        <p>Floating Gmail-style compose, inline replies, attachments, drafts, and instant delivery between Cosmic Mail addresses.</p>
       </article>
       <article class="feature-card">
         <div class="feature-icon"><svg class="icon"><use href="#i-image-off"/></svg></div>
@@ -164,37 +172,39 @@
     <div class="addresses-copy">
       <span class="eyebrow">ONE PLACE, FIVE DOORS</span>
       <h2>Five addresses.<br>One quiet place.</h2>
-      <p>Use a different address for work, side projects, sign-ups and the people closest to you. Switch with one click. Nothing follows you between them.</p>
+      <p>Use a different address for school, side projects, sign-ups and the people closest to you. Switch with one click.</p>
       <a class="text-link" href="#top">Create your first address <svg class="icon"><use href="#i-arrow"/></svg></a>
     </div>
     <div class="address-demo" aria-hidden="true">
       <div class="address-demo-top"><span class="demo-window-dots"><i></i><i></i><i></i></span><span>your addresses</span><span class="demo-count">3 / 5</span></div>
       <div class="address-row active"><span class="address-avatar">y</span><span class="address-text"><strong data-demo-address="you">you@…</strong><small>Personal</small></span><span class="demo-unread">2</span></div>
-      <div class="address-row"><span class="address-avatar alt">w</span><span class="address-text"><strong data-demo-address="work">work@…</strong><small>Work</small></span><span class="demo-unread">1</span></div>
-      <div class="address-row"><span class="address-avatar alt2">s</span><span class="address-text"><strong data-demo-address="studio">studio@…</strong><small>Side projects</small></span></div>
+      <div class="address-row"><span class="address-avatar alt">w</span><span class="address-text"><strong data-demo-address="work">work@…</strong><small>Projects</small></span><span class="demo-unread">1</span></div>
+      <div class="address-row"><span class="address-avatar alt2">s</span><span class="address-text"><strong data-demo-address="studio">studio@…</strong><small>Clubs</small></span></div>
       <button class="address-add" type="button" tabindex="-1"><svg class="icon"><use href="#i-plus"/></svg> Another address</button>
     </div>
   </section>
 
   <footer class="site-foot">
     <div class="foot-brand"><span class="brand-mark small"><svg class="icon"><use href="#i-mail"/></svg></span><span>Cosmic <span class="brand-dot">Mail</span></span></div>
-    <p>A DuckMail mailbox that receives real mail, hides pictures until you ask, and stays locked with your passcode. No ads in the app.</p>
-    <span class="foot-demo">DuckMail mailbox · real mail arrives here</span>
+    <p>A Gmail-style Cosmic Mail client with real in-app sending, DuckMail receiving, hidden pictures by default, and AES-GCM encrypted storage.</p>
+    <span class="foot-demo">Cosmic Mail · Private inbox &amp; in-app sending</span>
   </footer>
 </div>
 
 <div id="app-view" class="app-shell" hidden>
-  <aside class="sidebar">
+  <aside class="sidebar" aria-label="Mail navigation">
     <div class="sidebar-head">
       <a class="brand" href="#" aria-label="Cosmic Mail">
         <span class="brand-mark small"><svg class="icon"><use href="#i-mail"/></svg></span>
         <span class="brand-name">Cosmic <span class="brand-dot">Mail</span></span>
       </a>
-      <span class="side-badge">PRIVATE</span>
+      <span class="side-badge">MAIL</span>
     </div>
-    <button id="refresh-btn" class="compose-btn" type="button">
-      <svg class="icon"><use href="#i-refresh"/></svg><span>Check for mail</span>
+
+    <button id="compose-btn" class="gmail-compose-btn" type="button" title="Compose new email (C)">
+      <svg class="icon"><use href="#i-compose"/></svg><span>Compose</span>
     </button>
+
     <nav class="folder-nav" aria-label="Folders">
       <button type="button" class="folder-btn active" data-folder="inbox">
         <svg class="icon"><use href="#i-inbox"/></svg><span>Inbox</span><span class="folder-count" id="inbox-count">0</span>
@@ -202,17 +212,31 @@
       <button type="button" class="folder-btn" data-folder="starred">
         <svg class="icon"><use href="#i-star"/></svg><span>Starred</span><span class="folder-count" id="starred-count">0</span>
       </button>
+      <button type="button" class="folder-btn" data-folder="sent">
+        <svg class="icon"><use href="#i-send"/></svg><span>Sent</span><span class="folder-count" id="sent-count">0</span>
+      </button>
+      <button type="button" class="folder-btn" data-folder="drafts">
+        <svg class="icon"><use href="#i-draft"/></svg><span>Drafts</span><span class="folder-count" id="drafts-count">0</span>
+      </button>
+      <button type="button" class="folder-btn" data-folder="archive">
+        <svg class="icon"><use href="#i-archive"/></svg><span>Archive</span><span class="folder-count" id="archive-count">0</span>
+      </button>
+      <button type="button" class="folder-btn" data-folder="all">
+        <svg class="icon"><use href="#i-allmail"/></svg><span>All Mail</span><span class="folder-count" id="all-count">0</span>
+      </button>
       <button type="button" class="folder-btn" data-folder="trash">
-        <svg class="icon"><use href="#i-trash"/></svg><span>Trash</span>
+        <svg class="icon"><use href="#i-trash"/></svg><span>Trash</span><span class="folder-count" id="trash-count">0</span>
       </button>
     </nav>
+
     <div class="side-accounts">
       <div class="side-label"><span>Your addresses</span><span id="address-count">1 / 5</span></div>
       <div id="account-list" class="account-list"></div>
       <button id="side-new-address" class="side-add" type="button"><svg class="icon"><use href="#i-plus"/></svg> Create another address</button>
     </div>
+
     <div class="side-foot">
-      <div class="privacy-line"><span class="live-dot"></span> No advertising scripts.</div>
+      <div class="privacy-line"><span class="live-dot"></span> Encrypted vault · no ads</div>
       <div class="side-foot-buttons">
         <button id="privacy-btn" class="text-btn" type="button">Privacy</button>
         <button id="lock-btn" class="text-btn" type="button"><svg class="icon"><use href="#i-lock"/></svg> Lock</button>
@@ -222,38 +246,63 @@
 
   <main class="mail-main">
     <header class="mail-topbar">
-      <div class="current-address-wrap">
-        <span class="current-dot" aria-hidden="true"></span>
-        <div class="current-address-text">
-          <span class="current-label">Signed in as <span class="local-demo-tag">DUCKMAIL</span></span>
-          <strong id="current-address">you@…</strong>
+      <label class="gmail-search-bar">
+        <svg class="icon"><use href="#i-search"/></svg>
+        <input id="search" type="search" placeholder="Search in mail (press /)" aria-label="Search mail" autocomplete="off">
+        <span class="search-chips" role="group" aria-label="Search filters">
+          <button type="button" class="filter-chip" data-filter="unread">Unread</button>
+          <button type="button" class="filter-chip" data-filter="has:attachment">Has attachment</button>
+        </span>
+      </label>
+
+      <div class="topbar-right">
+        <div class="current-address-wrap">
+          <span class="current-dot" aria-hidden="true"></span>
+          <div class="current-address-text">
+            <span class="current-label">Active <span class="local-demo-tag">COSMIC</span></span>
+            <strong id="current-address">you@…</strong>
+          </div>
+          <button id="copy-address" class="icon-btn copy-btn" type="button" title="Copy address" aria-label="Copy address"><svg class="icon"><use href="#i-copy"/></svg></button>
         </div>
-        <button id="copy-address" class="icon-btn copy-btn" type="button" title="Copy address" aria-label="Copy address"><svg class="icon"><use href="#i-copy"/></svg></button>
-      </div>
-      <div class="topbar-actions">
-        <button id="compose-top" class="outline-btn" type="button" title="Open a draft in your device email app" aria-label="Compose using your device email app"><svg class="icon"><use href="#i-compose"/></svg><span>Compose</span></button>
-        <button id="new-address-top" class="mint-btn" type="button"><svg class="icon"><use href="#i-plus"/></svg><span>New address</span></button>
-        <button id="refresh-top" class="outline-btn" type="button"><svg class="icon"><use href="#i-refresh"/></svg><span>Check mail</span></button>
+        <div class="topbar-actions">
+          <button id="compose-top" class="outline-btn" type="button" title="Compose email" aria-label="Compose email"><svg class="icon"><use href="#i-compose"/></svg><span>Compose</span></button>
+          <button id="new-address-top" class="mint-btn" type="button"><svg class="icon"><use href="#i-plus"/></svg><span>New address</span></button>
+          <button id="refresh-top" class="outline-btn" type="button" title="Check for new mail"><svg class="icon"><use href="#i-refresh"/></svg><span>Sync</span></button>
+        </div>
       </div>
     </header>
 
     <div class="mail-body">
       <section class="list-panel" aria-labelledby="folder-title">
         <div class="list-head">
-          <div>
-            <div class="folder-kicker" id="folder-kicker">PRIVATE INBOX</div>
-            <h1 id="folder-title">Inbox</h1>
-            <p id="folder-sub">Messages for this address.</p>
+          <div class="list-head-row">
+            <div>
+              <div class="folder-kicker" id="folder-kicker">PRIMARY INBOX</div>
+              <h1 id="folder-title">Inbox</h1>
+              <p id="folder-sub">Messages for this address.</p>
+            </div>
+            <div class="list-head-right">
+              <span id="sync-status" class="sync-status" role="status" aria-live="polite"></span>
+              <button id="refresh-btn" class="icon-btn" type="button" title="Check for mail" aria-label="Check for mail"><svg class="icon"><use href="#i-refresh"/></svg></button>
+              <button id="empty-trash" class="text-btn danger" type="button" hidden>Empty trash</button>
+            </div>
           </div>
-          <div class="list-tools">
-            <span id="sync-status" class="sync-status" role="status" aria-live="polite"></span>
-            <label class="search-field">
-              <svg class="icon"><use href="#i-search"/></svg>
-              <input id="search" type="search" placeholder="Search mail" aria-label="Search mail" autocomplete="off">
+
+          <div class="gmail-toolbar" id="bulk-toolbar">
+            <label class="bulk-check-wrap" title="Select all visible">
+              <input id="select-all" type="checkbox" aria-label="Select all visible messages">
             </label>
-            <button id="empty-trash" class="text-btn danger" type="button" hidden>Empty trash</button>
+            <div id="bulk-actions" class="bulk-actions" hidden>
+              <button type="button" class="icon-btn" data-bulk="archive" title="Archive selected" aria-label="Archive selected"><svg class="icon"><use href="#i-archive"/></svg></button>
+              <button type="button" class="icon-btn danger" data-bulk="trash" title="Delete selected" aria-label="Delete selected"><svg class="icon"><use href="#i-trash"/></svg></button>
+              <button type="button" class="icon-btn" data-bulk="read" title="Mark as read" aria-label="Mark as read"><svg class="icon"><use href="#i-markread"/></svg></button>
+              <button type="button" class="icon-btn" data-bulk="unread" title="Mark as unread" aria-label="Mark as unread"><svg class="icon"><use href="#i-mail"/></svg></button>
+              <span id="bulk-count" class="bulk-count"></span>
+            </div>
+            <span id="toolbar-summary" class="toolbar-summary"></span>
           </div>
         </div>
+
         <div class="address-hint">
           <span class="address-hint-dot"></span>
           <span id="address-hint-text">Your address: <strong>you@…</strong></span>
@@ -266,15 +315,81 @@
       <section id="reader" class="reader-panel" aria-label="Message reader">
         <div id="reader-empty" class="reader-empty">
           <div class="reader-empty-art"><svg class="icon"><use href="#i-mail"/></svg><span class="shield-float"><svg class="icon"><use href="#i-image-off"/></svg></span></div>
-          <h2>A quieter way to read.</h2>
-          <p>Select a message to open it. Pictures stay hidden until you ask for them, so senders cannot see when you read.</p>
-          <div class="reader-empty-points"><span><svg class="icon"><use href="#i-check"/></svg> No tracking pixels</span><span><svg class="icon"><use href="#i-check"/></svg> No read receipts</span></div>
+          <h2>A quieter Gmail experience.</h2>
+          <p>Select a conversation to read or reply inline, or press <strong>C</strong> to compose a new message inside Cosmic Mail.</p>
+          <div class="reader-empty-points"><span><svg class="icon"><use href="#i-send"/></svg> Direct in-app sending</span><span><svg class="icon"><use href="#i-image-off"/></svg> Images hidden by default</span></div>
         </div>
         <article id="reader-article" class="reader-article" hidden></article>
       </section>
     </div>
   </main>
 </div>
+
+<!-- Floating / Expandable Gmail-style Compose Dock -->
+<section id="compose-dock" class="compose-dock" role="dialog" aria-label="Compose message" hidden>
+  <header class="compose-dock-head" id="compose-dock-head">
+    <span id="compose-dock-title">New Message</span>
+    <span id="compose-draft-status" class="compose-draft-status"></span>
+    <div class="compose-dock-controls">
+      <button type="button" id="compose-minimize" class="icon-btn" title="Minimize" aria-label="Minimize compose"><svg class="icon"><use href="#i-minimize"/></svg></button>
+      <button type="button" id="compose-expand" class="icon-btn" title="Full screen" aria-label="Toggle full screen compose"><svg class="icon"><use href="#i-expand"/></svg></button>
+      <button type="button" id="compose-close" class="icon-btn" title="Save &amp; close" aria-label="Save draft and close"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+  </header>
+
+  <form id="compose-form" class="compose-dock-body" novalidate>
+    <div class="compose-row">
+      <label for="compose-from">From</label>
+      <select id="compose-from" aria-label="From address"></select>
+      <button type="button" id="compose-cc-toggle" class="text-btn">Cc / Bcc</button>
+    </div>
+
+    <div class="compose-row compose-to-row">
+      <label for="compose-to">To</label>
+      <input id="compose-to" type="text" placeholder="recipient@duckmail.sbs (comma-separated)" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="compose-suggestions" class="compose-suggestions" hidden></div>
+
+    <div id="compose-cc-row" class="compose-row" hidden>
+      <label for="compose-cc">Cc</label>
+      <input id="compose-cc" type="text" placeholder="cc@example.com" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="compose-bcc-row" class="compose-row" hidden>
+      <label for="compose-bcc">Bcc</label>
+      <input id="compose-bcc" type="text" placeholder="bcc@example.com" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div class="compose-row">
+      <label for="compose-subject">Subject</label>
+      <input id="compose-subject" type="text" placeholder="Subject" maxlength="300">
+    </div>
+
+    <div class="compose-format-bar" role="toolbar" aria-label="Formatting">
+      <button type="button" data-fmt="bold" title="Bold"><strong>B</strong></button>
+      <button type="button" data-fmt="italic" title="Italic"><em>I</em></button>
+      <button type="button" data-fmt="underline" title="Underline"><u>U</u></button>
+      <button type="button" data-fmt="insertUnorderedList" title="Bulleted list">&bull; List</button>
+      <button type="button" data-fmt="createLink" title="Insert link">Link</button>
+    </div>
+
+    <div id="compose-editor" class="compose-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message body" data-placeholder="Write your message..."></div>
+
+    <div id="compose-attachments-list" class="compose-attachments-list" hidden></div>
+    <p id="compose-error" class="form-error" role="alert"></p>
+
+    <footer class="compose-dock-foot">
+      <button id="compose-send" class="gmail-send-btn" type="submit">
+        <span>Send</span>
+        <svg class="icon"><use href="#i-send"/></svg>
+      </button>
+      <label class="compose-attach-btn" title="Attach files (max 2 MB total)">
+        <input id="compose-attach-input" type="file" multiple hidden>
+        <svg class="icon"><use href="#i-paperclip"/></svg><span>Attach</span>
+      </label>
+      <button id="compose-discard" class="icon-btn danger" type="button" title="Discard draft" aria-label="Discard draft"><svg class="icon"><use href="#i-trash"/></svg></button>
+    </footer>
+  </form>
+</section>
 
 <div id="new-address-modal" class="modal" hidden>
   <div class="modal-backdrop" data-close="new-address-modal"></div>
@@ -283,13 +398,13 @@
     <div class="modal-icon"><svg class="icon"><use href="#i-plus"/></svg></div>
     <span class="eyebrow">ADD AN ADDRESS</span>
     <h2 id="new-address-title">Another quiet inbox.</h2>
-    <p class="modal-sub">You can keep up to five addresses open at once. This one gets its own real inbox through DuckMail.</p>
+    <p class="modal-sub">You can keep up to five addresses open at once. This one sends through Cosmic Mail and receives real mail through DuckMail.</p>
     <form id="new-address-form" novalidate>
       <label class="field">
         <span>New address</span>
         <span class="address-field">
-                        <input id="new-local" type="text" placeholder="work" autocomplete="off" spellcheck="false" minlength="3" maxlength="24" aria-label="New address name">
-              <span id="new-domain" class="address-suffix">@duckmail.sbs</span>
+          <input id="new-local" type="text" placeholder="work" autocomplete="off" spellcheck="false" minlength="3" maxlength="24" aria-label="New address name">
+          <span id="new-domain" class="address-suffix">@duckmail.sbs</span>
         </span>
       </label>
       <p id="new-address-error" class="form-error" role="alert"></p>
@@ -306,16 +421,13 @@
     <div class="modal-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
     <span class="eyebrow">PRIVACY</span>
     <h2 id="privacy-title">Private by default.</h2>
-    <p class="modal-sub">A DuckMail mailbox that receives real mail, hides pictures until you ask, and stays locked with your passcode. No ads in the app.</p>
+    <p class="modal-sub">A Gmail-style Cosmic Mail client with in-app sending, DuckMail receiving, hidden images, and an AES-GCM encrypted local vault.</p>
     <ul class="privacy-list">
-      <li><svg class="icon"><use href="#i-check"/></svg><span><strong>No ads or analytics in this app.</strong> Cosmic Mail does not add advertising or analytics scripts. This does not control what the external relay or email provider may log.</span></li>
-      <li><svg class="icon"><use href="#i-info"/></svg><span><strong>Third-party mail services.</strong> New mailboxes use DuckMail through the configured relay; older saved mailboxes may use Mail.tm. Those services process connection data, mailbox details, and message content under their own policies. Do not use this app for sensitive or confidential email.</span></li>
+      <li><svg class="icon"><use href="#i-check"/></svg><span><strong>No ads or analytics in this app.</strong> Cosmic Mail never loads ad trackers or analytics scripts.</span></li>
+      <li><svg class="icon"><use href="#i-send"/></svg><span><strong>In-app sending &amp; Cosmic-to-Cosmic delivery.</strong> Messages sent between Cosmic Mail addresses are delivered directly through Cosmic Mail’s Worker storage without opening any external email app. External internet recipients can also be relayed when an external email API key is configured on the Worker.</span></li>
       <li><svg class="icon"><use href="#i-check"/></svg><span><strong>Images are blocked.</strong> Pictures do not load until you choose to show them for a message.</span></li>
-      <li><svg class="icon"><use href="#i-check"/></svg><span><strong>Encrypted on this device.</strong> Your mailbox is saved with a key derived from your passcode, not as readable mail.</span></li>
-      <li><svg class="icon"><use href="#i-info"/></svg><span><strong>How long mail stays.</strong> Real mail is handled by external providers: DuckMail for new addresses and Mail.tm for older ones. Retention is controlled by each provider and can change. Cosmic Mail tries to download messages into this browser's encrypted vault, but a message may expire or be removed before it is collected. Open the app regularly; this is not a guaranteed backup.</span></li>
-      <li><svg class="icon"><use href="#i-info"/></svg><span><strong>Sending and replies.</strong> The connected mailbox APIs support receiving and reading mail, not sending from these temporary addresses. Compose and Reply open a draft in your device's email app; that app sends using its own account, not your Cosmic Mail address.</span></li>
-      <li><svg class="icon"><use href="#i-check"/></svg><span><strong>Attachments.</strong> Download buttons save message attachments to your device. Only open files from senders you trust.</span></li>
-      <li><svg class="icon"><use href="#i-info"/></svg><span><strong>About the address.</strong> The free plan gives you an address on the partner's domain, not a Cosmic-owned domain, because null.com belongs to someone else.</span></li>
+      <li><svg class="icon"><use href="#i-check"/></svg><span><strong>Encrypted on this device.</strong> Your mailbox and Sent/Drafts copies are saved with AES-GCM keyed from your passcode.</span></li>
+      <li><svg class="icon"><use href="#i-info"/></svg><span><strong>External receiving via DuckMail.</strong> Incoming internet mail for your @duckmail.sbs address is polled via DuckMail and merged into your encrypted inbox.</span></li>
     </ul>
     <button class="outline-btn full" type="button" data-close="privacy-modal">Back to my inbox</button>
   </div>

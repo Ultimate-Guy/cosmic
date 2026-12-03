@@ -5,9 +5,11 @@
     <title>Learn Calculus</title>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study portal with unit practice problems, tangent visualizer, and formula reference."/>
     <link rel="stylesheet" href="../../css/fontawesome.css"/>
     <link rel="stylesheet" href="../../css/otherpages.css"/>
     <script src="../../settings/settings-engine.js"></script>
+    <script src="../../scripts/calculus-learning.js?v=3"></script>
     <style>
         html, body { overflow-x: hidden; max-width: 100%; }
         #site-content, main, #gamesgrid { max-width: 100%; min-width: 0; }
@@ -121,6 +123,11 @@
 <button class="play-btn" id="launch-companion" type="button" style="padding:8px 16px;">Play With Guide</button>
 </div>
 <div id="companion-status" style="margin-top:12px;"></div>
+</section>
+<section id="calculus-portal-section" style="margin-top:40px;padding:20px;border:1px solid var(--card-border);border-radius:16px;background:rgba(6,20,16,.6);">
+<h2 style="color:var(--accent);margin-top:0;">∫ AP Calculus AB Study Studio</h2>
+<p style="color:var(--muted);">Interactive College Board Units 1–6 practice problems, derivative/integral grapher, and quick formula reference.</p>
+<div id="calculus-portal-root" style="margin-top:16px;"></div>
 </section>
 </main></div>
     <button id="cosmic-platform-launch" type="button" hidden aria-label="Open Cosmic Platform after Cosmic Entry" title="Available after Cosmic Entry">☄ Cosmic Platform</button>
@@ -254,6 +261,12 @@
         loadMoreButton.addEventListener('click',renderNextBatch);
         // Keep pagination explicit: the "Load more" button is the single source of batch changes.
         // Avoid a second batch being appended by IntersectionObserver when the browser scrolls the button into view.
+        (function initCalculusPortal(){
+            const root=document.getElementById('calculus-portal-root');
+            if(root&&window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
+                window.CalculusPracticeEngine.renderWidget(root);
+            }
+        })();
     </script>
 <link rel="manifest" href="../../manifest.json">
 <script src="../../scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v4"></script>

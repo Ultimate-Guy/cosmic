@@ -15,6 +15,14 @@
     } catch (error) { /* ignore */ }
     return 'https://cosmicv2.v75ultimate.workers.dev/api/mail-relay';
   })();
+  var COSMIC_MAIL_API_BASE = (function () {
+    try {
+      if (/\.workers\.dev$/i.test(window.location.hostname || '')) {
+        return window.location.origin + '/api/mail';
+      }
+    } catch (error) { /* ignore */ }
+    return 'https://cosmicv2.v75ultimate.workers.dev/api/mail';
+  })();
   var DIRECT_PROVIDER_APIS = {
     duck: 'https://api.duckmail.sbs',
     tm: 'https://api.mail.tm'
@@ -52,7 +60,22 @@
     folder: 'inbox',
     messageId: null,
     search: '',
+    filterUnread: false,
+    filterAttachment: false,
+    selectedIds: new Set(),
     shownImages: new Set(),
+    expandedThreadIds: new Set(),
+    inlineReply: null,
+    compose: {
+      open: false,
+      minimized: false,
+      expanded: false,
+      draftId: null,
+      threadId: '',
+      attachments: [],
+      sending: false,
+      draftTimer: 0
+    },
     saveChain: Promise.resolve(),
     busy: false,
     domains: null,
@@ -268,16 +291,18 @@
     var rawId = item.id == null ? item.attachmentId : item.id;
     var id = rawId == null ? '' : String(rawId).trim();
     var downloadUrl = String(item.downloadUrl || '').trim().slice(0, 2048);
-    if (!id && !downloadUrl) return null;
+    var dataBase64 = typeof item.dataBase64 === 'string' ? item.dataBase64 : '';
+    if (!id && !downloadUrl && !dataBase64) return null;
     return {
-      id: id,
+      id: id || ('att-' + (index + 1)),
       filename: safeAttachmentFilename(item.filename || item.name || ('attachment-' + (index + 1))),
       contentType: String(item.contentType || item.mimeType || 'application/octet-stream').slice(0, 160),
       disposition: String(item.disposition || '').slice(0, 32),
       transferEncoding: String(item.transferEncoding || '').slice(0, 32),
       related: !!item.related,
-      size: Math.max(0, Number(item.size) || 0),
-      downloadUrl: downloadUrl
+      size: Math.max(0, Number(item.size) || (dataBase64 ? Math.floor(dataBase64.length * 0.75) : 0)),
+      downloadUrl: downloadUrl,
+      dataBase64: dataBase64
     };
   }
 
@@ -780,14 +805,38 @@
   async function downloadAttachment(messageId, attachmentIndex) {
     var account = activeAccount();
     var message = account ? findMessage(account, messageId) : null;
-    if (!account || !message || !account.api || !message.real) {
-      showToast('This attachment is not available from the mail provider.');
+    if (!account || !message) {
+      showToast('This attachment is not available.');
       return;
     }
     var index = Number(attachmentIndex);
     var attachments = Array.isArray(message.attachments) ? message.attachments : [];
     if (!Number.isInteger(index) || index < 0 || index >= attachments.length) return;
     var attachment = attachments[index];
+    if (attachment && attachment.dataBase64) {
+      try {
+        var bytes = fromB64(attachment.dataBase64);
+        var localBlob = new Blob([bytes], { type: attachment.contentType || 'application/octet-stream' });
+        var localUrl = URL.createObjectURL(localBlob);
+        var dl = document.createElement('a');
+        dl.href = localUrl;
+        dl.download = safeAttachmentFilename(attachment.filename);
+        dl.rel = 'noopener';
+        dl.style.display = 'none';
+        document.body.appendChild(dl);
+        dl.click();
+        dl.remove();
+        window.setTimeout(function () { URL.revokeObjectURL(localUrl); }, 60000);
+        showToast('Download started: ' + dl.download);
+      } catch (err) {
+        showToast('Could not decode this attachment.');
+      }
+      return;
+    }
+    if (!account.api || !message.real) {
+      showToast('This attachment is not available from the mail provider.');
+      return;
+    }
     var path = attachmentRequestPath(account, message, attachment);
     if (!path) {
       showToast('The provider did not supply a safe download link for this file.');
@@ -896,9 +945,11 @@
       account.messages.push({
         id: item.id,
         folder: 'inbox',
+        threadId: threadKeyFromSubject(item.subject || ''),
         fromName: from.name || from.address || 'Unknown sender',
         fromAddress: from.address || '',
         to: (item.to && item.to[0] && item.to[0].address) || account.address,
+        toList: Array.isArray(item.to) ? item.to.map(function (t) { return t && t.address; }).filter(Boolean) : [account.address],
         subject: item.subject || '(no subject)',
         text: item.intro || '',
         images: [],
@@ -918,6 +969,153 @@
       render();
     }
     return true;
+  }
+
+  function threadKeyFromSubject(subject) {
+    var base = String(subject || '').replace(/^(?:re|fwd?):\s*/gi, '').trim().toLowerCase();
+    return 'subj-' + (base || '(no subject)').slice(0, 80);
+  }
+
+  function ensureCosmicSecret(account) {
+    if (!account) return '';
+    if (!account.cosmicSecret || String(account.cosmicSecret).length < 16) {
+      account.cosmicSecret = toB64(randomBytes(24));
+      queueSave();
+    }
+    return account.cosmicSecret;
+  }
+
+  async function ensureCosmicMailboxRegistered(account) {
+    if (!account || !account.address) return false;
+    var secret = ensureCosmicSecret(account);
+    if (account.cosmicRegistered) return true;
+    try {
+      var res = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          address: account.address,
+          secret: secret,
+          displayName: account.localPart || account.address.split('@')[0]
+        }),
+        timeoutMs: 12000
+      });
+      if (res.ok) {
+        account.cosmicRegistered = true;
+        queueSave();
+        return true;
+      }
+    } catch (error) { /* non-fatal */ }
+    return false;
+  }
+
+  async function refreshCosmicInternalMail(account) {
+    if (!account || !account.address) return false;
+    await ensureCosmicMailboxRegistered(account);
+    var secret = ensureCosmicSecret(account);
+    try {
+      var res = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/messages?address=' + encodeURIComponent(account.address) + '&limit=120', {
+        method: 'GET',
+        headers: { Accept: 'application/json', 'X-Cosmic-Mail-Secret': secret },
+        timeoutMs: 12000
+      });
+      if (!res.ok) return false;
+      var data = await res.json().catch(function () { return null; });
+      if (!data || !Array.isArray(data.messages)) return false;
+      var changed = false;
+      data.messages.forEach(function (item) {
+        if (!item || !item.id) return;
+        var existing = findMessage(account, item.id);
+        var attachments = Array.isArray(item.attachments) ? item.attachments.map(normalizeAttachment).filter(Boolean) : [];
+        if (existing) {
+          if (existing.folder !== item.folder && !existing.localFolderOverride) {
+            existing.folder = item.folder;
+            changed = true;
+          }
+          if (existing.read !== !!item.read) {
+            existing.read = !!item.read;
+            changed = true;
+          }
+          if (existing.starred !== !!item.starred) {
+            existing.starred = !!item.starred;
+            changed = true;
+          }
+          return;
+        }
+        var parsed = item.html ? parseHtml(item.html) : { text: '', images: [] };
+        account.messages.push({
+          id: item.id,
+          folder: item.folder || 'inbox',
+          threadId: item.threadId || threadKeyFromSubject(item.subject),
+          fromName: item.fromName || item.fromAddress || 'Cosmic Mail',
+          fromAddress: item.fromAddress || '',
+          to: (Array.isArray(item.toList) && item.toList[0]) || account.address,
+          toList: Array.isArray(item.toList) ? item.toList : [],
+          ccList: Array.isArray(item.ccList) ? item.ccList : [],
+          bccList: Array.isArray(item.bccList) ? item.bccList : [],
+          subject: item.subject || '(no subject)',
+          text: item.text || parsed.text || '',
+          html: item.html || '',
+          images: parsed.images || [],
+          attachments: attachments,
+          attachmentCount: attachments.length,
+          read: !!item.read,
+          starred: !!item.starred,
+          date: item.date || new Date().toISOString(),
+          externalStatus: item.externalStatus || '',
+          needDetail: false,
+          real: false,
+          cosmicInternal: true
+        });
+        changed = true;
+      });
+      if (changed) {
+        queueSave();
+        render();
+      }
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function cosmicMailSyncUpdate(account, ids, patch) {
+    if (!account || !ids || !ids.length) return;
+    var secret = ensureCosmicSecret(account);
+    fetchWithTimeout(COSMIC_MAIL_API_BASE + '/messages', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-Cosmic-Mail-Secret': secret },
+      body: JSON.stringify(Object.assign({ address: account.address, ids: ids }, patch)),
+      timeoutMs: 10000
+    }).catch(function () { /* local state already saved */ });
+  }
+
+  function cosmicMailSyncDelete(account, ids, folder) {
+    if (!account) return;
+    var secret = ensureCosmicSecret(account);
+    fetchWithTimeout(COSMIC_MAIL_API_BASE + '/messages', {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json', 'X-Cosmic-Mail-Secret': secret },
+      body: JSON.stringify(folder ? { address: account.address, folder: folder } : { address: account.address, ids: ids || [] }),
+      timeoutMs: 10000
+    }).catch(function () { /* local state already removed */ });
+  }
+
+  async function lookupMailDirectory(query) {
+    var clean = String(query || '').trim().toLowerCase();
+    if (clean.length < 2) return [];
+    try {
+      var res = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/directory?q=' + encodeURIComponent(clean), {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+        timeoutMs: 6000
+      });
+      if (!res.ok) return [];
+      var data = await res.json().catch(function () { return null; });
+      return data && Array.isArray(data.accounts) ? data.accounts : [];
+    } catch (error) {
+      return [];
+    }
   }
 
   function setStatus(text, live) {
@@ -943,13 +1141,8 @@
     var account = activeAccount();
     if (!account) return;
 
-    // A switch during an in-flight refresh queues one pass for the newly selected address.
     if (state.polling) {
       if (account.id !== state.pollingAccountId) state.pollAgain = true;
-      return;
-    }
-    if (!account.api) {
-      if (manual) setStatus('This is an older demo address and cannot receive mail. Create a new address to receive messages.');
       return;
     }
     if (navigator.onLine === false) {
@@ -963,19 +1156,22 @@
     state.polling = true;
     state.pollingAccountId = account.id;
     setRefreshing(true);
-    if (manual) setStatus('Checking for new mail…');
+    if (manual) setStatus('Syncing Cosmic Mail & DuckMail…');
     var label = 'Up to date.';
     var live = true;
     try {
-      await refreshAccount(account);
-      await saveBodies(account);
+      await refreshCosmicInternalMail(account);
+      if (account.api) {
+        await refreshAccount(account);
+        await saveBodies(account);
+      }
     } catch (error) {
       live = false;
       label = error && error.code === 'slow'
-        ? 'DuckMail is busy. We will try again in a minute.'
+        ? 'DuckMail is busy; Cosmic Mail synced. Retrying soon.'
         : (error && error.code === 'timeout'
-          ? 'The mail service took too long to respond. Try again in a moment.'
-          : 'The mail service could not be reached. We will try again.');
+          ? 'External provider timed out; Cosmic Mail synced.'
+          : 'Could not reach external provider; Cosmic Mail synced.');
     } finally {
       state.polling = false;
       state.pollingAccountId = null;
@@ -1004,9 +1200,13 @@
     if (!accounts.length) throw new Error('empty vault');
     accounts.forEach(function (account) {
       if (!account.localPart) account.localPart = String(account.address).split('@')[0];
+      if (!account.cosmicSecret || String(account.cosmicSecret).length < 16) {
+        account.cosmicSecret = toB64(randomBytes(24));
+      }
       account.messages.forEach(function (message) {
         if (!message.id) message.id = uid();
         if (!message.folder) message.folder = 'inbox';
+        if (!message.threadId) message.threadId = threadKeyFromSubject(message.subject);
         if (!message.date) message.date = new Date().toISOString();
         message.read = !!message.read;
         message.starred = !!message.starred;
@@ -1052,15 +1252,58 @@
     if (!account) return [];
     var query = state.search.trim().toLowerCase();
     return account.messages.filter(function (message) {
-      var inFolder = folder === 'starred'
-        ? message.starred && message.folder !== 'trash'
-        : message.folder === folder;
+      var inFolder = false;
+      if (folder === 'starred') inFolder = message.starred && message.folder !== 'trash';
+      else if (folder === 'all') inFolder = message.folder !== 'trash' && message.folder !== 'drafts';
+      else inFolder = message.folder === folder;
       if (!inFolder) return false;
+      if (state.filterUnread && (message.read || message.folder !== 'inbox')) return false;
+      if (state.filterAttachment && !((message.attachments && message.attachments.length) || Number(message.attachmentCount) > 0)) return false;
       if (!query) return true;
-      return [message.fromName, message.fromAddress, message.to, message.subject, message.text]
-        .join(' ').toLowerCase().indexOf(query) !== -1;
+      return [
+        message.fromName,
+        message.fromAddress,
+        message.to,
+        (message.toList || []).join(' '),
+        subjectText(message),
+        message.text
+      ].join(' ').toLowerCase().indexOf(query) !== -1;
     }).sort(function (a, b) {
       return new Date(b.date).getTime() - new Date(a.date).getTime();
+    });
+  }
+
+  function subjectText(message) {
+    return String((message && message.subject) || '(no subject)');
+  }
+
+  function folderThreads(account, folder) {
+    var list = folderMessages(account, folder);
+    if (folder === 'drafts' || folder === 'trash') {
+      return list.map(function (msg) { return { key: msg.id, latest: msg, messages: [msg] }; });
+    }
+    var map = Object.create(null);
+    var threads = [];
+    list.forEach(function (msg) {
+      var key = msg.threadId || threadKeyFromSubject(msg.subject);
+      if (!map[key]) {
+        map[key] = { key: key, latest: msg, messages: [msg] };
+        threads.push(map[key]);
+      } else {
+        map[key].messages.push(msg);
+      }
+    });
+    return threads;
+  }
+
+  function threadMessagesFor(account, message) {
+    if (!account || !message) return [];
+    if (message.folder === 'drafts' || message.folder === 'trash') return [message];
+    var key = message.threadId || threadKeyFromSubject(message.subject);
+    return account.messages.filter(function (m) {
+      return m.folder !== 'trash' && m.folder !== 'drafts' && (m.threadId || threadKeyFromSubject(m.subject)) === key;
+    }).sort(function (a, b) {
+      return new Date(a.date).getTime() - new Date(b.date).getTime();
     });
   }
 
@@ -1079,7 +1322,7 @@
     setAuthCopy(
       'YOUR FREE INBOX',
       'Create your private inbox',
-      'Choose an address and a passcode. Real mail arrives here, and this browser keeps it locked.'
+      'Choose an address and a passcode. Send inside Cosmic Mail, receive DuckMail, and keep everything locked.'
     );
     setError('#create-error', '');
     setError('#unlock-error', '');
@@ -1118,9 +1361,14 @@
     state.folder = 'inbox';
     state.messageId = null;
     state.search = '';
+    state.filterUnread = false;
+    state.filterAttachment = false;
+    state.selectedIds.clear();
     state.shownImages.clear();
+    state.inlineReply = null;
     var search = $('#search');
     if (search) search.value = '';
+    $$('.filter-chip').forEach(function (chip) { chip.classList.remove('active'); });
     document.title = 'Inbox — Cosmic Mail';
     render();
     window.scrollTo(0, 0);
@@ -1203,6 +1451,7 @@
       var salt = randomBytes(16);
       var key = await deriveKey(pass, salt);
       var account = await createRealAccount(local);
+      account.cosmicSecret = toB64(randomBytes(24));
       var vault = { version: 1, accounts: [account], activeId: account.id, createdAt: new Date().toISOString() };
       try {
         await persistVault(vault, key, salt);
@@ -1264,17 +1513,27 @@
   }
 
   /* --------------------------------------------------------------- rendering */
+  function setCountBadge(id, count) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = String(count);
+    el.hidden = count === 0 && id !== '#inbox-count';
+  }
+
   function render() {
     var account = activeAccount();
     if (!account) return;
     $('#current-address').textContent = account.address;
     $('#address-count').textContent = state.vault.accounts.length + ' / ' + MAX_ACCOUNTS;
-    $('#inbox-count').textContent = unreadCount(account);
-    $('#starred-count').textContent = account.messages.filter(function (message) {
-      return message.starred && message.folder !== 'trash';
-    }).length;
+    setCountBadge('#inbox-count', unreadCount(account));
+    setCountBadge('#starred-count', account.messages.filter(function (m) { return m.starred && m.folder !== 'trash'; }).length);
+    setCountBadge('#sent-count', account.messages.filter(function (m) { return m.folder === 'sent'; }).length);
+    setCountBadge('#drafts-count', account.messages.filter(function (m) { return m.folder === 'drafts'; }).length);
+    setCountBadge('#archive-count', account.messages.filter(function (m) { return m.folder === 'archive'; }).length);
+    setCountBadge('#all-count', account.messages.filter(function (m) { return m.folder !== 'trash' && m.folder !== 'drafts'; }).length);
+    setCountBadge('#trash-count', account.messages.filter(function (m) { return m.folder === 'trash'; }).length);
     var tag = $('.local-demo-tag');
-    if (tag) tag.textContent = account.api ? 'FREE INBOX' : 'OLD DEMO';
+    if (tag) tag.textContent = account.api ? 'COSMIC + DUCK' : 'COSMIC MAIL';
     renderAccounts();
     renderFolder();
     renderList();
@@ -1301,9 +1560,13 @@
     var account = activeAccount();
     var folder = state.folder;
     var titles = {
-      inbox: ['DUCKMAIL INBOX', 'Inbox', 'Real messages for this address.'],
-      starred: ['SAVED MESSAGES', 'Starred', 'Messages you marked to come back to.'],
-      trash: ['RECENTLY DELETED', 'Trash', 'Messages you removed from a folder.']
+      inbox: ['PRIMARY INBOX', 'Inbox', 'Incoming Cosmic Mail and DuckMail messages.'],
+      starred: ['SAVED MESSAGES', 'Starred', 'Conversations you starred for quick access.'],
+      sent: ['OUTBOX & SENT', 'Sent', 'Messages sent from this Cosmic Mail address.'],
+      drafts: ['SAVED DRAFTS', 'Drafts', 'Unfinished emails ready to edit and send.'],
+      archive: ['ARCHIVED MAIL', 'Archive', 'Conversations moved out of Inbox.'],
+      all: ['COMPLETE MAILBOX', 'All Mail', 'All active conversations across Inbox, Sent, and Archive.'],
+      trash: ['RECENTLY DELETED', 'Trash', 'Messages moved to Trash.']
     };
     var copy = titles[folder] || titles.inbox;
     $('#folder-kicker').textContent = copy[0];
@@ -1317,52 +1580,179 @@
     });
     var addressHint = $('#address-hint-text');
     if (addressHint && account) {
-      addressHint.innerHTML = account.api
-        ? 'Your address: <strong>' + escapeHtml(account.address) + '</strong>'
-        : '<strong>' + escapeHtml(account.address) + '</strong> is an old demo address and cannot receive mail. Create a new address to go live.';
+      addressHint.innerHTML = 'Your address: <strong>' + escapeHtml(account.address) + '</strong>';
     }
     var emptyTrash = $('#empty-trash');
     var trashCount = account ? account.messages.filter(function (message) { return message.folder === 'trash'; }).length : 0;
     if (emptyTrash) emptyTrash.hidden = !(folder === 'trash' && trashCount > 0);
   }
 
+  function updateBulkToolbar(threads) {
+    var visibleIds = threads.map(function (t) { return t.latest.id; });
+    var selectedCount = visibleIds.filter(function (id) { return state.selectedIds.has(id); }).length;
+    var selectAll = $('#select-all');
+    if (selectAll) {
+      selectAll.checked = visibleIds.length > 0 && selectedCount === visibleIds.length;
+      selectAll.indeterminate = selectedCount > 0 && selectedCount < visibleIds.length;
+    }
+    var bulkActions = $('#bulk-actions');
+    var bulkCount = $('#bulk-count');
+    var summary = $('#toolbar-summary');
+    if (bulkActions) bulkActions.hidden = selectedCount === 0;
+    if (bulkCount) bulkCount.textContent = selectedCount ? selectedCount + ' selected' : '';
+    if (summary) summary.textContent = threads.length + ' conversation' + (threads.length === 1 ? '' : 's');
+  }
+
   function renderList() {
     var account = activeAccount();
     var list = $('#message-list');
     if (!account) { list.innerHTML = ''; return; }
-    var messages = folderMessages(account, state.folder);
-    if (!messages.length) {
+    var threads = folderThreads(account, state.folder);
+    updateBulkToolbar(threads);
+
+    if (!threads.length) {
       var emptyCopy = {
-        inbox: ['No mail yet', state.search ? 'No messages match that search.' : 'Share your address and real mail will arrive here.'],
-        starred: ['Nothing starred yet', state.search ? 'No starred messages match that search.' : 'Star a message to keep it close at hand.'],
-        trash: ['Trash is empty', state.search ? 'No messages match that search.' : 'Messages you delete will wait here until you empty the trash.']
+        inbox: ['Your Inbox is empty', state.search ? 'No messages match that search.' : 'Click Compose to send an email or share your address to receive mail.'],
+        starred: ['Nothing starred yet', 'Click the star icon on any message to save it here.'],
+        sent: ['No sent messages yet', 'Emails you send through Cosmic Mail appear here.'],
+        drafts: ['No drafts saved', 'Start composing an email and close it to save a draft automatically.'],
+        archive: ['Nothing archived', 'Archive conversations to keep your Inbox clean.'],
+        all: ['No mail yet', 'Your Inbox, Sent, and Archive messages will appear here.'],
+        trash: ['Trash is empty', 'Deleted messages stay here until you empty the trash.']
       };
       var empty = emptyCopy[state.folder] || emptyCopy.inbox;
-      var icon = state.folder === 'trash' ? '#i-trash' : (state.folder === 'starred' ? '#i-star' : '#i-inbox');
+      var icon = state.folder === 'trash' ? '#i-trash' : (state.folder === 'sent' ? '#i-send' : '#i-inbox');
       list.innerHTML = '<div class="empty-list"><div class="empty-icon"><svg class="icon"><use href="' + icon + '"/></svg></div>' +
         '<h2>' + escapeHtml(empty[0]) + '</h2><p>' + escapeHtml(empty[1]) + '</p></div>';
       return;
     }
 
-    list.innerHTML = messages.map(function (message) {
-      var who = message.fromName;
-      var avatarName = message.fromName;
-      var unread = message.folder === 'inbox' && !message.read;
-      var selected = message.id === state.messageId;
+    list.innerHTML = threads.map(function (thread) {
+      var message = thread.latest;
+      var isSent = message.folder === 'sent';
+      var isDraft = message.folder === 'drafts';
+      var who = isDraft
+        ? 'Draft' + (message.to ? ' · To: ' + message.to : '')
+        : (isSent ? 'To: ' + ((message.toList && message.toList.join(', ')) || message.to || '(recipient)') : (message.fromName || message.fromAddress));
+      var avatarName = isSent ? ((message.toList && message.toList[0]) || message.to || 'S') : (message.fromName || message.fromAddress || 'C');
+      var unread = thread.messages.some(function (m) { return m.folder === 'inbox' && !m.read; });
+      var selected = thread.messages.some(function (m) { return m.id === state.messageId; });
+      var checked = state.selectedIds.has(message.id);
+      var anyStarred = thread.messages.some(function (m) { return m.starred; });
+      var hasAttach = thread.messages.some(function (m) { return (m.attachments && m.attachments.length) || Number(m.attachmentCount) > 0; });
       var snippet = String(message.text || '').replace(/\s+/g, ' ').trim().slice(0, 95);
-      return '<button type="button" class="message-row' + (unread ? ' unread' : '') + (selected ? ' selected' : '') + '" data-message="' + escapeHtml(message.id) + '" aria-label="' + escapeHtml((unread ? 'Unread: ' : '') + message.subject) + '">' +
-        '<span class="message-avatar">' + escapeHtml(initials(avatarName)) + '</span>' +
-        '<span class="message-content">' +
-          '<span class="message-top"><span class="message-from">' + escapeHtml(who) + '</span><span class="message-date">' + escapeHtml(shortDate(message.date)) + '</span></span>' +
-          '<span class="message-subject">' + escapeHtml(message.subject) + '</span>' +
-          '<span class="message-snippet">' + escapeHtml(snippet || 'No message text.') + '</span>' +
-        '</span>' +
-        '<span class="message-flags">' +
-          (message.starred ? '<span class="star-mark"><svg class="icon"><use href="#i-star"/></svg></span>' : '') +
-          (unread ? '<span class="unread-dot" aria-hidden="true"></span>' : '') +
-        '</span>' +
-      '</button>';
+      return '<div class="message-item' + (unread ? ' unread' : '') + (selected ? ' selected' : '') + '" role="listitem">' +
+        '<div class="message-item-controls">' +
+          '<input type="checkbox" class="row-check" data-select="' + escapeHtml(message.id) + '" aria-label="Select conversation"' + (checked ? ' checked' : '') + '>' +
+          '<button type="button" class="row-star' + (anyStarred ? ' starred' : '') + '" data-star="' + escapeHtml(message.id) + '" aria-label="Star conversation" title="Star">' +
+            '<svg class="icon"><use href="#i-star"/></svg></button>' +
+        '</div>' +
+        '<button type="button" class="message-row-main" data-message="' + escapeHtml(message.id) + '" aria-label="' + escapeHtml((unread ? 'Unread: ' : '') + subjectText(message)) + '">' +
+          '<span class="message-avatar">' + escapeHtml(initials(avatarName)) + '</span>' +
+          '<span class="message-content">' +
+            '<span class="message-top"><span class="message-from">' + escapeHtml(who) + '</span><span class="message-date">' + escapeHtml(shortDate(message.date)) + '</span></span>' +
+            '<span class="message-subject">' + escapeHtml(subjectText(message)) +
+              (thread.messages.length > 1 ? '<span class="thread-badge">' + thread.messages.length + '</span>' : '') +
+            '</span>' +
+            '<span class="message-snippet">' + escapeHtml(snippet || 'No message text.') + '</span>' +
+            (hasAttach ? '<span class="row-attach-pill"><svg class="icon"><use href="#i-paperclip"/></svg> Attachment</span>' : '') +
+          '</span>' +
+        '</button>' +
+        '<div class="row-quick-actions">' +
+          (message.folder === 'inbox' ? '<button type="button" class="icon-btn" data-quick-archive="' + escapeHtml(message.id) + '" title="Archive" aria-label="Archive"><svg class="icon"><use href="#i-archive"/></svg></button>' : '') +
+          '<button type="button" class="icon-btn danger" data-delete="' + escapeHtml(message.id) + '" title="Delete" aria-label="Delete"><svg class="icon"><use href="#i-trash"/></svg></button>' +
+        '</div>' +
+      '</div>';
     }).join('');
+  }
+
+  function renderAttachmentSection(account, message) {
+    var attachments = Array.isArray(message.attachments) ? message.attachments : [];
+    if (attachments.length) {
+      return '<section class="reader-attachments" aria-label="Message attachments">' +
+        '<div class="reader-attachments-title">Attachments · ' + attachments.length + '</div>' +
+        attachments.map(function (attachment, index) {
+          var key = String(message.id) + ':' + index;
+          var downloading = state.downloadingAttachmentKey === key;
+          var available = !!(attachment.dataBase64 || attachmentRequestPath(account, message, attachment));
+          return '<div class="reader-attachment-row">' +
+            '<span class="attachment-icon"><svg class="icon"><use href="#i-paperclip"/></svg></span>' +
+            '<span class="attachment-file"><strong>' + escapeHtml(attachment.filename) + '</strong><small>' +
+              escapeHtml(attachment.contentType || 'File') + ' · ' + escapeHtml(formatBytes(attachment.size)) +
+            '</small></span>' +
+            '<button type="button" class="text-btn attachment-download" data-download-msg="' + escapeHtml(message.id) + '" data-download-attachment="' + index + '"' +
+              (downloading || !available ? ' disabled' : '') + '>' +
+              (downloading ? 'Downloading…' : (available ? 'Download' : 'Unavailable')) +
+            '</button></div>';
+        }).join('') + '</section>';
+    }
+    if ((Number(message.attachmentCount) || 0) > 0) {
+      return '<p class="reader-attachment-note">This message says it has an attachment, but the provider did not return downloadable file details. Try loading the whole message again.</p>';
+    }
+    return '';
+  }
+
+  function renderSingleThreadCard(account, message, isLatest, totalCount) {
+    var expanded = isLatest || totalCount === 1 || state.expandedThreadIds.has(message.id);
+    if (!expanded) {
+      var snippet = String(message.text || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+      return '<div class="thread-card collapsed" data-toggle-thread-card="' + escapeHtml(message.id) + '">' +
+        '<div class="thread-card-head">' +
+          '<div class="reader-avatar">' + escapeHtml(initials(message.fromName || message.fromAddress)) + '</div>' +
+          '<div class="reader-meta-text"><strong>' + escapeHtml(message.fromName || message.fromAddress) + '</strong><span>' + escapeHtml(snippet || '(No text)') + '</span></div>' +
+          '<div class="reader-date"><span>' + escapeHtml(shortDate(message.date)) + '</span></div>' +
+        '</div>' +
+      '</div>';
+    }
+
+    var paragraphs = String(message.text || '').split(/\n{2,}/).filter(function (part) { return part.trim(); });
+    if (!paragraphs.length) paragraphs = ['(No message text.)'];
+    var pics = (message.images && message.images.length) ? message.images : (message.image && message.image.src ? [message.image.src] : []);
+    pics = pics.map(safeImageSrc).filter(Boolean).slice(0, 8);
+    var imageHtml = '';
+    if (pics.length && state.shownImages.has(message.id)) {
+      imageHtml = pics.map(function (src) {
+        return '<figure class="mail-image"><img src="' + escapeHtml(src) + '" alt="Picture from this email" loading="lazy" referrerpolicy="no-referrer"><figcaption>Picture shown because you asked.</figcaption></figure>';
+      }).join('');
+    } else if (pics.length) {
+      imageHtml = '<div class="image-shield"><div class="image-shield-icon"><svg class="icon"><use href="#i-image-off"/></svg></div>' +
+        '<div class="image-shield-copy"><strong>Images hidden</strong>' +
+        '<p>This message contains ' + pics.length + ' picture' + (pics.length === 1 ? '' : 's') + '. Loading ' + (pics.length === 1 ? 'it' : 'them') + ' could reveal when you opened this email.</p>' +
+        '<button type="button" class="show-images-btn" data-show-images="' + escapeHtml(message.id) + '"><svg class="icon"><use href="#i-eye-off"/></svg> Show images</button>' +
+        '</div></div>';
+    }
+    var detailNote = '';
+    if (message.needDetail) {
+      var detailCopy = message.loadingDetail
+        ? 'Loading the rest of this message…'
+        : (message.detailError === 'busy' ? 'DuckMail is busy. Wait a minute, then try again.' : 'Showing the first part of this message.');
+      detailNote = '<div class="reader-loading"><span>' + escapeHtml(detailCopy) + '</span>' +
+        (message.loadingDetail ? '' : '<button type="button" class="text-btn" data-load-detail="' + escapeHtml(message.id) + '">Load the whole message</button>') +
+        '</div>';
+    }
+
+    var toDisplay = (message.toList && message.toList.length ? message.toList.join(', ') : message.to) || account.address;
+    var ccDisplay = message.ccList && message.ccList.length ? ' · cc ' + message.ccList.join(', ') : '';
+    var statusLabel = message.folder === 'sent'
+      ? (message.externalStatus && message.externalStatus.indexOf('external-relay-not-configured') !== -1 ? 'Sent (Cosmic local)' : 'Sent')
+      : 'Received';
+
+    return '<div class="thread-card">' +
+      '<div class="thread-card-head" data-toggle-thread-card="' + escapeHtml(message.id) + '">' +
+        '<div class="reader-avatar">' + escapeHtml(initials(message.fromName || message.fromAddress)) + '</div>' +
+        '<div class="reader-meta-text"><strong>' + escapeHtml(message.fromName || message.fromAddress) + '</strong><span>' +
+          escapeHtml((message.fromAddress || '') + ' · to ' + toDisplay + ccDisplay) + '</span></div>' +
+        '<div class="reader-date"><span>' + escapeHtml(fullDate(message.date)) + '</span><span>' + escapeHtml(statusLabel) + '</span></div>' +
+      '</div>' +
+      '<div class="thread-card-body">' +
+        '<div class="reader-body">' + paragraphs.map(function (part) {
+          return '<p>' + escapeHtml(part).replace(/\n/g, '<br>') + '</p>';
+        }).join('') + '</div>' +
+        detailNote +
+        renderAttachmentSection(account, message) +
+        imageHtml +
+      '</div>' +
+    '</div>';
   }
 
   function renderReader() {
@@ -1382,85 +1772,51 @@
     article.hidden = false;
     appView.classList.add('reader-open');
 
-    var isTrash = message.folder === 'trash';
-    var kicker = isTrash ? 'IN TRASH' : 'MESSAGE';
-    var paragraphs = String(message.text || '').split(/\n{2,}/).filter(function (part) { return part.trim(); });
-    if (!paragraphs.length) paragraphs = ['(No message text.)'];
+    var thread = threadMessagesFor(account, message);
+    if (!thread.length) thread = [message];
+    var latest = thread[thread.length - 1];
+    var isTrash = latest.folder === 'trash';
+    var kicker = isTrash ? 'IN TRASH' : (latest.folder === 'sent' ? 'SENT THREAD' : 'CONVERSATION');
 
-    var pics = (message.images && message.images.length)
-      ? message.images
-      : (message.image && message.image.src ? [message.image.src] : []);
-    pics = pics.map(safeImageSrc).filter(Boolean).slice(0, 8);
-    var imageHtml = '';
-    if (pics.length && state.shownImages.has(message.id)) {
-      imageHtml = pics.map(function (src) {
-        return '<figure class="mail-image"><img src="' + escapeHtml(src) + '" alt="Picture from this email" loading="lazy" referrerpolicy="no-referrer"><figcaption>Picture shown because you asked.</figcaption></figure>';
-      }).join('');
-    } else if (pics.length) {
-      imageHtml = '<div class="image-shield"><div class="image-shield-icon"><svg class="icon"><use href="#i-image-off"/></svg></div>' +
-        '<div class="image-shield-copy"><strong>Images hidden</strong>' +
-        '<p>This message contains ' + pics.length + ' picture' + (pics.length === 1 ? '' : 's') + '. Loading ' + (pics.length === 1 ? 'it' : 'them') + ' could tell the sender when and where you opened this email.</p>' +
-        '<button type="button" class="show-images-btn" data-show-images="' + escapeHtml(message.id) + '"><svg class="icon"><use href="#i-eye-off"/></svg> Show images</button>' +
-        '</div></div>';
-    }
-
-    var attachmentNote = '';
-    var attachments = Array.isArray(message.attachments) ? message.attachments : [];
-    if (attachments.length) {
-      attachmentNote = '<section class="reader-attachments" aria-label="Message attachments">' +
-        '<div class="reader-attachments-title">Attachments · ' + attachments.length + '</div>' +
-        attachments.map(function (attachment, index) {
-          var key = String(message.id) + ':' + index;
-          var downloading = state.downloadingAttachmentKey === key;
-          var available = !!attachmentRequestPath(account, message, attachment);
-          return '<div class="reader-attachment-row">' +
-            '<span class="attachment-icon"><svg class="icon"><use href="#i-info"/></svg></span>' +
-            '<span class="attachment-file"><strong>' + escapeHtml(attachment.filename) + '</strong><small>' +
-              escapeHtml(attachment.contentType || 'File') + ' · ' + escapeHtml(formatBytes(attachment.size)) +
-            '</small></span>' +
-            '<button type="button" class="text-btn attachment-download" data-download-attachment="' + index + '"' +
-              (downloading || !available ? ' disabled' : '') + '>' +
-              (downloading ? 'Downloading…' : (available ? 'Download' : 'Unavailable')) +
-            '</button></div>';
-        }).join('') + '</section>';
-    } else if ((Number(message.attachmentCount) || 0) > 0) {
-      attachmentNote = '<p class="reader-attachment-note">This message says it has an attachment, but the provider did not return downloadable file details. Try loading the whole message again.</p>';
-    }
-
-    var detailNote = '';
-    if (message.needDetail) {
-      var detailCopy = message.loadingDetail
-        ? 'Loading the rest of this message…'
-        : (message.detailError === 'busy' ? 'DuckMail is busy. Wait a minute, then try again.' : 'Showing the first part of this message.');
-      detailNote = '<div class="reader-loading"><span>' + escapeHtml(detailCopy) + '</span>' +
-        (message.loadingDetail ? '' : '<button type="button" class="text-btn" data-load-detail="' + escapeHtml(message.id) + '">Load the whole message</button>') +
-        '</div>';
+    var inlineHtml = '';
+    if (state.inlineReply && state.inlineReply.targetId === latest.id) {
+      inlineHtml = '<section class="inline-reply-box" aria-label="Inline reply">' +
+        '<div class="inline-reply-head">' +
+          '<span><strong>' + escapeHtml(state.inlineReply.modeLabel) + '</strong> to ' + escapeHtml(state.inlineReply.to || '(choose recipient)') + '</span>' +
+          '<button type="button" class="text-btn" data-inline-reply-popout>Pop out to Compose</button>' +
+        '</div>' +
+        '<textarea id="inline-reply-text" class="inline-reply-textarea" placeholder="Write your reply...">' + escapeHtml(state.inlineReply.body || '') + '</textarea>' +
+        '<div class="inline-reply-foot">' +
+          '<button type="button" class="gmail-send-btn" data-inline-reply-send><svg class="icon"><use href="#i-send"/></svg><span>Send</span></button>' +
+          '<button type="button" class="outline-btn" data-inline-reply-cancel>Discard</button>' +
+        '</div>' +
+      '</section>';
     }
 
     article.innerHTML =
       '<button type="button" class="reader-back" data-close-reader><svg class="icon"><use href="#i-arrow"/></svg> Back to mail</button>' +
-      '<div class="reader-top-row">' +
-        '<div><div class="reader-kicker">' + escapeHtml(kicker) + '</div><h2 class="reader-subject">' + escapeHtml(message.subject) + '</h2></div>' +
+      '<div class="thread-head-bar">' +
+        '<div><div class="reader-kicker">' + escapeHtml(kicker) + '</div><h2 class="reader-subject">' + escapeHtml(subjectText(latest)) +
+          (thread.length > 1 ? '<span class="thread-count-pill">' + thread.length + ' messages</span>' : '') +
+        '</h2></div>' +
         '<div class="reader-actions">' +
-          (validEmail(message.fromAddress) ? '<button type="button" class="icon-btn" data-reply title="Draft a reply in your email app" aria-label="Draft a reply in your email app"><svg class="icon"><use href="#i-reply"/></svg></button>' : '') +
-          '<button type="button" class="icon-btn' + (message.starred ? ' starred' : '') + '" data-star="' + escapeHtml(message.id) + '" title="' + (message.starred ? 'Unstar' : 'Star') + '" aria-label="' + (message.starred ? 'Unstar message' : 'Star message') + '"><svg class="icon"><use href="#i-star"/></svg></button>' +
-          '<button type="button" class="icon-btn danger" data-delete="' + escapeHtml(message.id) + '" title="' + (isTrash ? 'Delete forever' : 'Move to trash') + '" aria-label="' + (isTrash ? 'Delete forever' : 'Move to trash') + '"><svg class="icon"><use href="#i-trash"/></svg></button>' +
+          (latest.folder === 'inbox' ? '<button type="button" class="icon-btn" data-quick-archive="' + escapeHtml(latest.id) + '" title="Archive" aria-label="Archive"><svg class="icon"><use href="#i-archive"/></svg></button>' : '') +
+          '<button type="button" class="icon-btn' + (latest.starred ? ' starred' : '') + '" data-star="' + escapeHtml(latest.id) + '" title="' + (latest.starred ? 'Unstar' : 'Star') + '" aria-label="Star"><svg class="icon"><use href="#i-star"/></svg></button>' +
+          '<button type="button" class="icon-btn danger" data-delete="' + escapeHtml(latest.id) + '" title="' + (isTrash ? 'Delete forever' : 'Move to trash') + '" aria-label="Delete"><svg class="icon"><use href="#i-trash"/></svg></button>' +
         '</div>' +
       '</div>' +
-      '<div class="reader-meta">' +
-        '<div class="reader-avatar">' + escapeHtml(initials(message.fromName)) + '</div>' +
-        '<div class="reader-meta-text"><strong>' + escapeHtml(message.fromName) + '</strong><span>' + escapeHtml(message.fromAddress) + ' · to ' + escapeHtml(message.to) + '</span></div>' +
-        '<div class="reader-date"><span>' + escapeHtml(fullDate(message.date)) + '</span><span>Received</span></div>' +
+      '<div class="thread-cards">' +
+        thread.map(function (item, idx) {
+          return renderSingleThreadCard(account, item, idx === thread.length - 1, thread.length);
+        }).join('') +
       '</div>' +
-      '<div class="reader-body">' + paragraphs.map(function (part) {
-        return '<p>' + escapeHtml(part).replace(/\n/g, '<br>') + '</p>';
-      }).join('') + '</div>' +
-      detailNote +
-      attachmentNote +
-      imageHtml +
-      '<div class="reader-foot">' +
-        '<span class="reader-foot-note"><svg class="icon"><use href="#i-shield"/></svg> Pictures stay local until you ask.</span>' +
-      '</div>';
+      '<div class="thread-action-bar">' +
+        '<button type="button" class="reader-reply" data-reply="' + escapeHtml(latest.id) + '"><svg class="icon"><use href="#i-reply"/></svg> Reply</button>' +
+        '<button type="button" class="reader-reply" data-reply-all="' + escapeHtml(latest.id) + '"><svg class="icon"><use href="#i-reply"/></svg> Reply all</button>' +
+        '<button type="button" class="reader-reply" data-forward="' + escapeHtml(latest.id) + '"><svg class="icon"><use href="#i-forward"/></svg> Forward</button>' +
+        '<span class="reader-foot-note"><svg class="icon"><use href="#i-shield"/></svg> Pictures blocked by default</span>' +
+      '</div>' +
+      inlineHtml;
   }
 
   function updateAddressButtons() {
@@ -1479,6 +1835,10 @@
 
   /* --------------------------------------------------------------- actions */
   function markSeen(account, message) {
+    if (message.cosmicInternal) {
+      cosmicMailSyncUpdate(account, [message.id], { read: true });
+      return;
+    }
     if (!message.real || !account.api) return;
     mailRequest(account, '/messages/' + encodeURIComponent(message.id), {
       method: 'PATCH',
@@ -1492,14 +1852,28 @@
     if (!account) return;
     var message = findMessage(account, id);
     if (!message) return;
+    if (message.folder === 'drafts') {
+      openComposeDock({
+        draftId: message.id,
+        to: (message.toList && message.toList.join(', ')) || message.to || '',
+        cc: (message.ccList && message.ccList.join(', ')) || '',
+        bcc: (message.bccList && message.bccList.join(', ')) || '',
+        subject: message.subject || '',
+        text: message.text || '',
+        html: message.html || '',
+        threadId: message.threadId || '',
+        attachments: message.attachments || []
+      });
+      return;
+    }
+    state.inlineReply = null;
     if (message.folder === 'inbox' && !message.read) {
       message.read = true;
       markSeen(account, message);
       queueSave();
     }
     state.messageId = id;
-    renderList();
-    renderReader();
+    render();
     var reader = $('#reader');
     if (reader) reader.scrollTop = 0;
     ensureDetail(account, message);
@@ -1507,6 +1881,7 @@
 
   function closeReader() {
     state.messageId = null;
+    state.inlineReply = null;
     renderList();
     renderReader();
   }
@@ -1517,12 +1892,32 @@
     var message = findMessage(account, id);
     if (!message) return;
     message.starred = !message.starred;
+    if (message.cosmicInternal) cosmicMailSyncUpdate(account, [message.id], { starred: message.starred });
     if (state.folder === 'starred' && !message.starred) state.messageId = null;
     queueSave();
     render();
   }
 
+  function archiveMessage(id) {
+    var account = activeAccount();
+    if (!account) return;
+    var message = findMessage(account, id);
+    if (!message) return;
+    message.folder = 'archive';
+    message.localFolderOverride = true;
+    if (message.cosmicInternal) cosmicMailSyncUpdate(account, [message.id], { folder: 'archive' });
+    if (state.messageId === id) state.messageId = null;
+    state.selectedIds.delete(id);
+    queueSave();
+    render();
+    showToast('Conversation archived.');
+  }
+
   function deleteOnServer(account, message) {
+    if (message.cosmicInternal) {
+      cosmicMailSyncDelete(account, [message.id]);
+      return;
+    }
     if (!message.real || !account.api) return;
     mailRequest(account, '/messages/' + encodeURIComponent(message.id), { method: 'DELETE' })
       .catch(function () { /* the copy on this device is already gone */ });
@@ -1540,11 +1935,48 @@
       deleteOnServer(account, message);
     } else {
       message.folder = 'trash';
+      message.localFolderOverride = true;
+      if (message.cosmicInternal) cosmicMailSyncUpdate(account, [message.id], { folder: 'trash' });
     }
-    state.messageId = null;
+    state.selectedIds.delete(id);
+    if (state.messageId === id) state.messageId = null;
     queueSave();
     render();
     showToast(wasTrash ? 'Deleted forever.' : 'Moved to Trash.');
+  }
+
+  function applyBulkAction(action) {
+    var account = activeAccount();
+    if (!account || !state.selectedIds.size) return;
+    var ids = Array.from(state.selectedIds);
+    var cosmicIds = [];
+    ids.forEach(function (id) {
+      var m = findMessage(account, id);
+      if (!m) return;
+      if (m.cosmicInternal) cosmicIds.push(id);
+      if (action === 'archive') { m.folder = 'archive'; m.localFolderOverride = true; }
+      else if (action === 'trash') {
+        if (m.folder === 'trash') {
+          account.messages = account.messages.filter(function (item) { return item.id !== id; });
+          deleteOnServer(account, m);
+        } else {
+          m.folder = 'trash';
+          m.localFolderOverride = true;
+        }
+      } else if (action === 'read') { m.read = true; markSeen(account, m); }
+      else if (action === 'unread') { m.read = false; }
+    });
+    if (cosmicIds.length) {
+      if (action === 'archive') cosmicMailSyncUpdate(account, cosmicIds, { folder: 'archive' });
+      else if (action === 'trash' && state.folder !== 'trash') cosmicMailSyncUpdate(account, cosmicIds, { folder: 'trash' });
+      else if (action === 'read') cosmicMailSyncUpdate(account, cosmicIds, { read: true });
+      else if (action === 'unread') cosmicMailSyncUpdate(account, cosmicIds, { read: false });
+    }
+    state.selectedIds.clear();
+    if (action === 'archive' || action === 'trash') state.messageId = null;
+    queueSave();
+    render();
+    showToast('Updated ' + ids.length + ' conversation' + (ids.length === 1 ? '' : 's') + '.');
   }
 
   function emptyTrash() {
@@ -1554,8 +1986,10 @@
     if (!trashed.length) return;
     if (!window.confirm('Empty the trash? ' + trashed.length + ' message' + (trashed.length === 1 ? '' : 's') + ' will be deleted forever.')) return;
     trashed.forEach(function (message) { deleteOnServer(account, message); });
+    cosmicMailSyncDelete(account, [], 'trash');
     account.messages = account.messages.filter(function (message) { return message.folder !== 'trash'; });
     state.messageId = null;
+    state.selectedIds.clear();
     queueSave();
     render();
     showToast('Trash emptied.');
@@ -1568,7 +2002,9 @@
     state.folder = 'inbox';
     state.messageId = null;
     state.search = '';
+    state.selectedIds.clear();
     state.shownImages.clear();
+    state.inlineReply = null;
     var search = $('#search');
     if (search) search.value = '';
     queueSave();
@@ -1579,12 +2015,11 @@
   }
 
   function switchFolder(folder) {
-    if (folder !== 'inbox' && folder !== 'starred' && folder !== 'trash') return;
+    if (!['inbox', 'starred', 'sent', 'drafts', 'archive', 'all', 'trash'].includes(folder)) return;
     state.folder = folder;
     state.messageId = null;
-    state.search = '';
-    var search = $('#search');
-    if (search) search.value = '';
+    state.inlineReply = null;
+    state.selectedIds.clear();
     render();
   }
 
@@ -1656,6 +2091,7 @@
     try {
       await ensureStorageAvailable();
       var account = await createRealAccount(local);
+      account.cosmicSecret = toB64(randomBytes(24));
       state.vault.accounts.push(account);
       state.vault.activeId = account.id;
       state.folder = 'inbox';
@@ -1677,33 +2113,390 @@
     }
   }
 
-  function openEmailDraft(to, subject, body) {
-    var recipient = String(to || '').trim();
-    if (recipient && !validEmail(recipient)) {
-      showToast('This sender address cannot be used to start a reply.');
+  /* --------------------------------------------------------------- Compose & In-App Sending */
+  function parseAddressInput(raw) {
+    return String(raw || '').split(/[,;\n]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(validEmail);
+  }
+
+  function renderComposeAttachments() {
+    var box = $('#compose-attachments-list');
+    if (!box) return;
+    var files = state.compose.attachments || [];
+    if (!files.length) {
+      box.hidden = true;
+      box.innerHTML = '';
       return;
     }
-    var url = 'mailto:' + recipient +
-      '?subject=' + encodeURIComponent(String(subject || '')) +
-      '&body=' + encodeURIComponent(String(body || ''));
-    window.location.href = url;
+    box.hidden = false;
+    box.innerHTML = files.map(function (att, idx) {
+      return '<span class="compose-attach-chip">' +
+        '<span>' + escapeHtml(att.filename) + ' (' + escapeHtml(formatBytes(att.size)) + ')</span>' +
+        '<button type="button" data-remove-attach="' + idx + '" aria-label="Remove attachment">&times;</button>' +
+      '</span>';
+    }).join('');
+  }
+
+  function populateComposeFromSelect(selectedId) {
+    var sel = $('#compose-from');
+    if (!sel || !state.vault) return;
+    sel.innerHTML = state.vault.accounts.map(function (acc) {
+      return '<option value="' + escapeHtml(acc.id) + '"' + (acc.id === selectedId ? ' selected' : '') + '>' + escapeHtml(acc.address) + '</option>';
+    }).join('');
+  }
+
+  function openComposeDock(opts) {
+    if (!state.vault) return;
+    var o = opts || {};
+    var dock = $('#compose-dock');
+    if (!dock) return;
+    var active = activeAccount();
+    populateComposeFromSelect(o.fromId || (active && active.id));
+    $('#compose-to').value = o.to || '';
+    $('#compose-cc').value = o.cc || '';
+    $('#compose-bcc').value = o.bcc || '';
+    $('#compose-cc-row').hidden = !(o.cc || o.bcc);
+    $('#compose-bcc-row').hidden = !(o.cc || o.bcc);
+    $('#compose-subject').value = o.subject || '';
+    var editor = $('#compose-editor');
+    if (o.html) {
+      editor.innerHTML = o.html;
+    } else if (o.text) {
+      editor.textContent = o.text;
+    } else {
+      editor.innerHTML = '';
+    }
+    state.compose.open = true;
+    state.compose.minimized = false;
+    state.compose.draftId = o.draftId || null;
+    state.compose.threadId = o.threadId || '';
+    state.compose.attachments = Array.isArray(o.attachments) ? o.attachments.slice() : [];
+    renderComposeAttachments();
+    setError('#compose-error', '');
+    $('#compose-draft-status').textContent = o.draftId ? 'Draft loaded' : '';
+    $('#compose-dock-title').textContent = o.subject ? o.subject : 'New Message';
+    $('#compose-suggestions').hidden = true;
+    dock.classList.remove('minimized');
+    dock.hidden = false;
+    window.setTimeout(function () {
+      if (!o.to) $('#compose-to').focus();
+      else editor.focus();
+    }, 40);
+  }
+
+  function saveComposeDraft() {
+    var account = activeAccount();
+    if (!account || !state.compose.open) return;
+    var to = $('#compose-to').value.trim();
+    var cc = $('#compose-cc').value.trim();
+    var bcc = $('#compose-bcc').value.trim();
+    var subject = $('#compose-subject').value.trim();
+    var editor = $('#compose-editor');
+    var text = (editor.innerText || editor.textContent || '').trim();
+    var html = editor.innerHTML || '';
+    if (!to && !cc && !bcc && !subject && !text && !state.compose.attachments.length) return;
+
+    var draft = state.compose.draftId ? findMessage(account, state.compose.draftId) : null;
+    if (!draft) {
+      draft = {
+        id: uid(),
+        folder: 'drafts',
+        threadId: state.compose.threadId || threadKeyFromSubject(subject),
+        fromName: account.localPart,
+        fromAddress: account.address,
+        to: to,
+        toList: parseAddressInput(to),
+        ccList: parseAddressInput(cc),
+        bccList: parseAddressInput(bcc),
+        subject: subject || '(no subject)',
+        text: text,
+        html: html,
+        attachments: state.compose.attachments.slice(),
+        attachmentCount: state.compose.attachments.length,
+        images: [],
+        read: true,
+        starred: false,
+        date: new Date().toISOString()
+      };
+      account.messages.push(draft);
+      state.compose.draftId = draft.id;
+    } else {
+      draft.to = to;
+      draft.toList = parseAddressInput(to);
+      draft.ccList = parseAddressInput(cc);
+      draft.bccList = parseAddressInput(bcc);
+      draft.subject = subject || '(no subject)';
+      draft.text = text;
+      draft.html = html;
+      draft.attachments = state.compose.attachments.slice();
+      draft.attachmentCount = draft.attachments.length;
+      draft.date = new Date().toISOString();
+    }
+    $('#compose-draft-status').textContent = 'Draft saved';
+    queueSave();
+    render();
+  }
+
+  function closeComposeDock(discard) {
+    var dock = $('#compose-dock');
+    if (!dock) return;
+    window.clearTimeout(state.compose.draftTimer);
+    if (discard) {
+      var account = activeAccount();
+      if (account && state.compose.draftId) {
+        account.messages = account.messages.filter(function (m) { return m.id !== state.compose.draftId; });
+        queueSave();
+        render();
+      }
+      showToast('Draft discarded.');
+    } else {
+      saveComposeDraft();
+    }
+    state.compose.open = false;
+    state.compose.minimized = false;
+    state.compose.expanded = false;
+    state.compose.draftId = null;
+    state.compose.threadId = '';
+    state.compose.attachments = [];
+    dock.classList.remove('minimized', 'expanded');
+    dock.hidden = true;
+  }
+
+  async function dispatchMailThroughCosmic(fromAccount, payload) {
+    await ensureCosmicMailboxRegistered(fromAccount);
+    var secret = ensureCosmicSecret(fromAccount);
+    var res = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Cosmic-Mail-Secret': secret
+      },
+      body: JSON.stringify({
+        from: fromAccount.address,
+        fromName: fromAccount.localPart || fromAccount.address.split('@')[0],
+        to: payload.to,
+        cc: payload.cc,
+        bcc: payload.bcc,
+        subject: payload.subject || '(no subject)',
+        text: payload.text || '',
+        html: payload.html || '',
+        threadId: payload.threadId || '',
+        attachments: payload.attachments || []
+      }),
+      timeoutMs: 20000
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || ('Send failed (HTTP ' + res.status + ')'));
+    }
+
+    var sentMsg = {
+      id: data.id || uid(),
+      folder: 'sent',
+      threadId: data.threadId || payload.threadId || threadKeyFromSubject(payload.subject),
+      fromName: fromAccount.localPart || fromAccount.address,
+      fromAddress: fromAccount.address,
+      to: payload.to[0] || payload.cc[0] || payload.bcc[0] || '',
+      toList: payload.to,
+      ccList: payload.cc,
+      bccList: payload.bcc,
+      subject: payload.subject || '(no subject)',
+      text: payload.text || '',
+      html: payload.html || '',
+      attachments: (payload.attachments || []).map(normalizeAttachment).filter(Boolean),
+      attachmentCount: (payload.attachments || []).length,
+      images: [],
+      read: true,
+      starred: false,
+      date: new Date(data.createdAt || Date.now()).toISOString(),
+      externalStatus: data.externalDelivery && data.externalDelivery.delivered ? 'sent-external' : '',
+      cosmicInternal: true
+    };
+    fromAccount.messages.push(sentMsg);
+    if (payload.draftId) {
+      fromAccount.messages = fromAccount.messages.filter(function (m) { return m.id !== payload.draftId; });
+    }
+    queueSave();
+    return data;
+  }
+
+  async function handleComposeSend(event) {
+    event.preventDefault();
+    if (!state.vault || state.compose.sending) return;
+    var fromId = $('#compose-from').value;
+    var fromAccount = state.vault.accounts.filter(function (a) { return a.id === fromId; })[0] || activeAccount();
+    if (!fromAccount) return;
+
+    var to = parseAddressInput($('#compose-to').value);
+    var cc = parseAddressInput($('#compose-cc').value);
+    var bcc = parseAddressInput($('#compose-bcc').value);
+    var subject = $('#compose-subject').value.trim() || '(no subject)';
+    var editor = $('#compose-editor');
+    var text = (editor.innerText || editor.textContent || '').trim();
+    var html = editor.innerHTML || '';
+
+    setError('#compose-error', '');
+    if (!to.length && !cc.length && !bcc.length) {
+      setError('#compose-error', 'Enter at least one valid recipient email address.');
+      $('#compose-to').focus();
+      return;
+    }
+    if (!text && !state.compose.attachments.length) {
+      setError('#compose-error', 'Write a message or attach a file before sending.');
+      editor.focus();
+      return;
+    }
+
+    var sendBtn = $('#compose-send');
+    state.compose.sending = true;
+    setBusy(sendBtn, true, 'Sending…');
+    try {
+      var result = await dispatchMailThroughCosmic(fromAccount, {
+        to: to,
+        cc: cc,
+        bcc: bcc,
+        subject: subject,
+        text: text,
+        html: html,
+        threadId: state.compose.threadId,
+        draftId: state.compose.draftId,
+        attachments: state.compose.attachments
+      });
+      state.compose.draftId = null;
+      closeComposeDock(false);
+      render();
+      var internalCount = Array.isArray(result.deliveredInternal) ? result.deliveredInternal.length : 0;
+      var ext = result.externalDelivery || {};
+      if (ext.delivered) {
+        showToast('Email sent!');
+      } else if (internalCount > 0 && (!result.externalRecipients || !result.externalRecipients.length)) {
+        showToast('Sent via Cosmic Mail to ' + internalCount + ' recipient' + (internalCount === 1 ? '' : 's') + '.');
+      } else if (ext.reason === 'external-relay-not-configured') {
+        showToast('Saved to Sent. Cosmic Mail users received it; add RESEND_API_KEY on the Worker to send outside Cosmic.');
+      } else if (ext.error) {
+        showToast('Saved to Sent. External delivery notice: ' + ext.error);
+      } else {
+        showToast('Message sent!');
+      }
+      pollAll(false);
+    } catch (error) {
+      setError('#compose-error', error && error.message ? error.message : 'Could not send email right now.');
+    } finally {
+      state.compose.sending = false;
+      setBusy(sendBtn, false, 'Sending…', 'Send');
+    }
   }
 
   function composeNewEmail() {
-    openEmailDraft('', '', '');
+    openComposeDock({});
   }
 
-  function replyToMessage(message) {
-    if (!message || !validEmail(message.fromAddress)) {
-      showToast('This sender did not provide a reply address.');
+  function startReplyFlow(message, mode) {
+    var account = activeAccount();
+    if (!account || !message) return;
+    var subject = String(message.subject || '');
+    var isForward = mode === 'forward';
+    if (isForward && !/^fwd?:/i.test(subject)) subject = 'Fwd: ' + subject;
+    if (!isForward && !/^re:/i.test(subject)) subject = 'Re: ' + subject;
+
+    var toList = [];
+    var ccList = [];
+    if (!isForward) {
+      if (validEmail(message.fromAddress) && message.fromAddress.toLowerCase() !== account.address.toLowerCase()) {
+        toList.push(message.fromAddress);
+      } else if (message.toList && message.toList.length) {
+        toList = message.toList.slice();
+      } else if (validEmail(message.to)) {
+        toList.push(message.to);
+      }
+      if (mode === 'reply-all') {
+        [].concat(message.toList || [], message.ccList || []).forEach(function (addr) {
+          var lower = String(addr || '').toLowerCase();
+          if (lower && lower !== account.address.toLowerCase() && toList.indexOf(lower) === -1 && ccList.indexOf(lower) === -1) {
+            ccList.push(lower);
+          }
+        });
+      }
+    }
+
+    var quoted = String(message.text || '').trim().slice(0, 1800);
+    var headerLine = '\n\n--- ' + (isForward ? 'Forwarded message' : 'Original message') + ' ---\nFrom: ' +
+      String(message.fromName || message.fromAddress) + '\nDate: ' + fullDate(message.date) + '\nSubject: ' + subjectText(message) + '\n\n' + quoted;
+
+    if (isForward) {
+      openComposeDock({
+        to: '',
+        subject: subject,
+        text: headerLine,
+        threadId: '',
+        attachments: (message.attachments || []).filter(function (a) { return !!a.dataBase64; })
+      });
       return;
     }
-    var subject = String(message.subject || '');
-    if (!/^re:/i.test(subject)) subject = 'Re: ' + subject;
-    var quoted = String(message.text || '').trim().slice(0, 1800);
-    var body = '\n\n--- Original message ---\nFrom: ' + String(message.fromName || message.fromAddress) +
-      '\nDate: ' + fullDate(message.date) + '\n\n' + quoted;
-    openEmailDraft(message.fromAddress, subject, body);
+
+    state.inlineReply = {
+      targetId: message.id,
+      threadId: message.threadId || threadKeyFromSubject(message.subject),
+      modeLabel: mode === 'reply-all' ? 'Reply all' : 'Reply',
+      to: toList.join(', '),
+      cc: ccList.join(', '),
+      subject: subject,
+      quoted: headerLine,
+      body: ''
+    };
+    renderReader();
+    window.setTimeout(function () {
+      var area = $('#inline-reply-text');
+      if (area) area.focus();
+    }, 30);
+  }
+
+  async function sendInlineReply() {
+    var account = activeAccount();
+    var ir = state.inlineReply;
+    if (!account || !ir) return;
+    var area = $('#inline-reply-text');
+    var bodyText = area ? area.value.trim() : '';
+    if (!bodyText) {
+      showToast('Write a reply message first.');
+      if (area) area.focus();
+      return;
+    }
+    var to = parseAddressInput(ir.to);
+    var cc = parseAddressInput(ir.cc);
+    if (!to.length && !cc.length) {
+      openComposeDock({ to: ir.to, cc: ir.cc, subject: ir.subject, text: bodyText + ir.quoted, threadId: ir.threadId });
+      state.inlineReply = null;
+      renderReader();
+      return;
+    }
+    var sendBtn = $('[data-inline-reply-send]');
+    setBusy(sendBtn, true, 'Sending…');
+    try {
+      var res = await dispatchMailThroughCosmic(account, {
+        to: to,
+        cc: cc,
+        bcc: [],
+        subject: ir.subject,
+        text: bodyText + ir.quoted,
+        html: '',
+        threadId: ir.threadId,
+        attachments: []
+      });
+      state.inlineReply = null;
+      render();
+      var ext = res.externalDelivery || {};
+      if (ext.reason === 'external-relay-not-configured' && res.externalRecipients && res.externalRecipients.length) {
+        showToast('Reply saved to Sent. External SMTP relay is not configured on Worker for non-Cosmic recipients.');
+      } else {
+        showToast('Reply sent!');
+      }
+      pollAll(false);
+    } catch (error) {
+      showToast(error && error.message ? error.message : 'Could not send reply.');
+    } finally {
+      setBusy(sendBtn, false, 'Sending…', 'Send');
+    }
   }
 
   function copyAddress() {
@@ -1742,6 +2535,7 @@
     state.key = null;
     state.salt = null;
     state.messageId = null;
+    state.inlineReply = null;
     state.shownImages.clear();
     if (button) button.disabled = false;
     showUnlock('Mailbox locked. Enter your passcode to open it again.');
@@ -1752,38 +2546,111 @@
     $('#create-form').addEventListener('submit', handleCreate);
     $('#unlock-form').addEventListener('submit', handleUnlock);
     $('#new-address-form').addEventListener('submit', handleNewAddress);
+    $('#compose-form').addEventListener('submit', handleComposeSend);
 
     $$('.folder-btn').forEach(function (button) {
       button.addEventListener('click', function () { switchFolder(button.getAttribute('data-folder')); });
     });
+    $$('.filter-chip').forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        var kind = chip.getAttribute('data-filter');
+        if (kind === 'unread') state.filterUnread = !state.filterUnread;
+        if (kind === 'has:attachment') state.filterAttachment = !state.filterAttachment;
+        chip.classList.toggle('active', kind === 'unread' ? state.filterUnread : state.filterAttachment);
+        renderList();
+      });
+    });
+    $('#select-all').addEventListener('change', function (event) {
+      var account = activeAccount();
+      if (!account) return;
+      var threads = folderThreads(account, state.folder);
+      if (event.target.checked) {
+        threads.forEach(function (t) { state.selectedIds.add(t.latest.id); });
+      } else {
+        threads.forEach(function (t) { state.selectedIds.delete(t.latest.id); });
+      }
+      renderList();
+    });
+    $('#bulk-actions').addEventListener('click', function (event) {
+      var btn = event.target.closest('[data-bulk]');
+      if (btn) applyBulkAction(btn.getAttribute('data-bulk'));
+    });
+
     $('#account-list').addEventListener('click', function (event) {
       var button = event.target.closest('[data-account]');
       if (button) switchAccount(button.getAttribute('data-account'));
     });
     $('#message-list').addEventListener('click', function (event) {
-      var button = event.target.closest('[data-message]');
-      if (button) openMessage(button.getAttribute('data-message'));
-    });
-    $('#reader-article').addEventListener('click', function (event) {
-      var reply = event.target.closest('[data-reply]');
-      if (reply) {
-        var replyMessage = activeMessage();
-        if (replyMessage) replyToMessage(replyMessage);
-        return;
-      }
-      var attachment = event.target.closest('[data-download-attachment]');
-      if (attachment) {
-        downloadAttachment(state.messageId, attachment.getAttribute('data-download-attachment'));
-        return;
-      }
-      var show = event.target.closest('[data-show-images]');
-      if (show) {
-        state.shownImages.add(show.getAttribute('data-show-images'));
-        renderReader();
+      var chk = event.target.closest('[data-select]');
+      if (chk) {
+        var id = chk.getAttribute('data-select');
+        if (chk.checked) state.selectedIds.add(id);
+        else state.selectedIds.delete(id);
+        updateBulkToolbar(folderThreads(activeAccount(), state.folder));
         return;
       }
       var star = event.target.closest('[data-star]');
       if (star) { toggleStar(star.getAttribute('data-star')); return; }
+      var arch = event.target.closest('[data-quick-archive]');
+      if (arch) { archiveMessage(arch.getAttribute('data-quick-archive')); return; }
+      var del = event.target.closest('[data-delete]');
+      if (del) { deleteMessage(del.getAttribute('data-delete')); return; }
+      var button = event.target.closest('[data-message]');
+      if (button) openMessage(button.getAttribute('data-message'));
+    });
+
+    $('#reader-article').addEventListener('click', function (event) {
+      var toggleCard = event.target.closest('[data-toggle-thread-card]');
+      if (toggleCard && !event.target.closest('button, a')) {
+        var cardId = toggleCard.getAttribute('data-toggle-thread-card');
+        if (state.expandedThreadIds.has(cardId)) state.expandedThreadIds.delete(cardId);
+        else state.expandedThreadIds.add(cardId);
+        renderReader();
+        return;
+      }
+      var reply = event.target.closest('[data-reply]');
+      if (reply) {
+        var acc = activeAccount();
+        var msg = acc ? findMessage(acc, reply.getAttribute('data-reply')) : activeMessage();
+        if (msg) startReplyFlow(msg, 'reply');
+        return;
+      }
+      var replyAll = event.target.closest('[data-reply-all]');
+      if (replyAll) {
+        var accAll = activeAccount();
+        var msgAll = accAll ? findMessage(accAll, replyAll.getAttribute('data-reply-all')) : activeMessage();
+        if (msgAll) startReplyFlow(msgAll, 'reply-all');
+        return;
+      }
+      var fwd = event.target.closest('[data-forward]');
+      if (fwd) {
+        var accFwd = activeAccount();
+        var msgFwd = accFwd ? findMessage(accFwd, fwd.getAttribute('data-forward')) : activeMessage();
+        if (msgFwd) startReplyFlow(msgFwd, 'forward');
+        return;
+      }
+      if (event.target.closest('[data-inline-reply-send]')) { sendInlineReply(); return; }
+      if (event.target.closest('[data-inline-reply-cancel]')) { state.inlineReply = null; renderReader(); return; }
+      if (event.target.closest('[data-inline-reply-popout]')) {
+        var ir = state.inlineReply;
+        var area = $('#inline-reply-text');
+        var text = (area ? area.value : '') + (ir ? ir.quoted : '');
+        state.inlineReply = null;
+        renderReader();
+        if (ir) openComposeDock({ to: ir.to, cc: ir.cc, subject: ir.subject, text: text, threadId: ir.threadId });
+        return;
+      }
+      var attachment = event.target.closest('[data-download-attachment]');
+      if (attachment) {
+        downloadAttachment(attachment.getAttribute('data-download-msg') || state.messageId, attachment.getAttribute('data-download-attachment'));
+        return;
+      }
+      var show = event.target.closest('[data-show-images]');
+      if (show) { state.shownImages.add(show.getAttribute('data-show-images')); renderReader(); return; }
+      var star = event.target.closest('[data-star]');
+      if (star) { toggleStar(star.getAttribute('data-star')); return; }
+      var arch = event.target.closest('[data-quick-archive]');
+      if (arch) { archiveMessage(arch.getAttribute('data-quick-archive')); return; }
       var del = event.target.closest('[data-delete]');
       if (del) { deleteMessage(del.getAttribute('data-delete')); return; }
       var load = event.target.closest('[data-load-detail]');
@@ -1795,12 +2662,130 @@
       }
       if (event.target.closest('[data-close-reader]')) closeReader();
     });
+
     $('#search').addEventListener('input', function (event) {
       state.search = event.target.value;
       renderList();
     });
     $('#copy-address').addEventListener('click', copyAddress);
+    $('#compose-btn').addEventListener('click', composeNewEmail);
     $('#compose-top').addEventListener('click', composeNewEmail);
+    $('#compose-cc-toggle').addEventListener('click', function () {
+      var ccHidden = $('#compose-cc-row').hidden;
+      $('#compose-cc-row').hidden = !ccHidden;
+      $('#compose-bcc-row').hidden = !ccHidden;
+    });
+    $('#compose-minimize').addEventListener('click', function (e) {
+      e.stopPropagation();
+      state.compose.minimized = !state.compose.minimized;
+      $('#compose-dock').classList.toggle('minimized', state.compose.minimized);
+    });
+    $('#compose-dock-head').addEventListener('click', function (e) {
+      if (e.target.closest('button')) return;
+      if (state.compose.minimized) {
+        state.compose.minimized = false;
+        $('#compose-dock').classList.remove('minimized');
+      }
+    });
+    $('#compose-expand').addEventListener('click', function (e) {
+      e.stopPropagation();
+      state.compose.expanded = !state.compose.expanded;
+      state.compose.minimized = false;
+      $('#compose-dock').classList.remove('minimized');
+      $('#compose-dock').classList.toggle('expanded', state.compose.expanded);
+    });
+    $('#compose-close').addEventListener('click', function (e) { e.stopPropagation(); closeComposeDock(false); });
+    $('#compose-discard').addEventListener('click', function () { closeComposeDock(true); });
+
+    $$('.compose-format-bar [data-fmt]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var cmd = btn.getAttribute('data-fmt');
+        $('#compose-editor').focus();
+        if (cmd === 'createLink') {
+          var url = window.prompt('Enter link URL (https://...)');
+          if (url && /^https?:\/\//i.test(url.trim())) document.execCommand('createLink', false, url.trim());
+        } else {
+          document.execCommand(cmd, false, null);
+        }
+      });
+    });
+
+    $('#compose-attach-input').addEventListener('change', function (event) {
+      var files = Array.prototype.slice.call(event.target.files || []);
+      event.target.value = '';
+      files.forEach(function (file) {
+        if (state.compose.attachments.length >= 5) { showToast('Maximum 5 attachments per message.'); return; }
+        if (file.size > 1500000) { showToast(file.name + ' is larger than 1.5 MB.'); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          var result = String(reader.result || '');
+          var comma = result.indexOf(',');
+          var b64 = comma >= 0 ? result.slice(comma + 1) : '';
+          if (!b64) return;
+          state.compose.attachments.push({
+            filename: safeAttachmentFilename(file.name),
+            contentType: file.type || 'application/octet-stream',
+            size: file.size,
+            dataBase64: b64
+          });
+          renderComposeAttachments();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    $('#compose-attachments-list').addEventListener('click', function (event) {
+      var rem = event.target.closest('[data-remove-attach]');
+      if (!rem) return;
+      var idx = Number(rem.getAttribute('data-remove-attach'));
+      if (Number.isInteger(idx)) {
+        state.compose.attachments.splice(idx, 1);
+        renderComposeAttachments();
+      }
+    });
+
+    var dirTimer = 0;
+    $('#compose-to').addEventListener('input', function (event) {
+      var raw = String(event.target.value || '');
+      var token = raw.split(',').pop().trim();
+      window.clearTimeout(dirTimer);
+      if (token.length < 2) { $('#compose-suggestions').hidden = true; return; }
+      dirTimer = window.setTimeout(async function () {
+        var matches = await lookupMailDirectory(token);
+        var box = $('#compose-suggestions');
+        if (!box) return;
+        if (!matches.length) { box.hidden = true; return; }
+        box.hidden = false;
+        box.innerHTML = matches.map(function (m) {
+          return '<button type="button" class="suggestion-pill" data-pick-to="' + escapeHtml(m.address) + '">' +
+            escapeHtml((m.displayName ? m.displayName + ' — ' : '') + m.address) + '</button>';
+        }).join('');
+      }, 220);
+    });
+
+    $('#compose-suggestions').addEventListener('click', function (event) {
+      var pill = event.target.closest('[data-pick-to]');
+      if (!pill) return;
+      var addr = pill.getAttribute('data-pick-to');
+      var parts = $('#compose-to').value.split(',');
+      parts[parts.length - 1] = ' ' + addr;
+      $('#compose-to').value = parts.join(',').replace(/^[\s,]+/, '') + ', ';
+      $('#compose-suggestions').hidden = true;
+      $('#compose-to').focus();
+    });
+
+    ['#compose-subject', '#compose-editor', '#compose-to'].forEach(function (sel) {
+      var el = $(sel);
+      if (!el) return;
+      el.addEventListener('input', function () {
+        if (sel === '#compose-subject') {
+          $('#compose-dock-title').textContent = el.value.trim() || 'New Message';
+        }
+        window.clearTimeout(state.compose.draftTimer);
+        state.compose.draftTimer = window.setTimeout(saveComposeDraft, 1500);
+      });
+    });
+
     ['#refresh-btn', '#refresh-top'].forEach(function (selector) {
       var button = $(selector);
       if (button) button.addEventListener('click', function () { pollAll(true); });
@@ -1834,11 +2819,23 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape') {
         if (closeAnyModal()) return;
+        if (state.compose.open) { closeComposeDock(false); return; }
         if ($('#app-view').classList.contains('reader-open')) closeReader();
+        return;
+      }
+      if (!state.vault || $('#auth-view').hidden === false) return;
+      var tag = event.target && event.target.tagName ? event.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || (event.target && event.target.isContentEditable)) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'c' || event.key === 'C') { event.preventDefault(); composeNewEmail(); }
+      else if (event.key === '/') { event.preventDefault(); $('#search').focus(); }
+      else if ((event.key === 'r' || event.key === 'R') && activeMessage()) {
+        event.preventDefault();
+        startReplyFlow(activeMessage(), 'reply');
       }
     });
     // Clear the inline error as soon as the person starts correcting it.
-    ['#create-form', '#unlock-form', '#new-address-form'].forEach(function (selector) {
+    ['#create-form', '#unlock-form', '#new-address-form', '#compose-form'].forEach(function (selector) {
       var form = $(selector);
       if (!form) return;
       form.addEventListener('input', function () {

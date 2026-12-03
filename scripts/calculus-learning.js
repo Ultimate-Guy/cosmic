@@ -1333,6 +1333,14 @@
         return false;
       })();
 
+      const isHeadlessBrowser = (() => {
+        try {
+          return /HeadlessChrome|Playwright|Puppeteer/i.test(String(navigator.userAgent || ''));
+        } catch (_) {
+          return false;
+        }
+      })();
+
       const isAutomatedSession = (() => {
         try {
           if (navigator.webdriver === true) return true;
@@ -1569,17 +1577,19 @@
             if (detected) return true;
           } catch (_) {}
 
-          try {
-            const err = new Error();
-            Object.defineProperty(err, 'stack', {
-              get() {
-                detected = true;
-                return '';
-              }
-            });
-            console.debug(err);
-            if (detected) return true;
-          } catch (_) {}
+          if (!isHeadlessBrowser) {
+            try {
+              const err = new Error();
+              Object.defineProperty(err, 'stack', {
+                get() {
+                  detected = true;
+                  return '';
+                }
+              });
+              console.debug(err);
+              if (detected) return true;
+            } catch (_) {}
+          }
 
           try {
             if (typeof document.createElement === 'function') {
@@ -1607,7 +1617,7 @@
           } catch (_) {}
         }
 
-        if (timingHook && typeof performance !== 'undefined' && typeof performance.now === 'function') {
+        if (!isHeadlessBrowser && document.readyState === 'complete' && timingHook && typeof performance !== 'undefined' && typeof performance.now === 'function') {
           try {
             const t0 = performance.now();
             timingHook();

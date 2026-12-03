@@ -9,7 +9,7 @@
 <head>
 <meta name="robots" content="noindex,nofollow" />
 	<meta charset='utf-8' />
-  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@027a7fc4b20820dc401547a74cf4f2ee875cd3e2/super%20liquid%20soccer/"
+  <base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@027a7fc4b20820dc401547a74cf4f2ee875cd3e2/super%20liquid%20soccer/">
 	<meta name='viewport' content='width=device-width, user-scalable=no' />
 	<title>Super Liquid Soccer</title>
 	<style type='text/css'>
@@ -298,11 +298,26 @@
 		}
 
 		//Poki SDK Init. 
-		PokiSDK.init().then(()=>{
-			startGameLoading()
-		}).catch(()=>{
-			startGameLoading()
-		})
+		(function(){
+			var noop = function(){};
+			if (typeof window.PokiSDK === 'undefined') {
+				window.PokiSDK = {
+					init: function(){ return Promise.resolve(); },
+					initWithVideoHB: function(){ return Promise.resolve(false); },
+					setDebug: noop, gameLoadingStart: noop, gameLoadingProgress: noop,
+					gameLoadingFinished: noop, gameplayStart: noop, gameplayStop: noop,
+					happyTime: noop, customEvent: noop, commercialBreak: function(){ return Promise.resolve(); },
+					rewardedBreak: function(){ return Promise.resolve(false); }, displayAd: noop, destroyAd: noop
+				};
+			}
+			var started = false;
+			var runOnce = function(){ if (started) return; started = true; startGameLoading(); };
+			try {
+				Promise.race([Promise.resolve(window.PokiSDK.init()), new Promise(function(r){ setTimeout(r, 400); })]).then(runOnce, runOnce);
+			} catch (_) {
+				runOnce();
+			}
+		})();
 
 		let hn = window.location.hostname
 		if(hn == "localhost" || hn == "192.168.1.14"){    

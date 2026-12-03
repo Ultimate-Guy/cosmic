@@ -217,6 +217,7 @@ function createMiniDom(htmlText) {
     const srcM = rawAttrs.match(/\bsrc=["']([^"']*)["']/i);
     const typeM = rawAttrs.match(/\btype=["']([^"']*)["']/i);
     if (/\bdefer\b/i.test(rawAttrs)) attrs.defer = '';
+    if (/\bdata-cosmic-ad-suppressor-loader\b/i.test(rawAttrs)) attrs['data-cosmic-ad-suppressor-loader'] = '';
     if (srcM) attrs.src = srcM[1];
     if (typeM) attrs.type = typeM[1];
     const el = new MiniEl('script', attrs);
@@ -531,5 +532,106 @@ assert.ok(Date.now() - t0 < 5000, '2,000 pack operations complete quickly withou
 
 const tourJs = fs.readFileSync('scripts/cosmic-offline-packs-tour.js', 'utf8');
 assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.includes('cosmic-studio.html#offline') && tourJs.includes('index.html#cc-offline-packs'), 'Offline Game Packs mini tour routes cleanly between Command Center and Studio');
+
+// 9. Multi-part chunk loaders, Poki/GameAnalytics offline handling, HEAD support, and blob: history guard
+{
+  const chunkFiles = {
+    'https://cosmic.example/pages/lessons/Chunks/index.html': {
+      type: 'text/html',
+      body: `<!doctype html><html><head><title>Chunks</title>
+        <script data-cosmic-ad-suppressor-loader src="https://cosmic.example/scripts/cosmic-ad-suppressor.js"></script>
+        <script src="https://cdn.jsdelivr.net/gh/demo/chunks@v1/poki-sdk.js"></script>
+      </head><body><script>
+        window.fileMergerConfig = { basePath: 'bin/', files: [{ name: 'pack.bin', parts: 2 }] };
+        const filesConfig = [{ name: 'unity.data', parts: 2 }];
+        const FILE_CONFIG = { zip: { base: 'renpy.zip.part', count: 2, pad: 3 } };
+        const SPLIT_MAP = { 'split.wasm': null };
+        const buildUrl = 'CustomBuild';
+        getParts('twoarg.pck', 2);
+        merge('Brotato.pck', 0, 1);
+        mergeSplitFiles('cc.pck', 2);
+        mergeUnityWebFilesWithProgress(buildUrl, 'br', 2, 'data.js');
+        const escaped = "Build\\/Config.json";
+        if (window.PokiSDK) PokiSDK.customEvent('game', 'start', {});
+      </script></body></html>`
+    },
+    'https://cosmic.example/pages/lessons/Chunks/bin/pack.bin.part1': { type: 'application/octet-stream', body: 'P1' },
+    'https://cosmic.example/pages/lessons/Chunks/bin/pack.bin.part2': { type: 'application/octet-stream', body: 'P2' },
+    'https://cosmic.example/pages/lessons/Chunks/Build/unity.data00': { type: 'application/octet-stream', body: 'U0' },
+    'https://cosmic.example/pages/lessons/Chunks/Build/unity.data01': { type: 'application/octet-stream', body: 'U1' },
+    'https://cosmic.example/pages/lessons/Chunks/renpy.zip.part001': { type: 'application/octet-stream', body: 'R1' },
+    'https://cosmic.example/pages/lessons/Chunks/renpy.zip.part002': { type: 'application/octet-stream', body: 'R2' },
+    'https://cosmic.example/pages/lessons/Chunks/Build/split.wasm.part1': { type: 'application/octet-stream', body: 'S1' },
+    'https://cosmic.example/pages/lessons/Chunks/Build/split.wasm.part2': { type: 'application/octet-stream', body: 'S2' },
+    'https://cosmic.example/pages/lessons/Chunks/twoarg.pck.part1': { type: 'application/octet-stream', body: 'T1' },
+    'https://cosmic.example/pages/lessons/Chunks/twoarg.pck.part2': { type: 'application/octet-stream', body: 'T2' },
+    'https://cosmic.example/pages/lessons/Chunks/Brotato.pck.part0': { type: 'application/octet-stream', body: 'B0' },
+    'https://cosmic.example/pages/lessons/Chunks/Brotato.pck.part1': { type: 'application/octet-stream', body: 'B1' },
+    'https://cosmic.example/pages/lessons/Chunks/cc3d-merge/cc.pck.part1': { type: 'application/octet-stream', body: 'C1' },
+    'https://cosmic.example/pages/lessons/Chunks/cc3d-merge/cc.pck.part2': { type: 'application/octet-stream', body: 'C2' },
+    'https://cosmic.example/pages/lessons/Chunks/CustomBuild/br1.data.js': { type: 'application/octet-stream', body: 'M1' },
+    'https://cosmic.example/pages/lessons/Chunks/CustomBuild/br2.data.js': { type: 'application/octet-stream', body: 'M2' },
+    'https://cosmic.example/pages/lessons/Chunks/Build/Config.json': { type: 'application/json', body: '{"ok":true}' }
+  };
+  const chunkPack = await offlinePacks.buildStandaloneOfflinePack(
+    'https://cosmic.example/pages/lessons/Chunks/index.html',
+    { name: 'Chunks', source: 'Cosmic Local', path: 'pages/lessons/Chunks/index.html' },
+    {
+      origin: 'https://cosmic.example',
+      fetch: async (url) => {
+        const key = String(url);
+        if (chunkFiles[key]) {
+          const f = chunkFiles[key];
+          return new Response(f.body, { status: 200, headers: { 'Content-Type': f.type } });
+        }
+        return new Response('', { status: 404 });
+      },
+      parseHtml: createMiniDom
+    }
+  );
+  assert.ok(!chunkPack.html.includes('cosmic-ad-suppressor.js'), 'Offline packs strip Cosmic ad-suppressor loader scripts');
+  const expectedKeys = [
+    'bin/pack.bin.part1', 'bin/pack.bin.part2',
+    'Build/unity.data00', 'Build/unity.data01',
+    'renpy.zip.part001', 'renpy.zip.part002',
+    'Build/split.wasm.part1', 'Build/split.wasm.part2',
+    'twoarg.pck.part1', 'twoarg.pck.part2',
+    'Brotato.pck.part0', 'Brotato.pck.part1',
+    'cc3d-merge/cc.pck.part1', 'cc3d-merge/cc.pck.part2',
+    'CustomBuild/br1.data.js', 'CustomBuild/br2.data.js',
+    'Build/Config.json'
+  ];
+  for (const k of expectedKeys) {
+    assert.ok(chunkPack.html.includes(k), `Offline pack must bundle ${k}`);
+  }
+  const chunkShimMatch = chunkPack.html.match(/<script data-cosmic-offline-shim="1">([\s\S]*?)<\/script>/);
+  assert.ok(chunkShimMatch, 'Chunk test pack includes offline shim');
+  const blobHistoryErrs = [];
+  const chunkShimWin = {
+    location: { href: 'blob:https://cosmic.example/abc', origin: 'null', pathname: '/abc', protocol: 'blob:' },
+    history: {
+      replaceState: () => { throw new Error('SecurityError'); },
+      pushState: () => { throw new Error('SecurityError'); }
+    },
+    navigator: { onLine: false, language: 'en-US' },
+    fetch: async () => { throw new Error('Should stay offline'); },
+    Request, Response, Blob, URL
+  };
+  chunkShimWin.window = chunkShimWin;
+  vm.runInNewContext(chunkShimMatch[1], {
+    ...chunkShimWin,
+    TextDecoder, TextEncoder,
+    atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    setTimeout
+  });
+  const headResp = await chunkShimWin.fetch('Build/split.wasm.part1', { method: 'HEAD' });
+  assert.equal(headResp.status, 200);
+  assert.equal(headResp.headers.get('content-length'), '2');
+  assert.equal(await headResp.text(), '', 'HEAD response must have empty body');
+  const gaResp = await chunkShimWin.fetch('https://api.gameanalytics.com/v2/init');
+  assert.equal(gaResp.status, 200, 'GameAnalytics URLs resolve harmlessly offline');
+  assert.doesNotThrow(() => chunkShimWin.history.replaceState(null, '', '/x'), 'blob: history.replaceState is safely guarded');
+  assert.equal(typeof chunkShimWin.PokiSDK?.customEvent, 'function', 'Offline PokiSDK stub includes customEvent');
+}
 
 console.log(`Offline packs verified: ${catalog.length} catalog games, online-only multiplayer excluded, 2,000-pack zero-lag ManifestStore & mini tour verified.`);

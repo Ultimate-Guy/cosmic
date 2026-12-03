@@ -275,6 +275,7 @@ const OFFLINE_PACK_CACHE='cosmic-offline-packs-v1';
 const OFFLINE_PACK_BATCH=24;
 let activeOfflinePlayer=null;
 let activeOfflinePlayTimer=0;
+let activeOfflineBlobUrl='';
 let offlinePackSearchQuery='';
 let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
@@ -348,6 +349,7 @@ function closeOfflinePlayer(){
   const player=document.getElementById('cc-offline-player');
   const frame=document.getElementById('cc-player-frame');
   if(frame)frame.src='about:blank';
+  if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
   if(player)player.classList.remove('show');
   if(!isOfflineMode()){
     window.CosmicCloudProfile?.flushOfflineSync?.().catch(()=>{});
@@ -359,9 +361,10 @@ async function openOfflinePack(pack){
   const launchUrl=resolveOfflinePackLaunchUrl(pack);
   if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
   const cache=await getOfflinePackCache();
+  let cached=null;
   if(cache){
     try{
-      const cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
+      cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.url?await cache.match(pack.url):null);
       if(!cached){
         toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
         return;
@@ -381,7 +384,29 @@ async function openOfflinePack(pack){
   activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
   if(title)title.textContent=pack.name;
   if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
-  frame.src=launchUrl;
+  if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
+  let frameSrc=launchUrl;
+  try{
+    const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
+    if(hasSwController){
+      const parsed=new URL(launchUrl,location.href);
+      parsed.searchParams.set('cosmicOfflinePack','1');
+      frameSrc=parsed.href;
+    }else if(cached){
+      const blob=await cached.blob();
+      activeOfflineBlobUrl=URL.createObjectURL(blob);
+      frameSrc=activeOfflineBlobUrl;
+    }
+  }catch(_){
+    if(cached){
+      try{
+        const blob=await cached.blob();
+        activeOfflineBlobUrl=URL.createObjectURL(blob);
+        frameSrc=activeOfflineBlobUrl;
+      }catch(__){}
+    }
+  }
+  frame.src=frameSrc;
   player.classList.add('show');
   if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
   activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);

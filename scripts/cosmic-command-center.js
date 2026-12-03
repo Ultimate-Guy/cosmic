@@ -393,6 +393,24 @@ async function openOfflinePack(pack){
     if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
     if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
     let frameSrc=launchUrl;
+    let repairedBlob=null;
+    if(cached&&(!pack.packVersion||pack.packVersion<3)){
+      try{
+        const rawHtml=await cached.clone().text();
+        if(rawHtml&&!rawHtml.includes('data-cosmic-offline-runtime="v3"')&&window.CosmicOfflinePacks?.patchLegacyOfflinePackHtml){
+          const repairedHtml=window.CosmicOfflinePacks.patchLegacyOfflinePackHtml(rawHtml);
+          if(repairedHtml&&repairedHtml!==rawHtml){
+            repairedBlob=new Blob([repairedHtml],{type:'text/html; charset=UTF-8'});
+            if(cache){
+              const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
+              for(const tUrl of writeTargets){
+                try{await cache.put(tUrl,new Response(repairedBlob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));}catch(_){}
+              }
+            }
+          }
+        }
+      }catch(_){}
+    }
     try{
       const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
       const parsed=new URL(launchUrl,location.href);
@@ -400,15 +418,15 @@ async function openOfflinePack(pack){
       if(hasSwController&&inSwScope){
         parsed.searchParams.set('cosmicOfflinePack','1');
         frameSrc=parsed.href;
-      }else if(cached){
-        const blob=await cached.blob();
+      }else if(repairedBlob||cached){
+        const blob=repairedBlob||(await cached.blob());
         activeOfflineBlobUrl=URL.createObjectURL(blob);
         frameSrc=activeOfflineBlobUrl;
       }
     }catch(_){
-      if(cached){
+      if(repairedBlob||cached){
         try{
-          const blob=await cached.blob();
+          const blob=repairedBlob||(await cached.blob());
           activeOfflineBlobUrl=URL.createObjectURL(blob);
           frameSrc=activeOfflineBlobUrl;
         }catch(__){}
@@ -786,7 +804,7 @@ async function boot(){
  render();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
  if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=10',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=11',{updateViaCache:'none'})).catch(()=>{});
  }
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});

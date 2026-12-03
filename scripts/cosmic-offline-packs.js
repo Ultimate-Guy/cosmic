@@ -19,11 +19,30 @@
     'cosmicv2.v75ultimate.workers.dev'
   ]);
   const IGNORABLE_ONLINE_HOST_RE = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|pagead2\.googlesyndication\.com|game-cdn\.poki\.com|poki\.com|poki-gdn\.com|sdk\.crazygames\.com|api\.crazygames\.com|adinplay\.com|yandex\.ru|mc\.yandex\.ru|connect\.facebook\.net|sentry\.io|cloudflareinsights\.com|imasdk\.googleapis\.com|s0\.2mdn\.net|gameanalytics\.com)$/i;
-  const IGNORABLE_ONLINE_SCRIPT_RE = /(?:\/scripts\/(?:cosmic-notification-toasts|cosmic-entry-cloak|calculus-learning|cosmic-devtools-guard|cosmic-word-filter|game-guard|cosmic-wrapper-controls|cosmic-global-state|cosmic-dev-tools)\.js|\/storage\/js\/cloak\.js|^\/cloak\.js$|coi-serviceworker|poki-sdk|crazygames-sdk|adinplay|analytics|gtag\/js|adsbygoogle|ima3\.js)/i;
+  const IGNORABLE_ONLINE_SCRIPT_RE = /(?:\/scripts\/(?:cosmic-notification-toasts|cosmic-entry-cloak|calculus-learning|cosmic-devtools-guard|cosmic-word-filter|game-guard|cosmic-wrapper-controls|cosmic-global-state|cosmic-dev-tools)\.js|\/storage\/js\/cloak\.js|^\/cloak\.js$|coi-serviceworker|poki-sdk|crazygames-sdk|adinplay|analytics|gtag\/js|adsbygoogle|ima3\.js|gstatic\.com\/firebasejs\/)/i;
   const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|mjs|cjs|css|png|jpe?g|webp|gif|svg|ico|bmp|json|webmanifest|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|wasm|unityweb|mem|bin|bundle|glb|gltf|obj|mtl|atlas|fnt|xml|csv|txt|data|pck|br|gz|swf|waf|nes|gb|gba|nds|n64|smc|sfc|md|iso|rom|zip|7z|unity3d|assets|resource)(?:\.part\d+)?(?:[?#][^"']*)?)["']/gi;
   const GET_PARTS_PATTERN = /getParts\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
   const ES_MODULE_IMPORT_PATTERN = /(?:import|export)\s+(?:[^"';()]*?\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/gi;
   const CSS_URL_OR_IMPORT_PATTERN = /@import\s+(?:url\(\s*['"]?([^'")]+)['"]?\s*\)|['"]([^'"]+)['"])\s*;|url\(\s*(['"]?)([^'")]+)\3\s*\)/gi;
+
+  function isPlausibleDynamicAsset(candidate) {
+    if (typeof candidate !== 'string') return false;
+    const s = candidate.trim();
+    if (!s || s.length > 260) return false;
+    if (/[\s{}$*`<>|\\]/.test(s)) return false;
+    if (s.startsWith('.') && !s.startsWith('./') && !s.startsWith('../')) return false;
+    const clean = s.split(/[?#]/)[0];
+    if (!clean || clean.endsWith('/')) return false;
+    const baseName = clean.split('/').pop() || '';
+    const dotIdx = baseName.lastIndexOf('.');
+    if (dotIdx <= 0) return false;
+    const stem = baseName.slice(0, dotIdx);
+    const ext = baseName.slice(dotIdx + 1).toLowerCase();
+    // Skip ultra-short minified JS string noise like "a.js", "e.txt", "0.json" unless explicitly pathed
+    if (!clean.includes('/') && stem.length <= 2 && /^(?:js|css|txt|bin|data|json|xml|csv|png)$/i.test(ext)) return false;
+    if (/(?:example\.com|node_modules\/|w3\.org|schemas\.|openxmlformats|localhost\b|127\.0\.0\.1)/i.test(s)) return false;
+    return true;
+  }
 
   function safeOfflineFilename(name) {
     const slug = String(name || '')
@@ -64,8 +83,6 @@
     '\\.io\\b|' +
     '\\b(?:io|multiplayer)\\b|' +
     'multiplayer|' +
-    'smash\\s*karts|' +
-    '\\brivals\\b|' +
     '\\b1v1\\.?lol\\b|' +
     '\\bamong\\s*us\\b|' +
     '\\bkrunker\\b|' +
@@ -91,6 +108,9 @@
     'i'
   );
 
+  // Multiplayer-tagged titles that include an explicit offline/bot mode and bundle cleanly
+  const OFFLINE_MODE_ALLOWED_TITLE_RE = /^(?:rivals|smash\s*karts(?:\s+main|\s*\(may\s*not\s*work\s*at\s*school\))?|smashkarts(?:working)?)$/i;
+
   // Local entries that are thin external-site iframe wrappers (Google Drive, external web apps, live daily trivia)
   const EXTERNAL_ONLY_LOCAL_NAMES = new Set([
     'a small world cup',
@@ -115,11 +135,12 @@
     if (!game || !game.name || !game.path) return false;
     const name = String(game.name).trim();
     const lowerName = name.toLowerCase();
+    const offlineAllowed = OFFLINE_MODE_ALLOWED_TITLE_RE.test(name);
     const category = String(game.category || '').trim().toLowerCase();
     const tags = Array.isArray(game.tags) ? game.tags.map((t) => String(t || '').toLowerCase()) : [];
-    if (category === 'multiplayer' || tags.includes('multiplayer')) return false;
+    if (!offlineAllowed && (category === 'multiplayer' || tags.includes('multiplayer'))) return false;
     if (EXTERNAL_ONLY_LOCAL_NAMES.has(lowerName)) return false;
-    if (ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
+    if (!offlineAllowed && ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
     const rawPath = String(game.path || '').trim();
     if (/^https?:\/\//i.test(rawPath)) {
       try {
@@ -331,7 +352,7 @@
     try {
       const u = new URL(String(urlStr || ''));
       if (IGNORABLE_ONLINE_HOST_RE.test(u.hostname)) return true;
-      if (IGNORABLE_ONLINE_SCRIPT_RE.test(u.pathname + u.search)) return true;
+      if (IGNORABLE_ONLINE_SCRIPT_RE.test(u.hostname + u.pathname + u.search)) return true;
     } catch (_) {}
     return false;
   }
@@ -341,7 +362,9 @@
     const rawKeys = Object.keys(entries);
     const hasAssets = rawKeys.length > 0;
     const stubPokiSdk = options.stubPokiSdk === true;
-    if (!hasAssets && !stubPokiSdk) return '';
+    const stubFirebase = options.stubFirebase === true;
+    const stubGtag = options.stubGtag === true;
+    if (!hasAssets && !stubPokiSdk && !stubFirebase && !stubGtag) return '';
     const pool = [];
     const poolIdxByData = new Map();
     const index = Object.create(null);
@@ -361,10 +384,11 @@
     const baseHrefJson = JSON.stringify(String(options.baseHref || '')).replace(/<\/script/gi, '<\\/script');
     const ignorableHostRegexSrc = JSON.stringify(IGNORABLE_ONLINE_HOST_RE.source);
     return `(function(){
-  try{if(typeof window!=='undefined')window.__COSMIC_OFFLINE_PACK_ACTIVE__=true;}catch(_){}
+  try{if(typeof window!=='undefined'){window.__COSMIC_OFFLINE_PACK_ACTIVE__=true;window.__COSMIC_OFFLINE_RUNTIME_VERSION__=3;}}catch(_){}
   var POOL=${poolPayload};
   var INDEX=${indexPayload};
   var BASE_HREF=${baseHrefJson};
+  var PACK_CACHE_NAME='cosmic-offline-packs-v1';
   var BLOB_CACHE=Object.create(null);
   var IGNORABLE_HOST_RE=new RegExp(${ignorableHostRegexSrc},'i');
   function lookupIdx(k){
@@ -373,11 +397,14 @@
   function isWasmUrl(u){
     return /\\.wasm(?:[?#]|$)/i.test(String(u||''));
   }
+  function isPackCacheUrl(v){
+    return typeof v==='string'&&v.indexOf('__cosmic_offline_pack__/')>=0;
+  }
   function isIgnorableOfflineUrl(raw){
     try{
       var s=String(raw||'');
       var u=new URL(s,BASE_HREF||(typeof location!=='undefined'?location.href:'https://localhost/'));
-      return IGNORABLE_HOST_RE.test(u.hostname)||/poki-sdk/i.test(u.pathname+u.search);
+      return IGNORABLE_HOST_RE.test(u.hostname)||/poki-sdk|\\/firebasejs\\//i.test(u.pathname+u.search);
     }catch(_){return false;}
   }
   var EMPTY_JS_BLOB=null;
@@ -474,6 +501,7 @@
     return {bytes:enc,mime:mime};
   }
   function toBlobUrl(dataUrl,overrideMime,urlHint){
+    if(isPackCacheUrl(dataUrl))return dataUrl;
     var parsedMime=overrideMime||(isWasmUrl(urlHint)?'application/wasm':'');
     var cacheKey=parsedMime+'|'+dataUrl.slice(0,96)+'|'+dataUrl.length;
     if(BLOB_CACHE[cacheKey])return BLOB_CACHE[cacheKey];
@@ -482,6 +510,37 @@
     var u=URL.createObjectURL(blob);
     BLOB_CACHE[cacheKey]=u;
     return u;
+  }
+  function hasActiveSw(){
+    try{return typeof location!=='undefined'&&location.protocol!=='blob:'&&typeof navigator!=='undefined'&&navigator.serviceWorker&&Boolean(navigator.serviceWorker.controller);}catch(_){return false;}
+  }
+  function readFromPackCache(hitUrl,fallbackFetch){
+    try{
+      if(typeof caches!=='undefined'&&caches&&typeof caches.open==='function'){
+        return caches.open(PACK_CACHE_NAME).then(function(cache){
+          return cache.match(hitUrl).then(function(res){
+            if(res)return res;
+            return fallbackFetch?fallbackFetch(hitUrl):null;
+          });
+        }).catch(function(){
+          return fallbackFetch?fallbackFetch(hitUrl):null;
+        });
+      }
+    }catch(_){}
+    return fallbackFetch?Promise.resolve(fallbackFetch(hitUrl)).catch(function(){return null;}):Promise.resolve(null);
+  }
+  function getPackBlobUrl(hitUrl,overrideMime,urlHint){
+    var key=(overrideMime||'')+'|'+hitUrl;
+    if(BLOB_CACHE[key])return Promise.resolve(BLOB_CACHE[key]);
+    return readFromPackCache(hitUrl,origFetch).then(function(res){
+      if(!res)return hitUrl;
+      return res.blob().then(function(b){
+        var mime=overrideMime||(isWasmUrl(urlHint)?'application/wasm':b.type)||'application/octet-stream';
+        var u=URL.createObjectURL(mime&&b.type!==mime?new Blob([b],{type:mime}):b);
+        BLOB_CACHE[key]=u;
+        return u;
+      });
+    }).catch(function(){return hitUrl;});
   }
   if(typeof window!=='undefined'&&typeof window.Request==='function'&&typeof location!=='undefined'&&location.protocol==='blob:'&&BASE_HREF){
     var OrigRequest=window.Request;
@@ -512,12 +571,21 @@
       var method=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
       var hit=resolveKey(reqUrl);
       if(hit){
+        if(isPackCacheUrl(hit)){
+          return readFromPackCache(hit,origFetch).then(function(res){
+            if(!res)return origFetch(input,init);
+            if(method==='HEAD'){
+              return new Response(null,{status:res.status||200,statusText:res.statusText||'OK',headers:res.headers});
+            }
+            return res;
+          });
+        }
         var parsed=dataUrlToBytes(hit,reqUrl);
         var resp=new Response(method==='HEAD'?null:parsed.bytes,{status:200,statusText:'OK',headers:{'Content-Type':parsed.mime,'Content-Length':String(parsed.bytes.length)}});
         try{Object.defineProperty(resp,'url',{configurable:true,get:function(){return resolveHitUrl(reqUrl)}});}catch(_){}
         return Promise.resolve(resp);
       }
-      if(typeof navigator!=='undefined'&&navigator.onLine===false&&isIgnorableOfflineUrl(reqUrl)){
+      if(isIgnorableOfflineUrl(reqUrl)){
         return Promise.resolve(new Response(method==='HEAD'?null:'',{status:200,statusText:'OK',headers:{'Content-Type':'application/javascript'}}));
       }
       return origFetch(input,init);
@@ -533,21 +601,23 @@
       try{return origOverride.apply(this,arguments);}catch(_){}
     };
     OrigXHR.prototype.open=function(method,url,asyncFlag){
-      this.__cosmicOfflineHit=resolveKey(String(url||''));
+      this.__cosmicOfflineMethod=String(method||'GET').toUpperCase();
       this.__cosmicOfflineUrl=String(url||'');
+      this.__cosmicOfflineHit=resolveKey(this.__cosmicOfflineUrl);
+      this.__cosmicOfflineIgnorable=!this.__cosmicOfflineHit&&isIgnorableOfflineUrl(this.__cosmicOfflineUrl);
       this.__cosmicOfflineAsync=asyncFlag!==false;
-      if(this.__cosmicOfflineHit){
+      if(this.__cosmicOfflineHit||this.__cosmicOfflineIgnorable){
         try{return origOpen.apply(this,arguments);}catch(_){return;}
       }
       return origOpen.apply(this,arguments);
     };
     OrigXHR.prototype.send=function(body){
-      if(this.__cosmicOfflineHit){
+      if(this.__cosmicOfflineHit||this.__cosmicOfflineIgnorable){
         var self=this;
-        var parsed=dataUrlToBytes(this.__cosmicOfflineHit,this.__cosmicOfflineUrl);
-        var mime=this.__cosmicOfflineMime||parsed.mime;
-        var buf=parsed.bytes.buffer.slice(parsed.bytes.byteOffset,parsed.bytes.byteOffset+parsed.bytes.byteLength);
-        var fulfill=function(){
+        var fulfillBytes=function(bytes,mime){
+          var outBytes=self.__cosmicOfflineMethod==='HEAD'?new Uint8Array(0):bytes;
+          var totalLen=bytes.length;
+          var buf=outBytes.buffer.slice(outBytes.byteOffset,outBytes.byteOffset+outBytes.byteLength);
           try{
             Object.defineProperty(self,'readyState',{configurable:true,get:function(){return 4}});
             Object.defineProperty(self,'status',{configurable:true,get:function(){return 200}});
@@ -556,20 +626,20 @@
             self.getResponseHeader=function(name){
               var n=String(name||'').toLowerCase();
               if(n==='content-type')return mime;
-              if(n==='content-length')return String(parsed.bytes.length);
+              if(n==='content-length')return String(totalLen);
               return null;
             };
             self.getAllResponseHeaders=function(){
-              return 'content-type: '+mime+'\\r\\ncontent-length: '+parsed.bytes.length+'\\r\\n';
+              return 'content-type: '+mime+'\\r\\ncontent-length: '+totalLen+'\\r\\n';
             };
             if(self.responseType==='arraybuffer'){
               Object.defineProperty(self,'response',{configurable:true,get:function(){return buf}});
             }else if(self.responseType==='blob'){
               Object.defineProperty(self,'response',{configurable:true,get:function(){return new Blob([buf],{type:mime})}});
             }else{
-              var txt=new TextDecoder().decode(parsed.bytes);
+              var txt=self.__cosmicOfflineMethod==='HEAD'?'':new TextDecoder().decode(outBytes);
               if(self.responseType==='json'){
-                var j=null;try{j=JSON.parse(txt)}catch(_){}
+                var j=null;try{j=txt?JSON.parse(txt):null}catch(_){}
                 Object.defineProperty(self,'response',{configurable:true,get:function(){return j}});
               }else if(self.responseType==='document'&&typeof DOMParser!=='undefined'){
                 var doc=null;try{doc=new DOMParser().parseFromString(txt,mime.indexOf('xml')>=0?'text/xml':'text/html')}catch(_){}
@@ -580,24 +650,57 @@
               Object.defineProperty(self,'responseText',{configurable:true,get:function(){return txt}});
             }
           }catch(_){}
+          var isNativeTarget=typeof EventTarget!=='undefined'&&(self instanceof EventTarget);
           try{if(typeof Event==='function')self.dispatchEvent(new Event('readystatechange'));}catch(_){}
-          if(typeof self.onreadystatechange==='function')try{self.onreadystatechange();}catch(_){}
-          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('progress',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
-          if(typeof self.onprogress==='function')try{self.onprogress({lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length});}catch(_){}
-          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('load',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
-          if(typeof self.onload==='function')try{self.onload();}catch(_){}
-          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('loadend',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}
-          if(typeof self.onloadend==='function')try{self.onloadend();}catch(_){}
+          if(!isNativeTarget&&typeof self.onreadystatechange==='function')try{self.onreadystatechange();}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('progress',{lengthComputable:true,loaded:totalLen,total:totalLen}));}catch(_){}
+          if(!isNativeTarget&&typeof self.onprogress==='function')try{self.onprogress({lengthComputable:true,loaded:totalLen,total:totalLen});}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('load',{lengthComputable:true,loaded:totalLen,total:totalLen}));}catch(_){}
+          if(!isNativeTarget&&typeof self.onload==='function')try{self.onload();}catch(_){}
+          try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('loadend',{lengthComputable:true,loaded:totalLen,total:totalLen}));}catch(_){}
+          if(!isNativeTarget&&typeof self.onloadend==='function')try{self.onloadend();}catch(_){}
         };
+        if(this.__cosmicOfflineIgnorable){
+          var emptyBytes=new Uint8Array(0);
+          if(self.__cosmicOfflineAsync===false)fulfillBytes(emptyBytes,'application/javascript');
+          else setTimeout(function(){fulfillBytes(emptyBytes,'application/javascript');},0);
+          return;
+        }
+        var hit=this.__cosmicOfflineHit;
+        if(isPackCacheUrl(hit)){
+          readFromPackCache(hit,origFetch).then(function(res){
+            if(!res)throw new Error('Missing cached offline asset');
+            var hdrMime=(res.headers&&res.headers.get&&res.headers.get('content-type'))||'application/octet-stream';
+            var mime=self.__cosmicOfflineMime||(isWasmUrl(self.__cosmicOfflineUrl)?'application/wasm':hdrMime);
+            return res.arrayBuffer().then(function(ab){
+              fulfillBytes(new Uint8Array(ab),mime);
+            });
+          }).catch(function(){
+            try{origSend.apply(self,arguments);}catch(_){fulfillBytes(new Uint8Array(0),'application/octet-stream');}
+          });
+          return;
+        }
+        var parsed=dataUrlToBytes(hit,this.__cosmicOfflineUrl);
+        var mime=this.__cosmicOfflineMime||parsed.mime;
         if(self.__cosmicOfflineAsync===false){
-          fulfill();
+          fulfillBytes(parsed.bytes,mime);
         }else{
-          setTimeout(fulfill,0);
+          setTimeout(function(){fulfillBytes(parsed.bytes,mime);},0);
         }
         return;
       }
       return origSend.apply(this,arguments);
     };
+  }
+  function assignSrcValue(el,setter,hit,asBlobMime,rawStr){
+    if(isPackCacheUrl(hit)){
+      if(hasActiveSw())return setter.call(el,hit);
+      getPackBlobUrl(hit,asBlobMime,rawStr).then(function(u){
+        try{setter.call(el,u);}catch(_){}
+      });
+      return;
+    }
+    return setter.call(el,asBlobMime?toBlobUrl(hit,asBlobMime,rawStr):hit);
   }
   function patchAttrProp(proto,prop,asBlobMime){
     if(!proto)return;
@@ -621,7 +724,7 @@
           if(proto===HTMLScriptElement.prototype&&typeof this.setAttribute==='function'){
             try{this.setAttribute('data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
           }
-          return desc.set.call(this,asBlobMime?toBlobUrl(hit,asBlobMime,rawStr):hit);
+          return assignSrcValue(this,desc.set,hit,asBlobMime,rawStr);
         }
         if(proto===HTMLScriptElement.prototype&&isIgnorableOfflineUrl(rawStr)){
           return desc.set.call(this,getEmptyJsBlobUrl());
@@ -645,7 +748,14 @@
       window.Audio=function(src){
         if(src!==undefined&&src!==null){
           var hit=resolveKey(String(src));
-          if(hit)return new OrigAudio(toBlobUrl(hit,null,String(src)));
+          if(hit){
+            if(isPackCacheUrl(hit)&&!hasActiveSw()){
+              var au=new OrigAudio();
+              getPackBlobUrl(hit,null,String(src)).then(function(u){try{au.src=u;}catch(_){}});
+              return au;
+            }
+            return new OrigAudio(toBlobUrl(hit,null,String(src)));
+          }
         }
         return src===undefined?new OrigAudio():new OrigAudio(src);
       };
@@ -664,6 +774,11 @@
           if(hit){
             var mime=tag==='SCRIPT'?'application/javascript':(tag==='LINK'?'text/css':null);
             if(tag==='SCRIPT')try{origSetAttr.call(this,'data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
+            if(isPackCacheUrl(hit)&&!hasActiveSw()){
+              var el=this;
+              getPackBlobUrl(hit,mime,rawStr).then(function(u){try{origSetAttr.call(el,name,u);}catch(_){}});
+              return;
+            }
             return origSetAttr.call(this,name,mime?toBlobUrl(hit,mime,rawStr):hit);
           }
           if(tag==='SCRIPT'&&isIgnorableOfflineUrl(rawStr)){
@@ -672,6 +787,44 @@
         }
         return origSetAttr.apply(this,arguments);
       };
+    }
+  }catch(_){}
+  try{
+    if(typeof document!=='undefined'&&typeof document.write==='function'){
+      var origDocWrite=document.write.bind(document);
+      var origDocWriteln=typeof document.writeln==='function'?document.writeln.bind(document):null;
+      var rewriteWrittenHtml=function(htmlChunk){
+        if(typeof htmlChunk!=='string'||!/<(?:script|link|img|base)\b/i.test(htmlChunk))return htmlChunk;
+        var out=htmlChunk.replace(/<base\\b[^>]*>/gi,'');
+        out=out.replace(/(<(?:script|img)\\b[^>]*?\\bsrc=)(["'])([^"']+)\\2/gi,function(m,pre,q,val){
+          var h=resolveKey(val);
+          if(h){
+            var target=isPackCacheUrl(h)?h:(/^<script/i.test(pre)?toBlobUrl(h,'application/javascript',val):h);
+            return pre+q+target+q;
+          }
+          if(/^<script/i.test(pre)&&isIgnorableOfflineUrl(val))return pre+q+getEmptyJsBlobUrl()+q;
+          return m;
+        });
+        out=out.replace(/(<link\\b[^>]*?\\bhref=)(["'])([^"']+)\\2/gi,function(m,pre,q,val){
+          var h=resolveKey(val);
+          if(h)return pre+q+(isPackCacheUrl(h)?h:toBlobUrl(h,'text/css',val))+q;
+          if(isIgnorableOfflineUrl(val))return '';
+          return m;
+        });
+        return out;
+      };
+      document.write=function(){
+        var args=[];
+        for(var i=0;i<arguments.length;i++)args.push(rewriteWrittenHtml(arguments[i]));
+        return origDocWrite.apply(document,args);
+      };
+      if(origDocWriteln){
+        document.writeln=function(){
+          var args=[];
+          for(var i=0;i<arguments.length;i++)args.push(rewriteWrittenHtml(arguments[i]));
+          return origDocWriteln.apply(document,args);
+        };
+      }
     }
   }catch(_){}
   try{
@@ -695,10 +848,10 @@
     var OrigWorker=window.Worker;
     window.Worker=function(scriptUrl,opts){
       var hit=resolveKey(String(scriptUrl||''));
-      if(hit){
+      if(hit&&!isPackCacheUrl(hit)){
         var parsed=dataUrlToBytes(hit,String(scriptUrl||''));
         var workerCode=new TextDecoder().decode(parsed.bytes);
-        var workerPreamble='var POOL='+poolPayload+';var INDEX='+indexPayload+';var BASE_HREF='+baseHrefJson+';var IGNORABLE_HOST_RE=new RegExp('+ignorableHostRegexSrc+',"i");var BLOB_CACHE=Object.create(null);'+lookupIdx.toString()+';'+isWasmUrl.toString()+';'+isIgnorableOfflineUrl.toString()+';'+resolveKey.toString()+';'+resolveHitUrl.toString()+';'+dataUrlToBytes.toString()+';'+toBlobUrl.toString()+';var origWFetch=typeof fetch==="function"?fetch.bind(self):null;if(origWFetch){self.fetch=function(input,init){var u=typeof input==="string"?input:(input&&(input.href||input.url)||"");var h=resolveKey(u);if(h){var p=dataUrlToBytes(h,u);return Promise.resolve(new Response(p.bytes,{status:200,headers:{"Content-Type":p.mime}}));}return origWFetch(input,init);};}if(typeof importScripts==="function"){var origImp=importScripts;self.importScripts=function(){var args=[];for(var i=0;i<arguments.length;i++){var a=String(arguments[i]||"");var h=resolveKey(a);args.push(h?toBlobUrl(h,"application/javascript",a):a);}return origImp.apply(self,args);};}\\n';
+        var workerPreamble='var POOL='+poolPayload+';var INDEX='+indexPayload+';var BASE_HREF='+baseHrefJson+';var PACK_CACHE_NAME="cosmic-offline-packs-v1";var IGNORABLE_HOST_RE=new RegExp('+ignorableHostRegexSrc+',"i");var BLOB_CACHE=Object.create(null);'+lookupIdx.toString()+';'+isWasmUrl.toString()+';'+isPackCacheUrl.toString()+';'+isIgnorableOfflineUrl.toString()+';'+resolveKey.toString()+';'+resolveHitUrl.toString()+';'+dataUrlToBytes.toString()+';'+toBlobUrl.toString()+';'+readFromPackCache.toString()+';var origWFetch=typeof fetch==="function"?fetch.bind(self):null;if(origWFetch){self.fetch=function(input,init){var u=typeof input==="string"?input:(input&&(input.href||input.url)||"");var h=resolveKey(u);if(h){if(isPackCacheUrl(h))return readFromPackCache(h,origWFetch).then(function(r){return r||origWFetch(input,init);});var p=dataUrlToBytes(h,u);return Promise.resolve(new Response(p.bytes,{status:200,headers:{"Content-Type":p.mime}}));}return origWFetch(input,init);};}if(typeof importScripts==="function"){var origImp=importScripts;self.importScripts=function(){var args=[];for(var i=0;i<arguments.length;i++){var a=String(arguments[i]||"");var h=resolveKey(a);args.push(h?toBlobUrl(h,"application/javascript",a):a);}return origImp.apply(self,args);};}\\n';
         var blobUrl=URL.createObjectURL(new Blob([workerPreamble+workerCode],{type:'application/javascript'}));
         return new OrigWorker(blobUrl,opts);
       }
@@ -706,6 +859,30 @@
     };
     window.Worker.prototype=OrigWorker.prototype;
   }
+  ${stubGtag ? `try{
+    if(typeof window!=='undefined'){
+      window.dataLayer=window.dataLayer||[];
+      if(typeof window.gtag!=='function')window.gtag=function(){window.dataLayer.push(arguments);};
+      if(!window.aiptag)window.aiptag={cmd:{display:[],player:[]}};
+    }
+  }catch(_){}` : ''}
+  ${stubFirebase ? `try{
+    if(typeof window!=='undefined'&&!window.firebase){
+      var fbSnap=function(){return {exists:false,val:function(){return null;},data:function(){return {};},forEach:function(){}};};
+      var fbRef=function(){return {on:function(){},once:function(){return Promise.resolve(fbSnap());},off:function(){},set:function(){return Promise.resolve();},update:function(){return Promise.resolve();},remove:function(){return Promise.resolve();},child:fbRef};};
+      var fbDoc=function(){return {get:function(){return Promise.resolve(fbSnap());},set:function(){return Promise.resolve();},update:function(){return Promise.resolve();},onSnapshot:function(){return function(){};}};};
+      var fbCol=function(){return {doc:fbDoc,get:function(){return Promise.resolve({empty:true,docs:[],forEach:function(){}});}};};
+      window.firebase={
+        apps:[],
+        initializeApp:function(cfg){var app={name:'[DEFAULT]',options:cfg||{}};window.firebase.apps.push(app);return app;},
+        app:function(){return window.firebase.apps[0]||{name:'[DEFAULT]',options:{}};},
+        analytics:function(){return {logEvent:function(){},setUserId:function(){},setUserProperties:function(){},setCurrentScreen:function(){}};},
+        auth:function(){return {currentUser:null,onAuthStateChanged:function(cb){if(typeof cb==='function')setTimeout(function(){try{cb(null);}catch(_){}},0);return function(){};},signInAnonymously:function(){return Promise.resolve({user:null});},signOut:function(){return Promise.resolve();}};},
+        database:function(){return {ref:fbRef};},
+        firestore:function(){return {collection:fbCol,doc:fbDoc};}
+      };
+    }
+  }catch(_){}` : ''}
   ${stubPokiSdk ? `if(!window.PokiSDK){
     var pOk=function(){return Promise.resolve();};
     var pFalse=function(){return Promise.resolve(false);};
@@ -751,8 +928,20 @@
     const onProgress = typeof env.onProgress === 'function' ? env.onProgress : () => {};
     const currentOrigin = env.origin || (typeof location !== 'undefined' ? location.origin : new URL(entryUrl).origin);
     const apiOrigin = env.apiOrigin || currentOrigin;
+    const cacheAssets = env.cacheAssets === true;
+    const basePath = String(env.basePath || '/').replace(/\/?$/, '/');
     const allowedOrigins = new Set([currentOrigin, apiOrigin, new URL(entryUrl).origin]);
 
+    const shortHash = (str) => {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(36);
+    };
+    const packId = safeOfflineFilename(gameInfo.name || 'game').replace(/-offline\.html$/, '') + '-' + shortHash(String(entryUrl));
+    const packCacheEntries = new Map();
     const cache = new Map();
     const skippedExternal = new Set();
     let totalBytes = 0;
@@ -789,6 +978,7 @@
         throw new Error('Game entry is not HTML (' + contentType + ').');
       }
       let cachedDataUrl = null;
+      let cachedVirtualUrl = null;
       const record = {
         url: urlStr,
         blob,
@@ -797,6 +987,29 @@
         getDataUrl: async () => {
           if (!cachedDataUrl) cachedDataUrl = await blobToDataUrl(blob, urlStr);
           return cachedDataUrl;
+        },
+        getRuntimeValue: async (forceInline = false) => {
+          const isWorkerHint = /\.worker\.js(?:[?#]|$)/i.test(urlStr);
+          if (!cacheAssets || forceInline || isWorkerHint || blob.size < 65536) {
+            return await record.getDataUrl();
+          }
+          if (!cachedVirtualUrl) {
+            let relPart = 'asset';
+            try {
+              const u = new URL(urlStr);
+              relPart = (u.pathname.replace(/^\/+/, '') || 'asset').replace(/[^a-zA-Z0-9._/-]/g, '_');
+            } catch (_) {}
+            cachedVirtualUrl = new URL(
+              basePath + '__cosmic_offline_pack__/' + packId + '/' + shortHash(urlStr) + '/' + relPart.slice(-120),
+              currentOrigin
+            ).href;
+            packCacheEntries.set(cachedVirtualUrl, {
+              url: cachedVirtualUrl,
+              blob,
+              contentType: mimeFromUrl(urlStr) === 'application/wasm' ? 'application/wasm' : contentType
+            });
+          }
+          return cachedVirtualUrl;
         }
       };
       cache.set(urlStr, record);
@@ -814,6 +1027,22 @@
       if (gadgetMatch && gadgetMatch[1]) {
         rawHtml = gadgetMatch[1];
       }
+      // Follow minimal JS/meta redirect stubs (e.g. Basket Random) up to 2 hops
+      if (depth < 2 && rawHtml.length < 4000 && !/<(?:canvas|iframe)\b/i.test(rawHtml) && !/UnityLoader|createUnityInstance/i.test(rawHtml)) {
+        const redirMatch =
+          rawHtml.match(/window\.location\.(?:replace|assign)\(\s*["']([^"']+)["']\s*\)/i) ||
+          rawHtml.match(/(?:window\.)?location(?:\.href)?\s*=\s*["']([^"']+)["']/i) ||
+          rawHtml.match(/<meta\b[^>]*http-equiv=["']refresh["'][^>]*content=["'][^"']*url=([^"'\s>]+)/i);
+        if (redirMatch && redirMatch[1]) {
+          let redirUrl = '';
+          try {
+            redirUrl = new URL(redirMatch[1], docUrl).href;
+          } catch (_) {}
+          if (redirUrl && redirUrl !== docUrl && canFetchUrl(redirUrl, allowedOrigins)) {
+            return await bundleDocument(redirUrl, depth + 1);
+          }
+        }
+      }
       const doc = parseHtml(rawHtml);
 
       const baseEl = doc.querySelector('base[href]');
@@ -829,18 +1058,22 @@
       const jsSourcesToScan = [];
       const discoveredBases = new Set([assetBaseUrl]);
       const importMapEntries = Object.create(null);
-      const addDiscoveredBase = (uStr) => {
-        if (!uStr || typeof uStr !== 'string') return;
+      const addDiscoveredBase = (uStr, treatAsDir = false) => {
+        if (!uStr || typeof uStr !== 'string' || discoveredBases.size >= 8) return;
         try {
           const u = new URL(uStr, assetBaseUrl);
           if (isIgnorableOnlineOnlyUrl(u.href) || !canFetchUrl(u.href, allowedOrigins)) return;
           const cleanHref = u.href.split(/[?#]/)[0];
-          discoveredBases.add(cleanHref.endsWith('/') ? cleanHref : cleanHref + '/');
-          discoveredBases.add(cleanHref.replace(/[^/]*$/, ''));
+          const dirBase = treatAsDir
+            ? (cleanHref.endsWith('/') ? cleanHref : cleanHref + '/')
+            : (cleanHref.endsWith('/') ? cleanHref : cleanHref.replace(/[^/]*$/, ''));
+          if (dirBase && discoveredBases.size < 8) discoveredBases.add(dirBase);
         } catch (_) {}
       };
       let hasExternalEmbed = false;
       let needsPokiSdkStub = false;
+      let needsFirebaseStub = /firebase|gstatic\.com\/firebasejs/i.test(rawHtml);
+      let needsGtagStub = /\bgtag\s*\(|\baiptag\b|googletagmanager\.com/i.test(rawHtml);
       const dynamicAssets = {};
 
       // 1. Inline external stylesheets and rewrite CSS url()/@import
@@ -877,7 +1110,7 @@
           const preAsset = await loadAsset(resolved, 'asset', { optional: true });
           if (preAsset && !preAsset.inlinedInDom) {
             addDiscoveredBase(resolved);
-            registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await preAsset.getDataUrl(), null, Array.from(discoveredBases));
+            registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, await preAsset.getRuntimeValue(false), null, Array.from(discoveredBases));
             if (relTokens.includes('manifest') && /\.json$|\.webmanifest$/i.test(resolved.split(/[?#]/)[0])) {
               try {
                 jsSourcesToScan.push({ text: await preAsset.blob.text(), baseUrl: resolved, isModule: false });
@@ -912,7 +1145,15 @@
         if (!scriptEl.hasAttribute('src')) {
           if (scriptEl.textContent) {
             if (/PokiSDK\b/.test(scriptEl.textContent)) needsPokiSdkStub = true;
+            if (/firebase\b/i.test(scriptEl.textContent)) needsFirebaseStub = true;
+            if (/\bgtag\s*\(|\baiptag\b/i.test(scriptEl.textContent)) needsGtagStub = true;
             jsSourcesToScan.push({ text: scriptEl.textContent, baseUrl: assetBaseUrl, isModule });
+            if (/document\.write/i.test(scriptEl.textContent) && /<(?:script|link|base|img)/i.test(scriptEl.textContent)) {
+              const unescaped = scriptEl.textContent.replace(/\\\//g, '/').replace(/\\"/g, '"').replace(/\\'/g, "'");
+              const dwBase = unescaped.match(/<base\b[^>]*href=["']([^"']+)["']/i);
+              if (dwBase && dwBase[1]) addDiscoveredBase(dwBase[1]);
+              jsSourcesToScan.push({ text: unescaped, baseUrl: (dwBase && dwBase[1]) || assetBaseUrl, isModule: false });
+            }
           }
           continue;
         }
@@ -926,6 +1167,8 @@
         try { resolved = new URL(rawSrc, assetBaseUrl).href; } catch (_) { continue; }
         if (isIgnorableOnlineOnlyUrl(resolved)) {
           if (/poki-sdk/i.test(resolved)) needsPokiSdkStub = true;
+          if (/firebasejs/i.test(resolved)) needsFirebaseStub = true;
+          if (/gtag|googletagmanager|adinplay/i.test(resolved)) needsGtagStub = true;
           scriptEl.remove();
           continue;
         }
@@ -935,6 +1178,8 @@
         addDiscoveredBase(resolved);
         const jsText = await jsAsset.blob.text();
         if (/PokiSDK\b/.test(jsText)) needsPokiSdkStub = true;
+        if (/firebase\b/i.test(jsText)) needsFirebaseStub = true;
+        if (/\bgtag\s*\(|\baiptag\b/i.test(jsText)) needsGtagStub = true;
         jsSourcesToScan.push({ text: jsText, baseUrl: resolved, isModule });
 
         const hadDefer = scriptEl.hasAttribute('defer') || scriptEl.hasAttribute('async');
@@ -1010,13 +1255,19 @@
         skippedExternal.add(resolved);
       }
 
-      // 7. Scan JS and fetched JSON/manifest sources recursively for dynamic assets
+      // 7. Scan JS and fetched JSON/manifest sources recursively for dynamic assets (bounded to prevent hangs/404 storms)
       const scanQueue = jsSourcesToScan.slice();
       const scannedUrls = new Set();
       const triedCandidates = new Set();
-      const MAX_NESTED_TEXT_BYTES = 12 * 1024 * 1024;
+      const MAX_GENERIC_SCAN_BYTES = 1024 * 1024;
+      const MAX_MANIFEST_SCAN_BYTES = 4 * 1024 * 1024;
+      const MAX_LOADER_SCAN_BYTES = 10 * 1024 * 1024;
+      const MAX_SPECULATIVE_FETCHES = 260;
+      const MAX_SPECULATIVE_MISSES = 120;
       const FETCH_BATCH_SIZE = 8;
       const splitProbeBases = new Set();
+      let speculativeQueued = 0;
+      let speculativeMisses = 0;
 
       const extractJsConstantsAndUrls = (code) => {
         const vars = Object.create(null);
@@ -1043,10 +1294,10 @@
         }
         const absBaseRe = /["'](https?:\/\/[^"'\s<>\\]{8,240})["']/gi;
         while ((m = absBaseRe.exec(code)) !== null) {
-          if (!/\.[a-z0-9]{1,8}(?:[?#]|$)/i.test(m[1])) addDiscoveredBase(m[1]);
+          if (!/\.[a-z0-9]{1,8}(?:[?#]|$)/i.test(m[1])) addDiscoveredBase(m[1], true);
         }
         for (const s of expandedStrings) {
-          if (/^https?:\/\//i.test(s) && !/\.[a-z0-9]{1,8}(?:[?#]|$)/i.test(s)) addDiscoveredBase(s);
+          if (/^https?:\/\//i.test(s) && !/\.[a-z0-9]{1,8}(?:[?#]|$)/i.test(s)) addDiscoveredBase(s, true);
         }
         return { vars, expandedStrings };
       };
@@ -1056,12 +1307,27 @@
         const pendingByUrl = new Map();
         const queueCandidate = async (candidate, scriptBaseUrl, opts = {}) => {
           if (!candidate || candidate.length > 300) return;
+          const isSpeculative = opts.speculative === true;
+          if (isSpeculative) {
+            if (!isPlausibleDynamicAsset(candidate)) return;
+            if (speculativeQueued >= MAX_SPECULATIVE_FETCHES || speculativeMisses >= MAX_SPECULATIVE_MISSES) return;
+          }
           const baseList = [];
           const seenBase = new Set();
           const pushBase = (b) => { if (b && !seenBase.has(b)) { seenBase.add(b); baseList.push(b); } };
           pushBase(assetBaseUrl);
           if (scriptBaseUrl) pushBase(scriptBaseUrl);
-          for (const db of discoveredBases) pushBase(db);
+          if (isSpeculative) {
+            // Only probe discovered bases when relative path has no scheme; cap base fanout
+            if (!/^https?:\/\//i.test(candidate)) {
+              for (const db of discoveredBases) {
+                if (baseList.length >= 4) break;
+                pushBase(db);
+              }
+            }
+          } else {
+            for (const db of discoveredBases) pushBase(db);
+          }
 
           for (const base of baseList) {
             const attempts = [];
@@ -1077,11 +1343,11 @@
               if (cache.has(resolved)) {
                 const existing = cache.get(resolved);
                 if (!existing.inlinedInDom) {
-                  const dUrl = await existing.getDataUrl();
-                  registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, dUrl, scriptBaseUrl, Array.from(discoveredBases));
+                  const rVal = await existing.getRuntimeValue(Boolean(opts.moduleSpecifier));
+                  registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, rVal, scriptBaseUrl, Array.from(discoveredBases));
                   if (opts.moduleSpecifier) {
-                    importMapEntries[opts.moduleSpecifier] = dUrl;
-                    importMapEntries[resolved] = dUrl;
+                    importMapEntries[opts.moduleSpecifier] = rVal;
+                    importMapEntries[resolved] = rVal;
                   }
                 }
                 continue;
@@ -1089,16 +1355,22 @@
               if (pendingByUrl.has(resolved)) {
                 const queued = pendingByUrl.get(resolved);
                 if (opts.isModule) queued.isModule = true;
+                if (!isSpeculative) queued.speculative = false;
                 if (opts.moduleSpecifier && !queued.moduleSpecifiers.includes(opts.moduleSpecifier)) {
                   queued.moduleSpecifiers.push(opts.moduleSpecifier);
                 }
                 continue;
               }
               if (!triedCandidates.has(resolved)) {
+                if (isSpeculative) {
+                  if (speculativeQueued >= MAX_SPECULATIVE_FETCHES || speculativeMisses >= MAX_SPECULATIVE_MISSES) continue;
+                  speculativeQueued++;
+                }
                 triedCandidates.add(resolved);
                 const item = {
                   resolved,
                   scriptBaseUrl,
+                  speculative: isSpeculative,
                   isModule: Boolean(opts.isModule),
                   moduleSpecifiers: opts.moduleSpecifier ? [opts.moduleSpecifier] : []
                 };
@@ -1111,18 +1383,43 @@
 
         while (scanQueue.length) {
           const srcEntry = scanQueue.shift();
+          const isLargeScript = !srcEntry.isManifest && srcEntry.text.length > MAX_GENERIC_SCAN_BYTES;
           const normalizedText = srcEntry.text.includes('\\/') ? srcEntry.text.replace(/\\\//g, '/') : srcEntry.text;
-          const { vars, expandedStrings } = extractJsConstantsAndUrls(normalizedText);
-          const scanTexts = [normalizedText];
-          if (expandedStrings.length) {
-            scanTexts.push(expandedStrings.map((s) => JSON.stringify(s)).join('\n'));
-          }
-          for (const txt of scanTexts) {
-            const regex = new RegExp(DYNAMIC_ASSET_PATTERN.source, 'gi');
-            let match;
-            while ((match = regex.exec(txt)) !== null) {
-              await queueCandidate(match[1], srcEntry.baseUrl);
+          const { vars, expandedStrings } = isLargeScript
+            ? { vars: Object.create(null), expandedStrings: [] }
+            : extractJsConstantsAndUrls(normalizedText);
+          if (!isLargeScript) {
+            const scanTexts = [normalizedText];
+            if (expandedStrings.length) {
+              scanTexts.push(expandedStrings.map((s) => JSON.stringify(s)).join('\n'));
             }
+            for (const txt of scanTexts) {
+              const regex = new RegExp(DYNAMIC_ASSET_PATTERN.source, 'gi');
+              let match;
+              while ((match = regex.exec(txt)) !== null) {
+                await queueCandidate(match[1], srcEntry.baseUrl, { speculative: true });
+              }
+            }
+          }
+          // If manifest JSON has a "files" array/object (e.g. Rivals build-manifest.json), queue every file cleanly
+          if (srcEntry.isManifest) {
+            try {
+              const parsedJson = JSON.parse(srcEntry.text);
+              if (parsedJson && typeof parsedJson === 'object') {
+                const fileList = Array.isArray(parsedJson.files)
+                  ? parsedJson.files
+                  : (parsedJson.files && typeof parsedJson.files === 'object' ? Object.keys(parsedJson.files) : []);
+                for (const f of fileList) {
+                  if (typeof f === 'string' && f.trim()) {
+                    await queueCandidate(f.trim(), srcEntry.baseUrl, { speculative: false });
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+          // Probe Unity build-manifest.json when game uses Unity + StreamingAssets (e.g. Rivals)
+          if (/StreamingAssets|build-manifest\.json/i.test(normalizedText)) {
+            await queueCandidate('build-manifest.json', srcEntry.baseUrl, { speculative: false });
           }
           // Detect 3-arg getParts("file", start, end) and merge("file", start, end)
           const partsRegex = /(?:getParts|merge)\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
@@ -1132,7 +1429,7 @@
             const startPart = Math.max(0, parseInt(partsMatch[2], 10) || 0);
             const endPart = Math.min(startPart + 200, parseInt(partsMatch[3], 10) || 0);
             for (let p = startPart; p <= endPart; p++) {
-              await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl);
+              await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect 2-arg getParts("file", count) and mergeSplitFiles("file", count)
@@ -1144,9 +1441,9 @@
             const countNum = /^\d+$/.test(rawCount) ? parseInt(rawCount, 10) : parseInt(vars[rawCount], 10);
             if (Number.isFinite(countNum) && countNum > 0 && countNum <= 200) {
               for (let p = 1; p <= countNum; p++) {
-                await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl);
+                await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl, { speculative: false });
                 if (!baseFile.includes('/')) {
-                  await queueCandidate('cc3d-merge/' + baseFile + '.part' + p, srcEntry.baseUrl);
+                  await queueCandidate('cc3d-merge/' + baseFile + '.part' + p, srcEntry.baseUrl, { speculative: false });
                 }
               }
             }
@@ -1163,7 +1460,7 @@
               const fname = itemM[1];
               const count = Math.min(200, parseInt(itemM[2], 10) || 0);
               for (let p = 1; p <= count; p++) {
-                await queueCandidate(basePath + fname + '.part' + p, srcEntry.baseUrl);
+                await queueCandidate(basePath + fname + '.part' + p, srcEntry.baseUrl, { speculative: false });
               }
             }
           }
@@ -1176,13 +1473,13 @@
               const fname = itemM[1];
               const parts = Math.min(200, parseInt(itemM[2], 10) || 0);
               if (parts <= 1) {
-                await queueCandidate('Build/' + fname, srcEntry.baseUrl);
-                await queueCandidate(fname, srcEntry.baseUrl);
+                await queueCandidate('Build/' + fname, srcEntry.baseUrl, { speculative: false });
+                await queueCandidate(fname, srcEntry.baseUrl, { speculative: false });
               } else {
                 for (let p = 0; p < parts; p++) {
                   const suf = String(p).padStart(2, '0');
-                  await queueCandidate('Build/' + fname + suf, srcEntry.baseUrl);
-                  await queueCandidate(fname + suf, srcEntry.baseUrl);
+                  await queueCandidate('Build/' + fname + suf, srcEntry.baseUrl, { speculative: false });
+                  await queueCandidate(fname + suf, srcEntry.baseUrl, { speculative: false });
                 }
               }
             }
@@ -1198,7 +1495,7 @@
               const pad = Math.min(6, parseInt(eM[3], 10) || 0);
               for (let p = 1; p <= count; p++) {
                 const suffix = pad > 0 ? String(p).padStart(pad, '0') : String(p);
-                await queueCandidate(baseName + suffix, srcEntry.baseUrl);
+                await queueCandidate(baseName + suffix, srcEntry.baseUrl, { speculative: false });
               }
             }
           }
@@ -1212,7 +1509,7 @@
             const ext = umMatch[5];
             const cleanBase = rawBase ? rawBase.replace(/\/+$/, '') + '/' : '';
             for (let p = 1; p <= count; p++) {
-              await queueCandidate(cleanBase + prefix + p + '.' + ext, srcEntry.baseUrl);
+              await queueCandidate(cleanBase + prefix + p + '.' + ext, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect SPLIT_MAP = { "file.wasm": null, ... } for sequential .part1..N probing
@@ -1236,9 +1533,9 @@
             const countNum = /^\d+$/.test(rawCount) ? parseInt(rawCount, 10) : parseInt(vars[rawCount], 10);
             if (Number.isFinite(countNum) && countNum > 0 && countNum <= 200) {
               for (let p = 0; p < countNum; p++) {
-                await queueCandidate(baseName + '.part' + p, srcEntry.baseUrl);
+                await queueCandidate(baseName + '.part' + p, srcEntry.baseUrl, { speculative: false });
               }
-              await queueCandidate(baseName + '.part' + countNum, srcEntry.baseUrl);
+              await queueCandidate(baseName + '.part' + countNum, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect Godot GODOT_CONFIG executable assets
@@ -1246,13 +1543,13 @@
           if (godotMatch && godotMatch[1]) {
             const exe = godotMatch[1];
             for (const ext of ['.wasm', '.pck', '.worker.js', '.audio.worklet.js', '.side.wasm']) {
-              await queueCandidate(exe + ext, srcEntry.baseUrl);
+              await queueCandidate(exe + ext, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect Construct 3 runtime manifest files
           if (/c3runtime|offlineclient|Construct\s*3/i.test(srcEntry.text)) {
             for (const c3File of ['offline.json', 'data.json', 'appmanifest.json', 'scripts/dispatchworker.js', 'scripts/jobworker.js', 'workermain.js']) {
-              await queueCandidate(c3File, srcEntry.baseUrl);
+              await queueCandidate(c3File, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect ES module imports
@@ -1262,7 +1559,7 @@
             while ((modMatch = modRe.exec(srcEntry.text)) !== null) {
               const spec = modMatch[1] || modMatch[2];
               if (spec && !isSkippableRef(spec)) {
-                await queueCandidate(spec, srcEntry.baseUrl, { isModule: true, moduleSpecifier: spec });
+                await queueCandidate(spec, srcEntry.baseUrl, { isModule: true, moduleSpecifier: spec, speculative: false });
               }
             }
           }
@@ -1272,33 +1569,45 @@
           const batch = pendingUrls.slice(i, i + FETCH_BATCH_SIZE);
           const fetchedBatch = await Promise.all(
             batch.map(async (item) => {
+              if (item.speculative && speculativeMisses >= MAX_SPECULATIVE_MISSES) {
+                return { item, fetched: null };
+              }
               const fetched = await loadAsset(item.resolved, 'asset', { optional: true });
+              if (!fetched && item.speculative) speculativeMisses++;
               return { item, fetched };
             })
           );
           for (const { item, fetched } of fetchedBatch) {
             if (!fetched) continue;
             if (!fetched.inlinedInDom) {
-              const dUrl = await fetched.getDataUrl();
-              registerDynamicKeys(dynamicAssets, item.resolved, assetBaseUrl, dUrl, item.scriptBaseUrl, Array.from(discoveredBases));
+              const rVal = await fetched.getRuntimeValue(Boolean(item.moduleSpecifiers.length));
+              registerDynamicKeys(dynamicAssets, item.resolved, assetBaseUrl, rVal, item.scriptBaseUrl, Array.from(discoveredBases));
               if (item.isModule && Array.isArray(item.moduleSpecifiers) && item.moduleSpecifiers.length) {
                 for (const spec of item.moduleSpecifiers) {
-                  importMapEntries[spec] = dUrl;
+                  importMapEntries[spec] = rVal;
                 }
-                importMapEntries[item.resolved] = dUrl;
+                importMapEntries[item.resolved] = rVal;
               }
             }
             const lowerUrl = item.resolved.split(/[?#]/)[0].toLowerCase();
-            if (!scannedUrls.has(item.resolved) &&
-              fetched.blob.size <= MAX_NESTED_TEXT_BYTES &&
-              (/\.(?:json|js|mjs|cjs|atlas|xml|cfg|webmanifest)$/i.test(lowerUrl) ||
-                /(?:json|javascript)/i.test(fetched.contentType || ''))) {
+            const isJsonManifest = /\.(?:json|webmanifest|atlas|xml|cfg)$/i.test(lowerUrl) || /json/i.test(fetched.contentType || '');
+            const isJsFile = /\.(?:js|mjs|cjs)$/i.test(lowerUrl) || /javascript/i.test(fetched.contentType || '');
+            const maxScanCap = isJsonManifest ? MAX_MANIFEST_SCAN_BYTES : MAX_LOADER_SCAN_BYTES;
+            if (!scannedUrls.has(item.resolved) && fetched.blob.size <= maxScanCap && (isJsonManifest || isJsFile)) {
               scannedUrls.add(item.resolved);
               try {
                 const nestedText = await fetched.blob.text();
-                scanQueue.push({ text: nestedText, baseUrl: item.resolved, isModule: item.isModule });
+                scanQueue.push({
+                  text: nestedText,
+                  baseUrl: item.resolved,
+                  isModule: item.isModule,
+                  isManifest: isJsonManifest
+                });
               } catch (_) {}
             }
+          }
+          if (typeof setTimeout === 'function') {
+            await new Promise((r) => setTimeout(r, 0));
           }
         }
 
@@ -1319,8 +1628,8 @@
                 if (fetched) {
                   foundAny = true;
                   if (!fetched.inlinedInDom) {
-                    const dUrl = await fetched.getDataUrl();
-                    registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, dUrl, sBase, Array.from(discoveredBases));
+                    const rVal = await fetched.getRuntimeValue(false);
+                    registerDynamicKeys(dynamicAssets, resolved, assetBaseUrl, rVal, sBase, Array.from(discoveredBases));
                   }
                 }
               }
@@ -1333,7 +1642,9 @@
       // 8. Inject offline virtual asset shim at top of <head> if any dynamic assets or SDK stubs exist
       const shimCode = buildOfflineAssetShim(dynamicAssets, {
         baseHref: assetBaseUrl,
-        stubPokiSdk: needsPokiSdkStub
+        stubPokiSdk: needsPokiSdkStub,
+        stubFirebase: needsFirebaseStub,
+        stubGtag: needsGtagStub
       });
       const shimTarget = doc.head || doc.body || doc.documentElement;
       if (Object.keys(importMapEntries).length > 0 && shimTarget) {
@@ -1345,6 +1656,7 @@
       if (shimCode && shimTarget) {
         const shimEl = doc.createElement('script');
         shimEl.setAttribute('data-cosmic-offline-shim', '1');
+        shimEl.setAttribute('data-cosmic-offline-runtime', 'v3');
         shimEl.textContent = shimCode;
         shimTarget.insertBefore(shimEl, shimTarget.firstChild);
       }
@@ -1363,17 +1675,58 @@
     const html = result.serialized;
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const fileName = safeOfflineFilename(gameInfo.name);
+    const cacheEntries = Array.from(packCacheEntries.values());
+    const cachedAssetBytes = cacheEntries.reduce((acc, item) => acc + (item.blob ? item.blob.size : 0), 0);
     return {
       html,
       blob,
+      cacheEntries,
       fileName,
-      totalBytes: blob.size,
+      totalBytes: blob.size + cachedAssetBytes,
+      htmlBytes: blob.size,
       sourceBytes: totalBytes,
       fileCount: cache.size,
       cachedUrls: Array.from(cache.keys()),
       skippedExternal: Array.from(skippedExternal),
       hasExternalEmbed: result.hasExternalEmbed
     };
+  }
+
+  function patchLegacyOfflinePackHtml(rawHtml) {
+    if (typeof rawHtml !== 'string' || !rawHtml) return rawHtml;
+    if (rawHtml.includes('data-cosmic-offline-runtime="v3"')) return rawHtml;
+    let html = rawHtml;
+    // Fix legacy double-firing XHR callbacks in older offline shims
+    html = html
+      .replace(
+        /try\{if\(typeof Event==='function'\)self\.dispatchEvent\(new Event\('readystatechange'\)\);\}catch\(_\)\{\}\s*if\(typeof self\.onreadystatechange==='function'\)try\{self\.onreadystatechange\(\);\}catch\(_\)\{\}/g,
+        "var __isNT=typeof EventTarget!=='undefined'&&(self instanceof EventTarget);try{if(typeof Event==='function')self.dispatchEvent(new Event('readystatechange'));}catch(_){}if(!__isNT&&typeof self.onreadystatechange==='function')try{self.onreadystatechange();}catch(_){}"
+      )
+      .replace(
+        /try\{if\(typeof ProgressEvent==='function'\)self\.dispatchEvent\(new ProgressEvent\('progress',\{lengthComputable:true,loaded:parsed\.bytes\.length,total:parsed\.bytes\.length\}\)\);\}catch\(_\)\{\}\s*if\(typeof self\.onprogress==='function'\)try\{self\.onprogress\(\{lengthComputable:true,loaded:parsed\.bytes\.length,total:parsed\.bytes\.length\}\);\}catch\(_\)\{\}/g,
+        "try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('progress',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}if(!__isNT&&typeof self.onprogress==='function')try{self.onprogress({lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length});}catch(_){}"
+      )
+      .replace(
+        /try\{if\(typeof ProgressEvent==='function'\)self\.dispatchEvent\(new ProgressEvent\('load',\{lengthComputable:true,loaded:parsed\.bytes\.length,total:parsed\.bytes\.length\}\)\);\}catch\(_\)\{\}\s*if\(typeof self\.onload==='function'\)try\{self\.onload\(\);\}catch\(_\)\{\}/g,
+        "try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('load',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}if(!__isNT&&typeof self.onload==='function')try{self.onload();}catch(_){}"
+      )
+      .replace(
+        /try\{if\(typeof ProgressEvent==='function'\)self\.dispatchEvent\(new ProgressEvent\('loadend',\{lengthComputable:true,loaded:parsed\.bytes\.length,total:parsed\.bytes\.length\}\)\);\}catch\(_\)\{\}\s*if\(typeof self\.onloadend==='function'\)try\{self\.onloadend\(\);\}catch\(_\)\{\}/g,
+        "try{if(typeof ProgressEvent==='function')self.dispatchEvent(new ProgressEvent('loadend',{lengthComputable:true,loaded:parsed.bytes.length,total:parsed.bytes.length}));}catch(_){}if(!__isNT&&typeof self.onloadend==='function')try{self.onloadend();}catch(_){}"
+      )
+      .replace(/if\(typeof navigator!=='undefined'&&navigator\.onLine===false&&isIgnorableOfflineUrl\(reqUrl\)\)/g, 'if(isIgnorableOfflineUrl(reqUrl))');
+
+    const repairCode = buildOfflineAssetShim({}, {
+      baseHref: '',
+      stubPokiSdk: true,
+      stubFirebase: /firebase/i.test(html),
+      stubGtag: true
+    });
+    const repairTag = '<script data-cosmic-offline-repair="v3" data-cosmic-offline-runtime="v3">' + repairCode + '</script>';
+    if (/<head\b[^>]*>/i.test(html)) {
+      return html.replace(/<head\b[^>]*>/i, (m) => m + repairTag);
+    }
+    return repairTag + html;
   }
 
   const MANIFEST_KEY = 'cosmicOfflinePackManifestV1';
@@ -1690,6 +2043,7 @@
     rewriteCssForOffline,
     buildOfflineAssetShim,
     buildStandaloneOfflinePack,
+    patchLegacyOfflinePackHtml,
     createOfflinePackManifestStore,
     ManifestStore
   };

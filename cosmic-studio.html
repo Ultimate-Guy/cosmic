@@ -118,7 +118,7 @@ function renderOfflineGameOptions(){
 }
 async function initGames(){
  if('serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=10',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=11',{updateViaCache:'none'})).catch(()=>{});
  }
  try{
   const [localResp,ugsResp]=await Promise.all([
@@ -186,28 +186,47 @@ $('install-pack').onclick=async()=>{
  const g=offlineGames.find(x=>x.id===id||x.path===id);
  if(!g)return status('pack-status','Choose an offline-ready game first.',true);
  const url=g.launchUrl||new URL(g.path,location.href).href;
+ const basePath=typeof BASE==='string'&&BASE?BASE:(location.hostname.endsWith('.github.io')?'/cosmic/':'/');
  try{
   status('pack-status','Fetching and saving '+g.name+' inside Cosmic for offline play…');
-  $('pack-meter').style.width='20%';
+  $('pack-meter').style.width='15%';
   $('install-pack').disabled=true;
   const pack=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,g,{
    origin:location.origin,
    apiOrigin:API,
+   basePath,
+   cacheAssets:true,
    onProgress:({files,bytes})=>{
-    const pct=Math.min(85,20+Math.round(files*1.2));
+    const pct=Math.min(82,15+Math.round(files*1.1));
     $('pack-meter').style.width=pct+'%';
     status('pack-status','Saving '+g.name+'… '+files+' file(s), '+Math.ceil(bytes/1024)+' KB');
    }
   });
-  $('pack-meter').style.width='95%';
+  $('pack-meter').style.width='88%';
   const parsedUrl=new URL(url);
-  const basePath=typeof BASE==='string'&&BASE?BASE:(location.hostname.endsWith('.github.io')?'/cosmic/':'/');
   const sameOriginUrl=parsedUrl.origin===location.origin?url:new URL(basePath+parsedUrl.pathname.replace(/^\/+/,'')+parsedUrl.search,location.origin).href;
   const cache=await caches.open(PACK_CACHE);
   const cacheTargets=Array.from(new Set([url,sameOriginUrl]));
   for(const targetUrl of cacheTargets){
    await cache.put(targetUrl,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
   }
+  const extraCacheEntries=Array.isArray(pack.cacheEntries)?pack.cacheEntries:[];
+  for(let i=0;i<extraCacheEntries.length;i++){
+   const entry=extraCacheEntries[i];
+   if(!entry||!entry.url||!entry.blob)continue;
+   await cache.put(entry.url,new Response(entry.blob,{
+    headers:{
+     'Content-Type':entry.contentType||'application/octet-stream',
+     'Content-Length':String(entry.blob.size||0)
+    }
+   }));
+   if(i%6===5){
+    const pct=88+Math.round(((i+1)/extraCacheEntries.length)*10);
+    $('pack-meter').style.width=pct+'%';
+   }
+  }
+  $('pack-meter').style.width='98%';
+  const allAssets=Array.from(new Set([...cacheTargets,...extraCacheEntries.map(e=>e.url)]));
   const record={
    id:g.id||g.path,
    name:g.name,
@@ -218,7 +237,8 @@ $('install-pack').onclick=async()=>{
    sameOriginUrl,
    bytes:pack.totalBytes,
    files:pack.fileCount,
-   assets:cacheTargets,
+   assets:allAssets,
+   packVersion:3,
    installedAt:new Date().toISOString(),
    scope:'cosmic-internal-offline-pack'
   };

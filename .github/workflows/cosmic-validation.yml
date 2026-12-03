@@ -121,8 +121,7 @@ jobs:
           node scripts/test-cosmic-studio-home-nav.mjs
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-word-filter.mjs
-          node --check scripts/cosmic-devtools-guard.js
-          node --check scripts/cosmic-word-filter.js
+          node --check scripts/calculus-learning.js
           node --check scripts/validate-game-iframes.mjs
           node --check scripts/validate-cosmic-surfaces.mjs
           python3 scripts/build-release-manifest.py

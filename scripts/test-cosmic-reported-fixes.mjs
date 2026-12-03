@@ -349,7 +349,7 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
   const settingsHtml = read('settings/settings.html');
   const settingsEngine = read('settings/settings-engine.js');
   const wrapperControls = read('scripts/cosmic-wrapper-controls.js');
-  const devtoolsGuard = read('scripts/cosmic-devtools-guard.js');
+  const learningGuard = read('scripts/calculus-learning.js');
 
   assert.ok(!prxyHtml.includes('ayoni') && !prxyContract.includes('f.ayoni.net') && !ytFallback.includes('ayoni') && !futurnitureHtml.includes('f.ayoni.net'),
     'f.ayoni.net / ayoni must be removed from Cosmic Pr-xy, YouTube fallback, and Futurniture');
@@ -377,8 +377,8 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     'Settings engine must provide expanded Tab Cloak presets and customization helper');
   assert.ok(wrapperControls.includes("beforeunload") && wrapperControls.includes("cosmic-close-guard"),
     'Game wrapper controls must enforce optional Game Exit Warning on beforeunload');
-  assert.ok(devtoolsGuard.includes('detectUndockedConsole') && devtoolsGuard.includes('e.button === 2') && devtoolsGuard.includes("key === 'F7'"),
-    'DevTools guard must include undocked console probe, right-click mousedown block, and F7 protection');
+  assert.ok(learningGuard.includes('runInteractiveProbes') && learningGuard.includes('e.button === 2') && learningGuard.includes("key === 'F7'"),
+    'Combined Calculus Learning guard must include multi-probe inspection detection, right-click mousedown block, and F7 protection');
 
   for (const [page, checks] of [
     ['apps/apps.html', ['youtube.html', 'chat.html', 'settings.html']],

@@ -18432,7 +18432,7 @@
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "\u00d6Oo",
+    "name": "ÖOo",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/cl%C3%96oo.html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -18440,7 +18440,7 @@
     ],
     "featured": false,
     "source": "UGS",
-    "source_path": "UGS-Files/cl\u00d6oo.html",
+    "source_path": "UGS-Files/clÖoo.html",
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
@@ -20484,7 +20484,7 @@
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Pok\u00e9Mon Emerald Rush Edition (20)",
+    "name": "PokéMon Emerald Rush Edition (20)",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/clPok%C3%A9mon%20Emerald%20Rush%20Edition%20(20).html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -20492,11 +20492,11 @@
     ],
     "featured": false,
     "source": "UGS",
-    "source_path": "UGS-Files/clPok\u00e9mon Emerald Rush Edition (20).html",
+    "source_path": "UGS-Files/clPokémon Emerald Rush Edition (20).html",
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Pok\u00e9Mon Trade& Stache (V11)",
+    "name": "PokéMon Trade& Stache (V11)",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/clPok%C3%A9mon%20Trade%26_Stache%20(V11).html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -20504,11 +20504,11 @@
     ],
     "featured": false,
     "source": "UGS",
-    "source_path": "UGS-Files/clPok\u00e9mon Trade&_Stache (V11).html",
+    "source_path": "UGS-Files/clPokémon Trade&_Stache (V11).html",
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Pok\u00e9Mon Two (v11)",
+    "name": "PokéMon Two (v11)",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/clPok%C3%A9mon%20TWO%20(v11).html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -20516,7 +20516,7 @@
     ],
     "featured": false,
     "source": "UGS",
-    "source_path": "UGS-Files/clPok\u00e9mon TWO (v11).html",
+    "source_path": "UGS-Files/clPokémon TWO (v11).html",
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
@@ -20976,7 +20976,7 @@
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
-    "name": "Pok\u00e9Monstunningsteel",
+    "name": "PokéMonstunningsteel",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs/clPok%C3%A9monstunningsteel.html?ref=active",
     "category": "Arcade",
     "tags": [
@@ -20984,7 +20984,7 @@
     ],
     "featured": false,
     "source": "UGS",
-    "source_path": "UGS-Files/clPok\u00e9monstunningsteel.html",
+    "source_path": "UGS-Files/clPokémonstunningsteel.html",
     "revision": "c728ba7fc5d4392a615d0ee3ea79fd11f5f94f43"
   },
   {
@@ -32656,7 +32656,7 @@
     "dependency_validation": "static-entry-assets-pass"
   },
   {
-    "name": "Subway Surfers Web / \u0418\u0433\u0440\u0430\u0442\u044c \u043d\u0430 Igroutka.Ru",
+    "name": "Subway Surfers Web / Играть на Igroutka.Ru",
     "path": "ugs-cdn/gh/Ultimate-Guy/Games-lib@1534c55d4771fa93742120c8c0ef29d2ee48f089/greece-love-odyssey/index.html",
     "category": "Arcade",
     "tags": [
@@ -32942,7 +32942,7 @@
   },
   {
     "name": "Rivals",
-    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@c1b698294dc6a22a6656bda06ece416639fbca30/Rivals/index.html",
+    "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/rivals@c2a5a7f68b9e958fdf3c340043eb419f5ff6e791/Rivals/index.html",
     "category": "Multiplayer",
     "tags": [
       "FPS"
@@ -32950,7 +32950,7 @@
     "featured": false,
     "source": "Rivals",
     "source_path": "Rivals/index.html",
-    "revision": "c1b698294dc6a22a6656bda06ece416639fbca30",
+    "revision": "c2a5a7f68b9e958fdf3c340043eb419f5ff6e791",
     "name_evidence": "Ultimate-Guy/rivals Rivals/index.html title"
   },
   {
@@ -35203,7 +35203,7 @@
     "name_evidence": "https://cdn.jsdelivr.net/gh/web-ports/duck-8@main/"
   },
   {
-    "name": "Pok\u00e9mon HeartGold",
+    "name": "Pokémon HeartGold",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/Ultimate-Guy/cosmicgames2@568ef84b81470690711481f1ed8e3379f4cc21ad/696-fix3.html",
     "category": "Arcade",
     "tags": [
@@ -37058,7 +37058,7 @@
     "name_evidence": "gn-math/assets/zones.json name"
   },
   {
-    "name": "Pok\u00e9mon Red",
+    "name": "Pokémon Red",
     "path": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/505-fix2.html",
     "category": "Arcade",
     "tags": [

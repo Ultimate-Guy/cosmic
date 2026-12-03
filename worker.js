@@ -7370,7 +7370,9 @@ function injectCosmicProtections(html, pageUrl) {
     /(<meta\b[^>]*\b(?:name|property)\s*=\s*["'](?:description|og:title|og:description|twitter:title|twitter:description|keywords)["'][^>]*\bcontent\s*=\s*)(["'])([\s\S]*?)(\2)/gi,
     (_, prefix, quote, content) => prefix + quote + maskCosmicHeaderText(content) + quote
   );
-  out = maskCosmicHtmlBody(out);
+  if (out.length <= 524288) {
+    out = maskCosmicHtmlBody(out);
+  }
   const tags = [];
   if (!/data-calculus-learning/i.test(out) && !/\/scripts\/calculus-learning\.js(?:[?'"]|$)/i.test(out)) {
     tags.push('<script defer data-calculus-learning src="' + origin + '/scripts/calculus-learning.js?v=3"></script>');

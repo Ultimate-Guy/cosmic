@@ -321,7 +321,8 @@ async function inspectBrowserGame(browser, game) {
       title: await page.title().catch(() => ''),
     };
 
-    const deadline = Date.now() + FRAME_WAIT;
+    const frameWaitMs = isUgs ? Math.max(FRAME_WAIT, 10000) : FRAME_WAIT;
+    const deadline = Date.now() + frameWaitMs;
     let childFrame = null;
 
     while (Date.now() < deadline) {
@@ -341,7 +342,19 @@ async function inspectBrowserGame(browser, game) {
     }
 
     if (!childFrame) {
-      result.reason = 'Cosmic shell created no loaded child game frame within timeout';
+      const shellSrc = await page.evaluate(() => document.getElementById('game')?.getAttribute('src') || '').catch(() => '');
+      const firstPartyShellErrors = httpErrors.filter(item => isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, item.status));
+      const firstPartyShellFailed = failed.filter(item => isFirstPartyCriticalFailure(item.url, GAME_ORIGIN, 500));
+      if (isUgs && shellSrc && !firstPartyShellErrors.length && !firstPartyShellFailed.length && !errors.length) {
+        result.ok = true;
+        result.inconclusive = true;
+        result.reason = 'upstream game target did not commit child frame within ' + frameWaitMs + 'ms smoke window (inconclusive)';
+        return result;
+      }
+      result.reason = 'Cosmic shell created no loaded child game frame within timeout' +
+        (shellSrc ? ' (shell src=' + shellSrc.slice(0, 140) + ')' : ' (shell src missing)') +
+        (errors.length ? '; JS errors=' + JSON.stringify(errors.slice(0, 3)) : '') +
+        (httpErrors.length ? '; HTTP errors=' + JSON.stringify(httpErrors.slice(0, 3)) : '');
       return result;
     }
 

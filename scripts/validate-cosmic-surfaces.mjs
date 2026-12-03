@@ -229,15 +229,20 @@ try {
 
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await page.addInitScript(() => {
+    await page.addInitScript(({ authenticatedInPopup }) => {
       try {
-        sessionStorage.setItem('cosmicGamesUnlocked', '1');
-        sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+        if (authenticatedInPopup) {
+          sessionStorage.setItem('cosmicGamesUnlocked', '1');
+          sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+        } else {
+          sessionStorage.removeItem('cosmicGamesUnlocked');
+          sessionStorage.removeItem('cosmicGamesAccessGrantedV1');
+        }
         // Simulate stale session flags left after pressing the Panic Key
         sessionStorage.setItem('cosmicCloakSessionV1', '1');
         sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
       } catch (_) {}
-    });
+    }, { authenticatedInPopup: tc.authenticatedInPopup });
 
     const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
     await page.goto(ORIGIN + tc.path, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
@@ -311,11 +316,13 @@ try {
             const gate = document.getElementById('password-gate');
             const acct = document.getElementById('cosmic-required-account');
             const ccRoot = document.getElementById('cc-root');
+            const siteContent = document.getElementById('site-content');
             const passField = document.getElementById('pass-field');
             const bodyBg = getComputedStyle(document.body).backgroundColor || '';
             const gateVisible = !!gate && getComputedStyle(gate).display !== 'none' && getComputedStyle(gate).visibility !== 'hidden' && gate.getBoundingClientRect().height > 40;
             const acctVisible = !!acct && getComputedStyle(acct).display !== 'none' && getComputedStyle(acct).visibility !== 'hidden' && acct.getBoundingClientRect().height > 40;
             const ccVisible = !!ccRoot && getComputedStyle(ccRoot).visibility !== 'hidden' && (ccRoot.innerText || '').trim().length >= 20;
+            const siteVisible = !!siteContent && getComputedStyle(siteContent).display !== 'none' && getComputedStyle(siteContent).visibility !== 'hidden' && (siteContent.innerText || '').trim().length >= 20;
             return {
               url: location.href,
               pathname: location.pathname,
@@ -325,7 +332,8 @@ try {
               gateVisible,
               passVisible: !!passField && passField.getBoundingClientRect().width > 0 && passField.getBoundingClientRect().height > 0,
               acctVisible,
-              ccVisible
+              ccVisible,
+              siteVisible
             };
           });
           const isStudioOrGeneric = !tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html');
@@ -333,7 +341,8 @@ try {
             (innerDiag.gateVisible && innerDiag.passVisible) ||
             innerDiag.acctVisible ||
             innerDiag.ccVisible ||
-            (isStudioOrGeneric && tc.authenticatedInPopup && !innerDiag.pathname.endsWith('/lessons.html') && innerDiag.textLength >= 20)
+            innerDiag.siteVisible ||
+            (isStudioOrGeneric && tc.authenticatedInPopup && !innerDiag.pathname.endsWith('/lessons') && !innerDiag.pathname.endsWith('/lessons.html') && innerDiag.textLength >= 20)
           );
           if (readyUi) break;
         } catch (_) {}
@@ -344,6 +353,7 @@ try {
         (innerDiag.gateVisible && innerDiag.passVisible) ||
         innerDiag.acctVisible ||
         innerDiag.ccVisible ||
+        innerDiag.siteVisible ||
         (!tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html') && tc.authenticatedInPopup && innerDiag.textLength >= 20)
       );
       if (!hasVisibleUi || innerDiag.textLength < 10) {

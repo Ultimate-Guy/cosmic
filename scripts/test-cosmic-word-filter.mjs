@@ -151,4 +151,48 @@ for (const combo of [
   assert.equal(prevented && stopped, true, 'shortcut must be blocked: ' + JSON.stringify(combo));
 }
 
+// Verify CalculusPracticeEngine.renderWidget renders without ReferenceError even when
+// SESSION_LOCK_KEY was already active or in automated sessions.
+{
+  const makeEl = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    style: {},
+    children: [],
+    attrs: {},
+    setAttribute(k, v) { this.attrs[k] = String(v); },
+    append(...nodes) { this.children.push(...nodes); },
+    appendChild(node) { this.children.push(node); return node; },
+    getContext() { return null; }
+  });
+  const widgetWindow = {
+    location: { search: '', href: 'https://cosmic.example/pages/lessons/lessons.html' },
+    navigator: { webdriver: true },
+    setInterval() { return 1; },
+    clearInterval() {},
+    addEventListener() {}
+  };
+  widgetWindow.self = widgetWindow;
+  widgetWindow.top = widgetWindow;
+  widgetWindow.window = widgetWindow;
+  const widgetDoc = {
+    readyState: 'complete',
+    documentElement: makeEl('html'),
+    body: makeEl('body'),
+    createElement: makeEl,
+    createTextNode: (text) => ({ nodeType: 3, textContent: String(text) }),
+    addEventListener() {},
+    getElementById: () => null
+  };
+  vm.runInNewContext(learningSource, {
+    window: widgetWindow,
+    document: widgetDoc,
+    navigator: widgetWindow.navigator,
+    location: widgetWindow.location,
+    MutationObserver: class { observe() {} }
+  });
+  const portalRoot = makeEl('div');
+  const card = widgetWindow.CalculusPracticeEngine.renderWidget(portalRoot);
+  assert.ok(card && portalRoot.children.includes(card), 'CalculusPracticeEngine.renderWidget must mount a study card');
+}
+
 console.log('Cosmic Word Filter and enhanced DevTools Guard tests passed.');

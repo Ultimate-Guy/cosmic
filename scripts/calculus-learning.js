@@ -463,6 +463,272 @@
       }));
     }
 
+    let activeProblemIdx = 0;
+    let activeUnitFilter = 'all';
+    let calcSolvedCount = 0;
+    let calcStreakCount = 0;
+
+    const GRAPH_PRESETS = [
+      { id: 'quad', label: 'f(x) = 0.25x^2', fn: (x) => 0.25 * x * x, dfn: (x) => 0.5 * x, integralText: 'Integral[0..x0] = x0^3 / 12' },
+      { id: 'cubic', label: 'f(x) = 0.1x^3 - 0.8x + 1', fn: (x) => 0.1 * x * x * x - 0.8 * x + 1, dfn: (x) => 0.3 * x * x - 0.8, integralText: 'Slope f\'(x0) = 0.3x0^2 - 0.8' },
+      { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' }
+    ];
+
+    const renderGraphExplorer = (host) => {
+      if (!host || typeof document.createElement !== 'function') return;
+      let presetIdx = 0;
+      let x0 = 2.0;
+
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px';
+
+      const top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px';
+      const title = document.createElement('div');
+      title.style.cssText = 'font-size:13px;font-weight:800;color:#1e293b';
+      title.textContent = 'Interactive Derivative & Integral Visualizer';
+      const sel = document.createElement('select');
+      sel.setAttribute('aria-label', 'Select calculus function');
+      sel.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:600 12px system-ui,sans-serif';
+      GRAPH_PRESETS.forEach((p, i) => {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = p.label;
+        sel.appendChild(opt);
+      });
+      top.append(title, sel);
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 170;
+      canvas.style.cssText = 'width:100%;height:auto;display:block;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px';
+
+      const controls = document.createElement('div');
+      controls.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#334155';
+      const sliderLabel = document.createElement('label');
+      sliderLabel.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:700';
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '-3.5';
+      slider.max = '3.5';
+      slider.step = '0.25';
+      slider.value = String(x0);
+      const readout = document.createElement('span');
+      readout.style.cssText = 'font-family:ui-monospace,monospace;font-weight:700;color:#3730a3';
+      sliderLabel.append(document.createTextNode('x0:'), slider);
+      controls.append(sliderLabel, readout);
+
+      const draw = () => {
+        const preset = GRAPH_PRESETS[presetIdx] || GRAPH_PRESETS[0];
+        const y0 = preset.fn(x0);
+        const slope = preset.dfn(x0);
+        readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | ${preset.integralText}`;
+        const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+        if (!ctx) return;
+        const W = canvas.width;
+        const H = canvas.height;
+        const mapX = (x) => ((x + 4) / 8) * W;
+        const mapY = (y) => H - ((y + 1.5) / 7) * H;
+        ctx.clearRect(0, 0, W, H);
+
+        // Axes
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, mapY(0));
+        ctx.lineTo(W, mapY(0));
+        ctx.moveTo(mapX(0), 0);
+        ctx.lineTo(mapX(0), H);
+        ctx.stroke();
+
+        // Shaded definite integral [0, x0]
+        ctx.fillStyle = 'rgba(79,70,229,0.16)';
+        ctx.beginPath();
+        const a = Math.min(0, x0);
+        const b = Math.max(0, x0);
+        ctx.moveTo(mapX(a), mapY(0));
+        for (let x = a; x <= b + 0.02; x += 0.08) {
+          const cx = Math.min(b, x);
+          ctx.lineTo(mapX(cx), mapY(preset.fn(cx)));
+        }
+        ctx.lineTo(mapX(b), mapY(0));
+        ctx.closePath();
+        ctx.fill();
+
+        // Curve f(x)
+        ctx.strokeStyle = '#3730a3';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let px = 0; px <= W; px += 4) {
+          const x = (px / W) * 8 - 4;
+          const y = preset.fn(x);
+          if (px === 0) ctx.moveTo(px, mapY(y));
+          else ctx.lineTo(px, mapY(y));
+        }
+        ctx.stroke();
+
+        // Tangent line at x0
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        const xL = x0 - 1.5;
+        const xR = x0 + 1.5;
+        ctx.moveTo(mapX(xL), mapY(y0 + slope * (xL - x0)));
+        ctx.lineTo(mapX(xR), mapY(y0 + slope * (xR - x0)));
+        ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.arc(mapX(x0), mapY(y0), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      };
+
+      sel.onchange = () => {
+        presetIdx = Number(sel.value) || 0;
+        draw();
+      };
+      slider.oninput = () => {
+        x0 = Number(slider.value) || 0;
+        draw();
+      };
+      draw();
+      wrap.append(top, canvas, controls);
+      host.appendChild(wrap);
+    };
+
+    const renderStudyProblem = (container) => {
+      if (!container || typeof document.createElement !== 'function') return;
+      const pool = activeUnitFilter === 'all'
+        ? PRACTICE_PROBLEMS
+        : PRACTICE_PROBLEMS.filter((p) => p.unitId === activeUnitFilter);
+      const list = pool.length ? pool : PRACTICE_PROBLEMS;
+      const problem = list[((activeProblemIdx % list.length) + list.length) % list.length];
+      container.textContent = '';
+
+      const tabs = document.createElement('div');
+      tabs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px';
+      [{ id: 'all', label: 'All Units' }].concat(
+        CURRICULUM_UNITS.map((u, idx) => ({ id: u.id, label: 'Unit ' + (idx + 1) }))
+      ).forEach((tab) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = tab.label;
+        const active = activeUnitFilter === tab.id;
+        btn.style.cssText = 'padding:4px 10px;border-radius:999px;border:1px solid ' +
+          (active ? '#4338ca' : '#cbd5e1') + ';background:' + (active ? '#4338ca' : '#fff') +
+          ';color:' + (active ? '#fff' : '#334155') + ';font:700 11px system-ui,sans-serif;cursor:pointer';
+        btn.onclick = () => {
+          activeUnitFilter = tab.id;
+          activeProblemIdx = 0;
+          renderStudyProblem(container);
+        };
+        tabs.appendChild(btn);
+      });
+
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px';
+      const badge = document.createElement('span');
+      badge.style.cssText = 'background:#e0e7ff;color:#3730a3;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700';
+      badge.textContent = 'AP Calculus AB · ' + problem.unit;
+      const counter = document.createElement('span');
+      counter.style.cssText = 'color:#475569;font-size:12px;font-weight:600';
+      const idxInList = list.indexOf(problem) + 1;
+      counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
+      header.append(badge, counter);
+
+      const qEl = document.createElement('h2');
+      qEl.style.cssText = 'margin:0 0 14px;font-size:19px;font-weight:700;color:#0f172a';
+      qEl.textContent = problem.prompt;
+
+      const feedback = document.createElement('div');
+      feedback.style.cssText = 'margin-top:12px;min-height:22px;font-size:13px;font-weight:600;color:#334155';
+
+      const choicesWrap = document.createElement('div');
+      choicesWrap.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px';
+      for (const choice of problem.choices) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = choice;
+        btn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;text-align:left';
+        btn.onclick = () => {
+          const verdict = checkAnswer(problem.id, choice);
+          if (verdict.correct) {
+            calcSolvedCount++;
+            calcStreakCount++;
+            btn.style.borderColor = '#16a34a';
+            btn.style.background = '#f0fdf4';
+          } else {
+            calcStreakCount = 0;
+            btn.style.borderColor = '#dc2626';
+            btn.style.background = '#fef2f2';
+          }
+          counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
+          feedback.style.color = verdict.correct ? '#15803d' : '#b91c1c';
+          feedback.textContent = (verdict.correct ? 'Correct! ' : 'Try again. ') + verdict.explanation;
+        };
+        choicesWrap.appendChild(btn);
+      }
+
+      const actions = document.createElement('div');
+      actions.style.cssText = 'display:flex;gap:10px;margin-top:16px;flex-wrap:wrap';
+      const hintBtn = document.createElement('button');
+      hintBtn.type = 'button';
+      hintBtn.textContent = 'Show Worked Hint';
+      hintBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid #94a3b8;background:#f8fafc;color:#1e293b;font:600 13px system-ui,sans-serif;cursor:pointer';
+      hintBtn.onclick = () => {
+        feedback.style.color = '#1d4ed8';
+        feedback.textContent = 'Hint: ' + problem.hint;
+      };
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.textContent = 'Next Problem';
+      nextBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#4338ca;color:#ffffff;font:600 13px system-ui,sans-serif;cursor:pointer';
+      nextBtn.onclick = () => {
+        activeProblemIdx = (activeProblemIdx + 1) % list.length;
+        renderStudyProblem(container);
+      };
+      actions.append(hintBtn, nextBtn);
+
+      container.append(tabs, header, qEl, choicesWrap, actions, feedback);
+    };
+
+    const renderCalculusCard = (titleText, subtitleText, includeGraph = true) => {
+      const card = document.createElement('div');
+      card.style.cssText = 'width:min(760px,100%);background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.08);text-align:left;color:#0f172a';
+
+      const title = document.createElement('h1');
+      title.style.cssText = 'margin:0 0 6px;font-size:22px;font-weight:800;color:#1e293b';
+      title.textContent = titleText;
+
+      const subtitle = document.createElement('p');
+      subtitle.style.cssText = 'margin:0 0 18px;font-size:13px;color:#475569';
+      subtitle.textContent = subtitleText;
+
+      const problemBox = document.createElement('div');
+      problemBox.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px';
+      renderStudyProblem(problemBox);
+
+      card.append(title, subtitle, problemBox);
+      if (includeGraph) renderGraphExplorer(card);
+
+      const refTitle = document.createElement('div');
+      refTitle.style.cssText = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-bottom:8px';
+      refTitle.textContent = 'Quick Formula Reference';
+
+      const refGrid = document.createElement('div');
+      refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';
+      for (const formula of FORMULA_REFERENCE) {
+        const item = document.createElement('code');
+        item.style.cssText = 'display:block;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#0f172a;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace';
+        item.textContent = formula;
+        refGrid.appendChild(item);
+      }
+
+      card.append(refTitle, refGrid);
+      return card;
+    };
+
+
     // Academic Study Session & Inspection Focus Protection
     if (!window[SESSION_LOCK_KEY]) {
       defineLocked(window, SESSION_LOCK_KEY, true);
@@ -566,10 +832,6 @@
 
       let reviewModeActive = false;
       let printReviewActive = false;
-      let activeProblemIdx = 0;
-      let activeUnitFilter = 'all';
-      let calcSolvedCount = 0;
-      let calcStreakCount = 0;
       let consecutiveSignals = 0;
       const SHEET_ID = 'calculus-study-sheet';
 
@@ -588,265 +850,6 @@
         'font:500 15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif'
       ].join(';');
 
-      const GRAPH_PRESETS = [
-        { id: 'quad', label: 'f(x) = 0.25x^2', fn: (x) => 0.25 * x * x, dfn: (x) => 0.5 * x, integralText: 'Integral[0..x0] = x0^3 / 12' },
-        { id: 'cubic', label: 'f(x) = 0.1x^3 - 0.8x + 1', fn: (x) => 0.1 * x * x * x - 0.8 * x + 1, dfn: (x) => 0.3 * x * x - 0.8, integralText: 'Slope f\'(x0) = 0.3x0^2 - 0.8' },
-        { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' }
-      ];
-
-      const renderGraphExplorer = (host) => {
-        if (!host || typeof document.createElement !== 'function') return;
-        let presetIdx = 0;
-        let x0 = 2.0;
-
-        const wrap = document.createElement('div');
-        wrap.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px';
-
-        const top = document.createElement('div');
-        top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px';
-        const title = document.createElement('div');
-        title.style.cssText = 'font-size:13px;font-weight:800;color:#1e293b';
-        title.textContent = 'Interactive Derivative & Integral Visualizer';
-        const sel = document.createElement('select');
-        sel.setAttribute('aria-label', 'Select calculus function');
-        sel.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:600 12px system-ui,sans-serif';
-        GRAPH_PRESETS.forEach((p, i) => {
-          const opt = document.createElement('option');
-          opt.value = String(i);
-          opt.textContent = p.label;
-          sel.appendChild(opt);
-        });
-        top.append(title, sel);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 640;
-        canvas.height = 170;
-        canvas.style.cssText = 'width:100%;height:auto;display:block;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px';
-
-        const controls = document.createElement('div');
-        controls.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#334155';
-        const sliderLabel = document.createElement('label');
-        sliderLabel.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:700';
-        const slider = document.createElement('input');
-        slider.type = 'range';
-        slider.min = '-3.5';
-        slider.max = '3.5';
-        slider.step = '0.25';
-        slider.value = String(x0);
-        const readout = document.createElement('span');
-        readout.style.cssText = 'font-family:ui-monospace,monospace;font-weight:700;color:#3730a3';
-        sliderLabel.append(document.createTextNode('x0:'), slider);
-        controls.append(sliderLabel, readout);
-
-        const draw = () => {
-          const preset = GRAPH_PRESETS[presetIdx] || GRAPH_PRESETS[0];
-          const y0 = preset.fn(x0);
-          const slope = preset.dfn(x0);
-          readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | ${preset.integralText}`;
-          const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
-          if (!ctx) return;
-          const W = canvas.width;
-          const H = canvas.height;
-          const mapX = (x) => ((x + 4) / 8) * W;
-          const mapY = (y) => H - ((y + 1.5) / 7) * H;
-          ctx.clearRect(0, 0, W, H);
-
-          // Axes
-          ctx.strokeStyle = '#e2e8f0';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(0, mapY(0));
-          ctx.lineTo(W, mapY(0));
-          ctx.moveTo(mapX(0), 0);
-          ctx.lineTo(mapX(0), H);
-          ctx.stroke();
-
-          // Shaded definite integral [0, x0]
-          ctx.fillStyle = 'rgba(79,70,229,0.16)';
-          ctx.beginPath();
-          const a = Math.min(0, x0);
-          const b = Math.max(0, x0);
-          ctx.moveTo(mapX(a), mapY(0));
-          for (let x = a; x <= b + 0.02; x += 0.08) {
-            const cx = Math.min(b, x);
-            ctx.lineTo(mapX(cx), mapY(preset.fn(cx)));
-          }
-          ctx.lineTo(mapX(b), mapY(0));
-          ctx.closePath();
-          ctx.fill();
-
-          // Curve f(x)
-          ctx.strokeStyle = '#3730a3';
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          for (let px = 0; px <= W; px += 4) {
-            const x = (px / W) * 8 - 4;
-            const y = preset.fn(x);
-            if (px === 0) ctx.moveTo(px, mapY(y));
-            else ctx.lineTo(px, mapY(y));
-          }
-          ctx.stroke();
-
-          // Tangent line at x0
-          ctx.strokeStyle = '#dc2626';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          const xL = x0 - 1.5;
-          const xR = x0 + 1.5;
-          ctx.moveTo(mapX(xL), mapY(y0 + slope * (xL - x0)));
-          ctx.lineTo(mapX(xR), mapY(y0 + slope * (xR - x0)));
-          ctx.stroke();
-
-          ctx.fillStyle = '#dc2626';
-          ctx.beginPath();
-          ctx.arc(mapX(x0), mapY(y0), 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        };
-
-        sel.onchange = () => {
-          presetIdx = Number(sel.value) || 0;
-          draw();
-        };
-        slider.oninput = () => {
-          x0 = Number(slider.value) || 0;
-          draw();
-        };
-        draw();
-        wrap.append(top, canvas, controls);
-        host.appendChild(wrap);
-      };
-
-      const renderStudyProblem = (container) => {
-        if (!container || typeof document.createElement !== 'function') return;
-        const pool = activeUnitFilter === 'all'
-          ? PRACTICE_PROBLEMS
-          : PRACTICE_PROBLEMS.filter((p) => p.unitId === activeUnitFilter);
-        const list = pool.length ? pool : PRACTICE_PROBLEMS;
-        const problem = list[((activeProblemIdx % list.length) + list.length) % list.length];
-        container.textContent = '';
-
-        const tabs = document.createElement('div');
-        tabs.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px';
-        [{ id: 'all', label: 'All Units' }].concat(
-          CURRICULUM_UNITS.map((u, idx) => ({ id: u.id, label: 'Unit ' + (idx + 1) }))
-        ).forEach((tab) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = tab.label;
-          const active = activeUnitFilter === tab.id;
-          btn.style.cssText = 'padding:4px 10px;border-radius:999px;border:1px solid ' +
-            (active ? '#4338ca' : '#cbd5e1') + ';background:' + (active ? '#4338ca' : '#fff') +
-            ';color:' + (active ? '#fff' : '#334155') + ';font:700 11px system-ui,sans-serif;cursor:pointer';
-          btn.onclick = () => {
-            activeUnitFilter = tab.id;
-            activeProblemIdx = 0;
-            renderStudyProblem(container);
-          };
-          tabs.appendChild(btn);
-        });
-
-        const header = document.createElement('div');
-        header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px';
-        const badge = document.createElement('span');
-        badge.style.cssText = 'background:#e0e7ff;color:#3730a3;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700';
-        badge.textContent = 'AP Calculus AB · ' + problem.unit;
-        const counter = document.createElement('span');
-        counter.style.cssText = 'color:#475569;font-size:12px;font-weight:600';
-        const idxInList = list.indexOf(problem) + 1;
-        counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
-        header.append(badge, counter);
-
-        const qEl = document.createElement('h2');
-        qEl.style.cssText = 'margin:0 0 14px;font-size:19px;font-weight:700;color:#0f172a';
-        qEl.textContent = problem.prompt;
-
-        const feedback = document.createElement('div');
-        feedback.style.cssText = 'margin-top:12px;min-height:22px;font-size:13px;font-weight:600;color:#334155';
-
-        const choicesWrap = document.createElement('div');
-        choicesWrap.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px';
-        for (const choice of problem.choices) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.textContent = choice;
-          btn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;text-align:left';
-          btn.onclick = () => {
-            const verdict = checkAnswer(problem.id, choice);
-            if (verdict.correct) {
-              calcSolvedCount++;
-              calcStreakCount++;
-              btn.style.borderColor = '#16a34a';
-              btn.style.background = '#f0fdf4';
-            } else {
-              calcStreakCount = 0;
-              btn.style.borderColor = '#dc2626';
-              btn.style.background = '#fef2f2';
-            }
-            counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
-            feedback.style.color = verdict.correct ? '#15803d' : '#b91c1c';
-            feedback.textContent = (verdict.correct ? 'Correct! ' : 'Try again. ') + verdict.explanation;
-          };
-          choicesWrap.appendChild(btn);
-        }
-
-        const actions = document.createElement('div');
-        actions.style.cssText = 'display:flex;gap:10px;margin-top:16px;flex-wrap:wrap';
-        const hintBtn = document.createElement('button');
-        hintBtn.type = 'button';
-        hintBtn.textContent = 'Show Worked Hint';
-        hintBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid #94a3b8;background:#f8fafc;color:#1e293b;font:600 13px system-ui,sans-serif;cursor:pointer';
-        hintBtn.onclick = () => {
-          feedback.style.color = '#1d4ed8';
-          feedback.textContent = 'Hint: ' + problem.hint;
-        };
-        const nextBtn = document.createElement('button');
-        nextBtn.type = 'button';
-        nextBtn.textContent = 'Next Problem';
-        nextBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#4338ca;color:#ffffff;font:600 13px system-ui,sans-serif;cursor:pointer';
-        nextBtn.onclick = () => {
-          activeProblemIdx = (activeProblemIdx + 1) % list.length;
-          renderStudyProblem(container);
-        };
-        actions.append(hintBtn, nextBtn);
-
-        container.append(tabs, header, qEl, choicesWrap, actions, feedback);
-      };
-
-      const renderCalculusCard = (titleText, subtitleText, includeGraph = true) => {
-        const card = document.createElement('div');
-        card.style.cssText = 'width:min(760px,100%);background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.08);text-align:left;color:#0f172a';
-
-        const title = document.createElement('h1');
-        title.style.cssText = 'margin:0 0 6px;font-size:22px;font-weight:800;color:#1e293b';
-        title.textContent = titleText;
-
-        const subtitle = document.createElement('p');
-        subtitle.style.cssText = 'margin:0 0 18px;font-size:13px;color:#475569';
-        subtitle.textContent = subtitleText;
-
-        const problemBox = document.createElement('div');
-        problemBox.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px';
-        renderStudyProblem(problemBox);
-
-        card.append(title, subtitle, problemBox);
-        if (includeGraph) renderGraphExplorer(card);
-
-        const refTitle = document.createElement('div');
-        refTitle.style.cssText = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-bottom:8px';
-        refTitle.textContent = 'Quick Formula Reference';
-
-        const refGrid = document.createElement('div');
-        refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';
-        for (const formula of FORMULA_REFERENCE) {
-          const item = document.createElement('code');
-          item.style.cssText = 'display:block;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#0f172a;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace';
-          item.textContent = formula;
-          refGrid.appendChild(item);
-        }
-
-        card.append(refTitle, refGrid);
-        return card;
-      };
 
       const ensureStudySheet = () => {
         if (!document.body || typeof document.createElement !== 'function') return null;

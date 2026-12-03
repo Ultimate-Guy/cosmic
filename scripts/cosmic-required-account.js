@@ -423,6 +423,9 @@
 
   function mount() {
     if (!document.body) return;
+    document.getElementById('cc-boot-status')?.remove();
+    const gateStatus = document.getElementById('cosmic-gate-status');
+    if (gateStatus) gateStatus.style.display = 'none';
     if (document.getElementById('cosmic-required-account')) {
       mounted = true;
       return;
@@ -957,6 +960,7 @@
         return;
       }
       showAccountVerificationPending();
+      try{window.dispatchEvent(new Event('cosmic-account-verification-pending'));}catch(_){}
       return;
     }
     window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=false;

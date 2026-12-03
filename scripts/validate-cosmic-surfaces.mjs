@@ -379,6 +379,62 @@ try {
     await context.close();
   });
 
+  // Verify transient Cosmic Cloud outages (503 on /api/cosmic-profile) never leave
+  // Command Center (/) or Lessons (/pages/lessons/lessons.html) stuck on a black/white screen.
+  for (const fallbackPath of ['/', '/pages/lessons/lessons.html']) {
+    const ctx = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(15000);
+    await page.addInitScript(() => {
+      try {
+        localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
+        localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
+        localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
+        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+        sessionStorage.setItem('cosmicGamesUnlocked', '1');
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+      } catch (_) {}
+    });
+    await page.route('**/api/cosmic-profile*', route => route.fulfill({
+      status: 503,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: false, error: 'cosmic-cloud-unavailable' })
+    }));
+    await page.route('**/api/site-ban-check*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, banned: false })
+    }));
+    await page.goto(ORIGIN + fallbackPath, { waitUntil: 'load', timeout: 25000 });
+    await page.waitForFunction(
+      () => window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ === true &&
+        (() => {
+          const cc = document.getElementById('cc-root');
+          const site = document.getElementById('site-content');
+          const ccOk = !!cc && getComputedStyle(cc).visibility !== 'hidden' && (cc.innerText || '').trim().length >= 20;
+          const siteOk = !!site && getComputedStyle(site).display !== 'none' && (site.innerText || '').trim().length >= 20;
+          return ccOk || siteOk;
+        })(),
+      { timeout: 12000 }
+    ).catch(() => {});
+    const diag503 = await page.evaluate(() => {
+      const cc = document.getElementById('cc-root');
+      const site = document.getElementById('site-content');
+      return {
+        pending: window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ === true,
+        ccVis: cc ? getComputedStyle(cc).visibility : '',
+        ccLen: (cc?.innerText || '').trim().length,
+        siteDisp: site ? getComputedStyle(site).display : '',
+        siteLen: (site?.innerText || '').trim().length
+      };
+    });
+    const ok503 = diag503.pending && ((diag503.ccVis !== 'hidden' && diag503.ccLen >= 20) || (diag503.siteDisp !== 'none' && diag503.siteLen >= 20));
+    if (!ok503) {
+      failures.push(`Transient 503 outage left ${fallbackPath} stuck black/blank: ${JSON.stringify(diag503)}`);
+    }
+    await ctx.close();
+  }
+
   console.log('COSMIC_SURFACES_SUMMARY=' + JSON.stringify(summary));
   if (failures.length && process.env.GITHUB_ACTIONS === 'true') {
     for (const msg of failures) {

@@ -265,7 +265,7 @@
             const mount=()=>{
                 const root=document.getElementById('calculus-portal-root');
                 if(root&&window.CalculusPracticeEngine&&typeof window.CalculusPracticeEngine.renderWidget==='function'){
-                    window.CalculusPracticeEngine.renderWidget(root);
+                    window.CalculusPracticeEngine.renderWidget(root,{theme:'dark'});
                     return true;
                 }
                 return false;

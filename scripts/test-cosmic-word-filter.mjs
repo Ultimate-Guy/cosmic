@@ -191,7 +191,7 @@ for (const combo of [
     MutationObserver: class { observe() {} }
   });
   const portalRoot = makeEl('div');
-  const card = widgetWindow.CalculusPracticeEngine.renderWidget(portalRoot);
+  const card = widgetWindow.CalculusPracticeEngine.renderWidget(portalRoot, { theme: 'dark' });
   assert.ok(card && portalRoot.children.includes(card), 'CalculusPracticeEngine.renderWidget must mount a study card');
 }
 

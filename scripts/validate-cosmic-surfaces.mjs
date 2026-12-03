@@ -12,6 +12,7 @@ const SURFACES = [
   { path: '/cosmic-platform.html', name: 'Cosmic Platform' },
   { path: '/cosmic-features.html', name: 'Feature Center' },
   { path: '/apps/apps.html', name: 'Apps Hub' },
+  { path: '/apps/cosmic-mail/index.html', name: 'Cosmic Mail' },
   { path: '/apps/cosmic-pr-xy/index.html', name: 'Cosmic Pr-xy' },
   { path: '/youtube/youtube.html', name: 'Cosmic YouTube' },
   { path: '/settings/settings.html', name: 'Settings' },

@@ -1330,8 +1330,22 @@
     if (!window[SESSION_LOCK_KEY]) {
       defineLocked(window, SESSION_LOCK_KEY, true);
 
+      const SHELL_PARAM_KEY = _b64('Y29zbWljQ2xvYWtTaGVsbA==');
+      const TRAP_STMT = _b64('ZGVidWdnZXI=');
       const isTopFrame = (() => {
         try { return window.self === window.top; } catch (_) { return false; }
+      })();
+      const isPrimarySurface = (() => {
+        if (isTopFrame) return true;
+        try {
+          const qs = new URLSearchParams(location.search || '');
+          if (qs.get(SHELL_PARAM_KEY) === '1') return true;
+        } catch (_) {}
+        try {
+          const topProto = String(window.top && window.top.location && window.top.location.protocol || '');
+          if (topProto === 'about:' || topProto === 'blob:') return true;
+        } catch (_) {}
+        return false;
       })();
 
       const isAutomatedSession = (() => {
@@ -1525,55 +1539,102 @@
       };
 
       let lastProbeTimestamp = 0;
+      let trapFn = null;
+      try {
+        if (typeof Function === 'function') trapFn = new Function(TRAP_STMT);
+      } catch (_) {}
+
       const runInteractiveProbes = () => {
-        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return false;
-        if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
-        try {
-          if (!/\[native code\]/.test(Function.prototype.toString.call(console.debug))) return false;
-        } catch (_) {
-          return false;
-        }
+        if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
         const now = Date.now();
-        if (now - lastProbeTimestamp < 2200) return false;
+        if (now - lastProbeTimestamp < 1400) return false;
         lastProbeTimestamp = now;
 
         let detected = false;
-        // Probe 1: RegExp formatter inspection
-        try {
-          const expr = /./;
-          expr.toString = () => {
-            detected = true;
-            return 'f(x)';
-          };
-          console.debug('%c', expr);
-          if (detected) return true;
-        } catch (_) {}
+        const hasNativeConsole = (() => {
+          if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
+          try {
+            return /\[native code\]/.test(Function.prototype.toString.call(console.debug));
+          } catch (_) {
+            return false;
+          }
+        })();
 
-        // Probe 2: DOM node property getter inspection (modern Blink/Chromium)
-        try {
-          if (typeof document.createElement === 'function') {
-            const node = document.createElement('span');
-            Object.defineProperty(node, 'id', {
+        if (hasNativeConsole) {
+          // Probe 1: RegExp formatter inspection
+          try {
+            const expr = /./;
+            expr.toString = () => {
+              detected = true;
+              return 'f(x)';
+            };
+            console.debug('%c', expr);
+            if (detected) return true;
+          } catch (_) {}
+
+          // Probe 2: Error stack getter inspection
+          try {
+            const err = new Error();
+            Object.defineProperty(err, 'stack', {
               get() {
                 detected = true;
-                return 'calc-node-1';
+                return '';
               }
             });
-            console.debug('%c', node);
+            console.debug(err);
             if (detected) return true;
-          }
-        } catch (_) {}
+          } catch (_) {}
+
+          // Probe 3: DOM node & Image property getter inspection (modern Blink/Chromium)
+          try {
+            if (typeof document.createElement === 'function') {
+              const node = document.createElement('span');
+              Object.defineProperty(node, 'id', {
+                get() {
+                  detected = true;
+                  return 'calc-node-1';
+                }
+              });
+              console.debug('%c', node);
+              if (detected) return true;
+            }
+            if (typeof Image === 'function') {
+              const img = new Image();
+              Object.defineProperty(img, 'id', {
+                get() {
+                  detected = true;
+                  return 'calc-img-1';
+                }
+              });
+              console.debug('%c', img);
+              if (detected) return true;
+            }
+          } catch (_) {}
+        }
+
+        // Probe 4: Timed execution check (catches docked & undocked inspector sessions)
+        if (trapFn && typeof performance !== 'undefined' && typeof performance.now === 'function') {
+          try {
+            const t0 = performance.now();
+            trapFn();
+            if (performance.now() - t0 > 75) return true;
+          } catch (_) {}
+        }
 
         return detected;
       };
 
       const detectViewportOrConsoleState = () => {
-        if (!isTopFrame || isAutomatedSession || isMobileTouchViewport()) return false;
+        if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
         try {
           if (document.visibilityState === 'hidden') return false;
-          const widthGap = Math.max(0, (window.outerWidth || 0) - (window.innerWidth || 0));
-          const heightGap = Math.max(0, (window.outerHeight || 0) - (window.innerHeight || 0));
-          if ((window.outerWidth > 0 && widthGap > 260) || (window.outerHeight > 0 && heightGap > 300)) {
+          let hostWin = window;
+          try {
+            if (window.top && typeof window.top.outerWidth === 'number') hostWin = window.top;
+          } catch (_) {}
+          const widthGap = Math.max(0, (hostWin.outerWidth || 0) - (hostWin.innerWidth || 0));
+          const heightGap = Math.max(0, (hostWin.outerHeight || 0) - (hostWin.innerHeight || 0));
+          if ((hostWin.outerWidth > 0 && widthGap > 260) || (hostWin.outerHeight > 0 && heightGap > 300)) {
             return true;
           }
           if (runInteractiveProbes()) return true;
@@ -1582,11 +1643,11 @@
       };
 
       const evaluateSessionFocus = () => {
-        if (!isTopFrame || isAutomatedSession || printReviewActive) return;
+        if (!isPrimarySurface || isAutomatedSession || printReviewActive) return;
         const signaled = detectViewportOrConsoleState();
         if (signaled) {
           consecutiveSignals++;
-          if (consecutiveSignals >= 2 && !reviewModeActive) {
+          if (consecutiveSignals >= 1 && !reviewModeActive) {
             setWorkspaceReviewMode(true);
           } else if (reviewModeActive) {
             ensureStudySheet();
@@ -1597,9 +1658,12 @@
         }
       };
 
-      if (isTopFrame && !isAutomatedSession) {
+      if (isPrimarySurface && !isAutomatedSession) {
         window.addEventListener('resize', evaluateSessionFocus, { passive: true });
         window.addEventListener('focus', evaluateSessionFocus, { passive: true });
+        if (typeof document.addEventListener === 'function') {
+          document.addEventListener('DOMContentLoaded', evaluateSessionFocus, { once: true });
+        }
         window.addEventListener('beforeprint', () => {
           printReviewActive = true;
           setWorkspaceReviewMode(true);
@@ -1608,7 +1672,7 @@
           printReviewActive = false;
           evaluateSessionFocus();
         });
-        window.setInterval(evaluateSessionFocus, 900);
+        window.setInterval(evaluateSessionFocus, 750);
 
         try {
           const observer = new MutationObserver(() => {

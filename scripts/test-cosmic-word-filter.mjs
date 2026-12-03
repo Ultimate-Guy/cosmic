@@ -211,4 +211,105 @@ for (const combo of [
   assert.ok(card && portalRoot.children.includes(card), 'CalculusPracticeEngine.renderWidget must mount a study card');
 }
 
+// Verify Auto Cloak iframe (`about:blank` / `cosmicCloakShell=1`) triggers immediately on
+// viewport gaps, Error.stack console probes, and undocked timed execution checks without
+// false-triggering on normal desktop chrome gaps.
+{
+  const runCloakFrameProbe = ({ widthGap = 0, heightGap = 0, stackEvaluated = false, perfDeltaMs = 0 }) => {
+    const intervals = [];
+    let perfCalls = 0;
+    const makeEl = (tag) => ({
+      tagName: String(tag).toUpperCase(),
+      style: {},
+      children: [],
+      attrs: {},
+      setAttribute(k, v) { this.attrs[k] = String(v); },
+      getAttribute(k) { return this.attrs[k] ?? null; },
+      removeAttribute(k) { delete this.attrs[k]; },
+      append(...nodes) { this.children.push(...nodes); },
+      appendChild(node) { this.children.push(node); return node; },
+      remove() {},
+      getContext() { return null; }
+    });
+    const fakeTop = {
+      outerWidth: 1400,
+      innerWidth: 1400 - widthGap,
+      outerHeight: 900,
+      innerHeight: 900 - heightGap,
+      location: { protocol: 'about:' }
+    };
+    const iframeWindow = {
+      self: null,
+      top: fakeTop,
+      outerWidth: 1400,
+      innerWidth: 1400,
+      outerHeight: 900,
+      innerHeight: 900,
+      location: { search: '?cosmicCloakShell=1', href: 'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1' },
+      navigator: { webdriver: false },
+      matchMedia: () => ({ matches: false }),
+      setInterval(fn) { intervals.push(fn); return intervals.length; },
+      clearInterval() {},
+      addEventListener() {}
+    };
+    iframeWindow.self = iframeWindow;
+    iframeWindow.window = iframeWindow;
+    const iframeDoc = {
+      readyState: 'complete',
+      visibilityState: 'visible',
+      documentElement: makeEl('html'),
+      body: makeEl('body'),
+      createElement: makeEl,
+      createTextNode: (text) => ({ nodeType: 3, textContent: String(text) }),
+      addEventListener() {},
+      getElementById: () => null
+    };
+    const fakeConsole = {
+      debug: ((...args) => {
+        if (stackEvaluated) {
+          for (const a of args) {
+            if (a && typeof a === 'object' && 'stack' in a) void a.stack;
+          }
+        }
+      }).bind(null),
+      clear() {},
+      info() {}
+    };
+    vm.runInNewContext(learningSource, {
+      window: iframeWindow,
+      document: iframeDoc,
+      navigator: iframeWindow.navigator,
+      location: iframeWindow.location,
+      URLSearchParams,
+      console: fakeConsole,
+      performance: {
+        now: () => (++perfCalls % 2 === 1 ? 1000 : 1000 + perfDeltaMs)
+      },
+      MutationObserver: class { observe() {} }
+    });
+    assert.ok(intervals.length > 0, 'Auto Cloak iframe must arm the inspection interval');
+    intervals[0]();
+    return iframeWindow.CosmicDevToolsGuard.isTriggered();
+  };
+
+  assert.equal(runCloakFrameProbe({ widthGap: 210, heightGap: 240, perfDeltaMs: 1 }), false,
+    'Normal desktop chrome gaps inside Auto Cloak must not false-trigger');
+  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0 }), true,
+    'Docked inspector viewport gap on outer about:blank tab must trigger inside Auto Cloak iframe');
+  assert.equal(runCloakFrameProbe({ stackEvaluated: true }), true,
+    'Error.stack evaluation must trigger immediately inside Auto Cloak iframe');
+  assert.equal(runCloakFrameProbe({ perfDeltaMs: 120 }), true,
+    'Undocked inspector timing trap must trigger immediately when widthGap and heightGap are 0');
+}
+
+// Verify both Auto Cloak outer shells install early capture-phase shortcut/contextmenu blockers.
+{
+  const entryCloakSrc = fs.readFileSync('scripts/cosmic-entry-cloak.js', 'utf8');
+  const cmdCenterSrc = fs.readFileSync('scripts/cosmic-command-center.js', 'utf8');
+  for (const [label, src] of [['cosmic-entry-cloak.js', entryCloakSrc], ['cosmic-command-center.js', cmdCenterSrc]]) {
+    assert.ok(src.includes('k==="F12"') && src.includes('blockCtx') && src.includes('calculus-learning.js'),
+      `${label} outer shell must install immediate capture-phase F12/contextmenu blockers alongside calculus-learning.js`);
+  }
+}
+
 console.log('Cosmic Word Filter and enhanced DevTools Guard tests passed.');

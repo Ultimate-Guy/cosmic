@@ -522,9 +522,35 @@ function cloakShellHtml(commandCenterUrl,entryUrl){
  const trustedOrigin=JSON.stringify(new URL(commandCenterUrl).origin);
  const dashboard=JSON.stringify(entryUrl);
  const target=JSON.stringify(commandCenterUrl);
- return '<!doctype html><html><head><meta charset="utf-8"><title>Cosmic</title><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><script src="https://ultimate-guy.github.io/cosmic/scripts/cosmic-global-state.js?v=global-state"></script><iframe id="cosmic-frame" allowfullscreen></iframe><script>(function(){const frame=document.getElementById("cosmic-frame");const trustedOrigin='+trustedOrigin+';const dashboard='+dashboard+';let iconSequence=0;function applyShellIcon(href,fallback){const sequence=++iconSequence;let icon=document.getElementById("cosmic-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}const safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{const freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;const probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(_){if(safeFallback)icon.href=safeFallback;}}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(_){}}window.addEventListener("message",function(e){if(!frame||e.source!==frame.contentWindow||e.origin!==trustedOrigin)return;const data=e.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;const enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;const icon=document.getElementById("cosmic-shell-cloak-icon");if(icon)icon.remove();return;}const href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src='+target+';})();<\/script></body></html>'
+ return '<!doctype html><html><head><meta charset="utf-8"><title>Cosmic</title><style>html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><script src="https://ultimate-guy.github.io/cosmic/scripts/cosmic-global-state.js?v=global-state"></script><iframe id="cosmic-frame" allowfullscreen></iframe><script>(function(){const frame=document.getElementById("cosmic-frame");const trustedOrigin='+trustedOrigin+';const dashboard='+dashboard+';let iconSequence=0;let readySent=false;function notifyOpenerReady(){if(readySent)return;readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(_){}}function applyShellIcon(href,fallback){const sequence=++iconSequence;let icon=document.getElementById("cosmic-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}const safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{const freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;const probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(_){if(safeFallback)icon.href=safeFallback;}}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(_){}}window.addEventListener("message",function(e){if(!frame||e.source!==frame.contentWindow||e.origin!==trustedOrigin)return;const data=e.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;const enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;const icon=document.getElementById("cosmic-shell-cloak-icon");if(icon)icon.remove();return;}const href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){notifyOpenerReady();requestCloak();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src='+target+';if(typeof requestAnimationFrame==="function"){requestAnimationFrame(function(){if(typeof setTimeout==="function")setTimeout(notifyOpenerReady,50);else notifyOpenerReady();});}else if(typeof setTimeout==="function"){setTimeout(notifyOpenerReady,50);}})();<\/script></body></html>'
 }
 function dashboardFromShell(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'cosmic-dashboard'},'*')}else{location.href=dashboardTarget()}}
+function redirectAfterShellReady(popup,mode){
+  let redirected=false,fallbackTimer=null,closePoll=null;
+  const cleanup=()=>{
+    if(typeof window.removeEventListener==='function')window.removeEventListener('message',onReady);
+    if(fallbackTimer!==null&&typeof clearTimeout==='function'){clearTimeout(fallbackTimer);fallbackTimer=null;}
+    if(closePoll!==null&&typeof clearInterval==='function'){clearInterval(closePoll);closePoll=null;}
+  };
+  const go=()=>{
+    if(redirected)return;
+    redirected=true;
+    cleanup();
+    window.location.replace('https://www.google.com');
+  };
+  const onReady=(event)=>{
+    if(!event||event.source!==popup)return;
+    if(event.origin!==location.origin&&event.origin!=='null')return;
+    if(event.data?.type!=='cosmic-cloak-shell-ready')return;
+    go();
+  };
+  if(typeof setTimeout!=='function'||typeof window.addEventListener!=='function'){go();return;}
+  window.addEventListener('message',onReady);
+  fallbackTimer=setTimeout(go,mode==='blob'?2500:1200);
+  if(typeof setInterval==='function'){
+    closePoll=setInterval(()=>{try{if(popup.closed)go();}catch(_){go();}},100);
+  }
+}
 function launchCloakShell(type,redirectCurrent,fromUserGesture){
   const commandCenterUrl=commandCenterShellUrl(type),entryUrl=dashboardTarget(),html=cloakShellHtml(commandCenterUrl,entryUrl);
   if(type==='blank'){
@@ -540,7 +566,7 @@ function launchCloakShell(type,redirectCurrent,fromUserGesture){
     }catch(_){
       try{win.location.href=commandCenterUrl;}catch(__){}
     }
-    if(redirectCurrent)window.location.replace('https://www.google.com');
+    if(redirectCurrent)redirectAfterShellReady(win,'blank');
     return true;
   }
   const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
@@ -551,10 +577,7 @@ function launchCloakShell(type,redirectCurrent,fromUserGesture){
     return false;
   }
   setTimeout(()=>URL.revokeObjectURL(blobUrl),120000);
-  if(redirectCurrent){
-    if(typeof setTimeout==='function')setTimeout(()=>window.location.replace('https://www.google.com'),220);
-    else window.location.replace('https://www.google.com');
-  }
+  if(redirectCurrent)redirectAfterShellReady(win,'blob');
   return true;
 }
 function autoCloak(type){return launchCloakShell(type,true,false)}

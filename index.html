@@ -1,9 +1,11 @@
 <!doctype html><html lang="en"><head>
   <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v6-account-approval-details"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>
+<style>html,body{margin:0;min-height:100%;background:#050b11;color:#eefaff}</style>
 <script src="scripts/cosmic-panic.js?v=panic-v1"></script>
 <script data-cosmic-entry-cloak src="scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v4"></script>
 <script>
 (() => {
+  if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;
   const entryUrl = new URL((location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'pages/lessons/lessons.html', location.origin);
   let ready = false;
   let hasSavedAccount = false;
@@ -35,7 +37,7 @@
   };
   window.addEventListener('cosmic-account-authenticated', reveal);
   window.addEventListener('cosmic-offline-command-center-ready', reveal);
-  if (window.__COSMIC_OFFLINE_MODE__) reveal();
+  if (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__) reveal();
 })();
 </script>
 <script defer src="scripts/cosmic-command-center.js?build=cc-preentry-cloak-v10"></script><script defer src="scripts/cosmic-dev-tools.js?build=dev-global"></script><script defer src="scripts/cosmic-global-state.js?v=global-state"></script>

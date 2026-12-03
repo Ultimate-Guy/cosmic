@@ -178,17 +178,59 @@ try {
     await context.close();
   });
 
-  // Verify live universal Auto Cloak + post-panic recovery across multiple Cosmic URLs
-  await runPool(['/', '/pages/lessons/lessons.html', '/cosmic-studio.html'], 3, async (cloakTarget) => {
+  // Verify live universal Auto Cloak (both About:Blank and Blob modes, unauthenticated
+  // Entry redirect & authenticated rendering, plus post-panic recovery) without
+  // leaving a blank white screen on either the shell or inner Cosmic frame.
+  const cloakCases = [
+    { path: '/', mode: 'blank', authenticatedInPopup: false },
+    { path: '/', mode: 'blob', authenticatedInPopup: false },
+    { path: '/', mode: 'blank', authenticatedInPopup: true },
+    { path: '/', mode: 'blob', authenticatedInPopup: true },
+    { path: '/pages/lessons/lessons.html', mode: 'blank', authenticatedInPopup: false },
+    { path: '/cosmic-studio.html', mode: 'blob', authenticatedInPopup: true }
+  ];
+
+  await runPool(cloakCases, 3, async (tc) => {
+    const label = `${tc.path} [${tc.mode}, auth=${tc.authenticatedInPopup}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
-    const page = await context.newPage();
-    page.setDefaultTimeout(15000);
-    await page.addInitScript(() => {
+    await context.route('https://www.google.com/**', route => route.fulfill({
+      status: 200,
+      contentType: 'text/html',
+      body: '<!doctype html><title>Google</title><body>Google</body>'
+    }));
+    await context.route('**/api/cosmic-profile*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, profile: { username: 'TheDevilAngel' } })
+    }));
+    await context.route('**/api/private-identity*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, preferred_name: 'Smoke Test' })
+    }));
+    await context.route('**/api/site-ban-check*', route => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ok: true, banned: false })
+    }));
+
+    await context.addInitScript(({ mode, authenticatedInPopup }) => {
       try {
         localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
         localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
         localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
-        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blank' }));
+        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: mode }));
+        if (authenticatedInPopup && window.top !== window.self) {
+          sessionStorage.setItem('cosmicGamesUnlocked', '1');
+          sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
+        }
+      } catch (_) {}
+    }, { mode: tc.mode, authenticatedInPopup: tc.authenticatedInPopup });
+
+    const page = await context.newPage();
+    page.setDefaultTimeout(15000);
+    await page.addInitScript(() => {
+      try {
         sessionStorage.setItem('cosmicGamesUnlocked', '1');
         sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
         // Simulate stale session flags left after pressing the Panic Key
@@ -196,25 +238,126 @@ try {
         sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
       } catch (_) {}
     });
-    await page.route('https://www.google.com/**', route => route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: '<!doctype html><title>Google</title>'
-    }));
+
     const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
-    await page.goto(ORIGIN + cloakTarget, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
+    await page.goto(ORIGIN + tc.path, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
     const popup = await popupPromise;
     if (!popup) {
-      failures.push(`Auto Cloak did not open popup for ${cloakTarget} when enabled with stale panic session flags`);
-    } else {
-      await popup.waitForLoadState('domcontentloaded', { timeout: 10000 }).catch(() => {});
-      const frameSrc = await popup.evaluate(() => document.getElementById('cosmic-entry-frame')?.src || '').catch(() => '');
-      const expectedPath = cloakTarget.replace(/\.html$/i, '');
-      if (!frameSrc.includes('cosmicCloakShell=1') || (!frameSrc.includes(expectedPath) && !frameSrc.includes(cloakTarget))) {
-        failures.push(`Auto Cloak popup on ${cloakTarget} pointed iframe to unexpected target: "${frameSrc}"`);
-      }
-      await popup.close().catch(() => {});
+      failures.push(`Auto Cloak did not open popup for ${label}`);
+      await context.close();
+      return;
     }
+
+    const popupErrors = [];
+    popup.on('pageerror', e => popupErrors.push(String(e?.stack || e?.message || e)));
+
+    const openerRedirected = await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
+      .then(() => true)
+      .catch(() => false);
+    if (!openerRedirected) {
+      failures.push(`Auto Cloak opener did not redirect to Google for ${label} (ended at ${page.url()})`);
+    }
+
+    await popup.waitForLoadState('domcontentloaded', { timeout: 12000 }).catch(() => {});
+    await popup.waitForFunction(
+      () => !!document.getElementById('cosmic-entry-frame') &&
+        window.__COSMIC_PANIC__ === true &&
+        window.__COSMIC_DEVTOOLS_GUARD__ === true,
+      { timeout: 12000 }
+    ).catch(() => {});
+
+    const shellDiag = await popup.evaluate(() => {
+      const frame = document.getElementById('cosmic-entry-frame');
+      const rect = frame?.getBoundingClientRect?.();
+      const bodyBg = document.body ? getComputedStyle(document.body).backgroundColor : '';
+      return {
+        popupUrl: location.href,
+        hasFrame: !!frame,
+        frameSrc: frame?.src || '',
+        frameWidth: rect?.width || 0,
+        frameHeight: rect?.height || 0,
+        bodyBg,
+        panicActive: window.__COSMIC_PANIC__ === true,
+        guardActive: window.__COSMIC_DEVTOOLS_GUARD__ === true
+      };
+    }).catch(() => null);
+
+    const expectedPath = tc.path.replace(/\.html$/i, '');
+    if (!shellDiag || !shellDiag.hasFrame || shellDiag.frameWidth < 300 || shellDiag.frameHeight < 200) {
+      failures.push(`Auto Cloak shell rendered blank/missing frame for ${label}: ${JSON.stringify(shellDiag)}`);
+    } else {
+      if (!shellDiag.frameSrc.includes('cosmicCloakShell=1') || (!shellDiag.frameSrc.includes(expectedPath) && !shellDiag.frameSrc.includes(tc.path))) {
+        failures.push(`Auto Cloak popup for ${label} pointed iframe to unexpected target: "${shellDiag.frameSrc}"`);
+      }
+      if (shellDiag.bodyBg === 'rgb(255, 255, 255)' || shellDiag.bodyBg === 'rgba(0, 0, 0, 0)') {
+        failures.push(`Auto Cloak shell for ${label} stayed on a blank/white background (${shellDiag.bodyBg})`);
+      }
+      if (!shellDiag.panicActive || !shellDiag.guardActive) {
+        failures.push(`Auto Cloak shell for ${label} failed to initialize panic/guard scripts: ${JSON.stringify(shellDiag)}`);
+      }
+    }
+
+    const frameHandle = await popup.locator('#cosmic-entry-frame').elementHandle({ timeout: 10000 }).catch(() => null);
+    const entryFrame = frameHandle ? await frameHandle.contentFrame() : null;
+    if (!entryFrame) {
+      failures.push(`Auto Cloak inner #cosmic-entry-frame contentFrame missing for ${label}`);
+    } else {
+      const deadline = Date.now() + 15000;
+      let innerDiag = null;
+      while (Date.now() < deadline) {
+        try {
+          innerDiag = await entryFrame.evaluate(() => {
+            if (!document.body || location.href === 'about:blank') return null;
+            const gate = document.getElementById('password-gate');
+            const acct = document.getElementById('cosmic-required-account');
+            const ccRoot = document.getElementById('cc-root');
+            const passField = document.getElementById('pass-field');
+            const bodyBg = getComputedStyle(document.body).backgroundColor || '';
+            const gateVisible = !!gate && getComputedStyle(gate).display !== 'none' && getComputedStyle(gate).visibility !== 'hidden' && gate.getBoundingClientRect().height > 40;
+            const acctVisible = !!acct && getComputedStyle(acct).display !== 'none' && getComputedStyle(acct).visibility !== 'hidden' && acct.getBoundingClientRect().height > 40;
+            const ccVisible = !!ccRoot && getComputedStyle(ccRoot).visibility !== 'hidden' && (ccRoot.innerText || '').trim().length >= 20;
+            return {
+              url: location.href,
+              pathname: location.pathname,
+              readyState: document.readyState,
+              textLength: (document.body?.innerText || '').trim().length,
+              bodyBg,
+              gateVisible,
+              passVisible: !!passField && passField.getBoundingClientRect().width > 0 && passField.getBoundingClientRect().height > 0,
+              acctVisible,
+              ccVisible
+            };
+          });
+          const isStudioOrGeneric = !tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html');
+          const readyUi = !!innerDiag && (
+            (innerDiag.gateVisible && innerDiag.passVisible) ||
+            innerDiag.acctVisible ||
+            innerDiag.ccVisible ||
+            (isStudioOrGeneric && tc.authenticatedInPopup && !innerDiag.pathname.endsWith('/lessons.html') && innerDiag.textLength >= 20)
+          );
+          if (readyUi) break;
+        } catch (_) {}
+        await popup.waitForTimeout(200);
+      }
+
+      const hasVisibleUi = !!innerDiag && (
+        (innerDiag.gateVisible && innerDiag.passVisible) ||
+        innerDiag.acctVisible ||
+        innerDiag.ccVisible ||
+        (!tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html') && tc.authenticatedInPopup && innerDiag.textLength >= 20)
+      );
+      if (!hasVisibleUi || innerDiag.textLength < 10) {
+        failures.push(`Auto Cloak inner frame rendered blank/white or stalled for ${label}: ${JSON.stringify(innerDiag)}`);
+      } else if (innerDiag.bodyBg === 'rgb(255, 255, 255)' && !innerDiag.gateVisible && !innerDiag.acctVisible) {
+        failures.push(`Auto Cloak inner frame stayed on white background for ${label}: ${JSON.stringify(innerDiag)}`);
+      }
+    }
+
+    if (popupErrors.length) {
+      failures.push(`Auto Cloak popup pageerrors for ${label}: ${popupErrors.join(' | ')}`);
+    }
+
+    await popup.close().catch(() => {});
     await context.close();
   });
 

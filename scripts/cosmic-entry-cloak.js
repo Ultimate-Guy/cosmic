@@ -62,7 +62,7 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title>' +
       '<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#02070b}iframe{display:block;width:100%;height:100%;border:0}</style>' +
       '</head><body><iframe id="cosmic-entry-frame" allow="fullscreen; autoplay; gamepad"></iframe>' +
-      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var iconSequence=0;function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src=target;})();</scr' + 'ipt>' +
+      '<script>(function(){var frame=document.getElementById("cosmic-entry-frame");var trustedOrigin=' + trustedOrigin + ';var target=' + target + ';var dashboard=' + dashboardHref + ';var iconSequence=0;var readySent=false;function notifyOpenerReady(){if(readySent)return;readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(e){}}function applyShellIcon(href,fallback){var sequence=++iconSequence;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(!icon){icon=document.createElement("link");icon.id="cosmic-entry-shell-cloak-icon";icon.rel="icon";icon.sizes="32x32";document.head.appendChild(icon);}var safeFallback=typeof fallback==="string"&&fallback.startsWith("data:image/")?fallback:"";icon.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};if(safeFallback)icon.href=safeFallback;if(href.startsWith("data:image/")){icon.href=href;return;}if(!href.startsWith("https://")&&!href.startsWith("http://"))return;try{var freshHref=href+(href.includes("?")?"&":"?")+"_cosmic_favicon="+Date.now()+"-"+sequence;var probe=new Image();probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;};probe.onerror=function(){if(sequence===iconSequence&&safeFallback)icon.href=safeFallback;};probe.src=freshHref;}catch(e){if(safeFallback)icon.href=safeFallback;}}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(e){}}window.addEventListener("message",function(event){if(!frame||event.source!==frame.contentWindow||event.origin!==trustedOrigin)return;var data=event.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;var enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){iconSequence++;var icon=document.getElementById("cosmic-entry-shell-cloak-icon");if(icon)icon.remove();return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){notifyOpenerReady();requestCloak();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src=target;if(typeof requestAnimationFrame==="function"){requestAnimationFrame(function(){if(typeof setTimeout==="function")setTimeout(notifyOpenerReady,50);else notifyOpenerReady();});}else if(typeof setTimeout==="function"){setTimeout(notifyOpenerReady,50);}})();</scr' + 'ipt>' +
       '<script defer src="' + panicSrc + '"></scr' + 'ipt>' +
       '<script defer data-calculus-learning src="' + calculusSrc + '"></scr' + 'ipt>' +
       '</body></html>';
@@ -79,6 +79,9 @@
         popup.document.open();
         popup.document.write(shellHtml());
         popup.document.close();
+        if (popup.closed || (typeof popup.document?.getElementById === 'function' && !popup.document.getElementById('cosmic-entry-frame'))) {
+          throw new Error('shell-write-failed');
+        }
       } else {
         const blobUrl = URL.createObjectURL(new Blob([shellHtml()], {type:'text/html'}));
         popup = window.open(blobUrl, '_blank');
@@ -86,7 +89,7 @@
           URL.revokeObjectURL(blobUrl);
           throw new Error('popup-blocked');
         }
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
+        if (typeof setTimeout === 'function') setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
       }
       try {
         localStorage.setItem(PROMPT_KEY, 'true');
@@ -95,10 +98,51 @@
       } catch (_) {}
       window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = true;
       try { document.getElementById('cosmic-auto-cloak-status')?.remove?.(); } catch (_) {}
-      if (mode === 'blank' || typeof setTimeout !== 'function') {
+      // Wait for the popup shell to commit and begin loading its iframe before
+      // navigating the opener away (unloading immediately revokes blob: URLs and
+      // can race about:blank subframe initialization).
+      let openerRedirected = false;
+      let fallbackTimer = null;
+      let closePoll = null;
+      const cleanupHandshake = () => {
+        if (typeof window.removeEventListener === 'function') {
+          window.removeEventListener('message', onShellReady);
+        }
+        if (fallbackTimer !== null && typeof clearTimeout === 'function') {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
+        }
+        if (closePoll !== null && typeof clearInterval === 'function') {
+          clearInterval(closePoll);
+          closePoll = null;
+        }
+      };
+      const redirectOpener = () => {
+        if (openerRedirected) return;
+        openerRedirected = true;
+        cleanupHandshake();
         location.replace('https://www.google.com');
+      };
+      const onShellReady = (event) => {
+        if (!event || event.source !== popup) return;
+        if (event.origin !== location.origin && event.origin !== 'null') return;
+        if (event.data?.type !== 'cosmic-cloak-shell-ready') return;
+        redirectOpener();
+      };
+      if (typeof setTimeout !== 'function' || typeof window.addEventListener !== 'function') {
+        redirectOpener();
       } else {
-        setTimeout(() => location.replace('https://www.google.com'), 220);
+        window.addEventListener('message', onShellReady);
+        fallbackTimer = setTimeout(redirectOpener, mode === 'blob' ? 2500 : 1200);
+        if (typeof setInterval === 'function') {
+          closePoll = setInterval(() => {
+            try {
+              if (popup.closed) redirectOpener();
+            } catch (_) {
+              redirectOpener();
+            }
+          }, 100);
+        }
       }
       return true;
     } catch (_) {
@@ -158,6 +202,11 @@
 
     let keyboardLaunchAttempted = false;
     const launchFromEntry = event => {
+      if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       const gateEl = document.getElementById('password-gate');
       const hasGate = !!gateEl && (typeof getComputedStyle !== 'function' || getComputedStyle(gateEl).display !== 'none');
       const entryClick = event.type === 'click' &&

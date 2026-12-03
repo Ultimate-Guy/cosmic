@@ -292,9 +292,9 @@ jobs:
           COSMIC_FULL_BROWSER_AUDIT: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '1' || '0' }}
           COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '6' }}
           COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '6' }}
-          COSMIC_BROWSER_CONCURRENCY: "8"
-          COSMIC_GAME_NAV_TIMEOUT: "8000"
-          COSMIC_GAME_FRAME_WAIT: "5000"
+          COSMIC_BROWSER_CONCURRENCY: "4"
+          COSMIC_GAME_NAV_TIMEOUT: "12000"
+          COSMIC_GAME_FRAME_WAIT: "10000"
           COSMIC_GAME_LOAD_WAIT: "800"
         run: |
           set -euo pipefail

@@ -32,8 +32,10 @@ assert.ok(catalog.length >= 3100, `Expected 3,100+ offline games, got ${catalog.
 assert.ok(catalog.some((g) => g.isLocal && g.launchUrl.startsWith('https://ultimate-guy.github.io/cosmic/pages/lessons/')), 'Local games resolve under Pages base');
 assert.ok(catalog.some((g) => g.source === 'UGS' && g.launchUrl.startsWith('https://cosmicv2.v75ultimate.workers.dev/ugs/')), 'UGS games resolve against Worker API origin');
 assert.ok(catalog.some((g) => g.name === 'Antimatter Dimensions' && g.launchUrl.includes('/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@')), 'Antimatter Dimensions is in offline catalog');
-assert.equal(catalog.some((g) => /\bsmash\s*karts|\bsmashkarts|\brivals\b|\b1v1\.?lol|\bamong\s*us\b/i.test(g.name)), false, 'Online multiplayer games like Smash Karts and Rivals must be excluded from offline pack options');
-assert.equal(catalog.some((g) => String(g.category).toLowerCase() === 'multiplayer'), false, 'Multiplayer category games must be excluded from offline pack options');
+assert.ok(catalog.some((g) => /^rivals$/i.test(g.name)), 'Rivals (has offline mode) must be included in offline pack options');
+assert.ok(catalog.some((g) => /smash\s*karts/i.test(g.name)), 'Smash Karts (has offline mode) must be included in offline pack options');
+assert.equal(catalog.some((g) => /\b1v1\.?lol|\bamong\s*us\b|\bkrunker\b|\bshell\s*shockers?\b/i.test(g.name)), false, 'Online-only multiplayer games must remain excluded from offline pack options');
+assert.equal(catalog.some((g) => String(g.category).toLowerCase() === 'multiplayer' && !/^(?:rivals|smash\s*karts(?:\s+main|\s*\(may\s*not\s*work\s*at\s*school\))?|smashkarts(?:working)?)$/i.test(g.name)), false, 'Other multiplayer category games must be excluded from offline pack options');
 
 // 2. Search & source filtering
 const antimatterMatches = filterOfflinePackCatalog(catalog, 'antimatter', 'all');
@@ -399,7 +401,7 @@ assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asse
   assert.equal(payloadMatches.length, 1, 'ASSET_POOL must deduplicate base64 data URIs so each asset is serialized only once');
 
   // Execute the generated offline shim in VM and verify runtime behaviors
-  const shimMatch = complexPack.html.match(/<script data-cosmic-offline-shim="1">([\s\S]*?)<\/script>/);
+  const shimMatch = complexPack.html.match(/<script data-cosmic-offline-shim="1"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(shimMatch, 'Offline shim script must be extractable');
   const scriptSrcDesc = {
     configurable: true,
@@ -604,7 +606,7 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   for (const k of expectedKeys) {
     assert.ok(chunkPack.html.includes(k), `Offline pack must bundle ${k}`);
   }
-  const chunkShimMatch = chunkPack.html.match(/<script data-cosmic-offline-shim="1">([\s\S]*?)<\/script>/);
+  const chunkShimMatch = chunkPack.html.match(/<script data-cosmic-offline-shim="1"[^>]*>([\s\S]*?)<\/script>/);
   assert.ok(chunkShimMatch, 'Chunk test pack includes offline shim');
   const blobHistoryErrs = [];
   const chunkShimWin = {
@@ -634,4 +636,144 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.equal(typeof chunkShimWin.PokiSDK?.customEvent, 'function', 'Offline PokiSDK stub includes customEvent');
 }
 
-console.log(`Offline packs verified: ${catalog.length} catalog games, online-only multiplayer excluded, 2,000-pack zero-lag ManifestStore & mini tour verified.`);
+// 10. Real EventTarget XHR fires onload/onreadystatechange ONCE (no double-firing!),
+//     cacheAssets stores large binaries in PACK_CACHE instead of Base64, redirect stubs & build-manifest.json & document.write & legacy repair work
+{
+  class RealTargetXHR extends EventTarget {
+    open() {}
+    send() {}
+    set onreadystatechange(fn) { this._ors = fn; this.addEventListener('readystatechange', fn); }
+    get onreadystatechange() { return this._ors; }
+    set onload(fn) { this._ol = fn; this.addEventListener('load', fn); }
+    get onload() { return this._ol; }
+    set onloadend(fn) { this._ole = fn; this.addEventListener('loadend', fn); }
+    get onloadend() { return this._ole; }
+  }
+  let onloadCount = 0;
+  let readyStateCount = 0;
+  const realXhrCtx = {
+    location: { href: 'https://cosmic.example/game/index.html', protocol: 'https:' },
+    fetch: async () => { throw new Error('offline'); },
+    Response,
+    XMLHttpRequest: RealTargetXHR,
+    Event,
+    ProgressEvent: class FakePE extends Event { constructor(t, init = {}) { super(t); Object.assign(this, init); } },
+    EventTarget,
+    Blob,
+    TextEncoder,
+    TextDecoder,
+    atob: (s) => Buffer.from(s, 'base64').toString('binary'),
+    URL,
+    setTimeout
+  };
+  realXhrCtx.window = realXhrCtx;
+  vm.runInNewContext(shimJs, realXhrCtx);
+  await new Promise((resolve) => {
+    const x = new realXhrCtx.XMLHttpRequest();
+    x.onreadystatechange = () => { readyStateCount++; };
+    x.onload = () => { onloadCount++; resolve(); };
+    x.open('GET', 'Build/game.wasm.unityweb');
+    x.send();
+  });
+  assert.equal(readyStateCount, 1, 'Native EventTarget XHR must fire onreadystatechange exactly once');
+  assert.equal(onloadCount, 1, 'Native EventTarget XHR must fire onload exactly once');
+
+  // Native cacheAssets mode + Rivals build-manifest.json + redirect stub + large JS speculative cap
+  const bigWasmBytes = new Uint8Array(96 * 1024).fill(0x61);
+  const bigMinifiedJs = 'var x="a.js","b.bin","c.data";' + ' '.repeat(1200 * 1024);
+  let totalNetworkProbes = 0;
+  const rivalsRedirectFiles = {
+    'https://cosmic.example/pages/lessons/RedirectStub/index.html': {
+      type: 'text/html',
+      body: '<!doctype html><script>window.location.replace("https://cosmic.example/ugs-cdn/rivals/index.html");</script>'
+    },
+    'https://cosmic.example/ugs-cdn/rivals/index.html': {
+      type: 'text/html',
+      body: `<!doctype html><html><head><title>Rivals</title></head><body>
+        <script src="engine.js"></script>
+        <script>const streamingAssetsUrl="StreamingAssets";const productVersion="1.0";</script>
+      </body></html>`
+    },
+    'https://cosmic.example/ugs-cdn/rivals/engine.js': { type: 'application/javascript', body: bigMinifiedJs },
+    'https://cosmic.example/ugs-cdn/rivals/build-manifest.json': {
+      type: 'application/json',
+      body: JSON.stringify({ files: ['Build/Rivals.wasm', 'StreamingAssets/catalog.bin'] })
+    },
+    'https://cosmic.example/ugs-cdn/rivals/Build/Rivals.wasm': { type: 'application/wasm', body: bigWasmBytes },
+    'https://cosmic.example/ugs-cdn/rivals/StreamingAssets/catalog.bin': { type: 'application/octet-stream', body: '{"catalog":true}' }
+  };
+  const cachePack = await buildStandaloneOfflinePack(
+    'https://cosmic.example/pages/lessons/RedirectStub/index.html',
+    { name: 'Rivals', source: 'UGS', path: 'pages/lessons/RedirectStub/index.html' },
+    {
+      origin: 'https://cosmic.example',
+      cacheAssets: true,
+      basePath: '/',
+      fetch: async (url) => {
+        totalNetworkProbes++;
+        const f = rivalsRedirectFiles[String(url)];
+        if (f) return new Response(f.body, { status: 200, headers: { 'Content-Type': f.type } });
+        return new Response('', { status: 404 });
+      },
+      parseHtml: createMiniDom
+    }
+  );
+  assert.ok(totalNetworkProbes < 30, `Large JS must not trigger 404 storm (probes=${totalNetworkProbes})`);
+  assert.ok(cachePack.cacheEntries.length === 1 && cachePack.cacheEntries[0].url.includes('/__cosmic_offline_pack__/'), 'Large >=64KB binaries must go to native PACK_CACHE entries, not Base64 POOL');
+  assert.ok(cachePack.htmlBytes < 1300 * 1024, 'HTML stays lean without Base64-encoded 96KB+ binary assets');
+  assert.ok(cachePack.html.includes('StreamingAssets/catalog.bin'), 'build-manifest.json files are bundled');
+
+  // Verify runtime fetch reads PACK_CACHE entry directly from caches.open even in blob: mode
+  const cacheShimMatch = cachePack.html.match(/<script data-cosmic-offline-shim="1"[^>]*>([\s\S]*?)<\/script>/);
+  assert.ok(cacheShimMatch);
+  const fakePackCacheMap = new Map(cachePack.cacheEntries.map((e) => [
+    e.url,
+    new Response(e.blob, { status: 200, headers: { 'Content-Type': e.contentType, 'Content-Length': String(e.blob.size) } })
+  ]));
+  const cacheShimWin = {
+    location: { href: 'blob:https://cosmic.example/999', origin: 'null', protocol: 'blob:' },
+    navigator: { onLine: true },
+    caches: { open: async () => ({ match: async (u) => fakePackCacheMap.get(String(u))?.clone() || null }) },
+    fetch: async () => { throw new Error('Should resolve from PACK_CACHE'); },
+    Request, Response, Blob, URL
+  };
+  cacheShimWin.window = cacheShimWin;
+  vm.runInNewContext(cacheShimMatch[1], { ...cacheShimWin, TextDecoder, TextEncoder, atob: (s) => Buffer.from(s, 'base64').toString('binary'), setTimeout });
+  const wasmFromCache = await cacheShimWin.fetch('Build/Rivals.wasm');
+  assert.equal(wasmFromCache.status, 200);
+  assert.equal(wasmFromCache.headers.get('content-type'), 'application/wasm');
+  assert.equal((await wasmFromCache.arrayBuffer()).byteLength, bigWasmBytes.byteLength);
+
+  // Smash Karts document.write + Firebase offline stub
+  const skFiles = {
+    'https://cosmic.example/pages/lessons/SK/index.html': {
+      type: 'text/html',
+      body: `<!doctype html><html><head><title>Smash Karts</title><script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script></head><body><script>
+        document.write("<!doctype html><html><head><base href=\\"https://cosmic.example/pages/lessons/SK/\\"><script src=\\"scripts\\/main.js\\"><\\/script></head><body></body></html>");
+      </script></body></html>`
+    },
+    'https://cosmic.example/pages/lessons/SK/scripts/main.js': { type: 'application/javascript', body: 'firebase.initializeApp({});' }
+  };
+  const skPack = await buildStandaloneOfflinePack(
+    'https://cosmic.example/pages/lessons/SK/index.html',
+    { name: 'Smash Karts', source: 'Cosmic Local', path: 'pages/lessons/SK/index.html' },
+    {
+      origin: 'https://cosmic.example',
+      fetch: async (url) => {
+        const f = skFiles[String(url)];
+        return f ? new Response(f.body, { status: 200, headers: { 'Content-Type': f.type } }) : new Response('', { status: 404 });
+      },
+      parseHtml: createMiniDom
+    }
+  );
+  assert.ok(skPack.html.includes('scripts/main.js'), 'document.write scripts are discovered and bundled');
+  assert.ok(skPack.html.includes('window.firebase='), 'Firebase stub is injected for offline Smash Karts');
+
+  // Legacy already-downloaded pack repair
+  const legacyHtml = '<!doctype html><html><head><script data-cosmic-offline-shim="1">(function(){if(typeof navigator!==\'undefined\'&&navigator.onLine===false&&isIgnorableOfflineUrl(reqUrl))return;})();</script></head><body></body></html>';
+  const repairedHtml = offlinePacks.patchLegacyOfflinePackHtml(legacyHtml);
+  assert.ok(repairedHtml.includes('data-cosmic-offline-runtime="v3"'), 'Legacy packs receive runtime v3 repair');
+  assert.ok(!repairedHtml.includes('navigator.onLine===false&&isIgnorableOfflineUrl'), 'Legacy navigator.onLine gate is removed');
+}
+
+console.log(`Offline packs verified: ${catalog.length} catalog games, Rivals & Smash Karts enabled, native PACK_CACHE + single-fire XHR + legacy repair verified.`);

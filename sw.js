@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v11';
+const CACHE = 'cosmic-shell-v12';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -168,6 +168,18 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Native offline pack binary/asset entries (/.../ __cosmic_offline_pack__/...)
+  if (url.pathname.includes('/__cosmic_offline_pack__/')) {
+    event.respondWith((async () => {
+      const packCache = await caches.open(PACK_CACHE);
+      const hit = await packCache.match(event.request) ||
+        await packCache.match(event.request, { ignoreSearch: true });
+      if (hit) return hit;
+      return new Response('Offline pack asset missing', { status: 404, statusText: 'Not Found' });
+    })());
+    return;
+  }
+
   // Explicit offline pack launch (?cosmicOfflinePack=1) serves straight from PACK_CACHE
   // so installed packs play identically online, offline, or when hosted from synthetic paths.
   if (url.searchParams.get('cosmicOfflinePack') === '1') {
@@ -180,7 +192,10 @@ self.addEventListener('fetch', event => {
         const res = await fetch(event.request);
         if (res && res.ok) return res;
       } catch (_) {}
-      return caches.match(OFFLINE_URL);
+      if (event.request.mode === 'navigate') {
+        return caches.match(OFFLINE_URL);
+      }
+      return new Response('', { status: 404, statusText: 'Not Found' });
     })());
     return;
   }

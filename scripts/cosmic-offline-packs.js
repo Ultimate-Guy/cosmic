@@ -384,7 +384,7 @@
     const baseHrefJson = JSON.stringify(String(options.baseHref || '')).replace(/<\/script/gi, '<\\/script');
     const ignorableHostRegexSrc = JSON.stringify(IGNORABLE_ONLINE_HOST_RE.source);
     return `(function(){
-  try{if(typeof window!=='undefined'){window.__COSMIC_OFFLINE_PACK_ACTIVE__=true;window.__COSMIC_OFFLINE_RUNTIME_VERSION__=3;}}catch(_){}
+  try{if(typeof window!=='undefined'){window.__COSMIC_OFFLINE_PACK_ACTIVE__=true;window.__COSMIC_OFFLINE_RUNTIME_VERSION__=4;}}catch(_){}
   var POOL=${poolPayload};
   var INDEX=${indexPayload};
   var BASE_HREF=${baseHrefJson};
@@ -694,7 +694,8 @@
   }
   function assignSrcValue(el,setter,hit,asBlobMime,rawStr){
     if(isPackCacheUrl(hit)){
-      if(hasActiveSw())return setter.call(el,hit);
+      var cacheKey=(asBlobMime||'')+'|'+hit;
+      if(BLOB_CACHE[cacheKey])return setter.call(el,BLOB_CACHE[cacheKey]);
       getPackBlobUrl(hit,asBlobMime,rawStr).then(function(u){
         try{setter.call(el,u);}catch(_){}
       });
@@ -711,7 +712,7 @@
       enumerable:desc.enumerable,
       get:function(){
         var val=desc.get?desc.get.call(this):'';
-        if(!val&&prop==='src'&&proto===HTMLScriptElement.prototype&&typeof this.getAttribute==='function'){
+        if(!val&&typeof this.getAttribute==='function'){
           var orig=this.getAttribute('data-cosmic-offline-src');
           if(orig)return resolveHitUrl(orig);
         }
@@ -721,7 +722,7 @@
         var rawStr=String(v||'');
         var hit=resolveKey(rawStr);
         if(hit){
-          if(proto===HTMLScriptElement.prototype&&typeof this.setAttribute==='function'){
+          if(typeof this.setAttribute==='function'){
             try{this.setAttribute('data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
           }
           return assignSrcValue(this,desc.set,hit,asBlobMime,rawStr);
@@ -749,7 +750,9 @@
         if(src!==undefined&&src!==null){
           var hit=resolveKey(String(src));
           if(hit){
-            if(isPackCacheUrl(hit)&&!hasActiveSw()){
+            if(isPackCacheUrl(hit)){
+              var ck='|'+hit;
+              if(BLOB_CACHE[ck])return new OrigAudio(BLOB_CACHE[ck]);
               var au=new OrigAudio();
               getPackBlobUrl(hit,null,String(src)).then(function(u){try{au.src=u;}catch(_){}});
               return au;
@@ -773,8 +776,10 @@
           var hit=resolveKey(rawStr);
           if(hit){
             var mime=tag==='SCRIPT'?'application/javascript':(tag==='LINK'?'text/css':null);
-            if(tag==='SCRIPT')try{origSetAttr.call(this,'data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
-            if(isPackCacheUrl(hit)&&!hasActiveSw()){
+            try{origSetAttr.call(this,'data-cosmic-offline-src',resolveHitUrl(rawStr));}catch(_){}
+            if(isPackCacheUrl(hit)){
+              var ck=(mime||'')+'|'+hit;
+              if(BLOB_CACHE[ck])return origSetAttr.call(this,name,BLOB_CACHE[ck]);
               var el=this;
               getPackBlobUrl(hit,mime,rawStr).then(function(u){try{origSetAttr.call(el,name,u);}catch(_){}});
               return;
@@ -989,8 +994,10 @@
           return cachedDataUrl;
         },
         getRuntimeValue: async (forceInline = false) => {
+          const cleanUrl = urlStr.split(/[?#]/)[0].toLowerCase();
+          const isSmallTextAsset = /\.(?:js|mjs|cjs|css|json|webmanifest|xml|txt|svg)$/i.test(cleanUrl) && blob.size < 512 * 1024;
           const isWorkerHint = /\.worker\.js(?:[?#]|$)/i.test(urlStr);
-          if (!cacheAssets || forceInline || isWorkerHint || blob.size < 65536) {
+          if (!cacheAssets || forceInline || isWorkerHint || isSmallTextAsset || blob.size < 65536) {
             return await record.getDataUrl();
           }
           if (!cachedVirtualUrl) {
@@ -1259,7 +1266,8 @@
       const scanQueue = jsSourcesToScan.slice();
       const scannedUrls = new Set();
       const triedCandidates = new Set();
-      const MAX_GENERIC_SCAN_BYTES = 1024 * 1024;
+      const MAX_CONST_EXTRACT_BYTES = 2 * 1024 * 1024;
+      const MAX_GENERIC_SCAN_BYTES = 8 * 1024 * 1024;
       const MAX_MANIFEST_SCAN_BYTES = 4 * 1024 * 1024;
       const MAX_LOADER_SCAN_BYTES = 10 * 1024 * 1024;
       const MAX_SPECULATIVE_FETCHES = 260;
@@ -1383,12 +1391,13 @@
 
         while (scanQueue.length) {
           const srcEntry = scanQueue.shift();
-          const isLargeScript = !srcEntry.isManifest && srcEntry.text.length > MAX_GENERIC_SCAN_BYTES;
+          const skipConstExtract = !srcEntry.isManifest && srcEntry.text.length > MAX_CONST_EXTRACT_BYTES;
+          const skipGenericScan = !srcEntry.isManifest && srcEntry.text.length > MAX_GENERIC_SCAN_BYTES;
           const normalizedText = srcEntry.text.includes('\\/') ? srcEntry.text.replace(/\\\//g, '/') : srcEntry.text;
-          const { vars, expandedStrings } = isLargeScript
+          const { vars, expandedStrings } = skipConstExtract
             ? { vars: Object.create(null), expandedStrings: [] }
             : extractJsConstantsAndUrls(normalizedText);
-          if (!isLargeScript) {
+          if (!skipGenericScan) {
             const scanTexts = [normalizedText];
             if (expandedStrings.length) {
               scanTexts.push(expandedStrings.map((s) => JSON.stringify(s)).join('\n'));
@@ -1656,7 +1665,7 @@
       if (shimCode && shimTarget) {
         const shimEl = doc.createElement('script');
         shimEl.setAttribute('data-cosmic-offline-shim', '1');
-        shimEl.setAttribute('data-cosmic-offline-runtime', 'v3');
+        shimEl.setAttribute('data-cosmic-offline-runtime', 'v4');
         shimEl.textContent = shimCode;
         shimTarget.insertBefore(shimEl, shimTarget.firstChild);
       }
@@ -1694,8 +1703,10 @@
 
   function patchLegacyOfflinePackHtml(rawHtml) {
     if (typeof rawHtml !== 'string' || !rawHtml) return rawHtml;
-    if (rawHtml.includes('data-cosmic-offline-runtime="v3"')) return rawHtml;
+    if (rawHtml.includes('data-cosmic-offline-runtime="v4"')) return rawHtml;
     let html = rawHtml;
+    // Strip any previously injected Cosmic online runtime loader (Dev Commands, game-guard, etc.)
+    html = html.replace(/<script\b[^>]*\bid=["']cosmic-game-runtime-loader["'][^>]*>[\s\S]*?<\/script>/gi, '');
     // Fix legacy double-firing XHR callbacks in older offline shims
     html = html
       .replace(
@@ -1722,7 +1733,7 @@
       stubFirebase: /firebase/i.test(html),
       stubGtag: true
     });
-    const repairTag = '<script data-cosmic-offline-repair="v3" data-cosmic-offline-runtime="v3">' + repairCode + '</script>';
+    const repairTag = '<script data-cosmic-offline-repair="v4" data-cosmic-offline-runtime="v4">' + repairCode + '</script>';
     if (/<head\b[^>]*>/i.test(html)) {
       return html.replace(/<head\b[^>]*>/i, (m) => m + repairTag);
     }

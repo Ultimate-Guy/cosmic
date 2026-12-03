@@ -394,10 +394,50 @@ async function openOfflinePack(pack){
     if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
     let frameSrc=launchUrl;
     let repairedBlob=null;
-    if(cached&&(!pack.packVersion||pack.packVersion<3)){
+    const needsUpgrade=!pack.packVersion||pack.packVersion<4;
+    if(needsUpgrade&&!isOfflineMode()&&cache&&window.CosmicOfflinePacks?.buildStandaloneOfflinePack){
+      try{
+        frame.src='about:blank';
+        player.classList.add('show');
+        if(status)status.textContent='Upgrading '+pack.name+' offline pack…';
+        const upgraded=await window.CosmicOfflinePacks.buildStandaloneOfflinePack(launchUrl,pack,{
+          origin:location.origin,
+          apiOrigin:API,
+          basePath:BASE,
+          cacheAssets:true,
+          onProgress:({files})=>{if(status)status.textContent='Upgrading '+pack.name+'… '+files+' asset(s)';}
+        });
+        const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
+        for(const tUrl of writeTargets){
+          await cache.put(tUrl,new Response(upgraded.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
+        }
+        const extraEntries=Array.isArray(upgraded.cacheEntries)?upgraded.cacheEntries:[];
+        for(const entry of extraEntries){
+          if(!entry||!entry.url||!entry.blob)continue;
+          await cache.put(entry.url,new Response(entry.blob,{headers:{'Content-Type':entry.contentType||'application/octet-stream','Content-Length':String(entry.blob.size||0)}}));
+        }
+        const allAssets=Array.from(new Set([...writeTargets,...extraEntries.map(e=>e.url)]));
+        const updatedRecord={...pack,url:pack.url||launchUrl,sameOriginUrl:pack.sameOriginUrl||launchUrl,bytes:upgraded.totalBytes,files:upgraded.fileCount,assets:allAssets,packVersion:4,upgradedAt:new Date().toISOString()};
+        const store=offlineManifestStore();
+        if(store?.upsert){await store.upsert(updatedRecord);}else{
+          const list=readInstalledOfflinePacks().filter(x=>x.path!==pack.path);
+          list.unshift(updatedRecord);
+          try{localStorage.setItem(OFFLINE_PACK_KEY,JSON.stringify(list));}catch(_){}
+        }
+        pack=updatedRecord;
+        activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
+        repairedBlob=upgraded.blob;
+        cached=new Response(upgraded.blob,{headers:{'Content-Type':'text/html; charset=UTF-8'}});
+        if(status)status.textContent='Offline Pack • Progress synced with Cosmic Cloud';
+        refreshOfflinePacksPanel();
+      }catch(_){
+        if(status)status.textContent='Offline Pack • Progress synced with Cosmic Cloud';
+      }
+    }
+    if(cached&&!repairedBlob&&(!pack.packVersion||pack.packVersion<4)){
       try{
         const rawHtml=await cached.clone().text();
-        if(rawHtml&&!rawHtml.includes('data-cosmic-offline-runtime="v3"')&&window.CosmicOfflinePacks?.patchLegacyOfflinePackHtml){
+        if(rawHtml&&!rawHtml.includes('data-cosmic-offline-runtime="v4"')&&window.CosmicOfflinePacks?.patchLegacyOfflinePackHtml){
           const repairedHtml=window.CosmicOfflinePacks.patchLegacyOfflinePackHtml(rawHtml);
           if(repairedHtml&&repairedHtml!==rawHtml){
             repairedBlob=new Blob([repairedHtml],{type:'text/html; charset=UTF-8'});

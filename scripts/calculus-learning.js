@@ -149,6 +149,24 @@
       choices: ['e', 'e - 1', '2e', 'e + 1'],
       answer: 'e - 1',
       hint: 'Let u = x^2, du = 2x dx. Bounds become u = 0 to u = 1: e^1 - e^0 = e - 1.'
+    },
+    {
+      id: 'calc-13',
+      unitId: 'unit-4',
+      unit: 'Unit 4 · L\'Hopital\'s Rule',
+      prompt: 'Evaluate lim (x -> 0) of (e^(2x) - 1) / x.',
+      choices: ['0', '1', '2', 'Does not exist'],
+      answer: '2',
+      hint: 'Both numerator and denominator approach 0. Differentiate top and bottom: (2e^(2x)) / 1 -> 2 at x = 0.'
+    },
+    {
+      id: 'calc-14',
+      unitId: 'unit-6',
+      unit: 'Unit 6 · FTC Part 2',
+      prompt: 'If F(x) = Integral from 1 to x^2 of sqrt(t + 3) dt, find F\'(1).',
+      choices: ['2', '4', '1', 'sqrt(5)'],
+      answer: '4',
+      hint: 'By FTC Part 2 + Chain Rule, F\'(x) = sqrt(x^2 + 3) * (2x). At x = 1: sqrt(4) * 2 = 4.'
     }
   ]);
 
@@ -156,9 +174,11 @@
     'd/dx [x^n] = n * x^(n - 1)',
     'd/dx [f(g(x))] = f\'(g(x)) * g\'(x)',
     'd/dx [f(x) * g(x)] = f\'(x)g(x) + f(x)g\'(x)',
+    'd/dx [f(x) / g(x)] = (f\'g - fg\') / g^2',
     'Integral_a^b f\'(x) dx = f(b) - f(a)',
     'd/dx [ln(x)] = 1 / x  (x > 0)',
-    'd/dx [e^(kx)] = k * e^(kx)'
+    'd/dx [e^(kx)] = k * e^(kx)',
+    'd/dx [sin(x)] = cos(x)  |  d/dx [cos(x)] = -sin(x)'
   ]);
 
   function getProblem(index = 0) {
@@ -467,29 +487,115 @@
     let activeUnitFilter = 'all';
     let calcSolvedCount = 0;
     let calcStreakCount = 0;
+    let calcBestStreak = 0;
+    const calcSolvedIds = new Set();
+
+    const getPalette = (theme) => theme === 'dark' ? {
+      cardBg: 'rgba(6, 20, 26, 0.92)',
+      cardBorder: 'rgba(45, 204, 255, 0.35)',
+      boxBg: 'rgba(4, 15, 21, 0.85)',
+      boxBorder: 'rgba(45, 204, 255, 0.24)',
+      title: '#eefaff',
+      sub: '#9bc4d8',
+      text: '#eefaff',
+      muted: '#9bc4d8',
+      accent: '#2dccff',
+      accentText: '#031721',
+      badgeBg: 'rgba(45, 204, 255, 0.14)',
+      badgeText: '#7ce3ff',
+      inputBg: '#041017',
+      inputBorder: 'rgba(45, 204, 255, 0.35)',
+      canvasBg: '#030b10',
+      gridLine: 'rgba(45, 204, 255, 0.14)',
+      axisLine: 'rgba(148, 163, 184, 0.45)',
+      curve: '#2dccff',
+      area: 'rgba(45, 204, 255, 0.18)',
+      riemann: 'rgba(45, 204, 255, 0.35)',
+      tangent: '#fb7185',
+      secant: '#fbbf24',
+      btnBg: 'rgba(7, 25, 34, 0.95)',
+      btnBorder: 'rgba(45, 204, 255, 0.35)',
+      btnText: '#e2f7ff',
+      formulaBg: 'rgba(7, 25, 34, 0.9)',
+      formulaText: '#9feaff',
+      okBg: 'rgba(22, 163, 74, 0.18)',
+      okBorder: '#22c55e',
+      okText: '#4ade80',
+      errBg: 'rgba(220, 38, 38, 0.18)',
+      errBorder: '#ef4444',
+      errText: '#f87171',
+      hintText: '#7ce3ff'
+    } : {
+      cardBg: '#ffffff',
+      cardBorder: '#cbd5e1',
+      boxBg: '#f8fafc',
+      boxBorder: '#e2e8f0',
+      title: '#1e293b',
+      sub: '#475569',
+      text: '#0f172a',
+      muted: '#475569',
+      accent: '#4338ca',
+      accentText: '#ffffff',
+      badgeBg: '#e0e7ff',
+      badgeText: '#3730a3',
+      inputBg: '#ffffff',
+      inputBorder: '#cbd5e1',
+      canvasBg: '#ffffff',
+      gridLine: '#f1f5f9',
+      axisLine: '#cbd5e1',
+      curve: '#3730a3',
+      area: 'rgba(79,70,229,0.16)',
+      riemann: 'rgba(79,70,229,0.34)',
+      tangent: '#dc2626',
+      secant: '#d97706',
+      btnBg: '#ffffff',
+      btnBorder: '#cbd5e1',
+      btnText: '#0f172a',
+      formulaBg: '#f1f5f9',
+      formulaText: '#0f172a',
+      okBg: '#f0fdf4',
+      okBorder: '#16a34a',
+      okText: '#15803d',
+      errBg: '#fef2f2',
+      errBorder: '#dc2626',
+      errText: '#b91c1c',
+      hintText: '#1d4ed8'
+    };
 
     const GRAPH_PRESETS = [
       { id: 'quad', label: 'f(x) = 0.25x^2', fn: (x) => 0.25 * x * x, dfn: (x) => 0.5 * x, integralText: 'Integral[0..x0] = x0^3 / 12' },
       { id: 'cubic', label: 'f(x) = 0.1x^3 - 0.8x + 1', fn: (x) => 0.1 * x * x * x - 0.8 * x + 1, dfn: (x) => 0.3 * x * x - 0.8, integralText: 'Slope f\'(x0) = 0.3x0^2 - 0.8' },
-      { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' }
+      { id: 'trig', label: 'f(x) = 2*sin(x) + 2', fn: (x) => 2 * Math.sin(x) + 2, dfn: (x) => 2 * Math.cos(x), integralText: 'Integral[0..x0] = 2(1 - cos(x0)) + 2x0' },
+      { id: 'exp', label: 'f(x) = e^(0.4x)', fn: (x) => Math.exp(0.4 * x), dfn: (x) => 0.4 * Math.exp(0.4 * x), integralText: 'Integral[0..x0] = 2.5(e^(0.4x0) - 1)' }
     ];
 
-    const renderGraphExplorer = (host) => {
+    const numericIntegral = (fn, a, b, steps = 40) => {
+      if (a === b) return 0;
+      const h = (b - a) / steps;
+      let sum = 0.5 * (fn(a) + fn(b));
+      for (let i = 1; i < steps; i++) sum += fn(a + i * h);
+      return sum * h;
+    };
+
+    const renderGraphExplorer = (host, theme = 'light') => {
       if (!host || typeof document.createElement !== 'function') return;
+      const pal = getPalette(theme);
       let presetIdx = 0;
       let x0 = 2.0;
+      let showRiemann = false;
+      let showSecant = false;
 
       const wrap = document.createElement('div');
-      wrap.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:16px';
+      wrap.style.cssText = `background:${pal.boxBg};border:1px solid ${pal.boxBorder};border-radius:12px;padding:16px;margin-bottom:16px`;
 
       const top = document.createElement('div');
       top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px';
       const title = document.createElement('div');
-      title.style.cssText = 'font-size:13px;font-weight:800;color:#1e293b';
+      title.style.cssText = `font-size:13px;font-weight:800;color:${pal.title}`;
       title.textContent = 'Interactive Derivative & Integral Visualizer';
       const sel = document.createElement('select');
       sel.setAttribute('aria-label', 'Select calculus function');
-      sel.style.cssText = 'padding:5px 10px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font:600 12px system-ui,sans-serif';
+      sel.style.cssText = `padding:5px 10px;border-radius:8px;border:1px solid ${pal.inputBorder};background:${pal.inputBg};color:${pal.text};font:600 12px system-ui,sans-serif`;
       GRAPH_PRESETS.forEach((p, i) => {
         const opt = document.createElement('option');
         opt.value = String(i);
@@ -500,11 +606,11 @@
 
       const canvas = document.createElement('canvas');
       canvas.width = 640;
-      canvas.height = 170;
-      canvas.style.cssText = 'width:100%;height:auto;display:block;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px';
+      canvas.height = 190;
+      canvas.style.cssText = `width:100%;height:auto;display:block;background:${pal.canvasBg};border:1px solid ${pal.inputBorder};border-radius:10px`;
 
       const controls = document.createElement('div');
-      controls.style.cssText = 'display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:#334155';
+      controls.style.cssText = `display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:${pal.muted}`;
       const sliderLabel = document.createElement('label');
       sliderLabel.style.cssText = 'display:flex;align-items:center;gap:8px;font-weight:700';
       const slider = document.createElement('input');
@@ -513,16 +619,31 @@
       slider.max = '3.5';
       slider.step = '0.25';
       slider.value = String(x0);
+
+      const riemannBtn = document.createElement('button');
+      riemannBtn.type = 'button';
+      riemannBtn.textContent = 'Riemann Rectangles';
+      const secantBtn = document.createElement('button');
+      secantBtn.type = 'button';
+      secantBtn.textContent = 'Secant (h=1)';
+
+      const styleToggleBtn = (btn, active) => {
+        btn.style.cssText = `padding:4px 10px;border-radius:999px;border:1px solid ${active ? pal.accent : pal.btnBorder};background:${active ? pal.accent : pal.btnBg};color:${active ? pal.accentText : pal.btnText};font:700 11px system-ui,sans-serif;cursor:pointer`;
+      };
+
       const readout = document.createElement('span');
-      readout.style.cssText = 'font-family:ui-monospace,monospace;font-weight:700;color:#3730a3';
+      readout.style.cssText = `font-family:ui-monospace,monospace;font-weight:700;color:${pal.badgeText}`;
       sliderLabel.append(document.createTextNode('x0:'), slider);
-      controls.append(sliderLabel, readout);
+      controls.append(sliderLabel, riemannBtn, secantBtn, readout);
 
       const draw = () => {
+        styleToggleBtn(riemannBtn, showRiemann);
+        styleToggleBtn(secantBtn, showSecant);
         const preset = GRAPH_PRESETS[presetIdx] || GRAPH_PRESETS[0];
         const y0 = preset.fn(x0);
         const slope = preset.dfn(x0);
-        readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | ${preset.integralText}`;
+        const areaVal = numericIntegral(preset.fn, 0, x0);
+        readout.textContent = `x0=${x0.toFixed(2)} | f(x0)=${y0.toFixed(2)} | f'(x0)=${slope.toFixed(2)} | Area[0..x0]=${areaVal.toFixed(2)} | ${preset.integralText}`;
         const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
         if (!ctx) return;
         const W = canvas.width;
@@ -531,9 +652,23 @@
         const mapY = (y) => H - ((y + 1.5) / 7) * H;
         ctx.clearRect(0, 0, W, H);
 
-        // Axes
-        ctx.strokeStyle = '#e2e8f0';
+        // Coordinate gridlines
+        ctx.strokeStyle = pal.gridLine;
         ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = -3; gx <= 3; gx++) {
+          ctx.moveTo(mapX(gx), 0);
+          ctx.lineTo(mapX(gx), H);
+        }
+        for (let gy = -1; gy <= 5; gy++) {
+          ctx.moveTo(0, mapY(gy));
+          ctx.lineTo(W, mapY(gy));
+        }
+        ctx.stroke();
+
+        // Axes
+        ctx.strokeStyle = pal.axisLine;
+        ctx.lineWidth = 1.2;
         ctx.beginPath();
         ctx.moveTo(0, mapY(0));
         ctx.lineTo(W, mapY(0));
@@ -542,7 +677,7 @@
         ctx.stroke();
 
         // Shaded definite integral [0, x0]
-        ctx.fillStyle = 'rgba(79,70,229,0.16)';
+        ctx.fillStyle = pal.area;
         ctx.beginPath();
         const a = Math.min(0, x0);
         const b = Math.max(0, x0);
@@ -555,9 +690,28 @@
         ctx.closePath();
         ctx.fill();
 
+        // Optional midpoint Riemann rectangles (n = 8)
+        if (showRiemann && Math.abs(x0) >= 0.25) {
+          const n = 8;
+          const dx = x0 / n;
+          ctx.strokeStyle = pal.riemann;
+          ctx.lineWidth = 1;
+          for (let i = 0; i < n; i++) {
+            const xm = (i + 0.5) * dx;
+            const ym = preset.fn(xm);
+            const xStart = Math.min(i * dx, (i + 1) * dx);
+            const rx = mapX(xStart);
+            const rw = Math.abs(mapX((i + 1) * dx) - mapX(i * dx));
+            const ry = Math.min(mapY(0), mapY(ym));
+            const rh = Math.abs(mapY(ym) - mapY(0));
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+          }
+        }
+
         // Curve f(x)
-        ctx.strokeStyle = '#3730a3';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = pal.curve;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         for (let px = 0; px <= W; px += 4) {
           const x = (px / W) * 8 - 4;
@@ -567,9 +721,28 @@
         }
         ctx.stroke();
 
+        // Optional secant line between x0 and x0 + 1
+        if (showSecant) {
+          const x1 = x0 + 1 <= 3.75 ? x0 + 1 : x0 - 1;
+          const y1 = preset.fn(x1);
+          const secSlope = (y1 - y0) / (x1 - x0);
+          ctx.strokeStyle = pal.secant;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(mapX(x0 - 1.5), mapY(y0 + secSlope * -1.5));
+          ctx.lineTo(mapX(x0 + 1.5), mapY(y0 + secSlope * 1.5));
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = pal.secant;
+          ctx.beginPath();
+          ctx.arc(mapX(x1), mapY(y1), 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
         // Tangent line at x0
-        ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = pal.tangent;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         const xL = x0 - 1.5;
         const xR = x0 + 1.5;
@@ -577,7 +750,7 @@
         ctx.lineTo(mapX(xR), mapY(y0 + slope * (xR - x0)));
         ctx.stroke();
 
-        ctx.fillStyle = '#dc2626';
+        ctx.fillStyle = pal.tangent;
         ctx.beginPath();
         ctx.arc(mapX(x0), mapY(y0), 4.5, 0, Math.PI * 2);
         ctx.fill();
@@ -591,13 +764,22 @@
         x0 = Number(slider.value) || 0;
         draw();
       };
+      riemannBtn.onclick = () => {
+        showRiemann = !showRiemann;
+        draw();
+      };
+      secantBtn.onclick = () => {
+        showSecant = !showSecant;
+        draw();
+      };
       draw();
       wrap.append(top, canvas, controls);
       host.appendChild(wrap);
     };
 
-    const renderStudyProblem = (container) => {
+    const renderStudyProblem = (container, theme = 'light') => {
       if (!container || typeof document.createElement !== 'function') return;
+      const pal = getPalette(theme);
       const pool = activeUnitFilter === 'all'
         ? PRACTICE_PROBLEMS
         : PRACTICE_PROBLEMS.filter((p) => p.unitId === activeUnitFilter);
@@ -614,34 +796,43 @@
         btn.type = 'button';
         btn.textContent = tab.label;
         const active = activeUnitFilter === tab.id;
-        btn.style.cssText = 'padding:4px 10px;border-radius:999px;border:1px solid ' +
-          (active ? '#4338ca' : '#cbd5e1') + ';background:' + (active ? '#4338ca' : '#fff') +
-          ';color:' + (active ? '#fff' : '#334155') + ';font:700 11px system-ui,sans-serif;cursor:pointer';
+        btn.style.cssText = `padding:4px 10px;border-radius:999px;border:1px solid ${active ? pal.accent : pal.btnBorder};background:${active ? pal.accent : pal.btnBg};color:${active ? pal.accentText : pal.btnText};font:700 11px system-ui,sans-serif;cursor:pointer`;
         btn.onclick = () => {
           activeUnitFilter = tab.id;
           activeProblemIdx = 0;
-          renderStudyProblem(container);
+          renderStudyProblem(container, theme);
         };
         tabs.appendChild(btn);
       });
 
       const header = document.createElement('div');
-      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px';
+      header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px';
       const badge = document.createElement('span');
-      badge.style.cssText = 'background:#e0e7ff;color:#3730a3;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700';
+      badge.style.cssText = `background:${pal.badgeBg};color:${pal.badgeText};padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700`;
       badge.textContent = 'AP Calculus AB · ' + problem.unit;
       const counter = document.createElement('span');
-      counter.style.cssText = 'color:#475569;font-size:12px;font-weight:600';
+      counter.style.cssText = `color:${pal.muted};font-size:12px;font-weight:600`;
       const idxInList = list.indexOf(problem) + 1;
-      counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
+      const solvedInPool = list.filter((item) => calcSolvedIds.has(item.id)).length;
+      const updateCounterText = () => {
+        const countNow = list.filter((item) => calcSolvedIds.has(item.id)).length;
+        counter.textContent = `Problem ${idxInList} of ${list.length} · Mastery: ${countNow}/${list.length} · Streak: ${calcStreakCount} (Best: ${calcBestStreak})`;
+      };
+      updateCounterText();
       header.append(badge, counter);
 
+      const progressTrack = document.createElement('div');
+      progressTrack.style.cssText = `width:100%;height:6px;border-radius:999px;background:${pal.badgeBg};overflow:hidden;margin-bottom:14px`;
+      const progressFill = document.createElement('div');
+      progressFill.style.cssText = `height:100%;width:${Math.round((solvedInPool / Math.max(1, list.length)) * 100)}%;background:${pal.accent};transition:width 0.25s ease`;
+      progressTrack.appendChild(progressFill);
+
       const qEl = document.createElement('h2');
-      qEl.style.cssText = 'margin:0 0 14px;font-size:19px;font-weight:700;color:#0f172a';
+      qEl.style.cssText = `margin:0 0 14px;font-size:18px;font-weight:700;color:${pal.text}`;
       qEl.textContent = problem.prompt;
 
       const feedback = document.createElement('div');
-      feedback.style.cssText = 'margin-top:12px;min-height:22px;font-size:13px;font-weight:600;color:#334155';
+      feedback.style.cssText = `margin-top:12px;min-height:22px;font-size:13px;font-weight:600;color:${pal.muted}`;
 
       const choicesWrap = document.createElement('div');
       choicesWrap.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px';
@@ -649,77 +840,111 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = choice;
-        btn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;color:#0f172a;font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;text-align:left';
+        btn.style.cssText = `padding:10px 14px;border-radius:10px;border:1px solid ${pal.btnBorder};background:${pal.btnBg};color:${pal.btnText};font:600 14px/1.3 system-ui,sans-serif;cursor:pointer;text-align:left`;
         btn.onclick = () => {
           const verdict = checkAnswer(problem.id, choice);
           if (verdict.correct) {
             calcSolvedCount++;
             calcStreakCount++;
-            btn.style.borderColor = '#16a34a';
-            btn.style.background = '#f0fdf4';
+            calcBestStreak = Math.max(calcBestStreak, calcStreakCount);
+            calcSolvedIds.add(problem.id);
+            btn.style.borderColor = pal.okBorder;
+            btn.style.background = pal.okBg;
           } else {
             calcStreakCount = 0;
-            btn.style.borderColor = '#dc2626';
-            btn.style.background = '#fef2f2';
+            btn.style.borderColor = pal.errBorder;
+            btn.style.background = pal.errBg;
           }
-          counter.textContent = 'Problem ' + idxInList + ' of ' + list.length + ' · Solved: ' + calcSolvedCount + ' · Streak: ' + calcStreakCount;
-          feedback.style.color = verdict.correct ? '#15803d' : '#b91c1c';
+          const nowCount = list.filter((item) => calcSolvedIds.has(item.id)).length;
+          progressFill.style.width = `${Math.round((nowCount / Math.max(1, list.length)) * 100)}%`;
+          updateCounterText();
+          feedback.style.color = verdict.correct ? pal.okText : pal.errText;
           feedback.textContent = (verdict.correct ? 'Correct! ' : 'Try again. ') + verdict.explanation;
         };
         choicesWrap.appendChild(btn);
       }
 
       const actions = document.createElement('div');
-      actions.style.cssText = 'display:flex;gap:10px;margin-top:16px;flex-wrap:wrap';
+      actions.style.cssText = 'display:flex;gap:8px;margin-top:16px;flex-wrap:wrap';
+      const secBtnCss = `padding:8px 12px;border-radius:8px;border:1px solid ${pal.btnBorder};background:${pal.btnBg};color:${pal.btnText};font:600 12.5px system-ui,sans-serif;cursor:pointer`;
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.textContent = 'Previous';
+      prevBtn.style.cssText = secBtnCss;
+      prevBtn.onclick = () => {
+        activeProblemIdx = (activeProblemIdx - 1 + list.length) % list.length;
+        renderStudyProblem(container, theme);
+      };
       const hintBtn = document.createElement('button');
       hintBtn.type = 'button';
       hintBtn.textContent = 'Show Worked Hint';
-      hintBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid #94a3b8;background:#f8fafc;color:#1e293b;font:600 13px system-ui,sans-serif;cursor:pointer';
+      hintBtn.style.cssText = secBtnCss;
       hintBtn.onclick = () => {
-        feedback.style.color = '#1d4ed8';
+        feedback.style.color = pal.hintText;
         feedback.textContent = 'Hint: ' + problem.hint;
+      };
+      const randomBtn = document.createElement('button');
+      randomBtn.type = 'button';
+      randomBtn.textContent = 'Random';
+      randomBtn.style.cssText = secBtnCss;
+      randomBtn.onclick = () => {
+        activeProblemIdx = list.length > 1
+          ? (activeProblemIdx + 1 + Math.floor(Math.random() * (list.length - 1))) % list.length
+          : 0;
+        renderStudyProblem(container, theme);
       };
       const nextBtn = document.createElement('button');
       nextBtn.type = 'button';
       nextBtn.textContent = 'Next Problem';
-      nextBtn.style.cssText = 'padding:8px 14px;border-radius:8px;border:none;background:#4338ca;color:#ffffff;font:600 13px system-ui,sans-serif;cursor:pointer';
+      nextBtn.style.cssText = `padding:8px 14px;border-radius:8px;border:none;background:${pal.accent};color:${pal.accentText};font:700 13px system-ui,sans-serif;cursor:pointer`;
       nextBtn.onclick = () => {
         activeProblemIdx = (activeProblemIdx + 1) % list.length;
-        renderStudyProblem(container);
+        renderStudyProblem(container, theme);
       };
-      actions.append(hintBtn, nextBtn);
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.textContent = 'Reset Mastery';
+      resetBtn.style.cssText = secBtnCss;
+      resetBtn.onclick = () => {
+        calcSolvedIds.clear();
+        calcSolvedCount = 0;
+        calcStreakCount = 0;
+        renderStudyProblem(container, theme);
+      };
+      actions.append(prevBtn, hintBtn, randomBtn, nextBtn, resetBtn);
 
-      container.append(tabs, header, qEl, choicesWrap, actions, feedback);
+      container.append(tabs, header, progressTrack, qEl, choicesWrap, actions, feedback);
     };
 
-    const renderCalculusCard = (titleText, subtitleText, includeGraph = true) => {
+    const renderCalculusCard = (titleText, subtitleText, includeGraph = true, theme = 'light') => {
+      const pal = getPalette(theme);
       const card = document.createElement('div');
-      card.style.cssText = 'width:min(760px,100%);background:#ffffff;border:1px solid #cbd5e1;border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(15,23,42,0.08);text-align:left;color:#0f172a';
+      card.style.cssText = `width:min(820px,100%);background:${pal.cardBg};border:1px solid ${pal.cardBorder};border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.22);text-align:left;color:${pal.text}`;
 
       const title = document.createElement('h1');
-      title.style.cssText = 'margin:0 0 6px;font-size:22px;font-weight:800;color:#1e293b';
+      title.style.cssText = `margin:0 0 6px;font-size:21px;font-weight:800;color:${pal.title}`;
       title.textContent = titleText;
 
       const subtitle = document.createElement('p');
-      subtitle.style.cssText = 'margin:0 0 18px;font-size:13px;color:#475569';
+      subtitle.style.cssText = `margin:0 0 18px;font-size:13px;color:${pal.sub}`;
       subtitle.textContent = subtitleText;
 
       const problemBox = document.createElement('div');
-      problemBox.style.cssText = 'background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-bottom:16px';
-      renderStudyProblem(problemBox);
+      problemBox.style.cssText = `background:${pal.boxBg};border:1px solid ${pal.boxBorder};border-radius:12px;padding:18px;margin-bottom:16px`;
+      renderStudyProblem(problemBox, theme);
 
       card.append(title, subtitle, problemBox);
-      if (includeGraph) renderGraphExplorer(card);
+      if (includeGraph) renderGraphExplorer(card, theme);
 
       const refTitle = document.createElement('div');
-      refTitle.style.cssText = 'font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#475569;margin-bottom:8px';
+      refTitle.style.cssText = `font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${pal.muted};margin-bottom:8px`;
       refTitle.textContent = 'Quick Formula Reference';
 
       const refGrid = document.createElement('div');
-      refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px';
+      refGrid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px';
       for (const formula of FORMULA_REFERENCE) {
         const item = document.createElement('code');
-        item.style.cssText = 'display:block;padding:8px 10px;border-radius:8px;background:#f1f5f9;color:#0f172a;font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace';
+        item.style.cssText = `display:block;padding:8px 10px;border-radius:8px;background:${pal.formulaBg};border:1px solid ${pal.boxBorder};color:${pal.formulaText};font:600 12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace`;
         item.textContent = formula;
         refGrid.appendChild(item);
       }
@@ -1082,7 +1307,8 @@
       const card = renderCalculusCard(
         opts.title || 'AP Calculus AB — Interactive Study Studio',
         opts.subtitle || 'Practice limits, derivatives, and definite integrals across Units 1–6.',
-        opts.includeGraph !== false
+        opts.includeGraph !== false,
+        opts.theme || 'light'
       );
       card.style.margin = '0 auto';
       targetEl.appendChild(card);

@@ -740,6 +740,46 @@ function normalizeCosmicPrivateName(value) {
   return name;
 }
 
+// Explicitly scoped, persistent Cloud records. Session tokens, rate limits,
+// presence, third-party provider data and engine-specific game saves are not
+// included. Adding a table requires a reviewed key and backup migration.
+const COSMIC_CLOUD_BACKUP_TABLES = Object.freeze({
+  usernames:['username'], accounts:['username'], profiles:['username'], activity:['username','game_key'],
+  cosmic_private_identity:['username'], cosmic_account_requests:['id'],
+  cosmic_user_counters:['username','event'], cosmic_user_achievements:['username','achievement_id'],
+  cosmic_custom_achievements:['id'], cosmic_custom_achievement_progress:['username','achievement_id'],
+  cosmic_profile_public:['username'], cosmic_feature_favorites:['username','item_id'],
+  cosmic_spaces_workspaces:['username','workspace_id'], cosmic_accessibility_profiles:['username','game_id'],
+  cosmic_sync_preferences:['username'], cosmic_quiz_packs:['id'], cosmic_quiz_attempts:['id'],
+  cosmic_game_guides:['id'], cosmic_support_tickets:['id'], cosmic_youtube_playlists:['id'],
+  cosmic_youtube_items:['username','video_id','kind','playlist_id'], cosmic_youtube_comments:['id'],
+  cosmic_youtube_comment_reports:['comment_id','reporter'], cosmic_youtube_comment_reactions:['comment_id','username','emoji'],
+  cosmic_social_preferences:['username'], cosmic_social_activity:['id'], cosmic_social_hidden_items:['username','activity_id'],
+  cosmic_notifications:['id'], cosmic_chat_messages:['id'], cosmic_chat_profiles:['username'], cosmic_chat_roles:['username'],
+  cosmic_chat_groups:['id'], cosmic_chat_group_members:['group_id','username'], cosmic_chat_communities:['id'],
+  cosmic_chat_community_members:['community_id','username'], cosmic_chat_community_channels:['community_id','channel_id'],
+  cosmic_chat_community_invites:['id'], cosmic_chat_community_join_requests:['id'], cosmic_chat_community_qa:['id'],
+  cosmic_chat_community_qa_answers:['id'], cosmic_chat_community_qa_votes:['answer_id','voter'],
+  cosmic_community_events:['id'], cosmic_community_event_rsvps:['event_id','username'], cosmic_community_polls:['id'],
+  cosmic_community_poll_votes:['poll_id','username'], cosmic_chat_bookmarks:['username','message_id'],
+  cosmic_chat_nicknames:['owner_username','target_username'], cosmic_chat_friends:['user_a','user_b'],
+  cosmic_chat_friend_requests:['sender','recipient'], cosmic_chat_profile_likes:['username','liked_username'],
+  cosmic_chat_mention_reads:['username','message_id'], cosmic_chat_badges:['username','badge_id'],
+  cosmic_chat_reactions:['message_id','username','emoji'], cosmic_chat_blocks:['username','blocked_username'],
+  cosmic_chat_warnings:['id'], cosmic_chat_bans:['username'], cosmic_chat_site_bans:['username'],
+  cosmic_chat_mutes:['username'], cosmic_chat_role_suspensions:['username'], cosmic_chat_mod_log:['id'],
+  cosmic_chat_reports:['id'], cosmic_chat_settings:['key'], cosmic_player_showcase:['username'],
+  cosmic_learning_paths:['id'], cosmic_learning_path_steps:['id'], cosmic_learning_enrollments:['path_id','username'],
+  cosmic_learning_progress:['path_id','step_id','username'], cosmic_learning_groups:['id'],
+  cosmic_learning_group_members:['group_id','username'], cosmic_quest_board:['id'],
+  cosmic_quest_progress:['username','quest_id','objective_id'], cosmic_game_guide_revisions:['guide_id','revision'],
+  cosmic_game_guide_reports:['guide_id','username'], cosmic_game_guide_collaborators:['guide_id','collaborator_username'],
+  cosmic_quiz_challenges:['id'], cosmic_push_preferences:['username'], cosmic_feature_flags:['flag_key'],
+  cosmic_feature_visits:['username','visit_date'], cosmic_spaces_workspace_shares:['id'], cosmic_chat_xp_adjustments:['id'],
+  cosmic_chat_ip_bans:['visitor_key'], cosmic_chat_device_bans:['device_key'],
+  community_submissions:['id'], community_reviews:['game_key','username'], source_lockfiles:['id']
+});
+
 class UsernameRegistry {
   constructor(state, env) {
     this.state = state;
@@ -1143,6 +1183,10 @@ class UsernameRegistry {
       if (mailAutoBackupEnabled(this.env)) {
         try { await this.initializeMailAutoBackup(); }
         catch (_) { console.error('Cosmic Mail automatic backup initialization failed.'); }
+      }
+      if (cloudAutoBackupEnabled(this.env)) {
+        try { await this.initializeCloudAutoBackup(); }
+        catch (_) { console.error('Cosmic Cloud automatic backup initialization failed.'); }
       }
       try { await this.state.storage.delete('cosmic_startup_error'); } catch (_) {}
       } catch (startupError) {
@@ -6662,6 +6706,18 @@ if(action==='public_profile_save'){
   }
 
   async fetch(request) {
+    try { return await this.routeRequest(request); }
+    finally {
+      // Some legacy GET handlers perform migrations or other durable writes.
+      // Check the outbox after all non-preflight requests, not just POSTs.
+      if (cloudAutoBackupEnabled(this.env) && request.method !== 'OPTIONS') {
+        try { await this.scheduleCloudBackupIfNeeded(); }
+        catch (_) { console.error('Cosmic Cloud backup alarm could not be scheduled.'); }
+      }
+    }
+  }
+
+  async routeRequest(request) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
     if (url.pathname === '/startup-error' && request.method === 'GET') {
@@ -6757,6 +6813,8 @@ if(action==='public_profile_save'){
     // Internal-only export: the public Worker route requires a developer
     // bearer session and writes the result to Supabase, never to the client.
     if (url.pathname === '/mail/backup-page' && request.method === 'POST') return this.cosmicMailBackupPage(request);
+    if (url.pathname === '/cloud-backup/status' && request.method === 'GET') return this.cloudAutoBackupStatus();
+    if (url.pathname === '/cloud-backup/reseed' && request.method === 'POST') return this.cloudAutoBackupReseed();
     if (url.pathname === '/mail/backup-status' && request.method === 'GET') return this.mailAutoBackupStatus();
     if (url.pathname === '/mail/backup-reseed' && request.method === 'POST') return this.mailAutoBackupReseed();
     if (url.pathname === '/mail/register' && request.method === 'POST') return this.withMailBackupAlarm(() => this.cosmicMailRegister(request));
@@ -6767,6 +6825,112 @@ if(action==='public_profile_save'){
     }
     if (url.pathname === '/mail/directory' && request.method === 'GET') return this.cosmicMailDirectory(request);
     return this.json({ ok: false, error: 'not-found' }, 404);
+  }
+
+  async initializeCloudAutoBackup() {
+    const sql = this.state.storage.sql;
+    this.state.storage.transactionSync(() => {
+      sql.exec('CREATE TABLE IF NOT EXISTS cosmic_cloud_backup_outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, table_name TEXT NOT NULL, record_key TEXT NOT NULL)');
+      sql.exec('CREATE TABLE IF NOT EXISTS cosmic_cloud_backup_meta (id INTEGER PRIMARY KEY CHECK(id=1), source_id TEXT NOT NULL, table_index INTEGER NOT NULL DEFAULT 0, cursor INTEGER NOT NULL DEFAULT 0, last_success INTEGER NOT NULL DEFAULT 0, last_failure INTEGER NOT NULL DEFAULT 0)');
+      sql.exec('INSERT OR IGNORE INTO cosmic_cloud_backup_meta(id,source_id) VALUES(1,?)', crypto.randomUUID());
+      for (const [table, keys] of Object.entries(COSMIC_CLOUD_BACKUP_TABLES)) {
+        const newKey = 'json_array(' + keys.map(key => 'NEW.' + key).join(',') + ')';
+        const oldKey = 'json_array(' + keys.map(key => 'OLD.' + key).join(',') + ')';
+        const prefix = 'cosmic_cloud_backup_' + table;
+        sql.exec(`CREATE TRIGGER IF NOT EXISTS ${prefix}_insert AFTER INSERT ON ${table} BEGIN INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES('${table}',${newKey}); END`);
+        sql.exec(`CREATE TRIGGER IF NOT EXISTS ${prefix}_update AFTER UPDATE ON ${table} BEGIN INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES('${table}',${newKey}); END`);
+        sql.exec(`CREATE TRIGGER IF NOT EXISTS ${prefix}_rename AFTER UPDATE ON ${table} WHEN ${oldKey} <> ${newKey} BEGIN INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES('${table}',${oldKey}); END`);
+        sql.exec(`CREATE TRIGGER IF NOT EXISTS ${prefix}_delete AFTER DELETE ON ${table} BEGIN INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES('${table}',${oldKey}); END`);
+      }
+    });
+    await this.scheduleCloudBackupIfNeeded();
+  }
+
+  async scheduleCloudBackupIfNeeded() {
+    const sql = this.state.storage.sql;
+    const meta = sql.exec('SELECT table_index FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+    const pending = sql.exec('SELECT 1 AS pending FROM cosmic_cloud_backup_outbox LIMIT 1').toArray().length > 0;
+    if (!meta || (meta.table_index >= Object.keys(COSMIC_CLOUD_BACKUP_TABLES).length && !pending)) return;
+    if ((await this.state.storage.getAlarm()) === null) await this.state.storage.setAlarm(Date.now() + 1000);
+  }
+
+  cloudAutoBackupSeedPage() {
+    const sql = this.state.storage.sql, tables = Object.keys(COSMIC_CLOUD_BACKUP_TABLES);
+    return this.state.storage.transactionSync(() => {
+      const meta = sql.exec('SELECT source_id,table_index,cursor FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+      if (!meta || meta.table_index >= tables.length) return meta;
+      if (!Number.isSafeInteger(meta.table_index) || meta.table_index < 0) throw new Error('invalid-backfill-state');
+      const table = tables[meta.table_index], keys = COSMIC_CLOUD_BACKUP_TABLES[table];
+      const keyExpr = 'json_array(' + keys.join(',') + ')';
+      const rows = sql.exec(`SELECT rowid AS rid, ${keyExpr} AS record_key FROM ${table} WHERE rowid>? ORDER BY rowid LIMIT 25`, meta.cursor).toArray();
+      for (const row of rows) sql.exec('INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES(?,?)', table, row.record_key);
+      if (rows.length) sql.exec('UPDATE cosmic_cloud_backup_meta SET cursor=? WHERE id=1', rows[rows.length-1].rid);
+      else sql.exec('UPDATE cosmic_cloud_backup_meta SET table_index=table_index+1,cursor=0 WHERE id=1');
+      return meta;
+    });
+  }
+
+  async cloudAutoBackupPump() {
+    const config = mailAutoBackupConfig(this.env);
+    if (!config) throw new Error('not-configured');
+    const sql = this.state.storage.sql, tables = Object.keys(COSMIC_CLOUD_BACKUP_TABLES);
+    this.cloudAutoBackupSeedPage();
+    const meta = sql.exec('SELECT source_id,table_index FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+    if (!meta) throw new Error('not-initialized');
+    const queued = sql.exec('SELECT seq,table_name,record_key FROM cosmic_cloud_backup_outbox ORDER BY seq LIMIT 25').toArray();
+    if (!queued.length) return {more:meta.table_index < tables.length};
+    const events = []; let bytes = 0;
+    for (const item of queued) {
+      const keys = Object.prototype.hasOwnProperty.call(COSMIC_CLOUD_BACKUP_TABLES,item.table_name) ? COSMIC_CLOUD_BACKUP_TABLES[item.table_name] : null;
+      if (!keys || !Number.isSafeInteger(item.seq) || item.seq <= 0) throw new Error('invalid-outbox');
+      let values; try { values = JSON.parse(item.record_key); } catch { throw new Error('invalid-outbox'); }
+      if (!Array.isArray(values) || values.length !== keys.length || values.some(value => typeof value !== 'string' && !(typeof value === 'number' && Number.isSafeInteger(value)))) throw new Error('invalid-outbox');
+      const where = keys.map(key => key + '=?').join(' AND ');
+      const projection = item.table_name === 'accounts' ? 'username,created_at,password_salt,password_hash' : '*';
+      const record = sql.exec(`SELECT ${projection} FROM ${item.table_name} WHERE ${where}`, ...values).toArray()[0] || null;
+      const event = {seq:item.seq,table_name:item.table_name,record_key:item.record_key,deleted:!record,payload:record};
+      const size = new TextEncoder().encode(JSON.stringify(event)).length;
+      if (events.length && bytes + size > 3 * 1024 * 1024) break;
+      events.push(event); bytes += size;
+    }
+    const response = await fetch(config.base + 'rpc/cosmic_cloud_backup_apply', {
+      method:'POST',headers:{apikey:config.key,'Content-Type':'application/json'},
+      body:JSON.stringify({p_source:meta.source_id,p_events:events}),signal:AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error('backup-storage-error');
+    const last = events[events.length-1].seq;
+    this.state.storage.transactionSync(() => {
+      const current = sql.exec('SELECT source_id FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+      if (current?.source_id !== meta.source_id) return;
+      sql.exec('DELETE FROM cosmic_cloud_backup_outbox WHERE seq<=?',last);
+      sql.exec('UPDATE cosmic_cloud_backup_meta SET last_success=? WHERE id=1',Date.now());
+    });
+    const pending = sql.exec('SELECT 1 AS pending FROM cosmic_cloud_backup_outbox LIMIT 1').toArray().length > 0;
+    const state = sql.exec('SELECT table_index FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+    return {more:pending || state?.table_index < tables.length};
+  }
+
+  async cloudAutoBackupStatus() {
+    if (!cloudAutoBackupEnabled(this.env)) return this.json({ok:true,enabled:false});
+    try {
+      const meta = this.state.storage.sql.exec('SELECT source_id,table_index,last_success,last_failure FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
+      const count = this.state.storage.sql.exec('SELECT COUNT(*) AS pending FROM cosmic_cloud_backup_outbox').toArray()[0];
+      if (!meta) throw new Error('not-initialized');
+      return this.json({ok:true,enabled:true,sourceId:meta.source_id,tablesBackfilled:Number(meta.table_index),tableCount:Object.keys(COSMIC_CLOUD_BACKUP_TABLES).length,pending:Number(count.pending),lastSuccess:Number(meta.last_success)||null,lastFailure:Number(meta.last_failure)||null});
+    } catch { return this.json({ok:false,error:'backup-status-unavailable'},503); }
+  }
+
+  async cloudAutoBackupReseed() {
+    if (!cloudAutoBackupEnabled(this.env)) return this.json({ok:false,error:'backup-disabled'},409);
+    try {
+      const sourceId = crypto.randomUUID(), sql = this.state.storage.sql;
+      this.state.storage.transactionSync(() => {
+        if (!sql.exec('SELECT source_id FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0]) throw new Error('not-initialized');
+        sql.exec('UPDATE cosmic_cloud_backup_meta SET source_id=?,table_index=0,cursor=0,last_success=0,last_failure=0 WHERE id=1',sourceId);
+      });
+      let scheduled=true; try { await this.scheduleCloudBackupIfNeeded(); } catch { scheduled=false; }
+      return this.json({ok:true,sourceId,scheduled});
+    } catch { return this.json({ok:false,error:'backup-reseed-failed'},503); }
   }
 
   async initializeMailAutoBackup() {
@@ -6872,15 +7036,26 @@ if(action==='public_profile_save'){
   }
 
   async alarm() {
-    if (!mailAutoBackupEnabled(this.env)) return;
-    try {
-      const result = await this.mailAutoBackupPump();
-      if (result.more) await this.state.storage.setAlarm(Date.now() + 1000);
-    } catch (_) {
-      console.error('Cosmic Mail backup sync failed; it will retry.');
-      try { this.state.storage.sql.exec('UPDATE cosmic_mail_backup_meta SET last_failure=? WHERE id=1', Date.now()); } catch (_) {}
-      await this.state.storage.setAlarm(Date.now() + 5 * 60 * 1000);
+    let more = false, failed = false;
+    if (mailAutoBackupEnabled(this.env)) {
+      try { more = (await this.mailAutoBackupPump()).more || more; }
+      catch (_) {
+        failed = true;
+        console.error('Cosmic Mail backup sync failed; it will retry.');
+        try { this.state.storage.sql.exec('UPDATE cosmic_mail_backup_meta SET last_failure=? WHERE id=1', Date.now()); } catch (_) {}
+      }
     }
+    if (cloudAutoBackupEnabled(this.env)) {
+      try { more = (await this.cloudAutoBackupPump()).more || more; }
+      catch (_) {
+        failed = true;
+        console.error('Cosmic Cloud backup sync failed; it will retry.');
+        try { this.state.storage.sql.exec('UPDATE cosmic_cloud_backup_meta SET last_failure=? WHERE id=1', Date.now()); } catch (_) {}
+      }
+    }
+    // One shared alarm per object; pace backfills to avoid consuming the daily
+    // free-tier request allowance in minutes. Both queues retain failed work.
+    if (more || failed) await this.state.storage.setAlarm(Date.now() + (failed ? 5 * 60 * 1000 : 20000));
   }
 
   async mailAutoBackupReseed() {
@@ -9857,6 +10032,10 @@ function mailAutoBackupEnabled(env) {
   return env?.COSMIC_MAIL_AUTO_BACKUP === 'enabled';
 }
 
+function cloudAutoBackupEnabled(env) {
+  return env?.COSMIC_CLOUD_AUTO_BACKUP === 'enabled';
+}
+
 function mailAutoBackupConfig(env) {
   try {
     const u = new URL(String(env?.COSMIC_SUPABASE_URL || ''));
@@ -9890,7 +10069,7 @@ async function readMailBackupCursor(token, secret) {
   } catch { return null; }
 }
 
-async function handleCosmicMailBackupProbe(request, env) {
+async function handleCosmicBackupProbe(request, env, kind) {
   if (request.method !== 'POST') return jsonResponse(request, {ok:false,error:'method-not-allowed'},405);
   if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
     return jsonResponse(request, {ok:false,error:'unauthorized'},401);
@@ -9901,11 +10080,11 @@ async function handleCosmicMailBackupProbe(request, env) {
     const headers = {apikey:config.key,'Content-Type':'application/json'};
     // An empty batch exercises gateway credentials and the RPC's execute
     // permission without inserting, updating, or deleting any mailbox data.
-    const probe = await fetch(config.base + 'rpc/cosmic_mail_backup_apply', {
+    const probe = await fetch(config.base + (kind === 'cloud' ? 'rpc/cosmic_cloud_backup_apply' : 'rpc/cosmic_mail_backup_apply'), {
       method:'POST',headers,body:JSON.stringify({p_source:crypto.randomUUID(),p_events:[]}),signal:AbortSignal.timeout(15000)
     });
     if (!probe.ok) throw new Error('rpc');
-    const read = await fetch(config.base + 'cosmic_mail_backup_current?select=source_id&limit=0', {
+    const read = await fetch(config.base + (kind === 'cloud' ? 'cosmic_cloud_backup_current' : 'cosmic_mail_backup_current') + '?select=source_id&limit=0', {
       method:'GET',headers,signal:AbortSignal.timeout(15000)
     });
     if (!read.ok) throw new Error('read');
@@ -9914,6 +10093,19 @@ async function handleCosmicMailBackupProbe(request, env) {
     // Never disclose provider responses, credentials, project configuration or mail.
     return jsonResponse(request, {ok:false,error:'supabase-probe-failed'},503);
   }
+}
+
+async function handleCosmicCloudBackupControl(request, env, action) {
+  const method = action === 'status' ? 'GET' : 'POST';
+  if (request.method !== method) return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+  if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
+    return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+  }
+  try {
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request('https://registry.internal/cloud-backup/' + action,{method}));
+    return jsonResponse(request,await response.json(),response.status);
+  } catch { return jsonResponse(request,{ok:false,error:'backup-control-unavailable'},503); }
 }
 
 async function handleCosmicMailBackupControl(request, env, action) {
@@ -10111,7 +10303,10 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env);
     if (url.pathname === '/api/developer/mail-backup') return handleCosmicMailBackup(request, env);
-    if (url.pathname === '/api/developer/mail-backup-probe') return handleCosmicMailBackupProbe(request, env);
+    if (url.pathname === '/api/developer/mail-backup-probe') return handleCosmicBackupProbe(request, env, 'mail');
+    if (url.pathname === '/api/developer/cloud-backup-probe') return handleCosmicBackupProbe(request, env, 'cloud');
+    if (url.pathname === '/api/developer/cloud-backup-status') return handleCosmicCloudBackupControl(request, env, 'status');
+    if (url.pathname === '/api/developer/cloud-backup-reseed') return handleCosmicCloudBackupControl(request, env, 'reseed');
     if (url.pathname === '/api/developer/mail-backup-status') return handleCosmicMailBackupControl(request, env, 'status');
     if (url.pathname === '/api/developer/mail-backup-reseed') return handleCosmicMailBackupControl(request, env, 'reseed');
     if (url.pathname === '/api/motd') {

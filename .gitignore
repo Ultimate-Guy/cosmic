@@ -1,4 +1,8 @@
 
+# Local build, test, and Wrangler state
+.cache/
+.wrangler/
+
 # Python bytecode
 __pycache__/
 *.pyc

@@ -102,6 +102,7 @@ jobs:
           node scripts/test-cosmic-entry-session.mjs
           node scripts/test-cosmic-mail-supabase-backup.mjs
           node scripts/test-cosmic-mail-auto-backup.mjs
+          node scripts/test-cosmic-cloud-auto-backup.mjs
           node scripts/test-cosmic-mail-outage-status.mjs
           node scripts/test-cosmic-offline-packs.mjs
           node scripts/test-cosmic-entry-cloak.mjs

@@ -17,31 +17,34 @@
 </head>
 <body><main>
   <h1>Cosmic Mail backup</h1>
-  <p>Copy the current internal Cosmic Mail accounts and messages to your configured Supabase project. Your Supabase key stays on the server.</p>
-  <p class="warning">This is a manual, non-atomic scan—not automatic backup, restore or failover. Mail changed during the scan may be missed or inconsistent. For a more complete copy, pause Mail activity while it runs. Keep this page open until it finishes.</p>
+  <p>Manage the optional Cosmic Mail and Cosmic Cloud replicas, or start a separate manual Mail archive. Your Supabase key stays on the server.</p>
+  <p class="warning">The manual Mail archive is a non-atomic scan; pause Mail activity while it runs and keep this page open. The automatic replicas, when enabled, are delayed copies—not tested restores or live failover. They do not cover every feature or every game's saves.</p>
   <form id="backup-form">
     <label for="password">Owner admin password</label>
     <input id="password" type="password" autocomplete="current-password" required>
     <button id="start" type="submit" value="manual">Start manual backup</button>
     <button id="check" type="submit" value="status">Check automatic backup</button>
     <button id="probe" type="submit" value="probe">Test Supabase connection</button>
-    <button id="reseed" type="submit" value="reseed">Rebuild automatic replica</button>
+    <button id="reseed" type="submit" value="reseed">Rebuild Mail replica</button>
+    <button id="cloud-probe" type="submit" value="cloud-probe">Test Cloud connection</button>
+    <button id="cloud-check" type="submit" value="cloud-status">Check Cloud replica</button>
+    <button id="cloud-reseed" type="submit" value="cloud-reseed">Rebuild Cloud replica</button>
     <button id="stop" type="button" disabled>Stop</button>
   </form>
   <p id="status" role="status" aria-live="polite">Ready.</p>
-  <p>Archives contain private messages, attachments and mailbox secret hashes. Only trusted project administrators should have access.</p>
+  <p>Replicas and archives can contain private messages, account password hashes, attachments and other sensitive data. Only trusted project administrators should have access.</p>
 </main>
 <script>
 (() => {
   const form = document.getElementById('backup-form'), password = document.getElementById('password');
-  const start = document.getElementById('start'), check = document.getElementById('check'), probe = document.getElementById('probe'), reseed = document.getElementById('reseed'), stop = document.getElementById('stop'), status = document.getElementById('status');
+  const start = document.getElementById('start'), check = document.getElementById('check'), probe = document.getElementById('probe'), reseed = document.getElementById('reseed'), cloudProbe = document.getElementById('cloud-probe'), cloudCheck = document.getElementById('cloud-check'), cloudReseed = document.getElementById('cloud-reseed'), stop = document.getElementById('stop'), status = document.getElementById('status');
   let stopped = false;
   stop.addEventListener('click', () => { stopped = true; stop.disabled = true; status.textContent = 'Stopping after the current request…'; });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     const mode = event.submitter?.value || 'manual';
-    if (mode === 'reseed' && !window.confirm('Rebuild into a new Supabase replica? Old replicas are kept and will use additional storage. This does not restore mail or provide failover.')) return;
-    stopped = false; start.disabled = true; check.disabled = true; probe.disabled = true; reseed.disabled = true; stop.disabled = false;
+    if ((mode === 'reseed' || mode === 'cloud-reseed') && !window.confirm('Rebuild into a new Supabase replica? Old replicas are kept and will use additional storage. This does not restore data or provide failover.')) return;
+    stopped = false; start.disabled = true; check.disabled = true; probe.disabled = true; reseed.disabled = true; cloudProbe.disabled = true; cloudCheck.disabled = true; cloudReseed.disabled = true; stop.disabled = false;
     let token = '', cursor = '', steps = 0;
     try {
       status.textContent = 'Checking owner access…';
@@ -50,18 +53,28 @@
       if (!login.ok) throw new Error('Owner sign-in failed. Check the password and try again.');
       const data = await login.json(); token = data.token;
       if (!token) throw new Error('Owner sign-in failed.');
-      if (mode === 'probe') {
-        const response = await fetch('/api/developer/mail-backup-probe', {method:'POST',headers:{Authorization:'Bearer '+token}});
+      if (mode === 'probe' || mode === 'cloud-probe') {
+        const response = await fetch(mode === 'probe' ? '/api/developer/mail-backup-probe' : '/api/developer/cloud-backup-probe', {method:'POST',headers:{Authorization:'Bearer '+token}});
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error === 'supabase-not-configured' ? 'Supabase is not configured on the Worker.' : 'Supabase connection test failed. Check the Worker secrets, Data API and SQL setup.');
-        status.textContent = 'Supabase credentials, backup function and read access responded. Write access and recovery have not been tested; no mail was changed.';
+        status.textContent = 'Supabase credentials, backup function and read access responded. Write access and recovery have not been tested; no backup records were changed.';
         return;
       }
-      if (mode === 'reseed') {
-        const response = await fetch('/api/developer/mail-backup-reseed', {method:'POST',headers:{Authorization:'Bearer '+token}});
+      if (mode === 'reseed' || mode === 'cloud-reseed') {
+        const response = await fetch(mode === 'reseed' ? '/api/developer/mail-backup-reseed' : '/api/developer/cloud-backup-reseed', {method:'POST',headers:{Authorization:'Bearer '+token}});
         const result = await response.json();
         if (!response.ok || !result.ok) throw new Error(result.error === 'backup-disabled' ? 'Automatic backup is not enabled.' : 'Could not start the replica rebuild.');
         status.textContent = result.scheduled ? 'Replica rebuild started. Source ID: ' + result.sourceId + '. Check automatic backup status to watch progress.' : 'A new replica was created, but its alarm could not be scheduled. Check automatic backup status and investigate before relying on it.';
+        return;
+      }
+      if (mode === 'cloud-status') {
+        const response = await fetch('/api/developer/cloud-backup-status', {headers:{Authorization:'Bearer '+token}});
+        const state = await response.json();
+        if (!response.ok || !state.ok) throw new Error('Cloud backup status is unavailable.');
+        if (!state.enabled) { status.textContent = 'Automatic Cloud backup is not enabled.'; return; }
+        const success = state.lastSuccess ? new Date(state.lastSuccess).toLocaleString() : 'none yet';
+        const failure = state.lastFailure ? new Date(state.lastFailure).toLocaleString() : 'none recorded';
+        status.textContent = 'Cloud backup: ' + state.tablesBackfilled + ' of ' + state.tableCount + ' data tables backfilled; pending changes ' + state.pending + '. Last upload: ' + success + '. Last failed attempt: ' + failure + '. This is not live failover or a recovery test.';
         return;
       }
       if (mode === 'status') {
@@ -99,7 +112,7 @@
       }
       status.textContent = 'Stopped. The partial scan is not marked complete. Start a new scan when ready.';
     } catch (error) { password.value = ''; status.textContent = error.message || 'Backup failed.'; }
-    finally { token = ''; start.disabled = false; check.disabled = false; probe.disabled = false; reseed.disabled = false; stop.disabled = true; }
+    finally { token = ''; start.disabled = false; check.disabled = false; probe.disabled = false; reseed.disabled = false; cloudProbe.disabled = false; cloudCheck.disabled = false; cloudReseed.disabled = false; stop.disabled = true; }
   });
 })();
 </script></body></html>

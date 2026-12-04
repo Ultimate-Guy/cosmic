@@ -32,6 +32,9 @@ globalThis.fetch = async (input, init = {}) => {
     return new Response('missing', { status: 404 });
   }
   if (url.startsWith(CDN_ROOT)) {
+    // jsDelivr can reject large Unity binaries. Exercise the pinned raw-source
+    // fallback instead of treating a synthetic successful loader as proof.
+    if (url.endsWith('.wasm')) return new Response('file too large', { status: 403 });
     return new Response(LOADER, { headers: { 'content-type': 'application/javascript' } });
   }
   return new Response('unexpected upstream', { status: 500 });
@@ -59,20 +62,21 @@ const assets = {
   }
 };
 const ENTRY_CODE = 'test-entry-access-code';
-const privateEnv = { ASSETS: assets, RIVALS_READ_TOKEN: 'test-token', ENTRY_ACCESS_CODE: ENTRY_CODE };
-const publicEnv = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE };
+const OWNER_PASSWORD = 'test-owner-password';
+const privateEnv = { ASSETS: assets, RIVALS_READ_TOKEN: 'test-token', ENTRY_ACCESS_CODE: ENTRY_CODE, COSMIC_ADMIN_PASSWORD: OWNER_PASSWORD };
+const publicEnv = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE, COSMIC_ADMIN_PASSWORD: OWNER_PASSWORD };
 // Build a valid study_session cookie the same way the Worker signs it.
 async function signEntrySession(code) {
   const subtle = (globalThis.crypto || require('node:crypto').webcrypto).subtle;
   const enc = new TextEncoder();
   const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const payload = { v: 1, exp: Date.now() + 12 * 60 * 60 * 1000 };
+  const payload = { v: 2, exp: Date.now() + 12 * 60 * 60 * 1000 };
   const encoded = b64url(enc.encode(JSON.stringify(payload)));
-  const key = await subtle.importKey('raw', enc.encode(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await subtle.importKey('raw', enc.encode('cosmic-entry-session-v2:' + code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const signature = new Uint8Array(await subtle.sign('HMAC', key, enc.encode(encoded)));
   return encoded + '.' + b64url(signature);
 }
-const SESSION_COOKIE = 'study_session=' + encodeURIComponent(await signEntrySession(ENTRY_CODE));
+const SESSION_COOKIE = 'study_session=' + encodeURIComponent(await signEntrySession(OWNER_PASSWORD));
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cosmic-rivals-worker-'));
 const modulePath = path.join(directory, 'worker.mjs');
@@ -129,6 +133,14 @@ try {
   assert.equal(publicLoader.status, 200);
   assert.ok(calls[publicStart].url.startsWith(CDN_ROOT), 'without a token the public CDN path must be used');
   assert.equal(calls[publicStart].authorization, null, 'the token must never be attached to public CDN requests');
+  const wasmStart = calls.length;
+  const publicWasm = await worker.fetch(new Request(newBase + 'Rivals/Build/x.wasm', { headers: { Cookie: SESSION_COOKIE } }), publicEnv);
+  assert.equal(publicWasm.status, 200, 'large binary must fall back when the CDN rejects it');
+  assert.equal(publicWasm.headers.get('content-type'), 'application/wasm');
+  assert.deepEqual([...new Uint8Array(await publicWasm.arrayBuffer())], [...WASM]);
+  assert.ok(calls[wasmStart].url.startsWith(CDN_ROOT));
+  assert.equal(calls[wasmStart + 1].url, `${RAW_ROOT}${NEW}/Rivals/Build/x.wasm`);
+  assert.equal(calls[wasmStart + 1].authorization, null);
 
   // Unauthenticated inspection must not reach the proxy or the upstream at all.
   const anonCallsBefore = calls.length;

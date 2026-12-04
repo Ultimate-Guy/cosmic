@@ -99,6 +99,11 @@ jobs:
           node scripts/test-cosmic-platform-tour-flow.mjs
           node scripts/test-cosmic-studio-home-nav.mjs
           node scripts/test-cosmic-entry-gate.mjs
+          node scripts/test-cosmic-entry-session.mjs
+          node scripts/test-cosmic-mail-supabase-backup.mjs
+          node scripts/test-cosmic-mail-auto-backup.mjs
+          node scripts/test-cosmic-mail-outage-status.mjs
+          node scripts/test-cosmic-offline-packs.mjs
           node scripts/test-cosmic-entry-cloak.mjs
           node scripts/test-cosmic-account-api.mjs
           node --check scripts/test-cosmic-cloud-account-live.mjs
@@ -111,6 +116,8 @@ jobs:
            node scripts/test-cosmic-chat.mjs
            node scripts/test-cosmic-site-availability.mjs
            node scripts/test-cosmic-account-session-resilience.mjs
+          node scripts/test-cosmic-quota-guards.mjs
+          python3 scripts/test-cosmic-quota-writes.py
           node scripts/test-cosmic-global-state-cache-busting.mjs
            node scripts/test-cosmic-chat-streak.mjs
           node scripts/test-cosmic-notification-toasts.mjs

@@ -817,23 +817,14 @@
       try {
         let account;
         if (mode === 'create') {
-          // Send the request first. It immediately enters the owner's queue so
-          // the owner can review, approve, or block it before any admin check.
+          // The request enters the owner's queue for review and approval.
           const data=await request('/api/usernames/reserve',{username,password:pass,private_name:privateName,request_message:requestMessage});
           if(!data.pending||!data.request_id||!data.request_token)throw new Error('invalid-api-response');
           savePendingRequest({username:data.username||username,request_id:data.request_id,request_token:data.request_token});
           password.value='';confirm.value='';requestMessageInput.value='';
-          message.textContent='Your account request was submitted. Complete the Admin Password check next; your request stays pending until the owner approves it.';
-          // The admin check happens AFTER a persisted request. Cancelling the
-          // check leaves the request in the owner queue and keeps Cosmic locked.
-          if (isEntryPage && typeof window.__COSMIC_REQUIRE_ADMIN_PASSWORD__ === 'function') {
-            const allowed = await window.__COSMIC_REQUIRE_ADMIN_PASSWORD__('signup');
-            if (!allowed) {
-              message.textContent='Your request is still waiting for the Cosmic owner. Admin verification was cancelled; you cannot access the site until approval.';
-            } else {
-              message.textContent='Admin Password verified. Your account request is still pending owner approval.';
-            }
-          }
+          // Owner approval for a new browser happens at the study-page entry
+          // gate. The account request still needs its separate owner review.
+          message.textContent='Your account request was submitted and is waiting for the Cosmic owner to approve it.';
           void pollPendingRequest();return;
         } else {
           try {

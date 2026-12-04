@@ -54,7 +54,9 @@ const checkPassStart=lessons.indexOf('function checkPass()');
 const checkPassEnd=lessons.indexOf("document.getElementById('pass-field').addEventListener",checkPassStart);
 const checkPass=lessons.slice(checkPassStart,checkPassEnd);
 assert.ok(checkPass.includes("__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount()")&&checkPass.includes('finishEntry()')&&!checkPass.includes("openAdminGate('entry')"),
-  'the account form appears immediately after Entry; first-time users default to Create Account before admin verification');
+  'an already approved browser proceeds to the account form without an in-hub owner popup');
+assert.ok(checkPass.includes('location.origin!==WORKER_ORIGIN') && checkPass.includes("location.assign(WORKER_ORIGIN+'/')") && checkPass.includes("result.error==='invalid-owner-password'") && checkPass.includes("credentials:'include'"),
+  'entry fallback sends new or cross-origin browsers to the first-party math sign-in instead of silently failing the owner check');
 assert.ok(lessons.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__=(context)=>openAdminGate(context||'signup')")&&
   lessons.includes("if(context==='entry'){window.__COSMIC_FIRST_ACCOUNT_SETUP__=!hasKnownCosmicAccount();await finishEntry();return;}"),
   'successful entry-admin verification opens Cosmic Accounts and flags the initial account setup form');
@@ -77,12 +79,11 @@ const createBranchEnd=gate.indexOf("} else {",createBranchStart);
 const createBranch=gate.slice(createBranchStart,createBranchEnd);
 assert.ok(createBranch.includes("request('/api/usernames/reserve'")&&createBranch.includes('savePendingRequest('),
   'the signup request must be persisted into the owner queue before the admin-password step');
-assert.ok(createBranch.indexOf("request('/api/usernames/reserve'")<createBranch.indexOf("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__")&&
-  createBranch.indexOf('savePendingRequest(')<createBranch.indexOf("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__"),
-  'admin password is required only after the request is saved and visible to the owner');
-assert.ok(createBranch.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__('signup')")&&
-  createBranch.includes('Admin verification was cancelled; you cannot access the site until approval'),
-  'cancelling the post-request admin check leaves the request pending and access locked');
+assert.ok(!createBranch.includes("window.__COSMIC_REQUIRE_ADMIN_PASSWORD__") && createBranch.includes('waiting for the Cosmic owner to approve it'),
+  'owner verification is on the study page, not a second popup after a request is submitted');
+assert.ok(worker.includes("if (!(await hasValidEntrySession(request, env)))") && worker.includes("adminPassword !== adminExpected") &&
+  worker.includes("hmacKey('cosmic-entry-session-v2:' + expected)") && worker.includes('payload.v !== 2'),
+  'new browsers require owner approval and returning cookies cannot be forged with the shared entry code');
 assert.ok(gate.includes("credentials:'include'")&&gate.includes("headers: cosmicDeviceHeaders("),
   'account requests send the persistent first-party device identifier and credentials');
 assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function cancelAdminPass()'),
@@ -163,8 +164,8 @@ assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true'),
   const decoy = worker.slice(decoyStart, decoyEnd);
   assert.ok(decoy.includes('aria-selected="true" data-unit="1"') && decoy.includes('Unit 1: Limits &amp; Continuity'),
     'the facade must open on the active Unit 1 panel, not a mismatched default view');
-  assert.ok(decoy.includes('action="/api/entry-auth"') && decoy.includes('method="post"'),
-    'the facade sign-in must be a plain HTML form posting to /api/entry-auth (works with JavaScript disabled)');
+  assert.ok(decoy.includes('action="/api/entry-auth"') && decoy.includes('method="post"') && decoy.includes('name="admin_password"'),
+    'the facade sign-in posts both fields via a plain HTML form (works with JavaScript disabled)');
   assert.ok(worker.includes('Too many attempts. Please wait a few minutes and try again.'),
     'rate-limit feedback must be surfaced to the sign-in form');
   assert.ok(!/cosmic-hub\.js|game-shell|WORKSPACE ACCESS|Cosmic Platform/i.test(decoy),

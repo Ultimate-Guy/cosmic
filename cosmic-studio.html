@@ -191,6 +191,10 @@ $('install-pack').onclick=async()=>{
   status('pack-status','Fetching and saving '+g.name+' inside Cosmic for offline play…');
   $('pack-meter').style.width='15%';
   $('install-pack').disabled=true;
+  // Ask the browser to protect this origin's local storage from automatic
+  // eviction. It can decline, and a user can still clear it manually.
+  let persistentStorage=false;
+  try{if(navigator.storage?.persist)persistentStorage=await navigator.storage.persist();}catch(_){}
   const pack=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,g,{
    origin:location.origin,
    apiOrigin:API,
@@ -254,8 +258,9 @@ $('install-pack').onclick=async()=>{
   const kb=Math.ceil(pack.totalBytes/1024);
   const sizeLabel=kb>=1024?(pack.totalBytes/(1024*1024)).toFixed(1)+' MB':kb+' KB';
   const warn=pack.skippedExternal.length?' Note: '+pack.skippedExternal.length+' external link(s) could not be bundled.':'';
-  $('pack-size').textContent=g.name+' · '+sizeLabel+' · '+pack.fileCount+' bundled asset(s) saved inside Cosmic.'+warn;
-  status('pack-status','Installed '+g.name+' ('+sizeLabel+') inside Cosmic. Open the Command Center anytime (online or offline) to play it!'+warn);
+  const storageNote=persistentStorage?' Browser granted persistent storage.':' Browser storage may be cleared or evicted; keep backups of important saves.';
+  $('pack-size').textContent=g.name+' · '+sizeLabel+' · '+pack.fileCount+' bundled asset(s) saved inside Cosmic.'+warn+storageNote;
+  status('pack-status','Installed '+g.name+' ('+sizeLabel+') inside Cosmic. Open the Command Center to play. Game saves depend on the game and may not transfer between online and offline versions.'+warn+storageNote);
  }catch(e){
   $('pack-meter').style.width='0';
   status('pack-status',e.message,true);

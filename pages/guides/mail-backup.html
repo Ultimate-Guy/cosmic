@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cosmic Mail backup</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #0c1020; color: #ecf0ff; }
+    body { max-width: 42rem; margin: 5vh auto; padding: 1.2rem; line-height: 1.55; }
+    main { border: 1px solid #394363; border-radius: 1rem; padding: 1.6rem; background: #171e34; }
+    h1 { margin-top: 0; } label { display: block; font-weight: 600; margin-top: 1rem; }
+    input { display: block; box-sizing: border-box; width: 100%; padding: .8rem; margin: .5rem 0 1rem; border: 1px solid #6c7898; border-radius: .5rem; background: #0c1020; color: white; font-size: 1rem; }
+    button { padding: .7rem 1rem; border: 0; border-radius: .5rem; background: #a7bbff; color: #10172c; font-weight: 700; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: default; } #status { min-height: 3em; }
+    .warning { padding: 1rem; border-left: 3px solid #f5c56b; background: #2b2830; }
+  </style>
+</head>
+<body><main>
+  <h1>Cosmic Mail backup</h1>
+  <p>Copy the current internal Cosmic Mail accounts and messages to your configured Supabase project. Your Supabase key stays on the server.</p>
+  <p class="warning">This is a manual, non-atomic scan—not automatic backup, restore or failover. Mail changed during the scan may be missed or inconsistent. For a more complete copy, pause Mail activity while it runs. Keep this page open until it finishes.</p>
+  <form id="backup-form">
+    <label for="password">Owner admin password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button id="start" type="submit" value="manual">Start manual backup</button>
+    <button id="check" type="submit" value="status">Check automatic backup</button>
+    <button id="probe" type="submit" value="probe">Test Supabase connection</button>
+    <button id="reseed" type="submit" value="reseed">Rebuild automatic replica</button>
+    <button id="stop" type="button" disabled>Stop</button>
+  </form>
+  <p id="status" role="status" aria-live="polite">Ready.</p>
+  <p>Archives contain private messages, attachments and mailbox secret hashes. Only trusted project administrators should have access.</p>
+</main>
+<script>
+(() => {
+  const form = document.getElementById('backup-form'), password = document.getElementById('password');
+  const start = document.getElementById('start'), check = document.getElementById('check'), probe = document.getElementById('probe'), reseed = document.getElementById('reseed'), stop = document.getElementById('stop'), status = document.getElementById('status');
+  let stopped = false;
+  stop.addEventListener('click', () => { stopped = true; stop.disabled = true; status.textContent = 'Stopping after the current request…'; });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const mode = event.submitter?.value || 'manual';
+    if (mode === 'reseed' && !window.confirm('Rebuild into a new Supabase replica? Old replicas are kept and will use additional storage. This does not restore mail or provide failover.')) return;
+    stopped = false; start.disabled = true; check.disabled = true; probe.disabled = true; reseed.disabled = true; stop.disabled = false;
+    let token = '', cursor = '', steps = 0;
+    try {
+      status.textContent = 'Checking owner access…';
+      const login = await fetch('/api/admin/session', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'TheDevilAngel',password:password.value})});
+      password.value = '';
+      if (!login.ok) throw new Error('Owner sign-in failed. Check the password and try again.');
+      const data = await login.json(); token = data.token;
+      if (!token) throw new Error('Owner sign-in failed.');
+      if (mode === 'probe') {
+        const response = await fetch('/api/developer/mail-backup-probe', {method:'POST',headers:{Authorization:'Bearer '+token}});
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error === 'supabase-not-configured' ? 'Supabase is not configured on the Worker.' : 'Supabase connection test failed. Check the Worker secrets, Data API and SQL setup.');
+        status.textContent = 'Supabase credentials, backup function and read access responded. Write access and recovery have not been tested; no mail was changed.';
+        return;
+      }
+      if (mode === 'reseed') {
+        const response = await fetch('/api/developer/mail-backup-reseed', {method:'POST',headers:{Authorization:'Bearer '+token}});
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error === 'backup-disabled' ? 'Automatic backup is not enabled.' : 'Could not start the replica rebuild.');
+        status.textContent = result.scheduled ? 'Replica rebuild started. Source ID: ' + result.sourceId + '. Check automatic backup status to watch progress.' : 'A new replica was created, but its alarm could not be scheduled. Check automatic backup status and investigate before relying on it.';
+        return;
+      }
+      if (mode === 'status') {
+        const response = await fetch('/api/developer/mail-backup-status', {headers:{Authorization:'Bearer '+token}});
+        const state = await response.json();
+        if (!response.ok || !state.ok) throw new Error('Automatic backup status is unavailable.');
+        if (!state.enabled) { status.textContent = 'Automatic backup is not enabled.'; return; }
+        const success = state.lastSuccess ? new Date(state.lastSuccess).toLocaleString() : 'none yet';
+        const failure = state.lastFailure ? new Date(state.lastFailure).toLocaleString() : 'none recorded';
+        status.textContent = 'Automatic backup: backfill phase ' + state.phase + ', pending changes ' + state.pending + '. Last successful upload: ' + success + '. Last failed attempt: ' + failure + '. This is not live failover or a recovery test.';
+        return;
+      }
+      while (!stopped) {
+        let response, result;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            response = await fetch('/api/developer/mail-backup', {method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(cursor ? {cursor} : {})});
+            result = await response.json();
+            if (response.ok || response.status < 500) break;
+          } catch { result = null; }
+          if (attempt < 2 && !stopped) await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+          if (stopped) break;
+        }
+        if (stopped) break;
+        if (!response || !response.ok || !result || !result.ok) {
+          const reason = result?.error === 'supabase-not-configured' ? 'Supabase is not configured on the Worker.' :
+            response?.status === 401 ? 'Your owner session expired; start again.' : 'The backup could not continue. Check Supabase, the Worker and the source database, then start a new scan.';
+          throw new Error(reason);
+        }
+        steps++;
+        if (result.complete) { status.textContent = 'Scan complete. Backup ID: ' + result.backupId + '. This was not a point-in-time snapshot.'; return; }
+        cursor = result.cursor;
+        if (!cursor) throw new Error('The server returned an invalid backup cursor.');
+        status.textContent = 'Backing up… ' + steps + ' batches copied. Keep this page open.';
+      }
+      status.textContent = 'Stopped. The partial scan is not marked complete. Start a new scan when ready.';
+    } catch (error) { password.value = ''; status.textContent = error.message || 'Backup failed.'; }
+    finally { token = ''; start.disabled = false; check.disabled = false; probe.disabled = false; reseed.disabled = false; stop.disabled = true; }
+  });
+})();
+</script></body></html>

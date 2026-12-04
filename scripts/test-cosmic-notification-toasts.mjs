@@ -19,7 +19,7 @@ assert.ok(toast.includes("action:'notifications_list'"), 'polls the shared per-a
 assert.ok(toast.includes("action:'notification_read'")&&toast.includes('onDismiss:()=>{handleAccountNotification(id,a);markRead(id,a);}'), 'only explicit × dismissal marks an account notification read');
 assert.ok(toast.includes("t.includes('achievement')") && toast.includes("t.includes('direct_message')"), 'achievement and direct-message notifications get suitable popup handling');
 assert.ok(toast.includes("const featureApi = pages ? 'https://cosmicv2.v75ultimate.workers.dev/api/cosmic-features' : location.origin + '/api/cosmic-features'"), 'account notifications use an absolute same-origin API path outside GitHub Pages');
-assert.ok(toast.includes('const POLL_EVERY_MS = 15000'), 'account and DM notifications are checked every fifteen seconds while Cosmic is open');
+assert.ok(toast.includes('const POLL_EVERY_MS = 30000'), 'account and DM notifications are checked every thirty seconds while Cosmic is open (relaxed to protect the free-tier Durable Object request budget)');
 assert.ok(toast.includes('const PUBLIC_POLL_EVERY_MS = 60000'), 'public global notices are checked every minute');
 assert.ok(toast.includes('Date.now()-cache.updatedAt<55000'),'shared public state cache does not suppress the one-minute global notice refresh');
 const globalsStart=toast.indexOf('function globals(site)');

@@ -10,7 +10,11 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
-  const POLL_EVERY_MS = 15000;
+  // Poll cadence is deliberately relaxed: each poll reaches the Durable
+  // Object behind /api/cosmic-features and /api/site-state, and the free
+  // plan caps DO request volume. 30s keeps notices feeling live while the
+  // public site-state poll (PUBLIC_POLL_EVERY_MS) throttles itself below it.
+  const POLL_EVERY_MS = 30000;
   const PUBLIC_POLL_EVERY_MS = 60000;
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0;

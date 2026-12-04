@@ -336,6 +336,24 @@ for (const combo of [
   assert.equal(decoyFn(...mkReq('/apps/apps.json', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
     'application/json; charset=UTF-8');
 
+  // Partial / cross-site / direct Sec-Fetch-* probes & AI user agents must also receive decoys
+  assert.equal(decoyFn(...mkReq('/', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Site': 'cross-site', 'User-Agent': 'Mozilla/5.0' }))?.status, 200);
+  assert.equal(decoyFn(...mkReq('/', { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'User-Agent': 'GPTBot/1.0' }))?.status, 200);
+  assert.equal(decoyFn(...mkReq('/sw.js', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Mode': 'cors', 'Sec-Fetch-Site': 'none', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/javascript; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/manifest.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/manifest+json; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/pages/lessons/games.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'cross-site', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/json; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/apps/apps.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'none', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/json; charset=UTF-8');
+  for (const scriptPath of ['/scripts/cosmic-entry-cloak.js', '/scripts/cosmic-panic.js', '/scripts/cosmic-dev-tools.js']) {
+    assert.equal(decoyFn(...mkReq(scriptPath, { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'cross-site', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+      'application/javascript; charset=UTF-8');
+    assert.equal(decoyFn(...mkReq(scriptPath, { 'Sec-Fetch-Dest': 'script', 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'ClaudeBot/1.0' }))?.headers.get('content-type'),
+      'application/javascript; charset=UTF-8');
+  }
+
   // Real browser requests (page nav, <script src>, SW registration, manifest, JSON fetch) pass through untouched
   assert.equal(decoyFn(...mkReq('/', { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0' })), null);
   assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'script', 'User-Agent': 'Mozilla/5.0' })), null);

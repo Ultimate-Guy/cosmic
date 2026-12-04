@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   cloakPresets.forEach(preset=>{
-    const {id,label,description,title,url,icon,accent,iconClass}=preset;
+    const {id,label,description,title,url,icon,fallbackIcon,accent,iconClass}=preset;
     const card=document.createElement('button');
     card.type='button';
     card.className='cloak-card';
@@ -234,9 +234,13 @@ document.addEventListener('DOMContentLoaded', () => {
       image.decoding='async';
       image.src=icon;
       image.addEventListener('error',()=>{
+        if(fallbackIcon&&image.src!==fallbackIcon){
+          image.src=fallbackIcon;
+          return;
+        }
         image.remove();
         addCloakFallback(iconWrap,iconClass);
-      },{once:true});
+      });
       iconWrap.appendChild(image);
     }else{
       addCloakFallback(iconWrap,iconClass);

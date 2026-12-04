@@ -32,10 +32,10 @@ assert.ok(catalog.length >= 3100, `Expected 3,100+ offline games, got ${catalog.
 assert.ok(catalog.some((g) => g.isLocal && g.launchUrl.startsWith('https://ultimate-guy.github.io/cosmic/pages/lessons/')), 'Local games resolve under Pages base');
 assert.ok(catalog.some((g) => g.source === 'UGS' && g.launchUrl.startsWith('https://cosmicv2.v75ultimate.workers.dev/ugs/')), 'UGS games resolve against Worker API origin');
 assert.ok(catalog.some((g) => g.name === 'Antimatter Dimensions' && g.launchUrl.includes('/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@')), 'Antimatter Dimensions is in offline catalog');
-assert.ok(catalog.some((g) => /^rivals$/i.test(g.name)), 'Rivals (has offline mode) must be included in offline pack options');
-assert.ok(catalog.some((g) => /smash\s*karts/i.test(g.name)), 'Smash Karts (has offline mode) must be included in offline pack options');
+assert.equal(catalog.some((g) => /^rivals$/i.test(g.name)), false, 'Rivals (multiplayer) must be excluded from offline pack options');
+assert.equal(catalog.some((g) => /smash\s*karts|smashkarts/i.test(g.name)), false, 'Smash Karts (multiplayer) must be excluded from offline pack options');
 assert.equal(catalog.some((g) => /\b1v1\.?lol|\bamong\s*us\b|\bkrunker\b|\bshell\s*shockers?\b/i.test(g.name)), false, 'Online-only multiplayer games must remain excluded from offline pack options');
-assert.equal(catalog.some((g) => String(g.category).toLowerCase() === 'multiplayer' && !/^(?:rivals|smash\s*karts(?:\s+main|\s*\(may\s*not\s*work\s*at\s*school\))?|smashkarts(?:working)?)$/i.test(g.name)), false, 'Other multiplayer category games must be excluded from offline pack options');
+assert.equal(catalog.some((g) => String(g.category).toLowerCase() === 'multiplayer'), false, 'All multiplayer category games must be excluded from offline pack options');
 
 // 2. Search & source filtering
 const antimatterMatches = filterOfflinePackCatalog(catalog, 'antimatter', 'all');
@@ -821,4 +821,4 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.ok(fallbackPack.html.includes('GameMaker_Init'), 'Pack builder falls back to /ugs-cdn/ when cdn.jsdelivr.net is blocked');
 }
 
-console.log(`Offline packs verified: ${catalog.length} catalog games, Rivals & Smash Karts enabled, native PACK_CACHE + single-fire XHR + legacy repair verified.`);
+console.log(`Offline packs verified: ${catalog.length} catalog games, multiplayer (Rivals/Smash Karts) excluded, native PACK_CACHE + single-fire XHR + legacy repair verified.`);

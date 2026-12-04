@@ -83,6 +83,8 @@
     '\\.io\\b|' +
     '\\b(?:io|multiplayer)\\b|' +
     'multiplayer|' +
+    '\\brivals\\b|' +
+    '\\bsmash\\s*karts?\\b|\\bsmashkarts(?:working)?\\b|' +
     '\\b1v1\\.?lol\\b|' +
     '\\bamong\\s*us\\b|' +
     '\\bkrunker\\b|' +
@@ -100,16 +102,15 @@
     '\\bpaper\\s*io\\b|\\bpaperio\\b|' +
     '\\bbrawl\\s*stars\\b|\\bbrawl\\s*guys\\b|' +
     '\\bbattle\\s*karts\\b|' +
-    '\\bbasket\\s*bros\\b|\\bbasketbros\\b|' +
+    '\\b(?:basket|kart|football|soccer|wrestle)\\s*bros\\b|\\b(?:basket|kart|football|soccer|wrestle)bros\\b|' +
+    '\\b(?:cleanup|dash|doomz|ducklings|growden|harvest|hole|konkr|meow|pixelbattlegrounds|rocketgoal|snowball|stackball|state|tall|territorial|waterpool|yohoho)io\\b|' +
+    '\\bteam\\s*fortress\\s*2\\b|' +
     '\\broblox\\b|\\bfortnite\\b|\\bfall\\s*guys\\b|\\bfallguys\\b|' +
     '\\bmmo\\b|\\bbattle\\s*royale\\b|' +
     'online\\b' +
     ')',
     'i'
   );
-
-  // Multiplayer-tagged titles that include an explicit offline/bot mode and bundle cleanly
-  const OFFLINE_MODE_ALLOWED_TITLE_RE = /^(?:rivals|smash\s*karts(?:\s+main|\s*\(may\s*not\s*work\s*at\s*school\))?|smashkarts(?:working)?)$/i;
 
   // Local entries that are thin external-site iframe wrappers (Google Drive, external web apps, live daily trivia)
   const EXTERNAL_ONLY_LOCAL_NAMES = new Set([
@@ -135,12 +136,11 @@
     if (!game || !game.name || !game.path) return false;
     const name = String(game.name).trim();
     const lowerName = name.toLowerCase();
-    const offlineAllowed = OFFLINE_MODE_ALLOWED_TITLE_RE.test(name);
     const category = String(game.category || '').trim().toLowerCase();
     const tags = Array.isArray(game.tags) ? game.tags.map((t) => String(t || '').toLowerCase()) : [];
-    if (!offlineAllowed && (category === 'multiplayer' || tags.includes('multiplayer'))) return false;
+    if (category === 'multiplayer' || tags.includes('multiplayer')) return false;
     if (EXTERNAL_ONLY_LOCAL_NAMES.has(lowerName)) return false;
-    if (!offlineAllowed && ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
+    if (ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
     const rawPath = String(game.path || '').trim();
     if (/^https?:\/\//i.test(rawPath)) {
       try {

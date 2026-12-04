@@ -111,4 +111,15 @@ assert.equal(savedReply?.message?.title,'Home','the fallback responder restores 
 assert.equal(savedReply?.message?.icon,selectedIcon,'the fallback responder returns the matching saved preset favicon');
 assert.ok(savedReply?.message?.fallbackIcon?.startsWith('data:image/png;base64,'),'the fallback responder supplies a preset-specific local PNG favicon');
 
+for(const [presetId,expectedTitle] of [['canvas','Canvas LMS'],['khan','Dashboard | Khan Academy'],['clever','Clever | Portal']]){
+  savedReply=null;
+  const multiResponder=new Function('window','location','localStorage',shell.slice(responderStart,responderEnd)+';return replyToCloakShellRequest;')(
+    responderWindow,location,{getItem(k){return k==='savedCloak'?presetId:null;}}
+  );
+  multiResponder({source:shellParent,origin:location.origin,data:{type:'cosmic-request-tab-cloak'}});
+  assert.equal(savedReply?.message?.enabled,true,'the fallback responder supports '+presetId);
+  assert.equal(savedReply?.message?.title,expectedTitle,'the fallback responder returns the expected title for '+presetId);
+  assert.ok(savedReply?.message?.fallbackIcon?.startsWith('data:image/'),'the fallback responder provides a bundled fallback icon for '+presetId);
+}
+
 console.log('Cosmic iframe-aware Tab Cloak tests passed.');

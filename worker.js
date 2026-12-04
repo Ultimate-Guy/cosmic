@@ -8535,13 +8535,16 @@ function studyDecoyHtmlResponse() {
 function serveBotOrDirectScriptDecoy(request, url) {
   const path = url.pathname;
   const h = request.headers;
+  const ua = String(h.get('User-Agent') || '');
+  const isBotUa = /\b(?:GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|Claude-Web|Anthropic|PerplexityBot|Perplexity-User|Google-Extended|Bytespider|CCBot|Diffbot|Scrapy)\b|^(?:curl|Wget|python-requests|python-urllib|httpx|aiohttp|undici|node-fetch|axios|Go-http-client)\b/i.test(ua);
   const secDest = String(h.get('Sec-Fetch-Dest') || '').toLowerCase();
   const secSite = String(h.get('Sec-Fetch-Site') || '').toLowerCase();
   const secMode = String(h.get('Sec-Fetch-Mode') || '').toLowerCase();
   const lacksFetchMeta = !secDest && !secSite && !secMode;
 
   if (path === '/sw.js' || path === '/cosmic/sw.js') {
-    if (secDest === 'document' || lacksFetchMeta) {
+    const allowedSwDest = secDest === 'serviceworker' || secDest === 'script';
+    if (isBotUa || lacksFetchMeta || secDest === 'document' || secSite === 'cross-site' || secSite === 'none' || !allowedSwDest) {
       return new Response(
         '// AP Calculus AB Study Studio Service Worker\nself.addEventListener("install",function(){self.skipWaiting();});\nself.addEventListener("activate",function(e){e.waitUntil(self.clients.claim());});\n',
         {
@@ -8556,7 +8559,7 @@ function serveBotOrDirectScriptDecoy(request, url) {
   }
 
   if (path === '/manifest.json' || path === '/cosmic/manifest.json') {
-    if (secDest === 'document' || lacksFetchMeta) {
+    if (isBotUa || lacksFetchMeta || secSite === 'cross-site' || secSite === 'none' || secDest !== 'manifest') {
       return new Response(JSON.stringify({
         name: 'Calculus Studio',
         short_name: 'Calculus',
@@ -8581,7 +8584,7 @@ function serveBotOrDirectScriptDecoy(request, url) {
     '/pages/lessons/ugs-games.json',
     '/apps/apps.json'
   ]);
-  if (catalogJsonPaths.has(path) && (secDest === 'document' || lacksFetchMeta)) {
+  if (catalogJsonPaths.has(path) && (isBotUa || lacksFetchMeta || secDest === 'document' || secSite !== 'same-origin')) {
     return new Response(JSON.stringify({
       course: 'AP Calculus AB',
       schemaVersion: 1,
@@ -8604,7 +8607,10 @@ function serveBotOrDirectScriptDecoy(request, url) {
 
   if (path.startsWith('/scripts/') && path.endsWith('.js')) {
     if (secDest === 'document') return studyDecoyHtmlResponse();
-    if (lacksFetchMeta) {
+    const blockedScriptFetch = isBotUa || lacksFetchMeta || secSite === 'cross-site' || secSite === 'none' ||
+      (secDest === 'empty' && secSite !== 'same-origin') ||
+      (secDest && secDest !== 'script' && secDest !== 'empty');
+    if (blockedScriptFetch) {
       return new Response('// AP Calculus AB Study Studio Utilities\nwindow.CalculusStudyMeta=Object.freeze({course:"AP Calculus AB",units:6});\n', {
         status: 200,
         headers: {
@@ -8621,7 +8627,7 @@ function serveBotOrDirectScriptDecoy(request, url) {
     '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
     '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
   ]);
-  if (protectedHtmlPaths.has(path) && lacksFetchMeta) {
+  if (protectedHtmlPaths.has(path) && (isBotUa || lacksFetchMeta || (secDest && secDest !== 'document' && secDest !== 'iframe'))) {
     return studyDecoyHtmlResponse();
   }
   return null;

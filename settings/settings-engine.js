@@ -4,7 +4,16 @@
   const root=document.documentElement;
   const originalTitle=document.title||'Cosmic';
   let originalFaviconLinks=null;
+  const originalFaviconMeta=new WeakMap();
   let generatedCloakIcon=null;
+  let activeCloakIconUrl='';
+  let activeCloakFallbackUrl='';
+  let activeCloakIconSeq=0;
+  function makeBrandedSvgIcon(bg,content){
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/>${content}</svg>`;
+    return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+  }
+  const GOOGLE_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA10lEQVR42u2XMQ7CMAxFu/RGcIFyBM7EXTgEp2GqOjGwMYBgiiLH/na+pVTC0t+qvpc0TZxp2lPd18cbSSrYKqqIB0wXiYJbIjT4djqq6ZZowS2wJQJJsOBhCSZck4BHz4ars+CBtwp5RpwFafSv2/wLCi8l3L9mC14GebF3f3AJsIsmsFyecP4C+xU4XM/uRdYt8IXW6YGbArWEJIBIoHBxN0QENInQ94/MQpnI4lNPxLp6BeDjWGtIogLUrsgrkNIXSiIWOKUzTm/Lh7iYDHE1G+Zymlkf5WK0v7YyhmQAAAAASUVORK5CYII=';
   // One shared preset registry drives both Settings cards and the live tab favicon.
   // Keep the legacy "google" id so existing saved preferences continue to work.
   const TAB_CLOAK_PRESETS = Object.freeze({
@@ -13,8 +22,8 @@
       description: 'Tab title: Google Search',
       url: 'https://www.google.com/',
       title: 'Google Search',
-      icon: '',
-      fallbackIcon: 'data:image/png;base64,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',
+      icon: 'https://www.google.com/favicon.ico',
+      fallbackIcon: GOOGLE_PNG,
       accent: '#4285f4',
       iconClass: 'fa-magnifying-glass'
     },
@@ -24,7 +33,7 @@
       url: 'https://classroom.google.com/',
       title: 'Home',
       icon: 'https://ssl.gstatic.com/classroom/ic_product_classroom_32.png',
-      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACJElEQVR4nO2bsU7DMBCGL6jiDViKxMRaMaCyI/oIIB6ApW+BeIsuPEAFj0DVHcSAujIh0aVvgCqFKZbj2uezneTi2N/kytf0vz/nc5QmRVmWkDJH3AK4Sd6Akc+XxvNNB9fNdjEpXOILag/oc9ImKGaQlkCMyQPQdFsNiDX5Cpt+dAn4JP9zdynGZy+faOzX94MYX5w/o7Gn109i/Lt+dJVlXA5GA1yTlxNXUY2QE1dRjZATV3E1QmeCdgnEXvYmdHkdGBBa9rZ57Oyr89jZp8zrUPNL/kIoGyB/8F37tm4vz9u6vTxva3I+uwFAPU+vS+GK7WIixvsVLQ4AYDejx06XtNjxfGMORKhtg9QKUEXK7FfHYjy6+UOPs5tdifHJ2zsaO13eivHH/asxjmpEtSUGVYAOW9IytqRlsKRDcG6C2NnvA676gitALk0uQqojb4PcArjJBnAL4CYbwC2Am2wAtwBusgHcArjJBnAL4CYbwC2Am2wAtwBusgHcArjJBnAL4CZ5A4LvCrd1v74rkq8AZwN8/4PrCld9yVeA74OSANCvv8l8KzOoCfr8KMW0LpdZ8ksgG8AtgJvkDWj8CRGA8N0B+37TDbLxCmh7a2z6+DUDXF82iBU5z+R7QOMGtH0R0/TxtY/LD/VpcYDDZa6tgKH2AvL7AqbgmDHlg/aAoZiA5WFtgrGbYNNP2gViNYGim/zipEyfd4nW3hwdKslfCf4DQHC+Xe+9yukAAAAASUVORK5CYII=',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAcElEQVR42mNgGAU4wJctDP+piQfMYpIcQmvLCToCpoB/bgRNMF4HILuQ1g7A6ohRB5DjAGRAdwdgA3RzAD4w6oCRkQZGdi4gBtDMAaQAqjuAHDDqgNHqeGQ6AF96INgwpZcDBm+zfMA7JoOiazbiAAAXWnPTc/ffOwAAAABJRU5ErkJggg==',
       accent: '#1967d2',
       iconClass: 'fa-chalkboard'
     },
@@ -34,7 +43,7 @@
       url: 'https://drive.google.com/',
       title: 'Home- Google Drive',
       icon: 'https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png',
-      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACL0lEQVR4nO1by1EEIRB9WCbiwVAMwCg2A8sQLDMwCgMwlD0YynixKeYLDd3QMPNOWyuz0+/TME6Bm6YJZ8ZD6wJa4zHzOsuxcZzBHAEskw4R1hkVI7UFeiG/RLTuWAJ6JR6COGym4SgBI5APsclnT4DRyBNWvE6/DG4JMKr7hBm/5SQoTt59vLLGT+/f0iVs3gb/k6JqC3DJ4/cT7nbXKWYH1xwQfBaNf477/to6KZgApQTUjnEJdFrg6Y03PnCfUEtEcQF6ch8QFsDd7iLuz35PGW1XgQPyBG0RxATIct8AxASYvp55FyS4T9BMgVwCuOu+EbSZAxjuE7RSICJAr+4DLRKQ4T5BIwXFArDcLyDv7ycsQpEAPUefUK8FBNwnSKYgW4AR3AdqJUDQfYJUCrIEGMV9oEICNF9ySqSALcBI7gPKCSD32f8oMVCaApYAHPeX0bcqwvVaPHVgifv+e4MpuBKQMkjCff93Yym4EhAbIOm+H2coBVEBOE9yVh6SOCI0awHNFHCQJIBWCiy0wjUJpg4cNQWnT4ALtssn7RDRWBbxw9rfzMfLLjXXPgHtyAPIaIEenwuOoJ6AQxEauw9kCiDyns8AeWAugFpFRluhbKdoUQqMuA9UfA7wKTBEHlgLwKqu0sZmDXieWwnQs8iG+7Mi3M7ByZHPDMwE2JsDlK1qhhWvo0lwNBE2+cSOzdFFPbfEoZGpy2CvaYjWzTk6G/6Y5USonR3Ovoll/AHoJ56wGo4H3AAAAABJRU5ErkJggg==',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAoElEQVR42t3Xuw2AMAxAwTTU7MQULMQYbMJYdBRBFKAUjok/ODaWXKJ3AoFISp4nK02XKAuTjaZrvIoICTi24VkRQBoXI6gXjusMAqiImIArfq8UEQ9QxjUQJAAUxwAtCBVA7ZVUBWBx7LvwhogBaIlzEf4BlDgHgQJqcS4AQqCAadnVtxnwRRxC+AWYPwKru/C/n9KwZwO/RzMXh1PrOQGJzrG2AYv27wAAAABJRU5ErkJggg==',
       accent: '#0f9d58',
       iconClass: 'fa-hard-drive'
     },
@@ -44,17 +53,17 @@
       url: 'https://google.com/',
       title: 'Google',
       icon: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10',
-      fallbackIcon: 'data:image/png;base64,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',
+      fallbackIcon: GOOGLE_PNG,
       accent: '#4285f4',
       iconClass: 'fa-envelope'
     },
     canvas: {
       label: 'Canvas',
-      description: 'Tab title: Dashboard',
+      description: 'Tab title: Canvas LMS',
       url: 'https://forsyth.instructure.com/',
-      title: 'Dashboard',
+      title: 'Canvas LMS',
       icon: 'https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico',
-      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACEklEQVR4nO1b2ZWDMBAz+7YN+qAQyqQQ+qAQ9ot9TuJjxpZ8Rr8JY0toxjYDy33fZmb81J5AbUwvwG/qhde+NZc763Eu2msWTQ1okbQPUjHEKdATeWPk8406oDfiLoTcEHTACOSNCfPwCjAK+Qc+PtMvg04BRrv7D1y8PopgCfLrcQZ/v/aNPf5/UUzeCCkHzPo/UxCqAFrisTgMIV5qANL+KPKMmDZPuAMYxF3xUW6ALoNs8oyxYAKUJI8cE5IC2onE7KuJtx5nVjpkO0Az2WvfRJOV/i9lDu8osg9IvUPPdcz0ynKAZGKIah2LUSUFSpEPxdKmigu00yBj12bHRMWn1ADm3h0dO8kBNdZ8FuApwD7KovF9IqS9oKb9GWNDHVDC/utxQoUoshNkwBah6lmgBeS4olsHuJDiiqEESEmFIQTIqQHdCjDtM0HECdCGWoCaW116X2BGwAXo7aSYJEBvJ74QKCnAdAH6LECrAezeYPXOkCQNkCK4YiHckOWAUiLEYjTfGEnt6JZYUbJrgLaFJSGltXb1s8C1b+qGJgrNNEZq7A0QY3b3TBA9FrwIsju61M5Qyvv2PrB7gzko9p4gyg3dvif44J1A7TdFbTi/Fxj1XWFjPtPcuQoga0FLcPH6PhHy/TCaC3x8gg4YRYQQD/Fncz0WRskNFNeA3twgna/qw0kbLTqC/uXoiJh+GfwDIk4DIyQ4wikAAAAASUVORK5CYII=',
+      fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR42tWXwQ2AIAxF2cch3H8MPXl0A01MSIzS9ltK+iXhIEH+o6WllPKntm77gfShwlYLBUFFLZhh4ss8XT0cAtl1FUcgKkiYuAcAgmiZXRLRAKRx0x2a+HNBdLwFAZveWgxxTeufJsQXAGnXbgAt5DQzW9+SxV5noSfZ9CQpV9xHzVMBEL8jAHA03AE8J98TEbwA6S6gOIQpYZiaiNJTMcVllH4dUxQk6SUZRVFKUZZTPEwonmY0j9OR7QS9vAxDOfgXjgAAAABJRU5ErkJggg==',
       accent: '#e66000',
       iconClass: 'fa-layer-group'
     },
@@ -64,6 +73,7 @@
       url: 'https://clever.com/',
       title: 'Clever | Portal',
       icon: 'https://assets.clever.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#2563eb','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="#fff">C</text>'),
       accent: '#2563eb',
       iconClass: 'fa-graduation-cap'
     },
@@ -73,6 +83,7 @@
       url: 'https://www.khanacademy.org/',
       title: 'Dashboard | Khan Academy',
       icon: 'https://cdn.kastatic.org/images/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#0a2a66','<path d="M32 14c9 5 14 14 14 24 0 6-5 12-14 12s-14-6-14-12c0-10 5-19 14-24z" fill="#14bf96"/><circle cx="32" cy="24" r="4.5" fill="#fff"/>'),
       accent: '#14bf96',
       iconClass: 'fa-leaf'
     },
@@ -82,6 +93,7 @@
       url: 'https://docs.google.com/',
       title: 'Untitled document - Google Docs',
       icon: 'https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico',
+      fallbackIcon: makeBrandedSvgIcon('#4285f4','<rect x="18" y="20" width="28" height="4" rx="2" fill="#fff"/><rect x="18" y="30" width="28" height="4" rx="2" fill="#fff"/><rect x="18" y="40" width="20" height="4" rx="2" fill="#fff"/>'),
       accent: '#4285f4',
       iconClass: 'fa-file-lines'
     },
@@ -91,6 +103,7 @@
       url: 'https://docs.google.com/presentation/',
       title: 'Untitled presentation - Google Slides',
       icon: 'https://ssl.gstatic.com/docs/presentations/images/favicon-2023q4.ico',
+      fallbackIcon: makeBrandedSvgIcon('#f4b400','<rect x="14" y="18" width="36" height="28" rx="4" fill="none" stroke="#fff" stroke-width="4"/><rect x="20" y="25" width="24" height="14" rx="2" fill="#fff"/>'),
       accent: '#f4b400',
       iconClass: 'fa-display'
     },
@@ -100,6 +113,7 @@
       url: 'https://docs.google.com/spreadsheets/',
       title: 'Untitled spreadsheet - Google Sheets',
       icon: 'https://ssl.gstatic.com/docs/spreadsheets/images/favicon-2023q4.ico',
+      fallbackIcon: makeBrandedSvgIcon('#0f9d58','<rect x="15" y="17" width="34" height="30" rx="3" fill="none" stroke="#fff" stroke-width="4"/><line x1="15" y1="27" x2="49" y2="27" stroke="#fff" stroke-width="3.5"/><line x1="15" y1="37" x2="49" y2="37" stroke="#fff" stroke-width="3.5"/><line x1="29" y1="17" x2="29" y2="47" stroke="#fff" stroke-width="3.5"/>'),
       accent: '#0f9d58',
       iconClass: 'fa-table'
     },
@@ -109,6 +123,7 @@
       url: 'https://www.desmos.com/calculator',
       title: 'Desmos | Graphing Calculator',
       icon: 'https://www.desmos.com/assets/img/apps/graphing/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#1a73e8','<path d="M12 44 Q24 14 34 32 T52 18" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>'),
       accent: '#2f72dc',
       iconClass: 'fa-chart-line'
     },
@@ -118,6 +133,7 @@
       url: 'https://edpuzzle.com/',
       title: 'Edpuzzle',
       icon: 'https://edpuzzle.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#2563eb','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">e</text>'),
       accent: '#2563eb',
       iconClass: 'fa-puzzle-piece'
     },
@@ -127,6 +143,7 @@
       url: 'https://www.ixl.com/',
       title: 'IXL | Math, Language Arts, Science',
       icon: 'https://www.ixl.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#54b728','<text x="32" y="41" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#fff">IXL</text>'),
       accent: '#54b728',
       iconClass: 'fa-square-check'
     },
@@ -136,6 +153,7 @@
       url: 'https://app.schoology.com/',
       title: 'Home | Schoology',
       icon: 'https://asset-cdn.schoology.com/sites/all/themes/schoology_theme/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#0284c7','<circle cx="32" cy="32" r="21" fill="none" stroke="#fff" stroke-width="3.5"/><text x="32" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-size="29" font-weight="800" fill="#fff">S</text>'),
       accent: '#0284c7',
       iconClass: 'fa-school'
     },
@@ -145,6 +163,7 @@
       url: 'https://en.wikipedia.org/',
       title: 'Wikipedia, the free encyclopedia',
       icon: 'https://en.wikipedia.org/static/favicon/wikipedia.ico',
+      fallbackIcon: makeBrandedSvgIcon('#f8fafc','<rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#cbd5e1" stroke-width="3"/><text x="32" y="44" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-weight="700" fill="#0f172a">W</text>'),
       accent: '#3366cc',
       iconClass: 'fa-book-open'
     },
@@ -154,6 +173,7 @@
       url: 'https://brainly.com/',
       title: 'Brainly - Homework Help',
       icon: 'https://brainly.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#0f172a','<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="900" fill="#4ade80">B</text>'),
       accent: '#0ea5e9',
       iconClass: 'fa-brain'
     },
@@ -163,6 +183,7 @@
       url: 'https://www.gimkit.com/',
       title: 'Gimkit - live learning game show',
       icon: 'https://www.gimkit.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#1e1b4b','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#a5b4fc">G</text>'),
       accent: '#4f46e5',
       iconClass: 'fa-bolt'
     },
@@ -172,6 +193,7 @@
       url: 'https://www.blooket.com/',
       title: 'Blooket',
       icon: 'https://www.blooket.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#0bc2cf','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="900" fill="#fff">B</text>'),
       accent: '#0891b2',
       iconClass: 'fa-cubes'
     },
@@ -181,6 +203,7 @@
       url: 'https://quizlet.com/',
       title: 'Quizlet: Study Tools & Flashcards',
       icon: 'https://quizlet.com/favicon.ico',
+      fallbackIcon: makeBrandedSvgIcon('#4255ff','<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">Q</text>'),
       accent: '#4255ff',
       iconClass: 'fa-clone'
     }
@@ -249,15 +272,31 @@
 
   function rememberOriginalFavicons(){
     if(originalFaviconLinks)return;
+    const links=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
     originalFaviconLinks=new Map(
-      Array.from(document.querySelectorAll('link[rel~="icon"]'))
-        .map(link=>[link,link.getAttribute('href')])
+      links.map(link=>{
+        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes')});
+        return [link,link.getAttribute('href')];
+      })
     );
+  }
+
+  function writeLinkHref(links,targetHref){
+    links.forEach(link=>{
+      if(!originalFaviconLinks.has(link)){
+        originalFaviconLinks.set(link,link.getAttribute('href'));
+        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes')});
+      }
+      link.dataset.cosmicCloak='true';
+      link.removeAttribute('type');
+      link.removeAttribute('sizes');
+      if(link.getAttribute('href')!==targetHref)link.href=targetHref;
+    });
   }
 
   function setDocumentFavicon(href,fallbackHref){
     rememberOriginalFavicons();
-    let links=Array.from(document.querySelectorAll('link[rel~="icon"]'));
+    let links=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
     if(!links.length){
       generatedCloakIcon=document.createElement('link');
       generatedCloakIcon.rel='icon';
@@ -266,22 +305,54 @@
       links=[generatedCloakIcon];
       originalFaviconLinks.set(generatedCloakIcon,null);
     }
+    const seq=++activeCloakIconSeq;
+    const safeFallback=typeof fallbackHref==='string'&&fallbackHref?fallbackHref:'';
+    activeCloakIconUrl=href||'';
+    activeCloakFallbackUrl=safeFallback||activeCloakIconUrl;
+    if(!href||href.startsWith('data:image/')||typeof Image!=='function'){
+      writeLinkHref(links,href||safeFallback);
+      return;
+    }
+    if(safeFallback)writeLinkHref(links,safeFallback);
+    else writeLinkHref(links,href);
     links.forEach(link=>{
-      if(!originalFaviconLinks.has(link))originalFaviconLinks.set(link,link.getAttribute('href'));
-      link.dataset.cosmicCloak='true';
-      link.onerror=fallbackHref?()=>{
+      link.onerror=safeFallback?()=>{
+        if(seq!==activeCloakIconSeq)return;
         link.onerror=null;
-        setDocumentFavicon(fallbackHref,null);
-        syncTopLevelTab(true,document.title,fallbackHref,fallbackHref);
+        activeCloakIconUrl=safeFallback;
+        writeLinkHref(links,safeFallback);
+        syncTopLevelTab(true,document.title,safeFallback,safeFallback);
       }:null;
-      link.href=href;
     });
+    try{
+      const probe=new Image();
+      probe.onload=()=>{
+        if(seq!==activeCloakIconSeq)return;
+        const currentLinks=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
+        writeLinkHref(currentLinks.length?currentLinks:links,href);
+      };
+      probe.onerror=()=>{
+        if(seq!==activeCloakIconSeq||!safeFallback)return;
+        activeCloakIconUrl=safeFallback;
+        const currentLinks=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
+        writeLinkHref(currentLinks.length?currentLinks:links,safeFallback);
+      };
+      probe.src=href;
+    }catch(_){}
   }
 
   function restoreDocumentFavicons(){
     rememberOriginalFavicons();
+    activeCloakIconSeq++;
+    activeCloakIconUrl='';
+    activeCloakFallbackUrl='';
     originalFaviconLinks.forEach((href,link)=>{
       if(!link.isConnected)return;
+      const meta=originalFaviconMeta.get(link);
+      if(meta){
+        if(meta.type===null)link.removeAttribute('type');else link.setAttribute('type',meta.type);
+        if(meta.sizes===null)link.removeAttribute('sizes');else link.setAttribute('sizes',meta.sizes);
+      }
       if(href===null)link.removeAttribute('href');
       else link.setAttribute('href',href);
       delete link.dataset.cosmicCloak;
@@ -330,9 +401,10 @@
         if(activeCloak==='none'||!activePreset)return;
         if(document.title!==activePreset.title)document.title=activePreset.title;
         const fallbackIcon=activePreset.fallbackIcon||makeCloakIcon(activePreset.accent);
-        const activeIconUrl=activePreset.icon||fallbackIcon;
+        const activeIconUrl=activeCloakIconUrl||activePreset.icon||fallbackIcon;
+        const allowed=new Set([activeIconUrl,fallbackIcon].filter(Boolean));
         const links=Array.from(document.querySelectorAll('link[rel~="icon"]'));
-        if(!links.length||links.some(link=>link.getAttribute('href')!==activeIconUrl)){
+        if(!links.length||links.some(link=>!allowed.has(link.getAttribute('href')))){
           setDocumentFavicon(activeIconUrl,fallbackIcon);
           syncTopLevelTab(true,activePreset.title,activeIconUrl,fallbackIcon);
         }

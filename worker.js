@@ -1138,6 +1138,12 @@ class UsernameRegistry {
         }
         await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('general-only-chat-xp-v1',?)",migratedAt);
       }
+      // Automatic Mail replication is explicitly opt-in until its Supabase
+      // migration and the full recovery procedure have been verified.
+      if (mailAutoBackupEnabled(this.env)) {
+        try { await this.initializeMailAutoBackup(); }
+        catch (_) { console.error('Cosmic Mail automatic backup initialization failed.'); }
+      }
       try { await this.state.storage.delete('cosmic_startup_error'); } catch (_) {}
       } catch (startupError) {
         console.error('Cosmic registry startup failed (continuing with existing schema):', String((startupError && startupError.stack) || startupError));
@@ -1199,7 +1205,7 @@ class UsernameRegistry {
   async rememberCosmicDevice(username,deviceKey,now=Date.now()) {
     if(!deviceKey)return;
     await this.state.storage.sql.exec(
-      'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',
+      'INSERT INTO cosmic_chat_device_sessions(username,device_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,device_key) DO UPDATE SET last_seen_at=excluded.last_seen_at WHERE cosmic_chat_device_sessions.last_seen_at <= excluded.last_seen_at - 300000',
       username,deviceKey,now
     );
   }
@@ -1287,11 +1293,15 @@ class UsernameRegistry {
       session=await this.createAccountSession(key,token,request,'Migrated Cosmic session');
     }else{
       const now=Date.now();
-      await this.state.storage.sql.exec('UPDATE account_sessions SET last_seen_at=? WHERE id=?',now,session.id);
-      session.last_seen_at=now;
+      // Authentication and revocation are checked on every request; only the
+      // informational last-seen write is coalesced to conserve SQL writes.
+      if(now-(Number(session.last_seen_at)||0)>=300000){
+        await this.state.storage.sql.exec('UPDATE account_sessions SET last_seen_at=? WHERE id=?',now,session.id);
+        session.last_seen_at=now;
+      }
     }
     const now=Date.now();
-    if(visitorKey)await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at',key,visitorKey,now);
+    if(visitorKey)await this.state.storage.sql.exec('INSERT INTO cosmic_chat_visitor_sessions(username,visitor_key,last_seen_at) VALUES (?,?,?) ON CONFLICT(username,visitor_key) DO UPDATE SET last_seen_at=excluded.last_seen_at WHERE cosmic_chat_visitor_sessions.last_seen_at <= excluded.last_seen_at - 300000',key,visitorKey,now);
     for(const deviceKey of deviceKeys)await this.rememberCosmicDevice(key,deviceKey,now);
     return {key,account,session};
   }  async reserve(username, password='', preferredName='', privateNamePrompted=false, requestMessage='', deviceKey='') {
@@ -6744,11 +6754,178 @@ if(action==='public_profile_save'){
     if (url.pathname === '/analytics' && request.method === 'GET') return this.analytics();
     if (url.pathname === '/state' && request.method === 'GET') return this.siteState();
     if (url.pathname === '/admin-site-state' && request.method === 'POST') return this.adminSharedState(request);
-    if (url.pathname === '/mail/register' && request.method === 'POST') return this.cosmicMailRegister(request);
-    if (url.pathname === '/mail/send' && request.method === 'POST') return this.cosmicMailSend(request);
-    if (url.pathname === '/mail/messages' && ['GET', 'PATCH', 'DELETE'].includes(request.method)) return this.cosmicMailMessages(request);
+    // Internal-only export: the public Worker route requires a developer
+    // bearer session and writes the result to Supabase, never to the client.
+    if (url.pathname === '/mail/backup-page' && request.method === 'POST') return this.cosmicMailBackupPage(request);
+    if (url.pathname === '/mail/backup-status' && request.method === 'GET') return this.mailAutoBackupStatus();
+    if (url.pathname === '/mail/backup-reseed' && request.method === 'POST') return this.mailAutoBackupReseed();
+    if (url.pathname === '/mail/register' && request.method === 'POST') return this.withMailBackupAlarm(() => this.cosmicMailRegister(request));
+    if (url.pathname === '/mail/send' && request.method === 'POST') return this.withMailBackupAlarm(() => this.cosmicMailSend(request));
+    if (url.pathname === '/mail/messages' && ['GET', 'PATCH', 'DELETE'].includes(request.method)) {
+      if (request.method === 'GET') return this.cosmicMailMessages(request);
+      return this.withMailBackupAlarm(() => this.cosmicMailMessages(request));
+    }
     if (url.pathname === '/mail/directory' && request.method === 'GET') return this.cosmicMailDirectory(request);
     return this.json({ ok: false, error: 'not-found' }, 404);
+  }
+
+  async initializeMailAutoBackup() {
+    const sql = this.state.storage.sql;
+    this.state.storage.transactionSync(() => {
+      sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_backup_outbox (seq INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, record_key TEXT NOT NULL)");
+      sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_backup_meta (id INTEGER PRIMARY KEY CHECK(id=1), source_id TEXT NOT NULL, phase TEXT NOT NULL, cursor INTEGER NOT NULL DEFAULT 0, last_success INTEGER NOT NULL DEFAULT 0, last_failure INTEGER NOT NULL DEFAULT 0)");
+      sql.exec("INSERT OR IGNORE INTO cosmic_mail_backup_meta(id,source_id,phase,cursor) VALUES(1,?,'account',0)", crypto.randomUUID());
+      const triggers = [
+        ['account_insert', 'INSERT', 'cosmic_mail_accounts', 'account', 'NEW.address'],
+        ['account_update', 'UPDATE OF mailbox_secret_hash, display_name, owner_username', 'cosmic_mail_accounts', 'account', 'NEW.address'],
+        ['account_delete', 'DELETE', 'cosmic_mail_accounts', 'account', 'OLD.address'],
+        ['message_insert', 'INSERT', 'cosmic_mail_messages', 'message', 'NEW.id'],
+        ['message_update', 'UPDATE', 'cosmic_mail_messages', 'message', 'NEW.id'],
+        ['message_delete', 'DELETE', 'cosmic_mail_messages', 'message', 'OLD.id']
+      ];
+      for (const [name, action, table, kind, key] of triggers) {
+        sql.exec(`CREATE TRIGGER IF NOT EXISTS cosmic_mail_backup_${name} AFTER ${action} ON ${table} BEGIN INSERT INTO cosmic_mail_backup_outbox(kind,record_key) VALUES('${kind}',${key}); END`);
+      }
+    });
+    await this.scheduleMailBackup(1000);
+  }
+
+  async scheduleMailBackup(delay) {
+    if (!mailAutoBackupEnabled(this.env)) return;
+    const existing = await this.state.storage.getAlarm();
+    if (existing === null) await this.state.storage.setAlarm(Date.now() + delay);
+  }
+
+  async withMailBackupAlarm(operation) {
+    try { return await operation(); }
+    finally {
+      // Never turn a completed Mail operation into an apparent send failure:
+      // that can cause a duplicate send. The transactional outbox remains in
+      // SQLite; subsequent writes or the already scheduled alarm can retry.
+      try {
+        if (mailAutoBackupEnabled(this.env)) {
+          const meta = this.state.storage.sql.exec('SELECT phase FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+          const pending = this.state.storage.sql.exec('SELECT 1 AS pending FROM cosmic_mail_backup_outbox LIMIT 1').toArray().length > 0;
+          if (meta && (meta.phase !== 'done' || pending)) await this.scheduleMailBackup(1000);
+        }
+      } catch (_) { console.error('Cosmic Mail backup alarm could not be scheduled.'); }
+    }
+  }
+
+  mailAutoBackupSeedPage() {
+    const sql = this.state.storage.sql;
+    return this.state.storage.transactionSync(() => {
+      const meta = sql.exec('SELECT source_id,phase,cursor FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+      if (!meta || meta.phase === 'done') return meta;
+      const account = meta.phase === 'account';
+      if (!account && meta.phase !== 'message') throw new Error('invalid-backfill-state');
+      const table = account ? 'cosmic_mail_accounts' : 'cosmic_mail_messages';
+      const column = account ? 'address' : 'id';
+      const rows = sql.exec(`SELECT rowid AS rid, ${column} AS record_key FROM ${table} WHERE rowid>? ORDER BY rowid LIMIT 25`, meta.cursor).toArray();
+      for (const row of rows) sql.exec('INSERT INTO cosmic_mail_backup_outbox(kind,record_key) VALUES(?,?)', meta.phase, row.record_key);
+      if (rows.length) sql.exec('UPDATE cosmic_mail_backup_meta SET cursor=? WHERE id=1', rows[rows.length - 1].rid);
+      else sql.exec('UPDATE cosmic_mail_backup_meta SET phase=?,cursor=0 WHERE id=1', account ? 'message' : 'done');
+      return meta;
+    });
+  }
+
+  async mailAutoBackupPump() {
+    const config = mailAutoBackupConfig(this.env);
+    if (!config) throw new Error('not-configured');
+    const sql = this.state.storage.sql;
+    this.mailAutoBackupSeedPage();
+    const meta = sql.exec('SELECT source_id,phase FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+    if (!meta) throw new Error('not-initialized');
+    const queued = sql.exec('SELECT seq,kind,record_key FROM cosmic_mail_backup_outbox ORDER BY seq LIMIT 25').toArray();
+    if (!queued.length) return { more: meta.phase !== 'done' };
+    const events = [];
+    let bytes = 0;
+    for (const item of queued) {
+      if (!Number.isSafeInteger(item.seq) || item.seq <= 0 || !['account','message'].includes(item.kind)) throw new Error('invalid-outbox');
+      const table = item.kind === 'account' ? 'cosmic_mail_accounts' : 'cosmic_mail_messages';
+      const key = item.kind === 'account' ? 'address' : 'id';
+      const record = sql.exec(`SELECT * FROM ${table} WHERE ${key}=?`, item.record_key).toArray()[0] || null;
+      const event = { seq:item.seq, kind:item.kind, record_key:item.record_key, deleted:!record, payload:record };
+      const eventBytes = new TextEncoder().encode(JSON.stringify(event)).length;
+      // The existing Mail attachment limit is 3 MiB; one event must still be
+      // allowed to progress even if it exceeds the batching target.
+      if (events.length && bytes + eventBytes > 3 * 1024 * 1024) break;
+      events.push(event); bytes += eventBytes;
+    }
+    const response = await fetch(config.base + 'rpc/cosmic_mail_backup_apply', {
+      method:'POST', headers:{apikey:config.key,'Content-Type':'application/json'},
+      body:JSON.stringify({p_source:meta.source_id,p_events:events}), signal:AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error('backup-storage-error');
+    const last = events[events.length - 1].seq;
+    this.state.storage.transactionSync(() => {
+      // An owner may start a new replica while this request is in flight.
+      // Never acknowledge events in the new epoch using the old epoch's upload.
+      const current = sql.exec('SELECT source_id FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+      if (current?.source_id !== meta.source_id) return;
+      sql.exec('DELETE FROM cosmic_mail_backup_outbox WHERE seq<=?', last);
+      sql.exec('UPDATE cosmic_mail_backup_meta SET last_success=? WHERE id=1', Date.now());
+    });
+    const pending = sql.exec('SELECT 1 AS pending FROM cosmic_mail_backup_outbox LIMIT 1').toArray().length > 0;
+    const nextMeta = sql.exec('SELECT phase FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+    return { more: pending || nextMeta?.phase !== 'done' };
+  }
+
+  async alarm() {
+    if (!mailAutoBackupEnabled(this.env)) return;
+    try {
+      const result = await this.mailAutoBackupPump();
+      if (result.more) await this.state.storage.setAlarm(Date.now() + 1000);
+    } catch (_) {
+      console.error('Cosmic Mail backup sync failed; it will retry.');
+      try { this.state.storage.sql.exec('UPDATE cosmic_mail_backup_meta SET last_failure=? WHERE id=1', Date.now()); } catch (_) {}
+      await this.state.storage.setAlarm(Date.now() + 5 * 60 * 1000);
+    }
+  }
+
+  async mailAutoBackupReseed() {
+    if (!mailAutoBackupEnabled(this.env)) return this.json({ok:false,error:'backup-disabled'},409);
+    try {
+      const sourceId = crypto.randomUUID();
+      this.state.storage.transactionSync(() => {
+        const existing = this.state.storage.sql.exec('SELECT source_id FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+        if (!existing) throw new Error('not-initialized');
+        // Keep the outbox and all old Supabase data. The new namespace receives
+        // a full scan plus any queued/concurrent changes.
+        this.state.storage.sql.exec("UPDATE cosmic_mail_backup_meta SET source_id=?,phase='account',cursor=0,last_success=0,last_failure=0 WHERE id=1", sourceId);
+      });
+      let scheduled = true;
+      try { await this.scheduleMailBackup(1000); } catch { scheduled = false; }
+      return this.json({ok:true,sourceId,scheduled});
+    } catch { return this.json({ok:false,error:'backup-reseed-failed'},503); }
+  }
+
+  async mailAutoBackupStatus() {
+    if (!mailAutoBackupEnabled(this.env)) return this.json({ok:true,enabled:false});
+    try {
+      const meta = this.state.storage.sql.exec('SELECT phase,last_success,last_failure FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+      const row = this.state.storage.sql.exec('SELECT COUNT(*) AS pending FROM cosmic_mail_backup_outbox').toArray()[0];
+      if (!meta) throw new Error('not-initialized');
+      return this.json({ok:true,enabled:true,phase:meta.phase,pending:Number(row.pending),lastSuccess:Number(meta.last_success)||null,lastFailure:Number(meta.last_failure)||null});
+    } catch { return this.json({ok:false,error:'backup-status-unavailable'},503); }
+  }
+
+  async cosmicMailBackupPage(request) {
+    let body;
+    try { body = await request.json(); } catch { return this.json({ ok: false, error: 'invalid-json' }, 400); }
+    const kind = body?.kind;
+    const after = body?.after;
+    if (!['account', 'message'].includes(kind) || !Number.isSafeInteger(after) || after < 0) {
+      return this.json({ ok: false, error: 'invalid-cursor' }, 400);
+    }
+    // One message per page bounds memory and upload size even with attachments.
+    // Tables are fixed constants, never interpolated from request input.
+    const table = kind === 'account' ? 'cosmic_mail_accounts' : 'cosmic_mail_messages';
+    const limit = kind === 'account' ? 25 : 1;
+    const rows = this.state.storage.sql.exec(
+      `SELECT rowid AS backup_rowid, * FROM ${table} WHERE rowid > ? ORDER BY rowid LIMIT ?`, after, limit
+    ).toArray();
+    return this.json({ ok: true, rows });
   }
 
   normalizeMailAddress(raw) {
@@ -7361,28 +7538,30 @@ const ENTRY_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const entryAttemptTracker = new Map();
 
 async function createEntrySession(secret) {
-  const payload = { v: 1, exp: Date.now() + ENTRY_SESSION_TTL_MS };
+  const payload = { v: 2, exp: Date.now() + ENTRY_SESSION_TTL_MS };
   const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
-  const key = await hmacKey(secret);
+  const key = await hmacKey('cosmic-entry-session-v2:' + secret);
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)));
   return encoded + '.' + base64url(signature);
 }
 
 async function hasValidEntrySession(request, env) {
-  const expected = env.ENTRY_ACCESS_CODE;
+  // The shared entry code is not a signing secret: anyone who knows it could
+  // forge a v1 cookie. Only v2 cookies signed with the owner secret are valid.
+  const expected = env.COSMIC_ADMIN_PASSWORD;
   if (typeof expected !== 'string' || !expected) return false;
   const cookie = String(request.headers.get('Cookie') || '');
   const match = cookie.match(new RegExp('(?:^|;\\s*)' + ENTRY_SESSION_COOKIE + '=([^;]+)'));
   if (!match) return false;
-  const token = decodeURIComponent(match[1]).trim();
-  const dot = token.indexOf('.');
-  if (dot < 1) return false;
-  const encoded = token.slice(0, dot);
-  const signature = token.slice(dot + 1);
   try {
+    const token = decodeURIComponent(match[1]).trim();
+    const dot = token.indexOf('.');
+    if (dot < 1) return false;
+    const encoded = token.slice(0, dot);
+    const signature = token.slice(dot + 1);
     const payload = JSON.parse(new TextDecoder().decode(bytesFromBase64url(encoded)));
-    if (!payload || Number(payload.exp) < Date.now()) return false;
-    const key = await hmacKey(expected);
+    if (!payload || payload.v !== 2 || !Number.isFinite(payload.exp) || payload.exp < Date.now()) return false;
+    const key = await hmacKey('cosmic-entry-session-v2:' + expected);
     return await crypto.subtle.verify('HMAC', key, bytesFromBase64url(signature), new TextEncoder().encode(encoded));
   } catch (_) {
     return false;
@@ -7390,9 +7569,12 @@ async function hasValidEntrySession(request, env) {
 }
 
 function entryAttemptKey(request) {
+  // Prefer Cloudflare's connecting-IP header over a caller-provided device
+  // identifier, which can be changed on every attempt. This is still an
+  // isolate-local limiter, not a distributed or abuse-proof rate limit.
+  const ip = String(request.headers.get('CF-Connecting-IP') || request.cf?.ip || '').trim();
   const device = cosmicDeviceIdFromRequest(request);
-  const ip = String(request.cf?.ip || 'unknown');
-  return (device ? 'd:' + device : 'i:' + ip).slice(0, 96);
+  return (ip ? 'i:' + ip : device ? 'd:' + device : 'i:unknown').slice(0, 96);
 }
 
 function entryAttemptBlocked(key) {
@@ -7445,14 +7627,16 @@ async function handleEntryAuth(request, env) {
       ? entryAuthFormResponse(429, 'Too many attempts. Please wait a few minutes and try again.')
       : jsonResponse(request, { ok: false, error: 'too-many-attempts' }, 429);
   }
-  let code = '';
+  let code = '', adminPassword = '';
   try {
     if (isFormPost) {
       const params = new URLSearchParams(await request.text());
       code = typeof params.get('code') === 'string' ? params.get('code') : '';
+      adminPassword = typeof params.get('admin_password') === 'string' ? params.get('admin_password') : '';
     } else {
       const data = await request.json();
       code = typeof data?.code === 'string' ? data.code : '';
+      adminPassword = typeof data?.admin_password === 'string' ? data.admin_password : '';
     }
   } catch {
     return isFormPost
@@ -7465,8 +7649,26 @@ async function handleEntryAuth(request, env) {
       ? entryAuthFormResponse(401, 'That access code was not recognized.')
       : jsonResponse(request, { ok: false, error: 'invalid-code' }, 401);
   }
+  // A signed entry cookie identifies a previously approved browser, not a
+  // particular person. An owner password is required before issuing a cookie
+  // to a new browser. Old v1 cookies cannot prove owner approval and must be
+  // reapproved once; only a v2 cookie can renew without the owner password.
+  if (!(await hasValidEntrySession(request, env))) {
+    const adminExpected = env.COSMIC_ADMIN_PASSWORD;
+    if (typeof adminExpected !== 'string' || !adminExpected) {
+      return isFormPost
+        ? entryAuthFormResponse(503, 'Owner verification is unavailable. Please try again later.')
+        : jsonResponse(request, { ok: false, error: 'owner-verification-unavailable' }, 503);
+    }
+    if (adminPassword !== adminExpected) {
+      recordEntryFailure(attemptKey);
+      return isFormPost
+        ? entryAuthFormResponse(401, 'Owner verification was not accepted. Please ask the owner to try again.')
+        : jsonResponse(request, { ok: false, error: 'invalid-owner-password' }, 401);
+    }
+  }
   entryAttemptTracker.delete(attemptKey);
-  const token = await createEntrySession(expected);
+  const token = await createEntrySession(env.COSMIC_ADMIN_PASSWORD);
   const cookie = ENTRY_SESSION_COOKIE + '=' + encodeURIComponent(token) +
     '; Path=/; Max-Age=' + Math.floor(ENTRY_SESSION_TTL_MS / 1000) + '; Secure; HttpOnly; SameSite=None';
   if (isFormPost) {
@@ -8837,7 +9039,33 @@ footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:#64748b;font-siz
 .study-signin-card .signin-btn{width:100%;display:inline-block;text-align:center}
 body.focus .side,body.focus footer,body.focus .notice{display:none}
 body.focus .layout{grid-template-columns:minmax(0,1fr)}
+/* Study dashboard: self-contained, readable without external fonts or assets. */
+body{background:#f5f7fc}
+.topbar{padding:14px max(22px,calc((100vw - 1136px)/2));box-shadow:0 2px 18px #1e3a8a0a}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#2563eb,#4338ca);box-shadow:0 5px 14px #1d4ed833}
+.brand-name{letter-spacing:-.04em;font-size:1.15rem}
+.notice{max-width:1136px;background:#fff;border-color:#dbeafe;box-shadow:0 4px 14px #1e3a8a08}
+.layout{max-width:1180px;gap:24px}
+.side-card,.card{border-color:#e6eaf2;box-shadow:0 8px 28px #20335d0a}
+.side-card{border-radius:16px;padding:19px}
+.study-signin-card label{font-size:.75rem;font-weight:700;color:#334155}
+.study-signin-card input{font:500 14px/1.3 system-ui,sans-serif}
+.study-hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#172554,#1e40af 72%,#4f46e5);color:#fff;border-radius:20px;padding:28px 30px;margin-bottom:18px;box-shadow:0 14px 30px #1e3a8a22}
+.study-hero:after{content:'∫';position:absolute;right:22px;top:-38px;font:170px Georgia,serif;color:#ffffff0d;pointer-events:none}
+.study-eyebrow{font-size:.7rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#bfdbfe;margin:0 0 9px}
+.study-hero h1.page-title{position:relative;z-index:1;color:#fff;font-size:clamp(1.45rem,3vw,2rem);line-height:1.2;letter-spacing:-.035em;margin:0 0 9px}
+.study-hero .page-sub{position:relative;z-index:1;color:#dbeafe;max-width:610px;margin-bottom:18px}
+.study-tags{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.study-tags span{background:#ffffff1c;border:1px solid #ffffff30;padding:5px 9px;border-radius:99px;font-size:.75rem;font-weight:700}
+.study-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 20px}
+.study-plan button{text-align:left;background:#fff;border:1px solid #e6eaf2;border-radius:13px;padding:13px 14px;color:#1e293b;cursor:pointer}
+.study-plan button:hover{border-color:#93b4fb;box-shadow:0 4px 14px #1e3a8a14}
+.study-plan strong,.study-plan span{display:block}.study-plan strong{font-size:.85rem}.study-plan span{font-size:.76rem;color:#64748b;margin-top:3px}
+.section-label{margin:0 0 8px;color:#64748b;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
+.tabs{gap:6px}.tab{border-radius:9px}.card{padding:28px 30px}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.sheet-grid{grid-template-columns:1fr}}
+@media (max-width:600px){.topbar{padding:12px 16px}.notice{margin:12px 16px 0}.layout{padding:0 16px;margin-top:14px}.study-hero{padding:23px 20px}.study-plan{grid-template-columns:1fr}.card{padding:20px}.top-actions{flex-wrap:wrap}.brand{font-size:.9rem}}
 </style>
 </head>
 <body>
@@ -8864,17 +9092,31 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
   </div>
   <div class="side-card study-signin-card" id="study-signin">
     <div class="side-title">Sign in</div>
-    <p>Enter your access code to open the full study workspace on this device. It stays signed in for a year.</p>
+    <p>Enter your access code. For a new browser, ask the owner to enter the approval password. This device stays signed in for a year.</p>
     <form action="/api/entry-auth" method="post">
-      <input type="password" name="code" placeholder="Access code" autocomplete="off" required>
+      <label for="study-access-code">Access code</label>
+      <input id="study-access-code" type="password" name="code" placeholder="Access code" autocomplete="off" required>
+      <label for="study-owner-password">Owner approval</label>
+      <input id="study-owner-password" type="password" name="admin_password" placeholder="Owner enters password" autocomplete="off" required>
       <button class="signin-btn" type="submit">Sign in</button>
     </form>
   </div>
 </aside>
-<main class="content">
-<h1 class="page-title">AP Calculus AB — Interactive Study Studio</h1>
-<p class="page-sub">Self-paced review for College Board Units 1–6: formula references, worked examples, unit checks, and a timed mixed quiz. Progress is saved on this device.</p>
+<main class="content" id="study-content">
+<section class="study-hero" aria-labelledby="study-heading">
+  <p class="study-eyebrow">Your calculus study space</p>
+  <h1 class="page-title" id="study-heading">AP Calculus AB — Interactive Study Studio</h1>
+  <p class="page-sub">Build confidence one concept at a time. Explore clear formula references, worked examples and quick checks for Units 1–6.</p>
+  <div class="study-tags"><span>6 course units</span><span>Worked examples</span><span>Practice at your pace</span></div>
+</section>
 <noscript><p class="page-sub">JavaScript is disabled — the quizzes and the Formula Sheet tab need it, but the Unit 1 formula list and worked example still read fine.</p></noscript>
+<p class="section-label">Choose where to start</p>
+<div class="study-plan" aria-label="Study shortcuts">
+  <button type="button" data-study-go="1"><strong>Review a concept →</strong><span>Start with limits and continuity</span></button>
+  <button type="button" data-study-go="sheet"><strong>Look up a formula →</strong><span>Keep key rules close at hand</span></button>
+  <button type="button" data-study-go="quiz"><strong>Try a mixed quiz →</strong><span>Six questions · 15 minutes</span></button>
+</div>
+<p class="section-label">Explore the course</p>
 <div class="tabs" role="tablist" aria-label="Course tabs">
   <button class="tab" role="tab" aria-selected="true" data-unit="1" type="button">Unit 1</button>
   <button class="tab" role="tab" aria-selected="false" data-unit="2" type="button">Unit 2</button>
@@ -8895,7 +9137,7 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
     <li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li>
   </ul>
   <div class="example"><b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.</div>
-  <svg class="illus" viewBox="0 0 560 160" role="img" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f′(a)</text></svg>
+  <svg class="illus" viewBox="0 0 560 160" role="img" aria-label="The graph y equals x plus 2 with an open circle at x equals 2, showing a removable discontinuity"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="120" x2="480" y2="25" stroke="#1d4ed8" stroke-width="2.5"/><circle cx="270" cy="72.5" r="5" fill="#fff" stroke="#1d4ed8" stroke-width="2"/><text x="283" y="68" font-size="12" fill="#334155" font-family="system-ui,sans-serif">A hole at x = 2; the limit is 4</text></svg>
   <div class="quiz" id="quiz-1" data-quiz="1"></div>
 </section>
 <section class="card unit-panel" id="panel-2" role="tabpanel" hidden>
@@ -8964,7 +9206,7 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
 var UNITS={
 "1":{title:"Unit 1: Limits & Continuity",formulas:[["Limit Laws","lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists."],["Quotient Form","lim [f/g] = (lim f)/(lim g) whenever lim g ≠ 0."],["Direct Substitution","if f is continuous at c, then lim(x→c) f(x) = f(c)."],["Squeeze Theorem","if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L."],["IVT","if f is continuous on [a, b], it takes every value between f(a) and f(b)."]],example:"lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.",quiz:[{q:"Evaluate lim(x→3) (x² − 9)/(x − 3).",c:["0","6","9","Does not exist"],a:1,why:"Factor the numerator as (x − 3)(x + 3). For x ≠ 3 the fraction equals x + 3, so the limit is 3 + 3 = 6."},{q:"What is lim(x→0) sin x / x?",c:["0","1","−1","∞"],a:1,why:"The standard limit, proved with the Squeeze Theorem from sin x ≤ x ≤ tan x."},{q:"f is continuous on [1, 4], f(1) = 2 and f(4) = 7. Which statement must be true?",c:["f has a zero in (1, 4)","f takes the value 5 somewhere in (1, 4)","f is increasing on (1, 4)","f(3) = 5"],a:1,why:"That is exactly the Intermediate Value Theorem: continuity forces every intermediate value."}]},
 "2":{title:"Unit 2: Differentiation — Definition & Properties",formulas:[["Definition","f′(x) = lim(h→0) [f(x + h) − f(x)] / h."],["Power Rule","d/dx [xⁿ] = n·xⁿ⁻¹."],["Product Rule","(fg)′ = f′g + fg′."],["Quotient Rule","(f/g)′ = (f′g − fg′) / g²."],["Chain Rule","d/dx [f(g(x))] = f′(g(x))·g′(x)."],["Trig basics","(sin x)′ = cos x, (cos x)′ = −sin x, (tan x)′ = sec² x."]],example:"d/dx [x² sin x] = 2x·sin x + x²·cos x by the Product Rule with f = x² and g = sin x.",quiz:[{q:"Find d/dx [ sin(3x² + 1) ].",c:["cos(3x² + 1)","6x·cos(3x² + 1)","3x·cos(3x² + 1)","−6x·sin(3x² + 1)"],a:1,why:"Chain Rule: the outside sin gives cos(3x² + 1), the inside 3x² + 1 gives 6x. Multiply: 6x·cos(3x² + 1)."},{q:"f(x) = x³. What is f′(2)?",c:["6","8","9","12"],a:3,why:"f′(x) = 3x², so f′(2) = 3·4 = 12."},{q:"f(x) = |x|. Is f differentiable at x = 0?",c:["Yes, f′(0) = 0","Yes, f′(0) = 1","No — the left and right derivatives disagree","Only for x > 0"],a:2,why:"The left-hand derivative is −1 and the right-hand derivative is +1. A corner has no unique tangent, so no derivative."}]},
-"3":{title:"Unit 3: Composite, Implicit & Inverse Functions",formulas:[["Implicit method","Differentiate both sides with respect to x, treat y as y(x), then collect dy/dx."],["Inverse functions","if g = f⁻¹, then g′(x) = 1 / f′(g(x))."],["Logarithms","d/dx ln x = 1/x, and d/dx ln|u| = u′/u."],["Exponentials","d/dx eᵘ = eᵘ·u′, and d/dx aᵘ = aᵘ·ln a·u′."],["Inverse trig","d/dx arcsin x = 1/√(1 − x²), d/dx arctan x = 1/(1 + x²)."]],example:"x² + y² = 25 ⇒ 2x + 2y·y′ = 0 ⇒ dy/dx = −x/y at every point of the circle.",quiz:[{q:"d/dx ln(x² + 1) = ?",c:["2x / (x² + 1)","1 / (x² + 1)","ln(2x)","1 / (2x)"],a:0,why:"Chain Rule on ln u: the derivative is u′/u with u = x² + 1 and u′ = 2x."},{q:"y = e^(3x). What is y′?",c:["e^(3x)","3·e^(3x)","x·e^(3x − 1)","3x·e^(3x)"],a:1,why:"Exponential stays e^(3x); multiply by the derivative of the exponent, which is 3."},{q:"x³ + y³ = 6xy. At the point (3, 0), dy/dx = ?",c:["1/2","3/2","2","Does not exist"],a:1,why:"Differentiate: 3x² + 3y²y′ = 6y + 6xy′. At (3, 0): 27 = 18y′, so y′ = 3/2."}]},
+"3":{title:"Unit 3: Composite, Implicit & Inverse Functions",formulas:[["Implicit method","Differentiate both sides with respect to x, treat y as y(x), then collect dy/dx."],["Inverse functions","if g = f⁻¹, then g′(x) = 1 / f′(g(x))."],["Logarithms","d/dx ln x = 1/x, and d/dx ln|u| = u′/u."],["Exponentials","d/dx eᵘ = eᵘ·u′, and d/dx aᵘ = aᵘ·ln a·u′."],["Inverse trig","d/dx arcsin x = 1/√(1 − x²), d/dx arctan x = 1/(1 + x²)."]],example:"x² + y² = 25 ⇒ 2x + 2y·y′ = 0 ⇒ dy/dx = −x/y at every point of the circle.",quiz:[{q:"d/dx ln(x² + 1) = ?",c:["2x / (x² + 1)","1 / (x² + 1)","ln(2x)","1 / (2x)"],a:0,why:"Chain Rule on ln u: the derivative is u′/u with u = x² + 1 and u′ = 2x."},{q:"y = e^(3x). What is y′?",c:["e^(3x)","3·e^(3x)","x·e^(3x − 1)","3x·e^(3x)"],a:1,why:"Exponential stays e^(3x); multiply by the derivative of the exponent, which is 3."},{q:"x³ + y³ = 6xy. At the point (3, 3), dy/dx = ?",c:["−1","0","1","Does not exist"],a:0,why:"Differentiate: 3x² + 3y²y′ = 6y + 6xy′. At (3, 3): 27 + 27y′ = 18 + 18y′, so y′ = −1."}]},
 "4":{title:"Unit 4: Contextual Applications of Differentiation",formulas:[["Related rates","Write the geometric relation, differentiate with respect to t, then substitute the instant you need."],["Linearization","L(x) = f(a) + f′(a)(x − a) approximates f near a."],["Motion","v(t) = s′(t) is velocity; a(t) = v′(t) is acceleration; speed is |v(t)|."],["Increasing / decreasing","f′(t) > 0 means increasing; f′(t) < 0 means decreasing."],["At rest","the object is at rest exactly when v(t) = 0."]],example:"A balloon's volume grows at 120 cm³/s. dV/dt = 4πr²·dr/dt, so at r = 5: 120 = 100π·dr/dt and the radius grows at 6/(5π) ≈ 0.38 cm/s.",quiz:[{q:"A circle's radius grows at 2 cm/s. When r = 5 cm, how fast is the area growing?",c:["10π cm²/s","20π cm²/s","40π cm²/s","5π cm²/s"],a:1,why:"A = πr², so dA/dt = 2πr·dr/dt = 2π·5·2 = 20π cm²/s."},{q:"f(x) = √x. Using the linearization at a = 16, L(17) ≈ ?",c:["4.0","4.125","4.25","4.5"],a:1,why:"f(16) = 4 and f′(x) = 1/(2√x), so f′(16) = 1/8. L(17) = 4 + (1/8)(1) = 4.125."},{q:"v(t) = 3t² − 12t + 9. When is the particle at rest?",c:["t = 0 and 4","t = 1 and 3","t = 2 only","never"],a:1,why:"Set v(t) = 0: 3(t² − 4t + 3) = 3(t − 1)(t − 3), so t = 1 and t = 3."}]},
 "5":{title:"Unit 5: Analytical Applications of Differentiation",formulas:[["MVT","continuous on [a, b] and differentiable on (a, b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a)."],["EVT","a continuous function on a closed interval attains absolute max/min at critical points or endpoints."],["First Derivative Test","a sign change of f′ marks a local max (+ → −) or min (− → +)."],["Second Derivative Test","f′(c) = 0 with f″(c) > 0 ⇒ local min; f″(c) < 0 ⇒ local max."],["Concavity","f″(x) > 0 means concave up; a sign change of f″ marks an inflection point."]],example:"f(x) = x³ − 3x² on [0, 3]: f′ = 3x(x − 2), critical point x = 2. Values: f(0) = 0, f(2) = −4, f(3) = 0 — absolute min −4 at x = 2.",quiz:[{q:"f′(x) = (x − 2)(x + 1). Where is the local maximum?",c:["x = −1","x = 2","x = 0","nowhere"],a:0,why:"Sign of f′: positive on (−∞, −1), negative on (−1, 2), positive on (2, ∞). The + → − switch happens at x = −1."},{q:"If f″(x) > 0 on (a, b), the graph of f on (a, b) is…",c:["concave up","concave down","increasing","decreasing"],a:0,why:"Positive second derivative is exactly the definition of concave up; it says nothing by itself about increasing or decreasing."},{q:"MVT on f(x) = x² over [0, 3]: find c.",c:["c = 3/2","c = 2","c = 9/2","c = 3"],a:0,why:"Average rate of change is (9 − 0)/3 = 3. Solve f′(c) = 2c = 3 ⇒ c = 3/2."}]},
 "6":{title:"Unit 6: Integration & Accumulation of Change",formulas:[["Riemann sums","left, right, midpoint, and trapezoidal partitions converge to the integral as n → ∞."],["FTC Part 1","d/dx ∫[a→x] f(t) dt = f(x)."],["FTC Part 2","∫[a→b] f(x) dx = F(b) − F(a) for any antiderivative F."],["U-substitution","if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du."],["Average value","(1/(b − a)) ∫[a→b] f(x) dx."],["Area between curves","∫[a→b] (top − bottom) dx."]],example:"∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral becomes ∫ cos u du = sin u + C = sin(x²) + C.",quiz:[{q:"d/dx ∫[0→x] t² dt = ?",c:["x²","x³/3","2x","x³"],a:0,why:"FTC Part 1: the derivative of the accumulation function is the integrand evaluated at the upper limit."},{q:"∫[1→2] 3x² dx = ?",c:["6","7","8","9"],a:1,why:"An antiderivative is x³, so the integral is 2³ − 1³ = 8 − 1 = 7."},{q:"∫ 2x·cos(x²) dx = ?",c:["cos(x²) + C","sin(x²) + C","−sin(x²) + C","2 sin(x²) + C"],a:1,why:"With u = x² and du = 2x dx, the integral is ∫ cos u du = sin u + C = sin(x²) + C."}]}
@@ -8980,13 +9222,13 @@ function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").repl
 function keyFor(i){return String.fromCharCode(65+i);}
 function renderQuiz(host,qs,unitKey){
   if(!host||!qs)return;
-  var html="<h3 class=\"quiz-title\">Unit check</h3>";
+  var html="<h3 class=\\"quiz-title\\">Unit check</h3>";
   for(var i=0;i<qs.length;i++){
-    html+="<div class=\"q\" data-q=\""+i+"\"><p class=\"q-text\">"+(i+1)+". "+esc(qs[i].q)+"</p><div class=\"choices\">";
+    html+="<div class=\\"q\\" data-q=\\""+i+"\\"><p class=\\"q-text\\">"+(i+1)+". "+esc(qs[i].q)+"</p><div class=\\"choices\\">";
     for(var j=0;j<qs[i].c.length;j++){
-      html+="<button class=\"choice\" type=\"button\" data-c=\""+j+"\"><span class=\"choice-key\">"+keyFor(j)+"</span> "+esc(qs[i].c[j])+"</button>";
+      html+="<button class=\\"choice\\" type=\\"button\\" data-c=\\""+j+"\\"><span class=\\"choice-key\\">"+keyFor(j)+"</span> "+esc(qs[i].c[j])+"</button>";
     }
-    html+="</div><p class=\"q-why\" hidden></p></div>";
+    html+="</div><p class=\\"q-why\\" hidden></p></div>";
   }
   host.innerHTML=html;
   var answered={};
@@ -9012,8 +9254,16 @@ function renderQuiz(host,qs,unitKey){
             why.textContent=(ok?"Correct. ":"Not quite. ")+qs[qIndex].why;
             why.className="q-why "+(ok?"good":"bad");
             var rec=state.units[unitKey]||(state.units[unitKey]={answered:0,correct:0});
-            rec.answered+=1;
-            if(ok)rec.correct+=1;
+            // Track questions, not clicks across reloads: retrying a correct
+            // answer cannot earn another point. Preserve legacy totals.
+            if(!rec.answers||typeof rec.answers!=="object")rec.answers={};
+            var questionKey=String(qIndex);
+            if(ok)rec.answers[questionKey]=true;
+            else if(!(questionKey in rec.answers))rec.answers[questionKey]=false;
+            var seen=Object.keys(rec.answers).filter(function(k){return /^[0-9]+$/.test(k)&&Number(k)<qs.length;});
+            var right=seen.filter(function(k){return rec.answers[k]===true;}).length;
+            rec.answered=Math.min(qs.length,Math.max(Number(rec.answered)||0,seen.length));
+            rec.correct=Math.min(qs.length,Math.max(Number(rec.correct)||0,right));
             saveState();
             refreshProgress();
           });
@@ -9029,11 +9279,11 @@ function renderUnit(n){
   if(!panel)return;
   var body=panel.querySelector(".unit-body");
   if(body){
-    var html="<ul class=\"formulas\">";
+    var html="<ul class=\\"formulas\\">";
     for(var i=0;i<u.formulas.length;i++){
       html+="<li><strong>"+esc(u.formulas[i][0])+":</strong> "+esc(u.formulas[i][1])+"</li>";
     }
-    html+="</ul><div class=\"example\"><b>Worked:</b> "+esc(u.example)+"</div>";
+    html+="</ul><div class=\\"example\\"><b>Worked:</b> "+esc(u.example)+"</div>";
     body.innerHTML=html;
   }
   var quizHost=panel.querySelector(".quiz");
@@ -9043,9 +9293,9 @@ function refreshProgress(){
   var points=0;
   for(var n=1;n<=6;n++){
     var rec=state.units[String(n)];
-    if(rec)points+=rec.correct||0;
+    if(rec)points+=Math.max(0,Math.min(3,Number(rec.correct)||0));
   }
-  if(state.quizBest!==null)points+=state.quizBest;
+  if(state.quizBest!==null)points+=Math.max(0,Math.min(6,Number(state.quizBest)||0));
   var total=24;
   var pct=Math.round((points/total)*100);
   var fill=document.getElementById("progress-fill");
@@ -9059,10 +9309,10 @@ function refreshProgress(){
       var key=String(n2);
       var r=state.units[key]||{answered:0,correct:0};
       var done=(r.answered||0)>=3;
-      html+="<li class=\"unit-row\" data-goto=\""+key+"\"><span class=\"unit-dot"+(done?" done":"")+"\">"+(done?"✓":"")+"</span><span class=\"unit-row-name\">"+esc(UNITS[key].title)+"</span><span class=\"unit-row-score\">"+(r.correct||0)+"/3</span></li>";
+      html+="<li class=\\"unit-row\\" data-goto=\\""+key+"\\"><span class=\\"unit-dot"+(done?" done":"")+"\\">"+(done?"✓":"")+"</span><span class=\\"unit-row-name\\">"+esc(UNITS[key].title)+"</span><span class=\\"unit-row-score\\">"+(r.correct||0)+"/3</span></li>";
     }
     var quizDone=(state.quizBest===6);
-    html+="<li class=\"unit-row\" data-goto=\"quiz\"><span class=\"unit-dot"+(quizDone?" done":"")+"\">"+(quizDone?"✓":"")+"</span><span class=\"unit-row-name\">Mixed Quiz</span><span class=\"unit-row-score\">"+(state.quizBest===null?"—":state.quizBest+"/6")+"</span></li>";
+    html+="<li class=\\"unit-row\\" data-goto=\\"quiz\\"><span class=\\"unit-dot"+(quizDone?" done":"")+"\\">"+(quizDone?"✓":"")+"</span><span class=\\"unit-row-name\\">Mixed Quiz</span><span class=\\"unit-row-score\\">"+(state.quizBest===null?"—":state.quizBest+"/6")+"</span></li>";
     list.innerHTML=html;
     var rows=list.querySelectorAll(".unit-row");
     for(var ri=0;ri<rows.length;ri++){
@@ -9108,6 +9358,15 @@ for(var ti=0;ti<tabs.length;ti++){
     });
   })(tabs[ti]);
 }
+var studyShortcuts=document.querySelectorAll("[data-study-go]");
+for(var si=0;si<studyShortcuts.length;si++){
+  studyShortcuts[si].addEventListener("click",function(){
+    var key=this.getAttribute("data-study-go");
+    activate(key);
+    var panel=document.getElementById("panel-"+key);
+    if(panel)panel.scrollIntoView({behavior:"smooth",block:"start"});
+  });
+}
 function paintTimer(){
   var timerEl=document.getElementById("quiz-timer");
   if(!timerEl)return;
@@ -9135,7 +9394,7 @@ function lockMixed(){
   var result=document.getElementById("mixed-result");
   if(result){
     result.hidden=false;
-    result.innerHTML="<h3>Time is up</h3><p>Review the explanations above, then run it again.</p><button class=\"primary-btn\" type=\"button\" id=\"mixed-again\">Run it again</button>";
+    result.innerHTML="<h3>Time is up</h3><p>Review the explanations above, then run it again.</p><button class=\\"primary-btn\\" type=\\"button\\" id=\\"mixed-again\\">Run it again</button>";
     wireAgain();
   }
 }
@@ -9147,7 +9406,7 @@ function finishMixed(correct){
   var result=document.getElementById("mixed-result");
   if(!result)return;
   result.hidden=false;
-  result.innerHTML="<h3>"+correct+" of 6 correct</h3><p>"+(correct===6?"Perfect run — you are ready for exam season.":(correct>=4?"Solid. Revisit the units you missed and run it again.":"Keep going — the unit checks above will get you there."))+"</p><button class=\"primary-btn\" type=\"button\" id=\"mixed-again\">Run it again</button>";
+  result.innerHTML="<h3>"+correct+" of 6 correct</h3><p>"+(correct===6?"Perfect run — you are ready for exam season.":(correct>=4?"Solid. Revisit the units you missed and run it again.":"Keep going — the unit checks above will get you there."))+"</p><button class=\\"primary-btn\\" type=\\"button\\" id=\\"mixed-again\\">Run it again</button>";
   if(state.quizBest===null||correct>state.quizBest){state.quizBest=correct;saveState();}
   refreshProgress();
   wireAgain();
@@ -9157,14 +9416,14 @@ function renderMixed(){
   var result=document.getElementById("mixed-result");
   if(!host)return;
   if(result)result.hidden=true;
-  var html="<p class=\"mixed-note\">You will get six questions — one from each unit — and fifteen minutes. Choosing an answer locks it in and shows the explanation.</p>";
+  var html="<p class=\\"mixed-note\\">You will get six questions — one from each unit — and fifteen minutes. Choosing an answer locks it in and shows the explanation.</p>";
   for(var i=0;i<6;i++){
     var unit=UNITS[String(i+1)];
-    html+="<div class=\"q\" data-q=\""+i+"\"><p class=\"q-text\">Q"+(i+1)+" · "+esc(unit.title)+": "+esc(unit.quiz[0].q)+"</p><div class=\"choices\">";
+    html+="<div class=\\"q\\" data-q=\\""+i+"\\"><p class=\\"q-text\\">Q"+(i+1)+" · "+esc(unit.title)+": "+esc(unit.quiz[0].q)+"</p><div class=\\"choices\\">";
     for(var j=0;j<unit.quiz[0].c.length;j++){
-      html+="<button class=\"choice\" type=\"button\" data-c=\""+j+"\"><span class=\"choice-key\">"+keyFor(j)+"</span> "+esc(unit.quiz[0].c[j])+"</button>";
+      html+="<button class=\\"choice\\" type=\\"button\\" data-c=\\""+j+"\\"><span class=\\"choice-key\\">"+keyFor(j)+"</span> "+esc(unit.quiz[0].c[j])+"</button>";
     }
-    html+="</div><p class=\"q-why\" hidden></p></div>";
+    html+="</div><p class=\\"q-why\\" hidden></p></div>";
   }
   host.innerHTML=html;
   var answered={};
@@ -9594,6 +9853,150 @@ function mailRelayCorsHeaders(request) {
   return h;
 }
 
+function mailAutoBackupEnabled(env) {
+  return env?.COSMIC_MAIL_AUTO_BACKUP === 'enabled';
+}
+
+function mailAutoBackupConfig(env) {
+  try {
+    const u = new URL(String(env?.COSMIC_SUPABASE_URL || ''));
+    const key = typeof env?.COSMIC_SUPABASE_SECRET_KEY === 'string' ? env.COSMIC_SUPABASE_SECRET_KEY.trim() : '';
+    if (u.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/.test(u.hostname) || u.port || u.pathname !== '/' || u.search || u.hash || u.username || u.password || !key.startsWith('sb_secret_')) return null;
+    return { base:u.origin + '/rest/v1/', key };
+  } catch { return null; }
+}
+
+// Owner-triggered, non-destructive Mail export. This is deliberately not
+// advertised as live failover: the scan is not a transaction across pages.
+async function mailBackupCursor(payload, secret) {
+  const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await hmacKey('cosmic-mail-backup-v1:' + secret);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)));
+  return encoded + '.' + base64url(sig);
+}
+
+async function readMailBackupCursor(token, secret) {
+  try {
+    if (typeof token !== 'string' || token.length > 2048) return null;
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const key = await hmacKey('cosmic-mail-backup-v1:' + secret);
+    if (!(await crypto.subtle.verify('HMAC', key, bytesFromBase64url(parts[1]), new TextEncoder().encode(parts[0])))) return null;
+    const value = JSON.parse(new TextDecoder().decode(bytesFromBase64url(parts[0])));
+    if (!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value.id) ||
+        !['account','message'].includes(value.kind) || !Number.isSafeInteger(value.after) || value.after < 0 ||
+        !Number.isSafeInteger(value.exp) || value.exp <= Date.now()) return null;
+    return value;
+  } catch { return null; }
+}
+
+async function handleCosmicMailBackupProbe(request, env) {
+  if (request.method !== 'POST') return jsonResponse(request, {ok:false,error:'method-not-allowed'},405);
+  if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
+    return jsonResponse(request, {ok:false,error:'unauthorized'},401);
+  }
+  const config = mailAutoBackupConfig(env);
+  if (!config) return jsonResponse(request, {ok:false,error:'supabase-not-configured'},503);
+  try {
+    const headers = {apikey:config.key,'Content-Type':'application/json'};
+    // An empty batch exercises gateway credentials and the RPC's execute
+    // permission without inserting, updating, or deleting any mailbox data.
+    const probe = await fetch(config.base + 'rpc/cosmic_mail_backup_apply', {
+      method:'POST',headers,body:JSON.stringify({p_source:crypto.randomUUID(),p_events:[]}),signal:AbortSignal.timeout(15000)
+    });
+    if (!probe.ok) throw new Error('rpc');
+    const read = await fetch(config.base + 'cosmic_mail_backup_current?select=source_id&limit=0', {
+      method:'GET',headers,signal:AbortSignal.timeout(15000)
+    });
+    if (!read.ok) throw new Error('read');
+    return jsonResponse(request, {ok:true,checked:'credentials-rpc-and-read-only',writeVerified:false});
+  } catch {
+    // Never disclose provider responses, credentials, project configuration or mail.
+    return jsonResponse(request, {ok:false,error:'supabase-probe-failed'},503);
+  }
+}
+
+async function handleCosmicMailBackupControl(request, env, action) {
+  const expectedMethod = action === 'status' ? 'GET' : 'POST';
+  if (request.method !== expectedMethod) return jsonResponse(request, {ok:false,error:'method-not-allowed'},405);
+  if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
+    return jsonResponse(request, {ok:false,error:'unauthorized'},401);
+  }
+  try {
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request('https://registry.internal/mail/backup-' + action, {method:expectedMethod}));
+    return jsonResponse(request, await response.json(), response.status);
+  } catch { return jsonResponse(request, {ok:false,error:'backup-control-unavailable'},503); }
+}
+
+async function handleCosmicMailBackup(request, env) {
+  if (request.method !== 'POST') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
+  // A bearer token is mandatory: do not permit cross-site form submissions
+  // using the SameSite=None admin cookie alone.
+  if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
+    return jsonResponse(request, { ok: false, error: 'unauthorized' }, 401);
+  }
+  let base;
+  try {
+    const u = new URL(String(env.COSMIC_SUPABASE_URL || ''));
+    if (u.protocol !== 'https:' || !/^[a-z0-9-]+\.supabase\.co$/.test(u.hostname) || u.port || u.pathname !== '/' || u.search || u.hash || u.username || u.password) throw new Error();
+    base = u.origin + '/rest/v1/';
+  } catch { return jsonResponse(request, { ok: false, error: 'supabase-not-configured' }, 503); }
+  const secret = typeof env.COSMIC_SUPABASE_SECRET_KEY === 'string' ? env.COSMIC_SUPABASE_SECRET_KEY.trim() : '';
+  if (!secret.startsWith('sb_secret_')) return jsonResponse(request, { ok: false, error: 'supabase-not-configured' }, 503);
+  let body;
+  try { body = await request.json(); } catch { return jsonResponse(request, { ok: false, error: 'invalid-json' }, 400); }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return jsonResponse(request, { ok: false, error: 'invalid-json' }, 400);
+  const supplied = Object.prototype.hasOwnProperty.call(body, 'cursor');
+  let cursor = supplied ? await readMailBackupCursor(body.cursor, env.COSMIC_ADMIN_PASSWORD) : null;
+  if (supplied && !cursor) return jsonResponse(request, { ok: false, error: 'invalid-cursor' }, 400);
+
+  async function supabase(path, method, data, prefer) {
+    const response = await fetch(base + path, {
+      method, headers: { apikey: secret, 'Content-Type': 'application/json', Prefer: prefer || 'return=minimal' },
+      body: JSON.stringify(data), signal: AbortSignal.timeout(30000)
+    });
+    if (!response.ok) throw new Error('backup-storage-error');
+  }
+  try {
+    if (!cursor) {
+      cursor = { id: crypto.randomUUID(), kind: 'account', after: 0, exp: Date.now() + 24 * 60 * 60 * 1000 };
+      await supabase('cosmic_mail_backup_runs', 'POST', { id: cursor.id, state: 'scanning' });
+    }
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const source = await env.USERNAME_REGISTRY.get(id).fetch(new Request('https://registry.internal/mail/backup-page', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kind: cursor.kind, after: cursor.after })
+    }));
+    if (!source.ok) throw new Error('backup-source-error');
+    const page = await source.json();
+    if (!page.ok || !Array.isArray(page.rows) || page.rows.length > (cursor.kind === 'account' ? 25 : 1)) throw new Error('backup-source-error');
+    if (page.rows.length) {
+      let last = cursor.after;
+      const records = page.rows.map((row) => {
+        const rowid = row.backup_rowid;
+        if (!Number.isSafeInteger(rowid) || rowid <= last) throw new Error('backup-source-error');
+        last = rowid;
+        const { backup_rowid, ...payload } = row;
+        return { backup_id: cursor.id, kind: cursor.kind, source_rowid: rowid, payload };
+      });
+      // Replaying the same cursor cannot overwrite already copied records.
+      await supabase('cosmic_mail_backup_rows?on_conflict=backup_id,kind,source_rowid', 'POST', records, 'resolution=ignore-duplicates,return=minimal');
+      cursor.after = last;
+    } else if (cursor.kind === 'account') {
+      cursor.kind = 'message';
+      cursor.after = 0;
+    } else {
+      await supabase('cosmic_mail_backup_runs?id=eq.' + cursor.id, 'PATCH', { state: 'scan_complete', completed_at: new Date().toISOString() });
+      return jsonResponse(request, { ok: true, complete: true, backupId: cursor.id, consistency: 'non-atomic-scan' });
+    }
+    return jsonResponse(request, { ok: true, complete: false, backupId: cursor.id, cursor: await mailBackupCursor(cursor, env.COSMIC_ADMIN_PASSWORD) });
+  } catch {
+    // No upstream bodies, secrets, or mailbox contents in browser errors/logs.
+    return jsonResponse(request, { ok: false, error: 'mail-backup-failed', retryable: supplied }, 503);
+  }
+}
+
 async function handleCosmicMailApi(request, env, url) {
   if (request.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: mailRelayCorsHeaders(request) });
@@ -9707,6 +10110,10 @@ export default {
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env);
+    if (url.pathname === '/api/developer/mail-backup') return handleCosmicMailBackup(request, env);
+    if (url.pathname === '/api/developer/mail-backup-probe') return handleCosmicMailBackupProbe(request, env);
+    if (url.pathname === '/api/developer/mail-backup-status') return handleCosmicMailBackupControl(request, env, 'status');
+    if (url.pathname === '/api/developer/mail-backup-reseed') return handleCosmicMailBackupControl(request, env, 'reseed');
     if (url.pathname === '/api/motd') {
       if (request.method !== 'GET') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
       const message = typeof env?.FUTURNITURE_MOTD_HTML === 'string' ? env.FUTURNITURE_MOTD_HTML.trim() : '';
@@ -9884,18 +10291,9 @@ export default {
           errorName: String(error?.name || 'Error'),
           errorMessage: String(error?.message || '').slice(0,240)
         });
-        // The Cloud is unreachable (e.g. free-tier DO request quota exhausted),
-        // so the stored account token cannot be checked right now. The signed
-        // Entry session is the real access gate and was just verified for this
-        // request, so an Entry holder keeps using the hub with the saved
-        // sign-in intact instead of being parked on a SESSION CHECK screen.
-        // Anyone without a valid Entry session still gets the plain
-        // service-unavailable error.
-        try {
-          if (await hasValidEntrySession(request, env)) {
-            return jsonResponse(request, { ok: true, profile: {}, cloud_degraded: true }, 200);
-          }
-        } catch (_) {}
+        // An Entry session is not proof that an account token is valid. Never
+        // manufacture a successful profile or empty snapshot during an outage:
+        // clients retain local data and treat 503 as verification pending.
         return jsonResponse(request,{ok:false,error:'cosmic-cloud-unavailable'},503);
       }
     }

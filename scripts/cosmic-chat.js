@@ -1340,7 +1340,16 @@
   }
   function startVoicePolling(){
     if(state.voice.polling)clearInterval(state.voice.polling);
-    state.voice.polling=setInterval(()=>{if(document.visibilityState==='visible')pollVoiceCall();},1200);
+    // Keep setup responsive, then slow down status checks once WebRTC is
+    // connected. The audio itself is peer-to-peer and does not need polling.
+    state.voice.polling=setInterval(()=>{
+      if(document.visibilityState!=='visible')return;
+      const voice=state.voice;
+      const now=Date.now();
+      if(voice.pc?.connectionState==='connected'&&now-(voice.lastConnectedPollAt||0)<15000)return;
+      voice.lastConnectedPollAt=now;
+      void pollVoiceCall();
+    },1200);
     pollVoiceCall();
   }
   function toggleVoiceMute(){
@@ -1745,7 +1754,10 @@
       connectRealtime().catch(()=>{});
       loadVoiceCalls().catch(()=>{});
       if(state.voiceListPoll)clearInterval(state.voiceListPoll);
-      state.voiceListPoll=setInterval(()=>{if(document.visibilityState==='visible')loadVoiceCalls().catch(()=>{});},8000);
+      // Invitations live for 60 seconds. Checking every 20 seconds still gives
+      // several chances to see one, without 10,800 requests per idle tab/day.
+      // An active call already has its own status poll.
+      state.voiceListPoll=setInterval(()=>{if(document.visibilityState==='visible'&&!state.voice.callId)loadVoiceCalls().catch(()=>{});},20000);
       if(state.polling)clearInterval(state.polling);
       if(state.rosterPolling)clearInterval(state.rosterPolling);
       state.polling=setInterval(()=>{

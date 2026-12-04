@@ -488,6 +488,10 @@ assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asse
 assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must load cosmic-offline-packs.js');
 assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-source"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
+assert.ok(studioHtml.includes('navigator.storage?.persist') && studioHtml.includes('Game saves depend on the game and may not transfer'),
+  'installation requests persistent storage and explains that game-owned saves are not universally synchronized');
+assert.ok(!ccJs.includes('Offline Pack • Progress synced with Cosmic Cloud') && ccJs.includes('Game saves may not transfer to the online version'),
+  'the player must not claim that arbitrary game saves were backed up by profile sync');
 assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
 assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)') && swJs.includes('cosmicOfflinePack'), 'Service worker caches only Command Center shell and serves installed packs via ?cosmicOfflinePack=1');
 assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./scripts/cosmic-offline-packs-tour.js'), 'Service worker precaches combined learning guard and tour scripts for offline Auto Cloak');

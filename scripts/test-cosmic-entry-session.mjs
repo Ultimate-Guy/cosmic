@@ -15,8 +15,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+import { webcrypto } from 'node:crypto';
 
 const ENTRY_CODE = 'test-entry-access-code';
+const OWNER_PASSWORD = 'test-owner-password';
+const validationWorkflow = fs.readFileSync('.github/workflows/cosmic-validation.yml', 'utf8');
+assert.equal((validationWorkflow.match(/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/g) || []).length, 5,
+  'all live entry checks must use the existing GitHub admin-password secret');
+assert.ok(!validationWorkflow.includes('secrets.COSMIC_ENTRY_OWNER_PASSWORD'), 'no duplicate GitHub secret is required');
 const ORIGIN = 'https://cosmicv2.test';
 const DEVICE = (n) => ('ab'.repeat(15) + String(n)).slice(0, 32);
 
@@ -59,7 +66,7 @@ fs.copyFileSync('worker.js', modulePath);
 
 try {
   const worker = (await import(pathToFileURL(modulePath).href)).default;
-  const env = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE };
+  const env = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE, COSMIC_ADMIN_PASSWORD: OWNER_PASSWORD };
 
   const req = (path, headers = {}) => new Request(ORIGIN + path, { headers });
   const browser = (path, headers = {}) =>
@@ -74,7 +81,23 @@ try {
   // 1. Unauthenticated raw inspection sees only the AP Calculus facade.
   const facadeRoot = await worker.fetch(browser('/'), env);
   assert.equal(facadeRoot.status, 200);
-  assert.ok((await facadeRoot.text()).includes('AP Calculus AB — Interactive Study Studio'));
+  const facadeHtml = await facadeRoot.text();
+  assert.ok(facadeHtml.includes('AP Calculus AB — Interactive Study Studio'));
+  for (const shortcut of ['1','sheet','quiz']) assert.ok(facadeHtml.includes('data-study-go="'+shortcut+'"'));
+  assert.ok(facadeHtml.includes('name="admin_password"') && facadeHtml.includes('method="post"'));
+  const inlineScript=facadeHtml.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(inlineScript, 'study page keeps its self-contained interactive script');
+  new vm.Script(inlineScript[1], {filename:'study-page.js'});
+  const progressStart=inlineScript[1].indexOf('var rec=state.units[unitKey]');
+  const progressEnd=inlineScript[1].indexOf('refreshProgress();',progressStart)+'refreshProgress();'.length;
+  assert.ok(progressStart>=0 && progressEnd>progressStart);
+  const state={units:{}};
+  const updateProgress=new Function('state','unitKey','qIndex','ok','qs','saveState','refreshProgress',inlineScript[1].slice(progressStart,progressEnd));
+  const update=(question,correct)=>updateProgress(state,'1',question,correct,[1,2,3],()=>{},()=>{});
+  update(0,true); update(0,true); update(1,false); update(1,true);
+  assert.equal(state.units['1'].correct,2, 'reloading and repeating a correct answer must not inflate progress');
+  assert.equal(state.units['1'].answered,2, 'each question only counts once');
+  assert.ok(facadeHtml.includes('At the point (3, 3), dy/dx'), 'implicit differentiation example uses a point on the curve');
 
   for (const [path, expect, extra] of [
     ['/index.html', 'facade'],
@@ -142,15 +165,56 @@ try {
   assert.equal(wrongPost.status, 401);
   assert.ok(!wrongPost.headers.get('set-cookie'));
 
+  const noOwner = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'Content-Type':'application/json', 'X-Cosmic-Device':DEVICE(2)},
+    body:JSON.stringify({code:ENTRY_CODE})
+  }), env);
+  assert.equal(noOwner.status, 401, 'new browsers require owner approval');
+  assert.ok(!noOwner.headers.get('set-cookie'));
+  const badOwner = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'Content-Type':'application/json', 'X-Cosmic-Device':DEVICE(2)},
+    body:JSON.stringify({code:ENTRY_CODE,admin_password:'wrong-owner'})
+  }), env);
+  assert.equal(badOwner.status, 401);
+  assert.ok(!badOwner.headers.get('set-cookie'));
+  const forgedOwnerBypass = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'Content-Type':'application/json',Cookie:'study_session=invalid.invalid','X-Cosmic-Device':DEVICE(2)},
+    body:JSON.stringify({code:ENTRY_CODE})
+  }), env);
+  assert.equal(forgedOwnerBypass.status, 401, 'a forged returning-browser cookie cannot bypass owner approval');
+  assert.ok(!forgedOwnerBypass.headers.get('set-cookie'));
+  for(const version of [1,2]){
+    const encoded=Buffer.from(JSON.stringify({v:version,exp:Date.now()+60000})).toString('base64url');
+    const signingSecret=version===1?ENTRY_CODE:'cosmic-entry-session-v2:'+ENTRY_CODE;
+    const key=await webcrypto.subtle.importKey('raw',new TextEncoder().encode(signingSecret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const signature=Buffer.from(await webcrypto.subtle.sign('HMAC',key,new TextEncoder().encode(encoded))).toString('base64url');
+    const attacker=await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+      method:'POST', headers:{'Content-Type':'application/json',Cookie:'study_session='+encoded+'.'+signature,'X-Cosmic-Device':DEVICE(2)},
+      body:JSON.stringify({code:ENTRY_CODE})
+    }),env);
+    assert.equal(attacker.status,401, 'a cookie signed using the shared entry code cannot bypass owner approval');
+    assert.ok(!attacker.headers.get('set-cookie'));
+  }
   const goodPost = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Cosmic-Device': DEVICE(2) },
-    body: JSON.stringify({ code: ENTRY_CODE })
+    body: JSON.stringify({ code: ENTRY_CODE, admin_password: OWNER_PASSWORD })
   }), env);
   assert.equal(goodPost.status, 200);
   const setCookie = String(goodPost.headers.get('set-cookie') || '');
   assert.ok(setCookie.includes('HttpOnly') && setCookie.includes('Secure'), 'session cookie must be HttpOnly and Secure');
   const sessionCookie = cookieFrom(goodPost);
+  const returnPost = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'Content-Type':'application/json',Cookie:sessionCookie,'X-Cosmic-Device':DEVICE(6)},
+    body:JSON.stringify({code:ENTRY_CODE})
+  }), env);
+  assert.equal(returnPost.status, 200, 'a previously approved browser does not need the owner password again');
+  const missingConfiguration = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'Content-Type':'application/json','X-Cosmic-Device':DEVICE(7)},
+    body:JSON.stringify({code:ENTRY_CODE,admin_password:OWNER_PASSWORD})
+  }), {...env,COSMIC_ADMIN_PASSWORD:''});
+  assert.equal(missingConfiguration.status, 503, 'new browsers fail closed when owner verification is not configured');
+  assert.ok(!missingConfiguration.headers.get('set-cookie'));
 
   // 3. Valid session releases the real content (and only then).
   const realRoot = await worker.fetch(browser('/', { Cookie: sessionCookie }), env);
@@ -189,7 +253,7 @@ try {
   const formGood = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Cosmic-Device': DEVICE(5) },
-    body: 'code=' + encodeURIComponent(ENTRY_CODE)
+    body: 'code=' + encodeURIComponent(ENTRY_CODE) + '&admin_password=' + encodeURIComponent(OWNER_PASSWORD)
   }), env);
   assert.equal(formGood.status, 303, 'form success redirects back to the site');
   assert.equal(formGood.headers.get('location'), '/');
@@ -223,7 +287,25 @@ try {
   assert.equal(status.status, 200);
   assert.equal(statusBody.authenticated, true, 'GET /api/entry-auth must report the session state');
 
-  console.log('Entry session tests passed: facade-only raw inspection, server-side code verification, signed HttpOnly cookie, real-content release, and per-client rate limiting.');
+  // The legacy lessons page may be hosted on another origin. It must lead a
+  // new browser to the real first-party math sign-in without leaking the code
+  // into a URL or asking for the owner password inside the hub.
+  const lessons = fs.readFileSync('pages/lessons/lessons.html','utf8');
+  const fallback = lessons.slice(lessons.indexOf('async function checkPass(){'),lessons.indexOf("        document.getElementById('pass-field').addEventListener"));
+  async function exerciseFallback(origin,reply) {
+    const field={value:ENTRY_CODE},error={style:{display:'none'},textContent:''};
+    let calls=0,target='',finished=false,opts=null;
+    const context={WORKER_ORIGIN:ORIGIN,location:{origin,assign:url=>{target=url;}},document:{getElementById:id=>id==='pass-field'?field:error},window:{},hasKnownCosmicAccount:()=>false,finishEntry:()=>{finished=true;},fetch:async (_url,options)=>{calls++;opts=options;return reply;}};
+    vm.runInNewContext(fallback+'\nthis.runCheck=checkPass;',context);
+    await context.runCheck();return {field,error,calls,target,finished,opts};
+  }
+  let fallbackCase=await exerciseFallback('https://mirror.example',null);
+  assert.equal(fallbackCase.calls,0);assert.equal(fallbackCase.target,ORIGIN+'/');assert.equal(fallbackCase.field.value,'');
+  fallbackCase=await exerciseFallback(ORIGIN,{ok:false,status:401,json:async()=>({error:'invalid-owner-password'})});
+  assert.equal(fallbackCase.target,ORIGIN+'/');assert.equal(fallbackCase.field.value,'');assert.equal(fallbackCase.opts.credentials,'include');
+  fallbackCase=await exerciseFallback(ORIGIN,{ok:true,status:200,json:async()=>({ok:true})});
+  assert.equal(fallbackCase.finished,true);assert.equal(fallbackCase.target,'');
+  console.log('Entry session tests passed: facade-only raw inspection, server-side code verification, signed HttpOnly cookie, real-content release, cross-origin fallback and per-client rate limiting.');
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });
 }

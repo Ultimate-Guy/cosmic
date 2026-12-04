@@ -13,11 +13,13 @@ export async function acquireLiveSessionCookie(origin, code) {
   if (!code) {
     throw new Error('COSMIC_ENTRY_ACCESS_CODE is not set; live validation requires the Entry access code');
   }
+  const ownerPassword = process.env.COSMIC_ENTRY_OWNER_PASSWORD;
+  if (!ownerPassword) throw new Error('COSMIC_ENTRY_OWNER_PASSWORD is not set; live validation requires the owner approval password');
   const base = String(origin || 'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/, '');
   const response = await fetch(base + '/api/entry-auth', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ code })
+    body: JSON.stringify({ code, admin_password: ownerPassword })
   });
   if (!response.ok) {
     throw new Error('Entry session acquisition failed with HTTP ' + response.status);

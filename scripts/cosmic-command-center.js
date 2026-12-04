@@ -479,7 +479,7 @@ async function openOfflinePack(pack){
     if(!player||!frame)return;
     activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
     if(title)title.textContent=pack.name;
-    if(status)status.textContent=isOfflineMode()?'Offline Pack • Progress saved & queued for Cosmic Cloud':'Offline Pack • Progress synced with Cosmic Cloud';
+    if(status)status.textContent=isOfflineMode()?'Offline Pack • Game saves depend on this device':'Offline Pack • Game saves may not transfer to the online version';
     if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
     let frameSrc=launchUrl;
     let repairedBlob=null;
@@ -517,10 +517,10 @@ async function openOfflinePack(pack){
         activeOfflinePlayer={...pack,startedAt:Date.now(),lastTickAt:Date.now()};
         repairedBlob=upgraded.blob;
         cached=new Response(upgraded.blob,{headers:{'Content-Type':'text/html; charset=UTF-8'}});
-        if(status)status.textContent='Offline Pack • Progress synced with Cosmic Cloud';
+        if(status)status.textContent='Offline Pack • Game saves may not transfer to the online version';
         refreshOfflinePacksPanel();
       }catch(_){
-        if(status)status.textContent='Offline Pack • Progress synced with Cosmic Cloud';
+        if(status)status.textContent='Offline Pack • Game saves may not transfer to the online version';
       }
     }
     if(cached&&!repairedBlob&&(!pack.packVersion||pack.packVersion<4)){
@@ -804,7 +804,7 @@ function offlinePacksBodyMarkup(offline){
   return '<div class="cc-empty">No offline game packs installed yet. '+(offline?'Connect to the internet and open Cosmic Studio to install offline packs.':'Open <a href="'+BASE+'cosmic-studio.html#offline" style="color:#7fe5ff">Cosmic Studio → Offline Game Packs</a> to save games inside Cosmic for offline play.')+'</div>';
  }
  const tools=view.totalInstalled>6?'<div class="cc-pack-tools"><input class="cc-pack-search" id="cc-offline-search" type="search" value="'+safe(offlinePackSearchQuery)+'" placeholder="Search '+view.totalInstalled+' installed offline packs…"><span class="cc-pack-count">Showing '+view.items.length+' of '+view.total+'</span></div>':'';
- const cards=view.items.length?'<div class="cc-row">'+view.items.map(pk=>'<article class="cc-item"><b>'+safe(pk.name)+'</b><small>'+safe(pk.source||'Cosmic Local')+' • '+safe(formatPackBytes(pk.bytes))+'</small><small>Cloud Sync ready</small><button class="cc-btn primary" data-play-offline-pack="'+safe(pk.path)+'">Play</button><button class="cc-btn" data-remove-offline-pack="'+safe(pk.path)+'">Remove</button></article>').join('')+'</div>':'<div class="cc-empty">No installed offline packs match “'+safe(offlinePackSearchQuery)+'”.</div>';
+ const cards=view.items.length?'<div class="cc-row">'+view.items.map(pk=>'<article class="cc-item"><b>'+safe(pk.name)+'</b><small>'+safe(pk.source||'Cosmic Local')+' • '+safe(formatPackBytes(pk.bytes))+'</small><small>Game save support varies</small><button class="cc-btn primary" data-play-offline-pack="'+safe(pk.path)+'">Play</button><button class="cc-btn" data-remove-offline-pack="'+safe(pk.path)+'">Remove</button></article>').join('')+'</div>':'<div class="cc-empty">No installed offline packs match “'+safe(offlinePackSearchQuery)+'”.</div>';
  const more=view.hasMore?'<div style="margin-top:8px"><button type="button" class="cc-btn" id="cc-offline-more">Show '+Math.min(OFFLINE_PACK_BATCH,view.total-view.items.length)+' more ('+(view.total-view.items.length)+' remaining)</button></div>':'';
  return tools+cards+more;
 }
@@ -842,7 +842,7 @@ const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.
 const f=pool[featured%Math.max(1,pool.length)]||items[0];
 const pref=autoCloakPreference();
 const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
-const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode — Command Center Only</strong><span>You have no internet connection. Only the Command Center and your installed offline game packs are available; progress saves locally and syncs to Cosmic Cloud once back online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
+const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode — Command Center Only</strong><span>You have no internet connection. Only the Command Center and your installed offline game packs are available; game saves depend on the game and browser. Cosmic profile data syncs separately when online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
 const shellBar=isCloakShell()?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
 
 const quickLaunch=showQuickLaunch?'<section class="cc-launch"><div class="cc-launch-head"><p class="cc-launch-kicker">Quick Launch</p><h2>Choose how to open Cosmic</h2><p>Use the same launch modes from the classic Cosmic home screen, now built directly into the Command Center.</p></div><div class="cc-launch-body"><div class="cc-cloak-grid"><button class="cc-cloak-btn" id="cc-blank"><strong>About:Blank Cloak</strong><span>Open Cosmic in a clean about:blank launcher. Popups must be allowed for this to work.</span></button><button class="cc-cloak-btn" id="cc-blob"><strong>Blob Cloak</strong><span>Open Cosmic through a temporary Blob URL launcher. Popups must be allowed for this to work.</span></button></div><a class="cc-no-cloak" href="'+BASE+'pages/lessons/lessons.html">Open Cosmic without cloak</a></div></section>':'';
@@ -970,11 +970,11 @@ async function boot(){
   render();
   if(activeOfflinePlayer){
    const status=document.getElementById('cc-player-status');
-   if(status)status.textContent='Offline Pack • Back online — syncing progress to Cosmic Cloud';
+   if(status)status.textContent='Offline Pack • Back online — syncing supported Cosmic profile data';
   }
   window.CosmicCloudProfile?.flushOfflineSync?.().then(res=>{
    if(res?.direction==='upload'||res?.direction==='merged'){
-    toast('Back online — offline progress synced to Cosmic Cloud.');
+    toast('Back online — supported Cosmic profile data synced. Individual game saves may not sync.');
    }
   }).catch(()=>{});
  });
@@ -982,7 +982,7 @@ async function boot(){
   render();
   if(activeOfflinePlayer){
    const status=document.getElementById('cc-player-status');
-   if(status)status.textContent='Offline Pack • Progress saved & queued for Cosmic Cloud';
+   if(status)status.textContent='Offline Pack • Game saves depend on this device';
   }
  });
  window.addEventListener('cosmic-offline-command-center-ready',()=>render());

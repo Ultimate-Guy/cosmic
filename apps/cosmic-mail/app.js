@@ -1087,7 +1087,11 @@
       headers: { 'Content-Type': 'application/json', 'X-Cosmic-Mail-Secret': secret },
       body: JSON.stringify(Object.assign({ address: account.address, ids: ids }, patch)),
       timeoutMs: 10000
-    }).catch(function () { /* local state already saved */ });
+    }).then(function (response) {
+      if (!response.ok) throw new Error('mail-update-unavailable');
+    }).catch(function () {
+      showToast('Cosmic Mail could not sync this change. It may only be saved on this device.');
+    });
   }
 
   function cosmicMailSyncDelete(account, ids, folder) {
@@ -1098,7 +1102,11 @@
       headers: { 'Content-Type': 'application/json', 'X-Cosmic-Mail-Secret': secret },
       body: JSON.stringify(folder ? { address: account.address, folder: folder } : { address: account.address, ids: ids || [] }),
       timeoutMs: 10000
-    }).catch(function () { /* local state already removed */ });
+    }).then(function (response) {
+      if (!response.ok) throw new Error('mail-delete-unavailable');
+    }).catch(function () {
+      showToast('Cosmic Mail could not confirm deletion. The message may reappear.');
+    });
   }
 
   async function lookupMailDirectory(query) {
@@ -1157,27 +1165,27 @@
     state.pollingAccountId = account.id;
     setRefreshing(true);
     if (manual) setStatus('Syncing Cosmic Mail & DuckMail…');
-    var label = 'Up to date.';
-    var live = true;
+    var cosmicOk = false;
+    var externalOk = !account.api;
     try {
-      await refreshCosmicInternalMail(account);
+      cosmicOk = await refreshCosmicInternalMail(account);
       if (account.api) {
         await refreshAccount(account);
         await saveBodies(account);
+        externalOk = true;
       }
     } catch (error) {
-      live = false;
-      label = error && error.code === 'slow'
-        ? 'DuckMail is busy; Cosmic Mail synced. Retrying soon.'
-        : (error && error.code === 'timeout'
-          ? 'External provider timed out; Cosmic Mail synced.'
-          : 'Could not reach external provider; Cosmic Mail synced.');
+      // Determine the message from the actual outcomes, not from the fact
+      // that the other provider was attempted.
     } finally {
       state.polling = false;
       state.pollingAccountId = null;
       setRefreshing(false);
     }
-    setStatus(label, live);
+    var label = cosmicOk && externalOk ? 'Up to date.' :
+      (!cosmicOk && !externalOk ? 'Could not sync Cosmic Mail or the external provider. Retrying soon.' :
+       (!cosmicOk ? 'Cosmic Mail could not sync. Local mail may be out of date.' : 'Cosmic Mail synced; the external provider could not sync.'));
+    setStatus(label, cosmicOk && externalOk);
     if (state.pollAgain && state.vault) {
       state.pollAgain = false;
       pollAll(false);

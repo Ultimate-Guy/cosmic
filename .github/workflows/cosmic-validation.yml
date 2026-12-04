@@ -137,10 +137,12 @@ jobs:
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: |
           set -uo pipefail
           base="$COSMIC_API_ORIGIN"
           : "${COSMIC_ENTRY_ACCESS_CODE:?Entry access code is not configured}"
+          : "${COSMIC_ENTRY_OWNER_PASSWORD:?Owner approval password is not configured}"
           body_file="$(mktemp)"; header_file="$(mktemp)"; err_file="$(mktemp)"
           # A fresh device identity per run keeps the entry rate-limiter (keyed
           # by device/IP, 8 attempts / 15 min) from accumulating the deliberate
@@ -220,7 +222,7 @@ jobs:
           if grep -qi '^set-cookie: study_session' "$header_file"; then printf '::error title=Facade wrong-code leaked cookie::\n'; cat "$header_file"; FAILURES=1; else note "wrong-code issued no session cookie"; fi
 
           # Real code -> 200 + a signed HttpOnly 30-day study_session that releases the real site.
-          auth_body="$(python3 -c 'import json,os;print(json.dumps({"code":os.environ["COSMIC_ENTRY_ACCESS_CODE"]}))')"
+          auth_body="$(python3 -c 'import json,os;print(json.dumps({"code":os.environ["COSMIC_ENTRY_ACCESS_CODE"],"admin_password":os.environ["COSMIC_ENTRY_OWNER_PASSWORD"]}))')"
           curle "$base/api/entry-auth" -X POST -H 'Content-Type: application/json' -H "X-Cosmic-Device: $dev" -d "$auth_body"
           want_status "real-code" 200
           cookie="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="set-cookie"{print $2; exit}' | cut -d';' -f1)"
@@ -267,7 +269,7 @@ jobs:
           if grep -qi '^set-cookie: study_session' "$header_file"; then printf '::error title=Facade form wrong-code leaked cookie::\n'; cat "$header_file"; FAILURES=1; else note "form wrong-code issued no session cookie"; fi
 
           status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -D "$header_file" -o "$body_file" -w '%{http_code}' \
-            -X POST -H "X-Cosmic-Device: $dev" --data-urlencode "code=$COSMIC_ENTRY_ACCESS_CODE" \
+            -X POST -H "X-Cosmic-Device: $dev" --data-urlencode "code=$COSMIC_ENTRY_ACCESS_CODE" --data-urlencode "admin_password=$COSMIC_ENTRY_OWNER_PASSWORD" \
             "$base/api/entry-auth" 2>>"$err_file")"
           want_status "form-real-code" 303
           location_hdr="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="location"{print $2; exit}')"
@@ -396,6 +398,7 @@ jobs:
           COSMIC_DEPLOYMENT_WAIT: "120000"
           # deployment.json is Entry-session gated; exchange the code for the cookie.
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/test-cosmic-cloud-account-live.mjs
 
       - name: Exercise account-scoped feature suites against the live Worker
@@ -407,6 +410,7 @@ jobs:
           COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
           # deployment.json is Entry-session gated; exchange the code for the cookie.
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/test-cosmic-features-live.mjs
 
       - name: Verify Cosmic Chat authentication and database initialization
@@ -470,6 +474,7 @@ jobs:
           # Live game documents are Entry-session gated; the validator attaches
           # the signed session cookie to first-party requests.
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -517,6 +522,7 @@ jobs:
           # Live surfaces are Entry-session gated; the browser validators
           # exchange this code for the signed session cookie first.
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: |
           set -uo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

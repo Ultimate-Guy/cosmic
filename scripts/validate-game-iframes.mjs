@@ -326,14 +326,21 @@ async function inspectBrowserGame(browser, game) {
       try {
         if (response) {
           const rh = response.headers();
+          let reqHeaders = {};
+          let reqUrl = '';
+          let reqMethod = '';
           let sentCookie = false;
-          try { sentCookie = Boolean(response.request().headers()['cookie']); } catch (_) {}
+          try {
+            reqUrl = response.request().url();
+            reqMethod = response.request().method();
+            reqHeaders = response.request().headers();
+            sentCookie = Boolean(reqHeaders['cookie']);
+          } catch (_) {}
           const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
           diag = ' [cookie=' + (sentCookie ? 'sent' : 'ABSENT')
             + ' ct=' + (rh['content-type'] || '-')
-            + ' server=' + (rh['server'] || '-')
             + ' body=' + body + ']';
-          result.shellDiag = { status: response.status(), headers: rh, sentCookie, bodyPreview: body };
+          result.shellDiag = { status: response.status(), headers: rh, sentCookie, bodyPreview: body, reqUrl, reqMethod, reqHeaders };
         }
       } catch (d) { diag = ' [diag-error: ' + String(d && d.message || d) + ']'; }
       result.reason = 'shell HTTP ' + (response?.status() || 'no response') + diag;
@@ -816,6 +823,13 @@ async function main() {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
     if (process.env.GITHUB_ACTIONS === 'true') {
       console.log('::error title=Game Browser Failure::' + result.name + ': ' + String(result.reason || 'failed').slice(0, 300));
+      if (result.shellDiag) {
+        const d = result.shellDiag;
+        console.log('::error title=Shell404 ReqURL::' + result.name + ' [' + (d.reqMethod || '?') + '] ' + String(d.reqUrl || '?').slice(0, 280));
+        const h = d.reqHeaders || {};
+        const cookieLine = 'cookie=' + (h['cookie'] ? h['cookie'].slice(0, 60) + '...(len ' + h['cookie'].length + ')' : 'ABSENT');
+        console.log('::error title=Shell404 ReqHdrs::' + result.name + ' host=' + (h['host'] || '-') + ' ' + cookieLine + ' secfetchsite=' + (h['sec-fetch-site'] || '-') + ' secfetchmode=' + (h['sec-fetch-mode'] || '-'));
+      }
     }
     if (result.iframe) console.log('  iframe: ' + JSON.stringify(result.iframe));
     if (result.errors.length) console.log('  errors: ' + JSON.stringify(result.errors));

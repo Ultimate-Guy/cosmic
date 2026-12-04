@@ -9750,10 +9750,10 @@ export default {
       // of 500ing every Cosmic Cloud API.
       if (!(await hasValidEntrySession(request, env))) return jsonResponse(request, { ok: false, error: 'not-found' }, 404);
       const health = { ok: true, wake: null, wake_error: null, state_status: null, state_body: null, last_startup_error: null };
+      const registry = env.USERNAME_REGISTRY;
+      const globalDO = registry.get(registry.idFromName('global'));
       try {
-        const registry = env.USERNAME_REGISTRY;
-        const id = registry.idFromName('global');
-        const response = await id.fetch(new Request(new URL('/state', request.url), request));
+        const response = await globalDO.fetch(new Request(new URL('/state', request.url), request));
         health.wake = 'ok';
         health.state_status = response.status;
         health.state_body = (await response.text()).slice(0, 400);
@@ -9763,9 +9763,7 @@ export default {
         health.wake_error = String((error && error.name) || 'Error') + ': ' + String((error && error.message) || error);
       }
       try {
-        const registry = env.USERNAME_REGISTRY;
-        const id = registry.idFromName('global');
-        const errorResponse = await id.fetch(new Request('https://internal/startup-error'));
+        const errorResponse = await globalDO.fetch(new Request('https://internal/startup-error'));
         if (errorResponse.ok) {
           const data = await errorResponse.json();
           health.last_startup_error = data?.startup_error || null;

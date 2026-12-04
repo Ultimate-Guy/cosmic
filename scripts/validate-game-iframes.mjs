@@ -231,6 +231,27 @@ async function inspectBrowserGame(browser, game) {
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
   const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
+  const cdpRequests = [];
+  try {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    cdp.on('Network.requestWillBeSent', params => {
+      try {
+        const ru = String(params.request && params.request.url || '');
+        if (ru.includes('game-shell.html')) {
+          const rh = (params.request && params.request.headers) || {};
+          cdpRequests.push({
+            url: ru.slice(0, 140),
+            method: (params.request && params.request.method) || '-',
+            type: params.type || '-',
+            initiator: (params.initiator && params.initiator.type) || '-',
+            cookie: String(rh['Cookie'] || rh['cookie'] || 'ABSENT').slice(0, 100),
+            keys: Object.keys(rh).join(',').slice(0, 200)
+          });
+        }
+      } catch (_) {}
+    });
+  } catch (e) { cdpRequests.push({ cdpError: String(e && e.message || e) }); }
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
   page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
@@ -311,6 +332,7 @@ async function inspectBrowserGame(browser, game) {
     errors,
     failed,
     httpErrors,
+    cdpRequests,
     reason:null
   };
 
@@ -829,6 +851,12 @@ async function main() {
         const h = d.reqHeaders || {};
         const cookieLine = 'cookie=' + (h['cookie'] ? h['cookie'].slice(0, 60) + '...(len ' + h['cookie'].length + ')' : 'ABSENT');
         console.log('::error title=Shell404 ReqHdrs::' + result.name + ' host=' + (h['host'] || '-') + ' ' + cookieLine + ' secfetchsite=' + (h['sec-fetch-site'] || '-') + ' secfetchmode=' + (h['sec-fetch-mode'] || '-'));
+      }
+      if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
+        for (const c of result.cdpRequests.slice(0, 3)) {
+          if (c.cdpError) { console.log('::error title=Shell404 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
+          console.log('::error title=Shell404 CDP::' + result.name + ' type=' + c.type + ' init=' + c.initiator + ' cookie=' + c.cookie + ' [keys: ' + c.keys + ']');
+        }
       }
     }
     if (result.iframe) console.log('  iframe: ' + JSON.stringify(result.iframe));

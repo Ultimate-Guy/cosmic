@@ -245,7 +245,7 @@ try{
      if(firstAttempt){const advanced=Date.now()+300001;Date.now=()=>advanced;}
      window.dispatchEvent(new Event('focus'));
      document.dispatchEvent(new Event('visibilitychange'));
-    },attempt===0)).catch(()=>{}));
+    },attempt===0))).catch(()=>{});
     try{
       await waitUntil(()=>listCalls>=4,6000,'next account poll in both tabs');
       nextPollsReady=true;

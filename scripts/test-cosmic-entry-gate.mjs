@@ -171,6 +171,6 @@ assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true'),
 assert.ok(worker.includes('function studyDecoyFaviconResponse()') &&
   worker.includes('function studyDecoyNotFoundResponse()'),
   'the facade must answer favicon and unknown-path probes without exposing app assets');
-assert.ok(JSON.parse(wranglerConfig).assets?.run_worker_first?.includes('*'),
+assert.ok(JSON.parse(wranglerConfig).assets?.run_worker_first?.includes('/*'),
   'every asset request must be Worker-routed so the session gate cannot be bypassed');
 console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

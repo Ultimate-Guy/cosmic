@@ -78,7 +78,7 @@ for(const [id,title,icon] of [
  ['classroom','Home','https://ssl.gstatic.com/classroom/ic_product_classroom_32.png'],
  ['drive','Home- Google Drive','https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png'],
  ['mail','Google','https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10'],
- ['canvas','Dashboard','https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico']
+ ['canvas','Canvas LMS','https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico']
 ]){
  assert.ok(settingsEngine.includes(id+': {'),'the shared tab-cloak registry includes '+id);
  assert.ok(settingsEngine.includes("title: '"+title+"'")||settingsEngine.includes("title:'"+title+"'"),'the '+id+' tab title matches the requested preset');

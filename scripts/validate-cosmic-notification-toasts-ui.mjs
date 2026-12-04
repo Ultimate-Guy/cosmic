@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const LIVE_SESSION=await acquireLiveSessionCookie(ORIGIN,process.env.COSMIC_ENTRY_ACCESS_CODE);
 const CHROME_PATH=process.env.CHROME_PATH||'';
 assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
 
@@ -46,6 +48,7 @@ try{
  // delivered by the controlled API must result in actual rendered toast elements.
  {
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
   await installVerifiedAccount(page,'__cosmic_notification_ui_test__');
@@ -122,6 +125,7 @@ try{
  // global notice and Update News. The active page must render both new popups.
  {
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
   await installVerifiedAccount(page,'__cosmic_public_notice_test__');
@@ -164,6 +168,7 @@ try{
  // that arrived during the hidden period.
  {
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
   await installVerifiedAccount(page,'__cosmic_hidden_test__');
@@ -199,6 +204,7 @@ try{
  // same newly returned event, but only one page should display the event.
  {
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const first=await context.newPage(),second=await context.newPage();
   await installVerifiedAccount(context,'__cosmic_multitab_test__');

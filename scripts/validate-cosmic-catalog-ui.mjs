@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const LIVE_SESSION=await acquireLiveSessionCookie(ORIGIN,process.env.COSMIC_ENTRY_ACCESS_CODE);
 const CHROME_PATH=process.env.CHROME_PATH||'';
 const REPORT_PATH=process.env.COSMIC_PERF_REPORT||'cosmic-catalog-smoke.json';
 const local=JSON.parse(fs.readFileSync('pages/lessons/games.json','utf8'));
@@ -21,6 +23,7 @@ async function main(){
   const browser=await chromium.launch({headless:true,executablePath:CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=swiftshader']});
   try{
     const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+    await context.addCookies([LIVE_SESSION]);
     const page=await context.newPage();
     page.setDefaultTimeout(20000);
     // Use a fake account only inside this isolated browser context. Route its

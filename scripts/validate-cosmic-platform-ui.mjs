@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN=(process.env.COSMIC_UI_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const LIVE_SESSION=await acquireLiveSessionCookie(ORIGIN,process.env.COSMIC_ENTRY_ACCESS_CODE);
 const CHROME_PATH=process.env.CHROME_PATH||'';
 assert.ok(CHROME_PATH,'CHROME_PATH must point to Chromium');
 
@@ -75,6 +77,7 @@ async function clearBlockingOverlays(p,{dismissTour=false}={}){
 }
 try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await context.addCookies([LIVE_SESSION]);
   const page=await context.newPage();
   await installTestAccount(page,'CosmicPlatformSmoke');
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -187,6 +190,7 @@ try{
   // Test the user-facing Command Center flow in a clean browser context: CTA -> Entry page ->
   // successful Entry -> panel opens without a second click -> tour tooltip visibly appears.
   const flowContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await flowContext.addCookies([LIVE_SESSION]);
   const flowPage=await flowContext.newPage();
   await installTestAccount(flowPage,'CosmicPlatformFlow',true);
   flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -242,6 +246,7 @@ try{
   // Verify the dedicated 30-feature tour on the actual Feature Center route.
   // Stale-state regression: an inactive saved weekly tour must not reopen after Entry.
   const staleContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await staleContext.addCookies([LIVE_SESSION]);
   const stalePage=await staleContext.newPage();
   await installTestAccount(stalePage,'CosmicPlatformStale',true);
   stalePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
@@ -265,6 +270,7 @@ try{
   await staleContext.close();
 
   const featureContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
+  await featureContext.addCookies([LIVE_SESSION]);
   const featurePage=await featureContext.newPage();
   await installTestAccount(featurePage,'CosmicFeatureTourSmoke',true);
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));

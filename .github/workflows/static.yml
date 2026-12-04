@@ -152,8 +152,6 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Prepare identical deployment files
-        env:
-          PASSWORD_FOR_GAMES_UNLOCK: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: |
           set -euo pipefail
           rm -rf _site
@@ -163,20 +161,18 @@ jobs:
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path
           import json, os, re, sys
-          sys.path.insert(0, str(Path('scripts').resolve()))
-          from cosmic_deploy_utils import inject_entry_password
           site=Path('_site')
           build_tag=os.environ['BUILD_TAG']
           lessons=site/'pages/lessons/lessons.html'
           if not lessons.exists(): raise SystemExit('Missing Pages lessons directory')
-          password=os.environ.get('PASSWORD_FOR_GAMES_UNLOCK')
-          if not password: raise SystemExit('PASSWORD_FOR_GAMES_UNLOCK is not configured')
           lessons_text=lessons.read_text(encoding='utf-8')
           catalog_marker="const CATALOG_BUILD = 'catalog-v1';"
           if lessons_text.count(catalog_marker)!=1: raise SystemExit('Catalog build marker is missing or duplicated')
           lessons_text=lessons_text.replace(catalog_marker, f"const CATALOG_BUILD = '{build_tag}';", 1)
-          if 'PASSWORD_PLACEHOLDER' not in lessons_text: raise SystemExit('Game password placeholder is missing')
-          lessons.write_text(inject_entry_password(lessons_text,password),encoding='utf-8')
+          # The Entry access code is verified by the Worker (env.ENTRY_ACCESS_CODE)
+          # and is never embedded in served HTML.
+          if 'PASSWORD_PLACEHOLDER' in lessons_text: raise SystemExit('Entry password placeholder must not be embedded in the deployed HTML')
+          lessons.write_text(lessons_text,encoding='utf-8')
           command_center=site/'scripts/cosmic-command-center.js'
           command_center_text=command_center.read_text(encoding='utf-8')
           command_center_marker="const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';"
@@ -418,6 +414,25 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: '_site'
+      # The Worker verifies the Entry access code server-side (env.ENTRY_ACCESS_CODE).
+      # Keep that Cloudflare secret in sync with the repository secret on every deploy.
+      - name: Sync Entry access code to the Worker secret
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_ENTRY_CODE" ]; then
+            echo "PASSWORD_FOR_GAMES_UNLOCK is not configured; the Worker cannot verify Entry access."
+            exit 1
+          fi
+          BODY=$(python3 -c 'import json,os;print(json.dumps({"key":"ENTRY_ACCESS_CODE","text":os.environ["CF_ENTRY_CODE"]}))')
+          curl -fsS --max-time 30 -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/cosmicv2/secrets" \
+            -H "Authorization: Bearer $CF_API_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "$BODY"
+          echo "Entry access code secret is synced to the Worker environment."
       - name: Deploy exact same build to Cloudflare Worker
         uses: cloudflare/wrangler-action@v4
         with:

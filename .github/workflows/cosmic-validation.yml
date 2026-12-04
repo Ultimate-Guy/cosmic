@@ -121,6 +121,7 @@ jobs:
           node scripts/test-cosmic-studio-home-nav.mjs
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-word-filter.mjs
+          node scripts/test-cosmic-entry-session.mjs
           node --check scripts/calculus-learning.js
           node --check scripts/validate-game-iframes.mjs
           node --check scripts/validate-cosmic-surfaces.mjs
@@ -296,6 +297,9 @@ jobs:
           COSMIC_GAME_NAV_TIMEOUT: "12000"
           COSMIC_GAME_FRAME_WAIT: "10000"
           COSMIC_GAME_LOAD_WAIT: "800"
+          # Live game documents are Entry-session gated; the validator attaches
+          # the signed session cookie to first-party requests.
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -327,6 +331,9 @@ jobs:
           COSMIC_PERF_REPORT: cosmic-catalog-smoke.json
           COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
           COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
+          # Live surfaces are Entry-session gated; the browser validators
+          # exchange this code for the signed session cookie first.
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: |
           set -uo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

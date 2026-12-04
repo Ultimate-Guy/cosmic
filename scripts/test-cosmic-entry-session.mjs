@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+// Server-side Entry session regression suite.
+//
+// Verifies that the Worker:
+//   1. answers every raw GET without a session cookie with the AP Calculus
+//      facade (decoy page, stub scripts, decoy SW/manifest, 404s for app
+//      assets) instead of the real application surface;
+//   2. verifies the access code in /api/entry-auth and issues a signed
+//      HttpOnly session cookie (never embedding the code in served HTML);
+//   3. rate-limits failed entry attempts per client;
+//   4. releases the real HTML/scripts/assets only to valid sessions, and
+//      flags the real lessons.html so the Entry gate auto-advances.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ENTRY_CODE = 'test-entry-access-code';
+const ORIGIN = 'https://cosmicv2.test';
+const DEVICE = (n) => ('ab'.repeat(15) + String(n)).slice(0, 32);
+
+const MARKERS = {
+  '/': '<!doctype html><html><head><title>Learn Calculus</title></head><body><div id="cc-root"></div></body></html>',
+  '/index.html': '<!doctype html><html><head><title>Learn Calculus</title></head><body><div id="cc-root"></div></body></html>',
+  '/pages/lessons/lessons.html': '<!doctype html><html><head><title>Learn Calculus</title></head><body><div id="password-gate"></div><script src="../../scripts/cosmic-hub.js"></script></body></html>',
+  '/scripts/cosmic-hub.js': 'const COSMIC_HUB_RELEASE = "cosmic-hub-v15-aran-profile-compaction";',
+  '/sw.js': "self.addEventListener('install', () => {});",
+  '/manifest.json': '{"name":"Calculus Studio","short_name":"Calculus"}',
+  '/pages/lessons/games.json': '[{"name":"Test Game","path":"pages/lessons/test/index.html"}]',
+  '/deployment.json': '{"source_commit":"abc123"}',
+  '/css/otherpages.css': 'body{color:#061410}',
+  '/favicon.ico': 'ICO-BYTES',
+  '/pages/lessons/Test Game/index.html': '<!doctype html><html><body>game</body></html>'
+};
+
+const assets = {
+  fetch: async (request) => {
+    const url = new URL(request.url);
+    const marker = MARKERS[url.pathname];
+    if (marker === undefined) return new Response('not found', { status: 404 });
+    return new Response(marker, {
+      status: 200,
+      headers: {
+        'content-type': url.pathname.endsWith('.json') ? 'application/json'
+          : url.pathname.endsWith('.js') ? 'application/javascript'
+          : url.pathname.endsWith('.css') ? 'text/css'
+          : 'text/html; charset=UTF-8'
+      }
+    });
+  }
+};
+
+globalThis.fetch = async () => new Response('upstream-not-expected', { status: 500 });
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cosmic-entry-session-'));
+const modulePath = path.join(directory, 'worker.mjs');
+fs.copyFileSync('worker.js', modulePath);
+
+try {
+  const worker = (await import(pathToFileURL(modulePath).href)).default;
+  const env = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE };
+
+  const req = (path, headers = {}) => new Request(ORIGIN + path, { headers });
+  const browser = (path, headers = {}) =>
+    req(path, { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'User-Agent': 'Mozilla/5.0', ...headers });
+  const cookieFrom = (response) => {
+    const raw = String(response.headers.get('set-cookie') || '');
+    const match = raw.match(/study_session=([^;]+)/);
+    assert.ok(match, 'Set-Cookie must carry the study_session cookie');
+    return 'study_session=' + match[1];
+  };
+
+  // 1. Unauthenticated raw inspection sees only the AP Calculus facade.
+  const facadeRoot = await worker.fetch(browser('/'), env);
+  assert.equal(facadeRoot.status, 200);
+  assert.ok((await facadeRoot.text()).includes('AP Calculus AB — Interactive Study Studio'));
+
+  for (const [path, expect, extra] of [
+    ['/index.html', 'facade'],
+    ['/pages/lessons/lessons.html', 'facade'],
+    ['/scripts/cosmic-hub.js', 'stub', { 'Sec-Fetch-Dest': 'script', 'Sec-Fetch-Site': 'same-origin' }],
+    ['/sw.js', 'stub-sw'],
+    ['/manifest.json', 'facade-json'],
+    ['/pages/lessons/games.json', 'facade-json'],
+    ['/deployment.json', 'not-found'],
+    ['/css/otherpages.css', 'not-found'],
+    ['/favicon.ico', 'favicon'],
+    ['/pages/lessons/Test Game/index.html', 'not-found'],
+    ['/settings/settings.html', 'not-found'],
+    ['/robots.txt', 'robots']
+  ]) {
+    const response = await worker.fetch(browser(path, extra || {}), env);
+    const text = await response.text();
+    switch (expect) {
+      case 'facade':
+        assert.equal(response.status, 200, path);
+        assert.ok(text.includes('AP Calculus AB'), path + ' must serve the study facade');
+        assert.ok(!text.includes('cc-root') && !text.includes('COSMIC_HUB_RELEASE'), path + ' must not leak the app shell');
+        break;
+      case 'stub':
+        assert.equal(response.status, 200, path);
+        assert.ok(text.includes('CalculusStudyMeta'), path + ' must serve the script stub');
+        assert.ok(!text.includes('COSMIC_HUB_RELEASE'), path + ' must not leak the real script');
+        break;
+      case 'stub-sw':
+        assert.equal(response.status, 200, path);
+        assert.ok(text.includes('Calculus Studio service worker'), path + ' must serve the decoy service worker');
+        assert.ok(!text.includes('cosmic-shell'), path + ' must not leak the real service worker');
+        break;
+      case 'facade-json':
+        assert.equal(response.status, 200, path);
+        assert.ok(text.includes('AP Calculus AB'), path + ' must serve the course JSON facade');
+        assert.ok(!text.includes('Test Game'), path + ' must not leak the real catalog');
+        break;
+      case 'not-found':
+        assert.equal(response.status, 404, path);
+        assert.ok(!text.includes('COSMIC_HUB_RELEASE') && !text.includes('source_commit'), path + ' must not leak app data');
+        break;
+      case 'favicon':
+        assert.equal(response.status, 200, path);
+        assert.ok(response.headers.get('content-type').includes('image/svg+xml'), path);
+        assert.ok(!text.includes('ICO-BYTES'), path + ' must not leak the real favicon');
+        break;
+      case 'robots':
+        assert.equal(response.status, 200, path);
+        assert.ok(text.includes('User-agent'), path);
+        break;
+      default:
+        assert.fail('unexpected expectation ' + expect);
+    }
+  }
+
+  // 2. Entry verification: wrong code rejected, right code issues a cookie.
+  const wrongMethod = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', { method: 'PUT' }), env);
+  assert.equal(wrongMethod.status, 405, 'only GET/POST/OPTIONS are allowed on /api/entry-auth');
+  const wrongPost = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Cosmic-Device': DEVICE(1) },
+    body: JSON.stringify({ code: 'wrong-code-12345' })
+  }), env);
+  assert.equal(wrongPost.status, 401);
+  assert.ok(!wrongPost.headers.get('set-cookie'));
+
+  const goodPost = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Cosmic-Device': DEVICE(2) },
+    body: JSON.stringify({ code: ENTRY_CODE })
+  }), env);
+  assert.equal(goodPost.status, 200);
+  const setCookie = String(goodPost.headers.get('set-cookie') || '');
+  assert.ok(setCookie.includes('HttpOnly') && setCookie.includes('Secure'), 'session cookie must be HttpOnly and Secure');
+  const sessionCookie = cookieFrom(goodPost);
+
+  // 3. Valid session releases the real content (and only then).
+  const realRoot = await worker.fetch(browser('/', { Cookie: sessionCookie }), env);
+  assert.equal(realRoot.status, 200);
+  assert.ok((await realRoot.text()).includes('cc-root'), 'session holders must receive the real root shell');
+
+  const realScript = await worker.fetch(req('/scripts/cosmic-hub.js', { 'Sec-Fetch-Dest': 'script', 'Sec-Fetch-Site': 'same-origin', Cookie: sessionCookie }), env);
+  assert.equal(realScript.status, 200);
+  assert.ok((await realScript.text()).includes('COSMIC_HUB_RELEASE'), 'session holders must receive the real script');
+
+  const realLessons = await worker.fetch(browser('/pages/lessons/lessons.html', { Cookie: sessionCookie }), env);
+  assert.equal(realLessons.status, 200);
+  const lessonsHtml = await realLessons.text();
+  assert.ok(lessonsHtml.includes('password-gate'), 'session holders must receive the real Entry page');
+  assert.ok(lessonsHtml.includes('window.__COSMIC_ENTRY_SESSION__=true'), 'verified sessions must be flagged into the real page for auto-advance');
+
+  const realCatalog = await worker.fetch(req('/pages/lessons/games.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', Cookie: sessionCookie }), env);
+  assert.ok((await realCatalog.text()).includes('Test Game'), 'session holders must receive the real catalog');
+
+  const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
+  assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');
+
+  // 4. Failed attempts are rate-limited per client (8 in 15 minutes).
+  const bombDevice = DEVICE(3);
+  for (let i = 0; i < ENTRY_CODE.length && i < 8; i++) {
+    const probe = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Cosmic-Device': bombDevice },
+      body: JSON.stringify({ code: 'xxxxxxxxxxxx' })
+    }), env);
+    assert.equal(probe.status, 401, 'attempt ' + (i + 1));
+  }
+  const locked = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Cosmic-Device': bombDevice },
+    body: JSON.stringify({ code: ENTRY_CODE })
+  }), env);
+  assert.equal(locked.status, 429, 'the client must be locked out after repeated failures');
+  assert.ok(!locked.headers.get('set-cookie'));
+  const status = await worker.fetch(req('/api/entry-auth', { Cookie: sessionCookie }), env);
+  const statusBody = await status.json();
+  assert.equal(status.status, 200);
+  assert.equal(statusBody.authenticated, true, 'GET /api/entry-auth must report the session state');
+
+  console.log('Entry session tests passed: facade-only raw inspection, server-side code verification, signed HttpOnly cookie, real-content release, and per-client rate limiting.');
+} finally {
+  fs.rmSync(directory, { recursive: true, force: true });
+}

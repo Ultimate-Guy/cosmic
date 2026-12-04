@@ -2,11 +2,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {chromium} from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const username=String(process.env.COSMIC_FEATURES_TEST_USERNAME||'').trim();
 const accountToken=String(process.env.COSMIC_FEATURES_TEST_TOKEN||'');
 const hasLiveAccount=!!(username&&accountToken);
 const origin=String(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+const LIVE_SESSION=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
 const games=JSON.parse(fs.readFileSync('pages/lessons/games.json','utf8'));
 const game=games.find(item=>String(item.name||'').toLowerCase()==='2048')||games[0];
 assert.ok(game?.path,'a real catalog game must be available for the Game Coach browser test');
@@ -22,6 +24,7 @@ const chromePath=process.env.CHROME_PATH||undefined;
 const browser=await chromium.launch({headless:true,executablePath:chromePath,args:['--no-sandbox','--disable-dev-shm-usage','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 try{
  const context=await browser.newContext();
+ await context.addCookies([LIVE_SESSION]);
  await context.addInitScript(({username,accountToken,hasLiveAccount})=>{
   try{
    sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');

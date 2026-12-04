@@ -322,7 +322,21 @@ async function inspectBrowserGame(browser, game) {
     });
 
     if (!response || response.status() >= 400) {
-      result.reason = 'shell HTTP ' + (response?.status() || 'no response');
+      let diag = '';
+      try {
+        if (response) {
+          const rh = response.headers();
+          let sentCookie = false;
+          try { sentCookie = Boolean(response.request().headers()['cookie']); } catch (_) {}
+          const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
+          diag = ' [cookie=' + (sentCookie ? 'sent' : 'ABSENT')
+            + ' ct=' + (rh['content-type'] || '-')
+            + ' server=' + (rh['server'] || '-')
+            + ' body=' + body + ']';
+          result.shellDiag = { status: response.status(), headers: rh, sentCookie, bodyPreview: body };
+        }
+      } catch (d) { diag = ' [diag-error: ' + String(d && d.message || d) + ']'; }
+      result.reason = 'shell HTTP ' + (response?.status() || 'no response') + diag;
       return result;
     }
 

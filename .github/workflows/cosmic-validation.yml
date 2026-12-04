@@ -20,6 +20,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backup-connection-check:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    name: Read-only ${{ matrix.kind }} backup connection
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [mail, cloud]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check configured provider (no data writes)
+        env:
+          COSMIC_BACKUP_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_BACKUP_PROBE: ${{ matrix.kind }}
+        run: node scripts/check-cosmic-backup-live.mjs
+
   validate-static-and-api:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     name: Fast static & live API checks

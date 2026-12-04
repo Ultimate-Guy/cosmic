@@ -138,63 +138,74 @@ jobs:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           base="$COSMIC_API_ORIGIN"
-          code="${COSMIC_ENTRY_ACCESS_CODE:?Entry access code is not configured}"
-          body_file="$(mktemp)"
-          header_file="$(mktemp)"
-          # Unauthenticated probes must see only the AP Calculus study facade.
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/")"
-          test "$status" = "200"
-          grep -q 'AP Calculus AB — Interactive Study Studio' "$body_file"
-          grep -q 'Mixed Quiz' "$body_file"
-          grep -q 'Formula Sheet' "$body_file"
-          ! grep -qi 'cosmic' "$body_file"
-          ! grep -q 'cc-root' "$body_file"
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/pages/lessons/lessons.html")"
-          test "$status" = "200"
-          grep -q 'AP Calculus AB' "$body_file"
-          ! grep -q 'cc-root' "$body_file"
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/pages/lessons/games.json")"
-          test "$status" = "200"
-          grep -q 'AP Calculus AB' "$body_file"
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/scripts/cosmic-hub.js")"
-          test "$status" = "200"
-          grep -q 'CalculusStudyMeta' "$body_file"
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/sw.js")"
-          test "$status" = "200"
-          grep -q 'Calculus Studio service worker' "$body_file"
-          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/no-such-study-asset-404.js")"
-          test "$status" = "404"
-          # The entry API must report unauthenticated state and reject wrong codes
-          # without issuing any cookie.
-          curl -sS --max-time 20 -o "$body_file" "$base/api/entry-auth"
-          python3 - "$body_file" <<'PY'
+          : "${COSMIC_ENTRY_ACCESS_CODE:?Entry access code is not configured}"
+          body_file="$(mktemp)"; header_file="$(mktemp)"; err_file="$(mktemp)"
+          # A fresh device identity per run keeps the entry rate-limiter (keyed
+          # by device/IP, 8 attempts / 15 min) from accumulating the deliberate
+          # wrong-code probe across repeated validation runs.
+          dev="$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+          FAILURES=0
+          note() { printf 'ok: %s\n' "$*"; }
+          curle() { # $1=url [- extra curl args...] ; sets $status, fills body/header
+            status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -D "$header_file" -o "$body_file" -w '%{http_code}' "$@" 2>>"$err_file")" \
+              || { printf '::error title=Facade curl failed::%s :: %s\n' "$1" "$(tail -c 200 "$err_file")"; FAILURES=1; }
+          }
+          want_status() { if [ "$status" = "$2" ]; then note "$1 HTTP $status"; else printf '::error title=Facade status::%s expected %s got %s body=%.240s\n' "$1" "$2" "$status" "$(head -c 360 "$body_file" | tr '\n' ' ')"; FAILURES=1; fi; }
+          want_body() { if grep -qF -- "$2" "$body_file"; then note "$1 has '$2'"; else printf '::error title=Facade body missing::%s is missing %q\n' "$1" "$2"; FAILURES=1; fi; }
+          ban_body() { if grep -qiF -- "$2" "$body_file"; then printf '::error title=Facade body leaked::%s contains %q :: %s\n' "$1" "$2" "$(head -c 360 "$body_file" | tr '\n' ' ')"; FAILURES=1; else note "$1 has no '$2'"; fi; }
+
+          # Unauthenticated home must be the AP Calculus facade with zero Cosmic leakage.
+          curle "$base/"; want_status "home" 200
+          want_body  "home" 'AP Calculus AB — Interactive Study Studio'
+          want_body  "home" 'Mixed Quiz'
+          want_body  "home" 'Formula Sheet'
+          ban_body   "home" 'cosmic'
+          ban_body   "home" 'cc-root'
+          curle "$base/pages/lessons/lessons.html"; want_status "lessons.html" 200
+          want_body "lessons.html" 'AP Calculus AB'; ban_body "lessons.html" 'cc-root'
+          curle "$base/pages/lessons/games.json"; want_status "games.json" 200
+          want_body "games.json" 'AP Calculus AB'
+          curle "$base/scripts/cosmic-hub.js"; want_status "cosmic-hub.js" 200
+          want_body "cosmic-hub.js" 'CalculusStudyMeta'
+          curle "$base/sw.js"; want_status "sw.js" 200
+          want_body "sw.js" 'Calculus Studio service worker'
+          curle "$base/no-such-study-asset-404.js"; want_status "unknown-asset" 404
+
+          # Entry API: unauthenticated state.
+          curle "$base/api/entry-auth"
+          if python3 - "$body_file" <<'PY'
           import json, sys
-          with open(sys.argv[1], encoding='utf-8') as fh:
-              data = json.load(fh)
+          data = json.load(open(sys.argv[1], encoding='utf-8'))
           assert data.get('ok') is True, data
           assert data.get('authenticated') is False, data
-          print('Unauthenticated entry state verified.')
           PY
-          status="$(curl -sS --max-time 20 -D "$header_file" -o "$body_file" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"code":"definitely-not-the-code"}' "$base/api/entry-auth")"
-          test "$status" = "401"
-          ! grep -qi '^set-cookie' "$header_file"
-          # The real access code must mint a signed HttpOnly cookie, and that
-          # cookie must release the real site.
+          then note "entry-auth reports unauthenticated"; else printf '::error title=Facade entry-auth unauthed::unexpected body: %s\n' "$(head -c 200 "$body_file")"; FAILURES=1; fi
+
+          # Wrong code -> 401 and no session cookie issued.
+          curle "$base/api/entry-auth" -X POST -H 'Content-Type: application/json' -H "X-Cosmic-Device: $dev" -d '{"code":"definitely-not-the-code"}'
+          want_status "wrong-code" 401
+          if grep -qi '^set-cookie: study_session' "$header_file"; then printf '::error title=Facade wrong-code leaked cookie::\n'; cat "$header_file"; FAILURES=1; else note "wrong-code issued no session cookie"; fi
+
+          # Real code -> 200 + a signed HttpOnly 30-day study_session that releases the real site.
           auth_body="$(python3 -c 'import json,os;print(json.dumps({"code":os.environ["COSMIC_ENTRY_ACCESS_CODE"]}))')"
-          status="$(curl -sS --max-time 20 -D "$header_file" -o "$body_file" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$auth_body" "$base/api/entry-auth")"
-          test "$status" = "200"
-          cookie="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="set-cookie"{print $2; exit}')"
+          curle "$base/api/entry-auth" -X POST -H 'Content-Type: application/json' -H "X-Cosmic-Device: $dev" -d "$auth_body"
+          want_status "real-code" 200
+          cookie="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="set-cookie"{print $2; exit}' | cut -d';' -f1)"
           case "$cookie" in
-            study_session=*) ;;
-            *) echo "Missing study_session cookie: $cookie"; exit 1 ;;
+            study_session=*) note "real-code minted study_session cookie" ;;
+            *) printf '::error title=Facade real-code missing cookie::cookie=%s\n' "$cookie"; FAILURES=1 ;;
           esac
-          grep -qi 'httponly' "$header_file"
-          status="$(curl -sS --max-time 20 -H "Cookie: $cookie" -o "$body_file" -w '%{http_code}' "$base/")"
-          test "$status" = "200"
-          grep -q 'cc-root' "$body_file"
-          echo "Public facade and Entry session gate verified against the live Worker."
+          if grep -qi 'httponly' "$header_file"; then note "study_session cookie is HttpOnly"; else printf '::error title=Facade cookie not HttpOnly::\n'; cat "$header_file"; FAILURES=1; fi
+          max_age="$(tr -d '\r' < "$header_file" | grep -io 'max-age=[0-9]*' | head -1 | grep -o '[0-9]*')"
+          if [ -n "$max_age" ] && [ "$max_age" -ge 604800 ]; then note "study_session is a long-lived trust cookie (Max-Age ${max_age}s)"; else printf '::error title=Facade trust cookie short-lived::Max-Age=%s\n' "$max_age"; FAILURES=1; fi
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -o "$body_file" -w '%{http_code}' -H "Cookie: $cookie" "$base/" 2>>"$err_file")"
+          want_status "session-home" 200
+          want_body "session-home" 'cc-root'
+
+          if [ "$FAILURES" -eq 0 ]; then echo "Public facade and Entry session gate verified against the live Worker."; fi
+          exit "$FAILURES"
 
       - name: Verify Cosmic Cloud API
         env:

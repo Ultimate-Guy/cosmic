@@ -7552,26 +7552,51 @@ function handleDeploymentStatus(request) {
 }
 
 
+// ---- Durable Object request budget guard -----------------------------------
+// The Workers free plan caps Durable Object request volume. Every
+// authenticated request (including static assets and game iframes) used to
+// wake the registry DO just to check maintenance mode, so a single game page
+// could burn hundreds of DO requests and exhaust the quota — after which
+// every Cloud-backed API (site state, account verification, chat, features)
+// failed with 500s and the hub sat on a "Cosmic Cloud is temporarily
+// unavailable" screen. These caches collapse each class of DO read into ~1
+// request per isolate per TTL, coalesce concurrent callers onto the single
+// in-flight fetch, and fail open to safe defaults when the DO is unreachable
+// so the site keeps working during an outage instead of hammering it.
+const COSMIC_MAINTENANCE_CACHE_TTL_MS = 30000;
+let cosmicMaintenanceState = null;
+let cosmicMaintenanceInflight = null;
+async function cosmicFetchMaintenanceState(env) {
+  const now = Date.now();
+  if (cosmicMaintenanceState && now - cosmicMaintenanceState.at < COSMIC_MAINTENANCE_CACHE_TTL_MS) return cosmicMaintenanceState;
+  if (!cosmicMaintenanceInflight) {
+    cosmicMaintenanceInflight = (async () => {
+      const value = { at: now, maintenance: false, message: '' };
+      try {
+        const registry = env.USERNAME_REGISTRY;
+        const response = await registry.get(registry.idFromName('global')).fetch(new Request('https://internal/state'));
+        const data = response.ok ? await response.json() : {};
+        value.maintenance = COSMIC_MAINTENANCE_FORCE_OFF ? false : !!data.maintenance;
+        value.message = typeof data.maintenance_message === 'string' ? data.maintenance_message : '';
+      } catch (_) {
+        // DO unreachable (e.g. free-tier request quota exhausted): fail open —
+        // serve as-is instead of flipping the whole site into maintenance mode.
+      }
+      cosmicMaintenanceState = value;
+      return value;
+    })();
+    cosmicMaintenanceInflight.finally(() => { cosmicMaintenanceInflight = null; });
+  }
+  return cosmicMaintenanceInflight;
+}
+
 async function getMaintenanceMessage(env) {
-  try {
-    const registry = env.USERNAME_REGISTRY;
-    const response = await registry.get(registry.idFromName('global')).fetch(new Request('https://internal/state'));
-    const data = await response.json();
-    return typeof data.maintenance_message === 'string' ? data.maintenance_message.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])) : '';
-  } catch (_) { return ''; }
+  const message = (await cosmicFetchMaintenanceState(env)).message;
+  return String(message || '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 }
 
 async function isMaintenanceMode(env) {
-  try {
-    const registry = env.USERNAME_REGISTRY;
-    const response = await registry.get(registry.idFromName('global')).fetch(
-      new Request('https://internal/state')
-    );
-    const data = await response.json();
-    return COSMIC_MAINTENANCE_FORCE_OFF ? false : !!data.maintenance;
-  } catch (_) {
-    return false;
-  }
+  return (await cosmicFetchMaintenanceState(env)).maintenance;
 }
 
 async function forwardRegistryPath(request, env, path, extraHeaders = null) {
@@ -7609,11 +7634,44 @@ async function handleMaintenanceBypass(request, env) {
   return await verifyAdminSession(new Request(request.url, { headers: { Authorization: authorization } }), env);
 }
 
+const COSMIC_SITE_STATE_CACHE_TTL_MS = 10000;
+const COSMIC_SITE_STATE_STALE_TTL_MS = 600000;
+const COSMIC_SITE_STATE_DEFAULT = { ok: true, version: 4, blacklisted: [], featured: [], maintenance: false, imported: [], announcement: null, maintenance_message: '', global: {} };
+let cosmicSiteStateCache = null;
+let cosmicSiteStateInflight = null;
 async function handleSiteState(request, env) {
   if (request.method !== 'GET') return jsonResponse(request, { ok: false }, 405);
-  const registry = env.USERNAME_REGISTRY;
-  const response = await registry.get(registry.idFromName('global')).fetch(new Request(new URL('/state', request.url), request));
-  return forwardJsonResponse(request, response);
+  const now = Date.now();
+  if (cosmicSiteStateCache && now - cosmicSiteStateCache.at < COSMIC_SITE_STATE_CACHE_TTL_MS) {
+    return jsonResponse(request, cosmicSiteStateCache.body, cosmicSiteStateCache.status);
+  }
+  if (!cosmicSiteStateInflight) {
+    cosmicSiteStateInflight = (async () => {
+      let entry = { at: now, status: 200, body: COSMIC_SITE_STATE_DEFAULT };
+      const staleOk = () => cosmicSiteStateCache && now - cosmicSiteStateCache.at < COSMIC_SITE_STATE_STALE_TTL_MS;
+      try {
+        const registry = env.USERNAME_REGISTRY;
+        const response = await registry.get(registry.idFromName('global')).fetch(new Request(new URL('/state', request.url), request));
+        let body;
+        try { body = await response.json(); } catch (_) { body = null; }
+        if (response.ok && body && typeof body === 'object') {
+          entry = { at: now, status: response.status, body };
+        } else if (staleOk()) {
+          entry = { at: now, status: cosmicSiteStateCache.status, body: cosmicSiteStateCache.body };
+        }
+      } catch (_) {
+        // DO unreachable (e.g. free-tier request quota exhausted): serve the
+        // last known state (≤10 min old) so live notices and countdowns keep
+        // working instead of 503ing every client poll.
+        if (staleOk()) entry = { at: now, status: cosmicSiteStateCache.status, body: cosmicSiteStateCache.body };
+      }
+      cosmicSiteStateCache = entry;
+      return entry;
+    })();
+    cosmicSiteStateInflight.finally(() => { cosmicSiteStateInflight = null; });
+  }
+  const entry = await cosmicSiteStateInflight;
+  return jsonResponse(request, entry.body, entry.status);
 }
 
 async function handleAdminSiteState(request, env) {
@@ -9826,6 +9884,18 @@ export default {
           errorName: String(error?.name || 'Error'),
           errorMessage: String(error?.message || '').slice(0,240)
         });
+        // The Cloud is unreachable (e.g. free-tier DO request quota exhausted),
+        // so the stored account token cannot be checked right now. The signed
+        // Entry session is the real access gate and was just verified for this
+        // request, so an Entry holder keeps using the hub with the saved
+        // sign-in intact instead of being parked on a SESSION CHECK screen.
+        // Anyone without a valid Entry session still gets the plain
+        // service-unavailable error.
+        try {
+          if (await hasValidEntrySession(request, env)) {
+            return jsonResponse(request, { ok: true, profile: {}, cloud_degraded: true }, 200);
+          }
+        } catch (_) {}
         return jsonResponse(request,{ok:false,error:'cosmic-cloud-unavailable'},503);
       }
     }

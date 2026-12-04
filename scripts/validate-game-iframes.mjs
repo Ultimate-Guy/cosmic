@@ -274,12 +274,21 @@ async function inspectBrowserGame(browser, game) {
       errors.push('pageerror: ' + e.message + (stack?' | '+stack:''));
     }
   });
+  // Known-benign console noise: the embedded Poki SDK probes the game's own
+  // document URL with fetch('') and JSON.parse()s the HTML answer. The SDK
+  // catches the failure internally (falls back to the 'ZZ' timezone) and the
+  // game launches normally; it only leaves a console.error behind. That log
+  // must not fail an otherwise healthy game (Subway Surfers via
+  // Games-lib/greece-love-odyssey is the known trigger).
+  const isBenignSdkProbeError = (text, url) =>
+    /is not valid JSON/i.test(text) && /poki-sdk[-a-z]*\.js$/i.test(String(url || ''));
   page.on('console', m => {
-    if (m.type() === 'error' && errors.length < 8) {
-      const location=m.location?.()||{};
-      const where=location.url?(' @ '+location.url+':'+(location.lineNumber||0)+':'+(location.columnNumber||0)):'';
-      errors.push('console: ' + m.text() + where);
-    }
+    if (m.type() !== 'error' || errors.length >= 8) return;
+    const location=m.location?.()||{};
+    const locationUrl=location.url||'';
+    if (isBenignSdkProbeError(m.text(), locationUrl)) return;
+    const where=locationUrl?(' @ '+locationUrl+':'+(location.lineNumber||0)+':'+(location.columnNumber||0)):'';
+    errors.push('console: ' + m.text() + where);
   });
   page.on('requestfailed', r => {
     const reqUrl = r.url();

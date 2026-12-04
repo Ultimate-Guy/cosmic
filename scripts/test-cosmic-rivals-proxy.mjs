@@ -58,8 +58,21 @@ const assets = {
     return new Response('not found', { status: 404 });
   }
 };
-const privateEnv = { ASSETS: assets, RIVALS_READ_TOKEN: 'test-token' };
-const publicEnv = { ASSETS: assets };
+const ENTRY_CODE = 'test-entry-access-code';
+const privateEnv = { ASSETS: assets, RIVALS_READ_TOKEN: 'test-token', ENTRY_ACCESS_CODE: ENTRY_CODE };
+const publicEnv = { ASSETS: assets, ENTRY_ACCESS_CODE: ENTRY_CODE };
+// Build a valid study_session cookie the same way the Worker signs it.
+async function signEntrySession(code) {
+  const subtle = (globalThis.crypto || require('node:crypto').webcrypto).subtle;
+  const enc = new TextEncoder();
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const payload = { v: 1, exp: Date.now() + 12 * 60 * 60 * 1000 };
+  const encoded = b64url(enc.encode(JSON.stringify(payload)));
+  const key = await subtle.importKey('raw', enc.encode(code), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = new Uint8Array(await subtle.sign('HMAC', key, enc.encode(encoded)));
+  return encoded + '.' + b64url(signature);
+}
+const SESSION_COOKIE = 'study_session=' + encodeURIComponent(await signEntrySession(ENTRY_CODE));
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cosmic-rivals-worker-'));
 const modulePath = path.join(directory, 'worker.mjs');
@@ -72,7 +85,7 @@ try {
 
   // A saved bookmark still points at the original site/ URL. The alias must
   // serve the renamed Rivals/ document without changing the browser URL.
-  const html = await worker.fetch(new Request(legacyBase + 'site/index.html', { headers: { Accept: 'text/html' } }), privateEnv);
+  const html = await worker.fetch(new Request(legacyBase + 'site/index.html', { headers: { Cookie: SESSION_COOKIE, Accept: 'text/html' } }), privateEnv);
   assert.equal(html.status, 200);
   assert.equal(html.headers.get('content-type'), 'text/html; charset=UTF-8');
   assert.equal(html.headers.get('x-content-type-options'), null, 'nosniff must be removed');
@@ -80,42 +93,51 @@ try {
   assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/index.html`, 'site/ must alias to Rivals/');
 
   // New launch URLs address the Rivals/ folder directly.
-  const direct = await worker.fetch(new Request(newBase + 'Rivals/index.html', { headers: { Accept: 'text/html' } }), privateEnv);
+  const direct = await worker.fetch(new Request(newBase + 'Rivals/index.html', { headers: { Cookie: SESSION_COOKIE, Accept: 'text/html' } }), privateEnv);
   assert.equal(direct.status, 200);
   assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/index.html`);
 
-  const loader = await worker.fetch(new Request(legacyBase + 'site/Build/x.loader.js'), privateEnv);
+  const loader = await worker.fetch(new Request(legacyBase + 'site/Build/x.loader.js', { headers: { Cookie: SESSION_COOKIE } }), privateEnv);
   assert.equal(loader.status, 200);
   assert.equal(loader.headers.get('content-type'), 'text/javascript; charset=UTF-8', 'the Unity loader must be served as JavaScript');
   assert.equal(loader.headers.get('x-content-type-options'), null);
   assert.ok((await loader.text()).includes('createUnityInstance'));
   assert.equal(calls.at(-1).url, `${RAW_ROOT}${NEW}/Rivals/Build/x.loader.js`, 'legacy asset paths must alias too');
 
-  const wasm = await worker.fetch(new Request(newBase + 'Rivals/Build/x.wasm'), privateEnv);
+  const wasm = await worker.fetch(new Request(newBase + 'Rivals/Build/x.wasm', { headers: { Cookie: SESSION_COOKIE } }), privateEnv);
   assert.equal(wasm.status, 200);
   assert.equal(wasm.headers.get('content-type'), 'application/wasm');
 
-  const catalog = await worker.fetch(new Request(newBase + 'Rivals/StreamingAssets/aa0.0.2482/catalog.bin'), privateEnv);
+  const catalog = await worker.fetch(new Request(newBase + 'Rivals/StreamingAssets/aa0.0.2482/catalog.bin', { headers: { Cookie: SESSION_COOKIE } }), privateEnv);
   assert.equal(catalog.status, 200);
   assert.equal(catalog.headers.get('content-type'), 'application/octet-stream');
   assert.deepEqual([...new Uint8Array(await catalog.arrayBuffer())], [1, 2, 3, 4]);
 
   const before = calls.length;
-  const outside = await worker.fetch(new Request(legacyBase + 'README.md'), privateEnv);
+  const outside = await worker.fetch(new Request(legacyBase + 'README.md', { headers: { Cookie: SESSION_COOKIE } }), privateEnv);
   assert.equal(outside.status, 404, 'only the game tree is exposed');
   assert.equal(calls.length, before, 'non-game paths must be rejected before any upstream request');
 
-  const traversal = await worker.fetch(new Request(legacyBase + 'Rivals/%2e%2e/.github/workflows/sync-veck.yml'), privateEnv);
+  const traversal = await worker.fetch(new Request(legacyBase + 'Rivals/%2e%2e/.github/workflows/sync-veck.yml', { headers: { Cookie: SESSION_COOKIE } }), privateEnv);
   assert.ok([400, 404].includes(traversal.status), 'path traversal must be rejected');
 
   assert.ok(calls.every((call) => call.url.startsWith(`${RAW_ROOT}${NEW}/`)), 'the manifest revision must override the requested revision');
   assert.ok(calls.every((call) => call.authorization === 'Bearer test-token'), 'the read token must be attached to raw GitHub requests');
 
   const publicStart = calls.length;
-  const publicLoader = await worker.fetch(new Request(newBase + 'Rivals/Build/y.loader.js'), publicEnv);
+  const publicLoader = await worker.fetch(new Request(newBase + 'Rivals/Build/y.loader.js', { headers: { Cookie: SESSION_COOKIE } }), publicEnv);
   assert.equal(publicLoader.status, 200);
   assert.ok(calls[publicStart].url.startsWith(CDN_ROOT), 'without a token the public CDN path must be used');
   assert.equal(calls[publicStart].authorization, null, 'the token must never be attached to public CDN requests');
+
+  // Unauthenticated inspection must not reach the proxy or the upstream at all.
+  const anonCallsBefore = calls.length;
+  const anon = await worker.fetch(new Request(legacyBase + 'site/index.html'), privateEnv);
+  assert.equal(anon.status, 404, 'unauthenticated game-document requests must be answered by the facade');
+  assert.equal(calls.length, anonCallsBefore, 'the facade must not trigger upstream fetches');
+  const facade = await worker.fetch(new Request('https://cosmicv2.test/'), publicEnv);
+  assert.equal(facade.status, 200);
+  assert.ok((await facade.text()).includes('AP Calculus AB'), 'unauthenticated root navigation must show the AP Calculus facade');
 
   console.log('Rivals Worker proxy tests passed: Rivals/ entry, legacy site/ alias, MIME normalization, game-tree-only exposure, revision override, and token scoping.');
 } finally {

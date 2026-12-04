@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage, gameShell, deployWorkflow] = await Promise.all([
+const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPage, rootPage, gameShell, deployWorkflow, worker, wranglerConfig] = await Promise.all([
   read('../pages/lessons/lessons.html'),
   read('./cosmic-required-account.js'),
   read('../chat.html'),
@@ -14,7 +14,9 @@ const [lessons, gate, chatPage, chatClient, hub, commandCenter, appShell, appsPa
   read('../apps/apps.html'),
   read('../index.html'),
   read('../pages/lessons/game-shell.html'),
-  read('../.github/workflows/static.yml')
+  read('../.github/workflows/static.yml'),
+  read('../worker.js'),
+  read('../wrangler.jsonc')
 ]);
 
 const beginAt=lessons.indexOf('function beginAccountGate()');
@@ -140,4 +142,35 @@ assert.ok(gameShell.includes("entryAccessGranted=sessionStorage.getItem('cosmicG
 assert.ok(lessons.includes("function hasCompletedAdminGate(){return adminGateCompleteInMemory;}")&&
   !lessons.includes("localStorage.getItem(ADMIN_SEEN_KEY)"),
   'admin-password verification must not be bypassed by a stale browser-wide remembered flag');
+
+// Server-side Entry gate: the access code is verified by the Worker and only a
+// signed session cookie releases the real HTML/scripts/assets.
+assert.ok(worker.includes('function handleEntryAuth(request, env)') &&
+  worker.includes('function hasValidEntrySession(request, env)') &&
+  worker.includes('const entryAttemptTracker = new Map();') &&
+  worker.includes("const ENTRY_SESSION_COOKIE = 'study_session'"),
+  'Entry verification must live in the Worker with per-client attempt limiting and a signed cookie');
+assert.ok(worker.includes("if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env)"),
+  'the Worker router must expose /api/entry-auth');
+assert.ok(worker.includes('function serveBotOrDirectScriptDecoy(request, url, forced = false)') &&
+  worker.includes('const facade = serveBotOrDirectScriptDecoy(request, url, true);'),
+  'requests without a valid Entry session must hit the forced AP Calculus facade');
+assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true'),
+  'verified sessions must be flagged into lessons.html so the gate auto-advances');
+{
+  const decoyStart = worker.indexOf('function studyDecoyHtmlResponse()');
+  const decoyEnd = worker.indexOf('function studyDecoySwResponse()', decoyStart);
+  const decoy = worker.slice(decoyStart, decoyEnd);
+  assert.ok(decoy.includes('aria-selected="true" data-unit="1"') && decoy.includes('Unit 1: Limits &amp; Continuity'),
+    'the facade must open on the active Unit 1 panel, not a mismatched default view');
+  assert.ok(decoy.includes('fetch("/api/entry-auth"') && decoy.includes('Too many attempts. Please wait a few minutes and try again.'),
+    'the facade sign-in must post the access code to /api/entry-auth and surface rate-limit feedback');
+  assert.ok(!/cosmic-hub\.js|game-shell|WORKSPACE ACCESS|Cosmic Platform/i.test(decoy),
+    'the public facade must not mention any authenticated Cosmic surface');
+}
+assert.ok(worker.includes('function studyDecoyFaviconResponse()') &&
+  worker.includes('function studyDecoyNotFoundResponse()'),
+  'the facade must answer favicon and unknown-path probes without exposing app assets');
+assert.ok(JSON.parse(wranglerConfig).assets?.run_worker_first?.includes('*'),
+  'every asset request must be Worker-routed so the session gate cannot be bypassed');
 console.log('Cosmic Entry account gate, More-button, app-wrapper, and Command Center bypass tests passed.');

@@ -3,6 +3,7 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
+import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = validationUtils;
 
@@ -20,6 +21,11 @@ const LOCAL_BROWSER_SAMPLE = Number(process.env.COSMIC_LOCAL_BROWSER_SAMPLE || 4
 const FULL_BROWSER_AUDIT = process.env.COSMIC_FULL_BROWSER_AUDIT === '1';
 const TARGET_SAMPLE = Number(process.env.COSMIC_TARGET_SAMPLE || 0);
 const EXPECTED_COMMIT = process.env.COSMIC_EXPECTED_DEPLOYMENT_COMMIT || '';
+// Game documents and deployment.json are Entry-session gated on the live
+// Worker; attach the signed cookie to first-party HTTP checks and browser
+// contexts (never to external upstream hosts).
+const LIVE_SESSION = await acquireLiveSessionCookie(GAME_ORIGIN, process.env.COSMIC_ENTRY_ACCESS_CODE);
+const gameOriginHost = new URL(GAME_ORIGIN).host;
 const DEPLOYMENT_URL = process.env.COSMIC_DEPLOYMENT_URL || GAME_ORIGIN.replace(/\/+$/, '') + '/deployment.json';
 
 async function waitForDeployment() {
@@ -33,7 +39,7 @@ async function waitForDeployment() {
       const response = await fetch(DEPLOYMENT_URL + '?verify=' + encodeURIComponent(EXPECTED_COMMIT) + '&t=' + Date.now(), {
         cache: 'no-store',
         signal: controller.signal,
-        headers: {'Cache-Control':'no-cache','Pragma':'no-cache'}
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache', 'Cookie': liveSessionCookieHeader(LIVE_SESSION) }
       });
       clearTimeout(timer);
       if (response.ok) {
@@ -137,7 +143,11 @@ async function checkTarget(game) {
         method: 'GET',
         redirect: 'follow',
         signal: controller.signal,
-        headers: {'User-Agent':'Cosmic-Game-Validator/1.0','Cache-Control':'no-cache'},
+        headers: {
+          'User-Agent': 'Cosmic-Game-Validator/1.0',
+          'Cache-Control': 'no-cache',
+          ...(new URL(url).host === gameOriginHost ? { 'Cookie': liveSessionCookieHeader(LIVE_SESSION) } : {})
+        },
       });
 
       result.attempts = attempt + 1;
@@ -220,7 +230,7 @@ async function inspectBrowserGame(browser, game) {
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
-  const page = await browser.newPage({viewport:{width:1365,height:768}});
+  const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
   page.on('dialog', dialog => dialog.dismiss().catch(() => {}));

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN = (process.env.COSMIC_UI_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/, '');
 const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to a Chromium browser');
+const LIVE_SESSION = await acquireLiveSessionCookie(ORIGIN, process.env.COSMIC_ENTRY_ACCESS_CODE);
 
 const browser = await chromium.launch({
   headless: true,
@@ -13,7 +15,7 @@ const browser = await chromium.launch({
 });
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block', cookies: [LIVE_SESSION] });
   await page.addInitScript(() => {
     localStorage.setItem('cosmicAutoCloakPromptV3','true');
     localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));

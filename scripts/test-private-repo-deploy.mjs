@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils, enhancements] = await Promise.all([
+const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils, enhancements, worker] = await Promise.all([
   read('../.github/workflows/static.yml'),
   read('../.assetsignore'),
   read('../README.md'),
@@ -15,7 +15,8 @@ const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, less
   read('../css/fontawesome.css'),
   read('../css/otherpages.css'),
   read('./cosmic_deploy_utils.py'),
-  read('./cosmic-platform-enhancements.js')
+  read('./cosmic-platform-enhancements.js'),
+  read('../worker.js')
 ]);
 
 const buildStart=workflow.indexOf('\n  build:');
@@ -66,12 +67,28 @@ assert.ok(gameShell.includes("const workerHost='cosmicv2.v75ultimate.workers.dev
   'game shell must derive an empty base prefix at the Worker root while keeping the GitHub Pages project prefix');
 
 
-assert.ok(lessons.includes("if(field.value===PASSWORD_PLACEHOLDER)"),
-  'Entry password placeholder must be a JavaScript expression, not a raw single-quoted insertion');
-assert.ok(workflow.includes('inject_entry_password(lessons_text,password)'),
-  'deployment must use the safe password-literal helper');
+assert.ok(!lessons.includes('PASSWORD_PLACEHOLDER'),
+  'the Entry access code must never be embedded in the deployed lessons HTML');
+assert.ok(lessons.includes("fetch(WORKER_ORIGIN+'/api/entry-auth'") && lessons.includes('body:JSON.stringify({code:value})'),
+  'Entry access must be verified server-side by the Worker, not compared against an HTML-embedded literal');
+assert.ok(!workflow.includes('inject_entry_password(lessons_text,password)'),
+  'deployment must no longer inject the Entry password into served HTML');
+assert.ok(workflow.includes('"key":"ENTRY_ACCESS_CODE"') && workflow.includes('/workers/scripts/cosmicv2/secrets'),
+  'deployment must sync the Entry access code to the Worker as a Cloudflare secret');
 assert.ok(workflow.includes('python3 scripts/test-cosmic-deploy-utils.py'),
   'deployment must run password escaping regression tests');
+assert.ok(worker.includes('function handleEntryAuth(request, env)') &&
+  worker.includes('function hasValidEntrySession(request, env)') &&
+  worker.includes("const ENTRY_SESSION_COOKIE = 'study_session'") &&
+  worker.includes("if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env)"),
+  'the Worker must verify the Entry code and issue a signed session cookie');
+assert.ok(worker.includes('const facade = serveBotOrDirectScriptDecoy(request, url, true);'),
+  'raw GETs without a valid Entry session must be answered by the AP Calculus facade');
+assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true') &&
+  lessons.includes('if(!isUnlocked()&&window.__COSMIC_ENTRY_SESSION__===true){window.__COSMIC_ENTRY_SESSION__=false;finishEntry();}'),
+  'verified Entry sessions must auto-advance the Entry gate without re-asking for the code');
+assert.deepEqual(JSON.parse(wrangler).assets?.run_worker_first, ['*'],
+  'every asset request must pass through the Worker so the session gate cannot be bypassed');
 assert.ok(enhancements.includes("What\\'s New") && !enhancements.includes("What\\\\'s New"),
   'Cosmic platform enhancements must not contain the over-escaped apostrophe that breaks JavaScript parsing');
 assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True, separators=(",", ":"))') &&

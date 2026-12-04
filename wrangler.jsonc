@@ -15,13 +15,7 @@
     "directory": ".",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/",
-      "/api/*",
-      "/ugs-cdn/*",
-      "/deadplate-assets/*",
-      "/pages/lessons/lessons.html",
-      "/apps/apps.html",
-      "/cosmic-hub.html"
+      "*"
     ]
   },
   "durable_objects": {

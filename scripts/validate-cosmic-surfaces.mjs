@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
+import { acquireLiveSessionCookie } from './cosmic-live-session.mjs';
 
 const ORIGIN = (process.env.COSMIC_UI_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/, '');
+// Live surfaces are Entry-session gated: acquire the signed cookie before browsing.
+const LIVE_SESSION = await acquireLiveSessionCookie(ORIGIN, process.env.COSMIC_ENTRY_ACCESS_CODE);
 const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to Chromium');
 
@@ -72,6 +75,7 @@ async function runPool(items, concurrency, worker) {
 try {
   await runPool(SURFACES, 4, async (surface) => {
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    await context.addCookies([LIVE_SESSION]);
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
     await installTestAccount(page, 'TheDevilAngel');
@@ -194,6 +198,7 @@ try {
   await runPool(cloakCases, 3, async (tc) => {
     const label = `${tc.path} [${tc.mode}, auth=${tc.authenticatedInPopup}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    await context.addCookies([LIVE_SESSION]);
     await context.route('https://www.google.com/**', route => route.fulfill({
       status: 200,
       contentType: 'text/html',
@@ -383,6 +388,7 @@ try {
   // Command Center (/) or Lessons (/pages/lessons/lessons.html) stuck on a black/white screen.
   for (const fallbackPath of ['/', '/pages/lessons/lessons.html']) {
     const ctx = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    await ctx.addCookies([LIVE_SESSION]);
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     await page.addInitScript(() => {
@@ -439,6 +445,7 @@ try {
   // DevToolsGuard into a white study-sheet screen and that Lessons mounts the full Calculus Studio.
   for (const realPath of ['/', '/pages/lessons/lessons.html', '/apps/cosmic-mail/index.html']) {
     const ctx = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+    await ctx.addCookies([LIVE_SESSION]);
     const page = await ctx.newPage();
     page.setDefaultTimeout(15000);
     await page.addInitScript(() => {

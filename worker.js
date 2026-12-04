@@ -7320,6 +7320,102 @@ async function handleAdminAuth(request, env) {
   return jsonResponse(request, { ok: password === expected });
 }
 
+// Entry session: the access code is verified by the Worker (never embedded in
+// served HTML) and grants a short-lived HMAC-signed cookie. Any raw HTML,
+// script, manifest, service worker, catalog, or game asset is only released to
+// requests carrying that cookie; everyone else sees the AP Calculus facade.
+const ENTRY_SESSION_COOKIE = 'study_session';
+const ENTRY_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const ENTRY_MAX_ATTEMPTS = 8;
+const ENTRY_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
+const entryAttemptTracker = new Map();
+
+async function createEntrySession(secret) {
+  const payload = { v: 1, exp: Date.now() + ENTRY_SESSION_TTL_MS };
+  const encoded = base64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await hmacKey(secret);
+  const signature = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded)));
+  return encoded + '.' + base64url(signature);
+}
+
+async function hasValidEntrySession(request, env) {
+  const expected = env.ENTRY_ACCESS_CODE;
+  if (typeof expected !== 'string' || !expected) return false;
+  const cookie = String(request.headers.get('Cookie') || '');
+  const match = cookie.match(new RegExp('(?:^|;\\s*)' + ENTRY_SESSION_COOKIE + '=([^;]+)'));
+  if (!match) return false;
+  const token = decodeURIComponent(match[1]).trim();
+  const dot = token.indexOf('.');
+  if (dot < 1) return false;
+  const encoded = token.slice(0, dot);
+  const signature = token.slice(dot + 1);
+  try {
+    const payload = JSON.parse(new TextDecoder().decode(bytesFromBase64url(encoded)));
+    if (!payload || Number(payload.exp) < Date.now()) return false;
+    const key = await hmacKey(expected);
+    return await crypto.subtle.verify('HMAC', key, bytesFromBase64url(signature), new TextEncoder().encode(encoded));
+  } catch (_) {
+    return false;
+  }
+}
+
+function entryAttemptKey(request) {
+  const device = cosmicDeviceIdFromRequest(request);
+  const ip = String(request.cf?.ip || 'unknown');
+  return (device ? 'd:' + device : 'i:' + ip).slice(0, 96);
+}
+
+function entryAttemptBlocked(key) {
+  const now = Date.now();
+  const record = entryAttemptTracker.get(key);
+  if (!record) return false;
+  if (now - record.first > ENTRY_ATTEMPT_WINDOW_MS) {
+    entryAttemptTracker.delete(key);
+    return false;
+  }
+  return record.count >= ENTRY_MAX_ATTEMPTS;
+}
+
+function recordEntryFailure(key) {
+  const now = Date.now();
+  const record = entryAttemptTracker.get(key);
+  if (!record || now - record.first > ENTRY_ATTEMPT_WINDOW_MS) {
+    entryAttemptTracker.set(key, { first: now, count: 1 });
+  } else {
+    record.count += 1;
+  }
+  if (entryAttemptTracker.size > 20000) {
+    for (const [trackedKey, trackedValue] of entryAttemptTracker) {
+      if (now - trackedValue.first > ENTRY_ATTEMPT_WINDOW_MS) entryAttemptTracker.delete(trackedKey);
+    }
+  }
+}
+
+async function handleEntryAuth(request, env) {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
+  if (request.method === 'GET') {
+    return jsonResponse(request, { ok: true, authenticated: await hasValidEntrySession(request, env) });
+  }
+  if (request.method !== 'POST') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
+  const expected = env.ENTRY_ACCESS_CODE;
+  if (typeof expected !== 'string' || !expected) return jsonResponse(request, { ok: false, error: 'server-not-configured' }, 500);
+  const attemptKey = entryAttemptKey(request);
+  if (entryAttemptBlocked(attemptKey)) return jsonResponse(request, { ok: false, error: 'too-many-attempts' }, 429);
+  let data;
+  try { data = await request.json(); } catch { return jsonResponse(request, { ok: false, error: 'invalid-request' }, 400); }
+  const code = typeof data?.code === 'string' ? data.code : '';
+  if (code.length !== expected.length || code !== expected) {
+    recordEntryFailure(attemptKey);
+    return jsonResponse(request, { ok: false, error: 'invalid-code' }, 401);
+  }
+  entryAttemptTracker.delete(attemptKey);
+  const token = await createEntrySession(expected);
+  const response = jsonResponse(request, { ok: true });
+  response.headers.append('Set-Cookie', ENTRY_SESSION_COOKIE + '=' + encodeURIComponent(token) +
+    '; Path=/; Max-Age=' + Math.floor(ENTRY_SESSION_TTL_MS / 1000) + '; Secure; HttpOnly; SameSite=None');
+  return response;
+}
+
 async function handleHubDiagnostics(request, env) {
   const paths = [
     '/pages/lessons/lessons.html',
@@ -8522,7 +8618,7 @@ async function serveGfiles(request, env) {
 }
 
 function studyDecoyHtmlResponse() {
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Study Studio</title><meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study workspace covering College Board Units 1-6."><style>:root{color-scheme:light}body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;padding:24px}main{max-width:860px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;box-shadow:0 12px 30px rgba(15,23,42,.08)}h1{margin:0 0 8px;font-size:1.55rem;color:#1e293b}h2{margin:20px 0 8px;font-size:1.08rem;color:#1d4ed8}.meta{color:#475569;font-size:.92rem;margin:0 0 18px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tab{border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;border-radius:8px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}.tab[aria-selected="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}details{margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px}summary{cursor:pointer;font-weight:600;color:#1d4ed8}svg{display:block;max-width:100%;height:auto;margin-top:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}</style></head><body><main><h1>AP Calculus AB — Interactive Study Studio</h1><p class="meta">Structured review workspace for College Board Units 1–6: limits, continuity, differentiation rules, related rates, optimization, and definite integration.</p><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-unit="1">Unit 1: Limits</button><button class="tab" role="tab" aria-selected="false" data-unit="2">Unit 2–3: Derivatives</button><button class="tab" role="tab" aria-selected="false" data-unit="4">Unit 4–5: Applications</button><button class="tab" role="tab" aria-selected="false" data-unit="6">Unit 6: Integration</button></div><section class="card" id="unit-panel"><h2>Core Theorems &amp; Formula Reference</h2><ul><li><strong>Definition of Derivative:</strong> f\'(x) = lim(h→0) [f(x+h) − f(x)] / h</li><li><strong>Power, Product &amp; Chain Rules:</strong> d/dx[x^n] = n·x^(n−1), (fg)\' = f\'g + fg\', d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li><li><strong>Mean Value Theorem:</strong> If f is continuous on [a,b] and differentiable on (a,b), ∃c∈(a,b) such that f\'(c) = [f(b) − f(a)] / (b − a)</li><li><strong>Fundamental Theorem of Calculus:</strong> ∫[a,b] f(x) dx = F(b) − F(a) and d/dx ∫[a,x] f(t) dt = f(x)</li></ul><svg viewBox="0 0 560 160" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f\'(a)</text></svg><details><summary>Practice Check: Find d/dx [sin(3x² + 1)]</summary><p>Apply the Chain Rule with outer function sin(u) and inner u = 3x² + 1: cos(3x² + 1) · 6x = <strong>6x·cos(3x² + 1)</strong>.</p></details></section></main><script>(function(){var copy={"1":"<h2>Unit 1: Limits &amp; Continuity</h2><ul><li><strong>Direct Substitution:</strong> Evaluate lim(x→c) f(x) = f(c) when continuous.</li><li><strong>Squeeze Theorem:</strong> If g(x) ≤ f(x) ≤ h(x) and limits of g, h equal L, then lim f(x) = L.</li><li><strong>IVT:</strong> Continuous f on [a,b] takes every value between f(a) and f(b).</li></ul>","2":"<h2>Units 2–3: Differentiation Rules</h2><ul><li><strong>Product Rule:</strong> (fg)\' = f\'g + fg\'</li><li><strong>Quotient Rule:</strong> (f/g)\' = (f\'g − fg\') / g²</li><li><strong>Chain Rule:</strong> d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li></ul>","4":"<h2>Units 4–5: Contextual &amp; Analytical Applications</h2><ul><li><strong>Related Rates:</strong> Differentiate geometric relations implicitly with respect to t.</li><li><strong>Extrema Candidates Test:</strong> Check critical points (f\' = 0 or DNE) and endpoints.</li><li><strong>Concavity:</strong> f\'\'(x) &gt; 0 implies concave up; sign change marks an inflection point.</li></ul>","6":"<h2>Unit 6: Integration &amp; Accumulation</h2><ul><li><strong>Riemann Sums:</strong> Approximate area with left, right, midpoint, or trapezoidal partitions.</li><li><strong>U-Substitution:</strong> ∫ f(g(x))g\'(x) dx = ∫ f(u) du.</li><li><strong>FTC:</strong> ∫[a,b] f(x) dx = F(b) − F(a).</li></ul>"};document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-selected","false");});b.setAttribute("aria-selected","true");var p=document.getElementById("unit-panel");if(p&&copy[b.dataset.unit]){var h=p.querySelector("h2"),u=p.querySelector("ul");if(h&&u){var tmp=document.createElement("div");tmp.innerHTML=copy[b.dataset.unit];h.replaceWith(tmp.firstChild);u.replaceWith(tmp.firstChild);}}});});})();</script></body></html>';
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Interactive Study Studio</title><meta name="description" content="Free AP Calculus AB study workspace: unit-by-unit formula references, worked examples, and an interactive practice checker covering College Board Units 1-6."><link rel="canonical" href="https://cosmicv2.v75ultimate.workers.dev/"><meta property="og:title" content="AP Calculus AB — Interactive Study Studio"><meta property="og:description" content="Unit formula references, worked examples, and an interactive practice checker for College Board Units 1-6."><meta property="og:type" content="website"><meta name="theme-color" content="#1d4ed8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E%3Crect width=\'64\' height=\'64\' rx=\'12\' fill=\'%231d4ed8\'%2F%3E%3Ctext x=\'32\' y=\'44\' font-size=\'36\' font-family=\'Georgia,serif\' text-anchor=\'middle\' fill=\'%23fff\'%3E%E2%88%AA%3C%2Ftext%3E%3C%2Fsvg%3E"><style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:0 auto;padding:18px 20px 0}.topbar .brand{font-weight:700;font-size:.95rem;color:#334155}.topbar .brand b{color:#1d4ed8;font-family:Georgia,serif;font-size:1.15rem;margin-right:6px}.signin-btn{border:1px solid #cbd5e1;background:#fff;color:#1d4ed8;border-radius:8px;padding:6px 14px;font:600 13px/1.2 inherit;cursor:pointer}.signin-btn:hover{background:#eff6ff}main{max-width:900px;margin:18px auto 36px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 30px;box-shadow:0 10px 28px rgba(15,23,42,.07)}h1{margin:0 0 6px;font-size:1.5rem;color:#1e293b}.meta{color:#475569;font-size:.9rem;margin:0 0 14px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.tab{border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;border-radius:8px;padding:7px 12px;font:600 13px/1.2 inherit;cursor:pointer}.tab[aria-selected="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-top:14px}h2{margin:0 0 8px;font-size:1.05rem;color:#1d4ed8}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}.example{background:#fff;border:1px solid #dbeafe;border-left:3px solid #1d4ed8;border-radius:8px;padding:10px 14px;margin-top:12px;font-size:.92rem}.example b{color:#1d4ed8}svg{display:block;max-width:100%;height:auto;margin-top:14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}details{margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px}summary{cursor:pointer;font-weight:600;color:#1d4ed8}.practice-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.practice-row input{flex:1;min-width:220px;max-width:340px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font:500 14px/1.2 inherit;background:#fff}.check-btn{border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:9px 18px;font:700 13px/1.2 inherit;cursor:pointer}.check-btn:hover{background:#1e40af}.feedback{margin-top:10px;font-size:.92rem;font-weight:600;min-height:1.2em}.feedback.good{color:#15803d}.feedback.bad{color:#b91c1c}footer{max-width:900px;margin:0 auto;padding:0 20px 34px;color:#64748b;font-size:.82rem}dialog{border:1px solid #cbd5e1;border-radius:14px;padding:24px 26px;max-width:390px;width:92vw;box-shadow:0 18px 50px rgba(15,23,42,.18)}dialog::backdrop{background:rgba(15,23,42,.35)}dialog h2{margin-top:0}dialog p{color:#475569;font-size:.9rem}dialog input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:500 14px/1.2 inherit;margin:12px 0}.dialog-actions{display:flex;gap:10px;justify-content:flex-end}.dialog-actions button{border-radius:8px;padding:8px 16px;font:700 13px/1.2 inherit;cursor:pointer}#signin-submit{border:none;background:#1d4ed8;color:#fff}#signin-cancel{border:1px solid #cbd5e1;background:#fff;color:#334155}.signin-error{color:#b91c1c;font-size:.85rem;min-height:1.1em;margin:6px 0 0}</style></head><body><header class="topbar"><div class="brand"><b>∫</b>Calculus Studio</div><button class="signin-btn" id="signin-open" type="button">Sign in to save progress</button></header><main><h1>AP Calculus AB — Interactive Study Studio</h1><p class="meta">Self-paced review for College Board Units 1–6: formula references, worked examples, and an instant practice checker. No account is needed to browse.</p><noscript><p class="meta">JavaScript is disabled — the unit tabs and practice checker need it, but the formula lists still read fine.</p></noscript><!-- study unit tabs --> <div class="tabs" role="tablist" aria-label="Study units"><button class="tab" role="tab" aria-selected="true" data-unit="1" type="button">Unit 1: Limits</button><button class="tab" role="tab" aria-selected="false" data-unit="2" type="button">Units 2–3: Derivatives</button><button class="tab" role="tab" aria-selected="false" data-unit="4" type="button">Units 4–5: Applications</button><button class="tab" role="tab" aria-selected="false" data-unit="6" type="button">Unit 6: Integration</button></div><section class="card" id="unit-panel" role="tabpanel"><h2>Unit 1: Limits &amp; Continuity</h2><ul><li><strong>Limit Laws:</strong> lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists.</li><li><strong>Direct Substitution:</strong> if f is continuous at c, then lim(x→c) f(x) = f(c).</li><li><strong>Squeeze Theorem:</strong> if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L.</li><li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li><li><strong>Two-Sided Agreement:</strong> the limit exists only when both one-sided limits exist and are equal.</li></ul><div class="example"><b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.</div><svg viewBox="0 0 560 160" role="img" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f′(a)</text></svg><details open><summary>Practice Check: Find d/dx [ sin(3x² + 1) ]</summary><p style="margin:8px 0 0;font-size:.92rem;">Apply the Chain Rule: differentiate the outside function (sin becomes cos), then multiply by the derivative of the inside function.</p><div class="practice-row"><input id="practice-input" type="text" placeholder="Your answer, e.g. 6x*cos(3x^2 + 1)" autocomplete="off"><button class="check-btn" id="practice-check" type="button">Check</button></div><p class="feedback" id="practice-feedback"></p></details></section></main><footer>© 2026 Calculus Studio · Built for AP exam prep · AP® and AP Calculus are trademarks of the College Board, which is not affiliated with this site.</footer><dialog id="signin-dialog" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2><p>Enter your access code to save practice progress and pick up your last unit on any device.</p><form id="signin-form"><input id="signin-code" type="password" placeholder="Access code" autocomplete="off" required><p class="signin-error" id="signin-error"></p><div class="dialog-actions"><button type="button" id="signin-cancel">Cancel</button><button type="submit" id="signin-submit">Sign in</button></div></form></dialog><script>(function(){"use strict";var copy={"1":{title:"Unit 1: Limits &amp; Continuity",formulas:"<li><strong>Limit Laws:</strong> lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists.</li><li><strong>Direct Substitution:</strong> if f is continuous at c, then lim(x→c) f(x) = f(c).</li><li><strong>Squeeze Theorem:</strong> if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L.</li><li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li><li><strong>Two-Sided Agreement:</strong> the limit exists only when both one-sided limits exist and are equal.</li>",example:"<b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4."},"2":{title:"Units 2–3: Differentiation Rules",formulas:"<li><strong>Definition:</strong> f′(x) = lim(h→0) [f(x + h) − f(x)] / h.</li><li><strong>Power Rule:</strong> d/dx [x^n] = n·x^(n−1).</li><li><strong>Product Rule:</strong> (fg)′ = f′g + fg′.</li><li><strong>Quotient Rule:</strong> (f/g)′ = (f′g − fg′) / g².</li><li><strong>Chain Rule:</strong> d/dx [f(g(x))] = f′(g(x))·g′(x).</li><li><strong>Trig basics:</strong> d/dx sin x = cos x, d/dx cos x = −sin x, d/dx tan x = sec² x.</li>",example:"<b>Worked:</b> d/dx [x² sin x] = 2x·sin x + x²·cos x by the Product Rule with f = x² and g = sin x."},"4":{title:"Units 4–5: Contextual &amp; Analytical Applications",formulas:"<li><strong>Related Rates:</strong> differentiate the geometric relation implicitly with respect to t, then substitute the instant you need.</li><li><strong>MVT:</strong> continuous on [a,b], differentiable on (a,b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a).</li><li><strong>EVT:</strong> a continuous function on a closed interval attains its max and min at critical points or endpoints.</li><li><strong>First Derivative Test:</strong> f′ sign change marks local max/min.</li><li><strong>Concavity:</strong> f″(x) &gt; 0 means concave up; a sign change of f″ marks an inflection point.</li>",example:"<b>Worked:</b> Fence 100 m of three sides of a rectangular pen (the barn is the fourth). A = x(50 − x) is maximized at x = 25, giving 625 m²."},"6":{title:"Unit 6: Integration &amp; Accumulation",formulas:"<li><strong>Riemann Sums:</strong> approximate area with left, right, midpoint, or trapezoidal partitions.</li><li><strong>FTC Part 1:</strong> d/dx ∫[a,x] f(t) dt = f(x).</li><li><strong>FTC Part 2:</strong> ∫[a,b] f(x) dx = F(b) − F(a) for an antiderivative F.</li><li><strong>U-Substitution:</strong> if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du.</li><li><strong>Average Value:</strong> (1/(b−a)) ∫[a,b] f(x) dx.</li>",example:"<b>Worked:</b> ∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral is ∫ cos u du = sin u + C = sin(x²) + C."}};var tabs=document.querySelectorAll(".tab");var panel=document.getElementById("unit-panel");function setUnit(key){var data=copy[key];if(!data||!panel)return;var h2=panel.querySelector("h2");var list=panel.querySelector("ul");var example=panel.querySelector(".example");if(h2)h2.innerHTML=data.title;if(list)list.innerHTML=data.formulas;if(example)example.innerHTML=data.example;tabs.forEach(function(t){t.setAttribute("aria-selected",t.dataset.unit===key?"true":"false");});try{history.replaceState(null,"","#unit-"+key);}catch(_){}}tabs.forEach(function(t){t.addEventListener("click",function(){setUnit(t.dataset.unit);});});var initial=(location.hash.match(/^#unit-(\\d+)$/)||[])[1];if(initial&&copy[initial])setUnit(initial);var input=document.getElementById("practice-input");var feedback=document.getElementById("practice-feedback");var checkBtn=document.getElementById("practice-check");function normalizeAnswer(value){return String(value||"").trim().toLowerCase().replace(/\\s+/g,"").replace(/²/g,"^2").replace(/[·*]/g,"");}function runCheck(){if(!input||!feedback)return;var ok=normalizeAnswer(input.value)==="6xcos(3x^2+1)";feedback.textContent=ok?"Correct — 6x·cos(3x² + 1). The outside gives cos, and the inside gives 6x.":"Not quite. Differentiate the outside first (cos), then multiply by the inside derivative (6x).";feedback.className="feedback "+(ok?"good":"bad");}if(checkBtn)checkBtn.addEventListener("click",runCheck);if(input)input.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runCheck();}});var dialog=document.getElementById("signin-dialog");var openBtn=document.getElementById("signin-open");var cancelBtn=document.getElementById("signin-cancel");var form=document.getElementById("signin-form");var codeInput=document.getElementById("signin-code");var errorEl=document.getElementById("signin-error");var submitBtn=document.getElementById("signin-submit");if(openBtn&&dialog)openBtn.addEventListener("click",function(){errorEl.textContent="";codeInput.value="";try{dialog.showModal();}catch(_){}codeInput.focus();});if(cancelBtn&&dialog)cancelBtn.addEventListener("click",function(){dialog.close();});if(form)form.addEventListener("submit",function(e){e.preventDefault();var code=codeInput.value.trim();if(!code){errorEl.textContent="Please enter your access code.";return;}submitBtn.disabled=true;submitBtn.textContent="Signing in…";fetch("/api/entry-auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})}).then(function(response){if(response.ok){submitBtn.textContent="Opening your workspace…";setTimeout(function(){location.replace("/");},350);return;}if(response.status===429){errorEl.textContent="Too many attempts. Please wait a few minutes and try again.";return;}errorEl.textContent="That access code was not recognized."}).catch(function(){errorEl.textContent="Could not reach the sign-in service. Please try again."}).then(function(){submitBtn.disabled=false;submitBtn.textContent="Sign in";});});})();</script></body></html>';
   return new Response(html, {
     status: 200,
     headers: {
@@ -8532,7 +8628,94 @@ function studyDecoyHtmlResponse() {
   });
 }
 
-function serveBotOrDirectScriptDecoy(request, url) {
+function studyDecoySwResponse() {
+  return new Response(
+    '// Calculus Studio service worker\nself.addEventListener("install",function(){self.skipWaiting();});\nself.addEventListener("activate",function(e){e.waitUntil(self.clients.claim());});\n',
+    {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/javascript; charset=UTF-8',
+        'Cache-Control': 'public, max-age=300'
+      }
+    }
+  );
+}
+
+function studyDecoyManifestResponse() {
+  return new Response(JSON.stringify({
+    name: 'Calculus Studio',
+    short_name: 'Calculus',
+    description: 'AP Calculus AB unit references, worked examples, and an interactive practice checker.',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    background_color: '#f8fafc',
+    theme_color: '#1d4ed8'
+  }, null, 2), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/manifest+json; charset=UTF-8',
+      'Cache-Control': 'public, max-age=300'
+    }
+  });
+}
+
+function studyDecoyCatalogResponse() {
+  return new Response(JSON.stringify({
+    course: 'AP Calculus AB',
+    schemaVersion: 1,
+    units: [
+      { id: 'unit-1', title: 'Limits and Continuity', topics: ['Instantaneous Change', 'One-Sided Limits', 'IVT'] },
+      { id: 'unit-2', title: 'Differentiation: Definition and Properties', topics: ['Power Rule', 'Product Rule', 'Quotient Rule'] },
+      { id: 'unit-3', title: 'Composite, Implicit, and Inverse Functions', topics: ['Chain Rule', 'Implicit Differentiation'] },
+      { id: 'unit-4', title: 'Contextual Applications of Differentiation', topics: ['Related Rates', 'Linearization'] },
+      { id: 'unit-5', title: 'Analytical Applications of Differentiation', topics: ['MVT', 'Optimization', 'Concavity'] },
+      { id: 'unit-6', title: 'Integration and Accumulation of Change', topics: ['Riemann Sums', 'FTC', 'U-Substitution'] }
+    ]
+  }, null, 2), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=UTF-8',
+      'Cache-Control': 'public, max-age=300'
+    }
+  });
+}
+
+function studyDecoyScriptStubResponse() {
+  return new Response('// Calculus Studio utilities\nwindow.CalculusStudyMeta=Object.freeze({course:"AP Calculus AB",units:6});\n', {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/javascript; charset=UTF-8',
+      'Cache-Control': 'public, max-age=300'
+    }
+  });
+}
+
+function studyDecoyFaviconResponse() {
+  return new Response(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='#1d4ed8'/><text x='32' y='44' font-size='36' font-family='Georgia,serif' text-anchor='middle' fill='#ffffff'>∫</text></svg>",
+    {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'public, max-age=86400'
+      }
+    }
+  );
+}
+
+function studyDecoyNotFoundResponse() {
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — Calculus Studio</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f8fafc;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;text-align:center;padding:24px}main{max-width:460px}h1{font-size:1.4rem;margin:10px 0}p{color:#475569}a{color:#1d4ed8;font-weight:600}.mark{font-size:44px;font-family:Georgia,serif;color:#1d4ed8}</style></head><body><main><div class="mark">∅</div><h1>Page not found</h1><p>The page you are looking for does not exist or was moved.</p><p><a href="/">Back to the study studio</a></p></main></body></html>';
+  return new Response(html, {
+    status: 404,
+    headers: {
+      'Content-Type': 'text/html; charset=UTF-8',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
+function serveBotOrDirectScriptDecoy(request, url, forced = false) {
   const path = url.pathname;
   const h = request.headers;
   const ua = String(h.get('User-Agent') || '');
@@ -8542,67 +8725,59 @@ function serveBotOrDirectScriptDecoy(request, url) {
   const secMode = String(h.get('Sec-Fetch-Mode') || '').toLowerCase();
   const lacksFetchMeta = !secDest && !secSite && !secMode;
 
-  if (path === '/sw.js' || path === '/cosmic/sw.js') {
-    const allowedSwDest = secDest === 'serviceworker' || secDest === 'script';
-    if (isBotUa || lacksFetchMeta || secDest === 'document' || secSite === 'cross-site' || secSite === 'none' || !allowedSwDest) {
-      return new Response(
-        '// AP Calculus AB Study Studio Service Worker\nself.addEventListener("install",function(){self.skipWaiting();});\nself.addEventListener("activate",function(e){e.waitUntil(self.clients.claim());});\n',
-        {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/javascript; charset=UTF-8',
-            'Cache-Control': 'public, max-age=300'
-          }
-        }
-      );
-    }
-  }
-
-  if (path === '/manifest.json' || path === '/cosmic/manifest.json') {
-    if (isBotUa || lacksFetchMeta || secSite === 'cross-site' || secSite === 'none' || secDest !== 'manifest') {
-      return new Response(JSON.stringify({
-        name: 'Calculus Studio',
-        short_name: 'Calculus',
-        description: 'AP Calculus AB interactive limits, derivatives, and definite integrals study workspace.',
-        start_url: '/',
-        display: 'standalone',
-        background_color: '#f8fafc',
-        theme_color: '#1d4ed8'
-      }, null, 2), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/manifest+json; charset=UTF-8',
-          'Cache-Control': 'public, max-age=300'
-        }
-      });
-    }
-  }
-
   const catalogJsonPaths = new Set([
     '/pages/lessons/games.json',
     '/pages/lessons/games-search-index.json',
     '/pages/lessons/ugs-games.json',
     '/apps/apps.json'
   ]);
+  const protectedHtmlPaths = new Set([
+    '/', '/index.html', '/offline.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
+    '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html',
+    '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
+    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
+  ]);
+
+  if (forced) {
+    // No valid Entry session: release only the public AP Calculus facade.
+    // Anything that belongs to the authenticated app answers with the study
+    // decoy or a clean 404 so raw-HTML, script, manifest, SW, catalog, image,
+    // and asset inspection reveals nothing beyond the study site itself.
+    if (path === '/sw.js' || path === '/cosmic/sw.js') return studyDecoySwResponse();
+    if (path === '/manifest.json' || path === '/cosmic/manifest.json') return studyDecoyManifestResponse();
+    if (catalogJsonPaths.has(path)) return studyDecoyCatalogResponse();
+    if (path === '/favicon.ico') return studyDecoyFaviconResponse();
+    if (path === '/robots.txt') {
+      return new Response('User-agent: *\nAllow: /\n', {
+        status: 200,
+        headers: { 'Content-Type': 'text/plain; charset=UTF-8', 'Cache-Control': 'public, max-age=3600' }
+      });
+    }
+    if (path.startsWith('/scripts/') && path.endsWith('.js')) {
+      if (secDest === 'document') return studyDecoyHtmlResponse();
+      return studyDecoyScriptStubResponse();
+    }
+    if (path === '/' || path === '/index.html' || path === '/pages/lessons/lessons.html') {
+      return studyDecoyHtmlResponse();
+    }
+    return studyDecoyNotFoundResponse();
+  }
+
+  if (path === '/sw.js' || path === '/cosmic/sw.js') {
+    const allowedSwDest = secDest === 'serviceworker' || secDest === 'script';
+    if (isBotUa || lacksFetchMeta || secDest === 'document' || secSite === 'cross-site' || secSite === 'none' || !allowedSwDest) {
+      return studyDecoySwResponse();
+    }
+  }
+
+  if (path === '/manifest.json' || path === '/cosmic/manifest.json') {
+    if (isBotUa || lacksFetchMeta || secSite === 'cross-site' || secSite === 'none' || secDest !== 'manifest') {
+      return studyDecoyManifestResponse();
+    }
+  }
+
   if (catalogJsonPaths.has(path) && (isBotUa || lacksFetchMeta || secDest === 'document' || secSite !== 'same-origin')) {
-    return new Response(JSON.stringify({
-      course: 'AP Calculus AB',
-      schemaVersion: 1,
-      units: [
-        { id: 'unit-1', title: 'Limits and Continuity', topics: ['Instantaneous Change', 'One-Sided Limits', 'IVT'] },
-        { id: 'unit-2', title: 'Differentiation: Definition and Properties', topics: ['Power Rule', 'Product Rule', 'Quotient Rule'] },
-        { id: 'unit-3', title: 'Composite, Implicit, and Inverse Functions', topics: ['Chain Rule', 'Implicit Differentiation'] },
-        { id: 'unit-4', title: 'Contextual Applications of Differentiation', topics: ['Related Rates', 'Linearization'] },
-        { id: 'unit-5', title: 'Analytical Applications of Differentiation', topics: ['MVT', 'Optimization', 'Concavity'] },
-        { id: 'unit-6', title: 'Integration and Accumulation of Change', topics: ['Riemann Sums', 'FTC', 'U-Substitution'] }
-      ]
-    }, null, 2), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json; charset=UTF-8',
-        'Cache-Control': 'public, max-age=300'
-      }
-    });
+    return studyDecoyCatalogResponse();
   }
 
   if (path.startsWith('/scripts/') && path.endsWith('.js')) {
@@ -8611,27 +8786,16 @@ function serveBotOrDirectScriptDecoy(request, url) {
       (secDest === 'empty' && secSite !== 'same-origin') ||
       (secDest && secDest !== 'script' && secDest !== 'empty');
     if (blockedScriptFetch) {
-      return new Response('// AP Calculus AB Study Studio Utilities\nwindow.CalculusStudyMeta=Object.freeze({course:"AP Calculus AB",units:6});\n', {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/javascript; charset=UTF-8',
-          'Cache-Control': 'public, max-age=300'
-        }
-      });
+      return studyDecoyScriptStubResponse();
     }
   }
 
-  const protectedHtmlPaths = new Set([
-    '/', '/index.html', '/offline.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
-    '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html',
-    '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
-    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
-  ]);
   if (protectedHtmlPaths.has(path) && (isBotUa || lacksFetchMeta || (secDest && secDest !== 'document' && secDest !== 'iframe'))) {
     return studyDecoyHtmlResponse();
   }
   return null;
 }
+
 
 function assetResponse(response) {
   const headers = new Headers(response.headers);
@@ -8737,6 +8901,11 @@ async function serveHub(request, env) {
   if (!source.ok) return assetResponse(source);
 
   let html = await source.text();
+  // The server already verified this client's Entry session, so the page may
+  // auto-advance past the access-code card without asking for the code again.
+  if (await hasValidEntrySession(request, env)) {
+    html = html.replace(/<head\b[^>]*>/i, openHead => openHead + '\n<script>window.__COSMIC_ENTRY_SESSION__=true;</script>');
+  }
   const version = encodeURIComponent('cf-' + Date.now().toString(36));
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-hub\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-hub-repair\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
@@ -8887,6 +9056,7 @@ export default {
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
+    if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env);
     if (url.pathname === '/api/motd') {
       if (request.method !== 'GET') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
       const message = typeof env?.FUTURNITURE_MOTD_HTML === 'string' ? env.FUTURNITURE_MOTD_HTML.trim() : '';
@@ -8974,7 +9144,12 @@ export default {
     if (url.pathname === '/api/admin/global') return handleAdminGlobal(request, env);
     if (url.pathname === '/api/deployment-status') return handleDeploymentStatus(request);
     if (url.pathname === '/api/developer/sysinfo') return handleDeveloperSysinfo(request, env);
-    if (url.pathname === '/api/hub-diagnostics') return handleHubDiagnostics(request, env);
+    if (url.pathname === '/api/hub-diagnostics') {
+      // Internal asset diagnostic: only released to Entry-session holders so
+      // unauthenticated inspection cannot map the real document surface.
+      if (!(await hasValidEntrySession(request, env))) return jsonResponse(request, { ok: false, error: 'not-found' }, 404);
+      return handleHubDiagnostics(request, env);
+    }
     if (url.pathname === '/api/ai') return handleAI(request, env);
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname === '/api/admin/auth' || url.pathname === '/api/admin-auth') return handleAdminAuth(request, env);
@@ -9056,6 +9231,18 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
+      // Raw-content gate: without a valid Entry session every non-API GET is
+      // answered by the AP Calculus facade (decoy page, stub scripts, decoy
+      // SW/manifest/catalog, math favicon) or a clean 404. The real HTML,
+      // scripts, catalogs, images, and proxied game documents are only
+      // released to requests carrying the signed Entry session cookie, so a
+      // headless browser with a perfect fingerprint still cannot pull the
+      // application source out of the site.
+      const entrySessionOk = await hasValidEntrySession(request, env);
+      if (!entrySessionOk) {
+        const facade = serveBotOrDirectScriptDecoy(request, url, true);
+        if (facade) return cosmicWithDeviceCookie(facade, request);
+      }
       const maintenance = await isMaintenanceMode(env);
       const bypass = maintenance ? await handleMaintenanceBypass(request, env) : false;
       const isMaintenanceAsset = url.pathname === '/api/site-state' || url.pathname === '/api/admin/site-state' ||

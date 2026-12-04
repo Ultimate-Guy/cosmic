@@ -1,8 +1,13 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
 const EXPECTED_COMMIT=process.env.COSMIC_EXPECTED_COMMIT||'';
+// /deployment.json is raw (non-API) content, so it is Entry-session gated.
+// Exchange the entry code for the signed cookie so the deployment marker is readable.
+let deploymentSessionCookie='';
+try{ if(process.env.COSMIC_ENTRY_ACCESS_CODE) deploymentSessionCookie=liveSessionCookieHeader(await acquireLiveSessionCookie(API,process.env.COSMIC_ENTRY_ACCESS_CODE)); }catch(_){}
 const REQUEST_TIMEOUT_MS=Number(process.env.COSMIC_ACCOUNT_TEST_TIMEOUT_MS||12000);
 const report={kind:'cosmic-cloud-account-live-smoke',startedAt:new Date().toISOString(),api:API,expectedCommit:EXPECTED_COMMIT||null,checks:[]};
 
@@ -14,7 +19,7 @@ async function waitForDeployment(){
     try{
       const response=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED_COMMIT)+'&t='+Date.now(),{
         cache:'no-store',
-        headers:{'Cache-Control':'no-cache','Pragma':'no-cache'},
+        headers:{'Cache-Control':'no-cache','Pragma':'no-cache',...(deploymentSessionCookie?{'Cookie':deploymentSessionCookie}:{})},
         signal:AbortSignal.timeout(5000)
       });
       if(response.ok){

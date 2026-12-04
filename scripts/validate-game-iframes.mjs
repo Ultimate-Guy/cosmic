@@ -230,7 +230,20 @@ async function inspectBrowserGame(browser, game) {
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
-  const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
+  // Attach the Entry session cookie on an explicit context and wait until it is
+  // committed to the context's cookie jar before creating the page. Relying on
+  // browser.newPage({cookies}) + immediate goto lets the first document request
+  // race the cookie install; the raw-content gate then answers it with a decoy
+  // 404 (no session). Verifying the jar first makes the attachment deterministic.
+  const context = await browser.newContext({viewport:{width:1365,height:768}});
+  await context.addCookies([LIVE_SESSION]);
+  for (let ci = 0; ci < 40; ci++) {
+    let committed = false;
+    try { committed = (await context.cookies()).some(c => c.name === LIVE_SESSION.name && c.value === LIVE_SESSION.value); } catch (_) {}
+    if (committed) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  const page = await context.newPage();
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
   page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
@@ -316,13 +329,25 @@ async function inspectBrowserGame(browser, game) {
 
   try {
     const run = (async () => {
-    const response = await page.goto(url, {
-      waitUntil:'domcontentloaded',
-      timeout:NAV_TIMEOUT
+    // The shell is first-party, so a navigation timeout is usually a transient
+    // Worker/edge hiccup rather than a real defect. Retry once before failing.
+    let response = await page.goto(url, { waitUntil:'domcontentloaded', timeout:NAV_TIMEOUT }).catch(async (err) => {
+      if (/Timeout \d+ms exceeded/i.test(String(err && err.message || err))) {
+        return page.goto(url, { waitUntil:'domcontentloaded', timeout:NAV_TIMEOUT });
+      }
+      throw err;
     });
 
     if (!response || response.status() >= 400) {
-      result.reason = 'shell HTTP ' + (response?.status() || 'no response');
+      let diag = '';
+      try {
+        if (response) {
+          const rh = response.headers();
+          const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
+          diag = ' [ct=' + (rh['content-type'] || '-') + ' body=' + body + ']';
+        }
+      } catch (_) {}
+      result.reason = 'shell HTTP ' + (response?.status() || 'no response') + diag;
       return result;
     }
 
@@ -719,6 +744,7 @@ async function inspectBrowserGame(browser, game) {
       page.close({ runBeforeUnload: false }).catch(() => {}),
       new Promise(resolve => setTimeout(resolve, 2000))
     ]);
+    await context.close().catch(() => {});
   }
 }
 
@@ -808,6 +834,7 @@ async function main() {
     if (result.failed.length) console.log('  failed requests: ' + JSON.stringify(result.failed));
     if (result.httpErrors.length) console.log('  HTTP error responses: ' + JSON.stringify(result.httpErrors));
   }
+
 
   const hasWarnings = targetInconclusive.length || browserInconclusive.length || targetExcluded.length;
   const validationStatus = targetFailures.length || browserFailures.length

@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 const API=(process.env.COSMIC_API_ORIGIN||'https://cosmicv2.v75ultimate.workers.dev').replace(/\/+$/,'');
+// The deployment marker is raw (non-API) content, so it is Entry-session gated.
+// Exchange the entry code for the signed cookie so the marker is readable.
+let deploymentSessionCookie='';
+try{ if(process.env.COSMIC_ENTRY_ACCESS_CODE) deploymentSessionCookie=liveSessionCookieHeader(await acquireLiveSessionCookie(API,process.env.COSMIC_ENTRY_ACCESS_CODE)); }catch(_){}
 const EXPECTED=process.env.COSMIC_EXPECTED_COMMIT||'';
 const nonce=crypto.randomUUID().replace(/-/g,'').slice(0,12);
 const username=process.env.COSMIC_FEATURES_TEST_USERNAME||'cosmic_features_ci_unconfigured';
@@ -34,7 +39,7 @@ try{
  if(EXPECTED){
   let marker=null;const deadline=Date.now()+30000;
   while(Date.now()<deadline){
-   try{const r=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED)+'&t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(5000)});if(r.ok){marker=await r.json();if(marker.source_commit===EXPECTED)break;}}catch(_){}
+   try{const r=await fetch(API+'/deployment.json?verify='+encodeURIComponent(EXPECTED)+'&t='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache',...(deploymentSessionCookie?{'Cookie':deploymentSessionCookie}:{})},signal:AbortSignal.timeout(5000)});if(r.ok){marker=await r.json();if(marker.source_commit===EXPECTED)break;}}catch(_){}
    await new Promise(resolve=>setTimeout(resolve,500));
   }
   check(marker?.source_commit===EXPECTED,'live deployment marker matches '+EXPECTED);

@@ -163,8 +163,10 @@ assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true'),
   const decoy = worker.slice(decoyStart, decoyEnd);
   assert.ok(decoy.includes('aria-selected="true" data-unit="1"') && decoy.includes('Unit 1: Limits &amp; Continuity'),
     'the facade must open on the active Unit 1 panel, not a mismatched default view');
-  assert.ok(decoy.includes('fetch("/api/entry-auth"') && decoy.includes('Too many attempts. Please wait a few minutes and try again.'),
-    'the facade sign-in must post the access code to /api/entry-auth and surface rate-limit feedback');
+  assert.ok(decoy.includes('action="/api/entry-auth"') && decoy.includes('method="post"'),
+    'the facade sign-in must be a plain HTML form posting to /api/entry-auth (works with JavaScript disabled)');
+  assert.ok(worker.includes('Too many attempts. Please wait a few minutes and try again.'),
+    'rate-limit feedback must be surfaced to the sign-in form');
   assert.ok(!/cosmic-hub\.js|game-shell|WORKSPACE ACCESS|Cosmic Platform/i.test(decoy),
     'the public facade must not mention any authenticated Cosmic surface');
 }

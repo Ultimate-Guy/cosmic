@@ -232,18 +232,19 @@ async function inspectBrowserGame(browser, game) {
   const isBasketRandom=normalizedGameName==='basketrandom';
   const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
   const cdpRequests = [];
+  const routeStats = { total: 0, shellHits: 0 };
   try {
     const ctx = page.context();
     await ctx.route('**/*', route => {
       try {
+        routeStats.total++;
         const ru = route.request().url();
         if (ru.includes('game-shell.html')) {
+          routeStats.shellHits++;
           const rh = route.request().headers();
           cdpRequests.push({
             url: ru.slice(0, 140),
             method: route.request().method(),
-            type: 'route',
-            initiator: 'route',
             cookie: String(rh['cookie'] || 'ABSENT').slice(0, 100),
             keys: Object.keys(rh).join(',').slice(0, 220),
             secfetchsite: rh['sec-fetch-site'] || '-',
@@ -335,6 +336,7 @@ async function inspectBrowserGame(browser, game) {
     failed,
     httpErrors,
     cdpRequests,
+    routeStats,
     reason:null
   };
 
@@ -834,6 +836,16 @@ async function main() {
   console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded, distributed production sample; full audit is manual.');
 
   const browserResults = await runBrowserChecks(samples);
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    for (let gi = 0; gi < browserResults.length; gi++) {
+      const r = browserResults[gi];
+      if (!r) continue;
+      const c = Array.isArray(r.cdpRequests) && r.cdpRequests.length && !r.cdpRequests[0].cdpError ? r.cdpRequests[0] : null;
+      const cookie = c ? (c.cookie === 'ABSENT' ? 'ABSENT' : 'len' + c.cookie.length) : 'no-capture';
+      const rs = r.routeStats || { total: 0, shellHits: 0 };
+      console.log('::warning title=GameCookie[' + gi + ']::' + r.name + ' ok=' + (r.ok ? 1 : 0) + ' route=' + rs.total + ' shell=' + rs.shellHits + ' cookie=' + cookie + ' sf=' + (c ? c.secfetchsite : '-'));
+    }
+  }
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);
   const browserInconclusive = browserResults.filter(r => r.inconclusive);
 

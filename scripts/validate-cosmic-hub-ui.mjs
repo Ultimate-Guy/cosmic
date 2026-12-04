@@ -14,8 +14,21 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-gl=swiftshader']
 });
 
+let hubContext = null;
 try {
-  const page = await browser.newPage({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block', cookies: [LIVE_SESSION] });
+  // Attach the Entry session cookie on an explicit context and wait until it is
+  // committed to the cookie jar before creating the page, so the first document
+  // request is never sent without the session (the raw-content gate would answer
+  // it with the AP Calculus facade, and #cosmic-account would never render).
+  hubContext = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
+  await hubContext.addCookies([LIVE_SESSION]);
+  for (let ci = 0; ci < 40; ci++) {
+    let committed = false;
+    try { committed = (await hubContext.cookies()).some(c => c.name === LIVE_SESSION.name && c.value === LIVE_SESSION.value); } catch (_) {}
+    if (committed) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  const page = await hubContext.newPage();
   await page.addInitScript(() => {
     localStorage.setItem('cosmicAutoCloakPromptV3','true');
     localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
@@ -143,5 +156,6 @@ try {
     '\\nLoaded script inventory: ' + JSON.stringify(scriptDiagnostics.scripts));
   console.log('LIVE HUB UI PASSED: Account button visible at top-left; ' + ui.cards.length + ' top cards visible; scrolling works; account modal buttons work.');
 } finally {
+  if (hubContext) await hubContext.close().catch(() => {});
   await browser.close();
 }

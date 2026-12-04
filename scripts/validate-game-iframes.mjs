@@ -230,7 +230,20 @@ async function inspectBrowserGame(browser, game) {
   const normalizedGameName=name.toLowerCase().replace(/[^a-z0-9]/g,'');
   const isDeadplate=normalizedGameName==='deadplate';
   const isBasketRandom=normalizedGameName==='basketrandom';
-  const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
+  // Attach the Entry session cookie on an explicit context and wait until it is
+  // committed to the context's cookie jar before creating the page. Relying on
+  // browser.newPage({cookies}) + immediate goto lets the first document request
+  // race the cookie install; the raw-content gate then answers it with a decoy
+  // 404 (no session). Verifying the jar first makes the attachment deterministic.
+  const context = await browser.newContext({viewport:{width:1365,height:768}});
+  await context.addCookies([LIVE_SESSION]);
+  for (let ci = 0; ci < 40; ci++) {
+    let committed = false;
+    try { committed = (await context.cookies()).some(c => c.name === LIVE_SESSION.name && c.value === LIVE_SESSION.value); } catch (_) {}
+    if (committed) break;
+    await new Promise(r => setTimeout(r, 25));
+  }
+  const page = await context.newPage();
   const cdpRequests = [];
   const routeStats = { total: 0, shellHits: 0 };
   try {
@@ -766,6 +779,7 @@ async function inspectBrowserGame(browser, game) {
       page.close({ runBeforeUnload: false }).catch(() => {}),
       new Promise(resolve => setTimeout(resolve, 2000))
     ]);
+    await context.close().catch(() => {});
   }
 }
 

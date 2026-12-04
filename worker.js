@@ -7328,7 +7328,7 @@ const ENTRY_SESSION_COOKIE = 'study_session';
 // 30 days: a signed, forged-proof cookie for a returning student, so the
 // facade is only ever seen by fresh profiles (bots, crawlers, DevTools scans).
 // Real users enter their access code once per device and then go straight in.
-const ENTRY_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const ENTRY_SESSION_TTL_MS = 365 * 24 * 60 * 60 * 1000;
 const ENTRY_MAX_ATTEMPTS = 8;
 const ENTRY_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const entryAttemptTracker = new Map();
@@ -7394,6 +7394,13 @@ function recordEntryFailure(key) {
   }
 }
 
+function entryAuthFormResponse(status, message) {
+  // Plain-HTML answer for classic form posts (no JavaScript involved): the
+  // browser shows this page directly, themed like the study site.
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in — Calculus Studio</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5f9;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;text-align:center;padding:24px}main{max-width:420px}h1{font-size:1.3rem;margin:10px 0 6px}.err{color:#b91c1c;font-size:.95rem;margin:0 0 18px}.mark{font-size:44px;font-family:Georgia,serif;color:#1d4ed8}a{color:#1d4ed8;font-weight:600}</style></head><body><main><div class="mark">∫</div><h1>Sign in to sync progress</h1><p class="err">' + message + '</p><a href="/">Back to the study studio</a></main></body></html>';
+  return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' } });
+}
+
 async function handleEntryAuth(request, env) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
   if (request.method === 'GET') {
@@ -7403,19 +7410,49 @@ async function handleEntryAuth(request, env) {
   const expected = env.ENTRY_ACCESS_CODE;
   if (typeof expected !== 'string' || !expected) return jsonResponse(request, { ok: false, error: 'server-not-configured' }, 500);
   const attemptKey = entryAttemptKey(request);
-  if (entryAttemptBlocked(attemptKey)) return jsonResponse(request, { ok: false, error: 'too-many-attempts' }, 429);
-  let data;
-  try { data = await request.json(); } catch { return jsonResponse(request, { ok: false, error: 'invalid-request' }, 400); }
-  const code = typeof data?.code === 'string' ? data.code : '';
+  // Two client shapes: the facade's classic HTML form (works with JavaScript
+  // disabled, in every browser) and the JSON API used by scripts.
+  const isFormPost = /application\/x-www-form-urlencoded/i.test(String(request.headers.get('Content-Type') || ''));
+  if (entryAttemptBlocked(attemptKey)) {
+    return isFormPost
+      ? entryAuthFormResponse(429, 'Too many attempts. Please wait a few minutes and try again.')
+      : jsonResponse(request, { ok: false, error: 'too-many-attempts' }, 429);
+  }
+  let code = '';
+  try {
+    if (isFormPost) {
+      const params = new URLSearchParams(await request.text());
+      code = typeof params.get('code') === 'string' ? params.get('code') : '';
+    } else {
+      const data = await request.json();
+      code = typeof data?.code === 'string' ? data.code : '';
+    }
+  } catch {
+    return isFormPost
+      ? entryAuthFormResponse(400, 'Could not read the sign-in form. Please try again.')
+      : jsonResponse(request, { ok: false, error: 'invalid-request' }, 400);
+  }
   if (code.length !== expected.length || code !== expected) {
     recordEntryFailure(attemptKey);
-    return jsonResponse(request, { ok: false, error: 'invalid-code' }, 401);
+    return isFormPost
+      ? entryAuthFormResponse(401, 'That access code was not recognized.')
+      : jsonResponse(request, { ok: false, error: 'invalid-code' }, 401);
   }
   entryAttemptTracker.delete(attemptKey);
   const token = await createEntrySession(expected);
+  const cookie = ENTRY_SESSION_COOKIE + '=' + encodeURIComponent(token) +
+    '; Path=/; Max-Age=' + Math.floor(ENTRY_SESSION_TTL_MS / 1000) + '; Secure; HttpOnly; SameSite=None';
+  if (isFormPost) {
+    // Form posts get a 303 back to the site: the cookie is installed by this
+    // response and the reload lands on the real content — no client-side
+    // JavaScript is needed for the whole sign-in flow.
+    const response = new Response(null, { status: 303, statusText: 'See Other', headers: { 'Cache-Control': 'no-store' } });
+    response.headers.set('Location', '/');
+    response.headers.append('Set-Cookie', cookie);
+    return response;
+  }
   const response = jsonResponse(request, { ok: true });
-  response.headers.append('Set-Cookie', ENTRY_SESSION_COOKIE + '=' + encodeURIComponent(token) +
-    '; Path=/; Max-Age=' + Math.floor(ENTRY_SESSION_TTL_MS / 1000) + '; Secure; HttpOnly; SameSite=None');
+  response.headers.append('Set-Cookie', cookie);
   return response;
 }
 
@@ -8708,16 +8745,11 @@ svg.illus{display:block;max-width:100%;height:auto;margin-top:16px;border:1px so
 .primary-btn{border:none;background:var(--blue);color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer}
 .primary-btn:hover{background:var(--blue-dark)}
 footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:#64748b;font-size:.82rem}
-dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;max-width:400px;width:92vw;box-shadow:0 18px 50px rgba(15,23,42,.18)}
-dialog::backdrop{background:rgba(15,23,42,.35)}
-dialog h2{margin-top:0;font-size:1.15rem}
-dialog p{color:var(--muted);font-size:.9rem}
-dialog input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:500 14px/1.2 inherit;margin:12px 0}
-.dialog-actions{display:flex;gap:10px;justify-content:flex-end}
-.dialog-actions button{border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer}
-#signin-submit{border:none;background:var(--blue);color:#fff}
-#signin-cancel{border:1px solid var(--line);background:#fff;color:#334155}
-.signin-error{color:var(--bad);font-size:.85rem;min-height:1.1em;margin:6px 0 0}
+.study-signin-card p{color:var(--muted);font-size:.85rem;margin:0 0 10px}
+.study-signin-card form{display:grid;gap:9px}
+.study-signin-card input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:500 14px/1.2 inherit}
+.study-signin-card input:focus{outline:2px solid var(--blue);outline-offset:1px;border-color:var(--blue)}
+.study-signin-card .signin-btn{width:100%;display:inline-block;text-align:center}
 body.focus .side,body.focus footer,body.focus .notice{display:none}
 body.focus .layout{grid-template-columns:minmax(0,1fr)}
 @media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.sheet-grid{grid-template-columns:1fr}}
@@ -8728,10 +8760,10 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
   <div class="brand"><span class="brand-mark">∫</span><span class="brand-name">Calculus<span>Studio</span></span></div>
   <div class="top-actions">
     <button class="ghost-btn" id="focus-btn" type="button">Focus mode</button>
-    <button class="signin-btn" id="signin-open" type="button">Sign in to sync progress</button>
+    <a class="signin-btn" id="signin-open" href="#study-signin">Sign in to sync progress</a>
   </div>
 </header>
-<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><button class="signin-btn" id="signin-open-2" type="button">Sign in</button></div>
+<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><a class="signin-btn" id="signin-open-2" href="#study-signin">Sign in</a></div>
 <div class="layout">
 <aside class="side">
   <div class="side-card">
@@ -8744,6 +8776,14 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
   <div class="side-card">
     <div class="side-title">Last opened</div>
     <div class="last-open" id="last-open">Unit 1: Limits &amp; Continuity</div>
+  </div>
+  <div class="side-card study-signin-card" id="study-signin">
+    <div class="side-title">Sign in</div>
+    <p>Enter your access code to open the full study workspace on this device. It stays signed in for a year.</p>
+    <form action="/api/entry-auth" method="post">
+      <input type="password" name="code" placeholder="Access code" autocomplete="off" required>
+      <button class="signin-btn" type="submit">Sign in</button>
+    </form>
   </div>
 </aside>
 <main class="content">
@@ -8833,18 +8873,6 @@ body.focus .layout{grid-template-columns:minmax(0,1fr)}
 </main>
 </div>
 <footer>© 2026 Calculus Studio · Built for AP exam prep · AP® and AP Calculus are trademarks of the College Board, which is not affiliated with this site.</footer>
-<dialog id="signin-dialog" aria-labelledby="signin-title">
-  <h2 id="signin-title">Sign in to sync progress</h2>
-  <p>Enter your access code to sync your practice progress and pick up your last unit on any device.</p>
-  <form id="signin-form">
-    <input id="signin-code" type="password" placeholder="Access code" autocomplete="off" required>
-    <p class="signin-error" id="signin-error"></p>
-    <div class="dialog-actions">
-      <button type="button" id="signin-cancel">Cancel</button>
-      <button type="submit" id="signin-submit">Sign in</button>
-    </div>
-  </form>
-</dialog>
 <script>
 (function(){
 "use strict";
@@ -9111,39 +9139,22 @@ if(focusBtn){
 }
 document.addEventListener("fullscreenchange",function(){syncFocus();});
 syncFocus();
-var dialog=document.getElementById("signin-dialog");
-var openBtn=document.getElementById("signin-open");
-var openBtn2=document.getElementById("signin-open-2");
-var cancelBtn=document.getElementById("signin-cancel");
-var form=document.getElementById("signin-form");
-var codeInput=document.getElementById("signin-code");
-var errorEl=document.getElementById("signin-error");
-var submitBtn=document.getElementById("signin-submit");
-function openSignin(){
-  if(!dialog)return;
-  errorEl.textContent="";
-  codeInput.value="";
-  try{dialog.showModal();}catch(_){}
-  codeInput.focus();
-}
-if(openBtn)openBtn.addEventListener("click",openSignin);
-if(openBtn2)openBtn2.addEventListener("click",openSignin);
-if(cancelBtn&&dialog)cancelBtn.addEventListener("click",function(){dialog.close();});
-if(form)form.addEventListener("submit",function(e){
-  e.preventDefault();
-  var code=codeInput.value.trim();
-  if(!code){errorEl.textContent="Please enter your access code.";return;}
-  submitBtn.disabled=true;
-  submitBtn.textContent="Signing in…";
-  fetch("/api/entry-auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})}).then(function(response){
-    if(response.ok){submitBtn.textContent="Opening your workspace…";setTimeout(function(){location.replace("/");},350);return;}
-    if(response.status===429){errorEl.textContent="Too many attempts. Please wait a few minutes and try again.";return;}
-    errorEl.textContent="That access code was not recognized.";
-  }).catch(function(){errorEl.textContent="Could not reach the sign-in service. Please try again.";}).then(function(){
-    submitBtn.disabled=false;
-    submitBtn.textContent="Sign in";
-  });
-});
+// The sign-in control is a plain HTML form (it works with JavaScript
+// disabled and in browsers without <dialog> support). JavaScript only adds a
+// smooth jump + focus when the top bar / notice links are clicked.
+try{
+  var signinPanel=document.getElementById("study-signin");
+  var signinInput=signinPanel?signinPanel.querySelector("input"):null;
+  function focusSignin(){
+    if(!signinPanel||!signinInput)return;
+    try{signinPanel.scrollIntoView({behavior:"smooth",block:"center"});}catch(_){}
+    try{signinInput.focus({preventScroll:true});}catch(_){try{signinInput.focus();}catch(_){}}
+  }
+  var openBtn=document.getElementById("signin-open");
+  var openBtn2=document.getElementById("signin-open-2");
+  if(openBtn)openBtn.addEventListener("click",function(e){e.preventDefault();focusSignin();});
+  if(openBtn2)openBtn2.addEventListener("click",function(e){e.preventDefault();focusSignin();});
+}catch(_){}
 var resetBtn=document.getElementById("reset-progress");
 if(resetBtn)resetBtn.addEventListener("click",function(){
   try{localStorage.removeItem(STORE_KEY);}catch(_){}

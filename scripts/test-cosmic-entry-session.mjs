@@ -170,6 +170,34 @@ try {
   const realCatalog = await worker.fetch(req('/pages/lessons/games.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', Cookie: sessionCookie }), env);
   assert.ok((await realCatalog.text()).includes('Test Game'), 'session holders must receive the real catalog');
 
+  // 3b. Classic HTML form entry (the facade sidebar form): sign-in must work
+  // with no JavaScript and in browsers without <dialog> support. Form success
+  // 303-redirects back to the site with the session cookie installed; form
+  // failure answers with a themed page, not JSON, and never leaks the app.
+  const formWrong = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Cosmic-Device': DEVICE(4) },
+    body: 'code=wrong-form-code'
+  }), env);
+  assert.equal(formWrong.status, 401);
+  const formWrongText = await formWrong.text();
+  assert.ok(formWrongText.includes('<!doctype html'), 'form failure answers with a themed page');
+  assert.ok(formWrongText.includes('not recognized'), 'form failure explains the problem');
+  assert.ok(!formWrongText.includes('cc-root'), 'form failure must not leak the app shell');
+  assert.ok(!formWrong.headers.get('set-cookie'), 'form failure must not issue a cookie');
+
+  const formGood = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Cosmic-Device': DEVICE(5) },
+    body: 'code=' + encodeURIComponent(ENTRY_CODE)
+  }), env);
+  assert.equal(formGood.status, 303, 'form success redirects back to the site');
+  assert.equal(formGood.headers.get('location'), '/');
+  const formCookie = cookieFrom(formGood);
+  const formHolderRoot = await worker.fetch(browser('/', { Cookie: formCookie }), env);
+  assert.equal(formHolderRoot.status, 200);
+  assert.ok((await formHolderRoot.text()).includes('cc-root'), 'form-minted session releases the real root shell');
+
   const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
   assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');
 

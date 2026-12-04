@@ -254,6 +254,30 @@ jobs:
           # description also mentions AP Calculus AB, so it is not a safe ban.
           ban_body  "session-home-plain" 'Interactive Study Studio'
 
+          # No-JS entry path (the facade sidebar is a classic HTML form):
+          # wrong code -> themed HTML 401, no cookie; real code -> 303 back to
+          # / with the session cookie, so a browser that never runs the facade
+          # JavaScript can still sign in and land on the real site.
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -D "$header_file" -o "$body_file" -w '%{http_code}' \
+            -X POST -H "X-Cosmic-Device: $dev" --data 'code=definitely-not-the-code' \
+            "$base/api/entry-auth" 2>>"$err_file")"
+          want_status "form-wrong-code" 401
+          want_body "form-wrong-code" 'not recognized'
+          ban_body  "form-wrong-code" 'cc-root'
+          if grep -qi '^set-cookie: study_session' "$header_file"; then printf '::error title=Facade form wrong-code leaked cookie::\n'; cat "$header_file"; FAILURES=1; else note "form wrong-code issued no session cookie"; fi
+
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -D "$header_file" -o "$body_file" -w '%{http_code}' \
+            -X POST -H "X-Cosmic-Device: $dev" --data-urlencode "code=$COSMIC_ENTRY_ACCESS_CODE" \
+            "$base/api/entry-auth" 2>>"$err_file")"
+          want_status "form-real-code" 303
+          location_hdr="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="location"{print $2; exit}')"
+          if [ "$location_hdr" = "/" ]; then note "form success redirects to /"; else printf '::error title=Facade form redirect::location=%s\n' "$location_hdr"; FAILURES=1; fi
+          form_cookie="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="set-cookie"{print $2; exit}' | cut -d';' -f1)"
+          case "$form_cookie" in
+            study_session=*) note "form success minted study_session cookie" ;;
+            *) printf '::error title=Facade form missing cookie::cookie=%s\n' "$form_cookie"; FAILURES=1 ;;
+          esac
+
           if [ "$FAILURES" -eq 0 ]; then echo "Public facade and Entry session gate verified against the live Worker."; fi
           exit "$FAILURES"
 

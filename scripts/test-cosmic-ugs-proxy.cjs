@@ -77,7 +77,7 @@ assert.ok(worker.includes('async function serveDeadplateAsset(request)'), 'Deadp
 assert.ok(worker.includes('https://raw.githubusercontent.com/bubblfan/web-port/main/dead-plate/'), 'Deadplate proxy must be pinned to its one upstream asset directory');
 assert.ok(worker.includes("url.origin+'/deadplate-assets/'"), 'Deadplate HTML must rewrite its oversized jsDelivr base to the Worker route');
 assert.ok(worker.includes("url.pathname.startsWith(prefix)") && worker.includes('decodeSafeUgsPath(url.pathname.slice(prefix.length))'), 'Deadplate proxy must validate and constrain asset paths');
-assert.ok(wrangler.includes('"*"'), 'Workers Assets must route every request through the Worker so the Entry session gate cannot be bypassed');
+assert.ok(wrangler.includes('"/*"'), 'Workers Assets must route every request through the Worker so the Entry session gate cannot be bypassed');
 
 // Rivals is imported from a pinned repository. A private repository is served
 // through an authenticated raw-GitHub subrequest, and only its game tree

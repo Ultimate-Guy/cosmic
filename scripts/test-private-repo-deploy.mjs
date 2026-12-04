@@ -87,7 +87,7 @@ assert.ok(worker.includes('const facade = serveBotOrDirectScriptDecoy(request, u
 assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true') &&
   lessons.includes('if(!isUnlocked()&&window.__COSMIC_ENTRY_SESSION__===true){window.__COSMIC_ENTRY_SESSION__=false;finishEntry();}'),
   'verified Entry sessions must auto-advance the Entry gate without re-asking for the code');
-assert.deepEqual(JSON.parse(wrangler).assets?.run_worker_first, ['*'],
+assert.deepEqual(JSON.parse(wrangler).assets?.run_worker_first, ['/*'],
   'every asset request must pass through the Worker so the session gate cannot be bypassed');
 assert.ok(enhancements.includes("What\\'s New") && !enhancements.includes("What\\\\'s New"),
   'Cosmic platform enhancements must not contain the over-escaped apostrophe that breaks JavaScript parsing');

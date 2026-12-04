@@ -278,6 +278,24 @@ jobs:
             *) printf '::error title=Facade form missing cookie::cookie=%s\n' "$form_cookie"; FAILURES=1 ;;
           esac
 
+          # Registry Durable Object health: the live Cosmic Cloud APIs must
+          # wake cleanly. A migration failure used to make EVERY Cloud API
+          # 500 (and the hub show "Cosmic Cloud is temporarily unavailable");
+          # the DO now survives startup errors and stores the culprit, which
+          # this probe prints. A wake failure fails the run; a stored error
+          # is reported for diagnosis (it clears itself after a clean pass).
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -o "$body_file" -w '%{http_code}' -H "Cookie: $cookie" "$base/api/developer/do-health" 2>>"$err_file")"
+          want_status "do-health" 200
+          if python3 - "$body_file" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert data.get('wake') == 'ok', 'registry Durable Object wake failed: %s' % (json.dumps(data)[:400],)
+          err = data.get('last_startup_error')
+          if err:
+              print('do-health: registry reported a stored startup error: ' + json.dumps(err)[:500])
+          PY
+          then note "registry DO wake ok"; else printf '::error title=Registry DO health::%s\n' "$(head -c 400 "$body_file")"; FAILURES=1; fi
+
           if [ "$FAILURES" -eq 0 ]; then echo "Public facade and Entry session gate verified against the live Worker."; fi
           exit "$FAILURES"
 

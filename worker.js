@@ -745,6 +745,12 @@ class UsernameRegistry {
     this.state = state;
     this.env = env || {};
     this.state.blockConcurrencyWhile(async () => {
+      // Startup is best-effort: one bad migration statement must never take
+      // the whole registry offline (a throw in blockConcurrencyWhile makes
+      // every Cloud API 500 on each wake). On failure we log and store the
+      // error for /api/developer/do-health; already-created tables keep
+      // serving. A clean pass clears the stored error again.
+      try {
       await this.state.storage.sql.exec(
         'CREATE TABLE IF NOT EXISTS usernames (username TEXT PRIMARY KEY, created_at INTEGER NOT NULL)'
       );
@@ -1131,6 +1137,17 @@ class UsernameRegistry {
           );
         }
         await this.state.storage.sql.exec("INSERT INTO cosmic_feature_migrations (id,applied_at) VALUES ('general-only-chat-xp-v1',?)",migratedAt);
+      }
+      try { await this.state.storage.delete('cosmic_startup_error'); } catch (_) {}
+      } catch (startupError) {
+        console.error('Cosmic registry startup failed (continuing with existing schema):', String((startupError && startupError.stack) || startupError));
+        try {
+          await this.state.storage.put('cosmic_startup_error', JSON.stringify({
+            message: String((startupError && startupError.message) || startupError),
+            stack: String((startupError && startupError.stack) || '').slice(0, 2000),
+            at: Date.now()
+          }));
+        } catch (_) {}
       }
     });
   }
@@ -6637,6 +6654,16 @@ if(action==='public_profile_save'){
   async fetch(request) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204 });
+    if (url.pathname === '/startup-error' && request.method === 'GET') {
+      // Internal-only diagnostic (reached via /api/developer/do-health, which
+      // enforces the Entry session gate in the Worker before calling this).
+      let value = null;
+      try {
+        const stored = await this.state.storage.get('cosmic_startup_error');
+        if (stored) value = JSON.parse(stored);
+      } catch (_) {}
+      return this.json({ ok: true, startup_error: value });
+    }
     if(url.pathname==='/chat-realtime'&&request.method==='GET')return this.chatRealtimeConnect(request);
     if (url.pathname === '/reserve' && request.method === 'POST') {
       let body;
@@ -9714,6 +9741,37 @@ export default {
       // unauthenticated inspection cannot map the real document surface.
       if (!(await hasValidEntrySession(request, env))) return jsonResponse(request, { ok: false, error: 'not-found' }, 404);
       return handleHubDiagnostics(request, env);
+    }
+    if (url.pathname === '/api/developer/do-health') {
+      // Registry Durable Object health: only released to Entry-session
+      // holders. Wakes the registry, reports the wake outcome and the last
+      // stored startup error (cleared automatically once a migration pass
+      // succeeds), so a migration regression names its culprit here instead
+      // of 500ing every Cosmic Cloud API.
+      if (!(await hasValidEntrySession(request, env))) return jsonResponse(request, { ok: false, error: 'not-found' }, 404);
+      const health = { ok: true, wake: null, wake_error: null, state_status: null, state_body: null, last_startup_error: null };
+      try {
+        const registry = env.USERNAME_REGISTRY;
+        const id = registry.idFromName('global');
+        const response = await id.fetch(new Request(new URL('/state', request.url), request));
+        health.wake = 'ok';
+        health.state_status = response.status;
+        health.state_body = (await response.text()).slice(0, 400);
+      } catch (error) {
+        health.ok = false;
+        health.wake = 'error';
+        health.wake_error = String((error && error.name) || 'Error') + ': ' + String((error && error.message) || error);
+      }
+      try {
+        const registry = env.USERNAME_REGISTRY;
+        const id = registry.idFromName('global');
+        const errorResponse = await id.fetch(new Request('https://internal/startup-error'));
+        if (errorResponse.ok) {
+          const data = await errorResponse.json();
+          health.last_startup_error = data?.startup_error || null;
+        }
+      } catch (_) {}
+      return jsonResponse(request, health);
     }
     if (url.pathname === '/api/ai') return handleAI(request, env);
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);

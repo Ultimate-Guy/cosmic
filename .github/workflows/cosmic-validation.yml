@@ -36,6 +36,11 @@ jobs:
           # master tree that matches the generated catalog that was deployed.
           ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
 
+      - name: Check backup connections without writing data
+        env:
+          COSMIC_BACKUP_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: node scripts/check-cosmic-backup-live.mjs
+
       - name: Validate registries and full compact index
         timeout-minutes: 2
         run: |

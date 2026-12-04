@@ -233,23 +233,25 @@ async function inspectBrowserGame(browser, game) {
   const page = await browser.newPage({viewport:{width:1365,height:768},cookies:[LIVE_SESSION]});
   const cdpRequests = [];
   try {
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send('Network.enable');
-    cdp.on('Network.requestWillBeSent', params => {
+    const ctx = page.context();
+    await ctx.route('**/*', route => {
       try {
-        const ru = String(params.request && params.request.url || '');
+        const ru = route.request().url();
         if (ru.includes('game-shell.html')) {
-          const rh = (params.request && params.request.headers) || {};
+          const rh = route.request().headers();
           cdpRequests.push({
             url: ru.slice(0, 140),
-            method: (params.request && params.request.method) || '-',
-            type: params.type || '-',
-            initiator: (params.initiator && params.initiator.type) || '-',
-            cookie: String(rh['Cookie'] || rh['cookie'] || 'ABSENT').slice(0, 100),
-            keys: Object.keys(rh).join(',').slice(0, 200)
+            method: route.request().method(),
+            type: 'route',
+            initiator: 'route',
+            cookie: String(rh['cookie'] || 'ABSENT').slice(0, 100),
+            keys: Object.keys(rh).join(',').slice(0, 220),
+            secfetchsite: rh['sec-fetch-site'] || '-',
+            secfetchmode: rh['sec-fetch-mode'] || '-'
           });
         }
       } catch (_) {}
+      route.continue().catch(() => {});
     });
   } catch (e) { cdpRequests.push({ cdpError: String(e && e.message || e) }); }
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
@@ -855,7 +857,7 @@ async function main() {
       if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
         for (const c of result.cdpRequests.slice(0, 3)) {
           if (c.cdpError) { console.log('::error title=Shell404 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
-          console.log('::error title=Shell404 CDP::' + result.name + ' type=' + c.type + ' init=' + c.initiator + ' cookie=' + c.cookie + ' [keys: ' + c.keys + ']');
+          console.log('::error title=Shell404 CDP::' + result.name + ' cookie=' + c.cookie + ' sf-site=' + (c.secfetchsite||'-') + ' sf-mode=' + (c.secfetchmode||'-') + ' [keys: ' + c.keys + ']');
         }
       }
     }
@@ -872,7 +874,7 @@ async function main() {
       if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
         for (const c of result.cdpRequests.slice(0, 1)) {
           if (c.cdpError) { console.log('::warning title=Shell200 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
-          console.log('::warning title=Shell200 CDP::' + result.name + ' type=' + c.type + ' init=' + c.initiator + ' cookie=' + c.cookie + ' [keys: ' + c.keys + ']');
+          console.log('::warning title=Shell200 CDP::' + result.name + ' cookie=' + c.cookie + ' sf-site=' + (c.secfetchsite||'-') + ' sf-mode=' + (c.secfetchmode||'-') + ' [keys: ' + c.keys + ']');
         }
         passEmit++;
       }

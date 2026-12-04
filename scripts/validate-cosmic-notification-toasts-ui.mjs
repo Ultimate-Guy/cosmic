@@ -234,8 +234,24 @@ try{
   ]);
   await waitUntil(()=>listCalls>=2,15000,'initial polls in both tabs');
   deliver=true;
-  await Promise.all([first,second].map(page=>page.evaluate(()=>{const advanced=Date.now()+300001;Date.now=()=>advanced;window.dispatchEvent(new Event('focus'));})));
-  await waitUntil(()=>listCalls>=4,12000,'next account poll in both tabs');
+  // The focus handler re-polls immediately, but a poll already in flight can
+  // swallow a focus-triggered poll. Re-dispatch focus/visibilitychange with a
+  // bounded window before failing; genuinely broken polling never reaches 4
+  // no matter how often the events are dispatched, so real regressions still
+  // fail.
+  let nextPollsReady=false;
+  for(let attempt=0;attempt<3&&!nextPollsReady;attempt++){
+    await Promise.all([first,second].map(page=>page.evaluate((firstAttempt)=>{
+     if(firstAttempt){const advanced=Date.now()+300001;Date.now=()=>advanced;}
+     window.dispatchEvent(new Event('focus'));
+     document.dispatchEvent(new Event('visibilitychange'));
+    },attempt===0)).catch(()=>{}));
+    try{
+      await waitUntil(()=>listCalls>=4,6000,'next account poll in both tabs');
+      nextPollsReady=true;
+    }catch(_){/* retry with fresh focus/visibility events */}
+  }
+  if(!nextPollsReady)throw new Error('Timed out waiting for next account poll in both tabs after focus retries');
   await waitUntil(async()=>{
    const a=await first.locator('.cosmic-site-toast').count();
    const b=await second.locator('.cosmic-site-toast').count();

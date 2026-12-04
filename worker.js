@@ -9824,8 +9824,13 @@ export default {
         const ugs = await serveUgs(request, env);
         if (ugs) return cosmicWithDeviceCookie(withGameAssetCors(ugs, request), request);
       }
-      const decoy = serveBotOrDirectScriptDecoy(request, url);
-      if (decoy) return decoy;
+      // A valid signed Entry session is the access decision. The header
+      // sniffing in serveBotOrDirectScriptDecoy only protects the no-session
+      // surface: a key holder must reach the real content from ANY client.
+      // Older Firefox releases, in-app WebViews, and privacy configurations
+      // omit the Sec-Fetch-* headers that a raw header check would mistake
+      // for a bot, and bouncing a signed holder back to the facade is what
+      // made the site "show the calculus page" to real users.
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);

@@ -415,11 +415,15 @@ jobs:
         with:
           path: '_site'
       # The Worker verifies the Entry access code server-side (env.ENTRY_ACCESS_CODE).
-      # Keep that Cloudflare secret in sync with the repository secret on every deploy.
+      # Keep that Cloudflare secret in sync with the repository secret on every
+      # deploy, using the same wrangler auth path the deploy step itself relies
+      # on (the token is known to allow deploys; wrangler reads the value from
+      # stdin in non-interactive CI).
       - name: Sync Entry access code to the Worker secret
+        working-directory: _site
         env:
-          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: |
           set -euo pipefail
@@ -427,11 +431,7 @@ jobs:
             echo "PASSWORD_FOR_GAMES_UNLOCK is not configured; the Worker cannot verify Entry access."
             exit 1
           fi
-          BODY=$(python3 -c 'import json,os;print(json.dumps({"key":"ENTRY_ACCESS_CODE","text":os.environ["CF_ENTRY_CODE"]}))')
-          curl -fsS --max-time 30 -X PUT "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts/cosmicv2/secrets" \
-            -H "Authorization: Bearer $CF_API_TOKEN" \
-            -H "Content-Type: application/json" \
-            -d "$BODY"
+          printf '%s' "$CF_ENTRY_CODE" | npx --yes wrangler@4 secret put ENTRY_ACCESS_CODE --config wrangler.jsonc
           echo "Entry access code secret is synced to the Worker environment."
       - name: Deploy exact same build to Cloudflare Worker
         uses: cloudflare/wrangler-action@v4

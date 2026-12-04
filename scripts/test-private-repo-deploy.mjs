@@ -73,8 +73,8 @@ assert.ok(lessons.includes("fetch(WORKER_ORIGIN+'/api/entry-auth'") && lessons.i
   'Entry access must be verified server-side by the Worker, not compared against an HTML-embedded literal');
 assert.ok(!workflow.includes('inject_entry_password(lessons_text,password)'),
   'deployment must no longer inject the Entry password into served HTML');
-assert.ok(workflow.includes('"key":"ENTRY_ACCESS_CODE"') && workflow.includes('/workers/scripts/cosmicv2/secrets'),
-  'deployment must sync the Entry access code to the Worker as a Cloudflare secret');
+assert.ok(workflow.includes('secret put ENTRY_ACCESS_CODE') && workflow.includes('CF_ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}'),
+  'deployment must sync the Entry access code to the Worker as a Cloudflare secret via wrangler');
 assert.ok(workflow.includes('python3 scripts/test-cosmic-deploy-utils.py'),
   'deployment must run password escaping regression tests');
 assert.ok(worker.includes('function handleEntryAuth(request, env)') &&

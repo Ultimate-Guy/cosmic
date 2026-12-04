@@ -7325,7 +7325,10 @@ async function handleAdminAuth(request, env) {
 // script, manifest, service worker, catalog, or game asset is only released to
 // requests carrying that cookie; everyone else sees the AP Calculus facade.
 const ENTRY_SESSION_COOKIE = 'study_session';
-const ENTRY_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+// 30 days: a signed, forged-proof cookie for a returning student, so the
+// facade is only ever seen by fresh profiles (bots, crawlers, DevTools scans).
+// Real users enter their access code once per device and then go straight in.
+const ENTRY_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const ENTRY_MAX_ATTEMPTS = 8;
 const ENTRY_ATTEMPT_WINDOW_MS = 15 * 60 * 1000;
 const entryAttemptTracker = new Map();
@@ -8618,7 +8621,558 @@ async function serveGfiles(request, env) {
 }
 
 function studyDecoyHtmlResponse() {
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Interactive Study Studio</title><meta name="description" content="Free AP Calculus AB study workspace: unit-by-unit formula references, worked examples, and an interactive practice checker covering College Board Units 1-6."><link rel="canonical" href="https://cosmicv2.v75ultimate.workers.dev/"><meta property="og:title" content="AP Calculus AB — Interactive Study Studio"><meta property="og:description" content="Unit formula references, worked examples, and an interactive practice checker for College Board Units 1-6."><meta property="og:type" content="website"><meta name="theme-color" content="#1d4ed8"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 64 64\'%3E%3Crect width=\'64\' height=\'64\' rx=\'12\' fill=\'%231d4ed8\'%2F%3E%3Ctext x=\'32\' y=\'44\' font-size=\'36\' font-family=\'Georgia,serif\' text-anchor=\'middle\' fill=\'%23fff\'%3E%E2%88%AA%3C%2Ftext%3E%3C%2Fsvg%3E"><style>:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f8fafc;color:#0f172a}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:900px;margin:0 auto;padding:18px 20px 0}.topbar .brand{font-weight:700;font-size:.95rem;color:#334155}.topbar .brand b{color:#1d4ed8;font-family:Georgia,serif;font-size:1.15rem;margin-right:6px}.signin-btn{border:1px solid #cbd5e1;background:#fff;color:#1d4ed8;border-radius:8px;padding:6px 14px;font:600 13px/1.2 inherit;cursor:pointer}.signin-btn:hover{background:#eff6ff}main{max-width:900px;margin:18px auto 36px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:28px 30px;box-shadow:0 10px 28px rgba(15,23,42,.07)}h1{margin:0 0 6px;font-size:1.5rem;color:#1e293b}.meta{color:#475569;font-size:.9rem;margin:0 0 14px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}.tab{border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;border-radius:8px;padding:7px 12px;font:600 13px/1.2 inherit;cursor:pointer}.tab[aria-selected="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:18px;margin-top:14px}h2{margin:0 0 8px;font-size:1.05rem;color:#1d4ed8}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}.example{background:#fff;border:1px solid #dbeafe;border-left:3px solid #1d4ed8;border-radius:8px;padding:10px 14px;margin-top:12px;font-size:.92rem}.example b{color:#1d4ed8}svg{display:block;max-width:100%;height:auto;margin-top:14px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}details{margin-top:14px;border-top:1px solid #e2e8f0;padding-top:12px}summary{cursor:pointer;font-weight:600;color:#1d4ed8}.practice-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}.practice-row input{flex:1;min-width:220px;max-width:340px;padding:9px 12px;border:1px solid #cbd5e1;border-radius:8px;font:500 14px/1.2 inherit;background:#fff}.check-btn{border:none;background:#1d4ed8;color:#fff;border-radius:8px;padding:9px 18px;font:700 13px/1.2 inherit;cursor:pointer}.check-btn:hover{background:#1e40af}.feedback{margin-top:10px;font-size:.92rem;font-weight:600;min-height:1.2em}.feedback.good{color:#15803d}.feedback.bad{color:#b91c1c}footer{max-width:900px;margin:0 auto;padding:0 20px 34px;color:#64748b;font-size:.82rem}dialog{border:1px solid #cbd5e1;border-radius:14px;padding:24px 26px;max-width:390px;width:92vw;box-shadow:0 18px 50px rgba(15,23,42,.18)}dialog::backdrop{background:rgba(15,23,42,.35)}dialog h2{margin-top:0}dialog p{color:#475569;font-size:.9rem}dialog input{width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font:500 14px/1.2 inherit;margin:12px 0}.dialog-actions{display:flex;gap:10px;justify-content:flex-end}.dialog-actions button{border-radius:8px;padding:8px 16px;font:700 13px/1.2 inherit;cursor:pointer}#signin-submit{border:none;background:#1d4ed8;color:#fff}#signin-cancel{border:1px solid #cbd5e1;background:#fff;color:#334155}.signin-error{color:#b91c1c;font-size:.85rem;min-height:1.1em;margin:6px 0 0}</style></head><body><header class="topbar"><div class="brand"><b>∫</b>Calculus Studio</div><button class="signin-btn" id="signin-open" type="button">Sign in to save progress</button></header><main><h1>AP Calculus AB — Interactive Study Studio</h1><p class="meta">Self-paced review for College Board Units 1–6: formula references, worked examples, and an instant practice checker. No account is needed to browse.</p><noscript><p class="meta">JavaScript is disabled — the unit tabs and practice checker need it, but the formula lists still read fine.</p></noscript><!-- study unit tabs --> <div class="tabs" role="tablist" aria-label="Study units"><button class="tab" role="tab" aria-selected="true" data-unit="1" type="button">Unit 1: Limits</button><button class="tab" role="tab" aria-selected="false" data-unit="2" type="button">Units 2–3: Derivatives</button><button class="tab" role="tab" aria-selected="false" data-unit="4" type="button">Units 4–5: Applications</button><button class="tab" role="tab" aria-selected="false" data-unit="6" type="button">Unit 6: Integration</button></div><section class="card" id="unit-panel" role="tabpanel"><h2>Unit 1: Limits &amp; Continuity</h2><ul><li><strong>Limit Laws:</strong> lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists.</li><li><strong>Direct Substitution:</strong> if f is continuous at c, then lim(x→c) f(x) = f(c).</li><li><strong>Squeeze Theorem:</strong> if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L.</li><li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li><li><strong>Two-Sided Agreement:</strong> the limit exists only when both one-sided limits exist and are equal.</li></ul><div class="example"><b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.</div><svg viewBox="0 0 560 160" role="img" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f′(a)</text></svg><details open><summary>Practice Check: Find d/dx [ sin(3x² + 1) ]</summary><p style="margin:8px 0 0;font-size:.92rem;">Apply the Chain Rule: differentiate the outside function (sin becomes cos), then multiply by the derivative of the inside function.</p><div class="practice-row"><input id="practice-input" type="text" placeholder="Your answer, e.g. 6x*cos(3x^2 + 1)" autocomplete="off"><button class="check-btn" id="practice-check" type="button">Check</button></div><p class="feedback" id="practice-feedback"></p></details></section></main><footer>© 2026 Calculus Studio · Built for AP exam prep · AP® and AP Calculus are trademarks of the College Board, which is not affiliated with this site.</footer><dialog id="signin-dialog" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2><p>Enter your access code to save practice progress and pick up your last unit on any device.</p><form id="signin-form"><input id="signin-code" type="password" placeholder="Access code" autocomplete="off" required><p class="signin-error" id="signin-error"></p><div class="dialog-actions"><button type="button" id="signin-cancel">Cancel</button><button type="submit" id="signin-submit">Sign in</button></div></form></dialog><script>(function(){"use strict";var copy={"1":{title:"Unit 1: Limits &amp; Continuity",formulas:"<li><strong>Limit Laws:</strong> lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists.</li><li><strong>Direct Substitution:</strong> if f is continuous at c, then lim(x→c) f(x) = f(c).</li><li><strong>Squeeze Theorem:</strong> if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L.</li><li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li><li><strong>Two-Sided Agreement:</strong> the limit exists only when both one-sided limits exist and are equal.</li>",example:"<b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4."},"2":{title:"Units 2–3: Differentiation Rules",formulas:"<li><strong>Definition:</strong> f′(x) = lim(h→0) [f(x + h) − f(x)] / h.</li><li><strong>Power Rule:</strong> d/dx [x^n] = n·x^(n−1).</li><li><strong>Product Rule:</strong> (fg)′ = f′g + fg′.</li><li><strong>Quotient Rule:</strong> (f/g)′ = (f′g − fg′) / g².</li><li><strong>Chain Rule:</strong> d/dx [f(g(x))] = f′(g(x))·g′(x).</li><li><strong>Trig basics:</strong> d/dx sin x = cos x, d/dx cos x = −sin x, d/dx tan x = sec² x.</li>",example:"<b>Worked:</b> d/dx [x² sin x] = 2x·sin x + x²·cos x by the Product Rule with f = x² and g = sin x."},"4":{title:"Units 4–5: Contextual &amp; Analytical Applications",formulas:"<li><strong>Related Rates:</strong> differentiate the geometric relation implicitly with respect to t, then substitute the instant you need.</li><li><strong>MVT:</strong> continuous on [a,b], differentiable on (a,b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a).</li><li><strong>EVT:</strong> a continuous function on a closed interval attains its max and min at critical points or endpoints.</li><li><strong>First Derivative Test:</strong> f′ sign change marks local max/min.</li><li><strong>Concavity:</strong> f″(x) &gt; 0 means concave up; a sign change of f″ marks an inflection point.</li>",example:"<b>Worked:</b> Fence 100 m of three sides of a rectangular pen (the barn is the fourth). A = x(50 − x) is maximized at x = 25, giving 625 m²."},"6":{title:"Unit 6: Integration &amp; Accumulation",formulas:"<li><strong>Riemann Sums:</strong> approximate area with left, right, midpoint, or trapezoidal partitions.</li><li><strong>FTC Part 1:</strong> d/dx ∫[a,x] f(t) dt = f(x).</li><li><strong>FTC Part 2:</strong> ∫[a,b] f(x) dx = F(b) − F(a) for an antiderivative F.</li><li><strong>U-Substitution:</strong> if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du.</li><li><strong>Average Value:</strong> (1/(b−a)) ∫[a,b] f(x) dx.</li>",example:"<b>Worked:</b> ∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral is ∫ cos u du = sin u + C = sin(x²) + C."}};var tabs=document.querySelectorAll(".tab");var panel=document.getElementById("unit-panel");function setUnit(key){var data=copy[key];if(!data||!panel)return;var h2=panel.querySelector("h2");var list=panel.querySelector("ul");var example=panel.querySelector(".example");if(h2)h2.innerHTML=data.title;if(list)list.innerHTML=data.formulas;if(example)example.innerHTML=data.example;tabs.forEach(function(t){t.setAttribute("aria-selected",t.dataset.unit===key?"true":"false");});try{history.replaceState(null,"","#unit-"+key);}catch(_){}}tabs.forEach(function(t){t.addEventListener("click",function(){setUnit(t.dataset.unit);});});var initial=(location.hash.match(/^#unit-(\\d+)$/)||[])[1];if(initial&&copy[initial])setUnit(initial);var input=document.getElementById("practice-input");var feedback=document.getElementById("practice-feedback");var checkBtn=document.getElementById("practice-check");function normalizeAnswer(value){return String(value||"").trim().toLowerCase().replace(/\\s+/g,"").replace(/²/g,"^2").replace(/[·*]/g,"");}function runCheck(){if(!input||!feedback)return;var ok=normalizeAnswer(input.value)==="6xcos(3x^2+1)";feedback.textContent=ok?"Correct — 6x·cos(3x² + 1). The outside gives cos, and the inside gives 6x.":"Not quite. Differentiate the outside first (cos), then multiply by the inside derivative (6x).";feedback.className="feedback "+(ok?"good":"bad");}if(checkBtn)checkBtn.addEventListener("click",runCheck);if(input)input.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runCheck();}});var dialog=document.getElementById("signin-dialog");var openBtn=document.getElementById("signin-open");var cancelBtn=document.getElementById("signin-cancel");var form=document.getElementById("signin-form");var codeInput=document.getElementById("signin-code");var errorEl=document.getElementById("signin-error");var submitBtn=document.getElementById("signin-submit");if(openBtn&&dialog)openBtn.addEventListener("click",function(){errorEl.textContent="";codeInput.value="";try{dialog.showModal();}catch(_){}codeInput.focus();});if(cancelBtn&&dialog)cancelBtn.addEventListener("click",function(){dialog.close();});if(form)form.addEventListener("submit",function(e){e.preventDefault();var code=codeInput.value.trim();if(!code){errorEl.textContent="Please enter your access code.";return;}submitBtn.disabled=true;submitBtn.textContent="Signing in…";fetch("/api/entry-auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})}).then(function(response){if(response.ok){submitBtn.textContent="Opening your workspace…";setTimeout(function(){location.replace("/");},350);return;}if(response.status===429){errorEl.textContent="Too many attempts. Please wait a few minutes and try again.";return;}errorEl.textContent="That access code was not recognized."}).catch(function(){errorEl.textContent="Could not reach the sign-in service. Please try again."}).then(function(){submitBtn.disabled=false;submitBtn.textContent="Sign in";});});})();</script></body></html>';
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AP Calculus AB — Interactive Study Studio</title>
+<meta name="description" content="Free AP Calculus AB study workspace: unit-by-unit formula references, worked examples, unit checks, and a timed mixed quiz covering College Board Units 1-6.">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231d4ed8'%2F%3E%3Ctext x='32' y='44' font-size='36' font-family='Georgia,serif' text-anchor='middle' fill='%23fff'%3E%E2%88%AA%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>
+:root{color-scheme:light;--blue:#1d4ed8;--blue-dark:#1e40af;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--bg:#f1f5f9;--good:#15803d;--bad:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 22px;background:rgba(255,255,255,.93);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:1.02rem}
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;font:700 19px/1 Georgia,serif}
+.brand-name span{color:var(--blue)}
+.top-actions{display:flex;gap:9px}
+button{font:inherit}
+.ghost-btn{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:9px;padding:7px 13px;font-weight:600;font-size:13px;cursor:pointer}
+.ghost-btn:hover{border-color:#94a3b8;color:var(--ink)}
+.signin-btn{border:none;background:var(--blue);color:#fff;border-radius:9px;padding:7px 14px;font-weight:600;font-size:13px;cursor:pointer}
+.signin-btn:hover{background:var(--blue-dark)}
+.notice{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1180px;margin:16px auto 0;padding:11px 16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;color:#1e3a8a;font-size:.9rem}
+.notice button{flex:none}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;max-width:1180px;margin:18px auto 40px;padding:0 22px;align-items:start}
+.side{display:grid;gap:14px;position:sticky;top:72px}
+.side-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.side-title{font-weight:700;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.progress-bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
+.progress-bar span{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .3s}
+.progress-meta{font-size:.85rem;color:var(--muted);margin:8px 0 2px}
+.unit-list{list-style:none;margin:10px 0 12px;padding:0}
+.unit-row{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:.9rem}
+.unit-row:hover{background:#f1f5f9}
+.unit-dot{width:20px;height:20px;border-radius:50%;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;flex:none}
+.unit-dot.done{background:var(--good);border-color:var(--good)}
+.unit-row-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.unit-row-score{color:var(--muted);font-size:.8rem;font-variant-numeric:tabular-nums}
+.last-open{font-size:.92rem}
+main.content{min-width:0}
+h1.page-title{font-size:1.45rem;margin:0 0 4px;color:#1e293b}
+.page-sub{color:var(--muted);margin:0 0 16px;font-size:.93rem}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 16px}
+.tab{border:1px solid var(--line);background:#fff;color:#1e293b;border-radius:99px;padding:7px 13px;font-weight:600;font-size:13px;cursor:pointer}
+.tab:hover{border-color:#94a3b8}
+.tab[aria-selected="true"]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tab-alt{border-style:dashed}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 26px;box-shadow:0 8px 22px rgba(15,23,42,.05)}
+.unit-head{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:4px}
+.unit-head h2{margin:0;font-size:1.22rem;color:#1e293b}
+.unit-blurb{margin:6px 0 0;color:var(--muted);font-size:.92rem}
+ul.formulas{list-style:none;margin:16px 0 0;padding:0}
+ul.formulas li{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:11px 14px;margin-bottom:9px;font-size:.93rem}
+ul.formulas strong{color:var(--blue)}
+.example{background:#eff6ff;border:1px solid #dbeafe;border-left:3px solid var(--blue);border-radius:10px;padding:12px 15px;margin-top:14px;font-size:.93rem}
+.example b{color:var(--blue)}
+svg.illus{display:block;max-width:100%;height:auto;margin-top:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.quiz{margin-top:22px;border-top:1px dashed var(--line);padding-top:18px}
+.quiz-title{font-size:1.02rem;margin:0 0 12px;color:#1e293b}
+.q{margin-bottom:18px}
+.q-text{margin:0 0 9px;font-weight:600;font-size:.95rem}
+.choices{display:grid;gap:8px}
+.choice{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 13px;font-size:.93rem;cursor:pointer;color:var(--ink)}
+.choice:hover:not(:disabled){border-color:var(--blue);background:#f8faff}
+.choice-key{flex:none;width:22px;height:22px;border-radius:7px;background:#f1f5f9;color:var(--muted);font-weight:700;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.choice:disabled{cursor:default;opacity:.75}
+.choice.right{border-color:var(--good);background:#f0fdf4;opacity:1}
+.choice.right .choice-key{background:var(--good);color:#fff}
+.choice.wrong{border-color:var(--bad);background:#fef2f2;opacity:1}
+.choice.wrong .choice-key{background:var(--bad);color:#fff}
+.q-why{margin:9px 0 0;font-size:.88rem;color:var(--muted);background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+.q-why.good{color:var(--good);background:#f0fdf4;border-color:#bbf7d0}
+.q-why.bad{color:var(--bad);background:#fef2f2;border-color:#fecaca}
+.sheet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+.sheet-col h3{margin:0 0 9px;font-size:.95rem;color:var(--blue)}
+.sheet-col ul{margin:0;padding-left:18px;font-size:.88rem}
+.sheet-col li{margin:7px 0}
+.quiz-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.timer{flex:none;font-weight:700;font-variant-numeric:tabular-nums;background:#0f172a;color:#fff;border-radius:9px;padding:7px 12px;font-size:.95rem}
+.mixed-note{color:var(--muted);font-size:.92rem}
+.quiz-result{margin-top:18px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:16px}
+.quiz-result h3{margin:0 0 6px}
+.quiz-result p{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.primary-btn{border:none;background:var(--blue);color:#fff;border-radius:9px;padding:9px 16px;font-weight:700;font-size:13px;cursor:pointer}
+.primary-btn:hover{background:var(--blue-dark)}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 34px;color:#64748b;font-size:.82rem}
+dialog{border:1px solid var(--line);border-radius:14px;padding:24px 26px;max-width:400px;width:92vw;box-shadow:0 18px 50px rgba(15,23,42,.18)}
+dialog::backdrop{background:rgba(15,23,42,.35)}
+dialog h2{margin-top:0;font-size:1.15rem}
+dialog p{color:var(--muted);font-size:.9rem}
+dialog input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:500 14px/1.2 inherit;margin:12px 0}
+.dialog-actions{display:flex;gap:10px;justify-content:flex-end}
+.dialog-actions button{border-radius:8px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer}
+#signin-submit{border:none;background:var(--blue);color:#fff}
+#signin-cancel{border:1px solid var(--line);background:#fff;color:#334155}
+.signin-error{color:var(--bad);font-size:.85rem;min-height:1.1em;margin:6px 0 0}
+body.focus .side,body.focus footer,body.focus .notice{display:none}
+body.focus .layout{grid-template-columns:minmax(0,1fr)}
+@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.sheet-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark">∫</span><span class="brand-name">Calculus<span>Studio</span></span></div>
+  <div class="top-actions">
+    <button class="ghost-btn" id="focus-btn" type="button">Focus mode</button>
+    <button class="signin-btn" id="signin-open" type="button">Sign in to sync progress</button>
+  </div>
+</header>
+<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><button class="signin-btn" id="signin-open-2" type="button">Sign in</button></div>
+<div class="layout">
+<aside class="side">
+  <div class="side-card">
+    <div class="side-title">Your progress</div>
+    <div class="progress-bar"><span id="progress-fill"></span></div>
+    <div class="progress-meta" id="progress-meta">0 of 24 points · 0%</div>
+    <ul class="unit-list" id="unit-list"></ul>
+    <button class="ghost-btn" id="reset-progress" type="button">Reset progress</button>
+  </div>
+  <div class="side-card">
+    <div class="side-title">Last opened</div>
+    <div class="last-open" id="last-open">Unit 1: Limits &amp; Continuity</div>
+  </div>
+</aside>
+<main class="content">
+<h1 class="page-title">AP Calculus AB — Interactive Study Studio</h1>
+<p class="page-sub">Self-paced review for College Board Units 1–6: formula references, worked examples, unit checks, and a timed mixed quiz. Progress is saved on this device.</p>
+<noscript><p class="page-sub">JavaScript is disabled — the quizzes and the Formula Sheet tab need it, but the Unit 1 formula list and worked example still read fine.</p></noscript>
+<div class="tabs" role="tablist" aria-label="Course tabs">
+  <button class="tab" role="tab" aria-selected="true" data-unit="1" type="button">Unit 1</button>
+  <button class="tab" role="tab" aria-selected="false" data-unit="2" type="button">Unit 2</button>
+  <button class="tab" role="tab" aria-selected="false" data-unit="3" type="button">Unit 3</button>
+  <button class="tab" role="tab" aria-selected="false" data-unit="4" type="button">Unit 4</button>
+  <button class="tab" role="tab" aria-selected="false" data-unit="5" type="button">Unit 5</button>
+  <button class="tab" role="tab" aria-selected="false" data-unit="6" type="button">Unit 6</button>
+  <button class="tab tab-alt" role="tab" aria-selected="false" data-view="sheet" type="button">Formula Sheet</button>
+  <button class="tab tab-alt" role="tab" aria-selected="false" data-view="quiz" type="button">Mixed Quiz</button>
+</div>
+<section class="card unit-panel" id="panel-1" role="tabpanel">
+  <div class="unit-head"><h2>Unit 1: Limits &amp; Continuity</h2><p class="unit-blurb">How functions behave as inputs approach a value — the foundation every other unit builds on.</p></div>
+  <ul class="formulas">
+    <li><strong>Limit Laws:</strong> lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists.</li>
+    <li><strong>Quotient Form:</strong> lim [f/g] = (lim f)/(lim g) whenever lim g ≠ 0.</li>
+    <li><strong>Direct Substitution:</strong> if f is continuous at c, then lim(x→c) f(x) = f(c).</li>
+    <li><strong>Squeeze Theorem:</strong> if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L.</li>
+    <li><strong>IVT:</strong> if f is continuous on [a, b], it takes every value between f(a) and f(b).</li>
+  </ul>
+  <div class="example"><b>Worked:</b> lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.</div>
+  <svg class="illus" viewBox="0 0 560 160" role="img" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f′(a)</text></svg>
+  <div class="quiz" id="quiz-1" data-quiz="1"></div>
+</section>
+<section class="card unit-panel" id="panel-2" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Unit 2: Differentiation — Definition &amp; Properties</h2><p class="unit-blurb">The derivative as a limit, plus the rules that make computation fast.</p></div>
+  <div class="unit-body" data-unit="2"></div>
+  <div class="quiz" id="quiz-2" data-quiz="2"></div>
+</section>
+<section class="card unit-panel" id="panel-3" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Unit 3: Composite, Implicit &amp; Inverse Functions</h2><p class="unit-blurb">When y is woven into the equation, or hidden inside another function.</p></div>
+  <div class="unit-body" data-unit="3"></div>
+  <div class="quiz" id="quiz-3" data-quiz="3"></div>
+</section>
+<section class="card unit-panel" id="panel-4" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Unit 4: Contextual Applications of Differentiation</h2><p class="unit-blurb">Rates of change in the real world: related rates, linearization, and motion.</p></div>
+  <div class="unit-body" data-unit="4"></div>
+  <div class="quiz" id="quiz-4" data-quiz="4"></div>
+</section>
+<section class="card unit-panel" id="panel-5" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Unit 5: Analytical Applications of Differentiation</h2><p class="unit-blurb">Mean value theorem, extrema, and concavity — the full story of a curve.</p></div>
+  <div class="unit-body" data-unit="5"></div>
+  <div class="quiz" id="quiz-5" data-quiz="5"></div>
+</section>
+<section class="card unit-panel" id="panel-6" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Unit 6: Integration &amp; Accumulation of Change</h2><p class="unit-blurb">Sums, antiderivatives, and the theorem that ties everything together.</p></div>
+  <div class="unit-body" data-unit="6"></div>
+  <div class="quiz" id="quiz-6" data-quiz="6"></div>
+</section>
+<section class="card unit-panel" id="panel-sheet" role="tabpanel" hidden>
+  <div class="unit-head"><h2>Formula Sheet</h2><p class="unit-blurb">The whole course on one screen, organized the way the course is taught.</p></div>
+  <div class="sheet-grid">
+    <div class="sheet-col"><h3>Limits &amp; Continuity</h3><ul>
+      <li>lim [f ± g] = lim f ± lim g; lim [c·f] = c·lim f; lim [f·g] = (lim f)(lim g)</li>
+      <li>Direct substitution when f is continuous at c</li>
+      <li>Squeeze Theorem: g ≤ f ≤ h and lim g = lim h = L ⇒ lim f = L</li>
+      <li>IVT: continuity on [a, b] forces every intermediate value</li>
+      <li>lim(x→0) sin x / x = 1</li>
+    </ul></div>
+    <div class="sheet-col"><h3>Differentiation</h3><ul>
+      <li>f′(x) = lim(h→0) [f(x + h) − f(x)] / h</li>
+      <li>Power: d/dx xⁿ = n·xⁿ⁻¹</li>
+      <li>Product: (fg)′ = f′g + fg′; Quotient: (f/g)′ = (f′g − fg′)/g²</li>
+      <li>Chain: d/dx f(g(x)) = f′(g(x))·g′(x)</li>
+      <li>(sin x)′ = cos x; (cos x)′ = −sin x; (tan x)′ = sec² x</li>
+      <li>(ln u)′ = u′/u; (eᵘ)′ = eᵘ·u′</li>
+    </ul></div>
+    <div class="sheet-col"><h3>Integration</h3><ul>
+      <li>FTC Part 1: d/dx ∫[a→x] f(t) dt = f(x)</li>
+      <li>FTC Part 2: ∫[a→b] f(x) dx = F(b) − F(a)</li>
+      <li>U-sub: ∫ f(g(x))·g′(x) dx = ∫ f(u) du</li>
+      <li>Average value: (1/(b−a)) ∫[a→b] f(x) dx</li>
+      <li>Area between curves: ∫[a→b] (top − bottom) dx</li>
+    </ul></div>
+  </div>
+</section>
+<section class="card unit-panel" id="panel-quiz" role="tabpanel" hidden>
+  <div class="unit-head quiz-head"><div><h2>Mixed Quiz</h2><p class="unit-blurb">One question from every unit. Fifteen minutes on the clock.</p></div><span class="timer" id="quiz-timer">15:00</span></div>
+  <div id="mixed-quiz"></div>
+  <div class="quiz-result" id="mixed-result" hidden></div>
+</section>
+</main>
+</div>
+<footer>© 2026 Calculus Studio · Built for AP exam prep · AP® and AP Calculus are trademarks of the College Board, which is not affiliated with this site.</footer>
+<dialog id="signin-dialog" aria-labelledby="signin-title">
+  <h2 id="signin-title">Sign in to sync progress</h2>
+  <p>Enter your access code to sync your practice progress and pick up your last unit on any device.</p>
+  <form id="signin-form">
+    <input id="signin-code" type="password" placeholder="Access code" autocomplete="off" required>
+    <p class="signin-error" id="signin-error"></p>
+    <div class="dialog-actions">
+      <button type="button" id="signin-cancel">Cancel</button>
+      <button type="submit" id="signin-submit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+<script>
+(function(){
+"use strict";
+var UNITS={
+"1":{title:"Unit 1: Limits & Continuity",formulas:[["Limit Laws","lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists."],["Quotient Form","lim [f/g] = (lim f)/(lim g) whenever lim g ≠ 0."],["Direct Substitution","if f is continuous at c, then lim(x→c) f(x) = f(c)."],["Squeeze Theorem","if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L."],["IVT","if f is continuous on [a, b], it takes every value between f(a) and f(b)."]],example:"lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.",quiz:[{q:"Evaluate lim(x→3) (x² − 9)/(x − 3).",c:["0","6","9","Does not exist"],a:1,why:"Factor the numerator as (x − 3)(x + 3). For x ≠ 3 the fraction equals x + 3, so the limit is 3 + 3 = 6."},{q:"What is lim(x→0) sin x / x?",c:["0","1","−1","∞"],a:1,why:"The standard limit, proved with the Squeeze Theorem from sin x ≤ x ≤ tan x."},{q:"f is continuous on [1, 4], f(1) = 2 and f(4) = 7. Which statement must be true?",c:["f has a zero in (1, 4)","f takes the value 5 somewhere in (1, 4)","f is increasing on (1, 4)","f(3) = 5"],a:1,why:"That is exactly the Intermediate Value Theorem: continuity forces every intermediate value."}]},
+"2":{title:"Unit 2: Differentiation — Definition & Properties",formulas:[["Definition","f′(x) = lim(h→0) [f(x + h) − f(x)] / h."],["Power Rule","d/dx [xⁿ] = n·xⁿ⁻¹."],["Product Rule","(fg)′ = f′g + fg′."],["Quotient Rule","(f/g)′ = (f′g − fg′) / g²."],["Chain Rule","d/dx [f(g(x))] = f′(g(x))·g′(x)."],["Trig basics","(sin x)′ = cos x, (cos x)′ = −sin x, (tan x)′ = sec² x."]],example:"d/dx [x² sin x] = 2x·sin x + x²·cos x by the Product Rule with f = x² and g = sin x.",quiz:[{q:"Find d/dx [ sin(3x² + 1) ].",c:["cos(3x² + 1)","6x·cos(3x² + 1)","3x·cos(3x² + 1)","−6x·sin(3x² + 1)"],a:1,why:"Chain Rule: the outside sin gives cos(3x² + 1), the inside 3x² + 1 gives 6x. Multiply: 6x·cos(3x² + 1)."},{q:"f(x) = x³. What is f′(2)?",c:["6","8","9","12"],a:3,why:"f′(x) = 3x², so f′(2) = 3·4 = 12."},{q:"f(x) = |x|. Is f differentiable at x = 0?",c:["Yes, f′(0) = 0","Yes, f′(0) = 1","No — the left and right derivatives disagree","Only for x > 0"],a:2,why:"The left-hand derivative is −1 and the right-hand derivative is +1. A corner has no unique tangent, so no derivative."}]},
+"3":{title:"Unit 3: Composite, Implicit & Inverse Functions",formulas:[["Implicit method","Differentiate both sides with respect to x, treat y as y(x), then collect dy/dx."],["Inverse functions","if g = f⁻¹, then g′(x) = 1 / f′(g(x))."],["Logarithms","d/dx ln x = 1/x, and d/dx ln|u| = u′/u."],["Exponentials","d/dx eᵘ = eᵘ·u′, and d/dx aᵘ = aᵘ·ln a·u′."],["Inverse trig","d/dx arcsin x = 1/√(1 − x²), d/dx arctan x = 1/(1 + x²)."]],example:"x² + y² = 25 ⇒ 2x + 2y·y′ = 0 ⇒ dy/dx = −x/y at every point of the circle.",quiz:[{q:"d/dx ln(x² + 1) = ?",c:["2x / (x² + 1)","1 / (x² + 1)","ln(2x)","1 / (2x)"],a:0,why:"Chain Rule on ln u: the derivative is u′/u with u = x² + 1 and u′ = 2x."},{q:"y = e^(3x). What is y′?",c:["e^(3x)","3·e^(3x)","x·e^(3x − 1)","3x·e^(3x)"],a:1,why:"Exponential stays e^(3x); multiply by the derivative of the exponent, which is 3."},{q:"x³ + y³ = 6xy. At the point (3, 0), dy/dx = ?",c:["1/2","3/2","2","Does not exist"],a:1,why:"Differentiate: 3x² + 3y²y′ = 6y + 6xy′. At (3, 0): 27 = 18y′, so y′ = 3/2."}]},
+"4":{title:"Unit 4: Contextual Applications of Differentiation",formulas:[["Related rates","Write the geometric relation, differentiate with respect to t, then substitute the instant you need."],["Linearization","L(x) = f(a) + f′(a)(x − a) approximates f near a."],["Motion","v(t) = s′(t) is velocity; a(t) = v′(t) is acceleration; speed is |v(t)|."],["Increasing / decreasing","f′(t) > 0 means increasing; f′(t) < 0 means decreasing."],["At rest","the object is at rest exactly when v(t) = 0."]],example:"A balloon's volume grows at 120 cm³/s. dV/dt = 4πr²·dr/dt, so at r = 5: 120 = 100π·dr/dt and the radius grows at 6/(5π) ≈ 0.38 cm/s.",quiz:[{q:"A circle's radius grows at 2 cm/s. When r = 5 cm, how fast is the area growing?",c:["10π cm²/s","20π cm²/s","40π cm²/s","5π cm²/s"],a:1,why:"A = πr², so dA/dt = 2πr·dr/dt = 2π·5·2 = 20π cm²/s."},{q:"f(x) = √x. Using the linearization at a = 16, L(17) ≈ ?",c:["4.0","4.125","4.25","4.5"],a:1,why:"f(16) = 4 and f′(x) = 1/(2√x), so f′(16) = 1/8. L(17) = 4 + (1/8)(1) = 4.125."},{q:"v(t) = 3t² − 12t + 9. When is the particle at rest?",c:["t = 0 and 4","t = 1 and 3","t = 2 only","never"],a:1,why:"Set v(t) = 0: 3(t² − 4t + 3) = 3(t − 1)(t − 3), so t = 1 and t = 3."}]},
+"5":{title:"Unit 5: Analytical Applications of Differentiation",formulas:[["MVT","continuous on [a, b] and differentiable on (a, b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a)."],["EVT","a continuous function on a closed interval attains absolute max/min at critical points or endpoints."],["First Derivative Test","a sign change of f′ marks a local max (+ → −) or min (− → +)."],["Second Derivative Test","f′(c) = 0 with f″(c) > 0 ⇒ local min; f″(c) < 0 ⇒ local max."],["Concavity","f″(x) > 0 means concave up; a sign change of f″ marks an inflection point."]],example:"f(x) = x³ − 3x² on [0, 3]: f′ = 3x(x − 2), critical point x = 2. Values: f(0) = 0, f(2) = −4, f(3) = 0 — absolute min −4 at x = 2.",quiz:[{q:"f′(x) = (x − 2)(x + 1). Where is the local maximum?",c:["x = −1","x = 2","x = 0","nowhere"],a:0,why:"Sign of f′: positive on (−∞, −1), negative on (−1, 2), positive on (2, ∞). The + → − switch happens at x = −1."},{q:"If f″(x) > 0 on (a, b), the graph of f on (a, b) is…",c:["concave up","concave down","increasing","decreasing"],a:0,why:"Positive second derivative is exactly the definition of concave up; it says nothing by itself about increasing or decreasing."},{q:"MVT on f(x) = x² over [0, 3]: find c.",c:["c = 3/2","c = 2","c = 9/2","c = 3"],a:0,why:"Average rate of change is (9 − 0)/3 = 3. Solve f′(c) = 2c = 3 ⇒ c = 3/2."}]},
+"6":{title:"Unit 6: Integration & Accumulation of Change",formulas:[["Riemann sums","left, right, midpoint, and trapezoidal partitions converge to the integral as n → ∞."],["FTC Part 1","d/dx ∫[a→x] f(t) dt = f(x)."],["FTC Part 2","∫[a→b] f(x) dx = F(b) − F(a) for any antiderivative F."],["U-substitution","if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du."],["Average value","(1/(b − a)) ∫[a→b] f(x) dx."],["Area between curves","∫[a→b] (top − bottom) dx."]],example:"∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral becomes ∫ cos u du = sin u + C = sin(x²) + C.",quiz:[{q:"d/dx ∫[0→x] t² dt = ?",c:["x²","x³/3","2x","x³"],a:0,why:"FTC Part 1: the derivative of the accumulation function is the integrand evaluated at the upper limit."},{q:"∫[1→2] 3x² dx = ?",c:["6","7","8","9"],a:1,why:"An antiderivative is x³, so the integral is 2³ − 1³ = 8 − 1 = 7."},{q:"∫ 2x·cos(x²) dx = ?",c:["cos(x²) + C","sin(x²) + C","−sin(x²) + C","2 sin(x²) + C"],a:1,why:"With u = x² and du = 2x dx, the integral is ∫ cos u du = sin u + C = sin(x²) + C."}]}
+};
+var STORE_KEY="cs_progress_v1";
+var state={lastUnit:"1",units:{},quizBest:null};
+var mixedStarted=false;
+var quizSeconds=900;
+var quizTick=null;
+function loadState(){try{var raw=localStorage.getItem(STORE_KEY);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){if(typeof p.lastUnit==="string")state.lastUnit=p.lastUnit;state.units=(p.units&&typeof p.units==="object")?p.units:{};state.quizBest=(typeof p.quizBest==="number")?p.quizBest:null;}}}catch(_){}}
+function saveState(){try{localStorage.setItem(STORE_KEY,JSON.stringify(state));}catch(_){}}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function keyFor(i){return String.fromCharCode(65+i);}
+function renderQuiz(host,qs,unitKey){
+  if(!host||!qs)return;
+  var html="<h3 class=\"quiz-title\">Unit check</h3>";
+  for(var i=0;i<qs.length;i++){
+    html+="<div class=\"q\" data-q=\""+i+"\"><p class=\"q-text\">"+(i+1)+". "+esc(qs[i].q)+"</p><div class=\"choices\">";
+    for(var j=0;j<qs[i].c.length;j++){
+      html+="<button class=\"choice\" type=\"button\" data-c=\""+j+"\"><span class=\"choice-key\">"+keyFor(j)+"</span> "+esc(qs[i].c[j])+"</button>";
+    }
+    html+="</div><p class=\"q-why\" hidden></p></div>";
+  }
+  host.innerHTML=html;
+  var answered={};
+  var questions=host.querySelectorAll(".q");
+  for(var qi=0;qi<questions.length;qi++){
+    (function(qEl,qIndex){
+      var options=qEl.querySelectorAll(".choice");
+      for(var oi=0;oi<options.length;oi++){
+        (function(btn){
+          btn.addEventListener("click",function(){
+            if(answered[qIndex])return;
+            answered[qIndex]=true;
+            var chosen=Number(btn.getAttribute("data-c"));
+            var ok=(chosen===qs[qIndex].a);
+            for(var k=0;k<options.length;k++){
+              var other=options[k];
+              if(Number(other.getAttribute("data-c"))===qs[qIndex].a)other.classList.add("right");
+              other.disabled=true;
+            }
+            if(!ok)btn.classList.add("wrong");
+            var why=qEl.querySelector(".q-why");
+            why.hidden=false;
+            why.textContent=(ok?"Correct. ":"Not quite. ")+qs[qIndex].why;
+            why.className="q-why "+(ok?"good":"bad");
+            var rec=state.units[unitKey]||(state.units[unitKey]={answered:0,correct:0});
+            rec.answered+=1;
+            if(ok)rec.correct+=1;
+            saveState();
+            refreshProgress();
+          });
+        })(options[oi]);
+      }
+    })(questions[qi],qi);
+  }
+}
+function renderUnit(n){
+  var u=UNITS[n];
+  if(!u)return;
+  var panel=document.getElementById("panel-"+n);
+  if(!panel)return;
+  var body=panel.querySelector(".unit-body");
+  if(body){
+    var html="<ul class=\"formulas\">";
+    for(var i=0;i<u.formulas.length;i++){
+      html+="<li><strong>"+esc(u.formulas[i][0])+":</strong> "+esc(u.formulas[i][1])+"</li>";
+    }
+    html+="</ul><div class=\"example\"><b>Worked:</b> "+esc(u.example)+"</div>";
+    body.innerHTML=html;
+  }
+  var quizHost=panel.querySelector(".quiz");
+  renderQuiz(quizHost,u.quiz,n);
+}
+function refreshProgress(){
+  var points=0;
+  for(var n=1;n<=6;n++){
+    var rec=state.units[String(n)];
+    if(rec)points+=rec.correct||0;
+  }
+  if(state.quizBest!==null)points+=state.quizBest;
+  var total=24;
+  var pct=Math.round((points/total)*100);
+  var fill=document.getElementById("progress-fill");
+  if(fill)fill.style.width=pct+"%";
+  var meta=document.getElementById("progress-meta");
+  if(meta)meta.textContent=points+" of "+total+" points · "+pct+"%";
+  var list=document.getElementById("unit-list");
+  if(list){
+    var html="";
+    for(var n2=1;n2<=6;n2++){
+      var key=String(n2);
+      var r=state.units[key]||{answered:0,correct:0};
+      var done=(r.answered||0)>=3;
+      html+="<li class=\"unit-row\" data-goto=\""+key+"\"><span class=\"unit-dot"+(done?" done":"")+"\">"+(done?"✓":"")+"</span><span class=\"unit-row-name\">"+esc(UNITS[key].title)+"</span><span class=\"unit-row-score\">"+(r.correct||0)+"/3</span></li>";
+    }
+    var quizDone=(state.quizBest===6);
+    html+="<li class=\"unit-row\" data-goto=\"quiz\"><span class=\"unit-dot"+(quizDone?" done":"")+"\">"+(quizDone?"✓":"")+"</span><span class=\"unit-row-name\">Mixed Quiz</span><span class=\"unit-row-score\">"+(state.quizBest===null?"—":state.quizBest+"/6")+"</span></li>";
+    list.innerHTML=html;
+    var rows=list.querySelectorAll(".unit-row");
+    for(var ri=0;ri<rows.length;ri++){
+      (function(row){
+        row.addEventListener("click",function(){activate(row.getAttribute("data-goto"));});
+      })(rows[ri]);
+    }
+  }
+  var last=document.getElementById("last-open");
+  if(last)last.textContent=UNITS[state.lastUnit]?UNITS[state.lastUnit].title:"Unit 1: Limits & Continuity";
+}
+var tabs=[].slice.call(document.querySelectorAll(".tab"));
+function activate(key){
+  key=String(key);
+  var unitKey=(key==="sheet"||key==="quiz")?null:key;
+  if(unitKey&&!UNITS[unitKey])unitKey="1";
+  for(var t=0;t<tabs.length;t++){
+    var tab=tabs[t];
+    var tu=tab.getAttribute("data-unit");
+    var tv=tab.getAttribute("data-view");
+    var selected=(unitKey&&tu===unitKey)||(!unitKey&&tv===key);
+    tab.setAttribute("aria-selected",selected?"true":"false");
+  }
+  for(var n=1;n<=6;n++){
+    var p=document.getElementById("panel-"+n);
+    if(p)p.hidden=(n!==Number(unitKey));
+  }
+  var sheet=document.getElementById("panel-sheet");
+  if(sheet)sheet.hidden=(key!=="sheet");
+  var quizP=document.getElementById("panel-quiz");
+  if(quizP)quizP.hidden=(key!=="quiz");
+  if(key==="quiz"&&!mixedStarted){mixedStarted=true;renderMixed();}
+  if(unitKey){state.lastUnit=unitKey;saveState();}
+  refreshProgress();
+  try{
+    history.replaceState(null,"",key==="sheet"?"#formula-sheet":(key==="quiz"?"#mixed-quiz":"#unit-"+unitKey));
+  }catch(_){}
+}
+for(var ti=0;ti<tabs.length;ti++){
+  (function(tab){
+    tab.addEventListener("click",function(){
+      activate(tab.getAttribute("data-unit")||tab.getAttribute("data-view"));
+    });
+  })(tabs[ti]);
+}
+function paintTimer(){
+  var timerEl=document.getElementById("quiz-timer");
+  if(!timerEl)return;
+  var m=Math.floor(quizSeconds/60);
+  var s=quizSeconds%60;
+  timerEl.textContent=m+":"+(s<10?"0":"")+s;
+}
+function stopTimer(){if(quizTick){clearInterval(quizTick);quizTick=null;}}
+function startTimer(){
+  stopTimer();
+  quizSeconds=900;
+  paintTimer();
+  quizTick=setInterval(function(){
+    quizSeconds-=1;
+    if(quizSeconds<=0){stopTimer();lockMixed();return;}
+    paintTimer();
+  },1000);
+}
+function lockMixed(){
+  var host=document.getElementById("mixed-quiz");
+  if(host){
+    var buttons=host.querySelectorAll(".choice");
+    for(var i=0;i<buttons.length;i++){if(!buttons[i].disabled)buttons[i].disabled=true;}
+  }
+  var result=document.getElementById("mixed-result");
+  if(result){
+    result.hidden=false;
+    result.innerHTML="<h3>Time is up</h3><p>Review the explanations above, then run it again.</p><button class=\"primary-btn\" type=\"button\" id=\"mixed-again\">Run it again</button>";
+    wireAgain();
+  }
+}
+function wireAgain(){
+  var again=document.getElementById("mixed-again");
+  if(again)again.addEventListener("click",function(){startMixed();});
+}
+function finishMixed(correct){
+  var result=document.getElementById("mixed-result");
+  if(!result)return;
+  result.hidden=false;
+  result.innerHTML="<h3>"+correct+" of 6 correct</h3><p>"+(correct===6?"Perfect run — you are ready for exam season.":(correct>=4?"Solid. Revisit the units you missed and run it again.":"Keep going — the unit checks above will get you there."))+"</p><button class=\"primary-btn\" type=\"button\" id=\"mixed-again\">Run it again</button>";
+  if(state.quizBest===null||correct>state.quizBest){state.quizBest=correct;saveState();}
+  refreshProgress();
+  wireAgain();
+}
+function renderMixed(){
+  var host=document.getElementById("mixed-quiz");
+  var result=document.getElementById("mixed-result");
+  if(!host)return;
+  if(result)result.hidden=true;
+  var html="<p class=\"mixed-note\">You will get six questions — one from each unit — and fifteen minutes. Choosing an answer locks it in and shows the explanation.</p>";
+  for(var i=0;i<6;i++){
+    var unit=UNITS[String(i+1)];
+    html+="<div class=\"q\" data-q=\""+i+"\"><p class=\"q-text\">Q"+(i+1)+" · "+esc(unit.title)+": "+esc(unit.quiz[0].q)+"</p><div class=\"choices\">";
+    for(var j=0;j<unit.quiz[0].c.length;j++){
+      html+="<button class=\"choice\" type=\"button\" data-c=\""+j+"\"><span class=\"choice-key\">"+keyFor(j)+"</span> "+esc(unit.quiz[0].c[j])+"</button>";
+    }
+    html+="</div><p class=\"q-why\" hidden></p></div>";
+  }
+  host.innerHTML=html;
+  var answered={};
+  var correct=0;
+  var questions=host.querySelectorAll(".q");
+  for(var qi=0;qi<questions.length;qi++){
+    (function(qEl,qIndex){
+      var options=qEl.querySelectorAll(".choice");
+      for(var oi=0;oi<options.length;oi++){
+        (function(btn){
+          btn.addEventListener("click",function(){
+            if(answered[qIndex])return;
+            answered[qIndex]=true;
+            var unit=UNITS[String(qIndex+1)];
+            var chosen=Number(btn.getAttribute("data-c"));
+            var ok=(chosen===unit.quiz[0].a);
+            for(var k=0;k<options.length;k++){
+              var other=options[k];
+              if(Number(other.getAttribute("data-c"))===unit.quiz[0].a)other.classList.add("right");
+              other.disabled=true;
+            }
+            if(!ok)btn.classList.add("wrong");
+            var why=qEl.querySelector(".q-why");
+            why.hidden=false;
+            why.textContent=(ok?"Correct. ":"Not quite. ")+unit.quiz[0].why;
+            why.className="q-why "+(ok?"good":"bad");
+            if(ok)correct+=1;
+            if(Object.keys(answered).length===6){
+              stopTimer();
+              finishMixed(correct);
+            }
+          });
+        })(options[oi]);
+      }
+    })(questions[qi],qi);
+  }
+  startTimer();
+}
+function startMixed(){renderMixed();}
+var focusBtn=document.getElementById("focus-btn");
+function syncFocus(){
+  if(!focusBtn)return;
+  var on=!!document.fullscreenElement||document.body.classList.contains("focus");
+  focusBtn.textContent=on?"Exit focus":"Focus mode";
+}
+if(focusBtn){
+  focusBtn.addEventListener("click",function(){
+    var docEl=document.documentElement;
+    if(document.fullscreenElement){if(document.exitFullscreen)document.exitFullscreen();return;}
+    if(docEl.requestFullscreen){
+      docEl.requestFullscreen().catch(function(){document.body.classList.toggle("focus");syncFocus();});
+    }else{
+      document.body.classList.toggle("focus");
+      syncFocus();
+    }
+  });
+}
+document.addEventListener("fullscreenchange",function(){syncFocus();});
+syncFocus();
+var dialog=document.getElementById("signin-dialog");
+var openBtn=document.getElementById("signin-open");
+var openBtn2=document.getElementById("signin-open-2");
+var cancelBtn=document.getElementById("signin-cancel");
+var form=document.getElementById("signin-form");
+var codeInput=document.getElementById("signin-code");
+var errorEl=document.getElementById("signin-error");
+var submitBtn=document.getElementById("signin-submit");
+function openSignin(){
+  if(!dialog)return;
+  errorEl.textContent="";
+  codeInput.value="";
+  try{dialog.showModal();}catch(_){}
+  codeInput.focus();
+}
+if(openBtn)openBtn.addEventListener("click",openSignin);
+if(openBtn2)openBtn2.addEventListener("click",openSignin);
+if(cancelBtn&&dialog)cancelBtn.addEventListener("click",function(){dialog.close();});
+if(form)form.addEventListener("submit",function(e){
+  e.preventDefault();
+  var code=codeInput.value.trim();
+  if(!code){errorEl.textContent="Please enter your access code.";return;}
+  submitBtn.disabled=true;
+  submitBtn.textContent="Signing in…";
+  fetch("/api/entry-auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:code})}).then(function(response){
+    if(response.ok){submitBtn.textContent="Opening your workspace…";setTimeout(function(){location.replace("/");},350);return;}
+    if(response.status===429){errorEl.textContent="Too many attempts. Please wait a few minutes and try again.";return;}
+    errorEl.textContent="That access code was not recognized.";
+  }).catch(function(){errorEl.textContent="Could not reach the sign-in service. Please try again.";}).then(function(){
+    submitBtn.disabled=false;
+    submitBtn.textContent="Sign in";
+  });
+});
+var resetBtn=document.getElementById("reset-progress");
+if(resetBtn)resetBtn.addEventListener("click",function(){
+  try{localStorage.removeItem(STORE_KEY);}catch(_){}
+  state={lastUnit:"1",units:{},quizBest:null};
+  mixedStarted=false;
+  stopTimer();
+  saveState();
+  for(var n=1;n<=6;n++)renderUnit(String(n));
+  refreshProgress();
+  activate("1");
+});
+loadState();
+for(var un=1;un<=6;un++)renderUnit(String(un));
+refreshProgress();
+var initial="1";
+try{
+  if(location.hash==="#formula-sheet")initial="sheet";
+  else if(location.hash==="#mixed-quiz")initial="quiz";
+  else{
+    var m=location.hash.match(/^#unit-(\\d+)$/);
+    if(m&&UNITS[m[1]])initial=m[1];
+  }
+}catch(_){}
+if(initial==="1"&&state.lastUnit&&UNITS[state.lastUnit])initial=state.lastUnit;
+activate(initial);
+})();
+</script>
+</body>
+</html>`;
   return new Response(html, {
     status: 200,
     headers: {

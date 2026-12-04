@@ -60,8 +60,8 @@ assert.ok(hub.includes('pollTimer=setInterval(poll,60000)')&&hub.includes("docum
   'signup approval polling is slower, visibility-aware, and coalesced');
 assert.ok(accountGate.includes('},60000);')&&accountGate.includes('pendingPollBusy'),
   'account approval polling is slower and uses an in-flight guard');
-assert.ok(toast.includes('const POLL_EVERY_MS = 15000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 60000;'),
-  'DM/account popups are checked every fifteen seconds and public notices once per minute');
+assert.ok(toast.includes('const POLL_EVERY_MS = 30000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 60000;'),
+  'DM/account popups are checked every thirty seconds and public notices once per minute');
 assert.ok(toast.includes('lastAccountPoll')&&toast.includes('POLL_EVERY_MS-1000'),
   'manual focus refreshes share the notification poll budget');
 for(const source of [globalState,devTools]){

@@ -133,6 +133,69 @@ jobs:
         timeout-minutes: 2
         run: python3 scripts/validate-games.py
 
+      - name: Verify public surface exposes only the study facade
+        env:
+          COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+        run: |
+          set -euo pipefail
+          base="$COSMIC_API_ORIGIN"
+          code="${COSMIC_ENTRY_ACCESS_CODE:?Entry access code is not configured}"
+          body_file="$(mktemp)"
+          header_file="$(mktemp)"
+          # Unauthenticated probes must see only the AP Calculus study facade.
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/")"
+          test "$status" = "200"
+          grep -q 'AP Calculus AB — Interactive Study Studio' "$body_file"
+          grep -q 'Mixed Quiz' "$body_file"
+          grep -q 'Formula Sheet' "$body_file"
+          ! grep -qi 'cosmic' "$body_file"
+          ! grep -q 'cc-root' "$body_file"
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/pages/lessons/lessons.html")"
+          test "$status" = "200"
+          grep -q 'AP Calculus AB' "$body_file"
+          ! grep -q 'cc-root' "$body_file"
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/pages/lessons/games.json")"
+          test "$status" = "200"
+          grep -q 'AP Calculus AB' "$body_file"
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/scripts/cosmic-hub.js")"
+          test "$status" = "200"
+          grep -q 'CalculusStudyMeta' "$body_file"
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/sw.js")"
+          test "$status" = "200"
+          grep -q 'Calculus Studio service worker' "$body_file"
+          status="$(curl -sS --max-time 20 -o "$body_file" -w '%{http_code}' "$base/no-such-study-asset-404.js")"
+          test "$status" = "404"
+          # The entry API must report unauthenticated state and reject wrong codes
+          # without issuing any cookie.
+          curl -sS --max-time 20 -o "$body_file" "$base/api/entry-auth"
+          python3 - "$body_file" <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding='utf-8') as fh:
+              data = json.load(fh)
+          assert data.get('ok') is True, data
+          assert data.get('authenticated') is False, data
+          print('Unauthenticated entry state verified.')
+          PY
+          status="$(curl -sS --max-time 20 -D "$header_file" -o "$body_file" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{"code":"definitely-not-the-code"}' "$base/api/entry-auth")"
+          test "$status" = "401"
+          ! grep -qi '^set-cookie' "$header_file"
+          # The real access code must mint a signed HttpOnly cookie, and that
+          # cookie must release the real site.
+          auth_body="$(python3 -c 'import json,os;print(json.dumps({"code":os.environ["COSMIC_ENTRY_ACCESS_CODE"]}))')"
+          status="$(curl -sS --max-time 20 -D "$header_file" -o "$body_file" -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d "$auth_body" "$base/api/entry-auth")"
+          test "$status" = "200"
+          cookie="$(tr -d '\r' < "$header_file" | awk -F': ' 'tolower($1)=="set-cookie"{print $2; exit}')"
+          case "$cookie" in
+            study_session=*) ;;
+            *) echo "Missing study_session cookie: $cookie"; exit 1 ;;
+          esac
+          grep -qi 'httponly' "$header_file"
+          status="$(curl -sS --max-time 20 -H "Cookie: $cookie" -o "$body_file" -w '%{http_code}' "$base/")"
+          test "$status" = "200"
+          grep -q 'cc-root' "$body_file"
+          echo "Public facade and Entry session gate verified against the live Worker."
+
       - name: Verify Cosmic Cloud API
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
@@ -228,6 +291,8 @@ jobs:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
+          # deployment.json is Entry-session gated; exchange the code for the cookie.
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: node scripts/test-cosmic-cloud-account-live.mjs
 
       - name: Exercise account-scoped feature suites against the live Worker
@@ -237,6 +302,8 @@ jobs:
           COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
           COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
           COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
+          # deployment.json is Entry-session gated; exchange the code for the cookie.
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
         run: node scripts/test-cosmic-features-live.mjs
 
       - name: Verify Cosmic Chat authentication and database initialization

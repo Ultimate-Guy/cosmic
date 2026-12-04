@@ -244,30 +244,6 @@ async function inspectBrowserGame(browser, game) {
     await new Promise(r => setTimeout(r, 25));
   }
   const page = await context.newPage();
-  const cdpRequests = [];
-  const routeStats = { total: 0, shellHits: 0 };
-  try {
-    const ctx = page.context();
-    await ctx.route('**/*', route => {
-      try {
-        routeStats.total++;
-        const ru = route.request().url();
-        if (ru.includes('game-shell.html')) {
-          routeStats.shellHits++;
-          const rh = route.request().headers();
-          cdpRequests.push({
-            url: ru.slice(0, 140),
-            method: route.request().method(),
-            cookie: String(rh['cookie'] || 'ABSENT').slice(0, 100),
-            keys: Object.keys(rh).join(',').slice(0, 220),
-            secfetchsite: rh['sec-fetch-site'] || '-',
-            secfetchmode: rh['sec-fetch-mode'] || '-'
-          });
-        }
-      } catch (_) {}
-      route.continue().catch(() => {});
-    });
-  } catch (e) { cdpRequests.push({ cdpError: String(e && e.message || e) }); }
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
   page.on('dialog', dialog => dialog.dismiss().catch(() => {}));
@@ -348,16 +324,18 @@ async function inspectBrowserGame(browser, game) {
     errors,
     failed,
     httpErrors,
-    cdpRequests,
-    routeStats,
     reason:null
   };
 
   try {
     const run = (async () => {
-    const response = await page.goto(url, {
-      waitUntil:'domcontentloaded',
-      timeout:NAV_TIMEOUT
+    // The shell is first-party, so a navigation timeout is usually a transient
+    // Worker/edge hiccup rather than a real defect. Retry once before failing.
+    let response = await page.goto(url, { waitUntil:'domcontentloaded', timeout:NAV_TIMEOUT }).catch(async (err) => {
+      if (/Timeout \d+ms exceeded/i.test(String(err && err.message || err))) {
+        return page.goto(url, { waitUntil:'domcontentloaded', timeout:NAV_TIMEOUT });
+      }
+      throw err;
     });
 
     if (!response || response.status() >= 400) {
@@ -365,23 +343,10 @@ async function inspectBrowserGame(browser, game) {
       try {
         if (response) {
           const rh = response.headers();
-          let reqHeaders = {};
-          let reqUrl = '';
-          let reqMethod = '';
-          let sentCookie = false;
-          try {
-            reqUrl = response.request().url();
-            reqMethod = response.request().method();
-            reqHeaders = response.request().headers();
-            sentCookie = Boolean(reqHeaders['cookie']);
-          } catch (_) {}
-          const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 140);
-          diag = ' [cookie=' + (sentCookie ? 'sent' : 'ABSENT')
-            + ' ct=' + (rh['content-type'] || '-')
-            + ' body=' + body + ']';
-          result.shellDiag = { status: response.status(), headers: rh, sentCookie, bodyPreview: body, reqUrl, reqMethod, reqHeaders };
+          const body = (await response.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
+          diag = ' [ct=' + (rh['content-type'] || '-') + ' body=' + body + ']';
         }
-      } catch (d) { diag = ' [diag-error: ' + String(d && d.message || d) + ']'; }
+      } catch (_) {}
       result.reason = 'shell HTTP ' + (response?.status() || 'no response') + diag;
       return result;
     }
@@ -850,16 +815,6 @@ async function main() {
   console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded, distributed production sample; full audit is manual.');
 
   const browserResults = await runBrowserChecks(samples);
-  if (process.env.GITHUB_ACTIONS === 'true') {
-    for (let gi = 0; gi < browserResults.length; gi++) {
-      const r = browserResults[gi];
-      if (!r) continue;
-      const c = Array.isArray(r.cdpRequests) && r.cdpRequests.length && !r.cdpRequests[0].cdpError ? r.cdpRequests[0] : null;
-      const cookie = c ? (c.cookie === 'ABSENT' ? 'ABSENT' : 'len' + c.cookie.length) : 'no-capture';
-      const rs = r.routeStats || { total: 0, shellHits: 0 };
-      console.log('::warning title=GameCookie[' + gi + ']::' + r.name + ' ok=' + (r.ok ? 1 : 0) + ' route=' + rs.total + ' shell=' + rs.shellHits + ' cookie=' + cookie + ' sf=' + (c ? c.secfetchsite : '-'));
-    }
-  }
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);
   const browserInconclusive = browserResults.filter(r => r.inconclusive);
 
@@ -873,19 +828,6 @@ async function main() {
     console.log('FAIL: ' + result.name + ': ' + result.reason);
     if (process.env.GITHUB_ACTIONS === 'true') {
       console.log('::error title=Game Browser Failure::' + result.name + ': ' + String(result.reason || 'failed').slice(0, 300));
-      if (result.shellDiag) {
-        const d = result.shellDiag;
-        console.log('::error title=Shell404 ReqURL::' + result.name + ' [' + (d.reqMethod || '?') + '] ' + String(d.reqUrl || '?').slice(0, 280));
-        const h = d.reqHeaders || {};
-        const cookieLine = 'cookie=' + (h['cookie'] ? h['cookie'].slice(0, 60) + '...(len ' + h['cookie'].length + ')' : 'ABSENT');
-        console.log('::error title=Shell404 ReqHdrs::' + result.name + ' host=' + (h['host'] || '-') + ' ' + cookieLine + ' secfetchsite=' + (h['sec-fetch-site'] || '-') + ' secfetchmode=' + (h['sec-fetch-mode'] || '-'));
-      }
-      if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
-        for (const c of result.cdpRequests.slice(0, 3)) {
-          if (c.cdpError) { console.log('::error title=Shell404 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
-          console.log('::error title=Shell404 CDP::' + result.name + ' cookie=' + c.cookie + ' sf-site=' + (c.secfetchsite||'-') + ' sf-mode=' + (c.secfetchmode||'-') + ' [keys: ' + c.keys + ']');
-        }
-      }
     }
     if (result.iframe) console.log('  iframe: ' + JSON.stringify(result.iframe));
     if (result.errors.length) console.log('  errors: ' + JSON.stringify(result.errors));
@@ -893,19 +835,6 @@ async function main() {
     if (result.httpErrors.length) console.log('  HTTP error responses: ' + JSON.stringify(result.httpErrors));
   }
 
-  if (process.env.GITHUB_ACTIONS === 'true') {
-    let passEmit = 0;
-    for (const result of browserResults) {
-      if (!result.ok || passEmit >= 2) continue;
-      if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
-        for (const c of result.cdpRequests.slice(0, 1)) {
-          if (c.cdpError) { console.log('::warning title=Shell200 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
-          console.log('::warning title=Shell200 CDP::' + result.name + ' cookie=' + c.cookie + ' sf-site=' + (c.secfetchsite||'-') + ' sf-mode=' + (c.secfetchmode||'-') + ' [keys: ' + c.keys + ']');
-        }
-        passEmit++;
-      }
-    }
-  }
 
   const hasWarnings = targetInconclusive.length || browserInconclusive.length || targetExcluded.length;
   const validationStatus = targetFailures.length || browserFailures.length

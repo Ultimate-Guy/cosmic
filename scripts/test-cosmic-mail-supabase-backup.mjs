@@ -17,11 +17,11 @@ try {
     assert.ok(String(url).startsWith('https://testproject.supabase.co/rest/v1/'));
     assert.equal(options.headers.apikey, 'sb_secret_fake');
     assert.equal(options.headers.Authorization, undefined, 'new secret is not a bearer JWT');
-    if (String(url).includes('rpc/cosmic_mail_backup_apply')) {
+    if (String(url).includes('rpc/cosmic_mail_backup_apply') || String(url).includes('rpc/cosmic_cloud_backup_apply')) {
       assert.deepEqual(JSON.parse(options.body).p_events, [], 'probe must not write real mail');
       return new Response(null, {status: 204});
     }
-    if (String(url).includes('cosmic_mail_backup_current')) return new Response('[]', {status: 200});
+    if (String(url).includes('cosmic_mail_backup_current') || String(url).includes('cosmic_cloud_backup_current')) return new Response('[]', {status: 200});
     if (String(url).includes('cosmic_mail_backup_rows')) {
       if (failNextRows) { failNextRows = false; return new Response('sensitive error', {status: 500}); }
       for (const row of JSON.parse(options.body)) {
@@ -66,6 +66,10 @@ try {
   const probe = await worker.fetch(probeRequest(headers),env);
   assert.deepEqual(await probe.json(),{ok:true,checked:'credentials-rpc-and-read-only',writeVerified:false});
   assert.equal(calls.length,2); assert.equal(rows.size,0); assert.equal(runs.size,0);
+  const cloudProbeRequest=new Request('https://cosmic.test/api/developer/cloud-backup-probe',{method:'POST',headers});
+  const cloudProbe=await worker.fetch(cloudProbeRequest,env);
+  assert.deepEqual(await cloudProbe.json(),{ok:true,checked:'credentials-rpc-and-read-only',writeVerified:false});
+  assert.equal(calls.length,4); assert.equal(rows.size,0); assert.equal(runs.size,0);
   const workingFetch=globalThis.fetch;
   globalThis.fetch=async()=>new Response('secret-provider-detail',{status:403});
   const failedProbe=await worker.fetch(probeRequest(headers),env);
@@ -95,7 +99,7 @@ try {
   // Run the page script against a minimal DOM and mocked browser fetch.
   const html=fs.readFileSync('pages/guides/mail-backup.html','utf8');
   const script=html.match(/<script>([\s\S]*?)<\/script>/)[1];
-  const elements=Object.fromEntries(['backup-form','password','start','check','probe','reseed','stop','status'].map(id=>[id,{value:'',disabled:false,textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}}]));
+  const elements=Object.fromEntries(['backup-form','password','start','check','probe','reseed','cloud-probe','cloud-check','cloud-reseed','stop','status'].map(id=>[id,{value:'',disabled:false,textContent:'',handlers:{},addEventListener(type,fn){this.handlers[type]=fn;}}]));
   elements.password.value='owner-pass';
   const requests=[];
   vm.runInNewContext(script,{document:{getElementById:id=>elements[id]},fetch:async (url,options)=>{

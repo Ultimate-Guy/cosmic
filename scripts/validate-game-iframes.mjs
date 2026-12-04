@@ -865,6 +865,20 @@ async function main() {
     if (result.httpErrors.length) console.log('  HTTP error responses: ' + JSON.stringify(result.httpErrors));
   }
 
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    let passEmit = 0;
+    for (const result of browserResults) {
+      if (!result.ok || passEmit >= 2) continue;
+      if (Array.isArray(result.cdpRequests) && result.cdpRequests.length) {
+        for (const c of result.cdpRequests.slice(0, 1)) {
+          if (c.cdpError) { console.log('::warning title=Shell200 CDP::' + result.name + ' cdp-error: ' + c.cdpError.slice(0, 120)); continue; }
+          console.log('::warning title=Shell200 CDP::' + result.name + ' type=' + c.type + ' init=' + c.initiator + ' cookie=' + c.cookie + ' [keys: ' + c.keys + ']');
+        }
+        passEmit++;
+      }
+    }
+  }
+
   const hasWarnings = targetInconclusive.length || browserInconclusive.length || targetExcluded.length;
   const validationStatus = targetFailures.length || browserFailures.length
     ? 'FAILED'

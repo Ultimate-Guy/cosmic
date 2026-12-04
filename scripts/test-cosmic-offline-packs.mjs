@@ -778,6 +778,47 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.ok(repairedHtml.includes('data-cosmic-offline-runtime="v4"'), 'Legacy packs receive runtime v4 repair');
   assert.ok(!repairedHtml.includes('cosmic-game-runtime-loader'), 'Legacy repair strips cosmic-game-runtime-loader');
   assert.ok(!repairedHtml.includes('navigator.onLine===false&&isIgnorableOfflineUrl'), 'Legacy navigator.onLine gate is removed');
+
+  // ManifestStore preserves packVersion and full asset list
+  const store = offlinePacks.createOfflinePackManifestStore({ localStorage: null, indexedDB: null });
+  await store.upsert({
+    name: 'Bacon May Die',
+    path: 'pages/lessons/Bacon%20May%20Die/index.html',
+    url: 'https://cosmic.example/pages/lessons/Bacon%20May%20Die/index.html',
+    packVersion: 4,
+    assets: Array.from({ length: 12 }, (_, i) => `https://cosmic.example/__cosmic_offline_pack__/a/${i}.png`)
+  });
+  const saved = store.findSync({ path: 'pages/lessons/Bacon%20May%20Die/index.html' });
+  assert.equal(saved?.packVersion, 4, 'ManifestStore preserves packVersion');
+  assert.equal(saved?.assets?.length, 12, 'ManifestStore preserves full asset list without truncating');
+
+  // cdn.jsdelivr.net blocked -> falls back to Worker /ugs-cdn/gh/... proxy during pack build
+  const cdnFallbackFiles = {
+    'https://cosmic.example/pages/lessons/Bacon/index.html': {
+      type: 'text/html',
+      body: '<!doctype html><html><head><base href="https://cdn.jsdelivr.net/gh/bubbls/UGS-Assets@abc/bacon/"></head><body><script src="html5game/BaconMayDie.js"></script></body></html>'
+    },
+    'https://cosmic.example/ugs-cdn/gh/bubbls/UGS-Assets@abc/bacon/html5game/BaconMayDie.js': {
+      type: 'application/javascript',
+      body: 'function GameMaker_Init(){return "ok";}'
+    }
+  };
+  const fallbackPack = await buildStandaloneOfflinePack(
+    'https://cosmic.example/pages/lessons/Bacon/index.html',
+    { name: 'Bacon May Die', source: 'Cosmic Local', path: 'pages/lessons/Bacon/index.html' },
+    {
+      origin: 'https://cosmic.example',
+      apiOrigin: 'https://cosmic.example',
+      fetch: async (url) => {
+        const u = String(url);
+        if (u.startsWith('https://cdn.jsdelivr.net/')) throw new Error('blocked-by-filter');
+        const f = cdnFallbackFiles[u];
+        return f ? new Response(f.body, { status: 200, headers: { 'Content-Type': f.type } }) : new Response('', { status: 404 });
+      },
+      parseHtml: createMiniDom
+    }
+  );
+  assert.ok(fallbackPack.html.includes('GameMaker_Init'), 'Pack builder falls back to /ugs-cdn/ when cdn.jsdelivr.net is blocked');
 }
 
 console.log(`Offline packs verified: ${catalog.length} catalog games, Rivals & Smash Karts enabled, native PACK_CACHE + single-fire XHR + legacy repair verified.`);

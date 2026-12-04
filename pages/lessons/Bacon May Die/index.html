@@ -185,7 +185,7 @@
         <canvas id="canvas" width="1024" height="576">
             <p>Your browser doesn't support HTML5 canvas.</p>
         </canvas>
-        <script type="text/javascript" src="html5game/BaconMayDie.js"></script>
+        <script id="bacon-main-script" type="text/javascript" src="html5game/BaconMayDie.js" onerror="(function(){if(window.__baconCdnTried)return;window.__baconCdnTried=true;var baseOrigin=(location.hostname==='cosmicv2.v75ultimate.workers.dev'||location.hostname.endsWith('.workers.dev'))?location.origin:'https://cosmicv2.v75ultimate.workers.dev';var proxyBase=baseOrigin+'/ugs-cdn/gh/bubbls/UGS-Assets@23edae6437a2cded4027d5c487fc9f6362e3ebfd/bacon%20may%20die/';var b=document.querySelector('base[href]');if(b)b.setAttribute('href',proxyBase);var s=document.createElement('script');s.type='text/javascript';s.src=proxyBase+'html5game/BaconMayDie.js';s.onload=function(){if(typeof startBaconMayDie==='function')startBaconMayDie();};document.body.appendChild(s);})();"></script>
     </div>
     <div id="bar">
         <div id="fill"><img id="spider" alt="" src="html5game/spider.png"/></div>
@@ -246,12 +246,19 @@
 		
 		
 		function gamemaker_start() {
+			if (typeof GameMaker_Init !== 'function') {
+				if (fails < 40) {
+					fails++;
+					setTimeout(gamemaker_start, 150);
+				}
+				return;
+			}
 			try {
 			  GameMaker_Init();
 			} catch(err) {
-				fails++;			
+				fails++;
 				setTimeout(gamemaker_start, 5000);
-				if (fails == 1) throw(err);						
+				if (fails == 1) throw(err);
 			}
 		}
 

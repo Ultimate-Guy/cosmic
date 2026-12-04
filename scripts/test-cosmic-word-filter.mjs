@@ -302,10 +302,10 @@ for (const combo of [
     'DOM/Image console probe must trigger inside Auto Cloak iframe');
 }
 
-// Verify Worker protects raw HTTP / direct script & HTML inspection without blocking browsers.
+// Verify Worker protects raw HTTP / direct script, manifest, SW, catalog & HTML inspection without blocking browsers.
 {
   const workerSrc = fs.readFileSync('worker.js', 'utf8');
-  const start = workerSrc.indexOf('const NON_BROWSER_INSPECTOR_UA_RE =');
+  const start = workerSrc.indexOf('function studyDecoyHtmlResponse()');
   const end = workerSrc.indexOf('\nfunction assetResponse(', start);
   assert.ok(start >= 0 && end > start, 'worker.js defines serveBotOrDirectScriptDecoy');
   const decoyFn = new Function(workerSrc.slice(start, end) + '\nreturn serveBotOrDirectScriptDecoy;')();
@@ -315,17 +315,38 @@ for (const combo of [
     new URL('https://cosmicv2.v75ultimate.workers.dev' + path)
   ];
 
-  // Raw curl / AI scraper fetching HTML or script gets AP Calculus AB decoy
-  assert.equal(decoyFn(...mkReq('/', { 'User-Agent': 'curl/8.5.0' }))?.status, 200);
+  // Raw curl / AI scraper (even spoofing Mozilla/5.0 + Accept-Language) gets AP Calculus AB decoy
+  const htmlDecoy = decoyFn(...mkReq('/', { 'User-Agent': 'curl/8.5.0' }));
+  assert.equal(htmlDecoy?.status, 200);
+  assert.equal(htmlDecoy?.headers.get('x-robots-tag'), null, 'Decoy page must not expose a suspicious noindex header');
+  assert.equal(decoyFn(...mkReq('/', { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'en-US,en;q=0.9' }))?.status, 200,
+    'Spoofed UA without Sec-Fetch-* metadata must still receive AP Calculus AB decoy');
   assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'User-Agent': 'python-requests/2.31.0' }))?.headers.get('content-type'),
+    'application/javascript; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/scripts/calculus-learning.js', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
     'application/javascript; charset=UTF-8');
   assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'document', 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
     'text/html; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/sw.js', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/javascript; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/manifest.json', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/manifest+json; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/pages/lessons/games.json', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/json; charset=UTF-8');
+  assert.equal(decoyFn(...mkReq('/apps/apps.json', { 'User-Agent': 'Mozilla/5.0' }))?.headers.get('content-type'),
+    'application/json; charset=UTF-8');
 
-  // Real browser requests (page nav, <script src>, SW fetch) pass through untouched
+  // Real browser requests (page nav, <script src>, SW registration, manifest, JSON fetch) pass through untouched
   assert.equal(decoyFn(...mkReq('/', { 'Sec-Fetch-Dest': 'document', 'Sec-Fetch-Mode': 'navigate', 'Accept-Language': 'en-US,en;q=0.9', 'User-Agent': 'Mozilla/5.0' })), null);
   assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'script', 'User-Agent': 'Mozilla/5.0' })), null);
+  assert.equal(decoyFn(...mkReq('/sw.js', { 'Sec-Fetch-Dest': 'serviceworker', 'User-Agent': 'Mozilla/5.0' })), null);
+  assert.equal(decoyFn(...mkReq('/manifest.json', { 'Sec-Fetch-Dest': 'manifest', 'User-Agent': 'Mozilla/5.0' })), null);
+  assert.equal(decoyFn(...mkReq('/pages/lessons/games.json', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', 'User-Agent': 'Mozilla/5.0' })), null);
   assert.equal(decoyFn(...mkReq('/scripts/cosmic-entry-cloak.js', { 'Sec-Fetch-Dest': 'empty', 'Sec-Fetch-Site': 'same-origin', 'Referer': 'https://cosmicv2.v75ultimate.workers.dev/sw.js', 'User-Agent': 'Mozilla/5.0' })), null);
+
+  assert.ok(workerSrc.includes('function injectCosmicCdnFailover(html, pageUrl)') &&
+    workerSrc.includes('injectCosmicCdnFailover(await source.text(), url.href)'),
+    'worker.js must inject CDN failover for games referencing cdn.jsdelivr.net');
 }
 
 // Verify both Auto Cloak outer shells install early capture-phase shortcut/contextmenu blockers.

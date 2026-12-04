@@ -285,6 +285,21 @@ function getOfflinePackCache(){
   if(!offlinePackCacheHandle)offlinePackCacheHandle=caches.open(OFFLINE_PACK_CACHE).catch(()=>null);
   return offlinePackCacheHandle;
 }
+window.addEventListener('message',async(e)=>{
+  const d=e?.data;
+  if(!d||d.type!=='__COSMIC_OFFLINE_ASSET_REQ__'||!d.url||!e.ports?.[0])return;
+  const port=e.ports[0];
+  try{
+    const cache=await getOfflinePackCache();
+    if(!cache){port.postMessage({ok:false});return;}
+    const res=await cache.match(d.url)||await cache.match(d.url,{ignoreSearch:true});
+    if(!res){port.postMessage({ok:false});return;}
+    const buf=await res.arrayBuffer();
+    port.postMessage({ok:true,type:res.headers.get('content-type')||'application/octet-stream',buffer:buf},[buf]);
+  }catch(_){
+    try{port.postMessage({ok:false});}catch(__){}
+  }
+});
 function isOfflineMode(){return (typeof navigator!=='undefined'&&navigator.onLine===false)||window.__COSMIC_OFFLINE_MODE__===true;}
 function readInstalledOfflinePacks(){
   const store=offlineManifestStore();
@@ -447,14 +462,26 @@ async function openOfflinePack(pack){
                 try{await cache.put(tUrl,new Response(repairedBlob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));}catch(_){}
               }
             }
+            const store=offlineManifestStore();
+            const patchedRecord={...pack,packVersion:4,upgradedAt:new Date().toISOString()};
+            if(store?.upsert){try{await store.upsert(patchedRecord);}catch(_){}}
+            pack=patchedRecord;
           }
         }
       }catch(_){}
     }
     try{
-      const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
       const parsed=new URL(launchUrl,location.href);
       const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
+      if(inSwScope&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
+        try{
+          await Promise.race([
+            navigator.serviceWorker.register(BASE+'sw.js?v=12',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready),
+            new Promise(r=>setTimeout(r,600))
+          ]);
+        }catch(_){}
+      }
+      const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
       if(hasSwController&&inSwScope){
         parsed.searchParams.set('cosmicOfflinePack','1');
         frameSrc=parsed.href;

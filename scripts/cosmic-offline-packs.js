@@ -514,20 +514,56 @@
   function hasActiveSw(){
     try{return typeof location!=='undefined'&&location.protocol!=='blob:'&&typeof navigator!=='undefined'&&navigator.serviceWorker&&Boolean(navigator.serviceWorker.controller);}catch(_){return false;}
   }
+  function readFromParentCache(hitUrl){
+    return new Promise(function(resolve){
+      try{
+        if(typeof window==='undefined'||typeof location==='undefined'||location.protocol!=='blob:'||!window.parent||window.parent===window||typeof MessageChannel==='undefined'){
+          return resolve(null);
+        }
+        var ch=new MessageChannel();
+        var done=false;
+        var timer=setTimeout(function(){if(!done){done=true;resolve(null);}},3500);
+        ch.port1.onmessage=function(ev){
+          if(done)return;
+          done=true;
+          clearTimeout(timer);
+          var d=ev&&ev.data;
+          if(d&&d.ok&&d.buffer){
+            resolve(new Response(d.buffer,{status:200,headers:{'Content-Type':d.type||'application/octet-stream'}}));
+          }else{
+            resolve(null);
+          }
+        };
+        window.parent.postMessage({type:'__COSMIC_OFFLINE_ASSET_REQ__',url:hitUrl},'*',[ch.port2]);
+      }catch(_){resolve(null);}
+    });
+  }
   function readFromPackCache(hitUrl,fallbackFetch){
     try{
       if(typeof caches!=='undefined'&&caches&&typeof caches.open==='function'){
         return caches.open(PACK_CACHE_NAME).then(function(cache){
           return cache.match(hitUrl).then(function(res){
             if(res)return res;
-            return fallbackFetch?fallbackFetch(hitUrl):null;
+            return cache.match(hitUrl,{ignoreSearch:true}).then(function(res2){
+              if(res2)return res2;
+              return readFromParentCache(hitUrl).then(function(pRes){
+                if(pRes)return pRes;
+                return fallbackFetch?fallbackFetch(hitUrl):null;
+              });
+            });
           });
         }).catch(function(){
-          return fallbackFetch?fallbackFetch(hitUrl):null;
+          return readFromParentCache(hitUrl).then(function(pRes){
+            if(pRes)return pRes;
+            return fallbackFetch?fallbackFetch(hitUrl):null;
+          });
         });
       }
     }catch(_){}
-    return fallbackFetch?Promise.resolve(fallbackFetch(hitUrl)).catch(function(){return null;}):Promise.resolve(null);
+    return readFromParentCache(hitUrl).then(function(pRes){
+      if(pRes)return pRes;
+      return fallbackFetch?Promise.resolve(fallbackFetch(hitUrl)).catch(function(){return null;}):Promise.resolve(null);
+    });
   }
   function getPackBlobUrl(hitUrl,overrideMime,urlHint){
     var key=(overrideMime||'')+'|'+hitUrl;
@@ -961,13 +997,37 @@
         return null;
       }
       let response;
+      const mapCdnFallback = (rawUrl) => {
+        try {
+          const parsed = new URL(rawUrl);
+          if (parsed.hostname === 'cdn.jsdelivr.net' && parsed.pathname.startsWith('/gh/')) {
+            return new URL('/ugs-cdn' + parsed.pathname + parsed.search, apiOrigin).href;
+          }
+          if (parsed.hostname === 'raw.githubusercontent.com' && /^\/Ultimate-Guy\/cosmicgames\/([^/]+)\/(.+)$/i.test(parsed.pathname)) {
+            const m = parsed.pathname.match(/^\/Ultimate-Guy\/cosmicgames\/([^/]+)\/(.+)$/i);
+            return new URL('/ugs-repo/' + m[1] + '/' + m[2] + parsed.search, apiOrigin).href;
+          }
+        } catch (_) {}
+        return '';
+      };
       try {
         const u = new URL(urlStr);
         const mode = u.origin === currentOrigin ? 'same-origin' : 'cors';
         response = await fetchFn(u.href, { cache: 'no-store', mode });
       } catch (_) {
-        if (!isOptional) skippedExternal.add(urlStr);
-        return null;
+        response = null;
+      }
+      if (!response || !response.ok) {
+        const proxyUrl = mapCdnFallback(urlStr);
+        if (proxyUrl && proxyUrl !== urlStr) {
+          try {
+            const pu = new URL(proxyUrl);
+            const pMode = pu.origin === currentOrigin ? 'same-origin' : 'cors';
+            response = await fetchFn(pu.href, { cache: 'no-store', mode: pMode });
+          } catch (_) {
+            response = null;
+          }
+        }
       }
       if (!response || !response.ok) {
         if (!isOptional) skippedExternal.add(urlStr);
@@ -1180,7 +1240,9 @@
           continue;
         }
         const jsAsset = await loadAsset(resolved, 'js');
-        if (!jsAsset) continue;
+        if (!jsAsset) {
+          throw new Error('Could not bundle required script: ' + resolved);
+        }
         jsAsset.inlinedInDom = true;
         addDiscoveredBase(resolved);
         const jsText = await jsAsset.blob.text();
@@ -1776,7 +1838,9 @@
         sameOriginUrl: String(raw.sameOriginUrl || ''),
         bytes: Number(raw.bytes) || 0,
         files: Number(raw.files) || 0,
-        assets: Array.isArray(raw.assets) ? raw.assets.slice(0, 8) : [],
+        assets: Array.isArray(raw.assets) ? raw.assets.slice() : [],
+        packVersion: Number(raw.packVersion) || 0,
+        upgradedAt: String(raw.upgradedAt || ''),
         installedAt: String(raw.installedAt || ''),
         scope: String(raw.scope || 'cosmic-internal-offline-pack')
       };

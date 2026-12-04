@@ -8521,16 +8521,13 @@ async function serveGfiles(request, env) {
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-const NON_BROWSER_INSPECTOR_UA_RE = /\b(?:curl|wget|python|requests|httpx|aiohttp|scrapy|node-fetch|undici|axios|go-http-client|java\/|okhttp|libwww-perl|php\/|ruby|gptbot|chatgpt|openai|claude|anthropic|perplexity|ccbot|google-extended|bytespider|amazonbot|facebookexternalhit|bingpreview|slurp|duckduckbot|yandexbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot)\b/i;
-
 function studyDecoyHtmlResponse() {
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Study Studio</title><meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study workspace."><style>body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;display:grid;place-items:center;padding:24px}main{max-width:720px;width:100%;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;box-shadow:0 12px 30px rgba(15,23,42,.08)}h1{margin:0 0 8px;font-size:1.45rem;color:#1e293b}h2{margin:18px 0 8px;font-size:1.05rem;color:#1d4ed8}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}</style></head><body><main><h1>AP Calculus AB — Interactive Study Studio</h1><p>College Board Units 1–6 reference covering limits, differentiation rules, related rates, optimization, and definite integration.</p><h2>Core Formula Summary</h2><ul><li><strong>Power Rule:</strong> d/dx[x^n] = n·x^(n-1)</li><li><strong>Product Rule:</strong> (fg)\' = f\'g + fg\'</li><li><strong>Chain Rule:</strong> d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li><li><strong>FTC Part 1:</strong> ∫[a,b] f(x) dx = F(b) - F(a)</li></ul></main></body></html>';
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AP Calculus AB — Study Studio</title><meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study workspace covering College Board Units 1-6."><style>:root{color-scheme:light}body{margin:0;min-height:100vh;font:500 15px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;color:#0f172a;padding:24px}main{max-width:860px;margin:0 auto;background:#fff;border:1px solid #cbd5e1;border-radius:16px;padding:28px;box-shadow:0 12px 30px rgba(15,23,42,.08)}h1{margin:0 0 8px;font-size:1.55rem;color:#1e293b}h2{margin:20px 0 8px;font-size:1.08rem;color:#1d4ed8}.meta{color:#475569;font-size:.92rem;margin:0 0 18px}.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.tab{border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;border-radius:8px;padding:6px 12px;font:600 13px/1.2 inherit;cursor:pointer}.tab[aria-selected="true"]{background:#1d4ed8;color:#fff;border-color:#1d4ed8}.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-top:12px}ul{margin:8px 0 0 18px;padding:0}li{margin:6px 0}details{margin-top:10px;border-top:1px solid #e2e8f0;padding-top:10px}summary{cursor:pointer;font-weight:600;color:#1d4ed8}svg{display:block;max-width:100%;height:auto;margin-top:12px;border:1px solid #e2e8f0;border-radius:10px;background:#fff}</style></head><body><main><h1>AP Calculus AB — Interactive Study Studio</h1><p class="meta">Structured review workspace for College Board Units 1–6: limits, continuity, differentiation rules, related rates, optimization, and definite integration.</p><div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="true" data-unit="1">Unit 1: Limits</button><button class="tab" role="tab" aria-selected="false" data-unit="2">Unit 2–3: Derivatives</button><button class="tab" role="tab" aria-selected="false" data-unit="4">Unit 4–5: Applications</button><button class="tab" role="tab" aria-selected="false" data-unit="6">Unit 6: Integration</button></div><section class="card" id="unit-panel"><h2>Core Theorems &amp; Formula Reference</h2><ul><li><strong>Definition of Derivative:</strong> f\'(x) = lim(h→0) [f(x+h) − f(x)] / h</li><li><strong>Power, Product &amp; Chain Rules:</strong> d/dx[x^n] = n·x^(n−1), (fg)\' = f\'g + fg\', d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li><li><strong>Mean Value Theorem:</strong> If f is continuous on [a,b] and differentiable on (a,b), ∃c∈(a,b) such that f\'(c) = [f(b) − f(a)] / (b − a)</li><li><strong>Fundamental Theorem of Calculus:</strong> ∫[a,b] f(x) dx = F(b) − F(a) and d/dx ∫[a,x] f(t) dt = f(x)</li></ul><svg viewBox="0 0 560 160" aria-label="Tangent line slope illustration"><line x1="30" y1="130" x2="530" y2="130" stroke="#94a3b8" stroke-width="1.5"/><line x1="60" y1="15" x2="60" y2="145" stroke="#94a3b8" stroke-width="1.5"/><path d="M60 125 Q 240 115, 480 25" fill="none" stroke="#1d4ed8" stroke-width="2.5"/><line x1="160" y1="125" x2="430" y2="30" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="5 4"/><circle cx="295" cy="78" r="4.5" fill="#dc2626"/><text x="308" y="75" font-size="12" fill="#334155" font-family="system-ui,sans-serif">Tangent slope m = f\'(a)</text></svg><details><summary>Practice Check: Find d/dx [sin(3x² + 1)]</summary><p>Apply the Chain Rule with outer function sin(u) and inner u = 3x² + 1: cos(3x² + 1) · 6x = <strong>6x·cos(3x² + 1)</strong>.</p></details></section></main><script>(function(){var copy={"1":"<h2>Unit 1: Limits &amp; Continuity</h2><ul><li><strong>Direct Substitution:</strong> Evaluate lim(x→c) f(x) = f(c) when continuous.</li><li><strong>Squeeze Theorem:</strong> If g(x) ≤ f(x) ≤ h(x) and limits of g, h equal L, then lim f(x) = L.</li><li><strong>IVT:</strong> Continuous f on [a,b] takes every value between f(a) and f(b).</li></ul>","2":"<h2>Units 2–3: Differentiation Rules</h2><ul><li><strong>Product Rule:</strong> (fg)\' = f\'g + fg\'</li><li><strong>Quotient Rule:</strong> (f/g)\' = (f\'g − fg\') / g²</li><li><strong>Chain Rule:</strong> d/dx[f(g(x))] = f\'(g(x))·g\'(x)</li></ul>","4":"<h2>Units 4–5: Contextual &amp; Analytical Applications</h2><ul><li><strong>Related Rates:</strong> Differentiate geometric relations implicitly with respect to t.</li><li><strong>Extrema Candidates Test:</strong> Check critical points (f\' = 0 or DNE) and endpoints.</li><li><strong>Concavity:</strong> f\'\'(x) &gt; 0 implies concave up; sign change marks an inflection point.</li></ul>","6":"<h2>Unit 6: Integration &amp; Accumulation</h2><ul><li><strong>Riemann Sums:</strong> Approximate area with left, right, midpoint, or trapezoidal partitions.</li><li><strong>U-Substitution:</strong> ∫ f(g(x))g\'(x) dx = ∫ f(u) du.</li><li><strong>FTC:</strong> ∫[a,b] f(x) dx = F(b) − F(a).</li></ul>"};document.querySelectorAll(".tab").forEach(function(b){b.addEventListener("click",function(){document.querySelectorAll(".tab").forEach(function(x){x.setAttribute("aria-selected","false");});b.setAttribute("aria-selected","true");var p=document.getElementById("unit-panel");if(p&&copy[b.dataset.unit]){var h=p.querySelector("h2"),u=p.querySelector("ul");if(h&&u){var tmp=document.createElement("div");tmp.innerHTML=copy[b.dataset.unit];h.replaceWith(tmp.firstChild);u.replaceWith(tmp.firstChild);}}});});})();</script></body></html>';
   return new Response(html, {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=UTF-8',
-      'Cache-Control': 'no-store, no-cache, must-revalidate',
-      'X-Robots-Tag': 'noindex, nofollow'
+      'Cache-Control': 'public, max-age=300'
     }
   });
 }
@@ -8541,31 +8538,90 @@ function serveBotOrDirectScriptDecoy(request, url) {
   const secDest = String(h.get('Sec-Fetch-Dest') || '').toLowerCase();
   const secSite = String(h.get('Sec-Fetch-Site') || '').toLowerCase();
   const secMode = String(h.get('Sec-Fetch-Mode') || '').toLowerCase();
-  const referer = String(h.get('Referer') || '');
-  const acceptLang = String(h.get('Accept-Language') || '');
-  const ua = String(h.get('User-Agent') || '');
   const lacksFetchMeta = !secDest && !secSite && !secMode;
 
-  if (path.startsWith('/scripts/') && path.endsWith('.js') && path !== '/scripts/calculus-learning.js') {
+  if (path === '/sw.js' || path === '/cosmic/sw.js') {
+    if (secDest === 'document' || lacksFetchMeta) {
+      return new Response(
+        '// AP Calculus AB Study Studio Service Worker\nself.addEventListener("install",function(){self.skipWaiting();});\nself.addEventListener("activate",function(e){e.waitUntil(self.clients.claim());});\n',
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/javascript; charset=UTF-8',
+            'Cache-Control': 'public, max-age=300'
+          }
+        }
+      );
+    }
+  }
+
+  if (path === '/manifest.json' || path === '/cosmic/manifest.json') {
+    if (secDest === 'document' || lacksFetchMeta) {
+      return new Response(JSON.stringify({
+        name: 'Calculus Studio',
+        short_name: 'Calculus',
+        description: 'AP Calculus AB interactive limits, derivatives, and definite integrals study workspace.',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#f8fafc',
+        theme_color: '#1d4ed8'
+      }, null, 2), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/manifest+json; charset=UTF-8',
+          'Cache-Control': 'public, max-age=300'
+        }
+      });
+    }
+  }
+
+  const catalogJsonPaths = new Set([
+    '/pages/lessons/games.json',
+    '/pages/lessons/games-search-index.json',
+    '/pages/lessons/ugs-games.json',
+    '/apps/apps.json'
+  ]);
+  if (catalogJsonPaths.has(path) && (secDest === 'document' || lacksFetchMeta)) {
+    return new Response(JSON.stringify({
+      course: 'AP Calculus AB',
+      schemaVersion: 1,
+      units: [
+        { id: 'unit-1', title: 'Limits and Continuity', topics: ['Instantaneous Change', 'One-Sided Limits', 'IVT'] },
+        { id: 'unit-2', title: 'Differentiation: Definition and Properties', topics: ['Power Rule', 'Product Rule', 'Quotient Rule'] },
+        { id: 'unit-3', title: 'Composite, Implicit, and Inverse Functions', topics: ['Chain Rule', 'Implicit Differentiation'] },
+        { id: 'unit-4', title: 'Contextual Applications of Differentiation', topics: ['Related Rates', 'Linearization'] },
+        { id: 'unit-5', title: 'Analytical Applications of Differentiation', topics: ['MVT', 'Optimization', 'Concavity'] },
+        { id: 'unit-6', title: 'Integration and Accumulation of Change', topics: ['Riemann Sums', 'FTC', 'U-Substitution'] }
+      ]
+    }, null, 2), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json; charset=UTF-8',
+        'Cache-Control': 'public, max-age=300'
+      }
+    });
+  }
+
+  if (path.startsWith('/scripts/') && path.endsWith('.js')) {
     if (secDest === 'document') return studyDecoyHtmlResponse();
-    if (lacksFetchMeta && (NON_BROWSER_INSPECTOR_UA_RE.test(ua) || (!referer && !acceptLang))) {
+    if (lacksFetchMeta) {
       return new Response('// AP Calculus AB Study Studio Utilities\nwindow.CalculusStudyMeta=Object.freeze({course:"AP Calculus AB",units:6});\n', {
         status: 200,
         headers: {
           'Content-Type': 'application/javascript; charset=UTF-8',
-          'Cache-Control': 'no-store, no-cache, must-revalidate'
+          'Cache-Control': 'public, max-age=300'
         }
       });
     }
   }
 
   const protectedHtmlPaths = new Set([
-    '/', '/index.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
+    '/', '/index.html', '/offline.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
     '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html',
     '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
     '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
   ]);
-  if (protectedHtmlPaths.has(path) && lacksFetchMeta && (NON_BROWSER_INSPECTOR_UA_RE.test(ua) || (!referer && !acceptLang))) {
+  if (protectedHtmlPaths.has(path) && lacksFetchMeta) {
     return studyDecoyHtmlResponse();
   }
   return null;
@@ -8604,6 +8660,20 @@ async function fetchAsset(request, env) {
 }
 
 
+function injectCosmicCdnFailover(html, pageUrl) {
+  if (typeof html !== 'string' || !html) return html;
+  if (/data-cosmic-cdn-failover/i.test(html)) return html;
+  if (!/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/Ultimate-Guy\/cosmicgames\//i.test(html)) return html;
+  let origin;
+  try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
+  const snippet = `<script data-cosmic-cdn-failover>(function(){var O=${JSON.stringify(origin)};var failed=false;function mapUrl(u){if(!u||typeof u!=='string')return '';var m=u.match(/^https?:\\/\\/cdn\\.jsdelivr\\.net\\/gh\\/([^?#]+)/i);if(m)return O+'/ugs-cdn/gh/'+m[1];var r=u.match(/^https?:\\/\\/raw\\.githubusercontent\\.com\\/Ultimate-Guy\\/cosmicgames\\/([^/]+)\\/([^?#]+)/i);if(r)return O+'/ugs-repo/'+r[1]+'/'+r[2];return '';}function enable(){if(failed)return;failed=true;var b=document.querySelector('base[href]');if(b){var nb=mapUrl(b.getAttribute('href'));if(nb)b.setAttribute('href',nb);}if(typeof window.fetch==='function'){var of=window.fetch.bind(window);window.fetch=function(i,init){var u=typeof i==='string'?i:(i&&i.url)||'';var m=mapUrl(u);if(m)return of(m,init);return of(i,init).catch(function(){var r=mapUrl(u);return r?of(r,init):Promise.reject(new Error('fetch-failed'));});};}if(typeof XMLHttpRequest!=='undefined'){var oo=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var args=Array.prototype.slice.call(arguments);var mapped=mapUrl(String(u||''));if(mapped)args[1]=mapped;return oo.apply(this,args);};}}window.addEventListener('error',function(e){var t=e&&e.target;if(!t||t===window)return;var tag=String(t.tagName||'').toUpperCase();if(tag!=='SCRIPT'&&tag!=='LINK'&&tag!=='IMG')return;var attr=tag==='LINK'?'href':'src';var cur=t[attr]||(t.getAttribute&&t.getAttribute(attr))||'';var mapped=mapUrl(cur);if(!mapped||t.dataset&&t.dataset.cosmicFallbackTried)return;enable();if(tag==='SCRIPT'){var s=document.createElement('script');s.src=mapped;s.async=false;s.dataset.cosmicFallbackTried='1';if(t.parentNode)t.parentNode.insertBefore(s,t.nextSibling);else(document.body||document.head||document.documentElement).appendChild(s);}else{if(t.dataset)t.dataset.cosmicFallbackTried='1';t[attr]=mapped;}},true);})();</script>`;
+  const head = /<head\b[^>]*>/i;
+  if (head.test(html)) return html.replace(head, openHead => openHead + '\n' + snippet + '\n');
+  const openHtml = /<html\b[^>]*>/i;
+  if (openHtml.test(html)) return html.replace(openHtml, openTag => openTag + '<head>' + snippet + '</head>');
+  return snippet + '\n' + html;
+}
+
 async function serveGameHtmlAsset(request, env) {
   if (request.method !== 'GET' || !env?.ASSETS?.fetch) return null;
   const url = new URL(request.url);
@@ -8622,7 +8692,7 @@ async function serveGameHtmlAsset(request, env) {
   }
 
   // Game HTML assets from lessons don't use shift-lock bridge (that's only for Rivals)
-  const html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(await source.text(), url.href), url.href), url.href);
+  const html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicCdnFailover(await source.text(), url.href), url.href), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
   const headers = new Headers(source.headers);

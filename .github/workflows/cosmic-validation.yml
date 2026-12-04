@@ -173,6 +173,37 @@ jobs:
           want_body "sw.js" 'Calculus Studio service worker'
           curle "$base/no-such-study-asset-404.js"; want_status "unknown-asset" 404
 
+          # A REAL BROWSER (not a bot/curl) with NO session cookie must still get
+          # only the facade. This is exactly what a "fetch it like a browser" tool
+          # does. If any of these leaks cc-root / the WORKSPACE ACCESS screen / the
+          # real catalog / the real hub JS, the gate is bypassable without the code.
+          ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -o "$body_file" -w '%{http_code}' \
+            -H "User-Agent: $ua" -H 'Sec-Fetch-Dest: document' -H 'Sec-Fetch-Mode: navigate' -H 'Sec-Fetch-Site: none' \
+            -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' -H 'Accept-Language: en-US,en;q=0.9' -H 'Upgrade-Insecure-Requests: 1' \
+            "$base/" 2>>"$err_file")"
+          want_status "browser-home-no-cookie" 200
+          want_body  "browser-home-no-cookie" 'AP Calculus AB — Interactive Study Studio'
+          ban_body   "browser-home-no-cookie" 'cc-root'
+          ban_body   "browser-home-no-cookie" 'WORKSPACE ACCESS'
+          ban_body   "browser-home-no-cookie" 'About:Blank'
+
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -o "$body_file" -w '%{http_code}' \
+            -H "User-Agent: $ua" -H 'Sec-Fetch-Dest: empty' -H 'Sec-Fetch-Mode: cors' -H 'Sec-Fetch-Site: same-origin' \
+            -H 'Accept: application/json' \
+            "$base/pages/lessons/games.json" 2>>"$err_file")"
+          want_status "browser-gamesjson-no-cookie" 200
+          want_body  "browser-gamesjson-no-cookie" 'AP Calculus AB'
+          ban_body   "browser-gamesjson-no-cookie" 'Blumgi Rocket'
+          ban_body   "browser-gamesjson-no-cookie" 'Bad Time Simulator'
+
+          status="$(curl -sS --retry 3 --retry-delay 2 --retry-all-errors --max-time 25 -o "$body_file" -w '%{http_code}' \
+            -H "User-Agent: $ua" -H 'Sec-Fetch-Dest: script' -H 'Sec-Fetch-Mode: no-cors' -H 'Sec-Fetch-Site: same-origin' \
+            "$base/scripts/cosmic-hub.js" 2>>"$err_file")"
+          want_status "browser-hubjs-no-cookie" 200
+          want_body  "browser-hubjs-no-cookie" 'CalculusStudyMeta'
+          ban_body   "browser-hubjs-no-cookie" 'COSMIC_HUB_RELEASE'
+
           # Entry API: unauthenticated state.
           curle "$base/api/entry-auth"
           if python3 - "$body_file" <<'PY'

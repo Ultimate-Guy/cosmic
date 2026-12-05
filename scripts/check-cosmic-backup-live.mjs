@@ -27,7 +27,13 @@ if (!password) {
       });
       const body = await response.json().catch(() => ({}));
       const ok = response.ok && body.ok;
-      if (!ok) verified = false;
+      if (!ok) {
+        verified = false;
+        if (kind === 'registry') {
+          const error = ['backup-control-unavailable','unauthorized','backup-status-unavailable'].includes(body.error) ? body.error : 'other';
+          console.log(`::warning::Registry status unavailable (HTTP ${response.status}; ${error}).`);
+        }
+      }
       console.log(`${kind}: ${ok ? (kind === 'registry' ? 'registry status responded' : 'credentials, RPC and read-only access responded') : 'connection not verified (HTTP '+response.status+')'}`);
     }
     console.log('Empty-batch probes do not test write access, backup completeness, or recovery.');

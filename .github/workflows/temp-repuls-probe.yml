@@ -1,0 +1,46 @@
+name: Temporary Repuls provider experiment
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Inspect the Poki and official Repuls pages in isolated frames
+        run: |
+          cat > /tmp/repuls-probe.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');
+          const {execSync}=require('node:child_process');
+          const http=require('node:http');
+          const note=(name,data)=>console.log('::notice::'+name+' '+JSON.stringify(data).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
+          const clean=u=>{try{const x=new URL(u);return x.origin+x.pathname.slice(0,100)}catch{return String(u).slice(0,150)}};
+          (async()=>{
+            const server=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html'});res.end('<!doctype html><body style="margin:0"><iframe style="width:1280px;height:800px;border:0" allow="autoplay; fullscreen; gamepad; pointer-lock"></iframe>')});
+            await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const browser=await chromium.launch({executablePath:execSync('command -v google-chrome || command -v chromium').toString().trim(),headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+            const cases=[['poki-through-option4','https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/repuls-io')],['poki-through-option5','https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/repuls-io')],['official-repuls-frame','https://repuls.io/']];
+            async function run([name,target]){
+              const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();const errors=[],bad=[];
+              page.on('console',m=>{if(m.type()==='error'&&errors.length<6)errors.push(m.text().slice(0,220))});
+              page.on('response',r=>{if(r.status()>=400&&bad.length<8)bad.push({url:clean(r.url()),status:r.status()})});
+              try{
+                await page.goto('http://127.0.0.1:'+server.address().port+'/');
+                await page.locator('iframe').evaluate((f,u)=>f.src=u,target);
+                await page.waitForTimeout(45000);
+                const frames=[];
+                for(const frame of page.frames()){
+                  let x={url:clean(frame.url())};
+                  try{x.title=await frame.title();x.details=await frame.evaluate(()=>({text:(document.body?.innerText||'').trim().replace(/\s+/g,' ').slice(0,240),canvases:[...document.querySelectorAll('canvas')].map(c=>({w:c.width,h:c.height,visible:c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0})).slice(0,3)}))}catch{}
+                  frames.push(x);
+                }
+                note(name,{frames,errors,bad});
+              }catch(e){note(name,{error:e.message.slice(0,300)})}
+              await context.close();
+            }
+            try{await Promise.all(cases.map(run))}finally{await browser.close();await new Promise(r=>server.close(r))}
+          })().catch(e=>{note('fatal',{error:e.message});process.exitCode=1});
+          JS
+          node /tmp/repuls-probe.cjs

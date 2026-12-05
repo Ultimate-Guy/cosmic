@@ -148,6 +148,8 @@ const sampleRuntime={
   FULL_BROWSER_AUDIT:true,
   LOCAL_BROWSER_SAMPLE:2,
   BROWSER_SAMPLE:2,
+  GAMES_LIB_SAMPLE:3,
+  SAMPLE_ROTATION:0,
   REGISTRIES:['pages/lessons/games.json','pages/lessons/ugs-games.json'],
   isExcludedCatalogEntry:game=>String(game.source||'').toLowerCase()==='ugs2'&&String(game.source_path||'').toLowerCase()==='cosmicgames2/866.html'
 };

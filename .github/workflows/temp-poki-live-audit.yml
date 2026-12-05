@@ -32,6 +32,9 @@ jobs:
                   for(const f of frames){const u=f.url();const title=await f.title().catch(()=>'');const n=await f.locator('canvas').count().catch(()=>0);canvas+=n;if(n>0)gameFrame=true;if(/Poki/i.test(title))pokiPage=true;if(/blocked|access denied|error/i.test(title))blocked=true;}
                   const detail=[];for(const f of frames){let u;try{u=new URL(f.url())}catch{continue};detail.push({host:u.hostname,path:u.pathname.slice(0,160),title:(await f.title().catch(()=>'' )).slice(0,100)});}
                   console.log('::notice::'+JSON.stringify({game:process.env.GAME_SLUG,option:id,proxyHttp,gameHttp,pokiPage,gameFrame,canvas,blocked,errors,failed,frames:detail,outerSrc:(await page.locator('#frame').getAttribute('src').catch(()=>''))}));
+                  await page.mouse.click(640,400).catch(()=>{});await page.keyboard.down('ArrowRight');await page.waitForTimeout(2000);await page.keyboard.up('ArrowRight');
+                  const shot=await page.screenshot({type:'jpeg',quality:30});const encoded=shot.toString('base64');
+                  for(let i=0;i<encoded.length;i+=9000)console.log('::notice::PIC '+process.env.GAME_SLUG+' '+Math.floor(i/9000)+' '+encoded.slice(i,i+9000));
                 }finally{await page.close()}
               }));
             }finally{await browser.close();server.close()}

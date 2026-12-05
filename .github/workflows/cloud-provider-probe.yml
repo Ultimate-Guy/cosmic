@@ -1,0 +1,19 @@
+name: Temporary cloud provider probe
+on:
+  pull_request:
+    paths:
+      - scripts/probe-cloud-provider.mjs
+      - .github/workflows/cloud-provider-probe.yml
+permissions:
+  contents: read
+jobs:
+  anonymous-provider-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright-core@1.57.0
+      - run: CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)" node scripts/probe-cloud-provider.mjs

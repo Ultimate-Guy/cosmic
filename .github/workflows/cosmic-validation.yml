@@ -4,6 +4,8 @@ on:
   workflow_run:
     workflows: ["Deploy static content to pages"]
     types: [completed]
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       full_catalog_audit:
@@ -21,18 +23,18 @@ permissions:
   contents: read
 
 concurrency:
-  group: cosmic-validation-${{ github.event_name == 'workflow_dispatch' && inputs.backup_only && 'backup' || 'fast' }}
+  group: cosmic-validation-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_only)) && 'backup' || 'fast' }}
   cancel-in-progress: true
 
 jobs:
   backup-connection-check:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
     name: Read-only ${{ matrix.kind }} backup connection
     runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        kind: [mail, cloud, registry, mail-status, cloud-uploaded]
+        kind: [mail, cloud, registry, mail-status, cloud-status, cloud-verify]
     steps:
       - uses: actions/checkout@v4
       - name: Check configured provider (no data writes)

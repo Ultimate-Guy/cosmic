@@ -6860,12 +6860,22 @@ if(action==='public_profile_save'){
       const meta = sql.exec('SELECT source_id,table_index,cursor FROM cosmic_cloud_backup_meta WHERE id=1').toArray()[0];
       if (!meta || meta.table_index >= tables.length) return meta;
       if (!Number.isSafeInteger(meta.table_index) || meta.table_index < 0) throw new Error('invalid-backfill-state');
-      const table = tables[meta.table_index], keys = COSMIC_CLOUD_BACKUP_TABLES[table];
-      const keyExpr = 'json_array(' + keys.join(',') + ')';
-      const rows = sql.exec(`SELECT rowid AS rid, ${keyExpr} AS record_key FROM ${table} WHERE rowid>? ORDER BY rowid LIMIT 25`, meta.cursor).toArray();
-      for (const row of rows) sql.exec('INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES(?,?)', table, row.record_key);
-      if (rows.length) sql.exec('UPDATE cosmic_cloud_backup_meta SET cursor=? WHERE id=1', rows[rows.length-1].rid);
-      else sql.exec('UPDATE cosmic_cloud_backup_meta SET table_index=table_index+1,cursor=0 WHERE id=1');
+      // Skip several empty tables per alarm rather than burning one Durable
+      // Object invocation per table. Work stays bounded: at most 12 table
+      // scans and 25 queued rows are performed in this transaction.
+      let index = meta.table_index, cursor = meta.cursor, emptyScans = 0;
+      while (index < tables.length && emptyScans < 12) {
+        const table = tables[index], keys = COSMIC_CLOUD_BACKUP_TABLES[table];
+        const keyExpr = 'json_array(' + keys.join(',') + ')';
+        const rows = sql.exec(`SELECT rowid AS rid, ${keyExpr} AS record_key FROM ${table} WHERE rowid>? ORDER BY rowid LIMIT 25`, cursor).toArray();
+        if (rows.length) {
+          for (const row of rows) sql.exec('INSERT INTO cosmic_cloud_backup_outbox(table_name,record_key) VALUES(?,?)', table, row.record_key);
+          cursor = rows[rows.length-1].rid;
+          break;
+        }
+        index++; cursor = 0; emptyScans++;
+      }
+      sql.exec('UPDATE cosmic_cloud_backup_meta SET table_index=?,cursor=? WHERE id=1', index, cursor);
       return meta;
     });
   }
@@ -10095,6 +10105,34 @@ async function handleCosmicBackupProbe(request, env, kind) {
   }
 }
 
+// Owner-only, read-only evidence that the current Cloud replica namespace
+// contains at least one non-deleted record. This does not compare all rows or
+// prove recoverability; no user record or identifier is returned to the caller.
+async function handleCosmicCloudBackupVerify(request, env) {
+  if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+  if (!/^Bearer \S+$/.test(request.headers.get('Authorization') || '') || !(await verifyAdminSession(request, env))) {
+    return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+  }
+  const config = mailAutoBackupConfig(env);
+  if (!config) return jsonResponse(request,{ok:false,error:'supabase-not-configured'},503);
+  try {
+    const id = env.USERNAME_REGISTRY.idFromName('global');
+    const statusResponse = await env.USERNAME_REGISTRY.get(id).fetch(new Request('https://registry.internal/cloud-backup/status'));
+    if (!statusResponse.ok) throw new Error('source');
+    const status = await statusResponse.json();
+    if (!status.ok || !status.enabled) return jsonResponse(request,{ok:false,error:'backup-disabled'},409);
+    const source = String(status.sourceId || '');
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(source)) throw new Error('source');
+    const response = await fetch(config.base + 'cosmic_cloud_backup_current?select=source_id&source_id=eq.' + source + '&deleted=eq.false&limit=1', {
+      method:'GET',headers:{apikey:config.key},signal:AbortSignal.timeout(15000)
+    });
+    if (!response.ok) throw new Error('replica');
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length > 1 || rows.some(row => row.source_id !== source)) throw new Error('replica');
+    return jsonResponse(request,{ok:true,hasCurrentRecords:rows.length === 1,scanAndQueueDrained:status.tablesBackfilled === status.tableCount && status.pending === 0});
+  } catch { return jsonResponse(request,{ok:false,error:'backup-verification-unavailable'},503); }
+}
+
 async function handleCosmicCloudBackupControl(request, env, action) {
   const method = action === 'status' ? 'GET' : 'POST';
   if (request.method !== method) return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
@@ -10305,6 +10343,7 @@ export default {
     if (url.pathname === '/api/developer/mail-backup') return handleCosmicMailBackup(request, env);
     if (url.pathname === '/api/developer/mail-backup-probe') return handleCosmicBackupProbe(request, env, 'mail');
     if (url.pathname === '/api/developer/cloud-backup-probe') return handleCosmicBackupProbe(request, env, 'cloud');
+    if (url.pathname === '/api/developer/cloud-backup-verify') return handleCosmicCloudBackupVerify(request, env);
     if (url.pathname === '/api/developer/cloud-backup-status') return handleCosmicCloudBackupControl(request, env, 'status');
     if (url.pathname === '/api/developer/cloud-backup-reseed') return handleCosmicCloudBackupControl(request, env, 'reseed');
     if (url.pathname === '/api/developer/mail-backup-status') return handleCosmicMailBackupControl(request, env, 'status');

@@ -65,5 +65,7 @@ jobs:
                   if not os.path.exists(file): continue
                   img=Image.open(file).convert('RGB'); stat=ImageStat.Stat(img)
                   img.thumbnail((240,160)); b=io.BytesIO(); img.save(b,format='JPEG',quality=35)
-                  print('::notice::SHOT '+os.path.basename(file)+' '+str({'size':Image.open(file).size,'stddev':stat.stddev,'sha':hashlib.sha256(open(file,'rb').read()).hexdigest()})+' '+base64.b64encode(b.getvalue()).decode())
+                  encoded=base64.b64encode(b.getvalue()).decode()
+                  chunks=[encoded[i:i+3000] for i in range(0,len(encoded),3000)]
+                  for i,chunk in enumerate(chunks): print(f'::notice::SHOT {os.path.basename(file)} {i}/{len(chunks)} {chunk}')
           PY

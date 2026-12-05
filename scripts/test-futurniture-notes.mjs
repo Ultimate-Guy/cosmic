@@ -132,7 +132,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic"
+  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic", "masterchess"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
@@ -262,7 +262,14 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Cosmic proxy route with the exact target path");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v30-remove-music"'), "Standalone app must load the status-watchdog browser controller");
+proxyWindowForTest.COSMIC_PRXY.select("masterchess");
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.equal(proxyWindowForTest.COSMIC_PRXY.state.verification, "unverified");
+assert.equal(proxyFrameForTest.getAttribute("src"), NOTES_PROXY_OPTIONS.masterchess.baseUrl,
+  "The selected fixed link must open its exact URL, not the entered address");
+
+
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v31-master-chess"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -276,8 +283,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v17"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v17"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v18"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v18"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v16"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&

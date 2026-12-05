@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v17";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v18";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -882,7 +882,12 @@ function restoreSession() {
       cosmicProxyCheckStartedAt=0;
       if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
-      if (state.verification === "opaque") {
+      if (state.verification === "unverified") {
+        proxyState.textContent = "Option 7 unverified";
+        proxyState.classList.add("is-unverified");
+        statusMode.textContent = "Fixed Master Chess link; provider verification may be required.";
+        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · fixed link";
+      } else if (state.verification === "opaque") {
         proxyState.textContent = (option && option.label || "Proxy") + " reachable";
         proxyState.classList.add("is-unverified");
         statusMode.textContent = state.error

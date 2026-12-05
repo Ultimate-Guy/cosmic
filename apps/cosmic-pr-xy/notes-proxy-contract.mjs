@@ -28,6 +28,11 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
   cosmic: {
     label: "Option 6",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
+  },
+  masterchess: {
+    label: "Option 7",
+    baseUrl: "https://self-aware.3s2p.com/32k3qz/qg9vbp92/tt9eyo66/aHR0cHM6Ly9wb2tpLmNvbS9lbi9nL21hc3Rlci1jaGVzcw?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
+    contract: "fixed-master-chess"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";
@@ -117,8 +122,8 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   if (option.contract === "notes-proxy") {
     return toProxyDocumentUrl(option.baseUrl, targetUrl);
   }
-  if (option.contract === "baked-route") {
-    // angelfern/learnhive route directly to the embedded target; return base unchanged.
+  if (option.contract === "baked-route" || option.contract === "fixed-master-chess") {
+    // Fixed routes open their configured destination, not the entered address.
     return option.baseUrl;
   }
   return `${option.baseUrl}/p/${encodeTarget(targetUrl)}/`;
@@ -220,6 +225,11 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
 
+  if (option.contract === "fixed-master-chess") {
+    // The provider can require an interactive challenge; no background request can verify playability.
+    return { optionId: id, baseUrl: option.baseUrl, verification: "unverified" };
+  }
+
   if (option.contract === "baked-route") {
     // angelfern/learnhive route directly to the embedded target; treat as opaque baked-route.
     return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque baked-route proxy", verification: "opaque" };
@@ -290,7 +300,13 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
 
 export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   const preferred = normalizeProxyOption(preferredOption);
-  const optionIds = Object.keys(NOTES_PROXY_OPTIONS);
+  // Do not switch to a fixed game as an automatic replacement for arbitrary browsing.
+  // If selected, keep the fixed game selected rather than silently switching away.
+  if (NOTES_PROXY_OPTIONS[preferred].contract === "fixed-master-chess") {
+    const result = await verifyProxyOption(preferred, fetchImpl);
+    return { ...result, attempted: [preferred], failures: [] };
+  }
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => NOTES_PROXY_OPTIONS[id].contract !== "fixed-master-chess");
   const start = optionIds.indexOf(preferred);
   const orderedOptions = [
     ...optionIds.slice(start),

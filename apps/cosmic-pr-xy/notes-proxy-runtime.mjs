@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v17";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v18";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -133,7 +133,9 @@ function updateBrowserFallback() {
   }
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
   notice.hidden = !target;
-  const message = state.available && state.verification === "opaque"
+  const message = state.available && state.verification === "unverified"
+    ? "Option 7 opens the fixed Master Chess link, not the address entered. The provider may require verification."
+    : state.available && state.verification === "opaque"
     ? "Proxy host is reachable, but browser security hides its HTTP status and page content."
     : state.available
     ? "Proxy response received. Some websites may still block embedded viewing."
@@ -146,6 +148,7 @@ function settingsStatus() {
   if (state.checking) return "Checking " + option.label + "…";
   if (state.available) {
     if (state.error) return state.error;
+    if (state.verification === "unverified") return "Option 7 is a fixed Master Chess link; access is unverified.";
     if (state.verification === "opaque") {
       return option.label + " reachable; provider response is hidden from Cosmic.";
     }

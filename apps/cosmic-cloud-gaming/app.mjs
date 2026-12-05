@@ -3,8 +3,10 @@ import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-x
 
 const allowed = await window.CosmicOwnerApps?.getCloudGaming();
 if (allowed) {
+  document.title = 'Cosmic Cloud Gaming';
   document.getElementById('player').hidden = false;
   const revoke = () => {
+    document.title = 'Cosmic App';
     document.getElementById('player').hidden = true;
     document.getElementById('game-frame').removeAttribute('src');
   };

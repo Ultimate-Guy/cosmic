@@ -35,6 +35,7 @@ try{
     if(authorized)await page.locator('#player').waitFor({state:'visible'});
     else await page.waitForTimeout(300);
     assert.equal(await page.locator('#player').isVisible(),authorized,label+' direct app');
+    assert.equal(await page.title(),authorized?'Cosmic Cloud Gaming':'Cosmic App',label+' direct app title');
     if(authorized){
       await page.evaluate(()=>{localStorage.removeItem('cosmicCloudAccountV1');window.dispatchEvent(new Event('cosmic-account-logged-out'))});
       assert.equal(await page.locator('#player').isVisible(),false,'logout immediately hides the app');

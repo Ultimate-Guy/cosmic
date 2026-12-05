@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import {GAMES, ROUTES, chooseRoute, gameTarget, PROVIDER_ORIGIN} from '../apps/cosmic-cloud-gaming/catalog.mjs';
+import {GAMES, ROUTES, CLOUD_ROUTE_STORAGE_KEY, chooseRoute, gameTarget, PROVIDER_ORIGIN} from '../apps/cosmic-cloud-gaming/catalog.mjs';
 import {toProxyOptionUrl, decodeToken, NOTES_PROXY_OPTION_STORAGE_KEY} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
 assert.equal(new Set(GAMES.map(g=>g.id)).size,GAMES.length);
 assert.ok(GAMES.length>=10);
 for (const game of GAMES) {
   const target=gameTarget(game.id);
   assert.equal(new URL(target).origin,PROVIDER_ORIGIN);
-  for (const route of ROUTES) {
+  for (const route of ROUTES.filter(route => route !== 'direct')) {
     const u=new URL(toProxyOptionUrl(route,target));
     assert.notEqual(u.origin,PROVIDER_ORIGIN,'no direct fallback');
     const token=u.pathname.match(/\/p\/([^/]+)\//)?.[1];
@@ -31,7 +31,7 @@ const saved=new Map([[NOTES_PROXY_OPTION_STORAGE_KEY,'mnm']]);
 const document={getElementById:id=>elements[id],createElement:()=>new Element(),body:new Element()};
 const localStorage={getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)};
 const src=fs.readFileSync('apps/cosmic-cloud-gaming/app.mjs','utf8').replace(/^import .*;\n/gm,'');
-vm.runInNewContext(src,{document,localStorage,GAMES,ROUTES,chooseRoute,gameTarget,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl});
+vm.runInNewContext(src,{document,localStorage,GAMES,ROUTES,chooseRoute,gameTarget,CLOUD_ROUTE_STORAGE_KEY,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl});
 assert.equal(elements.route.value,'mnm');
 assert.equal(elements['games-grid'].children.length,GAMES.length);
 elements.search.value='minecraft';elements.search.listeners.input();
@@ -40,6 +40,12 @@ elements['games-grid'].children[0].click();
 assert.equal(elements.player.hidden,false); assert.equal(elements['player-name'].textContent,'Minecraft Trial');
 assert.equal(elements['game-frame'].src,toProxyOptionUrl('mnm',gameTarget('minecraft')));
 elements.focus.click();assert.equal(elements['game-frame'].focused,true);
+elements.close.click();
+elements.route.value='direct'; elements.route.listeners.change();
+assert.equal(saved.get(CLOUD_ROUTE_STORAGE_KEY),'direct');
+assert.equal(saved.get(NOTES_PROXY_OPTION_STORAGE_KEY),'mnm','Cloud Gaming must not alter the shared proxy preference');
+elements['featured-play'].click();
+assert.equal(elements['game-frame'].src,gameTarget('roblox'),'direct route uses the fixed nowgg.fun destination');
 elements.close.click();assert.equal(elements.player.hidden,true);assert.equal(elements['game-frame'].src,'about:blank');
 elements.search.value='not a game';elements.search.listeners.input();assert.equal(elements.empty.hidden,false);
 assert.ok(fs.readFileSync('apps/app.html','utf8').includes('allow="fullscreen; autoplay; gamepad;'));

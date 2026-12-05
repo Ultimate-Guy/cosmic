@@ -1,18 +1,20 @@
-import { GAMES, ROUTES, chooseRoute, gameTarget } from './catalog.mjs';
+import { GAMES, ROUTES, CLOUD_ROUTE_STORAGE_KEY, chooseRoute, gameTarget } from './catalog.mjs';
 import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-xy/notes-proxy-contract.mjs';
 const $ = id => document.getElementById(id);
 const grid = $('games-grid'), search = $('search'), frame = $('game-frame'), player = $('player'), route = $('route');
-try { route.value = chooseRoute(localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY)); } catch (_) { route.value = chooseRoute(''); }
-route.addEventListener('change', () => { try { localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, chooseRoute(route.value)); } catch (_) {} });
+try {
+  route.value = chooseRoute(localStorage.getItem(CLOUD_ROUTE_STORAGE_KEY) || localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY));
+} catch (_) { route.value = chooseRoute(''); }
+route.addEventListener('change', () => { try { localStorage.setItem(CLOUD_ROUTE_STORAGE_KEY, chooseRoute(route.value)); } catch (_) {} });
 function launch(id) {
   const target = gameTarget(id), game = GAMES.find(item => item.id === id);
   if (!target || !game || !ROUTES.includes(route.value)) return;
   $('player-notice').textContent = 'Click inside the game to use your keyboard or controller. Controls, connectivity and session duration are determined by the streaming service.';
   $('player-name').textContent = game.name;
   frame.title = game.name + ' cloud session';
-  // The proxy and game execute on their own origin, not the Cosmic origin.
-  // Never silently fall back to a direct connection if the proxy fails.
-  frame.src = toProxyOptionUrl(route.value, target);
+  // Direct must be explicitly selected; a failed proxy never falls back to it.
+  // Both the provider and any selected proxy execute outside the Cosmic origin.
+  frame.src = route.value === 'direct' ? target : toProxyOptionUrl(route.value, target);
   player.hidden = false;
   document.body.classList.add('playing');
   $('close').focus();

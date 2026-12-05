@@ -12,11 +12,12 @@ export const GAMES = Object.freeze([
   {id:'cookie', name:'CookieRun', label:'Run & collect', accent:'orange', glyph:'✧', path:'/apps/a/10019/b.html'},
   {id:'android', name:'Android launcher', label:'Explore more apps', accent:'violet', glyph:'▦', path:'/apps/uncube/7074/now.html'}
 ]);
-export const ROUTES = Object.freeze(['futurniture','mnm','query','cosmic']);
+export const ROUTES = Object.freeze(['direct','futurniture','mnm','query','cosmic']);
+export const CLOUD_ROUTE_STORAGE_KEY = 'cosmicCloudGamingRouteV1';
 export function gameTarget(id) {
   const game = GAMES.find(item => item.id === id);
   return game ? new URL(game.path, PROVIDER_ORIGIN).href : null;
 }
 export function chooseRoute(value) {
-  return ROUTES.includes(value) ? value : ROUTES[0];
+  return ROUTES.includes(value) ? value : 'futurniture';
 }

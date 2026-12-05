@@ -23,6 +23,7 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+  await page.route('https://nowgg.fun/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock direct stream</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'}));
   await page.route('https://futurniture.site/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock stream</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'}));
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
   assert.equal(await page.locator('.game-card').count(),10);
@@ -38,6 +39,16 @@ try {
   assert.equal(await stream.locator('#keys').textContent(),'w:true','focused iframe receives a real keyboard event');
   await page.locator('#close').click();
   assert.equal(await page.locator('#player').isHidden(),true);
+  await page.locator('#route').selectOption('direct');
+  await page.locator('#featured-play').click();
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),'https://nowgg.fun/apps/a/19900/b.html');
+  await page.frameLocator('#game-frame').locator('#keys').waitFor();
+  await page.locator('#focus').click();
+  await page.keyboard.press('w');
+  assert.equal(await page.frameLocator('#game-frame').locator('#keys').textContent(),'w:true');
+  await page.locator('#close').click();
+  await page.reload();
+  assert.equal(await page.locator('#route').inputValue(),'direct','Cloud Gaming remembers its explicit route');
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile layout must not overflow horizontally');
   console.log('Local cloud gaming browser smoke passed with mock proxy and real keyboard focus.');

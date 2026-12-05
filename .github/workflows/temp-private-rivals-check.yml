@@ -12,6 +12,9 @@ jobs:
         env:
           ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           umask 077
@@ -23,6 +26,11 @@ jobs:
           status=$(curl -sS --max-time 30 -c "$dir/cookies" -o "$dir/auth" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$dir/body" "$base/api/entry-auth")
           [ "$status" = 200 ] || { echo '::error::Could not authenticate live test.'; exit 1; }
           rev=$(python3 -c 'import json;print(json.load(open(".github/source-sync/rivals-state.json"))["commit"])')
+          if npx --yes wrangler@4 secret list --config wrangler.jsonc --format json > "$dir/secrets" 2>/dev/null; then
+            python3 -c 'import json,sys; print("::notice::Worker read secret present: "+str(any(x.get("name")=="RIVALS_READ_TOKEN" for x in json.load(open(sys.argv[1])))))' "$dir/secrets"
+          else echo '::notice::Worker read secret presence unknown'; fi
+          status=$(curl -sS --max-time 30 -o "$dir/raw" -w '%{http_code}' -H "Authorization: Bearer $RIVALS_SYNC_TOKEN" "https://raw.githubusercontent.com/Ultimate-Guy/rivals/$rev/Rivals/index.html?private-probe=$GITHUB_RUN_ID")
+          echo "::notice::Actions sync token private raw HTTP $status"
           root="$base/ugs-cdn/gh/Ultimate-Guy/rivals@$rev/Rivals"
           for file in index.html Build/d05601b25645f860937198e6af5188dd.loader.js; do
             status=$(curl -sS --max-time 45 -b "$dir/cookies" -o "$dir/result" -w '%{http_code}' "$root/$file?private-probe=$GITHUB_RUN_ID")

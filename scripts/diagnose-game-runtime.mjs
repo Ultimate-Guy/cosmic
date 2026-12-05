@@ -24,15 +24,19 @@ for (const game of [
     let s=e.initiator?.stack;const frames=[];
     while(s&&frames.length<4){for(const f of s.callFrames||[]){let name='';try{name=new URL(f.url).pathname}catch{};if(name)frames.push(name+':'+(f.lineNumber+1));if(frames.length>=4)break;}s=s.parent;}
     initiator=frames.join(' | ')||String(e.initiator?.type||'unknown');
+    console.log('::notice::Deadplate missing-home initiator: '+initiator);
   });
   let visual='unknown';
   try {
-    await page.goto(origin+game[1],{waitUntil:'domcontentloaded',timeout:30000});
-    await page.waitForTimeout(25000);
-    visual=await page.evaluate(()=>JSON.stringify({canvas:document.querySelectorAll('canvas').length,body:!!document.body,title:document.title}));
+    await page.goto(origin+game[1],{waitUntil:'domcontentloaded',timeout:20000});
+    await new Promise(resolve=>setTimeout(resolve,12000));
+    visual=await Promise.race([
+      page.evaluate(()=>JSON.stringify({canvas:document.querySelectorAll('canvas').length,body:!!document.body,title:document.title})),
+      new Promise(resolve=>setTimeout(()=>resolve('renderer unresponsive'),5000))
+    ]);
   }catch(e){errors.push(String(e.message).slice(0,180));}
   console.log('::notice::'+game[0]+' visual='+visual+' network='+JSON.stringify(network)+' errors='+JSON.stringify(errors.slice(0,3)));
   if(game[0]==='Deadplate')console.log('::notice::Deadplate missing-home initiator: '+initiator);
-  await context.close();
+  await Promise.race([context.close(),new Promise(resolve=>setTimeout(resolve,5000))]);
 }
 await browser.close();

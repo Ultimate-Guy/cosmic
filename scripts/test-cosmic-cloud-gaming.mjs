@@ -23,7 +23,7 @@ class Element {
   addEventListener(name, fn) { this.listeners[name] = fn; }
   focus() { this.focused = true; }
   click() { return this.listeners.click?.(); }
-  get selectedOptions() { return [{textContent: {futurniture:'Option 1',mnm:'Option 2',query:'Option 11',cosmic:'Option 12'}[this.value]}]; }
+  get selectedOptions() { return [{textContent: {futurniture:'Option 1',mnm:'Option 2',query:'Option 10',cosmic:'Option 11'}[this.value]}]; }
 }
 const elements = Object.fromEntries(['game-frame','route','status','home','roblox','restart','focus','fullscreen','player','cover','cover-title','library','connecting','show-game','resume'].map(id => [id, new Element()]));
 const cards=CLOUD_GAMES.map(g=>Object.assign(new Element(),{dataset:{cloudGame:g.id}}));

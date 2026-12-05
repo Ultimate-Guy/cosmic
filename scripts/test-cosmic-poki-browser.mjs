@@ -35,7 +35,7 @@ try{
   }
   const clip=await checkCrop(1280);
   await page.mouse.click(clip.x+clip.width/2,clip.y+clip.height/2);assert.equal(await game.textContent(),'clicked');
-  await page.setViewportSize({width:390,height:844});await checkCrop(390);
+  await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>Math.abs(document.querySelector('#crop').getBoundingClientRect().width-390)<1);await checkCrop(390);
   await page.locator('#view').click();let frame=await page.locator('#frame').boundingBox();assert.equal(frame.x,0);assert.equal(frame.y,0);assert.equal(frame.width,390);assert.equal(frame.height,844);
   await page.locator('#view').click();
   await page.locator('#proxy').selectOption('mnm');await page.waitForURL('**/game-shell.html?**');

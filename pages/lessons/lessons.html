@@ -263,7 +263,7 @@
                 if(!index||index.schemaVersion!==1||!Array.isArray(index.games))throw new Error('Game search index has an unsupported format');
                 if(index.games.length!==Number(index.localCount)+Number(index.importedCount))throw new Error('Game search index count does not match its manifest');
                 if(index.games.some(game=>!game||typeof game.path!=='string'||!game.path.trim()||typeof game.name!=='string'||!game.id))throw new Error('Game search index contains an entry without a stable ID, name, or launch reference');
-                const poki=await fetch('poki-games.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null);
+                const poki=await fetch('poki-games.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
                 allGames=window.CosmicPokiCatalog?window.CosmicPokiCatalog.merge(index.games,poki):index.games;
                 window.__COSMIC_GAME_CATALOG__=allGames;
                 try{window.dispatchEvent(new Event('cosmic-game-catalog-ready'));}catch(e){}

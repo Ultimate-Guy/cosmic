@@ -84,8 +84,8 @@ async function init(){
   if(!granted){location.replace(home.href);return;}
   if(!window.CosmicPokiCatalog.slugPattern.test(slug)){showError('Invalid game address.');return;}
   const [manifest,index]=await Promise.all([
-    fetch('poki-games.json?v=1').then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('games-search-index.json?build=catalog-v1').then(r=>r.ok?r.json():null).catch(()=>null)
+    fetch('poki-games.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
+    fetch('games-search-index.json?build=catalog-v1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
   ]);
   if(!Array.isArray(manifest?.slugs)||!manifest.slugs.includes(slug)){showError('This game is not in the current catalog.');return;}
   if(fallbackId&&Array.isArray(index?.games)){

@@ -38,3 +38,34 @@ jobs:
             if [ "$file" = index.html ]; then grep -qi 'unity-canvas' "$dir/result" || { echo '::error::Rivals document is not game HTML'; exit 1; }; else grep -q 'createUnityInstance' "$dir/result" || { echo '::error::Rivals loader is invalid'; exit 1; }; fi
             echo "::notice::Private Rivals $file returned valid content through Worker."
           done
+      - name: Install browser dependency
+        if: always()
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Check live Poki Drive Mad
+        if: always()
+        env:
+          ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: |
+          cat > /tmp/poki-live.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+            try{
+              const page=await browser.newPage({viewport:{width:1280,height:800}}),base='https://cosmicv2.v75ultimate.workers.dev';
+              await page.goto(base+'/');
+              const auth=await page.evaluate(async({code,password})=>{const r=await fetch('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,admin_password:password})});return r.status},{code:process.env.ENTRY_CODE,password:process.env.OWNER_PASSWORD});
+              if(auth!==200)throw Error('entry authentication failed');
+              await page.evaluate(()=>{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');localStorage.setItem('cosmicPrxyProxyOptionV3','xylora3')});
+              await page.goto(base+'/pages/lessons/poki-shell.html?slug=drive-mad',{waitUntil:'domcontentloaded'});
+              await page.waitForTimeout(75000);
+              const frame=page.frames().find(f=>/games\.poki\.com/.test(f.url()));
+              const canvases=frame?await frame.locator('canvas').count():0;
+              const clip=await page.locator('#crop').boundingBox();
+              const src=await page.locator('#frame').getAttribute('src');
+              console.log('::notice::Live Poki result: '+JSON.stringify({pokiGameFrame:!!frame,canvases,clip,outerHost:src?new URL(src).hostname:null}));
+              if(!frame||!canvases)throw Error('No Poki game canvas found; gameplay not verified');
+            }finally{await browser.close()}
+          })().catch(e=>{console.log('::error::'+e.message);process.exitCode=1});
+          JS
+          node /tmp/poki-live.cjs

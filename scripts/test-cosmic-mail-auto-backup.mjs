@@ -12,10 +12,16 @@ try {
   const {UsernameRegistry,default:worker}=await import(pathToFileURL(path.join(dir,'worker.mjs')).href);
   const instance=Object.create(UsernameRegistry.prototype);
   instance.env={COSMIC_MAIL_AUTO_BACKUP:'enabled',COSMIC_SUPABASE_URL:'https://project.supabase.co',COSMIC_SUPABASE_SECRET_KEY:'sb_secret_test'};
-  const initialization=[]; let alarm=null;
-  instance.state={storage:{sql:{exec:(query,...args)=>{initialization.push([query,args]); return {toArray:()=>[]};}},transactionSync:fn=>fn(),getAlarm:async()=>alarm,setAlarm:async value=>{alarm=value;}}};
+  const initialization=[]; let alarm=null, phase='account', pending=false;
+  instance.state={storage:{sql:{exec:(query,...args)=>{initialization.push([query,args]); return {toArray:()=>query.startsWith('SELECT phase FROM')?[{phase}]:query.startsWith('SELECT 1 AS pending')&&pending?[{pending:1}]:[]};}},transactionSync:fn=>fn(),getAlarm:async()=>alarm,setAlarm:async value=>{alarm=value;}}};
   await instance.initializeMailAutoBackup();
   assert.ok(alarm>Date.now(),'initial backfill is scheduled');
+  alarm=null;phase='done';
+  await instance.initializeMailAutoBackup();
+  assert.equal(alarm,null,'a completed empty replica remains idle after object wake');
+  pending=true;
+  await instance.initializeMailAutoBackup();
+  assert.ok(alarm>Date.now(),'queued work is resumed after object wake');
   const py=spawnSync('python3',['scripts/test-cosmic-mail-outbox-sqlite.py'],{input:JSON.stringify(initialization),encoding:'utf8'});
   assert.equal(py.status,0,py.stdout+py.stderr);
 

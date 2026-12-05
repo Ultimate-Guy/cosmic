@@ -372,6 +372,7 @@ function mergeSnapshots(localBundle,remoteBundle,username){
 }
 
 let activeSyncPromise=null;
+let queuedSyncPromise=null;
 let pendingScheduledTimer=0;
 
 async function runSyncOnce(){
@@ -435,7 +436,21 @@ async function runSyncOnce(){
 
 function sync(){
   if(activeSyncPromise){
-    return activeSyncPromise.then(()=>runSyncOnce(),()=>runSyncOnce());
+    // Coalesce a burst, but perform one trailing pass: local state may change
+    // while the active snapshot is in flight. The trailing pass stays tracked
+    // too, so later callers cannot accidentally start overlapping writes.
+    if(!queuedSyncPromise){
+      const previous=activeSyncPromise;
+      const startNext=()=>{
+        if(queuedSyncPromise===next)queuedSyncPromise=null;
+        return runSyncOnce();
+      };
+      const next=previous.then(startNext,startNext);
+      activeSyncPromise=next;
+      queuedSyncPromise=next;
+      void next.then(()=>{if(activeSyncPromise===next)activeSyncPromise=null;},()=>{if(activeSyncPromise===next)activeSyncPromise=null;});
+    }
+    return queuedSyncPromise;
   }
   const run=runSyncOnce();
   activeSyncPromise=run;

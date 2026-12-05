@@ -1,0 +1,51 @@
+name: Temporary Poki gameplay verification
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright-core@1.55.0
+      - run: python3 -m pip install --user pillow
+      - name: Inspect multiple Poki games through the existing proxy
+        run: |
+          cat > /tmp/poki-test.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');
+          const {execSync}=require('node:child_process'); const http=require('node:http');
+          const note=(name,data)=>console.log('::notice::'+name+' '+JSON.stringify(data).replace(/%/g,'%25').replace(/\n/g,'%0A'));
+          (async()=>{
+            const server=http.createServer((q,r)=>{r.setHeader('content-type','text/html');r.end('<iframe style="position:fixed;inset:0;width:100%;height:100%;border:0" allow="autoplay;fullscreen;gamepad;pointer-lock"></iframe>')});
+            await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const browser=await chromium.launch({executablePath:execSync('command -v google-chrome || command -v chromium').toString().trim(),headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+            async function test(slug){
+              const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),errors=[];
+              page.on('console',m=>{if(m.type()==='error'&&errors.length<5) errors.push(m.text().slice(0,120));});
+              try{
+                await page.goto('http://127.0.0.1:'+server.address().port+'/');
+                const target='https://poki.com/en/g/'+slug;
+                await page.locator('iframe').evaluate((f,u)=>f.src='https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent(u),target);
+                await page.waitForTimeout(85000);
+                let selected;
+                for(const frame of page.frames()){
+                  const canvas=frame.locator('canvas:visible').first();
+                  if(await canvas.count())try{await canvas.screenshot({path:'/tmp/'+slug+'-before.png',timeout:8000});selected=canvas;break;}catch{}
+                }
+                if(selected){const box=await selected.boundingBox();await selected.click({position:{x:box.width*.5,y:box.height*.5},timeout:8000}).catch(()=>{});await page.keyboard.press('Space');await page.keyboard.press('ArrowUp');await page.waitForTimeout(18000);await selected.screenshot({path:'/tmp/'+slug+'-after.png',timeout:8000}).catch(()=>{});}
+                note(slug,{frames:await Promise.all(page.frames().map(async f=>({url:f.url().split('?')[0].slice(0,100),title:await f.title().catch(()=>''),text:await f.evaluate(()=>document.body?.innerText?.slice(0,120)||'').catch(()=>''),canvas:await f.locator('canvas:visible').count().catch(()=>0)}))),errors});
+              }catch(e){note(slug,{error:e.message.slice(0,200)})}finally{await context.close()}
+            }
+            try{await Promise.all(['drive-mad','subway-surfers','stickman-hook'].map(test));}finally{await browser.close();server.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1});
+          JS
+          node /tmp/poki-test.cjs
+          python3 - <<'PY'
+          import base64,io,glob,os
+          from PIL import Image
+          for file in glob.glob('/tmp/*-before.png')+glob.glob('/tmp/*-after.png'):
+              image=Image.open(file).convert('RGB');image.thumbnail((320,200));out=io.BytesIO();image.save(out,format='JPEG',quality=40)
+              data=base64.b64encode(out.getvalue()).decode();chunks=[data[i:i+3000] for i in range(0,len(data),3000)]
+              for i,chunk in enumerate(chunks): print(f'::notice::SHOT {os.path.basename(file)} {i}/{len(chunks)} {chunk}')
+          PY

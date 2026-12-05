@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright-core@1.55.0
+      - run: python3 -m pip install --user pillow
       - name: Inspect the Poki and official Repuls pages in isolated frames
         run: |
           cat > /tmp/repuls-probe.cjs <<'JS'
@@ -21,7 +22,7 @@ jobs:
             const server=http.createServer((req,res)=>{res.writeHead(200,{'content-type':'text/html'});res.end('<!doctype html><body style="margin:0"><iframe style="width:1280px;height:800px;border:0" allow="autoplay; fullscreen; gamepad; pointer-lock"></iframe>')});
             await new Promise(r=>server.listen(0,'127.0.0.1',r));
             const browser=await chromium.launch({executablePath:execSync('command -v google-chrome || command -v chromium').toString().trim(),headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
-            const cases=[['poki-through-option4','https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/repuls-io')],['poki-through-option5','https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/repuls-io')],['official-repuls-frame','https://repuls.io/']];
+            const cases=[['poki-through-option4','https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/repuls-io')],['official-repuls-frame','https://repuls.io/']];
             async function run([name,target]){
               const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();const errors=[],bad=[];
               page.on('console',m=>{if(m.type()==='error'&&errors.length<6)errors.push(m.text().slice(0,220))});
@@ -29,7 +30,18 @@ jobs:
               try{
                 await page.goto('http://127.0.0.1:'+server.address().port+'/');
                 await page.locator('iframe').evaluate((f,u)=>f.src=u,target);
-                await page.waitForTimeout(45000);
+                await page.waitForTimeout(60000);
+                for(const frame of page.frames()){
+                  try {
+                    const canvas=frame.locator('canvas:visible').first();
+                    if(await canvas.count()){
+                      await canvas.screenshot({path:'/tmp/'+name+'-before.png',timeout:5000});
+                      await canvas.click({timeout:5000});await page.keyboard.press('Space');await page.waitForTimeout(6000);
+                      await canvas.screenshot({path:'/tmp/'+name+'-after.png',timeout:5000});
+                      break;
+                    }
+                  }catch{}
+                }
                 const frames=[];
                 for(const frame of page.frames()){
                   let x={url:clean(frame.url())};
@@ -44,3 +56,14 @@ jobs:
           })().catch(e=>{note('fatal',{error:e.message});process.exitCode=1});
           JS
           node /tmp/repuls-probe.cjs
+          python3 - <<'PY'
+          import base64, hashlib, io, os
+          from PIL import Image, ImageStat
+          for name in ['poki-through-option4','official-repuls-frame']:
+              files=[f'/tmp/{name}-before.png',f'/tmp/{name}-after.png']
+              for file in files:
+                  if not os.path.exists(file): continue
+                  img=Image.open(file).convert('RGB'); stat=ImageStat.Stat(img)
+                  img.thumbnail((240,160)); b=io.BytesIO(); img.save(b,format='JPEG',quality=35)
+                  print('::notice::SHOT '+os.path.basename(file)+' '+str({'size':Image.open(file).size,'stddev':stat.stddev,'sha':hashlib.sha256(open(file,'rb').read()).hexdigest()})+' '+base64.b64encode(b.getvalue()).decode())
+          PY

@@ -27,22 +27,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  focused-game-diagnosis:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.backup_only }}
-    name: Focused game runtime diagnosis
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - run: npm init -y >/dev/null 2>&1 && npm install --no-save playwright-core@1.55.0 >/dev/null 2>&1
-      - name: Inspect three game frames
-        env:
-          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
-          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-        run: |
-          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          node scripts/diagnose-game-runtime.mjs
-
   backup-connection-check:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
     name: Read-only ${{ matrix.kind }} backup connection

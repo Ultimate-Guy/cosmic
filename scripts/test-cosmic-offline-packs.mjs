@@ -486,7 +486,10 @@ assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asse
 
 // 7. Wiring checks in cosmic-studio.html, sw.js, Command Center, Cloud Sync, and worker.js
 assert.ok(studioHtml.includes('scripts/cosmic-offline-packs.js'), 'Studio must load cosmic-offline-packs.js');
-assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-source"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
+assert.ok(studioHtml.includes('id="pack-search"') && studioHtml.includes('id="pack-game"'), 'Studio offline pack controls must exist');
+assert.ok(!studioHtml.includes('id="pack-source"') && !studioHtml.includes("o.textContent=g.name+' · '+g.source"), 'offline picker does not expose source tags');
+assert.ok(!ccJs.includes("safe(pk.source||'Cosmic Local')"), 'installed offline cards do not expose source tags');
+assert.ok(studioHtml.includes('progress transfer depend on the game and are not guaranteed'), 'offline progress limitation is explained honestly');
 assert.ok(studioHtml.includes('cosmic-offline-packs-v1'), 'Studio offline pack cache name preserved');
 assert.ok(studioHtml.includes('navigator.storage?.persist') && studioHtml.includes('Game saves depend on the game and may not transfer'),
   'installation requests persistent storage and explains that game-owned saves are not universally synchronized');

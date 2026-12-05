@@ -262,6 +262,13 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Cosmic proxy route with the exact target path");
 
 
+proxyWindowForTest.COSMIC_PRXY.select('onyxmusic');
+await new Promise(resolve => setTimeout(resolve, 20));
+assert.equal(proxyWindowForTest.COSMIC_PRXY.state.proxyOption,'onyxmusic');
+assert.equal(proxyWindowForTest.COSMIC_PRXY.state.available,true,'mocked fixed-channel response activates selection');
+assert.equal(proxyFrameForTest.getAttribute('src'),NOTES_PROXY_OPTIONS.onyxmusic.baseUrl,
+  'selecting Option 4 routes the existing frame to the fixed music channel, not its previous target');
+
 assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v29-music-link"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");

@@ -87,8 +87,10 @@ assert.ok(worker.includes('const facade = serveBotOrDirectScriptDecoy(request, u
 assert.ok(worker.includes('window.__COSMIC_ENTRY_SESSION__=true') &&
   lessons.includes('if(!isUnlocked()&&window.__COSMIC_ENTRY_SESSION__===true){window.__COSMIC_ENTRY_SESSION__=false;finishEntry();}'),
   'verified Entry sessions must auto-advance the Entry gate without re-asking for the code');
-assert.deepEqual(JSON.parse(wrangler).assets?.run_worker_first, ['/*'],
-  'every asset request must pass through the Worker so the session gate cannot be bypassed');
+const assetRoutes=JSON.parse(wrangler).assets?.run_worker_first;
+assert.ok(assetRoutes.includes('/*'),'documents, APIs, and dynamic game routes remain Worker-first');
+assert.ok(assetRoutes.includes('!/scripts/*.js')&&assetRoutes.includes('!/css/*.css'),'public UI assets bypass Worker');
+for(const p of assetRoutes.filter(x=>x.startsWith('!')))assert.ok(!p.startsWith('!/api/')&&!p.startsWith('!/ugs-cdn/'),'API and game-proxy paths are never excluded');
 assert.ok(enhancements.includes("What\\'s New") && !enhancements.includes("What\\\\'s New"),
   'Cosmic platform enhancements must not contain the over-escaped apostrophe that breaks JavaScript parsing');
 assert.ok(deployUtils.includes('json.dumps(value, ensure_ascii=True, separators=(",", ":"))') &&

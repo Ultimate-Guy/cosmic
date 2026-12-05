@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 
 const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
 
-function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch, documentMock}={}) {
+function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch, documentMock, DateClass=Date}={}) {
   const values = new Map(Object.entries({
     cosmicCloudAccountV1: JSON.stringify({username, account_token:accountToken}),
     cosmicCurrentUserV1: username,
@@ -43,9 +43,9 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   // and window timeout functions to exist in the VM sandbox.
   const window = {setTimeout,clearTimeout,addEventListener(){},dispatchEvent(){}};
   const intervals=[];
-  const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout};
+  const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout,Date:DateClass};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
-  return {api:window.CosmicCloudProfile,values,calls,intervals,getRemote:()=>remoteProfile};
+  return {api:window.CosmicCloudProfile,values,calls,intervals,getRemote:()=>remoteProfile,setRemote:value=>{remoteProfile=value;}};
 }
 
 {
@@ -79,15 +79,39 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
 }
 
 {
-  const doc={visibilityState:'visible',addEventListener(){}};
-  const h=harness({documentMock:doc});
+  const listeners={};
+  const doc={visibilityState:'visible',addEventListener(name,fn){(listeners[name] ||= []).push(fn);}};
+  const h=harness({documentMock:doc,initial:{'cosmicProfile:Alice':'local save'}});
+  await h.api.sync();
+  h.calls.length=0;
   assert.equal(h.intervals.length,1);
-  assert.equal(h.intervals[0].ms,300000,'idle remote checks occur every five minutes, not 90 seconds');
-  doc.visibilityState='hidden';h.intervals[0].fn();
-  assert.equal(h.calls.length,0,'hidden tabs do not issue periodic sync checks');
-  doc.visibilityState='visible';h.intervals[0].fn();
+  assert.equal(h.intervals[0].ms,300000,'local dirty checks stay bounded');
+  h.intervals[0].fn();await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(h.calls.length,0,'unchanged idle state must not poll the server');
+  h.values.set('cosmicProfile:Alice','changed by a game');
+  doc.visibilityState='hidden';h.intervals[0].fn();await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(h.calls.length,0,'hidden tabs do not issue periodic checks');
+  doc.visibilityState='visible';h.intervals[0].fn();await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(h.getRemote().syncBundle['cosmicProfile:Alice'],'changed by a game','untracked local writes still sync');
+  assert.equal(h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile')).length,1);
+}
+{
+  const doc={visibilityState:'visible',addEventListener(){}};
+  const h=harness({username:'',accountToken:'',documentMock:doc});
+  h.intervals[0].fn();h.api.scheduleSync();
   await new Promise(resolve=>setTimeout(resolve,30));
-  assert.equal(h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile')).length,1,'visible periodic check still fetches remote changes');
+  assert.equal(h.calls.length,0,'guests do not issue automatic sync or account requests');
+}
+
+{
+  let now=Date.now();class Clock extends Date {static now(){return now;}}
+  const listeners={};const doc={visibilityState:'visible',addEventListener(n,fn){(listeners[n] ||= []).push(fn)}};
+  const h=harness({documentMock:doc,DateClass:Clock,initial:{'cosmicProfile:Alice':'same'}});
+  await h.api.sync();h.calls.length=0;
+  const remote=h.getRemote();h.setRemote({...remote,syncUpdatedAt:Number(remote.syncUpdatedAt)+1,syncBundle:{...remote.syncBundle,'cosmicProfile:Alice':'from another device'}});
+  now+=301000;listeners.visibilitychange.forEach(fn=>fn());
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(h.values.get('cosmicProfile:Alice'),'from another device','returning to a tab can safely pull a newer remote snapshot');
 }
 
 const metaKey = 'cosmicCloudSyncMetaV1:alice';

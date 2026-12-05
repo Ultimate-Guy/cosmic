@@ -805,12 +805,38 @@ window.addEventListener('pagehide',()=>{
   const p=local();
   if(p.username&&p.account_token)void sync().catch(()=>{});
 });
+// Some games write localStorage without calling scheduleSync. Inspect locally
+// every five minutes, but do not poll the server when the acknowledged
+// snapshot is unchanged. A newly authenticated device has no baseline and
+// must still sync rather than guess. The existing sync() conflict logic remains
+// the only authority for reads, uploads and conflict decisions.
+async function syncIfLocalChanged(){
+  const p=local();
+  if(!p.username||!p.account_token)return;
+  const meta=readSyncMeta(p.username), baseline=String(meta.localHash||'');
+  if(baseline&&!hasOfflinePendingSync(p.username)){
+    const hash=await snapshotHash(snapshotLocal());
+    const current=local();
+    if(current.username!==p.username||current.account_token!==p.account_token)return;
+    if(hash===baseline)return;
+  }
+  if(typeof navigator!=='undefined'&&navigator.onLine===false){markOfflineProgressDirty(p.username);return;}
+  return sync();
+}
+let lastResumeCheck=Date.now();
 if(typeof document!=='undefined'){
   setInterval(()=>{
     if(document.visibilityState!=='visible')return;
+    void syncIfLocalChanged().catch(()=>{});
+  },300000);
+  // Remote changes are picked up on return to a long-backgrounded tab (as
+  // well as login and explicit sync), not by an idle network polling loop.
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible'||Date.now()-lastResumeCheck<300000)return;
+    lastResumeCheck=Date.now();
     const p=local();
     if(p.username&&p.account_token)void sync().catch(()=>{});
-  },300000); // Scheduled local-change, authentication, and offline syncs are unchanged.
+  });
 }
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();

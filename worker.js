@@ -8940,7 +8940,21 @@ async function serveUgsCdn(request, env) {
       });
     }
   }
-  if (!stable || !response) return response;
+  if (!stable || !response) {
+    // An exact, non-aliased Git commit is immutable. Allow the browser to
+    // reuse successful public binary assets for one day, avoiding repeat
+    // Worker requests. Exclude private Rivals, query-dependent resources,
+    // and transformed text. Do not put gated responses in a shared edge cache.
+    if (!stable && response?.status === 200 && !isRivalsRepo && !url.search &&
+        effectiveParts[0] === 'gh' && /^[A-Za-z0-9_.-]+@[a-f0-9]{40}$/i.test(effectiveParts[2] || '') &&
+        /\.(?:png|jpe?g|gif|webp|avif|mp3|ogg|wav|mp4|webm|woff2?|ttf|wasm|unityweb|data|bin|dat|pak)$/i.test(url.pathname)) {
+      const headers = new Headers(response.headers);
+      headers.set('Cache-Control', 'private, max-age=86400, immutable');
+      headers.set('CDN-Cache-Control', 'no-store');
+      return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
+    }
+    return response;
+  }
 
   // The URL is intentionally stable so games that key local saves by pathname
   // keep their original identity. Do not let a browser cache the old revision

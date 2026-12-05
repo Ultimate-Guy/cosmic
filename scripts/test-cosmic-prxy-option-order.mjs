@@ -23,8 +23,10 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
-assert.deepEqual(buttons, order.map((id, index) => ({id, label: 'Option ' + (index + 1)})));
+const order = ['futurniture', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
+assert.deepEqual(buttons, order.map(id => ({id, label: NOTES_PROXY_OPTIONS[id].label})));
+assert.ok(!html.includes('data-proxy-option="mnm"'));
+assert.equal(normalizeProxyOption('mnm'),DEFAULT_NOTES_PROXY_OPTION);
 assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS), order);
 const mirrors = [
   'https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html',
@@ -36,7 +38,7 @@ const mirrors = [
 ];
 const target = 'https://example.com/?a=1&b=2#part';
 for (const [index, base] of mirrors.entries()) {
-  const id = index === 5 ? 'xylora7' : order[index + 3];
+  const id = ['xylora','xylora2','xylora3','xylora4','xylora6','xylora7'][index];
   assert.equal(NOTES_PROXY_OPTIONS[id].baseUrl, base);
   assert.equal(toProxyOptionUrl(id, target), base + '#' + encodeURIComponent(target));
   assert.throws(() => toProxyOptionUrl(id, 'javascript:alert(1)'), /HTTP and HTTPS/);
@@ -49,7 +51,7 @@ const failed = await verifyProxyOptions('query', async () => { throw new Error('
 assert.ok(!failed.attempted.some(id => id.startsWith('xylora')));
 assert.equal(normalizeProxyOption('masterchess'), DEFAULT_NOTES_PROXY_OPTION);
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
-assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');
+assert.equal(NOTES_PROXY_OPTIONS.mnm, undefined);
 assert.equal(NOTES_PROXY_OPTIONS.angelfern.baseUrl, 'https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522');
 assert.equal(NOTES_PROXY_OPTIONS.learnhive.baseUrl, 'https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202');
 assert.equal(NOTES_PROXY_OPTIONS.query.baseUrl, 'https://proxy.ikunbeautiful.workers.dev');
@@ -88,7 +90,7 @@ assert.ok(!NOTES_PROXY_OPTIONS.math, 'math removed from contract');
 
 // The internal registry order drives sequential failover; deliberately retain it.
 assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS).slice(0, 2),
-  ['futurniture', 'mnm'],
+  ['futurniture', 'angelfern'],
   'remaining proxy fallback order excludes Dragin and ayoni');
 assert.equal(DEFAULT_NOTES_PROXY_OPTION, 'futurniture',
   'the existing default/saved selection remains unchanged');

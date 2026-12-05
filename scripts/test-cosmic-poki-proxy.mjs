@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict';
 import {proxyCandidates,probeProxy,isKnownBlockPage} from './cosmic-poki-proxy.mjs';
 const target='https://poki.com/en/g/drive-mad';
-assert.equal(proxyCandidates('xylora3')[0],'xylora3');
+assert.equal(proxyCandidates()[0],'xylora3');
+assert.ok(!proxyCandidates().includes('mnm'));
+assert.equal(proxyCandidates('mnm')[0],'xylora3','stale blocked selection must not control game routing');
 assert.equal(new Set(proxyCandidates('xylora3')).size,proxyCandidates('xylora3').length);
 assert.ok(!proxyCandidates('angelfern').includes('angelfern'));
 assert.ok(!proxyCandidates('learnhive').includes('learnhive'));
 assert.equal(isKnownBlockPage('Linewize: access blocked'),true);
 assert.equal(isKnownBlockPage('blocked by unknown provider'),false);
 assert.equal((await probeProxy('xylora',target,async()=>new Response('Linewize access blocked'))).state,'failed');
-assert.equal((await probeProxy('mnm',target,async()=>new Response('bad',{status:502}))).state,'failed');
+assert.equal((await probeProxy('futurniture',target,async()=>new Response('bad',{status:502}))).state,'failed');
 assert.equal((await probeProxy('xylora',target,async()=>({type:'opaque'}))).state,'unknown');
 assert.equal((await probeProxy('xylora',target,async()=>new Response('<html>proxy</html>'))).state,'unknown');
 assert.equal((await probeProxy('xylora',target,async()=>{throw new TypeError('network')})).state,'failed');

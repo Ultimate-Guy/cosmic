@@ -83,10 +83,10 @@ const secondRoute = await buildYouTubePrxyFallback("WXPfcRnz9Z8", async (url, op
   if (options.mode === "cors") throw new TypeError("CORS access denied");
   return { type: "opaque" };
 });
-assert.equal(secondRoute.optionId, "mnm",
-  "Fallback should try the next of the four working Notes routes when the first is unreachable");
+assert.equal(secondRoute.optionId, "cosmic",
+  "Fallback should skip the removed route when the first is unreachable");
 assert.equal(new URL(decodeToken(new URL(secondRoute.url).pathname.split("/").filter(Boolean).at(-1)))
-  .searchParams.get("origin"), "https://mnm.business");
+  .searchParams.get("origin"), "https://cosmicpr0xy.v75ultimate.workers.dev");
 await assert.rejects(() => buildYouTubePrxyFallback("bad-id"), /11-character/,
   "Fallback should reject invalid video identifiers");
 

@@ -55,8 +55,7 @@ assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 for (const [option, host, number] of [
-  ["futurniture", "futurniture.site/api/notes", 1],
-  ["mnm", "mnm.business/api/notes", 2]
+  ["futurniture", "futurniture.site/api/notes", 1]
 ]) {
   assert.equal(
     toProxyOptionUrl(option, "https://www.youtube.com/@Poki"),
@@ -120,9 +119,9 @@ const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(fallbackResult.optionId, "mnm", "Failover should use Option 2 when the Futurniture route (Option 1) is unavailable");
-assert.deepEqual(fallbackResult.attempted, ["futurniture", "mnm"]);
-assert.equal(fallbackCalls.length, 3, "Failover should probe futurniture twice (CORS then opaque) before mnm succeeds");
+assert.equal(fallbackResult.optionId, "angelfern", "Failover must skip the removed option");
+assert.deepEqual(fallbackResult.attempted, ["futurniture", "angelfern"]);
+assert.equal(fallbackCalls.length, 2, "Failover probes futurniture twice before the fixed-destination option");
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
   "Cosmic Pr-xy must be registered as a standalone Cosmic app");
@@ -132,7 +131,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora6", "learnhive", "query", "cosmic", "xylora7"
+  "futurniture", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora6", "learnhive", "query", "cosmic", "xylora7"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
@@ -287,7 +286,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v34-remove-blocked"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v35-remove-mnm"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -301,8 +300,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v21"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v21"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v22"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v22"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v17"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&
@@ -315,7 +314,7 @@ assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctu
   "Cosmic Pr-xy must hide the Desync tabs and toolbar when its empty favorites row collapses");
 assert.ok(browserCss.includes(".cn-bookmarks{display:none}"),
   "Cosmic Pr-xy must hide its own saved-sites row so it does not consume viewport space");
-for (const label of Array.from({ length: 12 }, (_, index) => `Option ${index + 1}`)) {
+for (const label of Object.values(NOTES_PROXY_OPTIONS).map(option=>option.label)) {
   const optionIndex = prxyHtml.indexOf(`<strong>${label}</strong>`);
   assert.ok(optionIndex >= 0, `Proxy settings must show ${label}`);
   const optionEnd = prxyHtml.indexOf("</button>", optionIndex);

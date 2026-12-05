@@ -7,7 +7,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: [drive-mad, subway-surfers, stickman-hook]
+        slug: [drive-mad]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -19,17 +19,18 @@ jobs:
         run: |
           cat > /tmp/poki-audit.cjs <<'JS'
           const {chromium}=require(process.cwd()+'/node_modules/playwright-core');
-          const targets={xylora:'https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html',xylora2:'https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html',xylora3:'https://wusntjnkmd.customiseta.com.br/sjv2/browse.html',xylora4:'https://yuarscsal6.spboootransauto.ru/sjv2/browse.html',xylora6:'https://gekj914wvf.montanalibre.cl/sjv2/browse.html',xylora7:'https://echoscience.cfd/sjv2/browse.html'};
+          const targets={xylora3:'https://wusntjnkmd.customiseta.com.br/sjv2/browse.html'};
           (async()=>{
             const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
             try{
               await Promise.all(Object.entries(targets).map(async([id,url])=>{
-                const page=await browser.newPage({viewport:{width:1600,height:800}});let errors=0,proxyHttp=0,gameHttp=0;
-                page.on('response',r=>{const u=r.url();if(r.status()>=400)errors++;if(u.startsWith(url))proxyHttp=r.status();if(u.includes('games.poki.com/'))gameHttp=r.status()});
+                const page=await browser.newPage({viewport:{width:1600,height:800}});let errors=0,proxyHttp=0,gameHttp=0,failed=[];
+                page.on('response',r=>{const u=r.url();if(r.status()>=400){errors++;const u=new URL(r.url());failed.push({host:u.hostname,path:u.pathname.slice(0,160),status:r.status()});}if(u.startsWith(url))proxyHttp=r.status();if(u.includes('games.poki.com/'))gameHttp=r.status()});
                 try{await page.goto(url+'?audit=1#'+encodeURIComponent('https://poki.com/en/g/'+process.env.GAME_SLUG),{waitUntil:'domcontentloaded',timeout:25000}).catch(()=>{});await page.waitForTimeout(70000);
                   const frames=page.frames();let pokiPage=false,gameFrame=false,canvas=0,blocked=false;
                   for(const f of frames){const u=f.url();if(u.includes('games.poki.com/')){gameFrame=true;canvas+=await f.locator('canvas').count().catch(()=>0)};const title=await f.title().catch(()=>'');if(/Poki/i.test(title))pokiPage=true;if(/blocked|access denied|error/i.test(title))blocked=true;}
-                  console.log('::notice::'+JSON.stringify({game:process.env.GAME_SLUG,option:id,proxyHttp,gameHttp,pokiPage,gameFrame,canvas,blocked,errors}));
+                  const detail=[];for(const f of frames){let u;try{u=new URL(f.url())}catch{continue};detail.push({host:u.hostname,path:u.pathname.slice(0,160),title:(await f.title().catch(()=>'' )).slice(0,100)});}
+                  console.log('::notice::'+JSON.stringify({game:process.env.GAME_SLUG,option:id,proxyHttp,gameHttp,pokiPage,gameFrame,canvas,blocked,errors,failed,frames:detail}));
                 }finally{await page.close()}
               }));
             }finally{await browser.close()}

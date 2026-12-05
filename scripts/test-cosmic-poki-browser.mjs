@@ -16,11 +16,11 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const base=`http://127.0.0.1:${server.address().port}`;
-  let allFail=false, attempted=[];
+  let allFail=false, failFirst=false, attempted=[];
   await page.route(/^https:\/\//,route=>{
     const url=route.request().url(), type=route.request().resourceType();
     attempted.push(new URL(url).hostname);
-    if(allFail || url.includes('mnm.business'))return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
+    if(allFail || url.includes('wusntjnkmd.customiseta.com.br') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
     if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:117px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html',body:'proxy shell'});
   });
@@ -47,9 +47,10 @@ try{
   assert.equal(await page.locator('#proxy').count(),0);
   // The first explicit error is skipped automatically; the next route opens.
   await page.evaluate(()=>localStorage.setItem('cosmicPrxyProxyOptionV3','mnm'));
-  attempted=[];await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
+  failFirst=true;attempted=[];await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
   await page.frameLocator('#frame').locator('#game').waitFor();
-  assert.ok(attempted.some(host=>host==='mnm.business'));
+  assert.ok(!attempted.some(host=>host==='mnm.business'),'removed option must never be contacted');
+  assert.ok(attempted.some(host=>host==='wusntjnkmd.customiseta.com.br'));
   assert.ok(attempted.some(host=>host==='gxpsmhd9ff.nutra-it.co.kr'));
   // Manual recovery advances when a loaded shell cannot expose its inner failure.
   await page.locator('#retry').click();
@@ -63,6 +64,9 @@ try{
   await page.waitForSelector('#message.visible');assert.match(await page.locator('#detail').innerText(),/no matching Cosmic version/);
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=subway-surfers&fallback=${original.id}`);
   await page.waitForSelector('#message.visible');assert.equal(await page.locator('#fallback').isVisible(),false);
+  allFail=false;failFirst=false;await page.locator('#retry').click();
+  await page.frameLocator('#frame').locator('#game').waitFor();
+  assert.equal(await page.locator('#message').isVisible(),false,'exhausted attempts can be restarted');
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=not-real');await page.waitForSelector('#message.visible');
   console.log('Poki launcher crop, controls and explicit error fallback passed with mocked proxy.');
 }catch(error){console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));process.exitCode=1;}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

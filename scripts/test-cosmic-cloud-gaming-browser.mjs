@@ -1,10 +1,12 @@
-// Local-only browser test: the external proxy is mocked, so no real game,
-// account credentials, or production Durable Object requests are involved.
+// Local-only browser test: the proxy and provider are mocked. This verifies the
+// Cosmic shell, not a real stream, provider branding, or connection lifetime.
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
+import {toProxyOptionUrl} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
+import {HOME_URL, ROBLOX_URL} from '../apps/cosmic-cloud-gaming/catalog.mjs';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -23,35 +25,43 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.route('https://fonts.googleapis.com/**',r=>r.abort());
-  await page.route('https://nowgg.fun/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock direct stream</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'}));
-  await page.route('https://futurniture.site/**',r=>r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock stream</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'}));
+  let proxyRequests=0;
+  await page.route('https://futurniture.site/**',r=>{proxyRequests++;return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock provider</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'});});
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
-  assert.equal(await page.locator('.game-card').count(),10);
-  await page.locator('#search').fill('Minecraft');
-  assert.equal(await page.locator('.game-card').count(),1);
-  await page.locator('.game-card').click();
-  assert.equal(await page.locator('#player-name').textContent(),'Minecraft Trial');
-  await page.locator('#game-frame').waitFor({state:'visible'});
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',HOME_URL));
+  await page.frameLocator('#game-frame').locator('#keys').waitFor();
+  await page.locator('#roblox').click();
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',ROBLOX_URL));
   const stream=page.frameLocator('#game-frame');
   await stream.locator('#keys').waitFor();
   await page.locator('#focus').click();
   await page.keyboard.press('w');
-  assert.equal(await stream.locator('#keys').textContent(),'w:true','focused iframe receives a real keyboard event');
-  await page.locator('#close').click();
-  assert.equal(await page.locator('#player').isHidden(),true);
-  await page.locator('#route').selectOption('direct');
-  await page.locator('#featured-play').click();
-  assert.equal(await page.locator('#game-frame').getAttribute('src'),'https://nowgg.fun/apps/a/19900/b.html');
-  await page.frameLocator('#game-frame').locator('#keys').waitFor();
-  await page.locator('#focus').click();
-  await page.keyboard.press('w');
-  assert.equal(await page.frameLocator('#game-frame').locator('#keys').textContent(),'w:true');
-  await page.locator('#close').click();
-  await page.reload();
-  assert.equal(await page.locator('#route').inputValue(),'direct','Cloud Gaming remembers its explicit route');
+  assert.equal(await stream.locator('#keys').textContent(),'w:true');
+  const count=proxyRequests;
+  await page.locator('#route').selectOption('mnm');
+  assert.equal(proxyRequests,count,'changing a route must not reload the current session');
+  assert.match(await page.locator('#status').textContent(),/start a new session/);
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile layout must not overflow horizontally');
-  console.log('Local cloud gaming browser smoke passed with mock proxy and real keyboard focus.');
+  // Exercise the same nested app wrapper used by the Cosmic app list.
+  await page.setViewportSize({width:1280,height:900});
+  // Account UI is independently covered; isolate the nested iframe behavior.
+  await page.route('**/scripts/cosmic-required-account.js**', r => r.fulfill({status:200,contentType:'text/javascript',body:''}));
+  await page.addInitScript(() => sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+  await page.goto(origin+'/apps/app.html?url=cosmic-cloud-gaming%2Findex.html&name=Cloud');
+  assert.equal(await page.locator('#cosmic-wrapper-controls').count(),0,'app uses its own controls without an overlapping wrapper toolbar');
+  const app=page.frameLocator('#appframe');
+  await app.locator('#game-frame').waitFor();
+  // Use the previously selected option only after a new navigation; switch back
+  // and explicitly open the site to avoid interrupting an existing session.
+  await app.locator('#route').selectOption('futurniture');
+  await app.locator('#home').click();
+  const nested=app.frameLocator('#game-frame');
+  await nested.locator('#keys').waitFor();
+  await app.locator('#focus').click();
+  await page.keyboard.press('w');
+  assert.equal(await nested.locator('#keys').textContent(),'w:true','focus reaches the nested provider frame');
+  console.log('Cloud Gaming browser smoke passed with mock proxy and nested keyboard focus.');
 } finally {
   await browser?.close();
   await new Promise(resolve=>server.close(resolve));

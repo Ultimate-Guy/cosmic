@@ -4,13 +4,13 @@
   if (window.__COSMIC_WRAPPER_CONTROLS_LOADER__) return;
   window.__COSMIC_WRAPPER_CONTROLS_LOADER__ = true;
 
-  // Cosmic Pr-xy already provides its own browser controls. Do not add the
-  // four game-wrapper buttons when this app is opened inside apps/app.html.
+  // These apps provide their own controls. Do not overlay duplicate game
+  // controls when either app is opened inside apps/app.html.
   try {
     const wrappedUrl = new URLSearchParams(location.search).get('url');
     if (wrappedUrl) {
       const targetPath = new URL(wrappedUrl, location.href).pathname.replace(/\/+$/, '');
-      if (/\/apps\/cosmic-pr-xy\/index\.html$/i.test(targetPath)) return;
+      if (/\/apps\/(?:cosmic-pr-xy|cosmic-cloud-gaming)\/index\.html$/i.test(targetPath)) return;
     }
   } catch (_) {}
 

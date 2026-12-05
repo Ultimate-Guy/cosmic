@@ -15,9 +15,9 @@ await assert.rejects(()=>checkDeployment(sha,async url=>url.endsWith('/api/deplo
 const workflow=fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
 assert.match(workflow,/workflow_run:\s*\n\s*workflows: \["Deploy static content to pages"\]/);
 assert.match(workflow,/post-deploy-check:[\s\S]*?github\.event\.workflow_run\.conclusion == 'success'/);
-for(const job of ['validate-static-and-api','validate-iframe-launches','validate-live-ui']){
+for(const job of ['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']){
   const section=workflow.split('  '+job+':')[1];assert.ok(section);
-  assert.match(section.split('\n',3)[1],/workflow_dispatch/,'broad suite must stay manual');
-  assert.doesNotMatch(section.split('\n',3)[1],/workflow_run/);
+  assert.match(section.split('\n',3)[1],/workflow_dispatch/);
+  assert.match(section.split('\n',3)[1],/workflow_run.*conclusion == 'success'/,'successful deployments must run this job');
 }
-console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; broad suites stay manual.');
+console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; live suites run after successful deployments.');

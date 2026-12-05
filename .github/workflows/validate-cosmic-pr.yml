@@ -257,6 +257,10 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-prxy-mirrors-browser.mjs
+      - name: Test tour button across Command Center rerenders
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-command-center-tour-browser.mjs
       - name: Test a real game save across online and offline launches
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

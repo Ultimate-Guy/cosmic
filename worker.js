@@ -8486,6 +8486,20 @@ async function fetchUgsCandidate(url, options, maxAttempts = 2) {
   return {response, error};
 }
 
+// Retry only transient upstream failures using the same revision and filename.
+// A real 404/403 must not be masked by an unrelated mirror result.
+async function fetchUgsEntry(rawUrl, cdnUrl, options) {
+  const primary = await fetchUgsCandidate(rawUrl, options, 1);
+  const status = Number(primary.response?.status || 0);
+  if (primary.response?.ok || (status && ![408, 425, 429, 500, 502, 503, 504].includes(status))) return primary;
+  const fallback = await fetchUgsCandidate(cdnUrl, options, 1);
+  if (fallback.response?.ok) {
+    const body = await fallback.response.clone().text();
+    if (looksLikeHtmlDocument(body) || /^\s*<Module\b/i.test(body)) return fallback;
+  }
+  return primary.response ? primary : (fallback.response?.ok ? {response:null,error:new Error('Invalid UGS entry from mirror')} : fallback);
+}
+
 function rewriteTinyMinersPokiSdk(html, pathname) {
   if (typeof html !== 'string' || !html) return html;
   const isPinnedTinyMiners = /^\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/mine-line\/index\.html$/i.test(String(pathname || ''));
@@ -8932,11 +8946,14 @@ async function serveUgs(request, env) {
   }
   if (!revision) return ugsError('Invalid UGS revision. Use active, main, or a full 40-character commit SHA.');
   const upstreamUrl = new URL('https://raw.githubusercontent.com/Ultimate-Guy/cosmicgames/' + revision + '/UGS-Files/' + encodeURIComponent(parts[0]));
-  const upstream = await fetch(upstreamUrl.href, {
+  const cdnUrl = 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/cosmicgames@' + revision + '/UGS-Files/' + encodeUgsPathPart(parts[0]);
+  const candidate = await fetchUgsEntry(upstreamUrl.href, cdnUrl, {
     headers: {'User-Agent':'Cosmic-UGS-Runtime','Accept':'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8'},
     cf: {cacheTtl:3600,cacheEverything:true}
   });
-  if (!upstream.ok) return ugsError('UGS game source not found.', upstream.status);
+  const upstream = candidate.response;
+  if (!upstream) return ugsError('UGS game source could not be reached.', 502);
+  if (!upstream.ok) return ugsError('UGS game source unavailable.', upstream.status);
 
   const headers = new Headers(upstream.headers);
   headers.set('Cache-Control','public, max-age=3600, s-maxage=86400');

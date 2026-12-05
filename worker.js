@@ -7063,9 +7063,10 @@ if(action==='public_profile_save'){
         try { this.state.storage.sql.exec('UPDATE cosmic_cloud_backup_meta SET last_failure=? WHERE id=1', Date.now()); } catch (_) {}
       }
     }
-    // One shared alarm per object; pace backfills to avoid consuming the daily
-    // free-tier request allowance in minutes. Both queues retain failed work.
-    if (more || failed) await this.state.storage.setAlarm(Date.now() + (failed ? 5 * 60 * 1000 : 20000));
+    // One shared alarm per object. A sustained backfill is limited to roughly
+    // 1,440 invocations per day instead of 4,320; queues remain durable, at the
+    // cost of slower catch-up. New work can still schedule an idle alarm promptly.
+    if (more || failed) await this.state.storage.setAlarm(Date.now() + (failed ? 5 * 60 * 1000 : 60 * 1000));
   }
 
   async mailAutoBackupReseed() {

@@ -47,7 +47,7 @@ try {
   assert.equal(cloudCalled,1,'one failing backup must not prevent the other from progressing');
   assert.ok(nextAlarm>=Date.now()+4*60*1000,'errors are retried with backoff');
   scheduler.mailAutoBackupPump=async()=>({more:true});nextAlarm=0;await scheduler.alarm();
-  assert.ok(nextAlarm>=Date.now()+19000,'normal backfills are paced to protect the request quota');
+  assert.ok(nextAlarm>=Date.now()+59000 && nextAlarm<=Date.now()+61000,'normal backfills are paced to about one invocation per minute');
 
   let sqlite;try {sqlite=await import('node:sqlite');}catch{}
   if(sqlite){

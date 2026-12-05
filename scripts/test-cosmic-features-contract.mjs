@@ -96,7 +96,7 @@ const guestRefreshStart=client.indexOf("if(!account){",refreshAllStart);
 const guestRefreshEnd=client.indexOf("\n }",guestRefreshStart);
 const guestRefresh=client.slice(guestRefreshStart,guestRefreshEnd);
 assert.ok(guestRefresh.includes('loadNotifications()')&&guestRefresh.includes('loadAccountRequests()')&&guestRefresh.includes('Global notices and Update News remain available without signing in'),'Guests still see global notices and Update News, while the owner request queue reports its separate connection state');
-assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},30000)'), 'global notices and Update News refresh while the Feature Center stays open');
+assert.ok(client.includes('__COSMIC_FEATURE_NOTIFICATIONS_POLL__')&&client.includes('},120000)')&&client.includes("if(document.visibilityState!=='visible')return;loadNotifications()"), 'global notices and Update News refresh while the Feature Center stays open');
 assert.ok(tour.includes("const WEEKLY_VERSION='2026-11-15-cosmic-safe-upgrades-tour-v1'"),'the Platform tour version records the Feature Center pointer-only flow');
 assert.ok(worker.includes('request_created_at:now')&&worker.includes("'cosmic-features.html#notifications'")&&worker.includes('appeal_created_at:now'),'signup and ban appeals create owner notifications with timestamps and useful notification destinations');
 assert.ok(client.includes('Username: @')&&client.includes('data-open-ban-appeals')&&client.includes('Block account creation'),'owner notifications show signup request details and open the ban appeal queue');

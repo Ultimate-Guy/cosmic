@@ -1130,7 +1130,7 @@ window.addEventListener('cosmic-account-authenticated',()=>{account=readAccount(
 window.addEventListener('cosmic-account-logged-out',()=>{account=null;accountRequestQueueCache=null;refreshAll();});
 if(!window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__){
  window.__COSMIC_FEATURE_NOTIFICATIONS_POLL__=true;
- window.setInterval(()=>{loadNotifications().catch(()=>{});if(isOwner()){loadAccountRequests({quiet:true}).catch(()=>{});loadDeviceLoginRequests({quiet:true}).catch(()=>{});}},30000);
+ window.setInterval(()=>{if(document.visibilityState!=='visible')return;loadNotifications().catch(()=>{});if(isOwner()){loadAccountRequests({quiet:true}).catch(()=>{});loadDeviceLoginRequests({quiet:true}).catch(()=>{});}},120000);
 }
 document.addEventListener('DOMContentLoaded',()=>{
  if(window.CosmicCloudProfile?.inspectConflict){/* conflict banner is raised by automatic sync; review stays user-controlled */}

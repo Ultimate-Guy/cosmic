@@ -1,0 +1,12 @@
+Deadplate Pixi bundle
+
+Source: bubblfan/web-port commit a8bea5fd11f88e5a9192857f434e299c40efe7e6,
+dead-plate/js/libs/pixi.js (reported Pixi version 4.5.4).
+Original SHA-256: 23b9dff548b2df431c0db44af523f391a8845b74d16653972bf8c6cb132b340e
+Modified SHA-256: eceb94bfd6b0f02b032b68261e61271d043e9f4748d996358a8b9cd24e68f3eb
+
+Modification: remove one independently inserted, obfuscated line immediately
+before Graphics.prototype.endFill. That line performs an unrelated fetch and
+can redirect the game to a third-party site. No other code was changed.
+Pixi's MIT license is in LICENSE-pixi.txt. This does not constitute a security
+audit of the rest of the upstream game.

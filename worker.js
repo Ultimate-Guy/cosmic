@@ -8527,6 +8527,19 @@ function isRivalsGame(parts, prefix) {
   return !!rivalsRevision;
 }
 
+function isBlumgiRocketSdkPlaceholder(pathname) {
+  return /^\/ugs-cdn\/gh\/mcmattyobriore\/BlumgiRocket@1d12cd9f28958a47f09e8e0d281b71ca55859c73\/null\.html$/i.test(pathname);
+}
+
+function repairBlumgiRocketRuntime(body, pathname) {
+  if (!/^\/ugs-cdn\/gh\/mcmattyobriore\/BlumgiRocket@1d12cd9f28958a47f09e8e0d281b71ca55859c73\/scripts\/main\.js$/i.test(pathname)) return body;
+  const marker = 'scriptFolder:"scripts/",workerDependencyScripts:';
+  if (body.split(marker).length !== 2) throw new Error('Unexpected Blumgi runtime version');
+  // Construct normally derives worker paths from the document pathname. This
+  // game keeps its original local URL for saves but loads assets from its base.
+  return body.replace(marker, 'baseUrl:document.baseURI,' + marker);
+}
+
 async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallback = null, sourceOverride = null) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(prefix)) return null;
@@ -8537,7 +8550,11 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   const upstreamParts = sourceOverride?.parts || parts;
   const upstreamUrl = new URL(upstreamBase + upstreamParts.map(encodeUgsPathPart).join('/'));
   upstreamUrl.search = url.search;
-  const htmlPath = /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
+  // This pinned Construct package intentionally ships a JSON placeholder with
+  // an .html suffix for SDK requests. Do not relax entry-document validation
+  // for any other URL, and verify its body below before serving it as JSON.
+  const blumgiJsonPlaceholder = isBlumgiRocketSdkPlaceholder(url.pathname);
+  const htmlPath = !blumgiJsonPlaceholder && /\.html?(?:-[a-z0-9]+)?$/i.test(url.pathname);
   const tinyMinersEntry = htmlPath && /^\/ugs-cdn\/gh\/Ultimate-Guy\/Games-lib@[a-f0-9]{40}\/mine-line\/index\.html$/i.test(url.pathname);
 
   let fallbackUrl = null;
@@ -8600,6 +8617,11 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   if (upstream.ok && htmlPath && !looksLikeHtmlDocument(htmlBody)) {
     return ugsError('Pinned game entry did not return a valid HTML document.', 502);
   }
+  if (upstream.ok && blumgiJsonPlaceholder) {
+    const body = await upstream.text();
+    if (body.trim() !== '{}') return ugsError('Unexpected game SDK placeholder.', 502);
+    return new Response(body, {status:200,headers:{'Content-Type':'application/json; charset=UTF-8','Cache-Control':'public, max-age=3600'}});
+  }
 
   const headers = new Headers(upstream.headers);
   headers.set('Cache-Control', upstream.ok ? 'public, max-age=3600, s-maxage=86400' : 'no-store');
@@ -8633,6 +8655,10 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
   );
   if (shouldTransformText) {
     let body = rewriteUgsTextAsset(htmlPath ? htmlBody : await upstream.text(), url.origin);
+    if (jsAsset) {
+      try { body = repairBlumgiRocketRuntime(body, url.pathname); }
+      catch (_) { return ugsError('Unexpected Blumgi runtime version.', 502); }
+    }
     if (htmlPath) {
       body = rewriteTinyMinersPokiSdk(body, url.pathname);
       // Only inject shift-lock bridge for Rivals game
@@ -8966,6 +8992,16 @@ async function serveUgs(request, env) {
       /https:\/\/cdn\.jsdelivr\.net\/gh\/bubblfan\/web-port@main\/dead-plate\//gi,
       url.origin+'/deadplate-assets/'
     );
+    // The upstream Pixi bundle contains a third-party obfuscated redirect and
+    // fetch, inserted into the library. Serve the reviewed, pinned copy with
+    // that one insertion removed; don't modify unrelated games or scripts.
+    html=html.replace(/(src\s*=\s*["'])js\/libs\/pixi\.js(["'])/i,
+      (_,open,close)=>open+url.origin+'/assets/deadplate/pixi.js'+close);
+    // This upstream plugin is RGSS3 Ruby, despite its .js extension, and
+    // cannot run in the browser. Exclude that one invalid plugin before main
+    // loads; the engine's audio system is otherwise unchanged.
+    const disableRuby='<script data-cosmic-deadplate-ruby-filter>if(Array.isArray(window.$plugins)){window.$plugins=window.$plugins.filter(function(p){return !p||p.name!=="volume setting"});console.warn("Deadplate: incompatible Ruby volume plugin disabled.");}</script>';
+    html=html.replace(/(<script\b[^>]*\bsrc\s*=\s*["']js\/main\.js["'][^>]*>)/i,disableRuby+'$1');
   }
 
   // Keep the original upstream base URL. Rewriting all nested CDN assets
@@ -9007,7 +9043,7 @@ async function serveDeadplateAsset(request) {
   if (!parts || !parts.length) return ugsError('Invalid Deadplate asset path.');
 
   const upstreamUrl = new URL(
-    'https://raw.githubusercontent.com/bubblfan/web-port/main/dead-plate/' +
+    'https://raw.githubusercontent.com/bubblfan/web-port/a8bea5fd11f88e5a9192857f434e299c40efe7e6/dead-plate/' +
     parts.map(encodeUgsPathPart).join('/')
   );
   upstreamUrl.search = url.search;

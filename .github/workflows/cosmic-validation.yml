@@ -83,11 +83,13 @@ jobs:
           ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
 
       - name: Check backup connections without writing data
+        if: ${{ success() || failure() }}
         env:
           COSMIC_BACKUP_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-backup-live.mjs
 
       - name: Validate registries and full compact index
+        if: ${{ success() || failure() }}
         timeout-minutes: 2
         run: |
           python3 - <<'PY'
@@ -114,6 +116,7 @@ jobs:
           PY
 
       - name: Check core files
+        if: ${{ success() || failure() }}
         run: |
           test -f index.html
           test -f cosmic-hub.html
@@ -123,6 +126,7 @@ jobs:
           echo "Core Cosmic files are present."
 
       - name: Check account gate and moderation scripts
+        if: ${{ success() || failure() }}
         run: |
           set -euo pipefail
           node --check scripts/cosmic-required-account.js
@@ -146,6 +150,7 @@ jobs:
           PY
 
       - name: Verify release safety and API contracts
+        if: ${{ success() || failure() }}
         run: |
           set -euo pipefail
           node scripts/test-cosmic-api-contracts.mjs
@@ -181,10 +186,14 @@ jobs:
           python3 scripts/build-regression-summary.py
 
       - name: Validate original local game files
+        if: ${{ success() || failure() }}
         timeout-minutes: 2
-        run: python3 scripts/validate-games.py
+        run: |
+          python3 scripts/test-validate-games-base.py
+          python3 scripts/validate-games.py
 
       - name: Verify public surface exposes only the study facade
+        if: ${{ success() || failure() }}
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
@@ -353,6 +362,7 @@ jobs:
           exit "$FAILURES"
 
       - name: Verify Cosmic Cloud API
+        if: ${{ success() || failure() }}
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
@@ -377,6 +387,7 @@ jobs:
           PY
 
       - name: Verify AI Game Coach CORS and account gate
+        if: ${{ success() || failure() }}
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |
@@ -411,6 +422,7 @@ jobs:
           PY
 
       - name: Verify OpenRouter provider returns an actual AI response
+        if: ${{ success() || failure() }}
         timeout-minutes: 2
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
@@ -442,6 +454,7 @@ jobs:
           PY
 
       - name: Verify live Cosmic Cloud account creation, login, password, and sync
+        if: ${{ success() || failure() }}
         timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
@@ -453,6 +466,7 @@ jobs:
         run: node scripts/test-cosmic-cloud-account-live.mjs
 
       - name: Exercise account-scoped feature suites against the live Worker
+        if: ${{ success() || failure() }}
         timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
@@ -465,6 +479,7 @@ jobs:
         run: node scripts/test-cosmic-features-live.mjs
 
       - name: Verify Cosmic Chat authentication and database initialization
+        if: ${{ success() || failure() }}
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
         run: |

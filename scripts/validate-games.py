@@ -10,7 +10,7 @@ import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 LESSONS = ROOT / "pages" / "lessons"
@@ -131,11 +131,18 @@ def check_local_resources(
     game: str,
     game_file: Path,
     parser: PageParser,
-    external_base: bool,
     issues: list[dict],
 ) -> None:
-    if external_base:
-        return
+    # Resolve references exactly as a browser does, including <base>. Some
+    # games use pinned /ugs-cdn/ routes served by the Worker rather than files
+    # in the checkout; a static file test cannot verify those remote assets.
+    origin = "https://validation.invalid"
+    document_url = origin + "/" + quote(game_file.relative_to(ROOT).as_posix(), safe="/")
+    base_url = document_url
+    if parser.base_tags:
+        base = html.unescape(parser.base_tags[0].get("href", "")).strip()
+        if base:
+            base_url = urljoin(document_url, base)
 
     for _tag, _attr, raw_value in parser.resource_refs:
         value = html.unescape(raw_value or "").strip()
@@ -145,15 +152,14 @@ def check_local_resources(
         parsed = urlparse(value)
         if parsed.scheme.lower() in IGNORED_SCHEMES or parsed.netloc:
             continue
-
-        path_part = parsed.path
-        if not path_part:
+        resolved = urlparse(urljoin(base_url, value))
+        if resolved.scheme != "https" or resolved.netloc != "validation.invalid":
+            continue  # external asset; only a live check can verify it
+        path_part = unquote(resolved.path)
+        if re.match(r"^/ugs-cdn/gh/[^/]+/[^/@]+@[0-9a-fA-F]{40}/", path_part):
+            add_issue(issues, "info", game, f"Worker-proxied resource requires live verification: {value}")
             continue
-
-        if path_part.startswith("/"):
-            candidate = (ROOT / path_part.lstrip("/")).resolve()
-        else:
-            candidate = (game_file.parent / path_part).resolve()
+        candidate = (ROOT / path_part.lstrip("/")).resolve()
 
         try:
             candidate.relative_to(ROOT.resolve())
@@ -232,11 +238,7 @@ def validate_game(game: str, game_file: Path, issues: list[dict]) -> None:
             elif not href.startswith("/"):
                 add_issue(issues, "warning", game, f"unusual <base> href: {href}")
 
-        external_base = any(
-            html.unescape(base.get("href", "")).strip().startswith(("http://", "https://"))
-            for base in parser.base_tags
-        )
-        check_local_resources(game, game_file, parser, external_base, issues)
+        check_local_resources(game, game_file, parser, issues)
 
     lower = text.casefold()
 

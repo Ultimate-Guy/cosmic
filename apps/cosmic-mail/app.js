@@ -1040,6 +1040,10 @@
             existing.starred = !!item.starred;
             changed = true;
           }
+          if (existing.externalStatus !== (item.externalStatus || '')) {
+            existing.externalStatus = item.externalStatus || '';
+            changed = true;
+          }
           return;
         }
         var parsed = item.html ? parseHtml(item.html) : { text: '', images: [] };
@@ -1741,9 +1745,7 @@
 
     var toDisplay = (message.toList && message.toList.length ? message.toList.join(', ') : message.to) || account.address;
     var ccDisplay = message.ccList && message.ccList.length ? ' · cc ' + message.ccList.join(', ') : '';
-    var statusLabel = message.folder === 'sent'
-      ? (message.externalStatus && message.externalStatus.indexOf('external-relay-not-configured') !== -1 ? 'Sent (Cosmic local)' : 'Sent')
-      : 'Received';
+    var statusLabel = message.folder === 'sent' ? sentDeliveryLabel(message.externalStatus) : 'Received';
 
     return '<div class="thread-card">' +
       '<div class="thread-card-head" data-toggle-thread-card="' + escapeHtml(message.id) + '">' +
@@ -2269,6 +2271,15 @@
     dock.hidden = true;
   }
 
+  function sentDeliveryLabel(status) {
+    status = String(status || '');
+    if (status === 'sent-internal') return 'Delivered in Cosmic Mail';
+    if (/^(?:accepted-external|sent-external):/.test(status)) return 'Accepted by mail provider';
+    if (status === 'external-relay-not-configured') return 'External delivery unavailable';
+    if (status) return 'External delivery not confirmed';
+    return 'Delivery status unknown';
+  }
+
   async function dispatchMailThroughCosmic(fromAccount, payload) {
     await ensureCosmicMailboxRegistered(fromAccount);
     var secret = ensureCosmicSecret(fromAccount);
@@ -2295,7 +2306,7 @@
     });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.ok) {
-      throw new Error(data.error || ('Send failed (HTTP ' + res.status + ')'));
+      throw new Error(data.error === 'external-relay-not-configured' ? 'External sending is not configured. Your draft was kept; no email was sent.' : (data.error || ('Send failed (HTTP ' + res.status + ')')));
     }
 
     var sentMsg = {
@@ -2317,7 +2328,7 @@
       read: true,
       starred: false,
       date: new Date(data.createdAt || Date.now()).toISOString(),
-      externalStatus: data.externalDelivery && data.externalDelivery.delivered ? 'sent-external' : '',
+      externalStatus: data.externalDelivery && data.externalDelivery.delivered ? 'accepted-external:' + (data.externalDelivery.provider || 'provider') : ((data.externalRecipients || []).length ? (data.externalDelivery && data.externalDelivery.reason || 'external-failed') : 'sent-internal'),
       cosmicInternal: true
     };
     fromAccount.messages.push(sentMsg);
@@ -2376,15 +2387,15 @@
       var internalCount = Array.isArray(result.deliveredInternal) ? result.deliveredInternal.length : 0;
       var ext = result.externalDelivery || {};
       if (ext.delivered) {
-        showToast('Email sent!');
+        showToast('Accepted by the mail provider. Final delivery is not yet confirmed.');
       } else if (internalCount > 0 && (!result.externalRecipients || !result.externalRecipients.length)) {
         showToast('Sent via Cosmic Mail to ' + internalCount + ' recipient' + (internalCount === 1 ? '' : 's') + '.');
       } else if (ext.reason === 'external-relay-not-configured') {
-        showToast('Saved to Sent. Cosmic Mail users received it; add RESEND_API_KEY on the Worker to send outside Cosmic.');
+        showToast('Delivered to Cosmic recipients only. External sending is not configured.');
       } else if (ext.error) {
-        showToast('Saved to Sent. External delivery notice: ' + ext.error);
+        showToast('External delivery was not confirmed. Check the provider before retrying; Cosmic recipients may have received it.');
       } else {
-        showToast('Message sent!');
+        showToast('Delivery was not confirmed. Check the message status before retrying.');
       }
       pollAll(false);
     } catch (error) {
@@ -2494,10 +2505,12 @@
       state.inlineReply = null;
       render();
       var ext = res.externalDelivery || {};
-      if (ext.reason === 'external-relay-not-configured' && res.externalRecipients && res.externalRecipients.length) {
-        showToast('Reply saved to Sent. External SMTP relay is not configured on Worker for non-Cosmic recipients.');
+      if (res.externalRecipients && res.externalRecipients.length && !ext.delivered) {
+        showToast('External reply delivery was not confirmed. Cosmic recipients may have received it.');
+      } else if (ext.delivered) {
+        showToast('Reply accepted by the mail provider; final delivery is not confirmed.');
       } else {
-        showToast('Reply sent!');
+        showToast('Reply delivered in Cosmic Mail.');
       }
       pollAll(false);
     } catch (error) {

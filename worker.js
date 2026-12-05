@@ -7224,6 +7224,38 @@ if(action==='public_profile_save'){
     const customRelayToken = typeof this.env?.COSMIC_SMTP_RELAY_TOKEN === 'string' ? this.env.COSMIC_SMTP_RELAY_TOKEN.trim() : '';
     const mcKey = typeof this.env?.MAILCHANNELS_API_KEY === 'string' ? this.env.MAILCHANNELS_API_KEY.trim() : '';
 
+    const agentMailKey = typeof this.env?.AGENTMAIL_API_KEY === 'string' ? this.env.AGENTMAIL_API_KEY.trim() : '';
+    const agentMailInbox = this.normalizeMailAddress(this.env?.AGENTMAIL_INBOX || '');
+
+    // AgentMail's hosted address is the actual sender; the user's existing
+    // mailbox is Reply-To. API acceptance does not establish inbox delivery.
+    if (agentMailKey && agentMailInbox) {
+      const body = {
+        to, subject: subject || '(no subject)', text: textBody || '',
+        reply_to: fromAddress
+      };
+      if (htmlBody) body.html = htmlBody;
+      if (cc.length) body.cc = cc;
+      if (bcc.length) body.bcc = bcc;
+      if (attachments.length) body.attachments = attachments.map(a => ({
+        filename: a.filename, content_type: a.contentType, content: a.dataBase64
+      }));
+      try {
+        const res = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(agentMailInbox) + '/messages/send', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + agentMailKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && typeof data.message_id === 'string' && data.message_id) {
+          return { attempted: true, delivered: true, provider: 'agentmail', id: data.message_id };
+        }
+        return { attempted: true, delivered: false, provider: 'agentmail', status: res.status, error: 'agentmail-rejected-or-invalid-response' };
+      } catch (_) {
+        return { attempted: true, delivered: false, provider: 'agentmail', error: 'agentmail-network-error' };
+      }
+    }
+
     if (resendKey) {
       const senderDomainFrom = typeof this.env?.COSMIC_MAIL_FROM === 'string' && this.env.COSMIC_MAIL_FROM.trim()
         ? this.env.COSMIC_MAIL_FROM.trim()

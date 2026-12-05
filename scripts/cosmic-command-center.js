@@ -614,7 +614,7 @@ function normalize(x,k){return {...x,kind:k,category:x.category||'Uncategorized'
 function all(){return items}
 function findItem(key){return items.find(x=>id(x)===key)}
 function resolveLaunchTarget(x){const raw=String(x?.path||'');const entry=String(x?.entry||'');if(/^https?:\/\//i.test(raw))return new URL(raw+entry,location.href).href;return new URL(BASE+raw.replace(/^\/+/, '')+entry,location.href).href}
-function gameUrl(x){const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
+function gameUrl(x){if(x?.pokiSlug&&window.CosmicPokiCatalog)return window.CosmicPokiCatalog.launcherUrl(x,new URL(BASE+'pages/lessons/',location.origin));const u=new URL(BASE+'pages/lessons/game-shell.html',location.origin);u.searchParams.set('game',resolveLaunchTarget(x));u.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');u.searchParams.set('name',x?.name||'Cosmic Game');return u.href}
 function appUrl(x){const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',resolveLaunchTarget(x));u.searchParams.set('name',x?.name||'Cosmic App');return u.href}
 function record(x){const p=profile(),key=id(x);p.recent=[key,...p.recent.filter(v=>v!==key)].slice(0,16);p.stats[key]=p.stats[key]||{opens:0};p.stats[key].opens++;p.stats[key].lastOpened=Date.now();p.session={lastItem:key,lastOpened:Date.now()};if((isAranProfile()?readActivityIndex().length:Object.keys(p.stats).length)>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';toast('✦ Starlight theme unlocked')}persistActivity(p,key)}
 function hasVerifiedEntryAccess(){try{const account=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null');return sessionStorage.getItem('cosmicGamesUnlocked')==='1'&&sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'&&!!account?.username&&!!(account.account_token||account.accountToken);}catch(_){return false;}}
@@ -929,10 +929,11 @@ async function boot(){
  const savedAutoCloak=autoCloakPreference();
  if(!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
  try{
-  const [localData,indexData,appData]=await Promise.all([
+  const [localData,indexData,appData,pokiData]=await Promise.all([
    json(BASE+'pages/lessons/games.json',[]),
    json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),
-   json(BASE+'apps/apps.json',[])
+   json(BASE+'apps/apps.json',[]),
+   json(BASE+'pages/lessons/poki-games.json?v=1',null)
   ]);
   const localGames=Array.isArray(localData)?localData:[];
   const indexedGames=Array.isArray(indexData?.games)?indexData.games:[];
@@ -949,6 +950,7 @@ async function boot(){
    const imported=await json(BASE+'pages/lessons/ugs-games.json',[]);
    dashboardGames=[...localGames,...(Array.isArray(imported)?imported:[])].map(game=>normalize(game,'game'));
   }
+  if(window.CosmicPokiCatalog)dashboardGames=window.CosmicPokiCatalog.merge(dashboardGames,pokiData).map(game=>normalize(game,'game'));
   const apps=Array.isArray(appData)?appData:[];
   gameCount=dashboardGames.length;
   items=[...dashboardGames,...apps.map(x=>normalize(x,'app'))];

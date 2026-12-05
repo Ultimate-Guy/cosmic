@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {checkDeployment} from './check-cosmic-deployment.mjs';
+const sha='a'.repeat(40), calls=[];
+const fake=async(url,opts)=>{
+  calls.push({url,opts});
+  if(url.endsWith('/api/deployment-status'))return Response.json({ok:true,service:'cosmicv2',source_commit:sha});
+  return new Response('AP Calculus AB — Interactive Study Studio Mixed Quiz');
+};
+assert.equal((await checkDeployment(sha,fake)).sourceCommit,sha);
+assert.equal(calls.length,2);assert.ok(calls.every(c=>c.opts.method==='GET'&&c.opts.redirect==='error'));
+await assert.rejects(()=>checkDeployment('bad',fake),/invalid/);
+await assert.rejects(()=>checkDeployment('b'.repeat(40),fake),/version does not match/);
+await assert.rejects(()=>checkDeployment(sha,async url=>url.endsWith('/api/deployment-status')?Response.json({ok:true,service:'cosmicv2',source_commit:sha}):new Response('error')),/facade/);
+const workflow=fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
+assert.match(workflow,/workflow_run:\s*\n\s*workflows: \["Deploy static content to pages"\]/);
+assert.match(workflow,/post-deploy-check:[\s\S]*?github\.event\.workflow_run\.conclusion == 'success'/);
+for(const job of ['validate-static-and-api','validate-iframe-launches','validate-live-ui']){
+  const section=workflow.split('  '+job+':')[1];assert.ok(section);
+  assert.match(section.split('\n',3)[1],/workflow_dispatch/,'broad suite must stay manual');
+  assert.doesNotMatch(section.split('\n',3)[1],/workflow_run/);
+}
+console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; broad suites stay manual.');

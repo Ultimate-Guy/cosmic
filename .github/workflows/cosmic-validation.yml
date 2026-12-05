@@ -1,8 +1,12 @@
 name: Cosmic validation
 
 on:
-  # Live site sweeps are manual: deployments must not automatically generate
-  # account writes and browser traffic against the shared production quota.
+  # Automatically perform a small read-only release check after deployment.
+  # Expensive live account/browser sweeps remain manual to protect the quota.
+  workflow_run:
+    workflows: ["Deploy static content to pages"]
+    types: [completed]
+    branches: [master]
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
@@ -22,10 +26,30 @@ permissions:
   contents: read
 
 concurrency:
-  group: cosmic-validation-${{ (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_only)) && 'backup' || 'fast' }}
+  group: cosmic-validation-${{ github.event_name == 'workflow_run' && format('deploy-{0}', github.event.workflow_run.id) || ((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_only)) && 'backup' || 'fast') }}
   cancel-in-progress: true
 
 jobs:
+  post-deploy-check:
+    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
+    name: Read-only post-deploy release check
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    steps:
+      - name: Checkout the workflow code from the default branch
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check deployed version and public entry
+        env:
+          COSMIC_EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/check-cosmic-deployment.mjs
+
   backup-connection-check:
     if: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
     name: Read-only ${{ matrix.kind }} backup connection
@@ -43,7 +67,7 @@ jobs:
         run: node scripts/check-cosmic-backup-live.mjs
 
   validate-static-and-api:
-    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.backup_only }}
     name: Fast static & live API checks
     runs-on: ubuntu-26.04
     timeout-minutes: 8
@@ -464,7 +488,7 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.backup_only }}
     name: Sampled game targets & iframe launches
     runs-on: ubuntu-26.04
     timeout-minutes: 18
@@ -509,7 +533,7 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.backup_only }}
     name: Live UI & surface checks
     runs-on: ubuntu-26.04
     timeout-minutes: 8

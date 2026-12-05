@@ -49,7 +49,7 @@ assert.equal(config.assets?.directory,'.','static files must be served by Cloudf
 assert.equal(config.observability?.enabled,true,'Cloudflare Workers Logs must be enabled');
 assert.equal(config.observability?.head_sampling_rate,1,'all Worker requests should be logged while debugging');
 assert.equal(config.observability?.traces?.enabled,true,'Cloudflare Workers Tracing must be enabled');
-assert.equal(config.observability?.traces?.head_sampling_rate,1,'all Worker requests should be traced while debugging');
+assert.equal(config.observability?.traces?.head_sampling_rate,0.05,'trace spans should be sampled to limit observability volume');
 
 for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/scripts/*.py','/scripts/test-*.mjs','/scripts/validate-*.mjs']) {
   assert.ok(assetsIgnore.split(/\r?\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');

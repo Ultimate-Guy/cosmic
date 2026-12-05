@@ -1,9 +1,8 @@
 name: Cosmic validation
 
 on:
-  workflow_run:
-    workflows: ["Deploy static content to pages"]
-    types: [completed]
+  # Live site sweeps are manual: deployments must not automatically generate
+  # account writes and browser traffic against the shared production quota.
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:

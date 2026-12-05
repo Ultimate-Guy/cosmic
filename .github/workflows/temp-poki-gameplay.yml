@@ -26,7 +26,7 @@ jobs:
               try{
                 await page.goto('http://127.0.0.1:'+server.address().port+'/');
                 const target='https://poki.com/en/g/'+slug;
-                await page.locator('iframe').evaluate((f,u)=>f.src='https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent(u),target);
+                await page.locator('iframe').evaluate((f,u)=>f.src='https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent(u),target);
                 await page.waitForTimeout(85000);
                 let selected;
                 for(const frame of page.frames()){

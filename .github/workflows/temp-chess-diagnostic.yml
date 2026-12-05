@@ -1,0 +1,42 @@
+name: Temporary fixed-link embed diagnosis
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Install browser driver
+        run: npm install --no-save playwright-core
+      - name: Compare direct and embedded provider responses
+        run: |
+          cat > /tmp/chess-probe.cjs <<'JS'
+          const {chromium} = require(process.cwd() + '/node_modules/playwright-core');
+          const http = require('node:http');
+          const {execSync} = require('node:child_process');
+          const url = 'https://self-aware.3s2p.com/32k3qz/qg9vbp92/tt9eyo66/aHR0cHM6Ly9wb2tpLmNvbS9lbi9nL21hc3Rlci1jaGVzcw?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com';
+          const note=(label,obj)=>console.log('::notice::'+(label+' '+JSON.stringify(obj)).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
+          (async()=>{
+            const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><iframe title="provider" style="width:1200px;height:800px"></iframe>');});
+            await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const executablePath=execSync('command -v google-chrome || command -v chromium-browser || command -v chromium').toString().trim();
+            const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});
+            for(const mode of ['direct','iframe']) {
+              const context=await browser.newContext();const page=await context.newPage(); const responses=[],errors=[];
+              page.on('response',async res=>{if(res.request().isNavigationRequest() && res.url().startsWith('https://self-aware.3s2p.com/')) {const h=await res.allHeaders();responses.push({status:res.status(),type:h['content-type'],frameOptions:h['x-frame-options'],csp:h['content-security-policy'],server:h['server'],url:res.url().split('?')[0]});}});
+              page.on('console',msg=>{if(msg.type()==='error') errors.push(msg.text().slice(0,300));});
+              page.on('requestfailed',req=>{if(req.isNavigationRequest()) errors.push('navigation failed: '+req.failure()?.errorText);});
+              try {
+                if(mode==='iframe') {await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('iframe').evaluate((el,u)=>el.src=u,url);} else await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});
+                await page.waitForTimeout(12000);
+                const f=mode==='iframe'?page.frames()[1]:page.mainFrame();
+                let result={};try {result={url:f.url().split('?')[0],title:await f.title(),text:(await f.locator('body').innerText({timeout:3000})).slice(0,450)};}catch(e){result={error:e.message.slice(0,200)};}
+                note(mode,{responses,errors,result});
+              }catch(e){note(mode,{error:e.message.slice(0,300),responses,errors});}
+              await context.close();
+            }
+            await browser.close(); server.close();
+          })().catch(e=>{note('fatal',{error:e.message});process.exitCode=1});
+          JS
+          node /tmp/chess-probe.cjs

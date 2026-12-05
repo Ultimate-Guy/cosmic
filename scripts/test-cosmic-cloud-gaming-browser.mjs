@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
 import {toProxyOptionUrl} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
-import {HOME_URL, ROBLOX_URL} from '../apps/cosmic-cloud-gaming/catalog.mjs';
+import {CLOUD_GAMES, ROBLOX_URL} from '../apps/cosmic-cloud-gaming/catalog.mjs';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -30,8 +30,11 @@ try {
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
   assert.equal(await page.locator('#game-frame').getAttribute('src'),null);
   assert.equal(proxyRequests,0,'launcher must not make a proxy request until the user starts a session');
+  assert.equal(await page.locator('[data-cloud-game]').count(),CLOUD_GAMES.length);
   await page.locator('#home').click();
-  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',HOME_URL));
+  assert.equal(proxyRequests,0,'the Cosmic library must not open the provider homepage');
+  await page.locator('[data-cloud-game="stumble"]').click();
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',CLOUD_GAMES[1].url));
   assert.equal(await page.locator('#cover').isVisible(),true);
   await page.locator('#show-game').click();
   await page.frameLocator('#game-frame').locator('#keys').waitFor();
@@ -47,7 +50,7 @@ try {
   const count=proxyRequests;
   await page.locator('#route').selectOption('mnm');
   assert.equal(proxyRequests,count,'changing a route must not reload the current session');
-  assert.match(await page.locator('#status').textContent(),/start a new session/);
+  assert.match(await page.locator('#status').textContent(),/Choose a game or restart/);
   await page.setViewportSize({width:390,height:844});
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'mobile layout must not overflow horizontally');
   // Exercise the same nested app wrapper used by the Cosmic app list.
@@ -62,7 +65,7 @@ try {
   // Use the previously selected option only after a new navigation; switch back
   // and explicitly open the site to avoid interrupting an existing session.
   await app.locator('#route').selectOption('futurniture');
-  await app.locator('#home').click();
+  await app.locator('[data-cloud-game="roblox"]').click();
   await app.locator('#show-game').click();
   const nested=app.frameLocator('#game-frame');
   await nested.locator('#keys').waitFor();

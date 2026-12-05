@@ -13,7 +13,7 @@
     <header class="player-bar">
       <div class="brand"><span aria-hidden="true">✳</span><div><strong>COSMIC</strong><small>CLOUD GAMING</small></div></div>
       <nav class="actions" aria-label="Cloud Gaming controls">
-        <button id="home" class="primary" type="button">Open site</button>
+        <button id="home" class="primary" type="button">Game library</button>
         <button id="roblox" type="button">Roblox</button>
         <button id="restart" type="button">Restart</button>
         <button id="focus" type="button">Focus game</button>
@@ -28,12 +28,30 @@
     <div class="frame-wrap">
       <iframe id="game-frame" title="Cloud game" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe>
       <section id="cover" class="cover" aria-label="Cosmic Cloud Gaming">
-        <div class="cover-card">
+        <div class="library" id="library">
+          <p class="eyebrow">COSMIC CLOUD GAMING</p>
+          <h1>Choose your next game.</h1>
+          <div class="game-grid" aria-label="Cloud games">
+            <button data-cloud-game="roblox"><span>✦</span><strong>Roblox</strong></button>
+            <button data-cloud-game="stumble"><span>✧</span><strong>Stumble Guys</strong></button>
+            <button data-cloud-game="fortnite"><span>⚡</span><strong>Fortnite</strong></button>
+            <button data-cloud-game="cod"><span>◎</span><strong>Call of Duty Mobile</strong></button>
+            <button data-cloud-game="melon"><span>◈</span><strong>Melon Sandbox</strong></button>
+            <button data-cloud-game="aptoide"><span>◇</span><strong>Aptoide</strong></button>
+            <button data-cloud-game="android"><span>✳</span><strong>Android</strong></button>
+            <button data-cloud-game="cookie"><span>✿</span><strong>Cookie Run</strong></button>
+            <button data-cloud-game="geometry"><span>▣</span><strong>Geometry Dash</strong></button>
+            <button data-cloud-game="rocket"><span>➜</span><strong>Rocket League</strong></button>
+            <button data-cloud-game="minecraft"><span>▧</span><strong>Minecraft Trial</strong></button>
+          </div>
+          <button id="resume" class="cover-button" type="button" hidden>Return to game</button>
+        </div>
+        <div class="cover-card" id="connecting" hidden>
           <div class="orbit" aria-hidden="true"><span>✳</span></div>
           <p class="eyebrow">COSMIC CLOUD GAMING</p>
-          <h1 id="cover-title">Your games, in orbit.</h1>
-          <p id="cover-message">Choose a game or open the library to begin through your selected connection.</p>
-          <button id="show-game" class="cover-button" type="button" hidden>Show game</button>
+          <h1 id="cover-title">Connecting to your game</h1>
+          <p>Show the game when you are ready. The provider may still be loading or need your input.</p>
+          <button id="show-game" class="cover-button" type="button">Show game</button>
         </div>
       </section>
     </div>

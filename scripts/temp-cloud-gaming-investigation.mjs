@@ -40,7 +40,15 @@ try{
     const button=proxyFrame.getByRole('button',{name:/launch/i});
     if(await button.count().catch(()=>0)){await button.first().click({timeout:5000}).then(()=>{results.launchClicked=true}).catch(()=>{results.launchClicked=false});}
   }
-  await page.waitForTimeout(25000);
+  await page.waitForTimeout(6000);
+  for(const f of page.frames()){
+    const agree=f.getByRole('button',{name:/^agree$/i});
+    if(await agree.count().catch(()=>0)){
+      await agree.first().click({timeout:5000}).then(()=>{results.postLaunchConsentClicked=true}).catch(()=>{results.postLaunchConsentClicked=false});
+      break;
+    }
+  }
+  await page.waitForTimeout(20000);
   for(const f of page.frames()){
     const item=await f.evaluate(()=>({rtc:window.__probeRtc||[],body:(document.body?.innerText||'').toLowerCase().includes('disabled webrtc')?'webrtc-disabled':(/preparing to launch/i.test(document.body?.innerText||'')?'preparing':(/loading/i.test(document.body?.innerText||'')?'loading':'other')),controls:[...document.querySelectorAll('button,input[type=submit]')].map(e=>({label:(e.innerText||e.value||'').trim().slice(0,40),disabled:e.disabled})).slice(0,8),video:[...document.querySelectorAll('video')].map(v=>({ready:v.readyState,frames:v.getVideoPlaybackQuality?.().totalVideoFrames||0,width:v.videoWidth,height:v.videoHeight}))})).catch(()=>null);
     if(item)results.frames.push(item);

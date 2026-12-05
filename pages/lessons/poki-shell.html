@@ -7,7 +7,9 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03080d;color:#e9f8ff;font:14px system-ui,sans-serif}
 #stage{position:fixed;inset:0;overflow:hidden;background:#000}
+#crop{position:absolute;overflow:hidden}
 #frame{position:absolute;border:0;max-width:none;background:#000;transform-origin:top left}
+#stage.full-page #crop{inset:0!important;width:100%!important;height:100%!important}
 #stage.full-page #frame{inset:0;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
 #controls{position:fixed;z-index:5;top:10px;left:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px);padding:6px;border:1px solid #2dccff66;border-radius:12px;background:#081b27eF;box-shadow:0 5px 18px #0008}
 button,select{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;background:#102d3d;color:#e9f8ff;padding:8px;cursor:pointer}button:hover{background:#1a465b}button:focus-visible,select:focus-visible{outline:2px solid white}
@@ -15,14 +17,14 @@ button,select{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px
 #status:empty{display:none}#message{position:fixed;inset:0;z-index:3;display:none;place-content:center;padding:24px;text-align:center;background:#07121b}#message.visible{display:grid}#message p{max-width:520px;line-height:1.5}
 @media(max-width:650px){#controls{gap:3px;padding:4px}button,select{padding:6px;font-size:11px}}
 </style></head><body>
-<div id="stage"><iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div>
+<div id="stage"><div id="crop"><iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div></div>
 <div id="message" role="alert"><h1>Game unavailable</h1><p id="detail"></p></div>
 <nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><label><span class="sr">Proxy </span><select id="proxy" aria-label="Proxy option"></select></label><button id="retry" type="button">Retry</button><button id="fallback" type="button" hidden>Original version</button></nav>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
 import {NOTES_PROXY_OPTIONS,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl,verifyProxyOption} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v21';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
-const frame=document.getElementById('frame'),stage=document.getElementById('stage'),select=document.getElementById('proxy'),status=document.getElementById('status'),message=document.getElementById('message');
+const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),select=document.getElementById('proxy'),status=document.getElementById('status'),message=document.getElementById('message');
 let fallback=null, serial=0, generation=0;
 const home=new URL('lessons.html',location.href);
 document.getElementById('home').onclick=()=>location.assign(home.href);
@@ -44,8 +46,11 @@ function fit(){
   const crop={x:167,y:xylora?117:16,w:836,h:470};
   const scale=Math.min(innerWidth/crop.w,innerHeight/crop.h);
   frame.style.width='1280px';frame.style.height='800px';
-  frame.style.left=((innerWidth-crop.w*scale)/2-crop.x*scale)+'px';
-  frame.style.top=((innerHeight-crop.h*scale)/2-crop.y*scale)+'px';
+  viewport.style.left=((innerWidth-crop.w*scale)/2)+'px';
+  viewport.style.top=((innerHeight-crop.h*scale)/2)+'px';
+  viewport.style.width=(crop.w*scale)+'px';viewport.style.height=(crop.h*scale)+'px';
+  frame.style.left=(-crop.x*scale)+'px';
+  frame.style.top=(-crop.y*scale)+'px';
   frame.style.transform=`scale(${scale})`;
 }
 window.addEventListener('resize',fit);

@@ -14,11 +14,12 @@ Cosmic Mail is a Gmail-inspired, privacy-first email client built into Cosmic. I
 
 Cosmic-to-Cosmic sending works out of the box with zero configuration. To also deliver emails from Cosmic Mail to external providers (`@gmail.com`, `@outlook.com`, etc.), set one of the following secrets on the Cloudflare Worker (`wrangler secret put ...`):
 
+- `AGENTMAIL_API_KEY` and `AGENTMAIL_INBOX`: a verified AgentMail account and its hosted sender address (no custom domain required). Configure these as Worker secrets. The free plan is limited; see AgentMail pricing. This integration has only been tested with mocks, not with a real Gmail inbox.
 - `RESEND_API_KEY` and `COSMIC_MAIL_FROM` using a sender on a domain verified with Resend (the default Resend test sender is restricted)
 - `MAILCHANNELS_API_KEY`
 - `COSMIC_SMTP_RELAY_URL` (with optional `COSMIC_SMTP_RELAY_TOKEN`)
 
-A provider accepting a message is not proof that it reached an inbox. The sender is the verified relay domain; the DuckMail address is used as Reply-To, not as a verified From address. Do not configure a sender domain you do not control. When no relay is configured, external-only sends stay in Drafts; mixed sends are delivered only to registered Cosmic recipients and clearly marked. Previously saved Sent messages may not have reached external recipients.
+A provider accepting a message is not proof that it reached an inbox. The sender is the configured provider address; the DuckMail address is used as Reply-To, not as a verified From address. With a shared AgentMail inbox, the account owner can see sent mail in the provider dashboard; treat the API key as sensitive. Do not configure a sender domain you do not control. When no relay is configured, external-only sends stay in Drafts; mixed sends are delivered only to registered Cosmic recipients and clearly marked. Previously saved Sent messages may not have reached external recipients.
 
 ## Validation
 

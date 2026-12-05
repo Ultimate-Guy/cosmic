@@ -41,6 +41,20 @@ try {
   assert.equal(partial.externalDelivery.reason,'external-relay-not-configured');
   assert.deepEqual(partial.deliveredInternal,[b]);
   assert.equal((await messages(a,sa)).find(m=>m.id===partial.id).externalStatus,'external-relay-not-configured');
+  // Adapter contract is exercised without contacting the real provider.
+  const oldFetch=globalThis.fetch;let agentRequest;
+  try {
+    mail.env.AGENTMAIL_API_KEY='test-only-key';mail.env.AGENTMAIL_INBOX='sender@agentmail.to';
+    globalThis.fetch=async(url,options)=>{agentRequest={url,options,body:JSON.parse(options.body)};return new Response(JSON.stringify({message_id:'msg-1'}),{status:200,headers:{'Content-Type':'application/json'}});};
+    const result=await mail.dispatchExternalMail({fromAddress:a,fromName:'Alice',to:['outside@example.test'],cc:[],bcc:['hidden@example.test'],subject:'Hello',textBody:'Test',htmlBody:'<b>Test</b>',attachments:[{filename:'note.txt',contentType:'text/plain',dataBase64:'aGVsbG8='}]});
+    assert.equal(result.provider,'agentmail');assert.equal(result.delivered,true);assert.equal(result.id,'msg-1');
+    assert.equal(agentRequest.url,'https://api.agentmail.to/v0/inboxes/sender%40agentmail.to/messages/send');
+    assert.equal(agentRequest.body.reply_to,a);assert.deepEqual(agentRequest.body.bcc,['hidden@example.test']);assert.deepEqual(agentRequest.body.attachments,[{filename:'note.txt',content_type:'text/plain',content:'aGVsbG8='}]);
+    globalThis.fetch=async()=>new Response('{}',{status:200});
+    assert.equal((await mail.dispatchExternalMail({fromAddress:a,to:[],cc:[],bcc:[],attachments:[]})).delivered,false,'a malformed success response must not be accepted');
+    globalThis.fetch=async()=>new Response('{}',{status:403});
+    assert.equal((await mail.dispatchExternalMail({fromAddress:a,to:[],cc:[],bcc:[],attachments:[]})).delivered,false,'provider rejection must not be accepted');
+  } finally {globalThis.fetch=oldFetch;delete mail.env.AGENTMAIL_API_KEY;delete mail.env.AGENTMAIL_INBOX;}
   mail.dispatchExternalMail=async()=>({attempted:true,delivered:true,provider:'test'});
   const accepted=await (await mail.cosmicMailSend(req('send','POST',{from:a,to:['outside@example.test'],subject:'accepted',text:'Accepted'},sa))).json();
   assert.equal((await messages(a,sa)).find(m=>m.id===accepted.id).externalStatus,'accepted-external:test','provider acceptance is not final delivery');

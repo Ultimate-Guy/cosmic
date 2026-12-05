@@ -31,6 +31,6 @@ jobs:
           import base64,io
           from PIL import Image
           for name in ['before','after']:
-            im=Image.open('/tmp/'+name+'.png').convert('RGB'); im.thumbnail((320,200)); out=io.BytesIO();im.save(out,'JPEG',quality=35);s=base64.b64encode(out.getvalue()).decode();chunks=[s[i:i+3000] for i in range(0,len(s),3000)]
+            im=Image.open('/tmp/'+name+'.png').convert('RGB'); im.thumbnail((240,150)); out=io.BytesIO();im.save(out,'JPEG',quality=25);s=base64.b64encode(out.getvalue()).decode();chunks=[s[i:i+3000] for i in range(0,len(s),3000)]
             for i,c in enumerate(chunks):print(f'::notice::SHOT {name} {i}/{len(chunks)} {c}')
           PY

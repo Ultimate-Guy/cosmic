@@ -245,6 +245,27 @@ assert.deepEqual(
   assert.equal(networkCalls,2,'network exceptions must also be retried');
   assert.equal(networkResult.response,null,'failed network retries must not invent a response');
   assert.match(String(networkResult.error),/simulated upstream network failure/);
+  // The /ugs entry route tries a matching CDN only for transient errors.
+  const entryStart=worker.indexOf('async function fetchUgsEntry(');
+  const entryEnd=worker.indexOf('\n}',entryStart);
+  assert.ok(entryStart>=0 && entryEnd>entryStart);
+  const sequence=[];
+  let firstStatus=429, secondStatus=200, secondBody='<!doctype html><html><body>game</body></html>';
+  const entryRuntime={module:{exports:{}},setTimeout,clearTimeout,Promise,Response,Headers,looksLikeHtmlDocument,
+    fetch:async url=>{sequence.push(url);return new Response(sequence.length===1?'error':secondBody,{status:sequence.length===1?firstStatus:secondStatus});}};
+  vm.runInNewContext(worker.slice(fetchStart,fetchEnd+2)+'\n'+worker.slice(entryStart,entryEnd+2)+'\nmodule.exports=fetchUgsEntry;',entryRuntime);
+  const raw='https://raw.example/pinned/game.html',cdn='https://cdn.example/pinned/game.html';
+  let entry=await entryRuntime.module.exports(raw,cdn,{});
+  assert.equal(entry.response.status,200);
+  assert.deepEqual(sequence,[raw,cdn],'429 should try the matching CDN once');
+  sequence.length=0;firstStatus=404;
+  entry=await entryRuntime.module.exports(raw,cdn,{});
+  assert.equal(entry.response.status,404);
+  assert.deepEqual(sequence,[raw],'404 must not be masked by a mirror');
+  sequence.length=0;firstStatus=429;secondBody='Rate limit exceeded';
+  entry=await entryRuntime.module.exports(raw,cdn,{});
+  assert.equal(entry.response.status,429,'invalid mirror content must not masquerade as a game');
+  assert.ok(worker.includes('await fetchUgsEntry(upstreamUrl.href, cdnUrl'), 'UGS entry route uses fallback');
   console.log('Cosmic pinned CDN proxy tests passed: source priority, bounded retries, network exception handling, restricted-source exclusion, HTML validation, and MIME normalization.');
 })().catch(error=>{console.error(error);process.exitCode=1});
 

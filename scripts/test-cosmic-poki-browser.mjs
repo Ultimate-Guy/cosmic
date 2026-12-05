@@ -25,7 +25,7 @@ try{
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
   const game=page.frameLocator('#frame').locator('#game');await game.waitFor();
   assert.equal(await page.locator('#fallback').isVisible(),true);
-  const rect=await game.boundingBox();assert.ok(Math.abs(rect.x)<1);assert.ok(Math.abs(rect.width-1280)<1);assert.ok(rect.y>=0&&rect.y<100);
+  const rect=await game.boundingBox();assert.ok(Math.abs(rect.x)<1, 'unexpected rect: '+JSON.stringify(rect));assert.ok(Math.abs(rect.width-1280)<1,'unexpected rect: '+JSON.stringify(rect));assert.ok(rect.y>=0&&rect.y<100,'unexpected rect: '+JSON.stringify(rect));
   const clip=await page.locator('#crop').boundingBox();assert.ok(Math.abs(clip.x-rect.x)<1&&Math.abs(clip.y-rect.y)<1&&Math.abs(clip.height-rect.height)<1, 'crop must hide the page outside the game');
   await game.click({position:{x:400,y:200}});assert.equal(await game.textContent(),'clicked');
   await page.setViewportSize({width:390,height:844});const mobile=await game.boundingBox();assert.ok(Math.abs(mobile.width-390)<1);

@@ -88,6 +88,7 @@ jobs:
           # Keep the service worker (push events) and the permanent-ban appeal UI in syntax validation.
           node --check scripts/cosmic-required-account.js
           node --check sw.js
+          node scripts/test-cosmic-cloud-gaming.mjs
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-features-contract.mjs
           node scripts/test-cosmic-safe-upgrades.mjs

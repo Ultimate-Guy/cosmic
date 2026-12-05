@@ -161,6 +161,7 @@ jobs:
           node --check scripts/test-cosmic-account-request-decisions.mjs
           node --check scripts/test-cosmic-game-coach-api.mjs
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
+          node scripts/test-cosmic-cloud-gaming.mjs
           node scripts/test-bad-time-offline-client.mjs
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-ugs-proxy.cjs
@@ -231,3 +232,19 @@ jobs:
 
       - name: Wrangler bundle dry run
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc
+
+  cloud-gaming-ui:
+    name: Local cloud gaming browser smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install local browser test dependency
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Test launcher with a mocked external stream
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-cloud-gaming-browser.mjs

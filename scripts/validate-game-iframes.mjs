@@ -20,6 +20,9 @@ const BROWSER_SAMPLE = Number(process.env.COSMIC_BROWSER_SAMPLE || 4);
 const LOCAL_BROWSER_SAMPLE = Number(process.env.COSMIC_LOCAL_BROWSER_SAMPLE || 4);
 const FULL_BROWSER_AUDIT = process.env.COSMIC_FULL_BROWSER_AUDIT === '1';
 const TARGET_SAMPLE = Number(process.env.COSMIC_TARGET_SAMPLE || 0);
+const GAMES_LIB_SAMPLE = process.env.COSMIC_GAMES_LIB_SAMPLE == null ? null : Number(process.env.COSMIC_GAMES_LIB_SAMPLE);
+const SAMPLE_ROTATION = Number(process.env.COSMIC_SAMPLE_ROTATION || 0);
+const requestCounts = {firstParty:0, ugsCdn:0, external:0};
 const EXPECTED_COMMIT = process.env.COSMIC_EXPECTED_DEPLOYMENT_COMMIT || '';
 // Game documents and deployment.json are Entry-session gated on the live
 // Worker; attach the signed cookie to first-party HTTP checks and browser
@@ -122,6 +125,8 @@ function sampleGames(games) {
     fullAudit:FULL_BROWSER_AUDIT,
     localSampleCount:LOCAL_BROWSER_SAMPLE,
     importedSampleCount:BROWSER_SAMPLE,
+    gamesLibSampleCount:GAMES_LIB_SAMPLE,
+    rotation:SAMPLE_ROTATION,
     localRegistry:REGISTRIES[0],
     importedRegistry:REGISTRIES[1],
     isExcluded:isExcludedCatalogEntry
@@ -243,6 +248,15 @@ async function inspectBrowserGame(browser, game) {
     if (committed) break;
     await new Promise(r => setTimeout(r, 25));
   }
+  context.on('request', req => {
+    try {
+      const url = new URL(req.url());
+      if (url.origin === new URL(GAME_ORIGIN).origin) {
+        requestCounts.firstParty++;
+        if (url.pathname.startsWith('/ugs-cdn/')) requestCounts.ugsCdn++;
+      } else if (url.protocol === 'http:' || url.protocol === 'https:') requestCounts.external++;
+    } catch (_) {}
+  });
   const page = await context.newPage();
   const perGameTimeout = Math.max(isBasketRandom ? 42000 : 30000, NAV_TIMEOUT + FRAME_WAIT + LOAD_WAIT + (isBasketRandom ? 22000 : 12000));
   page.setDefaultTimeout(Math.max(NAV_TIMEOUT, FRAME_WAIT, 10000));
@@ -821,7 +835,7 @@ async function main() {
   const importedBrowserCount = samples.length - localBrowserCount;
   console.log('\nBROWSER IFRAME CHECK: ' + samples.length + ' games (' + localBrowserCount +
     ' first-party local + ' + importedBrowserCount + ' imported), concurrency ' + BROWSER_CONCURRENCY);
-  console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded, distributed production sample; full audit is manual.');
+  console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded production sample; full Games-lib and catalog coverage is manual.');
 
   const browserResults = await runBrowserChecks(samples);
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);
@@ -853,6 +867,7 @@ async function main() {
   console.log('Game registry entries loaded: ' + games.length);
   console.log('Game targets checked in this run: ' + (targetGames.length - targetExcluded.length));
   console.log('Full browser iframe samples checked: ' + samples.length);
+  console.log('Browser requests observed (attempts, including failed): first-party=' + requestCounts.firstParty + ', of which /ugs-cdn/=' + requestCounts.ugsCdn + ', external=' + requestCounts.external + '. HTTP target probes are separate.');
   console.log('Target failures: ' + targetFailures.length);
   console.log('Inconclusive upstream targets: ' + targetInconclusive.length);
   console.log('Intentionally excluded targets: ' + targetExcluded.length);

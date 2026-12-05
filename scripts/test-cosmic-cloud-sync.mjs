@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 
 const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
 
-function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch}={}) {
+function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch, documentMock}={}) {
   const values = new Map(Object.entries({
     cosmicCloudAccountV1: JSON.stringify({username, account_token:accountToken}),
     cosmicCurrentUserV1: username,
@@ -42,9 +42,10 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   // doesn't wait for these timers; it only needs a real AbortController object
   // and window timeout functions to exist in the VM sandbox.
   const window = {setTimeout,clearTimeout,addEventListener(){},dispatchEvent(){}};
-  const context = {window,location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout};
+  const intervals=[];
+  const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
-  return {api:window.CosmicCloudProfile,values,calls,getRemote:()=>remoteProfile};
+  return {api:window.CosmicCloudProfile,values,calls,intervals,getRemote:()=>remoteProfile};
 }
 
 {
@@ -75,6 +76,18 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   await Promise.all([initial,...burst]);
   assert.equal(h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile')).length,2,'overlapping calls coalesce into one trailing pass');
   assert.equal(h.getRemote().syncBundle['cosmicProfile:Alice'],'changed during upload','the trailing pass uploads changes made in flight');
+}
+
+{
+  const doc={visibilityState:'visible',addEventListener(){}};
+  const h=harness({documentMock:doc});
+  assert.equal(h.intervals.length,1);
+  assert.equal(h.intervals[0].ms,300000,'idle remote checks occur every five minutes, not 90 seconds');
+  doc.visibilityState='hidden';h.intervals[0].fn();
+  assert.equal(h.calls.length,0,'hidden tabs do not issue periodic sync checks');
+  doc.visibilityState='visible';h.intervals[0].fn();
+  await new Promise(resolve=>setTimeout(resolve,30));
+  assert.equal(h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile')).length,1,'visible periodic check still fetches remote changes');
 }
 
 const metaKey = 'cosmicCloudSyncMetaV1:alice';

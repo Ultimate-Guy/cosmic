@@ -80,9 +80,7 @@ function sampleBrowserGames(games, options = {}) {
   const importedGames = games.filter(game =>
     game.__registry === importedRegistry && !isExcluded(game)
   );
-  // Every new entry accepted from Ultimate-Guy/Games-lib is small enough to
-  // validate directly. Keep these 31 source imports in routine browser CI so
-  // "static-entry-assets-pass" is not mistaken for proof that they launch.
+  // These imports are sampled during routine deploys; the full audit checks all.
   const gamesLibGames = importedGames.filter(game =>
     String(game.source || '').toLowerCase() === 'petezahgames'
   );
@@ -96,9 +94,16 @@ function sampleBrowserGames(games, options = {}) {
     addDistributed(localGames, localSampleCount, add, seen);
   }
 
-  // Runtime-check every accepted Games-lib import, then retain a bounded
-  // distributed sample of the much larger remaining imported catalog.
-  for (const game of gamesLibGames) add(game);
+  // A rotating live sample limits asset-heavy production launches. Omitting the
+  // limit (or requesting a full audit) retains complete Games-lib coverage.
+  const limit = Number(options.gamesLibSampleCount);
+  if (fullAudit || options.gamesLibSampleCount == null || !Number.isFinite(limit)) {
+    for (const game of gamesLibGames) add(game);
+  } else if (gamesLibGames.length) {
+    const count = Math.max(0, Math.min(gamesLibGames.length, Math.floor(limit)));
+    const rotation = Math.max(0, Math.floor(Number(options.rotation) || 0));
+    for (let i = 0; i < count; i++) add(gamesLibGames[(rotation * count + i) % gamesLibGames.length]);
+  }
   const otherImportedGames = importedGames.filter(game =>
     String(game.source || '').toLowerCase() !== 'petezahgames'
   );

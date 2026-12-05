@@ -21,6 +21,7 @@ try {
       assert.deepEqual(JSON.parse(options.body).p_events, [], 'probe must not write real mail');
       return new Response(null, {status: 204});
     }
+    if (String(url).includes('source_id=eq.73d7af44-44d1-45c4-a007-1a273f272681')) return Response.json([{source_id:'73d7af44-44d1-45c4-a007-1a273f272681'}]);
     if (String(url).includes('cosmic_mail_backup_current') || String(url).includes('cosmic_cloud_backup_current')) return new Response('[]', {status: 200});
     if (String(url).includes('cosmic_mail_backup_rows')) {
       if (failNextRows) { failNextRows = false; return new Response('sensitive error', {status: 500}); }
@@ -46,7 +47,7 @@ try {
   // Exercise the actual DO page method rather than duplicating its SQL selection.
   const registry = Object.create(UsernameRegistry.prototype);
   registry.state = {storage:{sql}};
-  const env = {COSMIC_ADMIN_PASSWORD:'owner-pass',COSMIC_SUPABASE_URL:'https://testproject.supabase.co',COSMIC_SUPABASE_SECRET_KEY:'sb_secret_fake', USERNAME_REGISTRY:{idFromName:()=>1,get:()=>({fetch:req=>registry.cosmicMailBackupPage(req)})}};
+  const env = {COSMIC_ADMIN_PASSWORD:'owner-pass',COSMIC_SUPABASE_URL:'https://testproject.supabase.co',COSMIC_SUPABASE_SECRET_KEY:'sb_secret_fake', USERNAME_REGISTRY:{idFromName:()=>1,get:()=>({fetch:req=>new URL(req.url).pathname === '/cloud-backup/status' ? Response.json({ok:true,enabled:true,sourceId:'73d7af44-44d1-45c4-a007-1a273f272681',tablesBackfilled:1,tableCount:85,pending:0}) : registry.cosmicMailBackupPage(req)})}};
   const request = (body, headers={}) => new Request('https://cosmic.test/api/developer/mail-backup', {method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify(body)});
   assert.equal((await worker.fetch(request({}),env)).status,401);
   assert.equal((await worker.fetch(request({}, {Cookie:'cosmic_admin_session=bogus'}),env)).status,401);
@@ -70,10 +71,28 @@ try {
   const cloudProbe=await worker.fetch(cloudProbeRequest,env);
   assert.deepEqual(await cloudProbe.json(),{ok:true,checked:'credentials-rpc-and-read-only',writeVerified:false});
   assert.equal(calls.length,4); assert.equal(rows.size,0); assert.equal(runs.size,0);
+  const verifyRequest=(headers={})=>new Request('https://cosmic.test/api/developer/cloud-backup-verify',{method:'POST',headers});
+  assert.equal((await worker.fetch(verifyRequest(),env)).status,401);
+  assert.equal((await worker.fetch(verifyRequest({Cookie:cookie}),env)).status,401);
+  const verify=await worker.fetch(verifyRequest(headers),env);
+  assert.deepEqual(await verify.json(),{ok:true,hasCurrentRecords:true,scanAndQueueDrained:false});
+  assert.equal(calls.length,5);assert.equal(calls[4].method,'GET');
+  assert.ok(!JSON.stringify(calls[4].url).includes('alice'),'only random source UUID, not user identifiers, enters the read URL');
   const workingFetch=globalThis.fetch;
   globalThis.fetch=async()=>new Response('secret-provider-detail',{status:403});
   const failedProbe=await worker.fetch(probeRequest(headers),env);
   assert.equal(failedProbe.status,503); assert.ok(!(await failedProbe.text()).includes('secret-provider-detail'));
+  const failedVerify=await worker.fetch(verifyRequest(headers),env);
+  assert.equal(failedVerify.status,503);assert.ok(!(await failedVerify.text()).includes('secret-provider-detail'));
+  globalThis.fetch=async()=>Response.json([{source_id:'different-source'}]);
+  assert.equal((await worker.fetch(verifyRequest(headers),env)).status,503);
+  globalThis.fetch=async()=>Response.json([]);
+  assert.deepEqual(await (await worker.fetch(verifyRequest(headers),env)).json(),{ok:true,hasCurrentRecords:false,scanAndQueueDrained:false});
+  const disabledEnv={...env,USERNAME_REGISTRY:{idFromName:()=>1,get:()=>({fetch:()=>Response.json({ok:true,enabled:false})})}};
+  assert.equal((await worker.fetch(verifyRequest(headers),disabledEnv)).status,409);
+  const malformedEnv={...env,USERNAME_REGISTRY:{idFromName:()=>1,get:()=>({fetch:()=>Response.json({ok:true,enabled:true,sourceId:'x&select=payload'})})}};
+  globalThis.fetch=async()=>{throw new Error('invalid source should not reach provider');};
+  assert.equal((await worker.fetch(verifyRequest(headers),malformedEnv)).status,503);
   globalThis.fetch=workingFetch;
   let res = await worker.fetch(request({},headers),env);
   let page = await res.json(); assert.equal(page.complete,false); assert.equal(runs.size,1); assert.equal(rows.size,1);

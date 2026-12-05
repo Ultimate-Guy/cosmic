@@ -6,7 +6,7 @@ const password = process.env.COSMIC_BACKUP_OWNER_PASSWORD;
 const requested = process.env.COSMIC_BACKUP_PROBE;
 const kinds = requested ? [requested] : ['mail','cloud'];
 let verified = true;
-if (!kinds.every(kind => ['mail','cloud','registry','mail-status','cloud-uploaded'].includes(kind))) throw new Error('Invalid backup check');
+if (!kinds.every(kind => ['mail','cloud','registry','mail-status','cloud-status','cloud-uploaded','cloud-verify'].includes(kind))) throw new Error('Invalid backup check');
 if (!password) {
   console.log('Backup connection checks skipped: owner secret not configured.');
   verified = false;
@@ -22,13 +22,21 @@ if (!password) {
     if (typeof token !== 'string' || !token) throw new Error('owner session unavailable');
     for (const kind of kinds) {
       const status = kind === 'registry' || kind.endsWith('-uploaded') || kind.endsWith('-status');
-      const target = kind === 'registry' ? 'cloud' : kind.replace(/-(uploaded|status)$/,'');
-      const response = await fetch(origin + '/api/developer/' + target + '-backup-' + (status ? 'status' : 'probe'), {
+      const target = kind === 'registry' ? 'cloud' : kind.replace(/-(uploaded|status|verify)$/,'');
+      const operation = kind.endsWith('-verify') ? 'verify' : status ? 'status' : 'probe';
+      const response = await fetch(origin + '/api/developer/' + target + '-backup-' + operation, {
         method: status ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
         headers: {Authorization:'Bearer '+token}
       });
       const body = await response.json().catch(() => ({}));
-      const ok = response.ok && body.ok && (kind !== 'mail-status' || body.enabled) && (!kind.endsWith('-uploaded') || (body.enabled && Number(body.lastSuccess) > 0));
+      if (kind === 'cloud-verify' && response.ok && body.ok) {
+        console.log(`::notice::cloud current-namespace-has-records=${body.hasCurrentRecords === true}; scan-and-queue-drained=${body.scanAndQueueDrained === true}.`);
+      }
+      const lastSuccess = Number(body.lastSuccess) || 0, lastFailure = Number(body.lastFailure) || 0;
+      // An old successful upload must not hide a newer failure. Empty Mail
+      // sources may legitimately have neither timestamp.
+      const healthy = !status || kind === 'registry' || !lastFailure || lastFailure <= lastSuccess;
+      const ok = response.ok && body.ok && healthy && (!kind.endsWith('-status') || body.enabled) && (!kind.endsWith('-uploaded') || (body.enabled && lastSuccess > 0));
       if (status && response.ok && body.ok && kind !== 'registry') {
         const integer = n => Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
         const phase = ['account','message','done'].includes(body.phase) ? body.phase : 'n/a';

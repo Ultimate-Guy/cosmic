@@ -69,8 +69,7 @@ try {
       for(const event of JSON.parse(options.body).p_events){const k=event.table_name+'/'+event.record_key,old=mirror.get(k);if(!old||old.seq<event.seq)mirror.set(k,event);}
       return new Response(null,{status:204});
     };
-    assert.equal((await instance.cloudAutoBackupPump()).more,true); // empty usernames
-    await assert.rejects(()=>instance.cloudAutoBackupPump());
+    await assert.rejects(()=>instance.cloudAutoBackupPump()); // skips empty usernames and reaches accounts
     assert.ok(db.prepare('SELECT COUNT(*) AS n FROM cosmic_cloud_backup_outbox').get().n>0,'failed upload retains work');
     db.exec("UPDATE profiles SET sample='new' WHERE username='alice'; DELETE FROM activity WHERE username='alice' AND game_key='game-one'; INSERT INTO cosmic_sync_preferences(username,sample) VALUES('alice','enabled');");
     let done=false;for(let i=0;i<100;i++){if(!(await instance.cloudAutoBackupPump()).more){done=true;break;}}
@@ -90,6 +89,20 @@ try {
     let reseedDone=false;for(let i=0;i<200;i++){if(!(await instance.cloudAutoBackupPump()).more){reseedDone=true;break;}}
     assert.ok(reseedDone);
     const newStatus=await (await instance.cloudAutoBackupStatus()).json();assert.notEqual(newStatus.sourceId,oldSource);assert.equal(newStatus.pending,0);
+    for (const table of Object.keys(tables)) db.exec('DELETE FROM "'+table+'"');
+    db.exec('DELETE FROM cosmic_cloud_backup_outbox; UPDATE cosmic_cloud_backup_meta SET table_index=0,cursor=0');
+    instance.cloudAutoBackupSeedPage();
+    let seed=db.prepare('SELECT table_index,cursor FROM cosmic_cloud_backup_meta').get();
+    assert.equal(seed.table_index,12,'one page skips up to twelve empty tables');
+    assert.equal(seed.cursor,0);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cosmic_cloud_backup_outbox').get().n,0);
+    for(let i=0;i<31;i++)db.prepare('INSERT INTO profiles(username,sample) VALUES(?,?)').run('sample-'+i,'x');
+    db.exec('DELETE FROM cosmic_cloud_backup_outbox; UPDATE cosmic_cloud_backup_meta SET table_index=0,cursor=0');
+    instance.cloudAutoBackupSeedPage();seed=db.prepare('SELECT table_index,cursor FROM cosmic_cloud_backup_meta').get();
+    assert.equal(seed.table_index,2);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cosmic_cloud_backup_outbox').get().n,25);
+    const firstCursor=seed.cursor;instance.cloudAutoBackupSeedPage();seed=db.prepare('SELECT table_index,cursor FROM cosmic_cloud_backup_meta').get();
+    assert.equal(seed.table_index,2);assert.ok(seed.cursor>firstCursor);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cosmic_cloud_backup_outbox').get().n,31);
+    instance.cloudAutoBackupSeedPage();seed=db.prepare('SELECT table_index,cursor FROM cosmic_cloud_backup_meta').get();
+    assert.equal(seed.table_index,14);assert.equal(seed.cursor,0);
     db.close();
   }
   console.log('Cosmic Cloud replica tests passed: scoped transactional triggers, backfill, retry, deletes, privacy and authorization.');

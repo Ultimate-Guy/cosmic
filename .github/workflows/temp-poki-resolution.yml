@@ -1,0 +1,34 @@
+name: Temporary Poki resolution probe
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Measure game frames at larger page sizes
+        run: |
+          cat >/tmp/probe.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');const {execSync}=require('child_process');
+          (async()=>{
+            const browser=await chromium.launch({executablePath:execSync('command -v google-chrome || command -v chromium').toString().trim(),headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+            const page=await browser.newPage({viewport:{width:1280,height:800}});
+            await page.goto('https://wusntjnkmd.customiseta.com.br/sjv2/browse.html?x=1#'+encodeURIComponent('https://poki.com/en/g/drive-mad'),{waitUntil:'domcontentloaded',timeout:30000});
+            await page.waitForTimeout(75000);
+            for(const w of [1280,1600,1920,2560]){
+              await page.setViewportSize({width:w,height:Math.round(w*0.625)});await page.waitForTimeout(4000);
+              for(const f of page.frames()){
+                let title=await f.title().catch(()=>''),url=f.url();
+                if(title.includes('Drive Mad -')){
+                  const boxes=await f.locator('iframe').evaluateAll(xs=>xs.map(x=>({w:x.offsetWidth,h:x.offsetHeight,rect:x.getBoundingClientRect().toJSON(),src:(x.getAttribute('src')||'').slice(0,90)})));
+                  console.log('::notice::LAYOUT '+JSON.stringify({w,title,boxes}));
+                }
+              }
+            }
+            await browser.close();
+          })().catch(e=>{console.log('::error::'+String(e));process.exitCode=1});
+          JS
+          node /tmp/probe.cjs

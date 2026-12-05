@@ -184,6 +184,7 @@ jobs:
           node scripts/test-cosmic-device-login-approval.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
           node scripts/test-cosmic-game-coach-api.mjs
+          node scripts/test-cosmic-account-session-resilience.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
           node scripts/test-cosmic-notification-toasts.mjs

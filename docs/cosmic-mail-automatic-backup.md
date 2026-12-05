@@ -1,6 +1,6 @@
 # Cosmic Mail automatic Supabase replica (experimental, opt-in)
 
-This feature adds a **one-way, eventually consistent replica** of the internal Cosmic Mail tables to Supabase. It is disabled unless `COSMIC_MAIL_AUTO_BACKUP=enabled` is explicitly configured on the Worker. It is not automatic failover, a historical backup, or a tested restore. It does not replicate external-provider mail or other Cosmic Cloud data. Do not cut Mail reads or writes over to this replica on the strength of this feature.
+This feature adds a **one-way, eventually consistent replica** of the internal Cosmic Mail tables to Supabase. The code defaults to off unless `COSMIC_MAIL_AUTO_BACKUP=enabled` is configured; the repository's production `wrangler.jsonc` explicitly enables it. It is not automatic failover, a historical backup, or a tested restore. It does not replicate external-provider mail or other Cosmic Cloud data. Do not cut Mail reads or writes over to this replica on the strength of this feature.
 
 ## Setup, after staging and review
 

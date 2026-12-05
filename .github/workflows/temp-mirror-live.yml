@@ -16,7 +16,7 @@ jobs:
           const {spawn,execSync}=require('node:child_process');
           const note=(label,obj)=>console.log('::notice::'+(label+' '+JSON.stringify(obj)).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
           const cases=[
-            ['option4-mobile','https://gxpsmhd9ff.nutra-it.co.kr'],['youtube-seek','https://seek.seaiq.com'],['youtube-algebra','https://algebra.shulyaka.org.ru'],['youtube-echo','https://echoscience.cfd']
+            ['option4-mobile','https://gxpsmhd9ff.nutra-it.co.kr'],['option13','https://echoscience.cfd'],['option7','https://yuarscsal6.spboootransauto.ru'],['option8','https://xv9jly5y6k.vdthe.com'],['option9','https://gekj914wvf.montanalibre.cl']
           ];
           (async()=>{
             const server=spawn('python3',['-m','http.server','4176','--bind','127.0.0.1'],{stdio:'ignore'});
@@ -26,7 +26,7 @@ jobs:
               try {
                 await page.goto('http://127.0.0.1:4176/apps/cosmic-pr-xy/index.html',{waitUntil:'domcontentloaded'});
                 if(label.startsWith('option')) {
-                  const number=parseInt(label.slice(6),10);const ids=['xylora','xylora2','xylora3','xylora4','xylora5','xylora6'];const id=ids[number-4];
+                  const number=parseInt(label.slice(6),10);const ids=['xylora','xylora2','xylora3','xylora4','xylora5','xylora6'];const id=number===13?'xylora7':ids[number-4];
                   await page.locator('#cn-proxy-settings-toggle').click();await page.locator(`[data-proxy-option="${id}"]`).click();await page.waitForFunction(id=>window.COSMIC_PRXY?.state.proxyOption===id&&window.COSMIC_PRXY?.state.available,id);await page.locator('#cn-settings-back').click();await page.locator('#cn-address').fill('https://example.com/');await page.locator('#cn-address').press('Enter');
                 } else await page.locator('#cn-view').evaluate((el,u)=>{const f=document.createElement('iframe');f.src=u+'/sjv2/browse.html?cosmic-nav=1#https%3A%2F%2Fexample.com%2F';el.append(f);},base);
                 for(let n=0;n<32;n++){
@@ -40,7 +40,7 @@ jobs:
                   }
                   await page.waitForTimeout(1000);
                 }
-                if(!detail.success){detail.frames=page.frames().map(f=>f.url().slice(0,180));for(const f of page.frames())if(f.url().includes('/sj3/proxy/'))try{detail.nested={title:await f.title(),text:(await f.locator('body').innerText({timeout:1000})).slice(0,220)}}catch{}}
+                if(!detail.success){const provider=page.frames().find(f=>f.url().startsWith(base+'/sjv2/browse.html'));if(provider&&label.startsWith('option'))try{detail.frame=await page.locator('iframe.cn-frame:visible').evaluate(el=>({top:el.getBoundingClientRect().top,viewTop:el.parentElement.getBoundingClientRect().top,route:el.dataset.cosmicRoute}));detail.bar=await provider.locator('#address-bar').boundingBox()}catch{};detail.frames=page.frames().map(f=>f.url().slice(0,180));for(const f of page.frames())if(f.url().includes('/sj3/proxy/'))try{detail.nested={title:await f.title(),text:(await f.locator('body').innerText({timeout:1000})).slice(0,220)}}catch{}}
               } catch(e){detail.error=e.message.slice(0,300)}
               note(label,detail);await context.close();return detail;
             }

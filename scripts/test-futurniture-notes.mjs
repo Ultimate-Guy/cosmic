@@ -132,7 +132,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora5", "xylora6", "learnhive", "query", "cosmic"
+  "futurniture", "mnm", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora5", "xylora6", "learnhive", "query", "cosmic", "xylora7"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }

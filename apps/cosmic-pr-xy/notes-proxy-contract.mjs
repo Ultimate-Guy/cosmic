@@ -58,6 +58,11 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
   cosmic: {
     label: "Option 12",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
+  },
+  xylora7: {
+    label: "Option 13",
+    baseUrl: "https://echoscience.cfd/sjv2/browse.html",
+    contract: "xylora-browser"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";

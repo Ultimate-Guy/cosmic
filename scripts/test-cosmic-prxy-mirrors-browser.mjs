@@ -38,6 +38,12 @@ try {
     assert.equal(await page.locator('.cn-proxy-fallback').isVisible(), false, `${label}: provider description must be hidden`);
   }
   await checkCrop('desktop');
+  const firstSrc = await page.locator('iframe.cn-frame:visible').getAttribute('src');
+  await page.locator('#cn-address').fill('https://example.com/');
+  await page.locator('#cn-address').press('Enter');
+  await page.waitForFunction(old => document.querySelector('iframe.cn-frame[style*="block"]')?.getAttribute('src') !== old, firstSrc);
+  await page.frameLocator('iframe.cn-frame:visible').locator('#content').waitFor();
+  await checkCrop('repeat navigation');
   await page.locator('#cn-devtools-toggle').click();
   await checkCrop('desktop devtools');
   await page.locator('#cn-devtools-close').click();

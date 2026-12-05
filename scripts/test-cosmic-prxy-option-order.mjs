@@ -23,7 +23,7 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora5', 'xylora6', 'learnhive', 'query', 'cosmic'];
+const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora5', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
 assert.deepEqual(buttons, order.map((id, index) => ({id, label: 'Option ' + (index + 1)})));
 assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS), order);
 const mirrors = [
@@ -32,11 +32,12 @@ const mirrors = [
   'https://wusntjnkmd.customiseta.com.br/sjv2/browse.html',
   'https://yuarscsal6.spboootransauto.ru/sjv2/browse.html',
   'https://xv9jly5y6k.vdthe.com/sjv2/browse.html',
-  'https://gekj914wvf.montanalibre.cl/sjv2/browse.html'
+  'https://gekj914wvf.montanalibre.cl/sjv2/browse.html',
+  'https://echoscience.cfd/sjv2/browse.html'
 ];
 const target = 'https://example.com/?a=1&b=2#part';
 for (const [index, base] of mirrors.entries()) {
-  const id = order[index + 3];
+  const id = index === 6 ? 'xylora7' : order[index + 3];
   assert.equal(NOTES_PROXY_OPTIONS[id].baseUrl, base);
   assert.equal(toProxyOptionUrl(id, target), base + '#' + encodeURIComponent(target));
   assert.throws(() => toProxyOptionUrl(id, 'javascript:alert(1)'), /HTTP and HTTPS/);

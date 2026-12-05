@@ -1,0 +1,32 @@
+name: Temporary private Rivals live check
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test private source through deployed Worker
+        env:
+          ENTRY_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          test -n "$ENTRY_CODE" && test -n "$OWNER_PASSWORD"
+          python3 -c 'import os,json; print(json.dumps({"code":os.environ["ENTRY_CODE"],"admin_password":os.environ["OWNER_PASSWORD"]}))' > "$dir/body"
+          base=https://cosmicv2.v75ultimate.workers.dev
+          status=$(curl -sS --max-time 30 -c "$dir/cookies" -o "$dir/auth" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$dir/body" "$base/api/entry-auth")
+          [ "$status" = 200 ] || { echo '::error::Could not authenticate live test.'; exit 1; }
+          rev=$(python3 -c 'import json;print(json.load(open(".github/source-sync/rivals-state.json"))["commit"])')
+          root="$base/ugs-cdn/gh/Ultimate-Guy/rivals@$rev/Rivals"
+          for file in index.html Build/d05601b25645f860937198e6af5188dd.loader.js; do
+            status=$(curl -sS --max-time 45 -b "$dir/cookies" -o "$dir/result" -w '%{http_code}' "$root/$file?private-probe=$GITHUB_RUN_ID")
+            if [ "$status" != 200 ]; then echo "::error::Private Rivals $file returned HTTP $status"; exit 1; fi
+            if [ "$file" = index.html ]; then grep -qi 'unity-canvas' "$dir/result" || { echo '::error::Rivals document is not game HTML'; exit 1; }; else grep -q 'createUnityInstance' "$dir/result" || { echo '::error::Rivals loader is invalid'; exit 1; }; fi
+            echo "::notice::Private Rivals $file returned valid content through Worker."
+          done

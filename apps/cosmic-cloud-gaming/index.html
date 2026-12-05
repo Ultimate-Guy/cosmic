@@ -22,10 +22,21 @@
       <label class="route">Connection
         <select id="route"><option value="futurniture">Option 1</option><option value="mnm">Option 2</option><option value="query">Option 5</option><option value="cosmic">Option 6</option></select>
       </label>
-      <details class="privacy"><summary>About</summary><div>nowgg.fun is an independent service. Your chosen third-party proxy can see traffic sent through it, including sign-ins. Availability, session length and game controls are set by the provider and your network.</div></details>
+      <details class="privacy"><summary>About</summary><div>Your chosen third-party proxy can see traffic sent through it, including sign-ins. Availability, session length and game controls are set by the independent provider and your network. The provider may display its own branding inside the game.</div></details>
     </header>
     <div class="status" id="status" role="status" aria-live="polite"></div>
-    <div class="frame-wrap"><iframe id="game-frame" title="nowgg.fun cloud gaming" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+    <div class="frame-wrap">
+      <iframe id="game-frame" title="Cloud game" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe>
+      <section id="cover" class="cover" aria-label="Cosmic Cloud Gaming">
+        <div class="cover-card">
+          <div class="orbit" aria-hidden="true"><span>✳</span></div>
+          <p class="eyebrow">COSMIC CLOUD GAMING</p>
+          <h1 id="cover-title">Your games, in orbit.</h1>
+          <p id="cover-message">Choose a game or open the library to begin through your selected connection.</p>
+          <button id="show-game" class="cover-button" type="button" hidden>Show game</button>
+        </div>
+      </section>
+    </div>
   </main>
 </body>
 </html>

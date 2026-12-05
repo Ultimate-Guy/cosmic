@@ -810,7 +810,7 @@ if(typeof document!=='undefined'){
     if(document.visibilityState!=='visible')return;
     const p=local();
     if(p.username&&p.account_token)void sync().catch(()=>{});
-  },90000);
+  },300000); // Scheduled local-change, authentication, and offline syncs are unchanged.
 }
 if(window.__COSMIC_ACCOUNT_AUTHENTICATED__===true){
   void syncAfterAuthentication();

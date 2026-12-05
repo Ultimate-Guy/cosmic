@@ -28,10 +28,17 @@ try {
   let proxyRequests=0;
   await page.route('https://futurniture.site/**',r=>{proxyRequests++;return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock provider</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'});});
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),null);
+  assert.equal(proxyRequests,0,'launcher must not make a proxy request until the user starts a session');
+  await page.locator('#home').click();
   assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',HOME_URL));
+  assert.equal(await page.locator('#cover').isVisible(),true);
+  await page.locator('#show-game').click();
   await page.frameLocator('#game-frame').locator('#keys').waitFor();
   await page.locator('#roblox').click();
   assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',ROBLOX_URL));
+  assert.equal(await page.locator('#cover').isVisible(),true);
+  await page.locator('#show-game').click();
   const stream=page.frameLocator('#game-frame');
   await stream.locator('#keys').waitFor();
   await page.locator('#focus').click();
@@ -56,6 +63,7 @@ try {
   // and explicitly open the site to avoid interrupting an existing session.
   await app.locator('#route').selectOption('futurniture');
   await app.locator('#home').click();
+  await app.locator('#show-game').click();
   const nested=app.frameLocator('#game-frame');
   await nested.locator('#keys').waitFor();
   await app.locator('#focus').click();

@@ -87,6 +87,18 @@ assert.ok(gamesLibSynthetic.every(game=>gamesLibSample.includes(game)),
 assert.equal(gamesLibSample.length,routineSample.length+gamesLibSynthetic.length,
   'Games-lib runtime coverage must not displace the bounded sample of other imported sources');
 
+
+const rotated = n => sampleBrowserGames([...synthetic,...gamesLibSynthetic],{
+  fullAudit:false,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2,
+  gamesLibSampleCount:3,rotation:n
+});
+assert.equal(rotated(0).filter(g=>gamesLibSynthetic.includes(g)).length,3);
+assert.ok(gamesLibSynthetic.every(g=>Array.from({length:11},(_,i)=>rotated(i)).some(sample=>sample.includes(g))),
+  'rotating three imports eventually exercises every Games-lib entry');
+assert.ok(gamesLibSynthetic.every(g=>sampleBrowserGames([...synthetic,...gamesLibSynthetic],{
+  fullAudit:true,localRegistry,importedRegistry,gamesLibSampleCount:3
+}).includes(g)), 'full audit ignores the routine limit');
+
 const fullSample = sampleBrowserGames(synthetic,{
   fullAudit:true,localRegistry,importedRegistry,localSampleCount:2,importedSampleCount:2
 });
@@ -96,7 +108,7 @@ assert.ok(synthetic.filter(game=>game.__registry===localRegistry).every(game=>fu
   'manual full browser audit still covers every local game');
 
 const workflow = fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
-assert.ok(workflow.includes("COSMIC_TARGET_SAMPLE: \${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '60' }}"),
+assert.ok(workflow.includes("COSMIC_TARGET_SAMPLE: \${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '30' }}"),
   'routine deployments sample target checks instead of scanning all 3,186 catalog entries');
 assert.ok(workflow.includes('full_catalog_audit:') && workflow.includes('COSMIC_FULL_BROWSER_AUDIT:'),
   'full catalog and browser audits remain explicitly available by manual dispatch');

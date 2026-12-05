@@ -524,15 +524,18 @@ jobs:
         env:
           COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event.workflow_run.head_sha }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
-          # Routine deploys intentionally sample production traffic. Set the
-          # workflow_dispatch input full_catalog_audit=true for the expensive sweep.
-          COSMIC_TARGET_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '60' }}
+          # Routine deploys run every validation job with a smaller live game
+          # sample. Full Games-lib/browser/catalog coverage is an expensive
+          # manual full_catalog_audit, not part of each deployment.
+          COSMIC_TARGET_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '30' }}
           COSMIC_TARGET_CONCURRENCY: "16"
           COSMIC_TARGET_RETRIES: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '3' || '1' }}
           COSMIC_GAME_HTTP_TIMEOUT: "8000"
           COSMIC_FULL_BROWSER_AUDIT: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '1' || '0' }}
-          COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '6' }}
-          COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '6' }}
+          COSMIC_LOCAL_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '110' || '2' }}
+          COSMIC_BROWSER_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '24' || '2' }}
+          COSMIC_GAMES_LIB_SAMPLE: "3"
+          COSMIC_SAMPLE_ROTATION: ${{ github.run_number }}
           COSMIC_BROWSER_CONCURRENCY: "4"
           COSMIC_GAME_NAV_TIMEOUT: "12000"
           COSMIC_GAME_FRAME_WAIT: "10000"

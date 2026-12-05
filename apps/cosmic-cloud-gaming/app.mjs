@@ -21,6 +21,10 @@ function launch(target) {
   if (target !== HOME_URL && target !== ROBLOX_URL) return;
   activeRoute = chooseRoute(route.value);
   currentTarget = target;
+  $('cover').hidden = false;
+  $('cover-title').textContent = 'Connecting to your game';
+  $('cover-message').textContent = 'Your session is opening through the selected connection. Show the game when you are ready; the provider may still be loading.';
+  $('show-game').hidden = false;
   frame.src = toProxyOptionUrl(activeRoute, target);
   status.textContent = `Opening via ${route.selectedOptions[0].textContent}. The provider controls the game session.`;
 }
@@ -36,7 +40,8 @@ $('roblox').addEventListener('click', () => launch(ROBLOX_URL));
 $('restart').addEventListener('click', () => {
   if (confirm('Restart this page? Your current cloud session may end.')) launch(currentTarget);
 });
-$('focus').addEventListener('click', () => frame.focus());
+$('show-game').addEventListener('click', () => { $('cover').hidden = true; frame.focus(); });
+$('focus').addEventListener('click', () => { if (activeRoute) $('cover').hidden = true; frame.focus(); });
 $('fullscreen').addEventListener('click', async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -45,4 +50,4 @@ $('fullscreen').addEventListener('click', async () => {
     status.textContent = 'Fullscreen is not available in this browser.';
   }
 });
-launch(HOME_URL);
+status.textContent = 'Choose Open site or Roblox to start a session.';

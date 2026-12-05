@@ -60,16 +60,16 @@ assert.ok(hub.includes('pollTimer=setInterval(poll,60000)')&&hub.includes("docum
   'signup approval polling is slower, visibility-aware, and coalesced');
 assert.ok(accountGate.includes('},60000);')&&accountGate.includes('pendingPollBusy'),
   'account approval polling is slower and uses an in-flight guard');
-assert.ok(toast.includes('const POLL_EVERY_MS = 30000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 60000;'),
-  'DM/account popups are checked every thirty seconds and public notices once per minute');
+assert.ok(toast.includes('const POLL_EVERY_MS = 120000;')&&toast.includes('const PUBLIC_POLL_EVERY_MS = 120000;'),
+  'DM/account popups and public notices refresh every two minutes');
 assert.ok(toast.includes('lastAccountPoll')&&toast.includes('POLL_EVERY_MS-1000'),
   'manual focus refreshes share the notification poll budget');
 for(const source of [globalState,devTools]){
   assert.ok(source.includes('window.__COSMIC_SITE_STATE_REQUEST_CACHE__')&&source.includes('cache.inFlight')&&source.includes('Date.now()-cache.updatedAt<295000'),
     'banner and developer panels share one cached site-state response');
 }
-assert.ok(toast.includes('window.__COSMIC_SITE_STATE_REQUEST_CACHE__')&&toast.includes('cache.inFlight')&&toast.includes('Date.now()-cache.updatedAt<55000'),
-  'public notification checks share a short cache aligned to the one-minute notice poll');
+assert.ok(toast.includes('window.__COSMIC_SITE_STATE_REQUEST_CACHE__')&&toast.includes('cache.inFlight')&&toast.includes('Date.now()-cache.updatedAt<115000'),
+  'public notification checks share a short cache aligned to the two-minute notice poll');
 assert.ok(devTools.includes("setInterval(()=>{if(document.visibilityState==='visible')void syncGlobalState();},300000)"),
   'developer site-state polling is slow and does not run while hidden');
 

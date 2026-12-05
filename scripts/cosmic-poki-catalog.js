@@ -17,7 +17,7 @@
       // Only exact normalized name matches are collapsed. Preserve the first
       // original record as the fallback (local records precede imports).
       if(found.has(slug))continue;
-      found.add(slug);out.push({...game,pokiSlug:slug,fallbackId:game.id});
+      found.add(slug);out.push({...game,searchText:[game.searchText||key(game.name),slug.replace(/-/g,' ')].join(' '),pokiSlug:slug,fallbackId:game.id});
     }
     for(const slug of slugs){
       if(found.has(slug))continue;

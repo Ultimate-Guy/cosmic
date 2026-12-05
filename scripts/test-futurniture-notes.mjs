@@ -132,7 +132,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic", "masterchess"
+  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic", "xylora"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
@@ -262,14 +262,26 @@ assert.equal(proxyFrameForTest.getAttribute("src"),
   "The iframe must navigate to the Cosmic proxy route with the exact target path");
 
 
-proxyWindowForTest.COSMIC_PRXY.select("masterchess");
+proxyWindowForTest.COSMIC_PRXY.select("xylora");
 await new Promise(resolve => setTimeout(resolve, 0));
 assert.equal(proxyWindowForTest.COSMIC_PRXY.state.verification, "unverified");
-assert.equal(proxyFrameForTest.getAttribute("src"), NOTES_PROXY_OPTIONS.masterchess.baseUrl,
-  "The selected fixed link must open its exact URL, not the entered address");
+const firstXyloraUrl = new URL(proxyFrameForTest.getAttribute("src"));
+assert.equal(firstXyloraUrl.origin + firstXyloraUrl.pathname, NOTES_PROXY_OPTIONS.xylora.baseUrl);
+assert.equal(decodeURIComponent(firstXyloraUrl.hash.slice(1)), "https://example.com/");
+assert.ok(firstXyloraUrl.searchParams.has("cosmic-nav"));
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.equal(proxyFrameForTest.getAttribute("src"), firstXyloraUrl.href, "Reconciliation must not reload a settled route");
+proxyFrameForTest.src = "https://example.org/path?test=1#section";
+await new Promise(resolve => setTimeout(resolve, 0));
+const secondXyloraUrl = new URL(proxyFrameForTest.getAttribute("src"));
+assert.equal(decodeURIComponent(secondXyloraUrl.hash.slice(1)), "https://example.org/path?test=1#section");
+assert.notEqual(secondXyloraUrl.search, firstXyloraUrl.search, "Each destination must start a fresh provider document");
+proxyFrameForTest.src = "https://example.org/path?test=1#section";
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.notEqual(new URL(proxyFrameForTest.getAttribute("src")).search, secondXyloraUrl.search, "Reload must start a fresh provider document");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v31-master-chess"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v32-xylora"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -283,8 +295,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v18"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v18"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v19"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v19"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v16"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&

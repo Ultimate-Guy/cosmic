@@ -21,7 +21,8 @@ jobs:
             for(const [label,url] of [['astra','https://bull.adrian-hofer.at/'],['xylora','https://gxpsmhd9ff.nutra-it.co.kr/']]){
               const context=await browser.newContext();const page=await context.newPage();
               try {await page.goto(url,{waitUntil:'domcontentloaded',timeout:20000});await page.waitForTimeout(4000);await inspect(page,label+'-initial');
-                if(label==='astra') {const btn=page.getByRole('button',{name:'Continue'}).first();if(await btn.count()){await btn.click({timeout:5000});await page.waitForTimeout(6000);await inspect(page,label+'-after-continue');}}
+                if(label==='astra') {const btn=page.getByRole('button',{name:'Continue'}).first();if(await btn.count()){await btn.click({timeout:5000});await page.waitForTimeout(6000);await inspect(page,label+'-after-continue'); await page.goto('https://bull.adrian-hofer.at/browser',{waitUntil:'domcontentloaded',timeout:20000}); await page.waitForTimeout(6000); await inspect(page,'astra-browser'); }}
+                if(label==='xylora') {note('xylora-structure',await page.evaluate(()=>({html:document.body.outerHTML.slice(0,7000),frames:[...document.querySelectorAll('iframe')].map(f=>({src:f.src,id:f.id}))})));}
               } catch(e){note(label+'-error',{message:e.message.slice(0,300)})} await context.close();
             }await browser.close();
           })().catch(e=>{note('fatal',{message:e.message});process.exitCode=1});

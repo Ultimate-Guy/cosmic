@@ -23,7 +23,7 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora5', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
+const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
 assert.deepEqual(buttons, order.map((id, index) => ({id, label: 'Option ' + (index + 1)})));
 assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS), order);
 const mirrors = [
@@ -31,13 +31,12 @@ const mirrors = [
   'https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html',
   'https://wusntjnkmd.customiseta.com.br/sjv2/browse.html',
   'https://yuarscsal6.spboootransauto.ru/sjv2/browse.html',
-  'https://xv9jly5y6k.vdthe.com/sjv2/browse.html',
   'https://gekj914wvf.montanalibre.cl/sjv2/browse.html',
   'https://echoscience.cfd/sjv2/browse.html'
 ];
 const target = 'https://example.com/?a=1&b=2#part';
 for (const [index, base] of mirrors.entries()) {
-  const id = index === 6 ? 'xylora7' : order[index + 3];
+  const id = index === 5 ? 'xylora7' : order[index + 3];
   assert.equal(NOTES_PROXY_OPTIONS[id].baseUrl, base);
   assert.equal(toProxyOptionUrl(id, target), base + '#' + encodeURIComponent(target));
   assert.throws(() => toProxyOptionUrl(id, 'javascript:alert(1)'), /HTTP and HTTPS/);
@@ -55,6 +54,11 @@ assert.equal(NOTES_PROXY_OPTIONS.angelfern.baseUrl, 'https://s3.amazonaws.com/an
 assert.equal(NOTES_PROXY_OPTIONS.learnhive.baseUrl, 'https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202');
 assert.equal(NOTES_PROXY_OPTIONS.query.baseUrl, 'https://proxy.ikunbeautiful.workers.dev');
 assert.equal(NOTES_PROXY_OPTIONS.cosmic.baseUrl, 'https://cosmicpr0xy.v75ultimate.workers.dev');
+
+// A saved selection of the blocked mirror must fall back safely.
+assert.ok(!NOTES_PROXY_OPTIONS.xylora5);
+assert.equal(normalizeProxyOption('xylora5'), DEFAULT_NOTES_PROXY_OPTION);
+assert.ok(!html.includes('xv9jly5y6k.vdthe.com') && !contractSource.includes('xv9jly5y6k.vdthe.com'));
 
 // The removed music shortcut must not remain selectable or keep a saved session stuck.
 assert.ok(!NOTES_PROXY_OPTIONS.onyxmusic);

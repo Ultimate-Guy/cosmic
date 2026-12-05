@@ -36,31 +36,26 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://yuarscsal6.spboootransauto.ru/sjv2/browse.html",
     contract: "xylora-browser"
   },
-  xylora5: {
-    label: "Option 8",
-    baseUrl: "https://xv9jly5y6k.vdthe.com/sjv2/browse.html",
-    contract: "xylora-browser"
-  },
   xylora6: {
-    label: "Option 9",
+    label: "Option 8",
     baseUrl: "https://gekj914wvf.montanalibre.cl/sjv2/browse.html",
     contract: "xylora-browser"
   },
   learnhive: {
-    label: "Option 10",
+    label: "Option 9",
     baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202",
     contract: "baked-route"
   },
   query: {
-    label: "Option 11",
+    label: "Option 10",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 12",
+    label: "Option 11",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   },
   xylora7: {
-    label: "Option 13",
+    label: "Option 12",
     baseUrl: "https://echoscience.cfd/sjv2/browse.html",
     contract: "xylora-browser"
   }

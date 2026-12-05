@@ -173,6 +173,7 @@ jobs:
           node scripts/test-cosmic-entry-gate.mjs
           node scripts/test-cosmic-cloud-auto-backup.mjs
           node scripts/test-cosmic-backup-live-check.mjs
+          node scripts/test-cosmic-post-deploy.mjs
           node scripts/test-cosmic-mail-auto-backup.mjs
           node scripts/test-cosmic-mail-local.mjs
           node scripts/test-cosmic-mail-supabase-backup.mjs

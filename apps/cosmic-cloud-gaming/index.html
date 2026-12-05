@@ -23,6 +23,7 @@
         </div>
         <div class="hero-art" aria-hidden="true"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="planet"><span>✳</span></div><i class="star s1">✦</i><i class="star s2">✧</i><i class="star s3">✦</i><div class="art-label"><span>◎</span> READY FOR TAKEOFF <b>01 / ∞</b></div></div>
       </section>
+      <section class="own-host" aria-label="Your streaming host"><div><b>Your streaming host</b><p id="self-host-status">Not configured. A separate streaming server is required.</p></div><button id="self-host-play" type="button" disabled>Open your host ↗</button></section>
       <section class="library" id="games"><div class="section-head"><div><div class="eyebrow">YOUR NEXT ADVENTURE</div><h2>Explore the library<span>.</span></h2><p>Choose a game to open its cloud session.</p></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search games" aria-label="Search games"></label></div><div id="games-grid" class="games-grid"></div><p id="empty" class="empty" hidden>No games match your search.</p></section>
       <section class="info"><div class="info-icon">✧</div><div><b>A few things to know</b><p>Games run on an external streaming service through a third-party proxy. That service controls availability, controls and session limits; the proxy can see information sent through it, including sign-ins. WebRTC must be allowed by your browser and network.</p></div><div class="route"><label for="route">Proxy route</label><select id="route"><option value="futurniture">Option 1</option><option value="mnm">Option 2</option><option value="query">Option 5</option><option value="cosmic">Option 6</option></select><span>No direct fallback</span></div></section>
       <footer>COSMIC CLOUD GAMING <span>✦</span> Made for your next adventure</footer>
@@ -30,7 +31,7 @@
   </div>
   <section class="player" id="player" hidden aria-label="Cloud game player">
     <div class="player-bar"><button id="close" type="button" class="back">← Library</button><div class="player-title"><span>✳</span><div><b id="player-name">Game</b><small>EXTERNAL CLOUD SESSION</small></div></div><div class="player-actions"><button id="focus" type="button">Focus game</button><button id="fullscreen" type="button">⛶ Fullscreen</button></div></div>
-    <div class="player-notice" role="status">Click inside the game to use your keyboard or controller. Controls, connectivity and session duration are determined by the streaming service.</div>
+    <div class="player-notice" id="player-notice" role="status">Click inside the game to use your keyboard or controller. Controls, connectivity and session duration are determined by the streaming service.</div>
     <div class="frame-wrap"><iframe id="game-frame" title="Cloud game" allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
   </section>
 </body>

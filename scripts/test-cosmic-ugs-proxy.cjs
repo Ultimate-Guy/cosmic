@@ -73,8 +73,34 @@ assert.ok(worker.includes('rewriteTinyMinersPokiSdk(body, url.pathname)'),'the C
 
 assert.ok(worker.includes("parts[0].toLowerCase()==='cldeadplate.html'")&&worker.includes('data-cosmic-deadplate-process-shim')&&worker.includes('NODE_ENV:"production"'),
   'Deadplate receives its scoped browser process shim before its RPG Maker scripts run');
+// Blumgi keeps its stable document URL while loading a pinned Construct build.
+const blumgiStart=worker.indexOf('function isBlumgiRocketSdkPlaceholder(pathname) {');
+const blumgiEnd=worker.indexOf('\nasync function proxyUgsAsset(',blumgiStart);
+assert.ok(blumgiStart>=0 && blumgiEnd>blumgiStart);
+const blumgiContext={module:{exports:{}}};
+vm.runInNewContext(worker.slice(blumgiStart,blumgiEnd)+'\nmodule.exports={isBlumgiRocketSdkPlaceholder,repairBlumgiRocketRuntime};',blumgiContext);
+const {isBlumgiRocketSdkPlaceholder,repairBlumgiRocketRuntime}=blumgiContext.module.exports;
+const blumgiBase='/ugs-cdn/gh/mcmattyobriore/BlumgiRocket@1d12cd9f28958a47f09e8e0d281b71ca55859c73/';
+assert.ok(isBlumgiRocketSdkPlaceholder(blumgiBase+'null.html'));
+assert.ok(!isBlumgiRocketSdkPlaceholder('/ugs-cdn/gh/other/repo@'+'a'.repeat(40)+'/null.html'));
+const blumgiRuntime='before scriptFolder:"scripts/",workerDependencyScripts:[] after';
+assert.ok(repairBlumgiRocketRuntime(blumgiRuntime,blumgiBase+'scripts/main.js').includes('baseUrl:document.baseURI,scriptFolder:"scripts/"'));
+assert.equal(repairBlumgiRocketRuntime(blumgiRuntime,'/other/scripts/main.js'),blumgiRuntime);
+assert.throws(()=>repairBlumgiRocketRuntime('changed runtime',blumgiBase+'scripts/main.js'));
+assert.ok(worker.includes("body.trim() !== '{}'"), 'SDK placeholder must contain the expected JSON, not a hidden upstream error');
+const blumgiHtml=fs.readFileSync('pages/lessons/Blumgi Rocket/index.html','utf8');
+assert.ok(blumgiHtml.includes('href="'+blumgiBase+'"') && blumgiHtml.includes('src="scripts/main.js"'), 'Blumgi entry keeps its local path and points to the pinned build');
 assert.ok(worker.includes('async function serveDeadplateAsset(request)'), 'Deadplate assets must use the dedicated Worker proxy');
-assert.ok(worker.includes('https://raw.githubusercontent.com/bubblfan/web-port/main/dead-plate/'), 'Deadplate proxy must be pinned to its one upstream asset directory');
+assert.ok(worker.includes('https://raw.githubusercontent.com/bubblfan/web-port/a8bea5fd11f88e5a9192857f434e299c40efe7e6/dead-plate/'), 'Deadplate assets must use the reviewed immutable upstream revision');
+assert.ok(worker.includes("url.origin+'/assets/deadplate/pixi.js'"), 'Deadplate must load the cleaned Pixi bundle');
+const pixi=fs.readFileSync('assets/deadplate/pixi.js','utf8');
+assert.equal(require('node:crypto').createHash('sha256').update(pixi).digest('hex'), 'eceb94bfd6b0f02b032b68261e61271d043e9f4748d996358a8b9cd24e68f3eb', 'cleaned Deadplate Pixi bundle must remain unchanged');
+assert.ok(!pixi.includes('_0x4ae416') && pixi.includes("var VERSION = exports.VERSION = '4.5.4'"), 'the unrelated injected redirect is absent and Pixi remains intact');
+const rubyShim=worker.match(/const disableRuby='([^']+)';/);
+assert.ok(rubyShim && worker.includes('data-cosmic-deadplate-ruby-filter'), 'Deadplate disables its incompatible RGSS3 Ruby plugin before the game starts');
+const pluginContext={window:{$plugins:[{name:'volume setting'},{name:'other'},null]},console:{warn(){}}};
+vm.runInNewContext(rubyShim[1].replace(/^<script[^>]*>|<\/script>$/g,''),pluginContext);
+assert.deepEqual(Array.from(pluginContext.window.$plugins,p=>p?.name||null),['other',null], 'only the incompatible Ruby plugin is excluded');
 assert.ok(worker.includes("url.origin+'/deadplate-assets/'"), 'Deadplate HTML must rewrite its oversized jsDelivr base to the Worker route');
 assert.ok(worker.includes("url.pathname.startsWith(prefix)") && worker.includes('decodeSafeUgsPath(url.pathname.slice(prefix.length))'), 'Deadplate proxy must validate and constrain asset paths');
 assert.ok(wrangler.includes('"/*"'), 'Workers Assets must route every request through the Worker so the Entry session gate cannot be bypassed');

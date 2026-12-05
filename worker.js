@@ -5223,6 +5223,10 @@ if(action==='quest-board-update'){
     const auth=await this.authenticatedAccount(request,body);
     if(!auth&&action!=='public_profile_get')return this.json({ok:false,error:'unauthorized'},401);
     const user=auth?.key||'';
+    if(action==='owner_cloud_gaming'){
+      if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
+      return this.json({ok:true,app:{name:'Cosmic Cloud Gaming',description:'Discover and launch games through a third-party cloud streaming service.',path:'cosmic-cloud-gaming/index.html',entry:'',icon:'fas fa-gamepad',category:'Games',tags:['gaming','cloud','streaming'],featured:true}});
+    }
     const sharedCommunityActions=new Set([
       'community-list','community-create','community-invite','community-accept','community-decline',
       'community-channel-create','community-role-set','community-member-remove','community-leave',

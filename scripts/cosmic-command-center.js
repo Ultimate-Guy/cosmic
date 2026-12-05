@@ -914,6 +914,16 @@ function registryPreview(){
   if(!commandCenterDeveloper())return;
   let box=document.getElementById('cosmic-registry-preview');if(!box){box=document.createElement('div');box.id='cosmic-registry-preview';box.style.cssText='position:fixed;inset:0;z-index:2147483005;display:none;place-items:center;background:rgba(0,0,0,.78);padding:20px';box.innerHTML='<div style="width:min(760px,95vw);max-height:90vh;overflow:auto;background:#07131a;color:#fff;border:1px solid #2dccff;border-radius:20px;padding:22px"><button id="crp-close" style="float:right">×</button><h2 style="color:#2dccff">Registry Entry Preview</h2><textarea id="crp-json" style="width:100%;height:240px;background:#02070b;color:#fff;border:1px solid #2dccff;border-radius:10px;padding:10px" placeholder="{&quot;name&quot;:&quot;My Game&quot;,&quot;path&quot;:&quot;pages/lessons/My Game/&quot;,&quot;category&quot;:&quot;Arcade&quot;,&quot;tags&quot;:[&quot;keyboard&quot;]}"></textarea><button id="crp-preview" style="margin-top:10px">Preview & Validate</button><pre id="crp-result" style="white-space:pre-wrap"></pre></div>';document.body.appendChild(box);box.querySelector('#crp-close').onclick=()=>box.style.display='none';box.querySelector('#crp-preview').onclick=()=>{try{const x=JSON.parse(box.querySelector('#crp-json').value);const valid=!!x.name&&!!x.path;box.querySelector('#crp-result').textContent=valid?'✓ Valid entry\n\n'+JSON.stringify({name:x.name,category:x.category||'Arcade',tags:x.tags||[],path:x.path,image:x.image||''},null,2):'✕ Missing required name or path';}catch(e){box.querySelector('#crp-result').textContent='✕ Invalid JSON: '+e.message;}};}box.style.display='grid';
 }
+let ownerAppGeneration=0;
+async function refreshOwnerCloudGaming(){
+ const generation=++ownerAppGeneration;
+ items=items.filter(item=>!(item.kind==='app'&&item.path==='apps/cosmic-cloud-gaming/index.html'));
+ render();
+ const app=await window.CosmicOwnerApps?.getCloudGaming();
+ if(generation!==ownerAppGeneration||!app)return;
+ items.push(normalize({...app,path:'apps/'+app.path},'app'));
+ render();
+}
 async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
  const savedAutoCloak=autoCloakPreference();
@@ -948,6 +958,7 @@ async function boot(){
   news=Array.isArray(news)?news:[];
  }
  render();
+ void refreshOwnerCloudGaming();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
  if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
   Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=11',{updateViaCache:'none'})).catch(()=>{});
@@ -991,7 +1002,10 @@ async function boot(){
   }
  });
  window.addEventListener('cosmic-offline-command-center-ready',()=>render());
- window.addEventListener('cosmic-account-authenticated',()=>render());
+ window.addEventListener('cosmic-account-authenticated',()=>{void refreshOwnerCloudGaming();});
+ window.addEventListener('cosmic-account-logged-out',()=>{void refreshOwnerCloudGaming();});
+ window.addEventListener('cosmic-account-changed',()=>{void refreshOwnerCloudGaming();});
+ window.addEventListener('storage',event=>{if(event.key==='cosmicCloudAccountV1')void refreshOwnerCloudGaming();});
  window.addEventListener('cosmic-cloud-sync-complete',()=>render());
  window.addEventListener('pagehide',()=>flushActiveOfflineSession());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushActiveOfflineSession();});

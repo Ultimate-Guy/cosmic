@@ -1,19 +1,5 @@
 [
   {
-    "name": "Cosmic Cloud Gaming",
-    "description": "Discover and launch games through a third-party cloud streaming service.",
-    "path": "cosmic-cloud-gaming/index.html",
-    "entry": "",
-    "icon": "fas fa-gamepad",
-    "category": "Games",
-    "tags": [
-      "gaming",
-      "cloud",
-      "streaming"
-    ],
-    "featured": true
-  },
-  {
     "name": "Cosmic Pr-xy",
     "description": "Cosmic's standalone multi-tab browser with configurable proxy routing.",
     "path": "cosmic-pr-xy/index.html",

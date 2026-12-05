@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070d1a">
-  <title>Cosmic Cloud Gaming</title>
+  <title>Cosmic App</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <style>#player[hidden]{display:none}</style>
+  <script src="../../scripts/cosmic-owner-apps.js?v=1"></script>
+  <script type="module" src="./app.mjs?v=owner-v1"></script>
 </head>
 <body>
-  <main class="player" id="player" aria-label="Cloud Gaming">
+  <main class="player" id="player" aria-label="Cloud Gaming" hidden>
     <header class="player-bar">
       <div class="brand"><span aria-hidden="true">✳</span><div><strong>COSMIC</strong><small>CLOUD GAMING</small></div></div>
       <nav class="actions" aria-label="Cloud Gaming controls">

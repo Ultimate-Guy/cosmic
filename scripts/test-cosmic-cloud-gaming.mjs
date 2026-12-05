@@ -28,12 +28,12 @@ class Element {
 const elements = Object.fromEntries(['game-frame','route','status','home','roblox','restart','focus','fullscreen','player','cover','cover-title','library','connecting','show-game','resume'].map(id => [id, new Element()]));
 const cards=CLOUD_GAMES.map(g=>Object.assign(new Element(),{dataset:{cloudGame:g.id}}));
 const document = {getElementById: id => elements[id],querySelectorAll:()=>cards,body:{classList:{add(){}}}};
-const window = {}; window.parent = window;
+const window = {CosmicOwnerApps:{getCloudGaming:async()=>({path:'cosmic-cloud-gaming/index.html'})},addEventListener(){}}; window.parent = window;
 const saved = new Map([[NOTES_PROXY_OPTION_STORAGE_KEY, 'mnm']]);
 const localStorage = {getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v)};
 let confirmRestart = false;
 const src = fs.readFileSync('apps/cosmic-cloud-gaming/app.mjs','utf8').replace(/^import .*;\n/gm,'');
-vm.runInNewContext(src,{document,window,localStorage,CLOUD_GAMES,CLOUD_ROUTE_STORAGE_KEY,chooseRoute,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl,confirm:()=>confirmRestart});
+await vm.runInNewContext('(async()=>{'+src+'})()',{document,window,localStorage,CLOUD_GAMES,CLOUD_ROUTE_STORAGE_KEY,chooseRoute,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl,confirm:()=>confirmRestart});
 assert.equal(elements.route.value,'mnm');
 assert.equal(elements['game-frame'].src,'','Cosmic library makes no proxy request until a game is chosen');
 elements.home.click();

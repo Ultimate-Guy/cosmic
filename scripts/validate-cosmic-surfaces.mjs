@@ -139,13 +139,14 @@ try {
         subtitle: document.querySelector('.cn-subtitle')?.textContent || '',
         stateText: document.getElementById('cn-proxy-state')?.textContent || '',
         option: window.COSMIC_PRXY?.state?.proxyOption || '',
-        optionsCount: document.querySelectorAll('[data-proxy-option]').length
+        optionsCount: document.querySelectorAll('[data-proxy-option]').length,
+        removedOptionPresent: !!document.querySelector('[data-proxy-option="mnm"]')
       }));
       if (/initializing/i.test(prxy.subtitle) || /initializing/i.test(prxy.stateText)) {
         failures.push(`Cosmic Pr-xy is stuck on Initializing: ${JSON.stringify(prxy)}`);
       }
-      if (prxy.optionsCount !== 12) {
-        failures.push(`Cosmic Pr-xy expected 12 proxy options in Settings, found ${prxy.optionsCount}`);
+      if (prxy.optionsCount !== 11 || prxy.removedOptionPresent) {
+        failures.push(`Cosmic Pr-xy expected 11 proxy options without removed Option 2: ${JSON.stringify(prxy)}`);
       }
     }
 

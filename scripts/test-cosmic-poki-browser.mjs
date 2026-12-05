@@ -39,4 +39,4 @@ try{
   await page.waitForSelector('#message.visible');assert.equal(await page.locator('#fallback').isVisible(),false);
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=not-real');await page.waitForSelector('#message.visible');
   console.log('Poki launcher crop, controls and explicit error fallback passed with mocked proxy.');
-}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}
+}catch(error){console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));process.exitCode=1;}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

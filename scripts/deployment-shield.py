@@ -39,6 +39,19 @@ blocked = sorted({str(x.get("name", "")) for x in ugs if name_key(x.get("name"))
 if blocked:
     raise SystemExit("Deployment Shield FAIL: unwanted UGS catalog entries present: " + ", ".join(blocked))
 lessons=(root/"pages/lessons/lessons.html").read_text(encoding="utf-8")
-for name in ["cosmic-runtime.js","cosmic-spaces.js","cosmic-cloud-profile.js","cosmic-foundry.js","cosmic-compatibility.js","cosmic-deployment-shield.js","cosmic-events.js","cosmic-rooms.js","cosmic-platform.js","cosmic-expanded-community.js"]:
-    if name not in lessons: raise SystemExit("Deployment Shield FAIL: lessons missing "+name)
+platform=["cosmic-runtime.js","cosmic-spaces.js","cosmic-runtime-manifest.js","cosmic-cloud-profile.js","cosmic-foundry.js","cosmic-compatibility.js","cosmic-deployment-shield.js","cosmic-events.js","cosmic-rooms.js","cosmic-platform.js"]
+if "cosmic-games-platform-bundle.js" in lessons:
+    bundle_path=root/"scripts/cosmic-games-platform-bundle.js"
+    if not bundle_path.is_file(): raise SystemExit("Deployment Shield FAIL: missing Games platform bundle")
+    bundle=bundle_path.read_text(encoding="utf-8")
+    offset=0
+    for name in platform:
+        source=(root/"scripts"/name).read_text(encoding="utf-8")
+        position=bundle.find(source,offset)
+        if position<0: raise SystemExit("Deployment Shield FAIL: Games bundle missing or reordered "+name)
+        offset=position+len(source)
+else:
+    for name in platform:
+        if name not in lessons: raise SystemExit("Deployment Shield FAIL: lessons missing "+name)
+if "cosmic-expanded-community.js" not in lessons: raise SystemExit("Deployment Shield FAIL: lessons missing cosmic-expanded-community.js")
 print(f"Deployment Shield PASS: local={len(games)} UGS={len(ugs)} total={len(games)+len(ugs)}")

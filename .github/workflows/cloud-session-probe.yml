@@ -1,0 +1,17 @@
+name: Temporary cloud session investigation
+on:
+  pull_request:
+    paths: ['scripts/cloud-session-probe.mjs', '.github/workflows/cloud-session-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright-core@1.57.0
+      - run: CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)" node scripts/cloud-session-probe.mjs

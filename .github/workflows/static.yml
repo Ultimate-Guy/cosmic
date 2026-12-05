@@ -94,6 +94,7 @@ jobs:
           node --check sw.js
           node scripts/test-bundle-games-platform.mjs
           node scripts/test-cosmic-cloud-gaming.mjs
+          node scripts/test-cosmic-owner-cloud-access.mjs
           node scripts/test-bad-time-offline-client.mjs
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-features-contract.mjs

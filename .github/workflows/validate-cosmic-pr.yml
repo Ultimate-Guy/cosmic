@@ -163,6 +163,7 @@ jobs:
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
           node scripts/test-bundle-games-platform.mjs
           node scripts/test-cosmic-cloud-gaming.mjs
+          node scripts/test-cosmic-owner-cloud-access.mjs
           python3 scripts/test-validate-games-base.py
           node scripts/test-bad-time-offline-client.mjs
           node scripts/test-cosmic-game-bridge.cjs
@@ -261,6 +262,10 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-command-center-tour-browser.mjs
+      - name: Test owner-only Cloud Gaming visibility
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-owner-cloud-browser.mjs
       - name: Test a real game save across online and offline launches
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

@@ -1,6 +1,16 @@
 import { CLOUD_GAMES, CLOUD_ROUTE_STORAGE_KEY, chooseRoute } from './catalog.mjs';
 import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-xy/notes-proxy-contract.mjs';
 
+const allowed = await window.CosmicOwnerApps?.getCloudGaming();
+if (allowed) {
+  document.getElementById('player').hidden = false;
+  const revoke = () => {
+    document.getElementById('player').hidden = true;
+    document.getElementById('game-frame').removeAttribute('src');
+  };
+  window.addEventListener('cosmic-account-logged-out', revoke);
+  window.addEventListener('cosmic-account-changed', revoke);
+  window.addEventListener('storage', event => { if (event.key === 'cosmicCloudAccountV1') revoke(); });
 const $ = id => document.getElementById(id);
 if (window.parent !== window) document.body.classList.add('embedded');
 const frame = $('game-frame');
@@ -65,3 +75,5 @@ $('fullscreen').addEventListener('click', async () => {
   }
 });
 showLibrary();
+
+}

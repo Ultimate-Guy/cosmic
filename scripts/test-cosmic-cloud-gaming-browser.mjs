@@ -25,9 +25,12 @@ try {
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:900}});
   await page.route('https://fonts.googleapis.com/**',r=>r.abort());
+  await page.addInitScript(()=>localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock-owner'})));
+  await page.route('**/api/cosmic-features',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,app:{name:'Cosmic Cloud Gaming',path:'cosmic-cloud-gaming/index.html'}})}));
   let proxyRequests=0;
   await page.route('https://futurniture.site/**',r=>{proxyRequests++;return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock provider</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'});});
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
+  await page.locator('#player').waitFor({state:'visible'});
   assert.equal(await page.locator('#game-frame').getAttribute('src'),null);
   assert.equal(proxyRequests,0,'launcher must not make a proxy request until the user starts a session');
   assert.equal(await page.locator('[data-cloud-game]').count(),CLOUD_GAMES.length);

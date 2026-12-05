@@ -20,7 +20,7 @@ jobs:
             const page=await browser.newPage({viewport:{width:1280,height:800}});page.on('pageerror',e=>console.log('::error::'+e.message));await page.goto('http://127.0.0.1:'+server.address().port+'/pages/lessons/lessons.html');await page.evaluate(()=>{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');localStorage.setItem('cosmicPrxyProxyOptionV3','xylora3')});
             const index=JSON.parse(fs.readFileSync('pages/lessons/games-search-index.json'));const fallback=index.games.find(x=>x.name==='Drive Mad');
             await page.goto('http://127.0.0.1:'+server.address().port+'/pages/lessons/poki-shell.html?slug=drive-mad&fallback='+fallback.id);
-            await page.waitForTimeout(95000);for(const f of page.frames()){try{console.log('::notice::FRAME '+JSON.stringify({url:f.url(),title:await f.title(),canvases:await f.locator('canvas:visible').count(),frames:await f.locator('iframe').evaluateAll(xs=>xs.map(x=>({rect:x.getBoundingClientRect().toJSON()})))}).replace(/%/g,'%25'))}catch{}}
+            await page.waitForTimeout(95000);console.log('::notice::FRAMES '+JSON.stringify(await Promise.all(page.frames().map(async f=>({title:await f.title().catch(()=>''),canvases:await f.locator('canvas:visible').count().catch(()=>0)})))));
             await page.screenshot({path:'/tmp/before.png'});await page.mouse.click(640,400);await page.keyboard.down('ArrowUp');await page.waitForTimeout(3000);await page.keyboard.up('ArrowUp');await page.screenshot({path:'/tmp/after.png'});
             console.log('::notice::FALLBACK '+await page.locator('#fallback').isVisible());await page.locator('#view').click();console.log('::notice::FULLPAGE '+JSON.stringify(await page.locator('#frame').boundingBox()));
             await browser.close();server.close();
@@ -31,6 +31,6 @@ jobs:
           import base64,io
           from PIL import Image
           for name in ['before','after']:
-            im=Image.open('/tmp/'+name+'.png').convert('RGB'); im.thumbnail((800,500)); out=io.BytesIO();im.save(out,'JPEG',quality=60);s=base64.b64encode(out.getvalue()).decode();chunks=[s[i:i+3000] for i in range(0,len(s),3000)]
+            im=Image.open('/tmp/'+name+'.png').convert('RGB'); im.thumbnail((320,200)); out=io.BytesIO();im.save(out,'JPEG',quality=35);s=base64.b64encode(out.getvalue()).decode();chunks=[s[i:i+3000] for i in range(0,len(s),3000)]
             for i,c in enumerate(chunks):print(f'::notice::SHOT {name} {i}/{len(chunks)} {c}')
           PY

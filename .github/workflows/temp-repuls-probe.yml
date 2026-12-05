@@ -5,7 +5,7 @@ permissions:
 jobs:
   experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright-core@1.55.0
@@ -36,8 +36,8 @@ jobs:
                     const canvas=frame.locator('canvas:visible').first();
                     if(await canvas.count()){
                       await canvas.screenshot({path:'/tmp/'+name+'-before.png',timeout:5000});
-                      const box=await canvas.boundingBox(); await canvas.click({position:{x:box.width*0.50,y:box.height*0.77},timeout:5000});await page.waitForTimeout(35000);
-                      await canvas.screenshot({path:'/tmp/'+name+'-after.png',timeout:5000});
+                      const box=await canvas.boundingBox(); await canvas.click({position:{x:box.width*0.50,y:box.height*0.77},timeout:5000});await page.waitForTimeout(120000);
+                      await canvas.screenshot({path:'/tmp/'+name+'-after.png',timeout:5000}); await page.keyboard.down('w'); await page.waitForTimeout(5000); await page.keyboard.up('w'); await canvas.screenshot({path:'/tmp/'+name+'-moved.png',timeout:5000});
                       break;
                     }
                   }catch{}
@@ -60,7 +60,7 @@ jobs:
           import base64, hashlib, io, os
           from PIL import Image, ImageStat
           for name in ['poki-through-option4','official-repuls-frame']:
-              files=[f'/tmp/{name}-before.png',f'/tmp/{name}-after.png']
+              files=[f'/tmp/{name}-before.png',f'/tmp/{name}-after.png',f'/tmp/{name}-moved.png']
               for file in files:
                   if not os.path.exists(file): continue
                   img=Image.open(file).convert('RGB'); stat=ImageStat.Stat(img)

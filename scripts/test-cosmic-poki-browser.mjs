@@ -16,8 +16,14 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const base=`http://127.0.0.1:${server.address().port}`;
-  await page.route('**/sjv2/browse.html?**',route=>route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:167px;top:117px;width:836px;height:470px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`}));
-  await page.route('https://mnm.business/**',route=>route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},contentType:'text/html',body:'Bad gateway'}));
+  let allFail=false, attempted=[];
+  await page.route(/^https:\/\//,route=>{
+    const url=route.request().url(), type=route.request().resourceType();
+    attempted.push(new URL(url).hostname);
+    if(allFail || url.includes('mnm.business'))return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
+    if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:117px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
+    return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html',body:'proxy shell'});
+  });
   await page.goto(base+'/pages/lessons/poki-shell.html');
   await page.evaluate(()=>{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');localStorage.setItem('cosmicPrxyProxyOptionV3','xylora3')});
   const index=JSON.parse(await fs.readFile('pages/lessons/games-search-index.json','utf8'));
@@ -27,10 +33,10 @@ try{
   assert.equal(await page.locator('#fallback').isVisible(),true);
   async function checkCrop(width){
     const clip=await page.locator('#crop').boundingBox(), frame=await page.locator('#frame').boundingBox();
-    const scale=frame.width/1280;
+    const scale=frame.width/1600;
     assert.ok(Math.abs(clip.width-width)<1);
-    assert.ok(Math.abs(frame.x+167*scale-clip.x)<1 && Math.abs(frame.y+117*scale-clip.y)<1, 'proxy game must align to clipping viewport');
-    assert.ok(Math.abs(clip.width-836*scale)<1 && Math.abs(clip.height-470*scale)<1, 'crop must hide the page outside the game');
+    assert.ok(Math.abs(frame.x+174.5*scale-clip.x)<1 && Math.abs(frame.y+117*scale-clip.y)<1, 'proxy game must align to clipping viewport');
+    assert.ok(Math.abs(clip.width-1031*scale)<1 && Math.abs(clip.height-580*scale)<1, 'crop must hide the page outside the game');
     return clip;
   }
   const clip=await checkCrop(1280);
@@ -38,8 +44,21 @@ try{
   await page.setViewportSize({width:390,height:844});await page.waitForFunction(()=>Math.abs(document.querySelector('#crop').getBoundingClientRect().width-390)<1);await checkCrop(390);
   await page.locator('#view').click();let frame=await page.locator('#frame').boundingBox();assert.equal(frame.x,0);assert.equal(frame.y,0);assert.equal(frame.width,390);assert.equal(frame.height,844);
   await page.locator('#view').click();
-  await page.locator('#proxy').selectOption('mnm');await page.waitForURL('**/game-shell.html?**');
+  assert.equal(await page.locator('#proxy').count(),0);
+  // The first explicit error is skipped automatically; the next route opens.
+  await page.evaluate(()=>localStorage.setItem('cosmicPrxyProxyOptionV3','mnm'));
+  attempted=[];await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
+  await page.frameLocator('#frame').locator('#game').waitFor();
+  assert.ok(attempted.some(host=>host==='mnm.business'));
+  assert.ok(attempted.some(host=>host==='gxpsmhd9ff.nutra-it.co.kr'));
+  // Manual recovery advances when a loaded shell cannot expose its inner failure.
+  await page.locator('#retry').click();
+  await page.waitForFunction(()=>document.querySelector('#frame').src.includes('znb5tgl0ns.nutra-it.co.kr'));
+  allFail=true;attempted=[];
+  await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
+  await page.waitForURL('**/game-shell.html?**');
   const target=new URL(page.url());assert.match(target.searchParams.get('game'),/Drive%20Mad\/index\.html/);
+  assert.ok(new Set(attempted).size>2,'try compatible routes before fallback');
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=subway-surfers');
   await page.waitForSelector('#message.visible');assert.match(await page.locator('#detail').innerText(),/no matching Cosmic version/);
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=subway-surfers&fallback=${original.id}`);

@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cosmic Mail — Private email, free forever</title>
-<meta name="description" content="A Gmail-inspired Cosmic Mail client with real sending, DuckMail receiving, and AES-GCM encrypted local storage.">
+<meta name="description" content="A Cosmic Mail client with internal sending, DuckMail receiving, and optional external sending.">
 <meta name="theme-color" content="#2dccff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a111b'/%3E%3Cpath d='M17 23h30v19a3 3 0 0 1-3 3H20a3 3 0 0 1-3-3V23Z' fill='none' stroke='%232dccff' stroke-width='3'/%3E%3Cpath d='m18 25 14 11 14-11' fill='none' stroke='%232dccff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css?v=cosmic-mail-v7">
-<script src="app.js?v=cosmic-mail-v7" defer></script>
+<script src="app.js?v=cosmic-mail-v8-delivery-status" defer></script>
 </head>
 <body>
 
@@ -66,9 +66,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <span class="eyebrow">COSMIC MAIL + DUCKMAIL</span>
       <h1 id="hero-title">Private email,<br><em>built to send &amp; read cleanly.</em></h1>
-      <p class="tagline">A Gmail-inspired mailbox that sends directly inside Cosmic Mail, receives real DuckMail messages, keeps pictures hidden until you ask, and locks locally with your passcode.</p>
+      <p class="tagline">Send to Cosmic Mail users, receive DuckMail messages, and lock your mailbox locally. Sending to other providers requires a configured external relay.</p>
       <ul class="hero-points">
-        <li><svg class="icon"><use href="#i-send"/></svg><span><strong>Real in-app sending &amp; threads</strong><small>Compose, reply, forward, attach files, and keep Sent &amp; Drafts right here.</small></span></li>
+        <li><svg class="icon"><use href="#i-send"/></svg><span><strong>Real in-app sending &amp; threads</strong><small>Compose and reply in Cosmic Mail. External delivery requires a configured mail relay.</small></span></li>
         <li><svg class="icon"><use href="#i-image-off"/></svg><span><strong>Images stay hidden</strong><small>Nothing loads until you choose to show it.</small></span></li>
         <li><svg class="icon"><use href="#i-key"/></svg><span><strong>Locked on your device</strong><small>Your passcode turns into the key that locks this inbox.</small></span></li>
       </ul>
@@ -398,7 +398,7 @@
     <div class="modal-icon"><svg class="icon"><use href="#i-plus"/></svg></div>
     <span class="eyebrow">ADD AN ADDRESS</span>
     <h2 id="new-address-title">Another quiet inbox.</h2>
-    <p class="modal-sub">You can keep up to five addresses open at once. This one sends through Cosmic Mail and receives real mail through DuckMail.</p>
+    <p class="modal-sub">You can keep up to five addresses open at once. This one receives mail through DuckMail and sends within Cosmic Mail. Sending outside Cosmic requires an external relay.</p>
     <form id="new-address-form" novalidate>
       <label class="field">
         <span>New address</span>

@@ -7380,11 +7380,18 @@ if(action==='public_profile_save'){
       });
     }
 
+    // When no external relay exists, an external-only message cannot be sent.
+    // Return before saving a misleading Sent record, so the client retains its draft.
+    // For mixed messages, still deliver to internal recipients and report partial delivery.
+    if (hasExternal && !internalSet.size && externalDelivery.reason === 'external-relay-not-configured') {
+      return this.json({ok:false,error:'external-relay-not-configured',externalDelivery},503);
+    }
+
     const attachmentsJson = JSON.stringify(attachments);
     const toJson = JSON.stringify(to);
     const ccJson = JSON.stringify(cc);
     const extStatusText = hasExternal
-      ? (externalDelivery.delivered ? 'sent-external:' + externalDelivery.provider : (externalDelivery.reason || externalDelivery.error || 'external-pending'))
+      ? (externalDelivery.delivered ? 'accepted-external:' + externalDelivery.provider : (externalDelivery.reason || 'external-failed'))
       : 'sent-internal';
 
     for (const recip of internalSet) {

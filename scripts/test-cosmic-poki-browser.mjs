@@ -25,10 +25,17 @@ try{
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
   const game=page.frameLocator('#frame').locator('#game');await game.waitFor();
   assert.equal(await page.locator('#fallback').isVisible(),true);
-  const rect=await game.boundingBox();assert.ok(Math.abs(rect.x)<1, 'unexpected rect: '+JSON.stringify(rect));assert.ok(Math.abs(rect.width-1280)<1,'unexpected rect: '+JSON.stringify(rect));assert.ok(rect.y>=0&&rect.y<100,'unexpected rect: '+JSON.stringify(rect));
-  const clip=await page.locator('#crop').boundingBox();assert.ok(Math.abs(clip.x-rect.x)<1&&Math.abs(clip.y-rect.y)<1&&Math.abs(clip.height-rect.height)<1, 'crop must hide the page outside the game');
-  await game.click({position:{x:400,y:200}});assert.equal(await game.textContent(),'clicked');
-  await page.setViewportSize({width:390,height:844});const mobile=await game.boundingBox();assert.ok(Math.abs(mobile.width-390)<1);
+  async function checkCrop(width){
+    const clip=await page.locator('#crop').boundingBox(), frame=await page.locator('#frame').boundingBox();
+    const scale=frame.width/1280;
+    assert.ok(Math.abs(clip.width-width)<1);
+    assert.ok(Math.abs(frame.x+167*scale-clip.x)<1 && Math.abs(frame.y+117*scale-clip.y)<1, 'proxy game must align to clipping viewport');
+    assert.ok(Math.abs(clip.width-836*scale)<1 && Math.abs(clip.height-470*scale)<1, 'crop must hide the page outside the game');
+    return clip;
+  }
+  const clip=await checkCrop(1280);
+  await page.mouse.click(clip.x+clip.width/2,clip.y+clip.height/2);assert.equal(await game.textContent(),'clicked');
+  await page.setViewportSize({width:390,height:844});await checkCrop(390);
   await page.locator('#view').click();let frame=await page.locator('#frame').boundingBox();assert.equal(frame.x,0);assert.equal(frame.y,0);assert.equal(frame.width,390);assert.equal(frame.height,844);
   await page.locator('#view').click();
   await page.locator('#proxy').selectOption('mnm');await page.waitForURL('**/game-shell.html?**');

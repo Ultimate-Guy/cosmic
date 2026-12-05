@@ -1,6 +1,5 @@
 import { GAMES, ROUTES, chooseRoute, gameTarget } from './catalog.mjs';
 import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-xy/notes-proxy-contract.mjs';
-import { SELF_HOSTED_STREAM_URL, selfHostedTarget } from './self-host.mjs';
 const $ = id => document.getElementById(id);
 const grid = $('games-grid'), search = $('search'), frame = $('game-frame'), player = $('player'), route = $('route');
 try { route.value = chooseRoute(localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY)); } catch (_) { route.value = chooseRoute(''); }
@@ -38,20 +37,6 @@ function render() {
 }
 search.addEventListener('input',render);
 $('featured-play').addEventListener('click',()=>launch('roblox'));
-const selfHost = selfHostedTarget(SELF_HOSTED_STREAM_URL);
-if (selfHost) {
-  $('self-host-play').disabled = false;
-  $('self-host-status').textContent = 'Connects directly to your configured host, not through the selected proxy. Sign in only if you trust its operator.';
-  $('self-host-play').addEventListener('click',()=>{
-    $('player-name').textContent = 'Your streaming host';
-    $('player-notice').textContent = 'Direct connection to your configured host. Availability, security and controls depend on your host and network.';
-    frame.title = 'Your streaming host';
-    frame.src = selfHost;
-    player.hidden = false;
-    document.body.classList.add('playing');
-    $('close').focus();
-  });
-}
 $('close').addEventListener('click',()=>{ frame.src='about:blank'; player.hidden=true; document.body.classList.remove('playing'); $('featured-play').focus(); });
 $('focus').addEventListener('click',()=>frame.focus());
 $('fullscreen').addEventListener('click',async()=>{ try { if(document.fullscreenElement) await document.exitFullscreen(); else await $('player').requestFullscreen(); } catch (_) {} });

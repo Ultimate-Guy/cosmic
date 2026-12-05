@@ -10,20 +10,18 @@
   const accountKey = 'cosmicCloudAccountV1';
   const seenPrefix = 'cosmicSiteNotificationSeenV1:';
   const publicSeenKey = 'cosmicSitePublicNotificationSeenV1';
-  // Poll cadence is deliberately relaxed: each poll reaches the Durable
-  // Object behind /api/cosmic-features and /api/site-state, and the free
-  // plan caps DO request volume. 30s keeps notices feeling live while the
-  // public site-state poll (PUBLIC_POLL_EVERY_MS) throttles itself below it.
-  const POLL_EVERY_MS = 30000;
-  const PUBLIC_POLL_EVERY_MS = 60000;
+  // Fewer idle requests: visible tabs refresh account and public notices every
+  // two minutes. User-triggered actions still refresh their own views directly.
+  const POLL_EVERY_MS = 120000;
+  const PUBLIC_POLL_EVERY_MS = 120000;
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
-  let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0;
+  let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0, lastAccountIdentity = '';
   const active = () => document.visibilityState === 'visible';
   async function fetchSharedCosmicSiteState(url) {
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
       (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
     if(cache.inFlight)return cache.inFlight;
-    if(cache.data&&Date.now()-cache.updatedAt<55000)return cache.data;
+    if(cache.data&&Date.now()-cache.updatedAt<115000)return cache.data;
     cache.inFlight=(async()=>{
       const response=await fetch(url,{cache:'no-store'});
       if(!response.ok)throw new Error('site-state-unavailable');
@@ -217,9 +215,11 @@
     updates.add(item.id);writeStore(publicSeenKey,{...store,updates:Array.from(updates).slice(0,220)});
   }
   async function pollAccount() {
-    if(accountBusy||!active()||Date.now()-lastAccountPoll<POLL_EVERY_MS-1000)return;
-    const a=account();if(!a)return;
-    accountBusy=true;lastAccountPoll=Date.now();
+    if(accountBusy||!active())return;
+    const a=account();if(!a){lastAccountIdentity='';return;}
+    const identity=a.username+'\0'+a.account_token;
+    if(identity===lastAccountIdentity&&Date.now()-lastAccountPoll<POLL_EVERY_MS-1000)return;
+    accountBusy=true;lastAccountIdentity=identity;lastAccountPoll=Date.now();
     const key=seenKey(a.username);
     try{
       const response=await fetch(featureApi,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'notifications_list',username:a.username,account_token:a.account_token})});

@@ -161,6 +161,7 @@ jobs:
           node --check scripts/test-cosmic-account-request-decisions.mjs
           node --check scripts/test-cosmic-game-coach-api.mjs
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
+          node scripts/test-bundle-games-platform.mjs
           node scripts/test-cosmic-cloud-gaming.mjs
           node scripts/test-bad-time-offline-client.mjs
           node scripts/test-cosmic-game-bridge.cjs

@@ -33,7 +33,7 @@
       surface: 'studio',
       selector: () => document.querySelector('#offline #pack-search') || document.querySelector('#offline'),
       title: 'Offline Game Packs (2 of 5) · Pick a Single-Player Game',
-      text: 'Use the search box or source filter here to choose from 3,100+ single-player Cosmic Local and UGS/CDN games. Online-only multiplayer games are filtered out automatically.',
+      text: 'Use the search box to choose a single-player game. Online-only multiplayer games are filtered out automatically.',
       nextLabel: 'Next →'
     },
     {
@@ -41,7 +41,7 @@
       surface: 'studio',
       selector: () => document.querySelector('#offline #install-pack') || document.querySelector('#offline'),
       title: 'Offline Game Packs (3 of 5) · Install Inside Cosmic',
-      text: 'Click "Install offline pack" to bundle and cache the game inside Cosmic (no browser file download needed). You can install as many packs as you want without slowing Cosmic down.',
+      text: 'Click "Install offline pack" to cache the game inside Cosmic. Some dependencies may not work offline, and available storage varies by browser and device.',
       nextLabel: 'Next →'
     },
     {
@@ -60,7 +60,7 @@
       surface: 'command',
       selector: () => document.querySelector('#cc-offline-packs'),
       title: 'Offline Game Packs (5 of 5) · Find Your Offline Games Here',
-      text: 'All installed offline game packs appear right here in Installed Offline Game Packs! Launch them anytime offline, and your progress will sync to Cosmic Cloud once you reconnect.',
+      text: 'Installed offline game packs appear here. Game saves and online/offline progress transfer depend on the game and are not guaranteed.',
       nextLabel: 'Got it!'
     }
   ];

@@ -22,16 +22,17 @@ button{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;backgr
 <nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original version</button></nav>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
-import {NOTES_PROXY_OPTIONS,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v21';
-import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=1';
+import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v22';
+import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=2';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
 const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
-let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0;
+let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0, statusTimer=0;
 const home=new URL('lessons.html',location.href);
 document.getElementById('home').onclick=()=>location.assign(home.href);
-function announce(text){status.textContent=text;}
+function announce(text,duration=0){clearTimeout(statusTimer);status.textContent=text;if(duration)statusTimer=setTimeout(()=>{status.textContent='';},duration);}
 function showError(text){document.getElementById('detail').textContent=text;message.classList.add('visible');announce('');}
 function launchFallback(){
+  ++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
   if(!fallback){showError('Available connections could not open this game, and no matching Cosmic version is available.');return;}
   const shell=new URL('game-shell.html',location.href);
   let path=String(fallback.path||'')+String(fallback.entry||'');
@@ -62,10 +63,10 @@ document.getElementById('view').onclick=()=>{
 };
 document.getElementById('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>announce('Fullscreen was blocked by the browser.'));};
 document.getElementById('fallback').onclick=launchFallback;
-document.getElementById('retry').onclick=()=>void tryNext();
+document.getElementById('retry').onclick=()=>{if(cursor>=options.length)cursor=0;void tryNext();};
 async function tryNext(){
   const run=++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
-  message.classList.remove('visible');
+  message.classList.remove('visible');frame.style.visibility='hidden';
   const target='https://poki.com/en/g/'+slug;
   while(cursor<options.length){
     const id=options[cursor++];
@@ -78,7 +79,7 @@ async function tryNext(){
     if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
     // A cross-origin frame load means only that the outer document loaded. It
     // does not prove that the game or destination did, or identify a filter.
-    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);announce('');};
+    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
     frame.onerror=()=>{if(run===generation)void tryNext();};
     watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
     frame.src=url;
@@ -100,8 +101,7 @@ async function init(){
     fallback=index.games.find(g=>g.id===fallbackId&&window.CosmicPokiCatalog.key(g.name)===window.CosmicPokiCatalog.key(slug))||null;
   }
   document.getElementById('fallback').hidden=!fallback;
-  let saved='';try{saved=localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY)||'';}catch{}
-  options=proxyCandidates(saved||'xylora3');
+  options=proxyCandidates();
   await tryNext();
 }
 void init();

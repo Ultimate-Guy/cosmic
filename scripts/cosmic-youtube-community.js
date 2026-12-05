@@ -48,7 +48,7 @@ async function openVideoThroughPrxy(options={}){
  state.proxyFallbackId=item.id+(force?':watch':'');
  setFallbackNotice('Opening this video in Cosmic Pr-xy…','working');
  try{
-  const mod=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v10');
+  const mod=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v11');
   const route=force&&typeof mod.buildYouTubeWatchPrxyFallback==='function'
    ? await mod.buildYouTubeWatchPrxyFallback(item.id,window.fetch.bind(window))
    : await mod.buildYouTubePrxyFallback(item.id,window.fetch.bind(window));
@@ -93,7 +93,7 @@ async function openShortThroughPrxy(videoId,frame,button){
  if(button.dataset.proxyActive==='true'||button.disabled)return;
  button.disabled=true;button.textContent='Checking proxy…';
  try{
-  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v9');
+  const {buildYouTubePrxyFallback}=await import('./cosmic-youtube-prxy-fallback.mjs?v=youtube-prxy-fallback-v11');
   const route=await buildYouTubePrxyFallback(videoId,window.fetch.bind(window));
   if(!frame.isConnected)return;
   frame.src=route.url;

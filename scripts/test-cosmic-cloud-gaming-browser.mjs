@@ -51,7 +51,7 @@ try {
   await page.keyboard.press('w');
   assert.equal(await stream.locator('#keys').textContent(),'w:true');
   const count=proxyRequests;
-  await page.locator('#route').selectOption('mnm');
+  await page.locator('#route').selectOption('cosmic');
   assert.equal(proxyRequests,count,'changing a route must not reload the current session');
   assert.match(await page.locator('#status').textContent(),/Choose a game or restart/);
   await page.setViewportSize({width:390,height:844});

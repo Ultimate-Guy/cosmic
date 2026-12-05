@@ -6,11 +6,6 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://futurniture.site/api/notes",
     contract: "notes-proxy"
   },
-  mnm: {
-    label: "Option 2",
-    baseUrl: "https://mnm.business/api/notes",
-    contract: "notes-proxy"
-  },
   angelfern: {
     label: "Option 3",
     baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",

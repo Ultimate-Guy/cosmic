@@ -1,11 +1,13 @@
-import {NOTES_PROXY_OPTIONS,toProxyOptionUrl,isFuturnitureAppShell} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v21';
+import {NOTES_PROXY_OPTIONS,toProxyOptionUrl,isFuturnitureAppShell} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v22';
 
 // Fixed-destination routes cannot open an arbitrary Poki game. Keep their
 // numbering in PR-XY but do not silently launch their unrelated destinations.
-export function proxyCandidates(preferred){
-  const ids=Object.keys(NOTES_PROXY_OPTIONS).filter(id=>NOTES_PROXY_OPTIONS[id].contract!=='baked-route');
-  const at=ids.indexOf(preferred);
-  return at<0?ids:ids.slice(at).concat(ids.slice(0,at));
+export function proxyCandidates(){
+  // Prioritize the route that previously reached actual gameplay. The global
+  // browser selection may be stale, blocked or intended for a different site;
+  // do not let it silently control the game launcher.
+  const priority=['xylora3','xylora','xylora2','xylora4','xylora6','xylora7','futurniture','cosmic','query'];
+  return priority.filter(id=>NOTES_PROXY_OPTIONS[id] && NOTES_PROXY_OPTIONS[id].contract!=='baked-route');
 }
 export function isKnownBlockPage(text){
   return /linewize|qoria|family zone/i.test(text) && /block(?:ed|ing)?|denied|not permitted|restricted/i.test(text);

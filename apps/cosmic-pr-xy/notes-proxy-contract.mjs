@@ -16,23 +16,48 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",
     contract: "baked-route"
   },
-  learnhive: {
+  xylora: {
     label: "Option 4",
+    baseUrl: "https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  xylora2: {
+    label: "Option 5",
+    baseUrl: "https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  xylora3: {
+    label: "Option 6",
+    baseUrl: "https://wusntjnkmd.customiseta.com.br/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  xylora4: {
+    label: "Option 7",
+    baseUrl: "https://yuarscsal6.spboootransauto.ru/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  xylora5: {
+    label: "Option 8",
+    baseUrl: "https://xv9jly5y6k.vdthe.com/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  xylora6: {
+    label: "Option 9",
+    baseUrl: "https://gekj914wvf.montanalibre.cl/sjv2/browse.html",
+    contract: "xylora-browser"
+  },
+  learnhive: {
+    label: "Option 10",
     baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202",
     contract: "baked-route"
   },
   query: {
-    label: "Option 5",
+    label: "Option 11",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 6",
+    label: "Option 12",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
-  },
-  xylora: {
-    label: "Option 7",
-    baseUrl: "https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html",
-    contract: "xylora-browser"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";

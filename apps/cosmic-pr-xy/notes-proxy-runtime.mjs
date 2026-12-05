@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v19";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v20";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -52,11 +52,14 @@ function routeFrame(frame, target, force = false) {
   const previous = assignedRoutes.get(frame);
   if (!force && previous?.canonical === canonical && frame.getAttribute("src") === previous.assigned) return;
   let assigned = canonical;
-  if (state.available && optionId === "xylora") {
+  const isXylora = state.available && NOTES_PROXY_OPTIONS[optionId]?.contract === "xylora-browser";
+  if (isXylora) {
     const url = new URL(canonical);
     url.searchParams.set("cosmic-nav", String(++navigationSerial));
     assigned = url.href;
   }
+  if (isXylora) frame.dataset.cosmicRoute = "xylora-browser";
+  else delete frame.dataset.cosmicRoute;
   assignedRoutes.set(frame, { canonical, assigned });
   nativeFrameSrc.set.call(frame, assigned);
 }
@@ -102,6 +105,7 @@ function patchFrameNavigation() {
       if (raw === "about:blank") {
         this.removeAttribute("data-cosmic-notes-target");
         assignedRoutes.delete(this);
+        delete this.dataset.cosmicRoute;
         descriptor.set.call(this, raw);
         scheduleReconcile();
         return;
@@ -145,10 +149,8 @@ function updateBrowserFallback() {
     view.appendChild(notice);
   }
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
-  notice.hidden = !target;
-  const message = state.available && state.verification === "unverified"
-    ? "Option 7 opens the entered address inside Xylora. Cosmic cannot verify the embedded page or network access."
-    : state.available && state.verification === "opaque"
+  notice.hidden = !target || (state.available && state.verification === "unverified");
+  const message = state.available && state.verification === "opaque"
     ? "Proxy host is reachable, but browser security hides its HTTP status and page content."
     : state.available
     ? "Proxy response received. Some websites may still block embedded viewing."
@@ -161,7 +163,7 @@ function settingsStatus() {
   if (state.checking) return "Checking " + option.label + "…";
   if (state.available) {
     if (state.error) return state.error;
-    if (state.verification === "unverified") return "Option 7 uses Xylora; individual page access is unverified.";
+    if (state.verification === "unverified") return option.label + " selected; page availability is unverified.";
     if (state.verification === "opaque") {
       return option.label + " reachable; provider response is hidden from Cosmic.";
     }

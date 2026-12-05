@@ -23,45 +23,37 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-assert.deepEqual(buttons.slice(0, 2), [
-  { id: 'futurniture', label: 'Option 1' },
-  { id: 'mnm', label: 'Option 2' }
-], 'the first two visible choices exclude the removed providers');
-assert.deepEqual(buttons.slice(2, 6), [
-  { id: 'angelfern', label: 'Option 3' },
-  { id: 'learnhive', label: 'Option 4' },
-  { id: 'query', label: 'Option 5' },
-  { id: 'cosmic', label: 'Option 6' }
-], 'angelfern Option 3, learnhive Option 4, query Option 5, cosmic Option 6');
-assert.deepEqual(buttons[6], { id: 'xylora', label: 'Option 7' });
-assert.deepEqual(buttons.map(button => button.label),
-  Array.from({ length: 7 }, (_, index) => 'Option ' + (index + 1)));
-assert.ok(html.includes('Xylora browser; page access unverified'));
-const xyloraBase = 'https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html';
+const order = ['futurniture', 'mnm', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora5', 'xylora6', 'learnhive', 'query', 'cosmic'];
+assert.deepEqual(buttons, order.map((id, index) => ({id, label: 'Option ' + (index + 1)})));
+assert.deepEqual(Object.keys(NOTES_PROXY_OPTIONS), order);
+const mirrors = [
+  'https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html',
+  'https://znb5tgl0ns.nutra-it.co.kr/sjv2/browse.html',
+  'https://wusntjnkmd.customiseta.com.br/sjv2/browse.html',
+  'https://yuarscsal6.spboootransauto.ru/sjv2/browse.html',
+  'https://xv9jly5y6k.vdthe.com/sjv2/browse.html',
+  'https://gekj914wvf.montanalibre.cl/sjv2/browse.html'
+];
 const target = 'https://example.com/?a=1&b=2#part';
-assert.equal(toProxyOptionUrl('xylora', target), xyloraBase + '#' + encodeURIComponent(target));
-assert.throws(() => toProxyOptionUrl('xylora', 'javascript:alert(1)'), /HTTP and HTTPS/);
-assert.equal((await verifyProxyOption('xylora', () => { throw new Error('must not fetch'); })).verification, 'unverified');
-const selected = await verifyProxyOptions('xylora', () => { throw new Error('must not fetch'); });
-assert.deepEqual(selected.attempted, ['xylora']);
-assert.equal(selected.verification, 'unverified');
+for (const [index, base] of mirrors.entries()) {
+  const id = order[index + 3];
+  assert.equal(NOTES_PROXY_OPTIONS[id].baseUrl, base);
+  assert.equal(toProxyOptionUrl(id, target), base + '#' + encodeURIComponent(target));
+  assert.throws(() => toProxyOptionUrl(id, 'javascript:alert(1)'), /HTTP and HTTPS/);
+  assert.equal((await verifyProxyOption(id, () => { throw new Error('must not fetch'); })).verification, 'unverified');
+  const selected = await verifyProxyOptions(id, () => { throw new Error('must not fetch'); });
+  assert.deepEqual(selected.attempted, [id]);
+  assert.equal(selected.verification, 'unverified');
+}
 const failed = await verifyProxyOptions('query', async () => { throw new Error('unreachable'); });
-assert.notEqual(failed.optionId, 'xylora');
-assert.ok(!failed.attempted.includes('xylora'));
+assert.ok(!failed.attempted.some(id => id.startsWith('xylora')));
 assert.equal(normalizeProxyOption('masterchess'), DEFAULT_NOTES_PROXY_OPTION);
-
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.angelfern.baseUrl, 'https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522');
 assert.equal(NOTES_PROXY_OPTIONS.learnhive.baseUrl, 'https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202');
 assert.equal(NOTES_PROXY_OPTIONS.query.baseUrl, 'https://proxy.ikunbeautiful.workers.dev');
 assert.equal(NOTES_PROXY_OPTIONS.cosmic.baseUrl, 'https://cosmicpr0xy.v75ultimate.workers.dev');
-assert.equal(NOTES_PROXY_OPTIONS.futurniture.label, 'Option 1');
-assert.equal(NOTES_PROXY_OPTIONS.mnm.label, 'Option 2');
-assert.equal(NOTES_PROXY_OPTIONS.angelfern.label, 'Option 3');
-assert.equal(NOTES_PROXY_OPTIONS.learnhive.label, 'Option 4');
-assert.equal(NOTES_PROXY_OPTIONS.query.label, 'Option 5');
-assert.equal(NOTES_PROXY_OPTIONS.cosmic.label, 'Option 6');
 
 // The removed music shortcut must not remain selectable or keep a saved session stuck.
 assert.ok(!NOTES_PROXY_OPTIONS.onyxmusic);

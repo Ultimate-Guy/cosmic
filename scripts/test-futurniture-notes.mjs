@@ -104,9 +104,9 @@ const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(optionTwoCheck.optionId, "cosmic", "Option 7 health check should verify the Cosmic Worker");
+assert.equal(optionTwoCheck.optionId, "cosmic", "Option 12 health check should verify the Cosmic Worker");
 assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl,
-  "Option 7 health check should verify the Cosmic Worker");
+  "Option 12 health check should verify the Cosmic Worker");
 assert.deepEqual(cosmicRequests, [
   toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL)
 ]);
@@ -132,7 +132,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "mnm", "angelfern", "learnhive", "query", "cosmic", "xylora"
+  "futurniture", "mnm", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora5", "xylora6", "learnhive", "query", "cosmic"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
@@ -269,6 +269,7 @@ const firstXyloraUrl = new URL(proxyFrameForTest.getAttribute("src"));
 assert.equal(firstXyloraUrl.origin + firstXyloraUrl.pathname, NOTES_PROXY_OPTIONS.xylora.baseUrl);
 assert.equal(decodeURIComponent(firstXyloraUrl.hash.slice(1)), "https://example.com/");
 assert.ok(firstXyloraUrl.searchParams.has("cosmic-nav"));
+assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 await new Promise(resolve => setTimeout(resolve, 0));
 assert.equal(proxyFrameForTest.getAttribute("src"), firstXyloraUrl.href, "Reconciliation must not reload a settled route");
 proxyFrameForTest.src = "https://example.org/path?test=1#section";
@@ -279,9 +280,14 @@ assert.notEqual(secondXyloraUrl.search, firstXyloraUrl.search, "Each destination
 proxyFrameForTest.src = "https://example.org/path?test=1#section";
 await new Promise(resolve => setTimeout(resolve, 0));
 assert.notEqual(new URL(proxyFrameForTest.getAttribute("src")).search, secondXyloraUrl.search, "Reload must start a fresh provider document");
+proxyWindowForTest.COSMIC_PRXY.select("xylora2");
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.equal(new URL(proxyFrameForTest.getAttribute("src")).origin, new URL(NOTES_PROXY_OPTIONS.xylora2.baseUrl).origin);
+assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
+assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v32-xylora"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v33-mirrors"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -295,10 +301,10 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v19"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v19"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v20"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v20"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v16"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v17"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&
   browserJs.includes('" reachable"') &&
   browserCss.includes(".cn-proxy-state.is-unverified:before"),
@@ -309,7 +315,7 @@ assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctu
   "Cosmic Pr-xy must hide the Desync tabs and toolbar when its empty favorites row collapses");
 assert.ok(browserCss.includes(".cn-bookmarks{display:none}"),
   "Cosmic Pr-xy must hide its own saved-sites row so it does not consume viewport space");
-for (const label of Array.from({ length: 6 }, (_, index) => `Option ${index + 1}`)) {
+for (const label of Array.from({ length: 12 }, (_, index) => `Option ${index + 1}`)) {
   const optionIndex = prxyHtml.indexOf(`<strong>${label}</strong>`);
   assert.ok(optionIndex >= 0, `Proxy settings must show ${label}`);
   const optionEnd = prxyHtml.indexOf("</button>", optionIndex);

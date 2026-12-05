@@ -144,8 +144,8 @@ try {
       if (/initializing/i.test(prxy.subtitle) || /initializing/i.test(prxy.stateText)) {
         failures.push(`Cosmic Pr-xy is stuck on Initializing: ${JSON.stringify(prxy)}`);
       }
-      if (prxy.optionsCount !== 7) {
-        failures.push(`Cosmic Pr-xy expected 7 proxy options in Settings, found ${prxy.optionsCount}`);
+      if (prxy.optionsCount !== 12) {
+        failures.push(`Cosmic Pr-xy expected 12 proxy options in Settings, found ${prxy.optionsCount}`);
       }
     }
 

@@ -30,13 +30,13 @@ jobs:
               try{
                 await page.goto('http://127.0.0.1:'+server.address().port+'/');
                 await page.locator('iframe').evaluate((f,u)=>f.src=u,target);
-                await page.waitForTimeout(60000);
+                await page.waitForTimeout(110000);
                 for(const frame of page.frames()){
                   try {
                     const canvas=frame.locator('canvas:visible').first();
                     if(await canvas.count()){
                       await canvas.screenshot({path:'/tmp/'+name+'-before.png',timeout:5000});
-                      await canvas.click({timeout:5000});await page.keyboard.press('Space');await page.waitForTimeout(6000);
+                      const box=await canvas.boundingBox(); await canvas.click({position:{x:box.width*0.50,y:box.height*0.77},timeout:5000});await page.waitForTimeout(35000);
                       await canvas.screenshot({path:'/tmp/'+name+'-after.png',timeout:5000});
                       break;
                     }

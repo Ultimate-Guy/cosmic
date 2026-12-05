@@ -33,20 +33,22 @@ assert.deepEqual(buttons.slice(2, 6), [
   { id: 'query', label: 'Option 5' },
   { id: 'cosmic', label: 'Option 6' }
 ], 'angelfern Option 3, learnhive Option 4, query Option 5, cosmic Option 6');
-assert.deepEqual(buttons[6], { id: 'masterchess', label: 'Option 7' });
+assert.deepEqual(buttons[6], { id: 'xylora', label: 'Option 7' });
 assert.deepEqual(buttons.map(button => button.label),
-  Array.from({ length: 7 }, (_, index) => 'Option ' + (index + 1)),
-  'all visible options are consecutively numbered');
-assert.ok(html.includes('Fixed Master Chess link; may require verification'));
-const chessUrl = 'https://self-aware.3s2p.com/32k3qz/qg9vbp92/tt9eyo66/aHR0cHM6Ly9wb2tpLmNvbS9lbi9nL21hc3Rlci1jaGVzcw?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com';
-assert.equal(toProxyOptionUrl('masterchess', 'https://example.com/'), chessUrl);
-assert.equal((await verifyProxyOption('masterchess', () => { throw new Error('must not fetch'); })).verification, 'unverified');
-const selected = await verifyProxyOptions('masterchess', () => { throw new Error('must not fetch'); });
-assert.deepEqual(selected.attempted, ['masterchess']);
+  Array.from({ length: 7 }, (_, index) => 'Option ' + (index + 1)));
+assert.ok(html.includes('Xylora browser; page access unverified'));
+const xyloraBase = 'https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html';
+const target = 'https://example.com/?a=1&b=2#part';
+assert.equal(toProxyOptionUrl('xylora', target), xyloraBase + '#' + encodeURIComponent(target));
+assert.throws(() => toProxyOptionUrl('xylora', 'javascript:alert(1)'), /HTTP and HTTPS/);
+assert.equal((await verifyProxyOption('xylora', () => { throw new Error('must not fetch'); })).verification, 'unverified');
+const selected = await verifyProxyOptions('xylora', () => { throw new Error('must not fetch'); });
+assert.deepEqual(selected.attempted, ['xylora']);
 assert.equal(selected.verification, 'unverified');
 const failed = await verifyProxyOptions('query', async () => { throw new Error('unreachable'); });
-assert.notEqual(failed.optionId, 'masterchess');
-assert.ok(!failed.attempted.includes('masterchess'));
+assert.notEqual(failed.optionId, 'xylora');
+assert.ok(!failed.attempted.includes('xylora'));
+assert.equal(normalizeProxyOption('masterchess'), DEFAULT_NOTES_PROXY_OPTION);
 
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');
@@ -97,7 +99,7 @@ assert.equal(DEFAULT_NOTES_PROXY_OPTION, 'futurniture',
 // Keep the existing runtime call sites for URL generation, verification and frame routing.
 assert.ok(runtime.includes('verifyProxyOptions(state.proxyOption, window.fetch.bind(window))'),
   'proxy verification continues to use the same existing call');
-assert.ok(runtime.includes('toProxyOptionUrl(state.proxyOption, target)'),
+assert.ok(runtime.includes('toProxyOptionUrl(optionId, target)'),
   'iframe targets continue to use the same existing URL builder');
 assert.ok(contractSource.includes('const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter'),
   'fallback attempts continue to follow the unchanged registry order');

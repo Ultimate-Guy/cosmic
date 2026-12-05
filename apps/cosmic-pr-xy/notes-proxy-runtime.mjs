@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v18";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v19";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -42,14 +42,29 @@ function activeFrame() {
     .find(frame => frame.style.display !== "none" && frame.dataset.cosmicNotesTarget) || null;
 }
 
+// The provider handles URL fragments only at startup. Each requested navigation
+// needs a fresh document, not a same-document fragment update.
+const assignedRoutes = new WeakMap();
+let navigationSerial = 0;
+function routeFrame(frame, target, force = false) {
+  const optionId = state.available ? state.proxyOption : "direct";
+  const canonical = state.available ? toProxyOptionUrl(optionId, target) : target;
+  const previous = assignedRoutes.get(frame);
+  if (!force && previous?.canonical === canonical && frame.getAttribute("src") === previous.assigned) return;
+  let assigned = canonical;
+  if (state.available && optionId === "xylora") {
+    const url = new URL(canonical);
+    url.searchParams.set("cosmic-nav", String(++navigationSerial));
+    assigned = url.href;
+  }
+  assignedRoutes.set(frame, { canonical, assigned });
+  nativeFrameSrc.set.call(frame, assigned);
+}
+
 function applyFrameMode() {
   if (!nativeFrameSrc) return;
   for (const frame of document.querySelectorAll("#cn-browser .cn-frame[data-cosmic-notes-target]")) {
-    const target = frame.dataset.cosmicNotesTarget;
-    const nextUrl = state.available
-      ? toProxyOptionUrl(state.proxyOption, target)
-      : target;
-    if (frame.getAttribute("src") !== nextUrl) nativeFrameSrc.set.call(frame, nextUrl);
+    routeFrame(frame, frame.dataset.cosmicNotesTarget);
   }
 }
 
@@ -86,6 +101,7 @@ function patchFrameNavigation() {
       const raw = String(value);
       if (raw === "about:blank") {
         this.removeAttribute("data-cosmic-notes-target");
+        assignedRoutes.delete(this);
         descriptor.set.call(this, raw);
         scheduleReconcile();
         return;
@@ -108,10 +124,7 @@ function patchFrameNavigation() {
       this.style.display = "block";
       const startPage = this.closest("#cn-browser")?.querySelector("#cn-start");
       if (startPage) startPage.hidden = true;
-      const nextUrl = state.available
-        ? toProxyOptionUrl(state.proxyOption, target)
-        : target;
-      descriptor.set.call(this, nextUrl);
+      routeFrame(this, target, true);
       scheduleReconcile();
     }
   });
@@ -134,7 +147,7 @@ function updateBrowserFallback() {
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
   notice.hidden = !target;
   const message = state.available && state.verification === "unverified"
-    ? "Option 7 opens the fixed Master Chess link, not the address entered. The provider may require verification."
+    ? "Option 7 opens the entered address inside Xylora. Cosmic cannot verify the embedded page or network access."
     : state.available && state.verification === "opaque"
     ? "Proxy host is reachable, but browser security hides its HTTP status and page content."
     : state.available
@@ -148,7 +161,7 @@ function settingsStatus() {
   if (state.checking) return "Checking " + option.label + "…";
   if (state.available) {
     if (state.error) return state.error;
-    if (state.verification === "unverified") return "Option 7 is a fixed Master Chess link; access is unverified.";
+    if (state.verification === "unverified") return "Option 7 uses Xylora; individual page access is unverified.";
     if (state.verification === "opaque") {
       return option.label + " reachable; provider response is hidden from Cosmic.";
     }

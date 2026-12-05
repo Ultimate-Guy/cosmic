@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v18";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v19";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -885,8 +885,8 @@ function restoreSession() {
       if (state.verification === "unverified") {
         proxyState.textContent = "Option 7 unverified";
         proxyState.classList.add("is-unverified");
-        statusMode.textContent = "Fixed Master Chess link; provider verification may be required.";
-        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · fixed link";
+        statusMode.textContent = "Xylora browser selected; individual page access is unverified.";
+        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · Xylora";
       } else if (state.verification === "opaque") {
         proxyState.textContent = (option && option.label || "Proxy") + " reachable";
         proxyState.classList.add("is-unverified");

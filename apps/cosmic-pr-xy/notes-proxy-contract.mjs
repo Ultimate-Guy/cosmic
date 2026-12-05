@@ -29,10 +29,10 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     label: "Option 6",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   },
-  masterchess: {
+  xylora: {
     label: "Option 7",
-    baseUrl: "https://self-aware.3s2p.com/32k3qz/qg9vbp92/tt9eyo66/aHR0cHM6Ly9wb2tpLmNvbS9lbi9nL21hc3Rlci1jaGVzcw?%24rfp=strict-origin&%24io=https%3A%2F%2Fpoki.com",
-    contract: "fixed-master-chess"
+    baseUrl: "https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html",
+    contract: "xylora-browser"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";
@@ -122,7 +122,14 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   if (option.contract === "notes-proxy") {
     return toProxyDocumentUrl(option.baseUrl, targetUrl);
   }
-  if (option.contract === "baked-route" || option.contract === "fixed-master-chess") {
+  if (option.contract === "xylora-browser") {
+    const target = new URL(targetUrl);
+    if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
+      throw new TypeError("Only HTTP and HTTPS targets without credentials are supported.");
+    }
+    return `${option.baseUrl}#${encodeURIComponent(target.href)}`;
+  }
+  if (option.contract === "baked-route") {
     // Fixed routes open their configured destination, not the entered address.
     return option.baseUrl;
   }
@@ -225,8 +232,8 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
 
-  if (option.contract === "fixed-master-chess") {
-    // The provider can require an interactive challenge; no background request can verify playability.
+  if (option.contract === "xylora-browser") {
+    // The browser runs in a cross-origin iframe, so Cosmic cannot verify the loaded destination.
     return { optionId: id, baseUrl: option.baseUrl, verification: "unverified" };
   }
 
@@ -300,13 +307,12 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
 
 export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   const preferred = normalizeProxyOption(preferredOption);
-  // Do not switch to a fixed game as an automatic replacement for arbitrary browsing.
-  // If selected, keep the fixed game selected rather than silently switching away.
-  if (NOTES_PROXY_OPTIONS[preferred].contract === "fixed-master-chess") {
+  // Xylora is an explicit choice: do not silently switch to or away from it.
+  if (NOTES_PROXY_OPTIONS[preferred].contract === "xylora-browser") {
     const result = await verifyProxyOption(preferred, fetchImpl);
     return { ...result, attempted: [preferred], failures: [] };
   }
-  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => NOTES_PROXY_OPTIONS[id].contract !== "fixed-master-chess");
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => NOTES_PROXY_OPTIONS[id].contract !== "xylora-browser");
   const start = optionIds.indexOf(preferred);
   const orderedOptions = [
     ...optionIds.slice(start),

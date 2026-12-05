@@ -295,3 +295,8 @@ button{color:inherit;cursor:pointer}
   .cn-effect-choice{padding:7px}
   .cn-toggle-row{padding:11px}
 }
+
+/* Crop the provider's own tabs and address bar; keep Cosmic's controls visible. */
+.cn-view .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(100% + 100px);transform:translateY(-100px)}
+.cn-view.is-devtools-open .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(100% - min(42%,420px) + 100px)}
+@media(max-width:700px){.cn-view.is-devtools-open .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(52% + 100px)}}

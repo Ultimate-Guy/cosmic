@@ -1,4 +1,4 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v19";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v20";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
 
 (() => {
@@ -883,10 +883,10 @@ function restoreSession() {
       if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
       const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
       if (state.verification === "unverified") {
-        proxyState.textContent = "Option 7 unverified";
+        proxyState.textContent = (option && option.label || "Proxy") + " unverified";
         proxyState.classList.add("is-unverified");
-        statusMode.textContent = "Xylora browser selected; individual page access is unverified.";
-        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · Xylora";
+        statusMode.textContent = "Individual page access is unverified.";
+        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · proxy mode";
       } else if (state.verification === "opaque") {
         proxyState.textContent = (option && option.label || "Proxy") + " reachable";
         proxyState.classList.add("is-unverified");

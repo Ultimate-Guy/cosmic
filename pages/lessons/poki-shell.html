@@ -32,6 +32,7 @@ document.getElementById('home').onclick=()=>location.assign(home.href);
 function announce(text,duration=0){clearTimeout(statusTimer);status.textContent=text;if(duration)statusTimer=setTimeout(()=>{status.textContent='';},duration);}
 function showError(text){document.getElementById('detail').textContent=text;message.classList.add('visible');announce('');}
 function launchFallback(){
+  ++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
   if(!fallback){showError('Available connections could not open this game, and no matching Cosmic version is available.');return;}
   const shell=new URL('game-shell.html',location.href);
   let path=String(fallback.path||'')+String(fallback.entry||'');
@@ -65,7 +66,7 @@ document.getElementById('fallback').onclick=launchFallback;
 document.getElementById('retry').onclick=()=>{if(cursor>=options.length)cursor=0;void tryNext();};
 async function tryNext(){
   const run=++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
-  message.classList.remove('visible');
+  message.classList.remove('visible');frame.style.visibility='hidden';
   const target='https://poki.com/en/g/'+slug;
   while(cursor<options.length){
     const id=options[cursor++];
@@ -78,7 +79,7 @@ async function tryNext(){
     if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
     // A cross-origin frame load means only that the outer document loaded. It
     // does not prove that the game or destination did, or identify a filter.
-    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);announce('If the game is blocked or blank, select Try next connection.',12000);};
+    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
     frame.onerror=()=>{if(run===generation)void tryNext();};
     watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
     frame.src=url;

@@ -16,9 +16,10 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const base=`http://127.0.0.1:${server.address().port}`;
-  let allFail=false, failFirst=false, attempted=[];
-  await page.route(/^https:\/\//,route=>{
+  let allFail=false, failFirst=false, holdProbes=false, releaseProbes, attempted=[];
+  await page.route(/^https:\/\//,async route=>{
     const url=route.request().url(), type=route.request().resourceType();
+    if(holdProbes && type!=='document')await new Promise(resolve=>{releaseProbes=resolve;});
     attempted.push(new URL(url).hostname);
     if(allFail || url.includes('wusntjnkmd.customiseta.com.br') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
     if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:117px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
@@ -52,8 +53,11 @@ try{
   assert.ok(!attempted.some(host=>host==='mnm.business'),'removed option must never be contacted');
   assert.ok(attempted.some(host=>host==='wusntjnkmd.customiseta.com.br'));
   assert.ok(attempted.some(host=>host==='gxpsmhd9ff.nutra-it.co.kr'));
+  // A blocked/blank frame should not remain visible while the next route is checked.
+  holdProbes=true;await page.locator('#retry').click();
+  await page.waitForFunction(()=>document.querySelector('#frame').style.visibility==='hidden');
+  await page.waitForTimeout(100);assert.ok(releaseProbes);holdProbes=false;releaseProbes();
   // Manual recovery advances when a loaded shell cannot expose its inner failure.
-  await page.locator('#retry').click();
   await page.waitForFunction(()=>document.querySelector('#frame').src.includes('znb5tgl0ns.nutra-it.co.kr'));
   allFail=true;attempted=[];
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);

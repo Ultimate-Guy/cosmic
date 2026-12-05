@@ -6961,7 +6961,11 @@ if(action==='public_profile_save'){
         sql.exec(`CREATE TRIGGER IF NOT EXISTS cosmic_mail_backup_${name} AFTER ${action} ON ${table} BEGIN INSERT INTO cosmic_mail_backup_outbox(kind,record_key) VALUES('${kind}',${key}); END`);
       }
     });
-    await this.scheduleMailBackup(1000);
+    // Waking an idle object must not create a fresh alarm forever. Resume a
+    // backfill or durable queued work, but leave a completed empty replica idle.
+    const meta = sql.exec('SELECT phase FROM cosmic_mail_backup_meta WHERE id=1').toArray()[0];
+    const pending = sql.exec('SELECT 1 AS pending FROM cosmic_mail_backup_outbox LIMIT 1').toArray().length > 0;
+    if (meta && (meta.phase !== 'done' || pending)) await this.scheduleMailBackup(1000);
   }
 
   async scheduleMailBackup(delay) {

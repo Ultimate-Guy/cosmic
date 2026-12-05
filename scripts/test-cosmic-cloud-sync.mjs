@@ -5,7 +5,7 @@ import {webcrypto} from 'node:crypto';
 
 const source = fs.readFileSync(new URL('./cosmic-cloud-profile.js', import.meta.url), 'utf8');
 
-function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse}={}) {
+function harness({username='Alice', accountToken='token', initial={}, remote={}, postResponse, onFetch}={}) {
   const values = new Map(Object.entries({
     cosmicCloudAccountV1: JSON.stringify({username, account_token:accountToken}),
     cosmicCurrentUserV1: username,
@@ -29,6 +29,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   const fetchMock = async (url, options={}) => {
     const method = String(options.method || 'GET').toUpperCase();
     calls.push({url:String(url),method,body:options.body ? JSON.parse(options.body) : null});
+    if(onFetch)await onFetch(calls.at(-1));
     if(method==='GET') return jsonResponse({ok:true,profile:remoteProfile});
     assert.equal(method,'POST');
     if(String(url).includes('/api/cosmic-features'))return jsonResponse({ok:true,newly_unlocked:[]});
@@ -54,6 +55,26 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
     await h2.api.hashSnapshot({'a':'one','b':'two'}),
     'snapshot hashes must not depend on localStorage key iteration order'
   );
+}
+
+{
+  let releasePost, notifyPost;
+  const postBlocked=new Promise(resolve=>{releasePost=resolve;});
+  const postStarted=new Promise(resolve=>{notifyPost=resolve;});
+  let first=true;
+  const h=harness({initial:{'cosmicProfile:Alice':'first'},onFetch:async call=>{
+    if(first&&call.method==='POST'&&call.url.includes('/api/cosmic-profile')){
+      first=false;notifyPost();await postBlocked;
+    }
+  }});
+  const initial=h.api.sync();
+  await postStarted;
+  h.values.set('cosmicProfile:Alice','changed during upload');
+  const burst=Array.from({length:8},()=>h.api.sync());
+  releasePost();
+  await Promise.all([initial,...burst]);
+  assert.equal(h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile')).length,2,'overlapping calls coalesce into one trailing pass');
+  assert.equal(h.getRemote().syncBundle['cosmicProfile:Alice'],'changed during upload','the trailing pass uploads changes made in flight');
 }
 
 const metaKey = 'cosmicCloudSyncMetaV1:alice';

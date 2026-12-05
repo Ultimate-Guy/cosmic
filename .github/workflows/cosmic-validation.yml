@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [mail, cloud, registry]
+        kind: [mail, cloud, registry, mail-uploaded, cloud-uploaded]
     steps:
       - uses: actions/checkout@v4
       - name: Check configured provider (no data writes)

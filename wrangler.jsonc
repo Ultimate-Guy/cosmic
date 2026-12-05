@@ -3,6 +3,10 @@
   "name": "cosmicv2",
   "main": "worker.js",
   "compatibility_date": "2026-09-09",
+  "vars": {
+    "COSMIC_MAIL_AUTO_BACKUP": "enabled",
+    "COSMIC_CLOUD_AUTO_BACKUP": "enabled"
+  },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

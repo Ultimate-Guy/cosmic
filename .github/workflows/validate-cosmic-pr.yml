@@ -163,6 +163,7 @@ jobs:
           node --check scripts/test-cosmic-game-coach-live-ui.mjs
           node scripts/test-bundle-games-platform.mjs
           node scripts/test-cosmic-cloud-gaming.mjs
+          python3 scripts/test-validate-games-base.py
           node scripts/test-bad-time-offline-client.mjs
           node scripts/test-cosmic-game-bridge.cjs
           node scripts/test-cosmic-ugs-proxy.cjs

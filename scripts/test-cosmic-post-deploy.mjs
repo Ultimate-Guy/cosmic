@@ -20,4 +20,8 @@ for(const job of ['backup-connection-check','validate-static-and-api','validate-
   assert.match(section.split('\n',3)[1],/workflow_dispatch/);
   assert.match(section.split('\n',3)[1],/workflow_run.*conclusion == 'success'/,'successful deployments must run this job');
 }
+const apiSection=workflow.split('  validate-static-and-api:')[1].split('  validate-iframe-launches:')[0];
+for(const title of ['Validate original local game files','Verify public surface exposes only the study facade','Verify Cosmic Cloud API','Verify live Cosmic Cloud account creation, login, password, and sync']) {
+  assert.match(apiSection.split('      - name: '+title)[1]?.split('\n')[1]||'',/success\(\) \|\| failure\(\)/,'earlier failure must not skip '+title);
+}
 console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; live suites run after successful deployments.');

@@ -12,26 +12,27 @@
 #stage.full-page #crop{inset:0!important;width:100%!important;height:100%!important}
 #stage.full-page #frame{inset:0;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
 #controls{position:fixed;z-index:5;top:10px;left:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px);padding:6px;border:1px solid #2dccff66;border-radius:12px;background:#081b27eF;box-shadow:0 5px 18px #0008}
-button,select{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;background:#102d3d;color:#e9f8ff;padding:8px;cursor:pointer}button:hover{background:#1a465b}button:focus-visible,select:focus-visible{outline:2px solid white}
+button{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;background:#102d3d;color:#e9f8ff;padding:8px;cursor:pointer}button:hover{background:#1a465b}button:focus-visible{outline:2px solid white}
 #status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;max-width:90vw;padding:8px 12px;border-radius:10px;background:#081b27ef;color:#dff7ff;text-align:center;pointer-events:none}
 #status:empty{display:none}#message{position:fixed;inset:0;z-index:3;display:none;place-content:center;padding:24px;text-align:center;background:#07121b}#message.visible{display:grid}#message p{max-width:520px;line-height:1.5}
-@media(max-width:650px){#controls{gap:3px;padding:4px}button,select{padding:6px;font-size:11px}}
+@media(max-width:650px){#controls{gap:3px;padding:4px}button{padding:6px;font-size:11px}}
 </style></head><body>
 <div id="stage"><div id="crop"><iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div></div>
 <div id="message" role="alert"><h1>Game unavailable</h1><p id="detail"></p></div>
-<nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><label><span class="sr">Proxy </span><select id="proxy" aria-label="Proxy option"></select></label><button id="retry" type="button">Retry</button><button id="fallback" type="button" hidden>Original version</button></nav>
+<nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original version</button></nav>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
-import {NOTES_PROXY_OPTIONS,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl,verifyProxyOption} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v21';
+import {NOTES_PROXY_OPTIONS,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v21';
+import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=1';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
-const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),select=document.getElementById('proxy'),status=document.getElementById('status'),message=document.getElementById('message');
-let fallback=null, serial=0, generation=0;
+const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
+let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0;
 const home=new URL('lessons.html',location.href);
 document.getElementById('home').onclick=()=>location.assign(home.href);
 function announce(text){status.textContent=text;}
 function showError(text){document.getElementById('detail').textContent=text;message.classList.add('visible');announce('');}
 function launchFallback(){
-  if(!fallback){showError('The proxy could not open this game and no matching Cosmic version is available. Try another proxy option.');return;}
+  if(!fallback){showError('Available connections could not open this game, and no matching Cosmic version is available.');return;}
   const shell=new URL('game-shell.html',location.href);
   let path=String(fallback.path||'')+String(fallback.entry||'');
   const target=/^https?:\/\//i.test(path)?new URL(path):new URL('../../'+path.replace(/^\/+/,''),location.href);
@@ -39,13 +40,13 @@ function launchFallback(){
 }
 function fit(){
   if(stage.classList.contains('full-page'))return;
-  const option=NOTES_PROXY_OPTIONS[select.value], xylora=option?.contract==='xylora-browser';
-  // A stable 1280px-wide page viewport keeps Poki's desktop game rectangle
+  const option=NOTES_PROXY_OPTIONS[current], xylora=option?.contract==='xylora-browser';
+  // A stable 1600px-wide page viewport keeps Poki's desktop game rectangle
   // consistent while clipping its navigation, recommendations and footer.
   // Xylora adds a 101px browser toolbar above the target page.
-  const crop={x:167,y:xylora?117:16,w:836,h:470};
+  const crop={x:174.5,y:xylora?117:16,w:1031,h:580};
   const scale=Math.min(innerWidth/crop.w,innerHeight/crop.h);
-  frame.style.width='1280px';frame.style.height='800px';
+  frame.style.width='1600px';frame.style.height='800px';
   viewport.style.left=((innerWidth-crop.w*scale)/2)+'px';
   viewport.style.top=((innerHeight-crop.h*scale)/2)+'px';
   viewport.style.width=(crop.w*scale)+'px';viewport.style.height=(crop.h*scale)+'px';
@@ -61,23 +62,30 @@ document.getElementById('view').onclick=()=>{
 };
 document.getElementById('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>announce('Fullscreen was blocked by the browser.'));};
 document.getElementById('fallback').onclick=launchFallback;
-document.getElementById('retry').onclick=()=>void start();
-select.onchange=()=>{try{localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY,select.value);}catch{}void start();};
-frame.addEventListener('error',()=>{launchFallback();});
-async function start(){
-  const run=++generation;message.classList.remove('visible');fit();
-  const option=NOTES_PROXY_OPTIONS[select.value];
+document.getElementById('retry').onclick=()=>void tryNext();
+async function tryNext(){
+  const run=++generation;clearTimeout(watchdog);frame.onload=null;frame.onerror=null;
+  message.classList.remove('visible');
   const target='https://poki.com/en/g/'+slug;
-  announce('Opening game through '+option.label+'…');
-  // Only a readable, explicit proxy failure triggers automatic fallback.
-  // Cross-origin browser shells and opaque responses cannot report gameplay.
-  try{await verifyProxyOption(select.value,fetch,target);}catch(error){if(run!==generation)return;launchFallback();return;}
-  if(run!==generation)return;
-  let url=toProxyOptionUrl(select.value,target);
-  if(option.contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
-  frame.src=url;
-  announce('Proxy request started. If the game is blank, try another proxy or the original version.');
-  setTimeout(()=>{if(run===generation)announce('');},12000);
+  while(cursor<options.length){
+    const id=options[cursor++];
+    announce('Checking connection '+cursor+' of '+options.length+'…');
+    const probe=await probeProxy(id,target);
+    if(run!==generation)return;
+    if(probe.state==='failed')continue;
+    current=id;fit();
+    let url=toProxyOptionUrl(id,target);
+    if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
+    // A cross-origin frame load means only that the outer document loaded. It
+    // does not prove that the game or destination did, or identify a filter.
+    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);announce('');};
+    frame.onerror=()=>{if(run===generation)void tryNext();};
+    watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
+    frame.src=url;
+    announce('Opening game. If it stays blank, try the next connection.');
+    return;
+  }
+  if(run===generation)launchFallback();
 }
 async function init(){
   let granted=false;try{granted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch{}
@@ -92,13 +100,9 @@ async function init(){
     fallback=index.games.find(g=>g.id===fallbackId&&window.CosmicPokiCatalog.key(g.name)===window.CosmicPokiCatalog.key(slug))||null;
   }
   document.getElementById('fallback').hidden=!fallback;
-  for(const [id,option] of Object.entries(NOTES_PROXY_OPTIONS)){
-    if(option.contract==='baked-route')continue;
-    const el=document.createElement('option');el.value=id;el.textContent=option.label;select.appendChild(el);
-  }
   let saved='';try{saved=localStorage.getItem(NOTES_PROXY_OPTION_STORAGE_KEY)||'';}catch{}
-  select.value=NOTES_PROXY_OPTIONS[saved]&&NOTES_PROXY_OPTIONS[saved].contract!=='baked-route'?saved:'xylora3';
-  await start();
+  options=proxyCandidates(saved||'xylora3');
+  await tryNext();
 }
 void init();
 </script></body></html>

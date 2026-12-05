@@ -18,8 +18,8 @@ jobs:
             const page=await browser.newPage({viewport:{width:1280,height:800}});
             await page.goto('https://wusntjnkmd.customiseta.com.br/sjv2/browse.html?x=1#'+encodeURIComponent('https://poki.com/en/g/drive-mad'),{waitUntil:'domcontentloaded',timeout:30000});
             await page.waitForTimeout(75000);
-            for(const w of [1280,1600,1920,2560]){
-              await page.setViewportSize({width:w,height:Math.round(w*0.625)});await page.waitForTimeout(4000);
+            for(const w of [1600]){
+              await page.setViewportSize({width:w,height:800});await page.waitForTimeout(4000);
               for(const f of page.frames()){
                 let title=await f.title().catch(()=>''),url=f.url();
                 if(title.includes('Drive Mad -')){

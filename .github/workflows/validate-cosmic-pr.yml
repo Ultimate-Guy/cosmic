@@ -199,6 +199,7 @@ jobs:
           node scripts/test-cosmic-compatibility-corpus.cjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node scripts/test-cosmic-poki-catalog.mjs
+          node scripts/test-cosmic-poki-proxy.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-word-filter.mjs

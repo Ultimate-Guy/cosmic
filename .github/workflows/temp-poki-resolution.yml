@@ -32,3 +32,28 @@ jobs:
           })().catch(e=>{console.log('::error::'+String(e));process.exitCode=1});
           JS
           node /tmp/probe.cjs
+      - name: Check private Rivals prerequisites without printing secrets
+        env:
+          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$RIVALS_SYNC_TOKEN" ]; then
+            status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $RIVALS_SYNC_TOKEN" -H 'Accept: application/vnd.github+json' https://api.github.com/repos/Ultimate-Guy/rivals/commits/main || true)
+            echo "::notice::RIVALS_SYNC_TOKEN present; authenticated revision probe HTTP $status (public access does not prove private permission)."
+          else
+            echo '::notice::RIVALS_SYNC_TOKEN is not configured in this workflow.'
+          fi
+          if npx --yes wrangler@4 secret list --config wrangler.jsonc --format json > /tmp/cf-secret-list.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json
+          try:
+              data=json.load(open('/tmp/cf-secret-list.json'))
+              print('::notice::Worker RIVALS_READ_TOKEN name present: '+str(any(x.get('name')=='RIVALS_READ_TOKEN' for x in data)))
+          except Exception:
+              print('::notice::Worker secret names could not be parsed; presence unknown.')
+          PY
+          else
+            echo '::notice::Worker secret names unavailable to deployment token; presence unknown.'
+          fi
+          rm -f /tmp/cf-secret-list.json

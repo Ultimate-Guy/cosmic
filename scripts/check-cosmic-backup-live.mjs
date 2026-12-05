@@ -6,7 +6,7 @@ const password = process.env.COSMIC_BACKUP_OWNER_PASSWORD;
 const requested = process.env.COSMIC_BACKUP_PROBE;
 const kinds = requested ? [requested] : ['mail','cloud'];
 let verified = true;
-if (!kinds.every(kind => ['mail','cloud','registry','mail-uploaded','cloud-uploaded'].includes(kind))) throw new Error('Invalid backup check');
+if (!kinds.every(kind => ['mail','cloud','registry','mail-status','cloud-uploaded'].includes(kind))) throw new Error('Invalid backup check');
 if (!password) {
   console.log('Backup connection checks skipped: owner secret not configured.');
   verified = false;
@@ -21,14 +21,14 @@ if (!password) {
     const {token} = await login.json();
     if (typeof token !== 'string' || !token) throw new Error('owner session unavailable');
     for (const kind of kinds) {
-      const status = kind === 'registry' || kind.endsWith('-uploaded');
-      const target = kind === 'registry' ? 'cloud' : kind.replace('-uploaded','');
+      const status = kind === 'registry' || kind.endsWith('-uploaded') || kind.endsWith('-status');
+      const target = kind === 'registry' ? 'cloud' : kind.replace(/-(uploaded|status)$/,'');
       const response = await fetch(origin + '/api/developer/' + target + '-backup-' + (status ? 'status' : 'probe'), {
         method: status ? 'GET' : 'POST', redirect: 'error', signal: AbortSignal.timeout(45000),
         headers: {Authorization:'Bearer '+token}
       });
       const body = await response.json().catch(() => ({}));
-      const ok = response.ok && body.ok && (!kind.endsWith('-uploaded') || (body.enabled && Number(body.lastSuccess) > 0));
+      const ok = response.ok && body.ok && (kind !== 'mail-status' || body.enabled) && (!kind.endsWith('-uploaded') || (body.enabled && Number(body.lastSuccess) > 0));
       if (status && response.ok && body.ok && kind !== 'registry') {
         const integer = n => Number.isSafeInteger(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
         const phase = ['account','message','done'].includes(body.phase) ? body.phase : 'n/a';

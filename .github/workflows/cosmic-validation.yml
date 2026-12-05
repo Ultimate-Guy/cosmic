@@ -11,12 +11,17 @@ on:
         required: false
         type: boolean
         default: false
+      backup_only:
+        description: "Only check backup connections and status"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: cosmic-validation-fast
+  group: cosmic-validation-${{ github.event_name == 'workflow_dispatch' && inputs.backup_only && 'backup' || 'fast' }}
   cancel-in-progress: true
 
 jobs:
@@ -27,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [mail, cloud, registry, mail-uploaded, cloud-uploaded]
+        kind: [mail, cloud, registry, mail-status, cloud-uploaded]
     steps:
       - uses: actions/checkout@v4
       - name: Check configured provider (no data writes)
@@ -37,7 +42,7 @@ jobs:
         run: node scripts/check-cosmic-backup-live.mjs
 
   validate-static-and-api:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Fast static & live API checks
     runs-on: ubuntu-26.04
     timeout-minutes: 8
@@ -458,7 +463,7 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Sampled game targets & iframe launches
     runs-on: ubuntu-26.04
     timeout-minutes: 18
@@ -503,7 +508,7 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && !inputs.backup_only) || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') }}
     name: Live UI & surface checks
     runs-on: ubuntu-26.04
     timeout-minutes: 8

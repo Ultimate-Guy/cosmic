@@ -1,15 +1,15 @@
-// Temporary bounded anonymous diagnostic; no credentials, Cosmic API, or production traffic.
+// Temporary anonymous diagnostic of launcher capability detection; no user credentials.
 import {chromium} from 'playwright-core';
-const target='https://web.cloudmoonapp.com/game/com.roblox.client/';
-const token=Buffer.from(target).toString('base64url');
-const cases=[['direct',target],['route-1',`https://futurniture.site/api/notes/p/${token}/`],['route-2',`https://mnm.business/api/notes/p/${token}/`]];
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox','--autoplay-policy=no-user-gesture-required']});
-try{await Promise.all(cases.map(async([name,url])=>{
- const context=await browser.newContext({viewport:{width:1280,height:800}});const page=await context.newPage();const failures=[];
- page.on('requestfailed',r=>{if(failures.length<10)try{failures.push({host:new URL(r.url()).hostname,type:r.resourceType(),error:r.failure()?.errorText})}catch{}});
- page.on('response',r=>{if(r.status()>=400&&failures.length<10)try{failures.push({host:new URL(r.url()).hostname,type:r.request().resourceType(),status:r.status()})}catch{}});
- async function snap(){return Promise.all(page.frames().map(async f=>{try{return {host:new URL(f.url()).hostname,...await f.evaluate(()=>({title:document.title,text:document.body?.innerText?.replace(/\s+/g,' ').slice(0,500),buttons:[...document.querySelectorAll('button,[role=button],a')].filter(e=>e.offsetWidth||e.offsetHeight||e.getClientRects().length).map(e=>(e.innerText||'').trim().slice(0,45)).filter(Boolean).slice(0,12),videos:[...document.querySelectorAll('video')].map(v=>({ready:v.readyState,width:v.videoWidth,height:v.videoHeight,paused:v.paused,kind:v.srcObject?'stream':v.currentSrc.startsWith('blob:')?'blob':v.currentSrc?'url':'none'}))}))}}catch{return {host:'unavailable'}}}));}
- let out={case:name};try{const res=await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});out.status=res?.status();await page.waitForTimeout(10000);out.initial=await snap();
- const play=page.getByText(/^play$/i).first();if(await play.count()&&await play.isVisible()){await play.click({timeout:5000});out.clicked=true;await page.waitForTimeout(45000);out.after=await snap();}
- }catch(e){out.error=String(e.message).split('\n')[0].slice(0,100)}out.failures=failures;console.log('::notice title=CloudMoon probe '+name+'::'+JSON.stringify(out).replace(/%/g,'%25').replace(/\n/g,'%0A').replace(/\r/g,'%0D'));await context.close();
+const target='https://nowgg.fun/apps/a/19900/b.html',token=Buffer.from(target).toString('base64url');
+const urls=[['direct',target],['proxied',`https://futurniture.site/api/notes/p/${token}/`]];
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+try{await Promise.all(urls.map(async ([name,url])=>{
+ const context=await browser.newContext();let result={name};
+ try{
+  const response=await context.request.get(url,{timeout:30000,maxRedirects:0});const html=await response.text();result.http=response.status();result.staticSnippets=[];
+  for(const needle of ['RTCPeerConnection','webkitRTCPeerConnection','disabled WebRTC','webrtc','WebRTC']){const i=html.toLowerCase().indexOf(needle.toLowerCase());if(i>=0)result.staticSnippets.push(html.slice(Math.max(0,i-150),Math.min(html.length,i+400)).replace(/\s+/g,' ').slice(0,550));}
+  const page=await context.newPage();await page.goto(url,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForTimeout(8000);
+  result.dom=await page.evaluate(async()=>{let offer='';try{const pc=new RTCPeerConnection({iceServers:[]});pc.createDataChannel('test');const s=await pc.createOffer();offer=s.type;pc.close();}catch(e){offer=e.name;}return {host:location.hostname,title:document.title,text:document.body?.innerText?.replace(/\s+/g,' ').slice(0,260),rtcType:typeof RTCPeerConnection,offer,inline:[...document.scripts].filter(s=>!s.src).map(s=>s.textContent).filter(s=>/webrtc|rtcpeerconnection/i.test(s)).map(s=>{let i=s.search(/webrtc|rtcpeerconnection/i);return s.slice(Math.max(0,i-150),i+400).replace(/\s+/g,' ')}).slice(0,4),scripts:[...document.scripts].filter(s=>s.src).map(s=>{try{return new URL(s.src).hostname}catch{return '?'}}).slice(0,15)}});
+ }catch(e){result.error=String(e.message).split('\n')[0].slice(0,100)}
+ console.log('::notice title=WebRTC diagnostic '+name+'::'+JSON.stringify(result).replace(/%/g,'%25').replace(/\n/g,'%0A').replace(/\r/g,'%0D'));await context.close();
 }));}finally{await browser.close()}

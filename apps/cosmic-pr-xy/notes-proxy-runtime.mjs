@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v15";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v16";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -144,6 +144,9 @@ function updateBrowserFallback() {
 function settingsStatus() {
   const option = NOTES_PROXY_OPTIONS[state.proxyOption];
   if (state.checking) return "Checking " + option.label + "…";
+  if (state.proxyOption === "onyxmusic" && state.available) {
+    return "Option 4 opens a fixed Music channel, not arbitrary addresses. Its S3 response may be unavailable or hidden.";
+  }
   if (state.available) {
     if (state.error) return state.error;
     if (state.verification === "opaque") {

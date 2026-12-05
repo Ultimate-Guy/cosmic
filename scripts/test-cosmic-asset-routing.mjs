@@ -1,0 +1,40 @@
+// Integration test the actual Wrangler assets router, not just worker.fetch().
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import net from 'node:net';
+
+const socket=net.createServer();
+await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));
+const port=socket.address().port;
+await new Promise(resolve=>socket.close(resolve));
+const dev=spawn('npx',['--yes','wrangler@4','dev','--local','--ip','127.0.0.1','--port',String(port),'--var','ENTRY_ACCESS_CODE:test-entry-only','--var','COSMIC_ADMIN_PASSWORD:test-owner-only'],{stdio:['ignore','pipe','pipe'],detached:true});
+let logs='';
+for(const stream of [dev.stdout,dev.stderr])stream.on('data',chunk=>{logs+=chunk.toString();if(logs.length>20000)logs=logs.slice(-20000);});
+try{
+  await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error('Wrangler startup timed out: '+logs.slice(-2000))),60000);
+    function ready(chunk){if(chunk.toString().includes('Ready on')){clearTimeout(timer);resolve();}}
+    dev.stdout.on('data',ready);dev.stderr.on('data',ready);
+    dev.once('exit',code=>{clearTimeout(timer);reject(new Error('Wrangler exited '+code+': '+logs.slice(-2000)));});
+  });
+  const base=`http://127.0.0.1:${port}`;
+  async function get(path,options){return fetch(base+path,options);}
+  let r=await get('/');assert.equal(r.status,200);assert.match(await r.text(),/AP Calculus AB/);
+  r=await get('/pages/lessons/lessons.html');assert.match(await r.text(),/AP Calculus AB/);
+  r=await get('/pages/lessons/games.json');assert.match(await r.text(),/AP Calculus AB/);
+  r=await get('/scripts/cosmic-hub.js');assert.equal(r.status,200);assert.match(await r.text(),/COSMIC_HUB_RELEASE/);
+  r=await get('/scripts/cosmic-poki-proxy.mjs');assert.equal(r.status,200);assert.match(await r.text(),/proxyCandidates/);
+  r=await get('/apps/cosmic-pr-xy/notes-proxy-contract.mjs');assert.equal(r.status,200);assert.match(await r.text(),/NOTES_PROXY_OPTIONS/);
+  r=await get('/css/fontawesome.css');assert.equal(r.status,200);assert.match(await r.text(),/fontawesome|font-face/i);
+  r=await get('/imgs/cosmic.png');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/png/);
+  for(const path of ['/worker.js','/wrangler.jsonc','/ugs-cdn/gh/example/public@'+'a'.repeat(40)+'/asset.png']){
+    r=await get(path);assert.equal(r.status,404,`${path} must not bypass the Entry gate`);
+  }
+  r=await get('/api/entry-auth');assert.equal((await r.json()).authenticated,false);
+  r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
+  assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
+  r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  console.log('Wrangler asset routing passed: public bundles; gated HTML, catalog, proxy and server files; signed Entry.');
+}finally{
+  try{process.kill(-dev.pid,'SIGTERM');}catch{}
+}

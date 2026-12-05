@@ -238,6 +238,9 @@ jobs:
           print('Offline cache, extension catalog/source scan, touch overlay, and API wiring checks passed.')
           PY
 
+      - name: Verify actual Wrangler asset routing and Entry gate
+        run: node scripts/test-cosmic-asset-routing.mjs
+
       - name: Wrangler bundle dry run
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc
 

@@ -31,6 +31,7 @@ globalThis.fetch = async (input, init = {}) => {
     if (relative.endsWith('.data') || relative.endsWith('catalog.bin')) return new Response(CATALOG, { headers: binaryHeaders });
     return new Response('missing', { status: 404 });
   }
+  if (url.startsWith('https://cdn.jsdelivr.net/gh/example/public@')) return new Response(new Uint8Array([1,2,3]), {headers:binaryHeaders});
   if (url.startsWith(CDN_ROOT)) {
     // jsDelivr can reject large Unity binaries. Exercise the pinned raw-source
     // fallback instead of treating a synthetic successful loader as proof.
@@ -141,6 +142,14 @@ try {
   assert.ok(calls[wasmStart].url.startsWith(CDN_ROOT));
   assert.equal(calls[wasmStart + 1].url, `${RAW_ROOT}${NEW}/Rivals/Build/x.wasm`);
   assert.equal(calls[wasmStart + 1].authorization, null);
+
+  const immutableBase=`https://cosmicv2.test/ugs-cdn/gh/example/public@${OLD}/asset.png`;
+  const pinned=await worker.fetch(new Request(immutableBase,{headers:{Cookie:SESSION_COOKIE}}),privateEnv);
+  assert.equal(pinned.headers.get('cache-control'),'private, max-age=86400, immutable');
+  assert.equal(pinned.headers.get('cdn-cache-control'),'no-store','gated assets must not enter a public edge cache');
+  const queryVersion=await worker.fetch(new Request(immutableBase+'?v=1',{headers:{Cookie:SESSION_COOKIE}}),privateEnv);
+  assert.notEqual(queryVersion.headers.get('cache-control'),'private, max-age=86400, immutable');
+  assert.match(wasm.headers.get('cache-control'),/no-store/,'stable revision alias must not be cached in the browser');
 
   // Unauthenticated inspection must not reach the proxy or the upstream at all.
   const anonCallsBefore = calls.length;

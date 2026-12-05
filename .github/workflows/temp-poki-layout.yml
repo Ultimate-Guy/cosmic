@@ -1,0 +1,41 @@
+name: Temporary Poki layout inspection
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Capture catalog and layout
+        run: |
+          python3 - <<'PY'
+          import urllib.request,xml.etree.ElementTree as ET,json,gzip,base64
+          req=urllib.request.Request('https://poki.com/en/sitemaps/games.xml',headers={'User-Agent':'Mozilla/5.0'})
+          data=urllib.request.urlopen(req,timeout=45).read()
+          root=ET.fromstring(data)
+          urls=[x.text for x in root.iter() if x.tag.endswith('loc') and x.text and x.text.startswith('https://poki.com/en/g/')]
+          packed=base64.b64encode(gzip.compress(json.dumps(urls).encode())).decode()
+          chunks=[packed[i:i+3000] for i in range(0,len(packed),3000)]
+          for i,s in enumerate(chunks):print(f'::notice::CATALOG {i}/{len(chunks)} {s}')
+          print(f'::notice::Catalog entries: {len(urls)}')
+          PY
+          cat > /tmp/layout.cjs <<'JS'
+          const {chromium}=require(process.cwd()+'/node_modules/playwright-core');const {execSync}=require('node:child_process');const http=require('node:http');
+          (async()=>{
+            const server=http.createServer((q,r)=>r.end('<iframe style="position:fixed;inset:0;width:100%;height:100%;border:0" allow="autoplay;fullscreen;gamepad;pointer-lock"></iframe>'));await new Promise(r=>server.listen(0,'127.0.0.1',r));
+            const browser=await chromium.launch({executablePath:execSync('command -v google-chrome || command -v chromium').toString().trim(),headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+            const page=await browser.newPage({viewport:{width:1280,height:800}});await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('iframe').evaluate(f=>f.src='https://wusntjnkmd.customiseta.com.br/sjv2/browse.html?cosmic-nav=1#'+encodeURIComponent('https://poki.com/en/g/drive-mad'));await page.waitForTimeout(90000);
+            for(const f of page.frames()) {try{console.log('::notice::FRAME '+JSON.stringify({url:f.url(),title:await f.title(),body:(await f.locator('body').innerText()).slice(0,250),frames:await f.locator('iframe').evaluateAll(xs=>xs.map(x=>({rect:x.getBoundingClientRect().toJSON(),src:x.getAttribute('src')})))}).replace(/%/g,'%25').replace(/\n/g,'%0A'))}catch{}}
+            await page.screenshot({path:'/tmp/layout.png'});await browser.close();server.close();
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          JS
+          node /tmp/layout.cjs
+          python3 - <<'PY'
+          import base64,io
+          from PIL import Image
+          im=Image.open('/tmp/layout.png').convert('RGB'); im.thumbnail((800,500)); out=io.BytesIO();im.save(out,'JPEG',quality=65);s=base64.b64encode(out.getvalue()).decode();chunks=[s[i:i+3000] for i in range(0,len(s),3000)]
+          for i,c in enumerate(chunks):print(f'::notice::SHOT {i}/{len(chunks)} {c}')
+          PY

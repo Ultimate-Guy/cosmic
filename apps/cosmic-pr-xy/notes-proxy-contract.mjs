@@ -16,22 +16,17 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",
     contract: "baked-route"
   },
-  onyxmusic: {
-    label: "Option 4",
-    baseUrl: "https://s3.amazonaws.com/onyxstudy/xayi/https%3A%2F%2Fwww.youtube.com%2Fchannel%2FUC-9-kyTW8ZkZNDHQJ6FgpwQ",
-    contract: "fixed-music-channel"
-  },
   learnhive: {
-    label: "Option 5",
+    label: "Option 4",
     baseUrl: "https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202",
     contract: "baked-route"
   },
   query: {
-    label: "Option 6",
+    label: "Option 5",
     baseUrl: "https://proxy.ikunbeautiful.workers.dev"
   },
   cosmic: {
-    label: "Option 7",
+    label: "Option 6",
     baseUrl: "https://cosmicpr0xy.v75ultimate.workers.dev"
   }
 });
@@ -122,8 +117,8 @@ export function toProxyOptionUrl(optionId, targetUrl) {
   if (option.contract === "notes-proxy") {
     return toProxyDocumentUrl(option.baseUrl, targetUrl);
   }
-  if (option.contract === "baked-route" || option.contract === "fixed-music-channel") {
-    // Fixed routes ignore the entered address and open their baked destination.
+  if (option.contract === "baked-route") {
+    // angelfern/learnhive route directly to the embedded target; return base unchanged.
     return option.baseUrl;
   }
   return `${option.baseUrl}/p/${encodeTarget(targetUrl)}/`;
@@ -295,8 +290,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
 
 export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   const preferred = normalizeProxyOption(preferredOption);
-  // A fixed music link is never a substitute for an arbitrary failed route.
-  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => id !== "onyxmusic" || preferred === id);
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS);
   const start = optionIds.indexOf(preferred);
   const orderedOptions = [
     ...optionIds.slice(start),

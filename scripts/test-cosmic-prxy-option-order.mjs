@@ -3,9 +3,7 @@ import { readFile } from 'node:fs/promises';
 import {
   DEFAULT_NOTES_PROXY_OPTION,
   NOTES_PROXY_OPTIONS,
-  toProxyOptionUrl,
-  verifyProxyOption,
-  verifyProxyOptions
+  normalizeProxyOption
 } from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
@@ -26,16 +24,15 @@ assert.deepEqual(buttons.slice(0, 2), [
   { id: 'futurniture', label: 'Option 1' },
   { id: 'mnm', label: 'Option 2' }
 ], 'the first two visible choices exclude the removed providers');
-assert.deepEqual(buttons.slice(2, 7), [
+assert.deepEqual(buttons.slice(2, 6), [
   { id: 'angelfern', label: 'Option 3' },
-  { id: 'onyxmusic', label: 'Option 4' },
-  { id: 'learnhive', label: 'Option 5' },
-  { id: 'query', label: 'Option 6' },
-  { id: 'cosmic', label: 'Option 7' }
-], 'the fixed music channel is Option 4; other routes stay available');
+  { id: 'learnhive', label: 'Option 4' },
+  { id: 'query', label: 'Option 5' },
+  { id: 'cosmic', label: 'Option 6' }
+], 'angelfern Option 3, learnhive Option 4, query Option 5, cosmic Option 6');
 assert.deepEqual(buttons.map(button => button.label),
-  Array.from({ length: 7 }, (_, index) => 'Option ' + (index + 1)),
-  'all remaining visible providers are consecutively numbered from Option 1 through Option 7');
+  Array.from({ length: 6 }, (_, index) => 'Option ' + (index + 1)),
+  'all remaining visible providers are consecutively numbered from Option 1 through Option 6');
 
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.baseUrl, 'https://mnm.business/api/notes');
@@ -43,26 +40,17 @@ assert.equal(NOTES_PROXY_OPTIONS.angelfern.baseUrl, 'https://s3.amazonaws.com/an
 assert.equal(NOTES_PROXY_OPTIONS.learnhive.baseUrl, 'https://learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202');
 assert.equal(NOTES_PROXY_OPTIONS.query.baseUrl, 'https://proxy.ikunbeautiful.workers.dev');
 assert.equal(NOTES_PROXY_OPTIONS.cosmic.baseUrl, 'https://cosmicpr0xy.v75ultimate.workers.dev');
-const musicUrl = 'https://s3.amazonaws.com/onyxstudy/xayi/https%3A%2F%2Fwww.youtube.com%2Fchannel%2FUC-9-kyTW8ZkZNDHQJ6FgpwQ';
-assert.equal(NOTES_PROXY_OPTIONS.onyxmusic.baseUrl, musicUrl);
-assert.equal(toProxyOptionUrl('onyxmusic', 'https://example.com/'), musicUrl,
-  'Option 4 is a fixed music channel link, not an arbitrary URL proxy');
-await assert.rejects(() => verifyProxyOption('onyxmusic', async()=>new Response('AccessDenied', {status:403})), /HTTP 403/);
-const opaqueMusic = await verifyProxyOption('onyxmusic', async (_url, options)=>{
-  if(options.mode==='cors') throw new TypeError('CORS blocked');
-  return {type:'opaque'};
-});
-assert.equal(opaqueMusic.verification,'opaque','an opaque browser response cannot prove the channel works');
-const fallback = await verifyProxyOptions('query',async()=>{throw new TypeError('unreachable');});
-assert.ok(!fallback.attempted.includes('onyxmusic'),'fixed music link is excluded from unrelated automatic failover');
-
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.label, 'Option 1');
 assert.equal(NOTES_PROXY_OPTIONS.mnm.label, 'Option 2');
 assert.equal(NOTES_PROXY_OPTIONS.angelfern.label, 'Option 3');
-assert.equal(NOTES_PROXY_OPTIONS.onyxmusic.label, 'Option 4');
-assert.equal(NOTES_PROXY_OPTIONS.learnhive.label, 'Option 5');
-assert.equal(NOTES_PROXY_OPTIONS.query.label, 'Option 6');
-assert.equal(NOTES_PROXY_OPTIONS.cosmic.label, 'Option 7');
+assert.equal(NOTES_PROXY_OPTIONS.learnhive.label, 'Option 4');
+assert.equal(NOTES_PROXY_OPTIONS.query.label, 'Option 5');
+assert.equal(NOTES_PROXY_OPTIONS.cosmic.label, 'Option 6');
+
+// The removed music shortcut must not remain selectable or keep a saved session stuck.
+assert.ok(!NOTES_PROXY_OPTIONS.onyxmusic);
+assert.equal(normalizeProxyOption('onyxmusic'), DEFAULT_NOTES_PROXY_OPTION);
+assert.ok(!html.includes('onyxstudy') && !contractSource.includes('onyxstudy'));
 
 // Removed providers are no longer in the registry or HTML buttons.
 const buttonIds = buttons.map(button => button.id);
@@ -97,7 +85,7 @@ assert.ok(runtime.includes('verifyProxyOptions(state.proxyOption, window.fetch.b
   'proxy verification continues to use the same existing call');
 assert.ok(runtime.includes('toProxyOptionUrl(state.proxyOption, target)'),
   'iframe targets continue to use the same existing URL builder');
-assert.ok(contractSource.includes('const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter'),
+assert.ok(contractSource.includes('const optionIds = Object.keys(NOTES_PROXY_OPTIONS);'),
   'fallback attempts continue to follow the unchanged registry order');
 
 console.log('Cosmic Pr-xy option order and unchanged proxy-routing tests passed.');

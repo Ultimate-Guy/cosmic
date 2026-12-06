@@ -31,3 +31,4 @@ __pycache__/
 /scripts/check-cosmic-music-provider-live.mjs
 /scripts/check-cosmic-music-browser-live.mjs
 /scripts/check-cosmic-music-worker-live.mjs
+/scripts/check-cosmic-music-deployed.mjs

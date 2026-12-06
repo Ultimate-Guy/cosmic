@@ -317,3 +317,11 @@ jobs:
           node scripts/check-cosmic-music-browser-live.mjs
       - name: Test real provider through local Wrangler and Entry
         run: node scripts/check-cosmic-music-worker-live.mjs
+      - name: Diagnose deployed Music using disposable Entry session
+        if: always()
+        env:
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/check-cosmic-music-deployed.mjs

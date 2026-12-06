@@ -377,8 +377,8 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     'Settings engine must provide expanded Tab Cloak presets and customization helper');
   assert.ok(wrapperControls.includes("beforeunload") && wrapperControls.includes("cosmic-close-guard"),
     'Game wrapper controls must enforce optional Game Exit Warning on beforeunload');
-  assert.ok(learningGuard.includes('runInteractiveProbes') && learningGuard.includes('e.button === 2') && learningGuard.includes("key === 'F7'"),
-    'Combined Calculus Learning guard must include multi-probe inspection detection, right-click mousedown block, and F7 protection');
+  assert.ok(!learningGuard.includes('runInteractiveProbes') && learningGuard.includes('e.button === 2') && learningGuard.includes("key === 'F7'"),
+    'The guard keeps shortcut handling without unreliable automatic page-cover heuristics');
 
   for (const [page, checks] of [
     ['apps/apps.html', ['youtube.html', 'chat.html', 'settings.html']],

@@ -17,11 +17,11 @@ try{
   for(const slug of ['drive-mad','repuls-io']){
     await page.goto(`http://127.0.0.1:${server.address().port}/pages/lessons/poki-shell.html?slug=${slug}`,{waitUntil:'domcontentloaded'});
     await page.waitForTimeout(35000);
-    console.log(JSON.stringify({slug,phase:'initial',outerSource:(await page.locator('#frame').getAttribute('src')||'').split('/')[2],status:await page.locator('#status').textContent(),frames:page.frames().length}));
+    console.log('::notice title=Launcher observation::'+JSON.stringify({slug,phase:'initial',outerSource:(await page.locator('#frame').getAttribute('src')||'').split('/')[2],status:await page.locator('#status').textContent(),frames:page.frames().length}));
     await page.screenshot({path:`poki-live-shots/${slug}-initial.png`});
     await page.locator('#retry').click();
     await page.waitForTimeout(35000);
-    console.log(JSON.stringify({slug,phase:'next',outerSource:(await page.locator('#frame').getAttribute('src')||'').split('/')[2],status:await page.locator('#status').textContent(),frames:page.frames().length}));
+    console.log('::notice title=Launcher observation::'+JSON.stringify({slug,phase:'next',outerSource:(await page.locator('#frame').getAttribute('src')||'').split('/')[2],status:await page.locator('#status').textContent(),frames:page.frames().length}));
     await page.screenshot({path:`poki-live-shots/${slug}-next.png`});
   }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

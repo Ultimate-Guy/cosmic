@@ -1,9 +1,9 @@
 name: Temporary Poki launcher audit
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
 permissions:
-  contents: read
+  contents: write
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -24,3 +24,14 @@ jobs:
           name: poki-launch-audit
           path: poki-live-shots/
           retention-days: 1
+      - name: Record screenshots as temporary repository blobs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for file in poki-live-shots/*.png; do
+            [ -f "$file" ] || continue
+            export FILE="$file"
+            sha=$(python3 -c 'import os,json,base64; print(json.dumps({"content":base64.b64encode(open(os.environ["FILE"],"rb").read()).decode(),"encoding":"base64"}))' | gh api -X POST "repos/$GITHUB_REPOSITORY/git/blobs" --input - --jq .sha)
+            echo "::notice title=Temporary screenshot::$(basename "$file") $sha"
+          done

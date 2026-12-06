@@ -132,8 +132,33 @@
     'scratch'
   ]);
 
+  // Only entries actually routed to the owner's repositories (or checked-in
+  // Cosmic game pages) qualify. A name match or a Poki URL is not provenance.
+  function isOwnedGameEntry(rawPath) {
+    const raw=String(rawPath||'').trim();
+    if (!raw || raw.startsWith('//') || /[\\]/.test(raw)) return false;
+    try {
+      const absolute=/^[a-z][a-z0-9+.-]*:/i.test(raw);
+      const u=new URL(raw,'https://cosmicv2.v75ultimate.workers.dev/');
+      if(u.protocol!=='https:' || u.username || u.password || u.port) return false;
+      const worker=u.hostname==='cosmicv2.v75ultimate.workers.dev';
+      const pages=u.hostname==='ultimate-guy.github.io';
+      const cdn=u.hostname==='cdn.jsdelivr.net';
+      if(absolute && !worker && !pages && !cdn) return false;
+      const path=decodeURIComponent(u.pathname);
+      if(path.includes('\\') || path.split('/').some(part=>part==='..'||part==='.') || /[\u0000-\u001f]/.test(path)) return false;
+      if((!absolute||worker||pages) && /^\/(?:cosmic\/)?pages\/lessons\/[^/]+\/.+\.html$/i.test(path) && !/poki-shell\.html/i.test(path)) return true;
+      if((!absolute||worker) && /^\/ugs\/[^/]+\.html$/i.test(path)) return true;
+      if((!absolute||worker) && /^\/ugs-repo\/(?:main|[a-f0-9]{40})\/UGS-Files\/.+/i.test(path)) return true;
+      const assetPath=cdn?path:path.replace(/^\/ugs-cdn(?=\/)/i,'');
+      if(!cdn && !(!absolute||worker)) return false;
+      if(!cdn && !/^\/ugs-cdn\//i.test(path)) return false;
+      return /^\/gh\/Ultimate-Guy\/(?:cosmicgames|cosmicgames2|Games-lib|AntimatterDimensions)@[a-f0-9]{40}\/.+/i.test(assetPath);
+    } catch (_) { return false; }
+  }
+
   function isOfflinePackSupported(game) {
-    if (!game || !game.name || !game.path) return false;
+    if (!game || !game.name || !game.path || !isOwnedGameEntry(game.path)) return false;
     const name = String(game.name).trim();
     const lowerName = name.toLowerCase();
     const category = String(game.category || '').trim().toLowerCase();
@@ -141,17 +166,6 @@
     if (category === 'multiplayer' || tags.includes('multiplayer')) return false;
     if (EXTERNAL_ONLY_LOCAL_NAMES.has(lowerName)) return false;
     if (ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
-    const rawPath = String(game.path || '').trim();
-    if (/^https?:\/\//i.test(rawPath)) {
-      try {
-        const parsed = new URL(rawPath);
-        if (parsed.hostname !== 'cosmicv2.v75ultimate.workers.dev' && parsed.hostname !== 'cdn.jsdelivr.net') {
-          return false;
-        }
-      } catch (_) {
-        return false;
-      }
-    }
     return true;
   }
 
@@ -2110,6 +2124,7 @@
     MAX_PACK_FILES,
     MAX_PACK_BYTES,
     isOfflinePackSupported,
+    isOwnedGameEntry,
     safeOfflineFilename,
     resolveOfflineGameUrl,
     buildOfflinePackCatalog,

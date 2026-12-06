@@ -125,6 +125,7 @@
     const explicitName = String(params.get('name') || '').trim().slice(0, 100);
     if (explicitName) return explicitName;
 
+    if (document.body.hasAttribute('data-cosmic-poki-shell') && /^[a-z0-9-]+$/.test(params.get('slug') || '')) return params.get('slug').replace(/-/g,' ').slice(0,100);
     const base = cosmicRoot();
     let targetPath = location.pathname || '';
     try {
@@ -214,6 +215,7 @@
       }
       makeControlIndividuallyDraggable(home, 'home');
     }
+    if (document.body.hasAttribute('data-cosmic-poki-shell')) makeControlIndividuallyDraggable(document.getElementById('home'), 'home');
     const touchToggle = document.getElementById('touch-toggle');
     if (touchToggle) makeControlIndividuallyDraggable(touchToggle, 'touch-controls-toggle');
 
@@ -241,7 +243,9 @@
     add('⛶', 'Fullscreen', async () => {
       try {
         // Fullscreen only the selected game surface; never fall back to the whole page.
-        if (frame.requestFullscreen) await frame.requestFullscreen();
+        const surface = document.querySelector('[data-cosmic-fullscreen-surface]');
+        if (surface?.requestFullscreen) await surface.requestFullscreen();
+        else if (frame.requestFullscreen) await frame.requestFullscreen();
       } catch (_) {}
     });
 
@@ -254,6 +258,9 @@
 
         add('↗', 'Pop out', () => {
       try {
+        // The Poki iframe is a full proxy page; pop out the cropped launcher,
+        // not the raw cross-origin page with its toolbar and recommendations.
+        if (document.body.hasAttribute('data-cosmic-poki-shell')) { window.open(location.href, '_blank'); return; }
         // Only open a dedicated iframe source. Do not fall back to location.href,
         // which can open the Cosmic host page instead of a single game.
         const source = frame.tagName === 'IFRAME' && frame.src && frame.src !== 'about:blank' ? frame.src : '';
@@ -273,10 +280,11 @@
 
     add('📤', 'Send to My Devices', () => {
       const params = new URLSearchParams(location.search);
-      const gameId = params.get('game');
-      const gameName = params.get('name') || 'Cosmic Game';
+      const pokiShell = document.body.hasAttribute('data-cosmic-poki-shell');
+      const gameId = pokiShell ? params.get('slug') : params.get('game');
+      const gameName = params.get('name') || (pokiShell ? gameId : '') || 'Cosmic Game';
       if (!gameId) return;
-      const handoffUrl = location.origin + location.pathname + '?game=' + encodeURIComponent(gameId) + '&name=' + encodeURIComponent(gameName);
+      const handoffUrl = pokiShell ? location.origin + location.pathname + location.search : location.origin + location.pathname + '?game=' + encodeURIComponent(gameId) + '&name=' + encodeURIComponent(gameName);
       if (window.CosmicSpaces) {
         // Try to use the handoff API if available
         fetch('/api/cosmic-features', {

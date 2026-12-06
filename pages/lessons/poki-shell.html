@@ -9,21 +9,23 @@
 #stage{position:fixed;inset:0;overflow:hidden;background:#000}
 #crop{position:absolute;overflow:hidden}
 #frame{position:absolute;border:0;max-width:none;background:#000;transform-origin:top left}
-#stage.full-page #crop{inset:0!important;width:100%!important;height:100%!important}
-#stage.full-page #frame{inset:0;left:0!important;top:0!important;width:100%!important;height:100%!important;transform:none!important}
-#controls{position:fixed;z-index:5;top:10px;left:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 20px);padding:6px;border:1px solid #2dccff66;border-radius:12px;background:#081b27eF;box-shadow:0 5px 18px #0008}
-button{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;background:#102d3d;color:#e9f8ff;padding:8px;cursor:pointer}button:hover{background:#1a465b}button:focus-visible{outline:2px solid white}
+#home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:9px 15px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px #0008}
+#poki-actions{position:fixed;top:60px;left:12px;z-index:2147483646;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100vw - 24px)}
+#poki-actions button{border:1px solid #2dccff;border-radius:8px;background:#0d1a21;color:#2dccff;padding:8px 10px;font:700 12px system-ui;cursor:pointer}
+#poki-actions button[hidden]{display:none}
 #status{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;max-width:90vw;padding:8px 12px;border-radius:10px;background:#081b27ef;color:#dff7ff;text-align:center;pointer-events:none}
 #status:empty{display:none}#message{position:fixed;inset:0;z-index:3;display:none;place-content:center;padding:24px;text-align:center;background:#07121b}#message.visible{display:grid}#message p{max-width:520px;line-height:1.5}
-@media(max-width:650px){#controls{gap:3px;padding:4px}button{padding:6px;font-size:11px}}
-</style></head><body>
-<div id="stage"><div id="crop"><iframe id="frame" title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div></div>
+@media(max-width:650px){#poki-actions button{padding:6px;font-size:11px}}
+</style></head><body data-cosmic-poki-shell>
+<button id="home" type="button">← Home</button>
+<div id="stage" data-cosmic-fullscreen-surface><div id="crop"><iframe id="frame" data-cosmic-game-frame title="Game" allow="autoplay; fullscreen; gamepad; pointer-lock" allowfullscreen></iframe></div></div>
 <div id="message" role="alert"><h1>Game unavailable</h1><p id="detail"></p></div>
-<nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original version</button></nav>
+<nav id="poki-actions" aria-label="Poki connections"><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original game</button></nav>
+<script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v10-poki-stage"></script>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
 import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23';
-import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=3';
+import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=4';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
 const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
 let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0, statusTimer=0;
@@ -40,7 +42,6 @@ function launchFallback(){
   shell.searchParams.set('game',target.href);shell.searchParams.set('name',fallback.name);shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');location.replace(shell.href);
 }
 function fit(){
-  if(stage.classList.contains('full-page'))return;
   const option=NOTES_PROXY_OPTIONS[current], xylora=option?.contract==='xylora-browser';
   // A stable 1600px-wide page viewport keeps Poki's desktop game rectangle
   // consistent while clipping its navigation, recommendations and footer.
@@ -56,12 +57,6 @@ function fit(){
   frame.style.transform=`scale(${scale})`;
 }
 window.addEventListener('resize',fit);
-document.getElementById('view').onclick=()=>{
-  const full=stage.classList.toggle('full-page');
-  document.getElementById('view').textContent=full?'Crop game':'Show full page';
-  if(!full)fit();
-};
-document.getElementById('fullscreen').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>announce('Fullscreen was blocked by the browser.'));};
 document.getElementById('fallback').onclick=launchFallback;
 document.getElementById('retry').onclick=()=>{if(cursor>=options.length)cursor=0;void tryNext();};
 async function tryNext(){
@@ -94,7 +89,7 @@ async function init(){
   if(!window.CosmicPokiCatalog.slugPattern.test(slug)){showError('Invalid game address.');return;}
   const [manifest,index]=await Promise.all([
     fetch('poki-games.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null),
-    fetch('games-search-index.json?build=catalog-v1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
+    fallbackId ? fetch('games-search-index.json?build=catalog-v1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null) : Promise.resolve(null)
   ]);
   if(!Array.isArray(manifest?.slugs)||!manifest.slugs.includes(slug)){showError('This game is not in the current catalog.');return;}
   if(fallbackId&&Array.isArray(index?.games)){

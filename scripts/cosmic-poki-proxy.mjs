@@ -3,10 +3,9 @@ import {NOTES_PROXY_OPTIONS,toProxyOptionUrl,isFuturnitureAppShell} from '../app
 // Fixed-destination routes cannot open an arbitrary Poki game. Keep their
 // numbering in PR-XY but do not silently launch their unrelated destinations.
 export function proxyCandidates(){
-  // Prioritize the route that previously reached actual gameplay. The global
-  // browser selection may be stale, blocked or intended for a different site;
-  // do not let it silently control the game launcher.
-  const priority=['xylora3','xylora','xylora2','xylora4','xylora6','xylora7','futurniture','cosmic','query'];
+  // Always start with Futurniture, regardless of another browser selection.
+  // The browser cannot detect every failure inside a cross-origin iframe.
+  const priority=['futurniture','xylora3','xylora','xylora2','xylora4','xylora6','xylora7','cosmic','query'];
   return priority.filter(id=>NOTES_PROXY_OPTIONS[id] && NOTES_PROXY_OPTIONS[id].contract!=='baked-route');
 }
 export function isKnownBlockPage(text){

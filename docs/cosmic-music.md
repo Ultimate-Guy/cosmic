@@ -13,3 +13,5 @@ Run `node scripts/test-cosmic-music-relay.mjs` for mock isolation tests. With Pl
 Lyrics are an explicit per-track request to LRCLIB: the selected track and artist names are sent to that service, and results may be missing or inaccurate. Lyrics are rendered as text.
 
 On 2026-12-06, GitHub Actions run 47711751124 successfully searched the current provider, read a 4 KiB ranged response and advanced audio playback in a disposable Chromium profile through the local relay. Earlier attempts found the older instance list unavailable and one current-stream read failed transiently, so this observation is limited to that run and track; it is not a guarantee. Lyrics have only been tested with synthetic responses, not a live provider.
+
+On 2026-12-06, manual validation run 47712114847 also passed real-provider search and playback in disposable Chromium and a separate local Wrangler test with synthetic Entry authentication and the actual rate-limiter binding. A failed unrelated proxy-mirror browser check passed on rerun. These checks do not verify all songs, every browser, lyrics, or future service uptime.

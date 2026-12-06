@@ -30,10 +30,12 @@ jobs:
           for(const [label,v] of [['last24h',vars],['previous24h',{...vars,start:past.toISOString(),end:start.toISOString()}]]){
             const out=await graphql(query,v);console.log('::notice::'+label+' '+JSON.stringify(out.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive??{status:out.status,errors:out.errors}));
           }
-          for(const type of ['WorkersInvocationsAdaptiveDimensions','WorkersInvocationsAdaptiveFilter_InputObject','WorkersInvocationsAdaptiveGroups']){
-            const out=await graphql('query($name:String!){__type(name:$name){name fields{name} inputFields{name}}}',{name:type});
-            console.log('::notice::schema '+JSON.stringify(out.data?.__type??{type,errors:out.errors}));
-          }
+          const schema=await graphql('{__schema{types{name kind}}}');
+          const matches=(schema.data?.__schema?.types||[]).filter(x=>/workersInvocationsAdaptive|workers.*(requests|trace|log)/i.test(x.name));
+          console.log('::notice::relevant GraphQL types '+JSON.stringify(matches));
+          const hourly='query($accountTag:string,$start:string,$end:string){viewer{accounts(filter:{accountTag:$accountTag}){workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$start,datetime_leq:$end,scriptName:"cosmicv2"}){dimensions{datetimeHour} sum{requests errors}}}}}';
+          const h=await graphql(hourly,{...vars,start:new Date(end-12*3600*1000).toISOString()});
+          console.log('::notice::Hourly Worker totals '+JSON.stringify(h.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive??{errors:h.errors}));
           const secretResp=await fetch(api+'accounts/'+account+'/workers/scripts/cosmicv2/secrets',{headers:{Authorization:'Bearer '+token}});
           const secretData=await secretResp.json();console.log('::notice::Rivals Worker secret present '+JSON.stringify({http:secretResp.status,present:secretData.result?.some(x=>x.name==='RIVALS_READ_TOKEN')}));
           const rev='c2a5a7f68b9e958fdf3c340043eb419f5ff6e791';
@@ -45,3 +47,12 @@ jobs:
             const body=await r.text();console.log('::notice::Deployed Rivals index '+JSON.stringify({http:r.status,html:body.includes('unity-canvas'),type:r.headers.get('content-type')}));
           }catch(e){console.log('::notice::Deployed Rivals probe unavailable '+e.name+' '+String(e.message).slice(0,160));}
           NODE
+      - name: Configure approved private Rivals read secret
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${RIVALS_SYNC_TOKEN:?Rivals Actions token is unavailable}"
+          printf '%s' "$RIVALS_SYNC_TOKEN" | npx --yes wrangler@4 secret put RIVALS_READ_TOKEN --config wrangler.jsonc

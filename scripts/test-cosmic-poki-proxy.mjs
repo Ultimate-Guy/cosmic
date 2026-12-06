@@ -3,6 +3,7 @@ import {proxyCandidates,probeProxy,isKnownBlockPage} from './cosmic-poki-proxy.m
 const target='https://poki.com/en/g/drive-mad';
 assert.equal(proxyCandidates()[0],'xylora3');
 assert.ok(!proxyCandidates().includes('mnm'));
+assert.ok(!proxyCandidates().includes('doge'),'do not automatically route games through an unproven provider');
 assert.equal(proxyCandidates('mnm')[0],'xylora3','stale blocked selection must not control game routing');
 assert.equal(new Set(proxyCandidates('xylora3')).size,proxyCandidates('xylora3').length);
 assert.ok(!proxyCandidates('angelfern').includes('angelfern'));

@@ -1,4 +1,4 @@
-import {NOTES_PROXY_OPTIONS,toProxyOptionUrl,isFuturnitureAppShell} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v22';
+import {NOTES_PROXY_OPTIONS,toProxyOptionUrl,isFuturnitureAppShell} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23';
 
 // Fixed-destination routes cannot open an arbitrary Poki game. Keep their
 // numbering in PR-XY but do not silently launch their unrelated destinations.
@@ -21,7 +21,7 @@ async function prefix(response){
 export async function probeProxy(id,target,fetchImpl=fetch,timeoutMs=6000){
   const option=NOTES_PROXY_OPTIONS[id];
   if(!option||option.contract==='baked-route')return {state:'failed',reason:'unsupported-route'};
-  const url=option.contract==='xylora-browser'?option.baseUrl:toProxyOptionUrl(id,target);
+  const url=['xylora-browser','doge-service-worker'].includes(option.contract)?option.baseUrl:toProxyOptionUrl(id,target);
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     let response;

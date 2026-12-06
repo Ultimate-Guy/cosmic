@@ -53,6 +53,11 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     label: "Option 12",
     baseUrl: "https://echoscience.cfd/sjv2/browse.html",
     contract: "xylora-browser"
+  },
+  doge: {
+    label: "Option 13",
+    baseUrl: "https://dogeub.customiseta.com.br/",
+    contract: "doge-service-worker"
   }
 });
 export const NOTES_PROXY_TEST_URL = "https://example.com";
@@ -148,6 +153,17 @@ export function toProxyOptionUrl(optionId, targetUrl) {
       throw new TypeError("Only HTTP and HTTPS targets without credentials are supported.");
     }
     return `${option.baseUrl}#${encodeURIComponent(target.href)}`;
+  }
+  if (option.contract === "doge-service-worker") {
+    const target = new URL(targetUrl);
+    if (!["http:", "https:"].includes(target.protocol) || target.username || target.password) {
+      throw new TypeError("Only HTTP and HTTPS targets without credentials are supported.");
+    }
+    // This provider's public route codec uses a repeating key over UTF-8 bytes.
+    const key = new TextEncoder().encode("2bj5SY0V");
+    const encoded = Array.from(new TextEncoder().encode(target.href),
+      (byte, index) => (byte ^ key[index % key.length]).toString(16).padStart(2, "0")).join("");
+    return `${option.baseUrl}q/r/${encoded}`;
   }
   if (option.contract === "baked-route") {
     // Fixed routes open their configured destination, not the entered address.
@@ -252,7 +268,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   const id = normalizeProxyOption(optionId);
   const option = NOTES_PROXY_OPTIONS[id];
 
-  if (option.contract === "xylora-browser") {
+  if (option.contract === "xylora-browser" || option.contract === "doge-service-worker") {
     // The browser runs in a cross-origin iframe, so Cosmic cannot verify the loaded destination.
     return { optionId: id, baseUrl: option.baseUrl, verification: "unverified" };
   }
@@ -328,11 +344,11 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
 export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   const preferred = normalizeProxyOption(preferredOption);
   // Xylora is an explicit choice: do not silently switch to or away from it.
-  if (NOTES_PROXY_OPTIONS[preferred].contract === "xylora-browser") {
+  if (["xylora-browser", "doge-service-worker"].includes(NOTES_PROXY_OPTIONS[preferred].contract)) {
     const result = await verifyProxyOption(preferred, fetchImpl);
     return { ...result, attempted: [preferred], failures: [] };
   }
-  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => NOTES_PROXY_OPTIONS[id].contract !== "xylora-browser");
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => !["xylora-browser", "doge-service-worker"].includes(NOTES_PROXY_OPTIONS[id].contract));
   const start = optionIds.indexOf(preferred);
   const orderedOptions = [
     ...optionIds.slice(start),

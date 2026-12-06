@@ -27,6 +27,12 @@ try{
   });
   await page.goto(base+'/pages/lessons/poki-shell.html');
   await page.evaluate(()=>{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');localStorage.setItem('cosmicPrxyProxyOptionV3','xylora3')});
+  // Legacy game-shell links must never iframe poki.com directly.
+  attempted=[];
+  await page.goto(base+'/pages/lessons/game-shell.html?game='+encodeURIComponent('https://poki.com/en/g/subway-surfers')+'&name=Subway').catch(()=>{});
+  await page.waitForURL('**/poki-shell.html?slug=subway-surfers');
+  await page.frameLocator('#frame').locator('#game').waitFor();
+  assert.ok(!attempted.includes('poki.com'),'Poki should only be reached via a proxy');
   const index=JSON.parse(await fs.readFile('pages/lessons/games-search-index.json','utf8'));
   const original=index.games.find(g=>g.name==='Drive Mad');
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);

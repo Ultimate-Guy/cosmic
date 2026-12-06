@@ -2,7 +2,7 @@ import {
   NOTES_PROXY_OPTIONS,
   toProxyOptionUrl,
   verifyProxyOption
-} from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v22";
+} from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
 const YOUTUBE_PROXY_OPTIONS = ["futurniture", "cosmic", "query"];

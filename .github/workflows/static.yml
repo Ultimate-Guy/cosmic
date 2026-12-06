@@ -134,6 +134,8 @@ jobs:
            node scripts/test-cosmic-chat-streak.mjs
           node scripts/test-cosmic-notification-toasts.mjs
           node scripts/test-cosmic-cloud-sync.mjs
+          node scripts/test-cosmic-hub-health.mjs
+          node scripts/test-cosmic-poki-launch-paths.mjs
           node scripts/test-cosmic-profile-schema.mjs
           node scripts/test-cosmic-aran-profile-journal.mjs
           node scripts/test-cosmic-activity-journal-threshold.mjs

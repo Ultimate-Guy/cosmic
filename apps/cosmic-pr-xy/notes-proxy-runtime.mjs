@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v22";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v23";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -51,8 +51,32 @@ function routeFrame(frame, target, force = false) {
   const canonical = state.available ? toProxyOptionUrl(optionId, target) : target;
   const previous = assignedRoutes.get(frame);
   if (!force && previous?.canonical === canonical && frame.getAttribute("src") === previous.assigned) return;
+  previous?.cancel?.();
   let assigned = canonical;
-  const isXylora = state.available && NOTES_PROXY_OPTIONS[optionId]?.contract === "xylora-browser";
+  const contract = state.available ? NOTES_PROXY_OPTIONS[optionId]?.contract : "";
+  const isXylora = contract === "xylora-browser";
+  if (contract === "doge-service-worker") {
+    // Its routed documents require a service worker registered on the proxy
+    // origin first. Cross-origin rules prevent observing registration, so wait
+    // after the provider homepage loads; this does not prove availability.
+    const bootstrap = new URL(NOTES_PROXY_OPTIONS[optionId].baseUrl);
+    bootstrap.searchParams.set("cosmic-nav", String(++navigationSerial));
+    assigned = bootstrap.href;
+    let timer = 0, cancelled = false;
+    const route = {canonical, assigned, cancel() {cancelled=true;clearTimeout(timer);frame.removeEventListener("load", loaded);}};
+    function loaded() {
+      timer=setTimeout(() => {
+        if (cancelled || assignedRoutes.get(frame)!==route) return;
+        route.assigned=canonical;
+        nativeFrameSrc.set.call(frame, canonical);
+      }, 12000);
+    }
+    frame.addEventListener("load", loaded, {once:true});
+    delete frame.dataset.cosmicRoute;
+    assignedRoutes.set(frame,route);
+    nativeFrameSrc.set.call(frame,assigned);
+    return;
+  }
   if (isXylora) {
     const url = new URL(canonical);
     url.searchParams.set("cosmic-nav", String(++navigationSerial));
@@ -104,6 +128,7 @@ function patchFrameNavigation() {
       const raw = String(value);
       if (raw === "about:blank") {
         this.removeAttribute("data-cosmic-notes-target");
+        assignedRoutes.get(this)?.cancel?.();
         assignedRoutes.delete(this);
         delete this.dataset.cosmicRoute;
         descriptor.set.call(this, raw);

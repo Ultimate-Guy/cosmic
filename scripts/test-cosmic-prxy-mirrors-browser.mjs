@@ -21,6 +21,8 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROME_PATH, headless:true, args:['--no-sandbox']});
   const page = await browser.newPage({viewport:{width:1280,height:900}});
   await page.route('**/sjv2/browse.html?**', route => route.fulfill({status:200,contentType:'text/html',body:`<!doctype html><style>html,body{margin:0;height:100%}#toolbar{height:100px;background:#a00}#content{height:calc(100% - 100px);background:#0a0}</style><div id="toolbar">provider tabs</div><div id="content" tabindex="0">destination</div>`}));
+  let dogeTargets=0;
+  await page.route('https://dogeub.customiseta.com.br/**',route=>{const p=new URL(route.request().url()).pathname;if(p.startsWith('/q/r/'))dogeTargets++;return route.fulfill({status:200,contentType:'text/html',body:p.startsWith('/q/r/')?'<title>Mock target</title><div id=doge-target>target</div>':'<title>Mock bootstrap</title><div id=doge-bootstrap>bootstrap</div>'});});
   await page.goto(`http://127.0.0.1:${server.address().port}/apps/cosmic-pr-xy/index.html`);
   await page.locator('#cn-proxy-settings-toggle').click();
   await page.locator('[data-proxy-option=xylora]').click();
@@ -59,7 +61,23 @@ try {
   await page.frameLocator('iframe.cn-frame:visible').locator('#content').waitFor();
   await checkCrop('second mirror');
   assert.match(await page.locator('iframe.cn-frame:visible').getAttribute('src'), /^https:\/\/znb5tgl0ns\.nutra-it\.co\.kr\//);
+  await page.locator('#cn-proxy-settings-toggle').click();
+  await page.locator('[data-proxy-option=doge]').click();
+  await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='doge'&&window.COSMIC_PRXY?.state.available);
+  await page.locator('#cn-settings-back').click();
+  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor();
+  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-target').waitFor({timeout:20000});
+  assert.equal(dogeTargets,1,'bootstrap must precede the proxied target');
+  await page.locator('#cn-address').fill('https://example.org/');await page.locator('#cn-address').press('Enter');
+  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor();
+  await page.locator('#cn-proxy-settings-toggle').click();await page.locator('[data-proxy-option=xylora]').click();
+  await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='xylora'&&window.COSMIC_PRXY?.state.available);
+  await page.waitForTimeout(13000);
+  assert.equal(dogeTargets,1,'a cancelled bootstrap must never navigate after switching providers');
   console.log('Cosmic Pr-xy mirror crop and navigation passed with mocked provider.');
+} catch(error) {
+  console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
+  process.exitCode=1;
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

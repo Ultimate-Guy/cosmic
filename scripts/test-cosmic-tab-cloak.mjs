@@ -63,8 +63,8 @@ const shellDocument={
 };
 const shellWindow={addEventListener(type,handler){if(type==='message')shellMessageHandler=handler;}};
 let imageAtProbeStart='';
-let imageOutcome='load';
-class FakeImage{set src(value){this._src=value;imageAtProbeStart=shellDocument.getElementById('cosmic-shell-cloak-icon')?.href||'';if(imageOutcome==='load')this.onload?.();else this.onerror?.();}}
+let imageOutcome='load',probeCount=0;
+class FakeImage{set src(value){probeCount++;this._src=value;imageAtProbeStart=shellDocument.getElementById('cosmic-shell-cloak-icon')?.href||'';if(imageOutcome==='load')this.onload?.();else this.onerror?.();}}
 vm.runInNewContext(generatedShell.slice(listenerScriptStart+8,listenerScriptEnd),{window:shellWindow,document:shellDocument,Image:FakeImage});
 assert.equal(typeof shellMessageHandler,'function','the Command Center shell installs its tab-cloak message handler');
 assert.equal(typeof frameLoadHandler,'function','the Command Center shell waits for iframe load before requesting saved cloak state');
@@ -83,12 +83,17 @@ assert.equal(shellDocument.title,'Home','the reopened shell reapplies the select
 const outerIcon=shellDocument.getElementById('cosmic-shell-cloak-icon');
 assert.ok(outerIcon,'the reopened shell creates a favicon element');
 assert.equal(imageAtProbeStart,selectedFallback,'the local branded PNG is displayed before the remote favicon is attempted');
-assert.ok(outerIcon.href.startsWith(selectedIcon+'?')&&outerIcon.href.includes('_cosmic_favicon='),
-  'the shell upgrades to a cache-busted official favicon after successful preload');
+assert.equal(outerIcon.href,selectedIcon,
+  'the shell upgrades to the official favicon after successful preload without cache-busting');
+shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
+assert.equal(probeCount,1,'repeated shell updates do not re-request the icon');
+assert.equal(outerIcon.href,selectedIcon,'replayed cloak does not flash the fallback');
 outerIcon.onerror();
 assert.equal(outerIcon.href,selectedFallback,'the shell restores the local PNG if the browser later rejects the remote favicon');
 imageOutcome='error';
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
+assert.equal(outerIcon.href,selectedFallback,'duplicate state does not re-probe or reset the favicon');
+shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon+'?other',fallbackIcon:selectedFallback}});
 assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon').href,selectedFallback,
   'a failed remote image preload leaves the local PNG favicon visible');
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});

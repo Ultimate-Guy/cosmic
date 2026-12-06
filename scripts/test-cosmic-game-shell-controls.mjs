@@ -89,7 +89,7 @@ assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setA
 assert.ok(settingsEngine.includes('setDocumentFavicon(iconUrl,fallbackIcon)')&&settingsEngine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)')&&
   settingsEngine.includes("fallbackIcon: 'data:image/png;base64,"),
   'the selected site favicon is applied with a bundled local fallback and synchronized to the actual browser tab');
-assert.ok(commandCenter.includes('icon.href=safeFallback')&&commandCenter.includes('_cosmic_favicon=')&&
+assert.ok(commandCenter.includes('icon.href=safeFallback')&&commandCenter.includes('lastShellIconKey')&&
   commandCenter.includes('probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;}'),
   'the cloaked browser tab displays the local icon immediately and only upgrades to a cache-busted remote favicon after successful preload');
 assert.ok(settingsPage.includes('External site icons load from their configured hosts.'),'Settings describes the external site favicon previews accurately');

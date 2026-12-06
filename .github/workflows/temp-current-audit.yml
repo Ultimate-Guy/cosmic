@@ -3,105 +3,27 @@ on: [pull_request]
 permissions:
   contents: read
 jobs:
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 7
-    steps:
-      - uses: actions/checkout@v4
-      - name: Inspect aggregate metrics and Rivals configuration without exposing secrets
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
-          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
-          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-        run: |
-          node --input-type=module <<'NODE'
-          import {acquireLiveSessionCookie,liveSessionCookieHeader} from './scripts/cosmic-live-session.mjs';
-          const token=process.env.CLOUDFLARE_API_TOKEN, account=process.env.CLOUDFLARE_ACCOUNT_ID;
-          const api='https://api.cloudflare.com/client/v4/';
-          async function graphql(query,variables={}){
-            const r=await fetch(api+'graphql',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query,variables})});
-            const data=await r.json();return {status:r.status,data:data.data,errors:data.errors?.map(x=>x.message)};
-          }
-          const end=new Date(),start=new Date(end-24*3600*1000),past=new Date(end-48*3600*1000);
-          const vars={accountTag:account,start:start.toISOString(),end:end.toISOString()};
-          const query='query($accountTag:string,$start:string,$end:string){viewer{accounts(filter:{accountTag:$accountTag}){workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$start,datetime_leq:$end}){dimensions{scriptName} sum{requests errors}}}}}';
-          for(const [label,v] of [['last24h',vars],['previous24h',{...vars,start:past.toISOString(),end:start.toISOString()}]]){
-            const out=await graphql(query,v);console.log('::notice::'+label+' '+JSON.stringify(out.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive??{status:out.status,errors:out.errors}));
-          }
-          const schema=await graphql('{__schema{types{name kind}}}');
-          const matches=(schema.data?.__schema?.types||[]).filter(x=>/workersInvocationsAdaptive|workers.*(requests|trace|log)/i.test(x.name));
-          console.log('::notice::relevant GraphQL types '+JSON.stringify(matches));
-          const hourly='query($accountTag:string,$start:string,$end:string){viewer{accounts(filter:{accountTag:$accountTag}){workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$start,datetime_leq:$end,scriptName:"cosmicv2"}){dimensions{datetimeHour} sum{requests errors}}}}}';
-          const h=await graphql(hourly,{...vars,start:new Date(end-12*3600*1000).toISOString()});
-          console.log('::notice::Hourly Worker totals '+JSON.stringify(h.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive??{errors:h.errors}));
-          for(const type of ['AccountWorkersInvocationsAdaptiveDimensions','AccountWorkersOverviewRequestsAdaptiveGroupsDimensions','AccountWorkersAssetsRequestsAdaptiveGroupsDimensions','AccountWorkersInvocationsAdaptiveFilter_InputObject']){
-            const o=await graphql('query($name:String!){__type(name:$name){name fields{name} inputFields{name}}}',{name:type});
-            console.log('::notice::fields '+JSON.stringify(o.data?.__type));
-          }
-          const secretResp=await fetch(api+'accounts/'+account+'/workers/scripts/cosmicv2/secrets',{headers:{Authorization:'Bearer '+token}});
-          const secretData=await secretResp.json();console.log('::notice::Rivals Worker secret present '+JSON.stringify({http:secretResp.status,present:secretData.result?.some(x=>x.name==='RIVALS_READ_TOKEN')}));
-          const rev='c2a5a7f68b9e958fdf3c340043eb419f5ff6e791';
-          const gh=await fetch('https://raw.githubusercontent.com/Ultimate-Guy/rivals/'+rev+'/Rivals/index.html',{headers:{Authorization:'Bearer '+process.env.RIVALS_SYNC_TOKEN}});
-          console.log('::notice::Private source index '+JSON.stringify({http:gh.status,html:gh.ok&&(await gh.text()).includes('unity-canvas')}));
-          try{
-            const origin='https://cosmicv2.v75ultimate.workers.dev',cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
-            const r=await fetch(origin+'/ugs-cdn/gh/Ultimate-Guy/rivals@'+rev+'/Rivals/index.html',{headers:{Cookie:liveSessionCookieHeader(cookie),Accept:'text/html'}});
-            const body=await r.text();console.log('::notice::Deployed Rivals index '+JSON.stringify({http:r.status,html:body.includes('unity-canvas'),type:r.headers.get('content-type')}));
-          }catch(e){console.log('::notice::Deployed Rivals probe unavailable '+e.name+' '+String(e.message).slice(0,160));}
-          NODE
-      - run: npm install --no-save playwright-core@1.55.0
-      - name: Examine real Rivals launch and resource requests
-        env:
-          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
-          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-        run: |
-          node --input-type=module <<'NODE'
-          import {chromium} from 'playwright-core';
-          import {acquireLiveSessionCookie} from './scripts/cosmic-live-session.mjs';
-          const origin='https://cosmicv2.v75ultimate.workers.dev';
-          const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
-          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
-          const context=await browser.newContext({viewport:{width:800,height:600}});await context.addCookies([cookie]);
-          await context.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
-          const page=await context.newPage();const counts={},failed=[],errs=[];
-          page.on('response',r=>{let u;try{u=new URL(r.url())}catch{return}const group=u.origin===origin?(u.pathname.startsWith('/ugs-cdn/')?'game-assets':u.pathname.startsWith('/api/')?'api':'other-worker'): 'external';counts[group]=(counts[group]||0)+1;if(r.status()>=400&&failed.length<30)failed.push({group,status:r.status(),path:u.pathname.slice(-100)});});
-          page.on('pageerror',e=>{if(errs.length<8)errs.push(String(e.message).slice(0,180));});
-          const game=origin+'/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html';
-          const shell=new URL('/pages/lessons/game-shell.html',origin);shell.searchParams.set('name','Rivals');shell.searchParams.set('game',game);shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');
-          try{await page.goto(shell.href,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForTimeout(90000);
-            const frames=[];for(const f of page.frames()){const u=new URL(f.url(),'https://invalid.invalid');frames.push({origin:u.origin,path:u.pathname.slice(-80),title:(await f.title().catch(()=>'')),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(0,300)});}
-            console.log('::notice::Rivals launch '+JSON.stringify({counts,failed,errs,frames}));
-            await page.mouse.click(341,367);await page.waitForTimeout(15000);
-            const encoded=(await page.screenshot({type:'jpeg',quality:22})).toString('base64');for(let i=0;i<encoded.length;i+=3000)console.log('::notice::PIC '+Math.floor(i/3000)+' '+encoded.slice(i,i+3000));
-          }finally{await browser.close();}
-          NODE
-  live-count:
+  proxy-probe:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Sample live request categories without recording URLs or identifiers
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Inspect supplied proxy link and routing
         run: |
-          node <<'NODE'
-          const {spawn}=require('child_process');
-          const child=spawn('npx',['--yes','wrangler@4','tail','cosmicv2','--format','json','--config','wrangler.jsonc'],{detached:true,stdio:['ignore','pipe','pipe'],env:{...process.env,CI:'true'}});
-          let buf='',recordBuffer='',stderr='',n=0;const counts={};
-          function category(raw){let p;try{p=new URL(raw).pathname}catch{return 'non-http'};
-            if(p.startsWith('/ugs-cdn/'))return 'game CDN proxy';
-            if(/^\/(ugs-repo|ugs|gfiles|deadplate-assets)\//.test(p))return 'other game proxy';
-            if(p.startsWith('/api/')){const name=p.split('/')[2];return 'API '+(['cosmic-profile','cosmic-features','site-state','chat','mail','entry-auth','accounts','private-identity','site-ban-check'].includes(name)?name:'other');}
-            if(/\.(js|mjs|css|png|jpe?g|svg|webp|woff2?|ttf|wasm|data)$/i.test(p))return 'static-like asset';
-            return 'document/catalog/other';
-          }
-          function record(line){try{const e=JSON.parse(line);const raw=e.event?.request?.url||e.event?.request?.urlString;if(!raw)return;const k=category(raw);counts[k]=(counts[k]||0)+1;n++;}catch{}}
-          child.stdout.on('data',chunk=>{buf+=chunk;let pos;while((pos=buf.indexOf('\n'))>=0){const line=buf.slice(0,pos);buf=buf.slice(pos+1);if(line==='{'&&!recordBuffer)recordBuffer=line;else if(recordBuffer){recordBuffer+='\n'+line;if(line==='}'){record(recordBuffer);recordBuffer='';}if(recordBuffer.length>1000000)recordBuffer='';}}if(buf.length>200000)buf='';});
-          child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-6000)});
-          child.on('error',()=>console.log('::notice::Live tail could not start'));
-          child.on('exit',(code)=>{console.log('::notice::Live tail result '+JSON.stringify({events:n,categories:counts,exit:code,permissionDenied:/403|permission|authori[sz]/i.test(stderr),message:stderr?'diagnostic output suppressed':'none'}));});
-          setTimeout(()=>{try{process.kill(-child.pid,'SIGTERM')}catch{}},130000);
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core';
+          const base='https://dogeub.customiseta.com.br';
+          const link=base+'/q/r/5a161e4520631f79420d015c7d3a5f3b1d07041a34765b3f510947413b3c1d3447060e4c';
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+          const page=await browser.newPage({viewport:{width:1000,height:700}}),responses=[];
+          page.on('response',r=>{const u=new URL(r.url());if(responses.length<25)responses.push({host:u.hostname,path:u.pathname.slice(0,120),status:r.status(),type:r.headers()['content-type']});});
+          try{
+            const r=await page.goto(link,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>null);await page.waitForTimeout(12000);
+            const detail=await page.evaluate(()=>({url:location.href,title:document.title,text:(document.body?.innerText||'').slice(0,500),scripts:[...document.scripts].map(s=>s.src).filter(Boolean).slice(0,15),inputs:[...document.querySelectorAll('input')].map(x=>({name:x.name,placeholder:x.placeholder,type:x.type})).slice(0,10)})).catch(()=>null);
+            console.log('::notice::Supplied link '+JSON.stringify({status:r?.status(),detail,responses}));
+            const root=await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>null);await page.waitForTimeout(3000);
+            const rootDetail=await page.evaluate(()=>({url:location.href,title:document.title,text:(document.body?.innerText||'').slice(0,500),scripts:[...document.scripts].map(s=>s.src).filter(Boolean).slice(0,15),inputs:[...document.querySelectorAll('input')].map(x=>({name:x.name,placeholder:x.placeholder,type:x.type})).slice(0,10)})).catch(()=>null);
+            console.log('::notice::Proxy root '+JSON.stringify({status:root?.status(),detail:rootDetail}));
+          }finally{await browser.close();}
           NODE

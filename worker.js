@@ -9955,7 +9955,7 @@ function serveBotOrDirectScriptDecoy(request, url, forced = false) {
     '/', '/index.html', '/offline.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
     '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html',
     '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
-    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html'
+    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html', '/music/index.html'
   ]);
 
   if (forced) {
@@ -10459,9 +10459,99 @@ async function handleCosmicMailRelay(request, url) {
   }
 }
 
+// Music endpoints use the Monochrome-compatible instance protocol without an
+// arbitrary URL proxy. Provider content is untrusted and is never executable.
+const COSMIC_MUSIC_INSTANCES = ['wolf.qqdl.site','maus.qqdl.site','vogel.qqdl.site','katze.qqdl.site','hund.qqdl.site','aether.squid.wtf','zeus.squid.wtf','kraken.squid.wtf','phoenix.squid.wtf','shiva.squid.wtf','chaos.squid.wtf'];
+const COSMIC_MUSIC_QUALITIES = new Set(['LOW','HIGH','LOSSLESS','HI_RES_LOSSLESS']);
+function musicError(status, error) {
+  return new Response(JSON.stringify({ok:false,error}),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+}
+async function musicJson(response, maxBytes=1024*1024) {
+  if(response.ok===false || !response.body) throw new Error('provider-unavailable');
+  const declared=Number(response.headers.get('Content-Length'));
+  if(declared>maxBytes) throw new Error('provider-response-too-large');
+  const reader=response.body.getReader(); const parts=[]; let length=0;
+  try { for (;;) {const {done,value}=await reader.read(); if(done)break; length+=value.byteLength; if(length>maxBytes){await reader.cancel();throw new Error('provider-response-too-large');}parts.push(value);} }
+  finally {reader.releaseLock();}
+  const bytes=new Uint8Array(length);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.byteLength;}
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+async function musicProvider(path) {
+  // Bounded failover avoids turning a single request into unbounded upstream work.
+  const first=Math.floor(Math.random()*COSMIC_MUSIC_INSTANCES.length);
+  for(let i=0;i<3;i++){const host=COSMIC_MUSIC_INSTANCES[(first+i)%COSMIC_MUSIC_INSTANCES.length];
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),5000);
+    try {
+      const response=await fetch('https://'+host+path,{method:'GET',redirect:'manual',signal:controller.signal,headers:{'Accept':'application/json'}});
+      if(response.status>=300&&response.status<400)continue;
+      return await musicJson(response);
+    } catch (_) {} finally {clearTimeout(timer);}
+  }
+  throw new Error('provider-unavailable');
+}
+function musicStreamUrl(data) {
+  const entries=Array.isArray(data)?data:[data];
+  let raw=entries.find(x=>x && typeof x.OriginalTrackUrl==='string')?.OriginalTrackUrl;
+  if(!raw){
+    const manifest=entries.find(x=>x && typeof x.manifest==='string')?.manifest;
+    if(!manifest || manifest.length>200000)throw new Error('stream-unavailable');
+    let decoded;try{decoded=atob(manifest);const parsed=JSON.parse(decoded);raw=parsed?.urls?.[0];}catch(_){throw new Error('unsupported-manifest');}
+  }
+  let url;try{url=new URL(raw);}catch(_){throw new Error('invalid-stream');}
+  if(url.protocol!=='https:' || url.username || url.password || url.port || url.hash || !(url.hostname==='audio.tidal.com'||url.hostname.endsWith('.audio.tidal.com')))throw new Error('unsupported-stream-host');
+  return url;
+}
+async function handleCosmicMusic(request,env,url) {
+  if(!(await hasValidEntrySession(request,env)))return musicError(401,'entry-required');
+  if(request.headers.get('Sec-Fetch-Site')==='cross-site' || (request.headers.get('Origin') && request.headers.get('Origin')!==url.origin))return musicError(403,'same-origin-required');
+  if(!env.MUSIC_RATE_LIMITER?.limit)return musicError(503,'music-rate-limiter-unavailable');
+  const ip=request.headers.get('CF-Connecting-IP');if(!ip)return musicError(503,'client-address-unavailable');
+  try{if(!(await env.MUSIC_RATE_LIMITER.limit({key:'music:'+ip})).success)return musicError(429,'music-rate-limited');}catch(_){return musicError(503,'music-rate-limiter-unavailable');}
+  if(url.pathname==='/api/music/search' && request.method==='POST'){
+    let body;try{body=await musicJson(request,2048);}catch(_){return musicError(400,'invalid-request');}
+    const query=typeof body.query==='string'?body.query.trim():'';
+    const types={tracks:'s',albums:'al',artists:'a'};
+    if(!query||query.length>120||!Object.hasOwn(types,body.type))return musicError(400,'invalid-search');
+    try{
+      const data=await musicProvider('/search/?'+types[body.type]+'='+encodeURIComponent(query));
+      return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+    }catch(_){return musicError(502,'music-provider-unavailable');}
+  }
+  if(url.pathname==='/api/music/album' && request.method==='GET'){
+    const id=url.searchParams.get('id')||'';if(!/^\d{1,20}$/.test(id))return musicError(400,'invalid-id');
+    try{return new Response(JSON.stringify(await musicProvider('/album/?id='+id)),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}catch(_){return musicError(502,'music-provider-unavailable');}
+  }
+  if(url.pathname==='/api/music/audio' && request.method==='GET'){
+    const id=url.searchParams.get('id')||'',quality=url.searchParams.get('quality')||'HIGH';
+    if(!/^\d{1,20}$/.test(id)||!COSMIC_MUSIC_QUALITIES.has(quality))return musicError(400,'invalid-track');
+    const range=request.headers.get('Range');
+    if(range && !/^bytes=\d+-\d*$/.test(range))return musicError(416,'invalid-range');
+    try{
+      const data=await musicProvider('/track/?id='+id+'&quality='+quality);
+      const target=musicStreamUrl(data);
+      const headers=new Headers({Accept:'audio/*,application/octet-stream'});if(range)headers.set('Range',range);
+      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
+      let response;try{response=await fetch(target.href,{headers,redirect:'manual',signal:controller.signal});}finally{clearTimeout(timer);}
+      if(![200,206].includes(response.status))return musicError(502,'stream-unavailable');
+      const contentType=(response.headers.get('Content-Type')||'').split(';')[0].toLowerCase();
+      if(!/^(audio\/[a-z0-9.+-]+|application\/octet-stream|video\/mp4)$/.test(contentType))return musicError(502,'unsupported-stream-type');
+      const maxBytes=64*1024*1024;
+      const declared=Number(response.headers.get('Content-Length'));
+      if(declared>maxBytes){await response.body?.cancel();return musicError(502,'stream-too-large');}
+      if(range && response.status!==206){await response.body?.cancel();return musicError(502,'range-not-supported');}
+      let count=0;const limiter=new TransformStream({transform(chunk,controller){count+=chunk.byteLength;if(count>maxBytes)throw new Error('stream-too-large');controller.enqueue(chunk);}});
+      const out=new Headers({'Content-Type':contentType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      for(const name of ['Content-Length','Content-Range','Accept-Ranges']){const value=response.headers.get(name);if(value)out.set(name,value);}
+      return new Response(response.body?.pipeThrough(limiter),{status:response.status,headers:out});
+    }catch(_){return musicError(502,'stream-unavailable');}
+  }
+  return musicError(404,'not-found');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/music/')) return handleCosmicMusic(request, env, url);
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });

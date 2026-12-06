@@ -201,6 +201,8 @@ jobs:
           node scripts/test-cosmic-platform-visibility.mjs
           node scripts/test-cosmic-compatibility-corpus.cjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
+          node scripts/test-cosmic-game-health-evidence.mjs
+          node scripts/test-cosmic-music-relay.mjs
           node scripts/test-cosmic-poki-catalog.mjs
           node scripts/test-cosmic-poki-proxy.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
@@ -274,6 +276,8 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-dashboard-browser.mjs
+          node scripts/test-cosmic-music-browser.mjs
+          node scripts/test-drive-mad-save-browser.mjs
       - name: Test Home navigation and session recovery
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -290,3 +294,16 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-offline-save-browser.mjs
+
+  music-live-probe:
+    name: Opt-in real music provider probe
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Probe independent providers without account data
+        run: node scripts/check-cosmic-music-provider-live.mjs

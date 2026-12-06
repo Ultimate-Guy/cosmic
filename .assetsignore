@@ -26,3 +26,6 @@ __pycache__/
 /.gitignore
 /.gitattributes
 /.env*
+
+# Live probes are repository tooling, not public site assets.
+/scripts/check-cosmic-music-provider-live.mjs

@@ -6,7 +6,7 @@ export function proxyCandidates(){
   // Prioritize the route that previously reached actual gameplay. The global
   // browser selection may be stale, blocked or intended for a different site;
   // do not let it silently control the game launcher.
-  const priority=['xylora3','xylora','xylora2','xylora4','xylora6','xylora7','futurniture','cosmic','query','doge'];
+  const priority=['xylora3','xylora','xylora2','xylora4','xylora6','xylora7','futurniture','cosmic','query'];
   return priority.filter(id=>NOTES_PROXY_OPTIONS[id] && NOTES_PROXY_OPTIONS[id].contract!=='baked-route');
 }
 export function isKnownBlockPage(text){

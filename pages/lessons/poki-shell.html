@@ -79,22 +79,11 @@ async function tryNext(){
     if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
     // A cross-origin frame load means only that the outer document loaded. It
     // does not prove that the game or destination did, or identify a filter.
-    const openDestination=()=>{
-      if(run!==generation)return;
-      clearTimeout(watchdog);
-      frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
-      frame.onerror=()=>{if(run===generation)void tryNext();};
-      watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
-      frame.src=url;
-      announce('Opening game. If it stays blank, try the next connection.');
-    };
-    if(NOTES_PROXY_OPTIONS[id].contract==='doge-service-worker'){
-      // The provider needs its own origin to register the routing worker.
-      frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);announce('Preparing connection…');watchdog=setTimeout(openDestination,12000);};
-      frame.onerror=()=>{if(run===generation)void tryNext();};
-      watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
-      frame.src=NOTES_PROXY_OPTIONS[id].baseUrl;
-    }else openDestination();
+    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
+    frame.onerror=()=>{if(run===generation)void tryNext();};
+    watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
+    frame.src=url;
+    announce('Opening game. If it stays blank, try the next connection.');
     return;
   }
   if(run===generation)launchFallback();

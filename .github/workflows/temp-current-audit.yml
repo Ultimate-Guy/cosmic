@@ -36,6 +36,10 @@ jobs:
           const hourly='query($accountTag:string,$start:string,$end:string){viewer{accounts(filter:{accountTag:$accountTag}){workersInvocationsAdaptive(limit:100,filter:{datetime_geq:$start,datetime_leq:$end,scriptName:"cosmicv2"}){dimensions{datetimeHour} sum{requests errors}}}}}';
           const h=await graphql(hourly,{...vars,start:new Date(end-12*3600*1000).toISOString()});
           console.log('::notice::Hourly Worker totals '+JSON.stringify(h.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive??{errors:h.errors}));
+          for(const type of ['AccountWorkersInvocationsAdaptiveDimensions','AccountWorkersOverviewRequestsAdaptiveGroupsDimensions','AccountWorkersAssetsRequestsAdaptiveGroupsDimensions','AccountWorkersInvocationsAdaptiveFilter_InputObject']){
+            const o=await graphql('query($name:String!){__type(name:$name){name fields{name} inputFields{name}}}',{name:type});
+            console.log('::notice::fields '+JSON.stringify(o.data?.__type));
+          }
           const secretResp=await fetch(api+'accounts/'+account+'/workers/scripts/cosmicv2/secrets',{headers:{Authorization:'Bearer '+token}});
           const secretData=await secretResp.json();console.log('::notice::Rivals Worker secret present '+JSON.stringify({http:secretResp.status,present:secretData.result?.some(x=>x.name==='RIVALS_READ_TOKEN')}));
           const rev='c2a5a7f68b9e958fdf3c340043eb419f5ff6e791';
@@ -47,12 +51,28 @@ jobs:
             const body=await r.text();console.log('::notice::Deployed Rivals index '+JSON.stringify({http:r.status,html:body.includes('unity-canvas'),type:r.headers.get('content-type')}));
           }catch(e){console.log('::notice::Deployed Rivals probe unavailable '+e.name+' '+String(e.message).slice(0,160));}
           NODE
-      - name: Configure approved private Rivals read secret
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Examine real Rivals launch and resource requests
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: |
-          set -euo pipefail
-          : "${RIVALS_SYNC_TOKEN:?Rivals Actions token is unavailable}"
-          printf '%s' "$RIVALS_SYNC_TOKEN" | npx --yes wrangler@4 secret put RIVALS_READ_TOKEN --config wrangler.jsonc
+          node --input-type=module <<'NODE'
+          import {chromium} from 'playwright-core';
+          import {acquireLiveSessionCookie} from './scripts/cosmic-live-session.mjs';
+          const origin='https://cosmicv2.v75ultimate.workers.dev';
+          const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
+          const context=await browser.newContext({viewport:{width:800,height:600}});await context.addCookies([cookie]);
+          await context.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+          const page=await context.newPage();const counts={},failed=[],errs=[];
+          page.on('response',r=>{let u;try{u=new URL(r.url())}catch{return}const group=u.origin===origin?(u.pathname.startsWith('/ugs-cdn/')?'game-assets':u.pathname.startsWith('/api/')?'api':'other-worker'): 'external';counts[group]=(counts[group]||0)+1;if(r.status()>=400&&failed.length<30)failed.push({group,status:r.status(),path:u.pathname.slice(-100)});});
+          page.on('pageerror',e=>{if(errs.length<8)errs.push(String(e.message).slice(0,180));});
+          const game=origin+'/ugs-cdn/gh/Ultimate-Guy/rivals@b9ea58033d34745b03419bb326e205ea922c66c2/site/index.html';
+          const shell=new URL('/pages/lessons/game-shell.html',origin);shell.searchParams.set('name','Rivals');shell.searchParams.set('game',game);shell.searchParams.set('shell','cosmic-loader-v11-recovery-rearm');
+          try{await page.goto(shell.href,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForTimeout(90000);
+            const frames=[];for(const f of page.frames()){const u=new URL(f.url(),'https://invalid.invalid');frames.push({origin:u.origin,path:u.pathname.slice(-80),title:(await f.title().catch(()=>'')),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(0,300)});}
+            console.log('::notice::Rivals launch '+JSON.stringify({counts,failed,errs,frames}));
+            const encoded=(await page.screenshot({type:'jpeg',quality:22})).toString('base64');for(let i=0;i<encoded.length;i+=3000)console.log('::notice::PIC '+Math.floor(i/3000)+' '+encoded.slice(i,i+3000));
+          }finally{await browser.close();}
+          NODE

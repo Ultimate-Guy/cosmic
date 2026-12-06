@@ -30,10 +30,14 @@ try{
   for(const path of ['/worker.js','/wrangler.jsonc','/ugs-cdn/gh/example/public@'+'a'.repeat(40)+'/asset.png']){
     r=await get(path);assert.equal(r.status,404,`${path} must not bypass the Entry gate`);
   }
+  r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');
+  r=await get('/api/music/search',{method:'POST',body:'{}'});assert.equal(r.status,401,'music relay must require Entry');
   r=await get('/api/entry-auth');assert.equal((await r.json()).authenticated,false);
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
+  r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,400,'signed Entry reaches validated music route');
   console.log('Wrangler asset routing passed: public bundles; gated HTML, catalog, proxy and server files; signed Entry.');
 }finally{
   try{process.kill(-dev.pid,'SIGTERM');}catch{}

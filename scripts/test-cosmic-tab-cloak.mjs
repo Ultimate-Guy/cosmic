@@ -128,3 +128,28 @@ for(const [presetId,expectedTitle] of [['canvas','Canvas LMS'],['khan','Dashboar
 }
 
 console.log('Cosmic iframe-aware Tab Cloak tests passed.');
+
+// Invalid saved values must cancel pending image probes, just like None.
+const directStart=shell.indexOf('function applyCommandCenterCloak(){');
+const directEnd=shell.indexOf('\napplyCommandCenterCloak();',directStart);
+assert.ok(directStart>=0 && directEnd>directStart);
+const pendingImages=[];
+let directSelected='classroom', directIcon=null;
+const directDoc={title:'Cosmic',head:{appendChild(el){directIcon=el;}},
+  getElementById(){return directIcon;},
+  createElement(){return {href:'',removeAttribute(){},remove(){directIcon=null;}};}};
+const directWindow={};directWindow.top=directWindow;
+class PendingImage { constructor(){pendingImages.push(this);} set src(value){this._src=value;} }
+const applyDirect=new Function('window','document','location','localStorage','Image','replyToCloakShellRequest',
+  'let directCloakId=null,directCloakGeneration=0;'+shell.slice(directStart,directEnd)+';return applyCommandCenterCloak;')(
+    directWindow,directDoc,location,{getItem(){return directSelected;}},PendingImage,()=>{});
+applyDirect();
+const staleIcon=directIcon;
+assert.equal(pendingImages.length,1);
+directSelected='invalid-preset';
+applyDirect();
+assert.equal(directIcon,null);
+pendingImages[0].onload();
+assert.ok(staleIcon.href.startsWith('data:image/'),'an old image probe cannot update the discarded icon after an invalid preset');
+directSelected='classroom';applyDirect();
+assert.ok(directIcon,'the same valid preset can be selected again');

@@ -249,11 +249,11 @@ assert.ok(navStart>=0,'Lessons navigation must be present');
 const navEnd=lessons.indexOf('</div>',navStart);
 assert.ok(navEnd>navStart,'Lessons navigation must close correctly');
 const navMarkup=lessons.slice(navStart,navEnd);
-for(const label of ['Games','Apps','YouTube','Settings','Chat']){
+for(const label of ['Games','Apps','YouTube','Music','Settings','Chat']){
   assert.ok(navMarkup.includes('>'+label+'</'),'Lessons navigation must include '+label);
 }
 const navControlCount=(navMarkup.split('<button ').length-1)+(navMarkup.split('<a ').length-1);
-assert.equal(navControlCount,5,'Lessons must expose exactly five navigation controls');
+assert.equal(navControlCount,6,'Lessons must expose exactly six navigation controls');
 assert.ok(navMarkup.includes('href="lessons.html"')&&navMarkup.includes('aria-current="page"'),'Games link should point to the current Lessons page and identify it as current');
 assert.ok(client.includes("request('bootstrap')"),'chat should initialize from server-backed account data');
 assert.ok(client.includes("request('messages'"),'chat messages must come from authenticated server API');

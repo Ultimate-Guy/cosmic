@@ -65,11 +65,11 @@ try {
   await page.locator('[data-proxy-option=doge]').click();
   await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='doge'&&window.COSMIC_PRXY?.state.available);
   await page.locator('#cn-settings-back').click();
-  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor();
+  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor({state:'attached'}); // The cropped bootstrap can be outside the visible viewport.
   await page.frameLocator('iframe.cn-frame:visible').locator('#doge-target').waitFor({timeout:20000});
   assert.equal(dogeTargets,1,'bootstrap must precede the proxied target');
   await page.locator('#cn-address').fill('https://example.org/');await page.locator('#cn-address').press('Enter');
-  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor();
+  await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor({state:'attached'}); // The cropped bootstrap can be outside the visible viewport.
   await page.locator('#cn-proxy-settings-toggle').click();await page.locator('[data-proxy-option=xylora]').click();
   await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='xylora'&&window.COSMIC_PRXY?.state.available);
   await page.waitForTimeout(13000);

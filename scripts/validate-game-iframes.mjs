@@ -2,11 +2,13 @@
 
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
+import { selectNamedGames, captureEvidence, writeEvidenceReport } from './cosmic-game-health-evidence.mjs';
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = validationUtils;
 
+const EVIDENCE_DIR = process.env.COSMIC_GAME_EVIDENCE_DIR || '';
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
 const GAME_ORIGIN = process.env.COSMIC_GAME_ORIGIN || 'https://cosmicv2.v75ultimate.workers.dev';
 const TARGET_CONCURRENCY = Number(process.env.COSMIC_TARGET_CONCURRENCY || 12);
@@ -763,6 +765,7 @@ async function inspectBrowserGame(browser, game) {
     result.reason = message;
     return result;
   } finally {
+    result.screenshot = await captureEvidence(page, game, EVIDENCE_DIR);
     await Promise.race([
       page.close({ runBeforeUnload: false }).catch(() => {}),
       new Promise(resolve => setTimeout(resolve, 2000))
@@ -807,10 +810,13 @@ async function runBrowserChecks(games) {
 
 async function main() {
   const games = readGames();
+  // An exact-name selection intentionally replaces both default samples so a
+  // targeted audit does not unexpectedly open thousands of game pages.
+  const selected = selectNamedGames(games, process.env.COSMIC_GAME_NAMES, isExcludedCatalogEntry);
   console.log('WAITING FOR LIVE DEPLOYMENT');
   await waitForDeployment();
-  const targetGames = TARGET_SAMPLE > 0 ? sampleTargetGames(games,TARGET_SAMPLE) : games;
-  console.log((TARGET_SAMPLE > 0 ? 'FAST REPRESENTATIVE TARGET TEST: ' : 'FULL TARGET TEST: ') + targetGames.length + ' of ' + games.length + ' games across ' + REGISTRIES.length + ' registries, concurrency ' + TARGET_CONCURRENCY);
+  const targetGames = selected || (TARGET_SAMPLE > 0 ? sampleTargetGames(games,TARGET_SAMPLE) : games);
+  console.log((selected ? 'TARGETED GAME TEST: ' : TARGET_SAMPLE > 0 ? 'FAST REPRESENTATIVE TARGET TEST: ' : 'FULL TARGET TEST: ') + targetGames.length + ' of ' + games.length + ' games across ' + REGISTRIES.length + ' registries, concurrency ' + TARGET_CONCURRENCY);
 
   const targetResults = await runTargetChecks(targetGames);
   const targetFailures = targetResults.filter(r => !r.ok && !r.inconclusive);
@@ -830,14 +836,15 @@ async function main() {
     }
   }
 
-  const samples = sampleGames(games);
+  const samples = selected || sampleGames(games);
   const localBrowserCount = samples.filter(game => game.__registry === REGISTRIES[0]).length;
   const importedBrowserCount = samples.length - localBrowserCount;
   console.log('\nBROWSER IFRAME CHECK: ' + samples.length + ' games (' + localBrowserCount +
     ' first-party local + ' + importedBrowserCount + ' imported), concurrency ' + BROWSER_CONCURRENCY);
-  console.log(FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded production sample; full Games-lib and catalog coverage is manual.');
+  console.log(selected ? 'Only explicitly selected original game entries are checked.' : FULL_BROWSER_AUDIT ? 'Full browser audit enabled.' : 'Routine validation uses a bounded production sample; full Games-lib and catalog coverage is manual.');
 
   const browserResults = await runBrowserChecks(samples);
+  await writeEvidenceReport(EVIDENCE_DIR, browserResults);
   const browserFailures = browserResults.filter(r => !r.ok && !r.inconclusive);
   const browserInconclusive = browserResults.filter(r => r.inconclusive);
 

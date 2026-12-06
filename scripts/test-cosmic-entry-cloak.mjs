@@ -105,8 +105,8 @@ const parentDocument={
 };
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
 let entryImageAtProbeStart='';
-let entryImageOutcome='load';
-class FakeImage{set src(value){this._src=value;entryImageAtProbeStart=parentDocument.getElementById('cosmic-entry-shell-cloak-icon')?.href||'';if(entryImageOutcome==='load')this.onload?.();else this.onerror?.();}}
+let entryImageOutcome='load',entryProbeCount=0;
+class FakeImage{set src(value){entryProbeCount++;this._src=value;entryImageAtProbeStart=parentDocument.getElementById('cosmic-entry-shell-cloak-icon')?.href||'';if(entryImageOutcome==='load')this.onload?.();else this.onerror?.();}}
 vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument,Image:FakeImage});
 assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
 assert.equal(typeof frameLoadHandler,'function','the Entry shell listens for the inner document load before requesting cloak state');
@@ -124,12 +124,17 @@ assert.equal(parentDocument.title,'Home','the Entry shell applies the selected o
 const shellIcon=parentDocument.getElementById('cosmic-entry-shell-cloak-icon');
 assert.ok(shellIcon,'the Entry shell creates an outer-tab favicon link');
 assert.equal(entryImageAtProbeStart,fallbackIcon,'the Entry shell displays the local fallback before the remote image finishes loading');
-assert.ok(shellIcon.href.startsWith(iconUrl+'?')&&shellIcon.href.includes('_cosmic_favicon='),
+assert.equal(shellIcon.href,iconUrl,
   'the Entry shell upgrades to the official icon after successful preload');
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
+assert.equal(entryProbeCount,1,'replayed state does not re-request the icon');
+assert.equal(shellIcon.href,iconUrl,'replayed state does not flash the fallback');
 shellIcon.onerror();
 assert.equal(shellIcon.href,fallbackIcon,'the Entry shell restores its local fallback if the browser rejects the remote icon');
 entryImageOutcome='error';
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
+assert.equal(shellIcon.href,fallbackIcon,'replayed state does not re-probe or reset the icon');
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl+'?other',fallbackIcon}});
 assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,fallbackIcon,
   'a failed remote preload keeps the local PNG favicon visible');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});

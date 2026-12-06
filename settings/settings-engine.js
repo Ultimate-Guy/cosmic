@@ -210,6 +210,7 @@
   });
   const CROSSHAIRS={original:['+', '#2dccff'], 'cyan-hud':['⊕','#00f2ff'], 'red-reticle':['⊙','#ff3b3b'], 'gold-lock':['✣','#ffd700'], 'minimal-dot':['•','#ffffff'], 'neon-pulse':['✦','#00ffef'], 'mono-sharp':['×','#ffffff'], 'purple-tactical':['⊹','#a855f7']};
   let cloakObserver=null;
+  let lastAppliedCloak=null;
   let musicReady=false;
 
   function applyTheme(name){
@@ -383,15 +384,17 @@
     const cloak=get('savedCloak','none');
     if(!document.head)return;
     const preset=TAB_CLOAK_PRESETS[cloak];
+    const changed=lastAppliedCloak!==cloak;
+    lastAppliedCloak=cloak;
     if(cloak==='none'||!preset){
       document.title=originalTitle;
-      restoreDocumentFavicons();
+      if(changed)restoreDocumentFavicons();
       syncTopLevelTab(false,originalTitle,'','');
     }else{
       document.title=preset.title;
       const fallbackIcon=preset.fallbackIcon||makeCloakIcon(preset.accent);
       const iconUrl=preset.icon||fallbackIcon;
-      setDocumentFavicon(iconUrl,fallbackIcon);
+      if(changed)setDocumentFavicon(iconUrl,fallbackIcon);
       syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon);
     }
     if(!cloakObserver){
@@ -525,5 +528,7 @@
     window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith('cosmic-')||e.key==='savedCloak'||e.key==='disableStudyCloak')applyAll();});
   }
 
+  // Apply a saved title before deferred page scripts or slow resources finish.
+  if(get('savedCloak','none')!=='none')applyCloak();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();

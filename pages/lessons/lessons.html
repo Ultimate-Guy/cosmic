@@ -254,6 +254,14 @@
             updateCatalogStatus(query);
             renderNextBatch();
         }
+        function publishCatalog(games){
+            if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;
+            allGames=games;
+            window.__COSMIC_GAME_CATALOG__=allGames;
+            try{window.dispatchEvent(new Event('cosmic-game-catalog-ready'));}catch(e){}
+            document.getElementById('loading')?.remove();
+            applyCatalogSearch();
+        }
         async function loadRegistry(){
             if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;
             try{
@@ -263,15 +271,16 @@
                 if(!index||index.schemaVersion!==1||!Array.isArray(index.games))throw new Error('Game search index has an unsupported format');
                 if(index.games.length!==Number(index.localCount)+Number(index.importedCount))throw new Error('Game search index count does not match its manifest');
                 if(index.games.some(game=>!game||typeof game.path!=='string'||!game.path.trim()||typeof game.name!=='string'||!game.id))throw new Error('Game search index contains an entry without a stable ID, name, or launch reference');
-                const poki=await fetch('poki-games.json?v=1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
-                allGames=window.CosmicPokiCatalog?window.CosmicPokiCatalog.merge(index.games,poki):index.games;
-                window.__COSMIC_GAME_CATALOG__=allGames;
-                try{window.dispatchEvent(new Event('cosmic-game-catalog-ready'));}catch(e){}
-                filteredGames=allGames;
-                document.getElementById('loading')?.remove();
-                noResults.style.display='none';
-                updateCatalogStatus('');
-                renderNextBatch();
+                // Originals are usable without waiting for the separate Poki catalog.
+                publishCatalog(index.games);
+                const controller=new AbortController();
+                const timer=setTimeout(()=>controller.abort(),8000);
+                try{
+                    const response=await fetch('poki-games.json?v=1',{cache:'no-store',signal:controller.signal});
+                    const poki=response.ok?await response.json():null;
+                    if(poki&&window.CosmicPokiCatalog)publishCatalog(window.CosmicPokiCatalog.merge(index.games,poki));
+                }catch(error){console.warn('Poki catalog unavailable; original games remain available.',error);}
+                finally{clearTimeout(timer);}
             }catch(error){
                 const loading=document.getElementById('loading');
                 if(loading)loading.textContent='Could not load the game catalog. Please refresh.';
@@ -282,6 +291,21 @@
         }
         if(isUnlocked()){beginAccountGate();}else{try{sessionStorage.removeItem(ACCESS_KEY);sessionStorage.removeItem('cosmicGuestModeV1');}catch(e){}document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}
         if(!isUnlocked()&&window.__COSMIC_ENTRY_SESSION__===true){window.__COSMIC_ENTRY_SESSION__=false;finishEntry();}
+        // Never reveal protected content from this timer. If the account script
+        // failed to load or its UI disappeared, offer a visible retry instead of
+        // leaving a blank page. Existing account and Entry gates remain intact.
+        setTimeout(()=>{
+            if(!accountGatePending||gamesRevealed)return;
+            const visible=id=>{const el=document.getElementById(id);return el&&getComputedStyle(el).display!=='none'&&getComputedStyle(el).visibility!=='hidden';};
+            if(visible('cosmic-required-account')||visible('admin-password-gate')||visible('password-gate'))return;
+            const status=document.getElementById('cosmic-gate-status');
+            const text=document.getElementById('cosmic-gate-status-text');
+            const retry=document.getElementById('cosmic-gate-retry');
+            if(status)status.style.display='grid';
+            if(text)text.textContent='The Games page is still checking your session. Please retry if it does not finish.';
+            if(retry)retry.style.display='block';
+        },10000);
+
         searchInput.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(applyCatalogSearch,100);});
         loadMoreButton.addEventListener('click',renderNextBatch);
         // Keep pagination explicit: the "Load more" button is the single source of batch changes.

@@ -75,6 +75,9 @@ try {
   await page.waitForTimeout(13000);
   assert.equal(dogeTargets,1,'a cancelled bootstrap must never navigate after switching providers');
   console.log('Cosmic Pr-xy mirror crop and navigation passed with mocked provider.');
+} catch(error) {
+  console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));
+  process.exitCode=1;
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

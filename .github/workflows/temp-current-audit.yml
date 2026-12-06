@@ -4,27 +4,33 @@ permissions:
   contents: read
 jobs:
   proxy-bootstrap:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [example, drive]
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright-core@1.55.0
-      - name: Test service worker bootstrap and inspect navigation contract
+      - name: Test cross-origin iframe bootstrap followed by proxied document
+        env:
+          TARGET_KIND: ${{ matrix.target }}
         run: |
           node --input-type=module <<'NODE'
-          import {chromium} from 'playwright-core';
-          const base='https://dogeub.customiseta.com.br', target='https://poki.com/en/g/drive-mad';
+          import {chromium} from 'playwright-core';import http from 'node:http';
+          const base='https://dogeub.customiseta.com.br',target=process.env.TARGET_KIND==='drive'?'https://poki.com/en/g/drive-mad':'https://example.com/';
           const key='2bj5SY0V',encoded=[...new TextEncoder().encode(target)].map((b,i)=>(b^key.charCodeAt(i%key.length)).toString(16).padStart(2,'0')).join('');
+          const server=http.createServer((req,res)=>res.writeHead(200,{'Content-Type':'text/html'}).end('<iframe id="proxy" style="width:1200px;height:750px"></iframe>'));await new Promise(r=>server.listen(0,'127.0.0.1',r));
           const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
-          const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage();
+          const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),failures=[];
+          page.on('requestfailed',r=>{if(failures.length<8)failures.push({host:new URL(r.url()).hostname,reason:r.failure()?.errorText});});
           try{
-            await page.goto(base+'/',{waitUntil:'domcontentloaded',timeout:30000});await page.waitForTimeout(10000);
-            const reg=await page.evaluate(async()=>({registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:!!r.active})),controlled:!!navigator.serviceWorker.controller}));
-            console.log('::notice::Boot registrations '+JSON.stringify(reg));
-            const scripts=await page.locator('script[src]').evaluateAll(nodes=>nodes.map(n=>n.src).filter(s=>s.startsWith(location.origin)));
-            for(const script of scripts){const body=await page.evaluate(async u=>fetch(u).then(r=>r.text()).catch(()=>''),script);let snippets=[];for(const term of ['serviceWorker','searchParams','postMessage','2bj5SY0V','/q/r/']){let pos=body.indexOf(term);if(pos>=0)snippets.push({term,snippet:body.slice(Math.max(0,pos-150),pos+350)});}console.log('::notice::Script clues '+JSON.stringify({script:new URL(script).pathname,length:body.length,snippets}));}
-            const response=await page.goto(base+'/q/r/'+encoded,{waitUntil:'domcontentloaded',timeout:30000}).catch(()=>null);await page.waitForTimeout(45000);
+            await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#proxy').evaluate((el,url)=>el.src=url,base+'/');await page.waitForTimeout(15000);
+            let f=page.frames().find(f=>f.url().startsWith(base));
+            const boot=await f?.evaluate(async()=>({registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:!!r.active})),controlled:!!navigator.serviceWorker.controller})).catch(()=>null);
+            await page.locator('#proxy').evaluate((el,url)=>el.src=url,base+'/q/r/'+encoded);await page.waitForTimeout(50000);
             let frames=[];for(const f of page.frames())frames.push({url:f.url().slice(0,160),title:await f.title().catch(()=>''),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(0,250)});
-            console.log('::notice::Direct after bootstrap '+JSON.stringify({status:response?.status(),frames}));
-          }finally{await browser.close();}
+            console.log('::notice::Cross-origin bootstrap '+JSON.stringify({target:process.env.TARGET_KIND,boot,frames,failures}));
+          }finally{await browser.close();server.close();}
           NODE

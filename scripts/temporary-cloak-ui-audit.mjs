@@ -20,11 +20,9 @@ try{
  const page=await context.newPage();await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#cc-blank').waitFor();
  const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-blank').click()]);await popup.frameLocator('#cosmic-frame').locator('#cc-dashboard').waitFor();await popup.bringToFront();await popup.waitForTimeout(1800);
  console.log('::notice title=Cloak test::'+JSON.stringify({url:popup.url(),title:await popup.title(),icon:await popup.locator('link[rel="icon"]').count()}));
- const dataIcon=await popup.locator('link[rel="icon"]').getAttribute('href');
- const blobPage=await context.newPage();
- const blobUrl=await page.evaluate(icon=>URL.createObjectURL(new Blob(['<!doctype html><title>BlobTest</title><link rel="icon" type="image/png" href="'+icon+'">'],{type:'text/html'})),dataIcon);
- await blobPage.goto(blobUrl);
- const httpPage=await context.newPage();await httpPage.goto(base+'/');await httpPage.evaluate(icon=>{document.title='HttpTest';document.querySelectorAll('link[rel~="icon"]').forEach(x=>x.remove());const l=document.createElement('link');l.rel='icon';l.type='image/png';l.href=icon;document.head.append(l)},dataIcon);
- await httpPage.waitForTimeout(2000);
+ const [realBlob]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-blob').click()]);
+ await realBlob.frameLocator('#cosmic-frame').locator('#cc-dashboard').waitFor();
+ await realBlob.bringToFront();await realBlob.waitForTimeout(2000);
+ console.log('::notice title=Real blob shell::'+JSON.stringify({url:realBlob.url().split(':')[0],title:await realBlob.title(),icon:await realBlob.locator('link[rel="icon"]').count()}));
  try{execFileSync('import',['-window','root','/tmp/cosmic-cloak-ui.png'],{stdio:'pipe'});}catch(e){console.log('::error title=Screenshot failure::'+String(e.stderr||e.message).replace(/\n/g,' '));throw e;}
 }finally{await browser.close();await new Promise(r=>server.close(r));}

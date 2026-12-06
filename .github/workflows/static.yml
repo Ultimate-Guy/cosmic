@@ -204,7 +204,7 @@ jobs:
           # handled by script_pat below. Version it explicitly on each deploy.
           index_page=site/'index.html'
           index_html=index_page.read_text(encoding='utf-8')
-          index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v10'
+          index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v11'
           if index_html.count(index_cc_old)!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
 

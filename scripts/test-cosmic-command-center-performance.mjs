@@ -30,7 +30,7 @@ assert.ok(workflow.includes("'cosmic-command-center.js':build_tag"),
   'deploy build versions the Command Center script so browsers receive catalog loader updates');
 assert.ok(workflow.includes("command_center_marker=\"const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';\""),
   'deploy build injects the exact build tag into the Command Center catalog URL');
-assert.ok(workflow.includes("index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v10'") &&
+assert.ok(workflow.includes("index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v11'") &&
   workflow.includes("index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)"),
   'root index.html receives a build-specific Command Center script URL');
 assert.ok(!workflow.includes("if count!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')"),

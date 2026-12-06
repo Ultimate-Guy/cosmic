@@ -211,9 +211,8 @@ for (const combo of [
   assert.ok(card && portalRoot.children.includes(card), 'CalculusPracticeEngine.renderWidget must mount a study card');
 }
 
-// Verify Auto Cloak iframe (`about:blank` / `cosmicCloakShell=1`) activates on
-// docked viewport gaps and console probes without false-triggering on normal desktop gaps
-// or stalling HeadlessChrome / page load.
+// Large viewport gaps and inspection probes are not reliable evidence for
+// replacing a live page. Explicit print still displays the worksheet.
 {
   const runCloakFrameProbe = ({ widthGap = 0, heightGap = 0, imgEvaluated = false, readyState = 'complete', ticks = 2 }) => {
     const intervals = [];
@@ -287,8 +286,7 @@ for (const combo of [
       console: fakeConsole,
       MutationObserver: class { observe() {} }
     });
-    assert.ok(intervals.length > 0, 'Auto Cloak iframe must arm the inspection interval');
-    for (let i = 0; i < ticks; i++) intervals[0]();
+    for (let i = 0; i < ticks; i++) for (const interval of intervals) interval();
     return iframeWindow.CosmicDevToolsGuard.isTriggered();
   };
 
@@ -296,10 +294,10 @@ for (const combo of [
     'Normal desktop chrome gaps inside Auto Cloak must not false-trigger');
   assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0, readyState: 'loading' }), false,
     'Must not false-trigger while document is still loading');
-  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0, ticks: 2 }), true,
-    'Docked inspector viewport gap on outer about:blank tab must trigger inside Auto Cloak iframe');
-  assert.equal(runCloakFrameProbe({ imgEvaluated: true, ticks: 2 }), true,
-    'DOM/Image console probe must trigger inside Auto Cloak iframe');
+  assert.equal(runCloakFrameProbe({ widthGap: 380, heightGap: 0, ticks: 2 }), false,
+    'Large window gaps must not replace a live page');
+  assert.equal(runCloakFrameProbe({ imgEvaluated: true, ticks: 2 }), false,
+    'Console formatting must not replace a live page');
 }
 
 // Verify Worker protects raw HTTP / direct script, manifest, SW, catalog & HTML inspection without blocking browsers.

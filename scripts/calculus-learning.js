@@ -1427,8 +1427,8 @@
 
       let worksheetLayerActive = false;
       let printLayoutActive = false;
-      let signalCount = 0;
       const SHEET_ID = 'calculus-study-sheet';
+      let normalizedSheetStyle = null;
 
       const SHEET_CSS = [
         'position:fixed',
@@ -1449,6 +1449,11 @@
       const mountWorksheet = () => {
         if (!document.body || typeof document.createElement !== 'function') return null;
         let sheet = document.getElementById(SHEET_ID);
+        if (normalizedSheetStyle === null) {
+          const sample = document.createElement('div');
+          sample.style.cssText = SHEET_CSS;
+          normalizedSheetStyle = sample.style.cssText;
+        }
         if (!sheet) {
           sheet = document.createElement('div');
           sheet.id = SHEET_ID;
@@ -1461,7 +1466,7 @@
             true
           ));
           document.body.appendChild(sheet);
-        } else if (sheet.getAttribute('style') !== SHEET_CSS) {
+        } else if (sheet.style.cssText !== normalizedSheetStyle) {
           sheet.style.cssText = SHEET_CSS;
         }
         return sheet;
@@ -1527,120 +1532,24 @@
         }
       };
 
-      const isMobileTouchViewport = () => {
-        try {
-          return window.matchMedia('(pointer: coarse)').matches && window.innerWidth <= 1024;
-        } catch (_) {
-          return false;
-        }
-      };
-
-      let lastProbeTimestamp = 0;
-
-      const runInteractiveProbes = () => {
-        if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
-        if (typeof console === 'undefined' || typeof console.debug !== 'function') return false;
-        try {
-          if (!/\[native code\]/.test(Function.prototype.toString.call(console.debug))) return false;
-        } catch (_) {
-          return false;
-        }
-        const now = Date.now();
-        if (now - lastProbeTimestamp < 2200) return false;
-        lastProbeTimestamp = now;
-
-        let detected = false;
-        try {
-          const expr = /./;
-          expr.toString = () => {
-            detected = true;
-            return 'f(x)';
-          };
-          console.debug('%c', expr);
-          if (detected) return true;
-        } catch (_) {}
-
-        try {
-          if (typeof document.createElement === 'function') {
-            const node = document.createElement('span');
-            Object.defineProperty(node, 'id', {
-              get() {
-                detected = true;
-                return 'calc-node-1';
-              }
-            });
-            console.debug('%c', node);
-            if (detected) return true;
-          }
-          if (typeof Image === 'function') {
-            const img = new Image();
-            Object.defineProperty(img, 'id', {
-              get() {
-                detected = true;
-                return 'calc-img-1';
-              }
-            });
-            console.debug('%c', img);
-            if (detected) return true;
-          }
-        } catch (_) {}
-
-        return detected;
-      };
-
-      const checkViewportState = () => {
-        if (!isPrimarySurface || isAutomatedSession || isMobileTouchViewport()) return false;
-        try {
-          if (document.visibilityState === 'hidden') return false;
-          if (document.readyState && document.readyState !== 'complete') return false;
-          let hostWin = window;
-          try {
-            if (window.top && typeof window.top.outerWidth === 'number') hostWin = window.top;
-          } catch (_) {}
-          const widthGap = Math.max(0, (hostWin.outerWidth || 0) - (hostWin.innerWidth || 0));
-          const heightGap = Math.max(0, (hostWin.outerHeight || 0) - (hostWin.innerHeight || 0));
-          if ((hostWin.outerWidth > 0 && widthGap > 260) || (hostWin.outerHeight > 0 && heightGap > 300)) {
-            return true;
-          }
-          if (runInteractiveProbes()) return true;
-        } catch (_) {}
-        return false;
-      };
-
-      const syncStudyLayout = () => {
-        if (!isPrimarySurface || isAutomatedSession || printLayoutActive) return;
-        const signaled = checkViewportState();
-        if (signaled) {
-          signalCount++;
-          if (signalCount >= 2 && !worksheetLayerActive) {
-            toggleWorksheetLayer(true);
-          } else if (worksheetLayerActive) {
-            mountWorksheet();
-          }
-        } else {
-          signalCount = 0;
-          if (worksheetLayerActive) toggleWorksheetLayer(false);
-        }
-      };
-
+      // Window chrome, split views, zoom and side panels all create large
+      // outer/inner size gaps. They are not reliable evidence of inspection:
+      // automatically covering the page here can freeze or hide a real session.
+      // Keep the worksheet for explicit printing, without changing the tab
+      // appearance merely because a user resized their browser.
       if (isPrimarySurface && !isAutomatedSession) {
-        window.addEventListener('resize', syncStudyLayout, { passive: true });
-        window.addEventListener('focus', syncStudyLayout, { passive: true });
         window.addEventListener('beforeprint', () => {
           printLayoutActive = true;
           toggleWorksheetLayer(true);
         });
         window.addEventListener('afterprint', () => {
           printLayoutActive = false;
-          syncStudyLayout();
+          if (worksheetLayerActive) toggleWorksheetLayer(false);
         });
-        window.setInterval(syncStudyLayout, 900);
 
         try {
           const observer = new MutationObserver(() => {
-            if (worksheetLayerActive || printLayoutActive) {
-              mountWorksheet();
-            }
+            if (worksheetLayerActive || printLayoutActive) mountWorksheet();
           });
           if (document.documentElement) {
             observer.observe(document.documentElement, {

@@ -28,7 +28,10 @@ const catalog = buildOfflinePackCatalog(localGames, ugsGames, {
   base: '/cosmic/',
   apiOrigin: 'https://cosmicv2.v75ultimate.workers.dev'
 });
-assert.ok(catalog.length >= 3100, `Expected 3,100+ offline games, got ${catalog.length}`);
+assert.ok(catalog.length >= 3000, `Expected 3,000+ owner-repository offline candidates, got ${catalog.length}`);
+assert.ok(!catalog.some(g=>g.source==='GN-Math'), 'Third-party GN-Math repository entries are excluded');
+for (const path of ['https://poki.com/en/g/drive-mad','pages/lessons/poki-shell.html?slug=drive-mad','https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html','https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html']) assert.equal(isOfflinePackSupported({name:'Game',path}),false,path+' must not enter the offline catalog');
+assert.ok(!buildOfflinePackCatalog([{name:'Poki',path:'https://poki.com/en/g/drive-mad'}],[{name:'Third party',path:'https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html'}]).length);
 assert.ok(catalog.some((g) => g.isLocal && g.launchUrl.startsWith('https://ultimate-guy.github.io/cosmic/pages/lessons/')), 'Local games resolve under Pages base');
 assert.ok(catalog.some((g) => g.source === 'UGS' && g.launchUrl.startsWith('https://cosmicv2.v75ultimate.workers.dev/ugs/')), 'UGS games resolve against Worker API origin');
 assert.ok(catalog.some((g) => g.name === 'Antimatter Dimensions' && g.launchUrl.includes('/ugs-cdn/gh/Ultimate-Guy/AntimatterDimensions@')), 'Antimatter Dimensions is in offline catalog');

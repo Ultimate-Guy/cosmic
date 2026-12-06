@@ -20,7 +20,8 @@ try{
  const page=await context.newPage();await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#cc-blank').waitFor();
  const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-blank').click()]);await popup.frameLocator('#cosmic-frame').locator('#cc-dashboard').waitFor();await popup.bringToFront();await popup.waitForTimeout(1800);
  console.log('::notice title=Cloak test::'+JSON.stringify({url:popup.url(),title:await popup.title(),icon:await popup.locator('link[rel="icon"]').count()}));
- const [realBlob]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-blob').click()]);
+ const launcher=await context.newPage();await launcher.goto(base+'/',{waitUntil:'domcontentloaded'});await launcher.locator('#cc-blob').waitFor();
+ const [realBlob]=await Promise.all([launcher.waitForEvent('popup'),launcher.locator('#cc-blob').click()]);
  await realBlob.frameLocator('#cosmic-frame').locator('#cc-dashboard').waitFor();
  await realBlob.bringToFront();await realBlob.waitForTimeout(2000);
  console.log('::notice title=Real blob shell::'+JSON.stringify({url:realBlob.url().split(':')[0],title:await realBlob.title(),icon:await realBlob.locator('link[rel="icon"]').count()}));

@@ -548,7 +548,7 @@ function renderAccountRequestQueue(requests){
   const details=[
    'Requested '+(created?new Date(created).toLocaleString():'date unavailable'),
    row.preferred_name?'Private name: '+row.preferred_name:'',
-   row.private_name_prompted?'The applicant chose not to provide a private name.':'',
+   row.private_name_prompted&&!row.preferred_name?'The applicant chose not to provide a private name.':'',
    row.request_message?'Message: '+row.request_message:''
   ].filter(Boolean).join(' · ');
   const action=row.status==='pending'
@@ -585,7 +585,7 @@ async function loadAccountRequests(options={}){
   const data=await call('account_requests_list');
   accountRequestQueueCache=Array.isArray(data.requests)?data.requests:[];
   renderAccountRequestQueue(accountRequestQueueCache);
-  if(!options.quiet)accountRequestQueueStatus('Connected to Cosmic Cloud · '+Number(data.pending_count||0)+' awaiting review'+(Number(data.processing_count||0)?' · '+Number(data.processing_count)+' processing':'')+'.');
+  if(!options.quiet)accountRequestQueueStatus('Connected to Cosmic Cloud · '+Number(data.pending_count||0)+' awaiting review'+(Number(data.processing_count||0)?' · '+Number(data.processing_count)+' processing':'')+(Number(data.needs_attention_count||0)?' · '+Number(data.needs_attention_count)+' need attention':'')+'.');
   return true;
  }catch(error){
   const message=friendlyCloudError(error);

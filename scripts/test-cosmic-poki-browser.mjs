@@ -76,9 +76,11 @@ try{
   assert.match(new URL(page.url()).searchParams.get('game'),/Drive%20Mad\/index\.html/,'Original game opens the matched Cosmic version');
   allFail=true;attempted=[];
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
-  await page.waitForURL('**/game-shell.html?**');
-  const target=new URL(page.url());assert.match(target.searchParams.get('game'),/Drive%20Mad\/index\.html/);
-  assert.ok(new Set(attempted).size>2,'try compatible routes before fallback');
+  await page.waitForSelector('#message.visible');
+  assert.match(await page.locator('#detail').innerText(),/choose Original game/);
+  assert.match(page.url(),/poki-shell\.html/,'connection exhaustion must not automatically switch versions');
+  assert.equal(await page.locator('#fallback').isVisible(),true);
+  assert.ok(new Set(attempted).size>2,'try compatible routes before showing an error');
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=subway-surfers');
   await page.waitForSelector('#message.visible');assert.match(await page.locator('#detail').innerText(),/no matching Cosmic version/);
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=subway-surfers&fallback=${original.id}`);

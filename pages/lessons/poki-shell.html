@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cosmic Game</title>
 <script src="../../settings/settings-engine.js?build=cosmic-cursor-shell-v1"></script>
-<script src="../../scripts/cosmic-poki-catalog.js?v=1"></script>
+<script src="../../scripts/cosmic-poki-catalog.js?v=2"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03080d;color:#e9f8ff;font:14px system-ui,sans-serif}
 #stage{position:fixed;inset:0;overflow:hidden;background:#000}
@@ -81,7 +81,9 @@ async function tryNext(){
     announce('Opening game. If it stays blank, try the next connection.');
     return;
   }
-  if(run===generation)launchFallback();
+  if(run===generation)showError(fallback
+    ? 'Available connections could not open this game. You can retry a connection or choose Original game; progress may differ.'
+    : 'Available connections could not open this game, and no matching Cosmic version is available.');
 }
 async function init(){
   let granted=false;try{granted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1';}catch{}

@@ -20,8 +20,9 @@
         .game-thumb { display:block; width:100%; height:auto; aspect-ratio:1/1; border-radius:12px; object-fit:cover; background:#000; }
         .game-title { font-size:.85rem; line-height:1.2; text-align:center; min-height:2.2em; display:grid; place-items:center; }
         .card-actions { display:grid; grid-template-columns:1fr; gap:8px; }
-        .play-btn,.blank-btn { width:100%; height:36px; font-size:.72rem; border-radius:999px; cursor:pointer; font-weight:bold; }
-        .play-btn { background:var(--accent); color:#031721; border:none; }
+        .play-btn,.blank-btn,.snapshot-btn { width:100%; height:36px; font-size:.72rem; border-radius:999px; cursor:pointer; font-weight:bold; }
+        .play-btn,.snapshot-btn { background:var(--accent); color:#031721; border:none; }
+        .snapshot-btn { display:grid; place-items:center; text-decoration:none; }
         .blank-btn { background:transparent; border:1px solid var(--accent); color:var(--accent); }
         html, body { width:100%; max-width:100%; overflow-x:hidden !important; }
         #site-content, main { width:100%; max-width:100%; min-width:0; overflow-x:hidden; }
@@ -230,7 +231,7 @@
             play.textContent='Play';
             play.addEventListener('click',()=>{window.location.href=shellUrl(game);});
             actions.appendChild(play);
-            if(game.name==='Drive Mad' && String(game.path||'').includes('Drive%20Mad/index.html')){const backup=document.createElement('a');backup.href='../guides/drive-mad-save.html';backup.textContent='Save snapshot';backup.className='play-btn';backup.style.textAlign='center';backup.style.textDecoration='none';actions.appendChild(backup);}
+            if(game.name==='Drive Mad' && String(game.path||'').includes('Drive%20Mad/index.html')){const backup=document.createElement('a');backup.href='../guides/drive-mad-save.html';backup.textContent='Save snapshot';backup.className='snapshot-btn';actions.appendChild(backup);}
             card.appendChild(actions);
             return card;
         }

@@ -372,14 +372,14 @@
     const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:100000,hash:'SHA-256'},material,256);
     return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');
   }
-  async function accountApi(path,body,method){
+  async function accountApi(path,body,method,extraHeaders={}){
     let response;
     const controller=new AbortController();
     const timer=setTimeout(()=>controller.abort(),10000);
     try{
       response=await fetch(apiBase+path,{
         method:method||(body?'POST':'GET'),
-        headers:(()=>{const headers=new Headers(body?{'Content-Type':'application/json'}:{});const deviceId=cosmicDeviceId();if(deviceId)headers.set('X-Cosmic-Device',deviceId);return headers;})(),
+        headers:(()=>{const headers=new Headers({...extraHeaders,...(body?{'Content-Type':'application/json'}:{})});const deviceId=cosmicDeviceId();if(deviceId)headers.set('X-Cosmic-Device',deviceId);return headers;})(),
         body:body?JSON.stringify(body):undefined,
         credentials:'include',
         cache:'no-store',
@@ -498,7 +498,7 @@
       const localHash=await passwordHash(password,cached.salt);
       if(localHash!==cached.hash)throw (cloudError.message==='cloud-login-not-enabled'?cloudError:new Error('invalid-credentials'));
       // Old same-device accounts still need a server-verified token before they can sign in.
-      await accountApi('/api/cosmic-profile?username='+encodeURIComponent(cached.username||username)+'&account_token='+encodeURIComponent(cached.accountToken),undefined,'GET');
+      await accountApi('/api/cosmic-profile?username='+encodeURIComponent(cached.username||username),undefined,'GET',{Authorization:'Bearer '+cached.accountToken});
       return {username:cached.username||username,account_token:cached.accountToken};
     }
     if(data.pending===true){

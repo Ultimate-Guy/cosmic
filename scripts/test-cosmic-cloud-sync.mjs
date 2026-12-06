@@ -28,7 +28,7 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   });
   const fetchMock = async (url, options={}) => {
     const method = String(options.method || 'GET').toUpperCase();
-    calls.push({url:String(url),method,body:options.body ? JSON.parse(options.body) : null});
+    calls.push({url:String(url),method,headers:new Headers(options.headers||{}),body:options.body ? JSON.parse(options.body) : null});
     if(onFetch)await onFetch(calls.at(-1));
     if(method==='GET') return jsonResponse({ok:true,profile:remoteProfile});
     assert.equal(method,'POST');
@@ -46,6 +46,16 @@ function harness({username='Alice', accountToken='token', initial={}, remote={},
   const context = {window,document:documentMock,setInterval:(fn,ms)=>intervals.push({fn,ms}),location:{hostname:'cosmic.test',origin:'https://cosmic.test'},localStorage:storage,fetch:fetchMock,URL,Headers,encodeURIComponent,console,AbortController,crypto:webcrypto,TextEncoder,setTimeout,clearTimeout,Date:DateClass};
   vm.runInNewContext(source, context, {filename:'cosmic-cloud-profile.js'});
   return {api:window.CosmicCloudProfile,values,calls,intervals,getRemote:()=>remoteProfile,setRemote:value=>{remoteProfile=value;}};
+}
+
+{
+  const h=harness();
+  await h.api.load();
+  await h.api.sync();
+  for (const call of h.calls.filter(c=>c.method==='GET'&&c.url.includes('/api/cosmic-profile'))) {
+    assert.equal(call.headers.get('Authorization'),'Bearer token');
+    assert.equal(new URL(call.url).searchParams.has('account_token'),false);
+  }
 }
 
 {

@@ -180,14 +180,14 @@
     finally{clearTimeout(timer);}
   }
 
-  async function request(path, body) {
+  async function request(path, body, extraHeaders={}) {
     let response;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     try {
       response = await fetch(API + path, {
         method: body ? 'POST' : 'GET',
-        headers: cosmicDeviceHeaders(body ? {'Content-Type':'application/json'} : {}),
+        headers: cosmicDeviceHeaders({...extraHeaders,...(body ? {'Content-Type':'application/json'} : {})}),
         body: body ? JSON.stringify(body) : undefined,
         cache: 'no-store',
         credentials:'include',
@@ -245,8 +245,7 @@
     const entry={expiresAt:Date.now()+ACCOUNT_VERIFICATION_CACHE_MS,promise:null};
     entry.promise=(async()=>{
       try{
-        await request('/api/cosmic-profile?username='+encodeURIComponent(username)+
-          '&account_token='+encodeURIComponent(token));
+        await request('/api/cosmic-profile?username='+encodeURIComponent(username),undefined,{Authorization:'Bearer '+token});
         return true;
       }catch(error){
         return isTransientAccountVerificationFailure(error)?null:false;
@@ -267,8 +266,8 @@
     if(!isEntryPage||!hasEntry()||!account?.username||!accountToken||window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__||privateIdentityPromptOpen||privateIdentityCheckPending||document.getElementById('cosmic-private-identity-prompt'))return;
     privateIdentityCheckPending=true;
     try{
-      const query='?username='+encodeURIComponent(account.username)+'&account_token='+encodeURIComponent(accountToken);
-      const response=await fetch(API+'/api/private-identity'+query,{method:'GET',headers:cosmicDeviceHeaders(),credentials:'include',cache:'no-store'});
+      const query='?username='+encodeURIComponent(account.username);
+      const response=await fetch(API+'/api/private-identity'+query,{method:'GET',headers:cosmicDeviceHeaders({Authorization:'Bearer '+accountToken}),credentials:'include',cache:'no-store'});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!data.ok||data.preferred_name||data.prompt_dismissed)return;
       privateIdentityPromptOpen=true;

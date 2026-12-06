@@ -24,7 +24,7 @@ async function safeFetch(path,options={}){
  try{
   const response=await fetch(path,{
    method,cache:'no-store',credentials:'same-origin',
-   headers:options.expectScript?{'Accept':'application/javascript, text/javascript, */*'}:undefined,
+   headers:options.expectScript?{'Accept':'application/javascript, text/javascript, */*'}:options.headers,
    signal:controller.signal
   });
   const contentType=response.headers.get('content-type')||'';
@@ -80,8 +80,8 @@ async function runDiagnostics(){
  try{
   const saved=window.CosmicCloudProfile?.local?.();
   if(saved?.username&&saved?.account_token){
-   const url=window.CosmicCloudProfile.api+'/api/cosmic-profile?username='+encodeURIComponent(saved.username)+'&account_token='+encodeURIComponent(saved.account_token);
-   const result=await safeFetch(url);
+   const url=window.CosmicCloudProfile.api+'/api/cosmic-profile?username='+encodeURIComponent(saved.username);
+   const result=await safeFetch(url,{headers:{Authorization:'Bearer '+saved.account_token}});
    accountOk=result.ok;
    accountMessage=result.ok?'Cosmic Cloud accepted the current account session.':result.status===401?'Cloud rejected the saved session. Sign in again manually if needed.':result.reason||('Cloud session check returned HTTP '+result.status+'.');
   }
@@ -113,8 +113,8 @@ async function revalidateAccount(){
  try{
   const saved=window.CosmicCloudProfile?.local?.();
   if(!saved?.username||!saved?.account_token)throw new Error('No saved account session was found. Open Cosmic Account and sign in normally.');
-  const url=window.CosmicCloudProfile.api+'/api/cosmic-profile?username='+encodeURIComponent(saved.username)+'&account_token='+encodeURIComponent(saved.account_token);
-  const result=await safeFetch(url);
+  const url=window.CosmicCloudProfile.api+'/api/cosmic-profile?username='+encodeURIComponent(saved.username);
+  const result=await safeFetch(url,{headers:{Authorization:'Bearer '+saved.account_token}});
   if(result.ok){status('Cosmic Cloud accepted the current account session. Your sign-in state and saved data were left unchanged.');return;}
   if(result.status===401)throw new Error('Cosmic Cloud rejected the saved session. Sign in again manually; Cosmic did not sign you out.');
   throw new Error(result.reason||'Cloud returned HTTP '+result.status+'. Try again when the service is reachable.');

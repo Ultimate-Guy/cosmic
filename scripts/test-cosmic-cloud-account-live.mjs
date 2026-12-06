@@ -84,7 +84,7 @@ try{
   check(featureAuth.response.status===401&&featureAuth.data?.error==='unauthorized',
     'account-scoped notifications remain protected by Cloud account authentication');
 
-  const profileAuth=await api('/api/cosmic-profile?username='+encodeURIComponent(probeUsername)+'&account_token=invalid-live-smoke-token');
+  const profileAuth=await api('/api/cosmic-profile?username='+encodeURIComponent(probeUsername),{headers:{Authorization:'Bearer invalid-live-smoke-token'}});
   check(profileAuth.response.status===401,
     'Cloud profile reads reject invalid account tokens without mutating profile data');
 

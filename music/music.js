@@ -6,7 +6,7 @@ let library=[];try{const value=JSON.parse(localStorage.getItem(key)||'[]');if(Ar
 let playlists=[];try{const value=JSON.parse(localStorage.getItem('cosmicMusicPlaylistsV1')||'[]');if(Array.isArray(value))playlists=value.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.tracks)).slice(0,50).map(p=>({name:p.name.slice(0,80),tracks:p.tracks.filter(validTrack).slice(0,500)}));}catch(_){}
 let queue=[],index=-1,view='discover',type='tracks',query='',shuffle=false,repeat=false,requestNumber=0,openPlaylist=-1;
 function savePlaylists(){try{localStorage.setItem('cosmicMusicPlaylistsV1',JSON.stringify(playlists));}catch(_){status('Could not save playlists on this device.');}}
-function validId(id){return /^\d{1,20}$/.test(String(id||''));}
+function validId(id){return /^[A-Za-z0-9_-]{1,80}$/.test(String(id||''));}
 function validTrack(t){return t && validId(t.id) && typeof t.title==='string' && t.title.length<=300 && typeof t.artist==='string' && t.artist.length<=300;}
 function save(){try{localStorage.setItem(key,JSON.stringify(library));}catch(_){status('Could not save your library on this device.');}}
 function status(text){$('status').textContent=text;}

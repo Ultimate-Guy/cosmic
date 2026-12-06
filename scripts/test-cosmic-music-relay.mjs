@@ -10,8 +10,8 @@ const sandbox={URL,Headers,Response,Request,TextDecoder,Uint8Array,TransformStre
  hasValidEntrySession:async()=>session,
  fetch:async(target,options)=>{calls.push({target:String(target),options});
   if(mode==='redirect')return new Response(null,{status:302,headers:{location:'https://evil.example/secret'}});
-  if(String(target).includes('/track/'))return Response.json([{duration:10},{manifest:btoa(JSON.stringify({urls:['https://audio.tidal.com/test.flac?signature=private']}))}]);
-  if(String(target).startsWith('https://audio.tidal.com/'))return new Response('sound',{status:206,headers:{'Content-Type':'audio/flac','Content-Range':'bytes 0-4/5','Content-Length':'5'}});
+  if(String(target).startsWith('https://tracks.monochrome.st/track/'))return new Response('sound',{status:206,headers:{'Content-Type':'application/octet-stream','Content-Range':'bytes 0-4/5','Content-Length':'5'}});
+  if(String(target).startsWith('https://tracks.monochrome.st/search/tracks'))return Response.json({tracks:[{trackId:'1',title:'hello',artistNames:['artist']}]});
   return Response.json({tracks:{items:[{id:1,title:'hello'}]}});
  }};
 const handler=vm.runInNewContext(worker.slice(start,end)+';handleCosmicMusic',sandbox);
@@ -22,18 +22,13 @@ session=false;assert.equal((await run(req('/api/music/search',{method:'POST'})))
 limited=true;assert.equal((await run(req('/api/music/search',{method:'POST'}))).status,429);limited=false;
 assert.equal((await run(req('/api/music/search',{method:'POST',headers:{Origin:'https://evil.test'}}))).status,403);
 assert.equal((await run(req('/api/music/search',{method:'POST',body:JSON.stringify({query:'hello',type:'tracks'})}))).status,200);
-assert.ok(calls.at(-1).target.includes('/search/?s=hello'));
+assert.ok(calls.at(-1).target.includes('/search/tracks?q=hello'));
 assert.equal((await run(req('/api/music/search',{method:'POST',body:JSON.stringify({query:'x',type:'__proto__'})}))).status,400);
 assert.equal((await run(req('/api/music/search',{method:'POST',body:JSON.stringify({query:'x'.repeat(3000),type:'tracks'})}))).status,400);
-assert.equal((await run(req('/api/music/audio?id=123&quality=HIGH',{headers:{Range:'bytes=0-4'}}))).status,206);
+assert.equal((await run(req('/api/music/audio?id=123&quality=LOSSLESS',{headers:{Range:'bytes=0-4'}}))).status,206);
 assert.equal(calls.at(-1).options.redirect,'manual');assert.equal(calls.at(-1).options.headers.get('Range'),'bytes=0-4');
-assert.equal((await run(req('/api/music/audio?id=123&quality=HIGH',{headers:{Range:'bytes=0-1,4-5'}}))).status,416);
-assert.equal((await run(req('/api/music/audio?id=abc&quality=HIGH'))).status,400);
-const resolve=vm.runInNewContext('musicStreamUrl',sandbox);
-assert.throws(()=>resolve([{OriginalTrackUrl:'https://tidal.com.evil.example/x'}]));
-assert.throws(()=>resolve([{OriginalTrackUrl:'https://tidal.com@evil.example/x'}]));
-assert.throws(()=>resolve([{OriginalTrackUrl:'http://audio.tidal.com/x'}]));
-assert.throws(()=>resolve([{manifest:btoa('<MPD>https://audio.tidal.com/foo</MPD>')}]));
+assert.equal((await run(req('/api/music/audio?id=123&quality=LOSSLESS',{headers:{Range:'bytes=0-1,4-5'}}))).status,416);
+assert.equal((await run(req('/api/music/audio?id=%2F&quality=LOSSLESS'))).status,400);
 mode='redirect';calls=[];assert.equal((await run(req('/api/music/search',{method:'POST',body:JSON.stringify({query:'hello',type:'tracks'})}))).status,502);
 assert.ok(calls.every(call=>call.options.redirect==='manual' && !call.target.includes('evil.example')));
 assert.ok(worker.includes("url.pathname.startsWith('/api/music/')") && worker.includes("'/music/index.html'"));

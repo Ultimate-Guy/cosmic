@@ -1546,7 +1546,7 @@ class UsernameRegistry {
     if(request.method==='GET'){
       const url=new URL(request.url);
       username=String(url.searchParams.get('username')||'').trim();
-      token=String(url.searchParams.get('account_token')||'').trim();
+      token=String((request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||url.searchParams.get('account_token')||'').trim();
     }else{
       try{body=await request.json()}catch{return this.json({ok:false,error:'invalid-json'},400)}
       username=String(body.username||'').trim();
@@ -1586,7 +1586,7 @@ class UsernameRegistry {
     if (request.method === 'GET') {
       const url=new URL(request.url);
       username=(url.searchParams.get('username')||'').trim();
-      token=url.searchParams.get('account_token')||'';
+      token=(request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||url.searchParams.get('account_token')||'';
     } else {
       let body; try { body=await request.json(); } catch { return this.json({ok:false,error:'invalid-json'},400); }
       username=typeof body?.username==='string'?body.username.trim():'';
@@ -8040,6 +8040,13 @@ async function forwardRegistryPath(request, env, path, extraHeaders = null) {
     const target = new URL(path, request.url);
     target.search = url.search;
     const headers = new Headers(request.headers);
+    // Older clients may still send a private identity token in the URL. Do not
+    // propagate it to the Durable Object's observable request URL.
+    if (path === '/private-identity' && request.method === 'GET') {
+      const legacyToken = target.searchParams.get('account_token');
+      target.searchParams.delete('account_token');
+      if (!headers.has('Authorization') && legacyToken) headers.set('Authorization', 'Bearer ' + legacyToken);
+    }
     headers.delete('X-Cosmic-Admin-Verified');
     if (extraHeaders && typeof extraHeaders === 'object') {
       for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, String(v));
@@ -10616,7 +10623,7 @@ export default {
     }
     if (url.pathname === '/api/cosmic-profile' && request.method === 'GET') {
       const username=(url.searchParams.get('username')||'').trim();
-      const token=url.searchParams.get('account_token')||'';
+      const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||url.searchParams.get('account_token')||'';
       try {
         const id=env.USERNAME_REGISTRY.idFromName('global');
         // A Cloud profile read must stay a GET all the way into the Durable
@@ -10625,8 +10632,8 @@ export default {
         // verifying an account token.
         const internalUrl=new URL('/profile',request.url);
         internalUrl.searchParams.set('username',username);
-        internalUrl.searchParams.set('account_token',token);
         const internalHeaders=new Headers();
+        if(token)internalHeaders.set('Authorization','Bearer '+token);
         for(const name of ['Cookie','CF-Connecting-IP','X-Cosmic-Device']){
           const value=request.headers.get(name);
           if(value)internalHeaders.set(name,value);

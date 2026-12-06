@@ -17,7 +17,7 @@ assert.ok(repair.includes("url.searchParams.set('repair',repairCacheKey.slice(7)
   'Repair Center adds a per-run cache buster to avoid stale script responses');
 assert.ok(repair.includes("cache:'no-store'")&&repair.includes("credentials:'same-origin'"),
   'script checks bypass stale browser HTTP cache without changing account or storage state');
-assert.ok(repair.includes("options.expectScript?{'Accept':'application/javascript, text/javascript, */*'}:undefined"),
+assert.ok(repair.includes("options.expectScript?{'Accept':'application/javascript, text/javascript, */*'}:options.headers"),
   'core script probes request JavaScript assets rather than HTML documents');
 assert.ok(repair.includes("server returned HTML instead of a JavaScript asset")&&repair.includes("response.headers.get('content-type')"),
   'Repair Center identifies HTML fallbacks and includes useful status/content-type details for failed assets');

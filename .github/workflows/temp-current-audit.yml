@@ -5,7 +5,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
       - name: Inspect aggregate metrics and Rivals configuration without exposing secrets
@@ -73,6 +73,35 @@ jobs:
           try{await page.goto(shell.href,{waitUntil:'domcontentloaded',timeout:30000});await page.waitForTimeout(90000);
             const frames=[];for(const f of page.frames()){const u=new URL(f.url(),'https://invalid.invalid');frames.push({origin:u.origin,path:u.pathname.slice(-80),title:(await f.title().catch(()=>'')),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(0,300)});}
             console.log('::notice::Rivals launch '+JSON.stringify({counts,failed,errs,frames}));
+            await page.mouse.click(341,367);await page.waitForTimeout(15000);
             const encoded=(await page.screenshot({type:'jpeg',quality:22})).toString('base64');for(let i=0;i<encoded.length;i+=3000)console.log('::notice::PIC '+Math.floor(i/3000)+' '+encoded.slice(i,i+3000));
           }finally{await browser.close();}
+          NODE
+  live-count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sample live request categories without recording URLs or identifiers
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          node <<'NODE'
+          const {spawn}=require('child_process');
+          const child=spawn('npx',['--yes','wrangler@4','tail','cosmicv2','--format','json','--config','wrangler.jsonc'],{detached:true,stdio:['ignore','pipe','pipe'],env:{...process.env,CI:'true'}});
+          let buf='',stderr='',n=0;const counts={};
+          function category(raw){let p;try{p=new URL(raw).pathname}catch{return 'non-http'};
+            if(p.startsWith('/ugs-cdn/'))return 'game CDN proxy';
+            if(/^\/(ugs-repo|ugs|gfiles|deadplate-assets)\//.test(p))return 'other game proxy';
+            if(p.startsWith('/api/')){const name=p.split('/')[2];return 'API '+(['cosmic-profile','cosmic-features','site-state','chat','mail','entry-auth','accounts','private-identity','site-ban-check'].includes(name)?name:'other');}
+            if(/\.(js|mjs|css|png|jpe?g|svg|webp|woff2?|ttf|wasm|data)$/i.test(p))return 'static-like asset';
+            return 'document/catalog/other';
+          }
+          function record(line){try{const e=JSON.parse(line);const raw=e.event?.request?.url||e.event?.request?.urlString;if(!raw)return;const k=category(raw);counts[k]=(counts[k]||0)+1;n++;}catch{}}
+          child.stdout.on('data',chunk=>{buf+=chunk;let pos;while((pos=buf.indexOf('\n'))>=0){record(buf.slice(0,pos));buf=buf.slice(pos+1)}if(buf.length>200000)buf='';});
+          child.stderr.on('data',chunk=>{stderr=(stderr+chunk.toString()).slice(-6000)});
+          child.on('error',()=>console.log('::notice::Live tail could not start'));
+          child.on('exit',(code)=>{console.log('::notice::Live tail result '+JSON.stringify({events:n,categories:counts,exit:code,permissionDenied:/403|permission|authori[sz]/i.test(stderr),message:stderr?'diagnostic output suppressed':'none'}));});
+          setTimeout(()=>{try{process.kill(-child.pid,'SIGTERM')}catch{}},130000);
           NODE

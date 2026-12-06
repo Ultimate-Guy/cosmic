@@ -28,7 +28,7 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
    if(query.startsWith('SELECT id,type,title,body,href,details,created_at,read_at FROM cosmic_notifications')){
     return rows(state.notifications.map(row=>({...row,created_at:row.created_at||old,read_at:row.read_at||null})).sort((a,b)=>Number(b.created_at)-Number(a.created_at)).slice(0,100));
    }
-   if(query.startsWith("SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
+   if(query.startsWith("SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,reviewed_at,review_started_at FROM cosmic_account_requests WHERE status IN")){
     return rows([...state.requests.values()].filter(row=>['pending','approving','approved'].includes(row.status)).sort((a,b)=>Number(a.created_at)-Number(b.created_at)));
    }
    if(query.startsWith('SELECT request_token_hash,status FROM cosmic_account_requests WHERE id=?')){
@@ -66,7 +66,8 @@ function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',opt
    if(query.startsWith('SELECT status,review_started_at FROM cosmic_account_requests WHERE id=?')){
     const row=state.requests.get(args[0]);return rows(row?[{status:row.status,review_started_at:row.review_started_at}]:[]);
    }
-   if(query.startsWith('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE')||
+   if(query.startsWith('SELECT username,account_token,password_salt,password_hash,created_at FROM accounts WHERE username=? COLLATE NOCASE')||
+      query.startsWith('SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE')||
       query.startsWith('SELECT username,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE')||
       query.startsWith('SELECT username FROM accounts WHERE username=? COLLATE NOCASE')){
     const row=state.accounts.get(String(args[0]).toLowerCase());return rows(row?[row]:[]);
@@ -181,6 +182,46 @@ async function decide(instance,requestId,decision='allow'){
  const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'candidate',account_token:'member-token'}});
  assert.equal(response.status,403,'the direct queue remains owner-only');
  assert.equal(response.body.error,'forbidden');
+}
+
+// Approved account credentials may later rotate without reopening the old request.
+{
+ const reviewTime=Date.now()-10000;
+ const rows=[
+  {...requestRow('approved-reset','reset_candidate','approved'),reviewed_at:reviewTime},
+  {...requestRow('approved-uncertain','uncertain_candidate','approved'),reviewed_at:reviewTime},
+  {...requestRow('interrupted-mismatch','collision_candidate','approving'),reviewed_at:reviewTime}
+ ];
+ const accounts=[
+  {username:'reset_candidate',password_salt:'new-salt',password_hash:'new-hash',account_token:'token',created_at:reviewTime},
+  {username:'uncertain_candidate',password_salt:'new-salt',password_hash:'new-hash',account_token:'token',created_at:reviewTime-1000},
+  {username:'collision_candidate',password_salt:'new-salt',password_hash:'new-hash',account_token:'token',created_at:reviewTime}
+ ];
+ const {instance,state}=fixture(rows,accounts);
+ const response=await instance.cosmicFeatures({body:{action:'account_requests_list',username:'thedevilangel',account_token:'owner-token'}});
+ const byId=new Map(response.body.requests.map(row=>[row.id,row]));
+ assert.equal(byId.has('approved-reset'),false,'an approved request stays complete after the account password rotates');
+ assert.equal(state.accounts.get('reset_candidate').password_hash,'new-hash','the queue never changes current account credentials');
+ assert.equal(state.requests.get('approved-reset').status,'approved','the request remains approved');
+ assert.equal(byId.get('approved-uncertain').status,'account-mismatch','uncertain historical ownership remains visible');
+ assert.equal(byId.get('interrupted-mismatch').status,'account-mismatch','an unfinished collision is not silently approved');
+}
+
+// The owner queue must not claim a supplied private name was omitted.
+{
+ const client=await readFile(new URL('./cosmic-features.js',import.meta.url),'utf8');
+ const start=client.indexOf('function renderAccountRequestQueue(requests){');
+ const end=client.indexOf('async function loadAccountRequests(',start);
+ assert.ok(start>=0&&end>start);
+ const host={innerHTML:'',querySelectorAll:()=>[]};
+ const render=new Function('$','safe',client.slice(start,end)+';return renderAccountRequestQueue;')(
+  ()=>host,v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+ );
+ render([{id:'r',username:'sample',preferred_name:'Provided',private_name_prompted:true,status:'account-mismatch'}]);
+ assert.match(host.innerHTML,/Private name: Provided/);
+ assert.doesNotMatch(host.innerHTML,/chose not to provide/);
+ render([{id:'r',username:'sample',preferred_name:'',private_name_prompted:true,status:'account-mismatch'}]);
+ assert.match(host.innerHTML,/chose not to provide/);
 }
 
 // Applicant cancellation is token-scoped, state-verified, and safe to retry after a lost response.

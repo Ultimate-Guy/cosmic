@@ -5326,18 +5326,22 @@ if(action==='quest-board-update'){
     if(action==='account_requests_list'){
       if(user!=='thedevilangel')return this.json({ok:false,error:'forbidden'},403);
       const rows=await this.state.storage.sql.exec(
-        "SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving','approved') ORDER BY created_at ASC LIMIT 250"
+        "SELECT id,username,password_salt,password_hash,preferred_name,private_name_prompted,request_message,status,created_at,reviewed_at,review_started_at FROM cosmic_account_requests WHERE status IN ('pending','approving','approved') ORDER BY created_at ASC LIMIT 250"
       ).toArray();
       const now=Date.now(),requests=[];
       for(const row of rows){
         let status=String(row.status||'unknown'),stale=false,statusMessage='';
         const account=await this.state.storage.sql.exec(
-          'SELECT username,account_token,password_salt,password_hash FROM accounts WHERE username=? COLLATE NOCASE',row.username
+          'SELECT username,account_token,password_salt,password_hash,created_at FROM accounts WHERE username=? COLLATE NOCASE',row.username
         ).toArray()[0];
         const credentialsMatch=!!(account&&account.account_token&&row.password_salt&&row.password_hash&&
           account.password_salt===row.password_salt&&account.password_hash===row.password_hash);
         if(status==='approved'){
-          if(credentialsMatch)continue;
+          // Approval creates the account and records review at the same time.
+          // A later password reset rotates the hash/salt; it does not reopen an
+          // already completed request. Never change or restore account credentials.
+          const createdByApproval=!!(account?.account_token&&Number(row.reviewed_at)>0&&Number(account.created_at)===Number(row.reviewed_at));
+          if(credentialsMatch||createdByApproval)continue;
           if(!account&&row.password_salt&&row.password_hash){
             this.state.storage.sql.exec(
               "UPDATE cosmic_account_requests SET status='pending',review_started_at=0 WHERE id=? AND status='approved' AND password_salt=? AND password_hash=?",

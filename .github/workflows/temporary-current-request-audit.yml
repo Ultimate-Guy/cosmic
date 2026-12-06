@@ -27,7 +27,7 @@ jobs:
               print('::notice title=Worker metrics::GraphQL query returned errors; no request breakdown available.');raise SystemExit(0)
             rows=result['data']['viewer']['accounts'][0]['workersInvocationsAdaptive']
             rows=[r for r in rows if r['dimensions']['scriptName'] in ('cosmicv2','cosmicpr0xy')]
-            for row in rows:print('::notice title=Hourly Worker requests::'+json.dumps(row,separators=(',',':')))
+            print('::notice title=Hourly Worker requests::'+json.dumps(rows,separators=(',',':')))
           except Exception as e:
             print('::notice title=Worker metrics::Read-only metrics query unavailable: '+type(e).__name__)
           PY

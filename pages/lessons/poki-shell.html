@@ -22,8 +22,8 @@ button{font:700 12px system-ui;border:1px solid #4cbfdf;border-radius:8px;backgr
 <nav id="controls" aria-label="Game controls"><button id="home" type="button">← Games</button><button id="fullscreen" type="button">Fullscreen</button><button id="view" type="button">Show full page</button><button id="retry" type="button">Try next connection</button><button id="fallback" type="button" hidden>Original version</button></nav>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
-import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v22';
-import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=2';
+import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23';
+import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=3';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
 const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
 let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0, statusTimer=0;
@@ -79,11 +79,22 @@ async function tryNext(){
     if(NOTES_PROXY_OPTIONS[id].contract==='xylora-browser'){const u=new URL(url);u.searchParams.set('cosmic-nav',String(++serial));url=u.href;}
     // A cross-origin frame load means only that the outer document loaded. It
     // does not prove that the game or destination did, or identify a filter.
-    frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
-    frame.onerror=()=>{if(run===generation)void tryNext();};
-    watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
-    frame.src=url;
-    announce('Opening game. If it stays blank, try the next connection.');
+    const openDestination=()=>{
+      if(run!==generation)return;
+      clearTimeout(watchdog);
+      frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);frame.style.visibility='visible';announce('If the game is blocked or blank, select Try next connection.',12000);};
+      frame.onerror=()=>{if(run===generation)void tryNext();};
+      watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
+      frame.src=url;
+      announce('Opening game. If it stays blank, try the next connection.');
+    };
+    if(NOTES_PROXY_OPTIONS[id].contract==='doge-service-worker'){
+      // The provider needs its own origin to register the routing worker.
+      frame.onload=()=>{if(run!==generation)return;clearTimeout(watchdog);announce('Preparing connection…');watchdog=setTimeout(openDestination,12000);};
+      frame.onerror=()=>{if(run===generation)void tryNext();};
+      watchdog=setTimeout(()=>{if(run===generation)void tryNext();},30000);
+      frame.src=NOTES_PROXY_OPTIONS[id].baseUrl;
+    }else openDestination();
     return;
   }
   if(run===generation)launchFallback();

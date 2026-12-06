@@ -606,6 +606,7 @@
     return new URL(pathPart,GAME_ORIGIN+'/');
   }
   function gameTarget(item){
+    if(item?.pokiSlug&&window.CosmicPokiCatalog)return window.CosmicPokiCatalog.launcherUrl(item,new URL(base+'pages/lessons/',location.origin));
     const target=gameSourceUrl(item);
     const shell=new URL(base+'pages/lessons/game-shell.html',location.origin);
     shell.searchParams.set('game',target.href);
@@ -772,7 +773,44 @@
   function themeModal(){const p=profile();const m=openModal('cosmic-theme','Cosmic Themes',`<label>Theme<select id="ct-theme"><option value="nebula">Nebula</option><option value="deep-space">Deep Space</option><option value="solar-flare">Solar Flare</option><option value="synthwave">Synthwave</option></select></label><label>Animation intensity<select id="ct-motion"><option value="0">Off</option><option value="0.5">Low</option><option value="1">Normal</option></select></label><button class="cosmic-primary" id="ct-save">Apply</button>`);m.querySelector('#ct-theme').value=p.theme||'nebula';m.querySelector('#ct-motion').value=String(p.motion??1);m.querySelector('#ct-save').onclick=()=>{const q=profile();q.theme=m.querySelector('#ct-theme').value;q.motion=Number(m.querySelector('#ct-motion').value);writeProfile(q);applyTheme();m.style.display='none';};}
   function helpModal(){openModal('cosmic-help','Controls & Help',`<div class="cosmic-help"><b>Universal:</b><br><kbd>/</kbd> Focus search • <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> Command Palette • <kbd>?</kbd> Help<br><br><b>Gamepad:</b><br>${navigator.getGamepads?'Gamepad API is supported in this browser. Connect a controller and launch a game to use its native controls.':'Gamepad API is unavailable in this browser.'}<br><br>Game-specific controls are shown when a game exposes them; Cosmic never changes the game's own controls.</div>`);}
   function collectionsModal(){const defs=collections.length?collections:[{name:'5-minute games',category:'Arcade'},{name:'Best keyboard games',tags:['keyboard']},{name:'Chill apps',kind:'app'},{name:'Multiplayer night',category:'Multiplayer'}];const body=defs.map(c=>`<button class="cosmic-tool" data-collection="${safe(c.name)}">${safe(c.name)}</button>`).join('');const m=openModal('cosmic-collections','Cosmic Collections',body);m.querySelectorAll('[data-collection]').forEach(b=>b.onclick=()=>{const c=defs.find(x=>x.name===b.dataset.collection);const list=allItems.filter(x=>(!c.kind||x.kind===c.kind)&&(!c.category||x.category===c.category)&&(!c.tags||c.tags.some(t=>(x.tags||[]).includes(t))));m.querySelector('[data-body]').innerHTML=`<p>${list.length} item(s)</p><div class="cosmic-grid">${list.slice(0,24).map(x=>`<button class="cosmic-tool">${safe(x.name)}</button>`).join('')}</div>`;m.querySelectorAll('.cosmic-grid button').forEach((q,i)=>q.onclick=()=>{const x=list.slice(0,24)[i];recordOpen(x);location.href=launchTarget(x);});});}
-  async function healthModal(){const m=openModal('cosmic-health','Registry Health Check','<p>Checking registered paths…</p><div id="ch-results"></div>'),out=m.querySelector('#ch-results'),results=[];for(const x of allItems){let url='';try{url=x.kind==='game'?new URL(base+x.path.replace(/^.*?pages\/lessons\//,'pages/lessons/')+'index.html',location.origin).href:new URL(x.path+(x.entry||''),location.href).href;}catch(_){results.push([x,'Invalid URL']);continue;}try{const r=await fetch(url,{method:'HEAD',cache:'no-store'});results.push([x,r.ok?`OK ${r.status}`:`Broken ${r.status}`]);}catch(_){results.push([x,x.kind==='app'&&/^https?:\/\//.test(x.path)?'External / browser-restricted':'Request failed']);}}const bad=results.filter(x=>!/^(OK|External)/.test(x[1]));out.innerHTML=`<p><b>${results.length}</b> checked • <b>${bad.length}</b> issue(s)</p>${results.map(([x,s])=>`<div class="cosmic-stat"><b>${safe(x.name)}</b> — ${safe(s)}</div>`).join('')}`;}
+  // A full registry scan can consume thousands of Worker requests in one
+  // click. Start with a bounded, evenly distributed sample and make the
+  // expensive remainder explicit and cancellable.
+  let healthScanGeneration=0,healthScanController=null;
+  function healthModal(){
+    const m=openModal('cosmic-health','Registry Health Check','<p id="ch-status" role="status"></p><button id="ch-full" type="button" disabled>Check remaining entries</button><button id="ch-stop" type="button">Stop</button><div id="ch-results"></div>');
+    const out=m.querySelector('#ch-results'),status=m.querySelector('#ch-status'),full=m.querySelector('#ch-full'),stop=m.querySelector('#ch-stop');
+    const items=allItems.slice(),count=Math.min(25,items.length);
+    const sample=Array.from({length:count},(_,i)=>items[Math.floor(i*items.length/count)]);
+    const sampled=new Set(sample),remaining=items.filter(item=>!sampled.has(item)),results=[];
+    const generation=++healthScanGeneration;
+    healthScanController?.abort();healthScanController=null;
+    const render=()=>{
+      const bad=results.filter(([,value])=>!/^(OK|External)/.test(value));
+      out.innerHTML=`<p><b>${results.length}</b> of ${items.length} checked • <b>${bad.length}</b> issue(s)</p>${results.map(([x,value])=>`<div class="cosmic-stat"><b>${safe(x.name)}</b> — ${safe(value)}</div>`).join('')}`;
+    };
+    async function scan(list,label){
+      full.disabled=true;stop.disabled=false;
+      for(const item of list){
+        if(generation!==healthScanGeneration||m.style.display==='none')break;
+        status.textContent=`${label}: ${results.length} of ${items.length} checked…`;
+        let url='';try{url=item.kind==='game'?new URL(base+item.path.replace(/^.*?pages\/lessons\//,'pages/lessons/')+'index.html',location.origin).href:new URL(item.path+(item.entry||''),location.href).href;}catch(_){results.push([item,'Invalid URL']);continue;}
+        const controller=new AbortController();healthScanController=controller;
+        const timer=setTimeout(()=>controller.abort(),8000);
+        try{const r=await fetch(url,{method:'HEAD',cache:'no-store',signal:controller.signal});if(generation!==healthScanGeneration||m.style.display==='none')break;results.push([item,r.ok?`OK ${r.status}`:`Broken ${r.status}`]);}
+        catch(_){if(generation!==healthScanGeneration||m.style.display==='none')break;results.push([item,item.kind==='app'&&/^https?:\/\//.test(item.path)?'External / browser-restricted':'Request failed']);}
+        finally{clearTimeout(timer);if(healthScanController===controller)healthScanController=null;}
+      }
+      if(generation!==healthScanGeneration)return;
+      render();stop.disabled=true;
+      if(m.style.display==='none')return;
+      status.textContent=label==='Sample'&&remaining.length?`Sample complete. Checking the remaining ${remaining.length} entries can use up to ${remaining.length} additional requests.`:'Registry check complete.';
+      full.disabled=label!=='Sample'||remaining.length===0;
+    }
+    stop.onclick=()=>{++healthScanGeneration;healthScanController?.abort();healthScanController=null;stop.disabled=true;full.disabled=true;status.textContent='Check stopped.';render();};
+    full.onclick=()=>{if(!confirm(`Checking the remaining ${remaining.length} entries may use up to ${remaining.length} additional Worker requests. Continue?`))return;void scan(remaining,'Full check');};
+    void scan(sample,'Sample');
+  }
   function studioUrl(source, gameName='') {
     const path=location.pathname||'';
     const lessonsIndex=path.indexOf('/pages/lessons/');

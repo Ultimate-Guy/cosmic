@@ -23,7 +23,7 @@ const buttons = [...html.matchAll(
   label: content.match(/<strong>([^<]+)<\/strong>/)?.[1] || ''
 }));
 
-const order = ['futurniture', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7'];
+const order = ['futurniture', 'angelfern', 'xylora', 'xylora2', 'xylora3', 'xylora4', 'xylora6', 'learnhive', 'query', 'cosmic', 'xylora7', 'doge'];
 assert.deepEqual(buttons, order.map(id => ({id, label: NOTES_PROXY_OPTIONS[id].label})));
 assert.ok(!html.includes('data-proxy-option="mnm"'));
 assert.equal(normalizeProxyOption('mnm'),DEFAULT_NOTES_PROXY_OPTION);
@@ -47,6 +47,10 @@ for (const [index, base] of mirrors.entries()) {
   assert.deepEqual(selected.attempted, [id]);
   assert.equal(selected.verification, 'unverified');
 }
+assert.equal(toProxyOptionUrl('doge','https://poki.com/en/g/kick-the-buddy'),'https://dogeub.customiseta.com.br/q/r/5a161e4520631f79420d015c7d3a5f3b1d07041a34765b3f510947413b3c1d3447060e4c');
+assert.equal((await verifyProxyOption('doge')).verification,'unverified');
+assert.equal((await verifyProxyOptions('doge')).verification,'unverified');
+assert.throws(()=>toProxyOptionUrl('doge','javascript:alert(1)'),/HTTP and HTTPS/);
 const failed = await verifyProxyOptions('query', async () => { throw new Error('unreachable'); });
 assert.ok(!failed.attempted.some(id => id.startsWith('xylora')));
 assert.equal(normalizeProxyOption('masterchess'), DEFAULT_NOTES_PROXY_OPTION);

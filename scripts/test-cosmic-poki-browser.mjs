@@ -16,17 +16,23 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const base=`http://127.0.0.1:${server.address().port}`;
-  let allFail=false, failFirst=false, holdProbes=false, releaseProbes, attempted=[];
+  let allFail=false, failFirst=false, dogeOnly=false, holdProbes=false, releaseProbes, attempted=[];
   await page.route(/^https:\/\//,async route=>{
     const url=route.request().url(), type=route.request().resourceType();
     if(holdProbes && type!=='document')await new Promise(resolve=>{releaseProbes=resolve;});
     attempted.push(new URL(url).hostname);
-    if(allFail || url.includes('wusntjnkmd.customiseta.com.br') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
+    if(allFail || (dogeOnly && !url.includes('dogeub.customiseta.com.br')) || url.includes('wusntjnkmd.customiseta.com.br') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
     if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:117px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html',body:'proxy shell'});
   });
   await page.goto(base+'/pages/lessons/poki-shell.html');
   await page.evaluate(()=>{sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');localStorage.setItem('cosmicPrxyProxyOptionV3','xylora3')});
+  // Legacy game-shell links must never iframe poki.com directly.
+  attempted=[];
+  await page.goto(base+'/pages/lessons/game-shell.html?game='+encodeURIComponent('https://poki.com/en/g/subway-surfers')+'&name=Subway').catch(()=>{});
+  await page.waitForURL('**/poki-shell.html?slug=subway-surfers');
+  await page.frameLocator('#frame').locator('#game').waitFor();
+  assert.ok(!attempted.includes('poki.com'),'Poki should only be reached via a proxy');
   const index=JSON.parse(await fs.readFile('pages/lessons/games-search-index.json','utf8'));
   const original=index.games.find(g=>g.name==='Drive Mad');
   await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
@@ -71,6 +77,14 @@ try{
   allFail=false;failFirst=false;await page.locator('#retry').click();
   await page.frameLocator('#frame').locator('#game').waitFor();
   assert.equal(await page.locator('#message').isVisible(),false,'exhausted attempts can be restarted');
+  // The service-worker-backed provider must visit its origin before a target.
+  dogeOnly=true;attempted=[];
+  await page.goto(base+'/pages/lessons/poki-shell.html?slug=subway-surfers');
+  await page.waitForFunction(()=>document.querySelector('#frame').src==='https://dogeub.customiseta.com.br/');
+  assert.equal(await page.locator('#frame').evaluate(e=>e.style.visibility),'hidden');
+  await page.waitForFunction(()=>document.querySelector('#frame').src.startsWith('https://dogeub.customiseta.com.br/q/r/'),null,{timeout:20000});
+  await page.frameLocator('#frame').locator('#game').waitFor();
+  dogeOnly=false;
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=not-real');await page.waitForSelector('#message.visible');
   console.log('Poki launcher crop, controls and explicit error fallback passed with mocked proxy.');
 }catch(error){console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));process.exitCode=1;}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

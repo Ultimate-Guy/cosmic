@@ -3,34 +3,31 @@ on: [pull_request]
 permissions:
   contents: read
 jobs:
-  proxy-bootstrap:
+  poki-integration:
     strategy:
       fail-fast: false
       matrix:
-        target: [example, drive]
+        slug: [kick-the-buddy, drive-mad, subway-surfers]
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - run: npm install --no-save playwright-core@1.55.0
-      - name: Test cross-origin iframe bootstrap followed by proxied document
+      - name: Test new proxy through the actual Poki launcher
         env:
-          TARGET_KIND: ${{ matrix.target }}
+          GAME_SLUG: ${{ matrix.slug }}
         run: |
           node --input-type=module <<'NODE'
-          import {chromium} from 'playwright-core';import http from 'node:http';
-          const base='https://dogeub.customiseta.com.br',target=process.env.TARGET_KIND==='drive'?'https://poki.com/en/g/drive-mad':'https://example.com/';
-          const key='2bj5SY0V',encoded=[...new TextEncoder().encode(target)].map((b,i)=>(b^key.charCodeAt(i%key.length)).toString(16).padStart(2,'0')).join('');
-          const server=http.createServer((req,res)=>res.writeHead(200,{'Content-Type':'text/html'}).end('<iframe id="proxy" style="width:1200px;height:750px"></iframe>'));await new Promise(r=>server.listen(0,'127.0.0.1',r));
-          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});
-          const context=await browser.newContext({viewport:{width:1280,height:800}}),page=await context.newPage(),failures=[];
-          page.on('requestfailed',r=>{if(failures.length<8)failures.push({host:new URL(r.url()).hostname,reason:r.failure()?.errorText});});
+          import {chromium} from 'playwright-core';import http from 'node:http';import fs from 'node:fs/promises';import path from 'node:path';
+          const root=process.cwd();const server=http.createServer(async(req,res)=>{const p=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://local').pathname));if(!p.startsWith(root+path.sep))return res.writeHead(403).end();try{const b=await fs.readFile(p),ext=path.extname(p);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'})[ext]||'application/octet-stream'}).end(b);}catch{res.writeHead(404).end();}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader','--use-gl=swiftshader']});const page=await browser.newPage({viewport:{width:1280,height:800}});
+          const errors=[];page.on('response',r=>{const u=new URL(r.url());if(r.status()>=400&&u.hostname==='dogeub.customiseta.com.br'&&errors.length<10)errors.push({status:r.status(),path:u.pathname.slice(0,50)});});
+          await page.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+          await page.route(/^https:\/\/(?!dogeub\.customiseta\.com\.br)/,r=>r.fulfill({status:502,headers:{'Access-Control-Allow-Origin':'*'},body:'unavailable in this test'}));
           try{
-            await page.goto('http://127.0.0.1:'+server.address().port);await page.locator('#proxy').evaluate((el,url)=>el.src=url,base+'/');await page.waitForTimeout(15000);
-            let f=page.frames().find(f=>f.url().startsWith(base));
-            const boot=await f?.evaluate(async()=>({registrations:(await navigator.serviceWorker.getRegistrations()).map(r=>({scope:r.scope,active:!!r.active})),controlled:!!navigator.serviceWorker.controller})).catch(()=>null);
-            await page.locator('#proxy').evaluate((el,url)=>el.src=url,base+'/q/r/'+encoded);await page.waitForTimeout(50000);
-            let frames=[];for(const f of page.frames())frames.push({url:f.url().slice(0,160),title:await f.title().catch(()=>''),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1000}).catch(()=>'' )).slice(0,250)});
-            console.log('::notice::Cross-origin bootstrap '+JSON.stringify({target:process.env.TARGET_KIND,boot,frames,failures}));
+            const base='http://127.0.0.1:'+server.address().port;await page.goto(base+'/pages/lessons/poki-shell.html?slug='+process.env.GAME_SLUG,{waitUntil:'domcontentloaded'});await page.waitForTimeout(95000);
+            const frames=[];for(const f of page.frames()){let u;try{u=new URL(f.url())}catch{continue}frames.push({host:u.hostname,path:u.pathname.slice(0,70),title:await f.title().catch(()=>''),canvas:await f.locator('canvas').count().catch(()=>0),text:(await f.locator('body').innerText({timeout:1500}).catch(()=>'' )).slice(0,180)});}
+            console.log('::notice::Integrated Poki '+JSON.stringify({slug:process.env.GAME_SLUG,frameSrc:await page.locator('#frame').getAttribute('src'),visible:await page.locator('#frame').isVisible(),status:await page.locator('#status').innerText(),frames,errors}));
+            const encoded=(await page.screenshot({type:'jpeg',quality:20})).toString('base64');for(let i=0;i<Math.min(encoded.length,90000);i+=3000)console.log('::notice::PIC '+Math.floor(i/3000)+' '+encoded.slice(i,i+3000));
           }finally{await browser.close();server.close();}
           NODE

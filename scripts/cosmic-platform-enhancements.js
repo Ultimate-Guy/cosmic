@@ -35,7 +35,7 @@
     else if(!/\.html?$/i.test(path.split(/[?#]/,1)[0]))path=path.replace(/\/+$/,'')+'/index.html';
     return new URL(BASE+path,location.origin);
   }
-  const gameTarget=x=>{const shell=new URL(BASE+'pages/lessons/game-shell.html',location.origin);shell.searchParams.set('game',itemSource(x).href);shell.searchParams.set('name',x.name||'Cosmic Game');return shell.href};
+  const gameTarget=x=>{if(x?.pokiSlug&&window.CosmicPokiCatalog)return window.CosmicPokiCatalog.launcherUrl(x,new URL(BASE+'pages/lessons/',location.origin));const shell=new URL(BASE+'pages/lessons/game-shell.html',location.origin);shell.searchParams.set('game',itemSource(x).href);shell.searchParams.set('name',x.name||'Cosmic Game');return shell.href};
   const appTarget=x=>{const u=new URL(BASE+'apps/app.html',location.origin);u.searchParams.set('url',itemSource(x).href);u.searchParams.set('name',x.name||'Cosmic App');return u.href};
   const launch=x=>{record(x);location.href=x.kind==='game'?gameTarget(x):appTarget(x)};
   const record=x=>{const p=profile(),id=itemId(x);p.recent=[id,...p.recent.filter(v=>v!==id)].slice(0,16);p.stats[id]=p.stats[id]||{opens:0};p.stats[id].opens++;p.stats[id].lastOpened=Date.now();p.session={lastItem:id,scrollY:scrollY,lastOpened:Date.now()};save(profileKey(),p);if(Object.keys(p.stats).length>=10&&!p.starlightUnlocked){p.starlightUnlocked=true;p.theme='starlight';save(profileKey(),p);notify('✦ Starlight theme unlocked!')}};

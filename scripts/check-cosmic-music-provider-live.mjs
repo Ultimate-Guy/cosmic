@@ -9,7 +9,7 @@ const env={MUSIC_RATE_LIMITER:{limit:async()=>({success:true})}};
 const run=(path,options={})=>{const request=new Request('https://cosmic.test'+path,{...options,headers:{'CF-Connecting-IP':'192.0.2.1',...options.headers}});return handler(request,env,new URL(request.url));};
 async function main(){
 // Report reachability without logging responses, URLs, track names or credentials.
-const targets=['wolf.qqdl.site','maus.qqdl.site','vogel.qqdl.site','katze.qqdl.site','hund.qqdl.site','aether.squid.wtf','zeus.squid.wtf','kraken.squid.wtf','phoenix.squid.wtf','shiva.squid.wtf','chaos.squid.wtf','api.monochrome.tf','tracks.monochrome.st'];
+const targets=['tracks.monochrome.st','api.monochrome.tf','zeus.squid.wtf'];
 await Promise.all(targets.map(async host=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),6000);try{const pathname=host==='tracks.monochrome.st'?'/search/tracks?q=Mozart':'/search/?s=Mozart';const r=await fetch('https://'+host+pathname,{redirect:'manual',signal:controller.signal});await r.body?.cancel();console.log('::notice::Music provider '+host+': HTTP '+r.status);}catch(e){const code=String(e.cause?.code||e.name||'error').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);console.log('::notice::Music provider '+host+': '+code);}finally{clearTimeout(timer);}}));
 const result=await run('/api/music/search',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({query:'Mozart',type:'tracks'})});
 assert.equal(result.status,200,`Third-party search unavailable (status ${result.status})`);

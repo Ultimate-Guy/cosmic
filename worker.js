@@ -10524,6 +10524,13 @@ async function handleCosmicMusic(request,env,url) {
       return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
     }catch(_){return musicError(502,'music-provider-unavailable');}
   }
+  if(url.pathname==='/api/music/lyrics' && request.method==='POST'){
+    let body;try{body=await musicJson(request,2048);}catch(_){return musicError(400,'invalid-request');}
+    const track=typeof body.track==='string'?body.track.trim():'',artist=typeof body.artist==='string'?body.artist.trim():'';
+    if(!track||!artist||track.length>200||artist.length>200)return musicError(400,'invalid-lyrics-query');
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+    try{const params=new URLSearchParams({track_name:track,artist_name:artist});const response=await fetch('https://lrclib.net/api/get?'+params,{redirect:'manual',signal:controller.signal,headers:{Accept:'application/json'}});const data=await musicJson(response,512*1024);const lyrics=typeof data.plainLyrics==='string'?data.plainLyrics.slice(0,100000):'';return new Response(JSON.stringify({lyrics}),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}catch(_){return musicError(502,'lyrics-unavailable');}finally{clearTimeout(timer);}
+  }
   if(url.pathname==='/api/music/album' && request.method==='GET'){
     const id=url.searchParams.get('id')||'';if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))return musicError(400,'invalid-id');
     try{let data;try{const album=await musicModernJson('/releases/'+encodeURIComponent(id));data=[{items:musicModernItems({tracks:album.tracks},'tracks')}];}catch(_){if(!/^\d{1,20}$/.test(id))throw new Error('invalid-id');data=await musicProvider('/album/?id='+id);}return new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});}catch(_){return musicError(502,'music-provider-unavailable');}

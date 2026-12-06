@@ -30,3 +30,4 @@ __pycache__/
 # Live probes are repository tooling, not public site assets.
 /scripts/check-cosmic-music-provider-live.mjs
 /scripts/check-cosmic-music-browser-live.mjs
+/scripts/check-cosmic-music-worker-live.mjs

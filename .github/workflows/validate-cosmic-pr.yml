@@ -315,3 +315,5 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-music-browser-live.mjs
+      - name: Test real provider through local Wrangler and Entry
+        run: node scripts/check-cosmic-music-worker-live.mjs

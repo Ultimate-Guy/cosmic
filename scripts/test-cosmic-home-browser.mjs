@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
+import './cosmic-poki-catalog.js';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
   const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
@@ -44,9 +45,18 @@ try{
   await page.locator('#gamesearchinput').fill('drive mad');
   await page.waitForTimeout(180);
   releasePoki();
-  await page.waitForFunction(()=>window.__COSMIC_GAME_CATALOG__?.length===4562);
+  const index=JSON.parse(await fs.readFile(path.join(root,'pages/lessons/games-search-index.json'),'utf8'));
+  const poki=JSON.parse(await fs.readFile(path.join(root,'pages/lessons/poki-games.json'),'utf8'));
+  const expected=globalThis.CosmicPokiCatalog.merge(index.games,poki).length;
+  await page.waitForFunction(count=>window.__COSMIC_GAME_CATALOG__?.length===count,expected);
   assert.equal(await page.locator('#gamesearchinput').inputValue(),'drive mad');
   assert.match(await page.locator('#game-count').textContent(),/results/,'current search survives the catalog update');
+  const drive=page.locator('.game-card').filter({has:page.locator('.game-title', {hasText:/^Drive Mad$/i})}).first();
+  await drive.locator('.play-btn').evaluate(button=>button.click()); // Isolate launcher routing from the unrelated private-identity prompt.
+  await page.waitForURL('**/game-shell.html?**');
+  const target=new URL(page.url());
+  assert.match(target.searchParams.get('game'),/drive(?:%20|\s|-)?mad/i,'matching Drive Mad still opens its original game');
+  assert.doesNotMatch(target.searchParams.get('game'),/poki\.com/i);
   await page.close();
 
   const failed=await browser.newPage({serviceWorkers:'block'});

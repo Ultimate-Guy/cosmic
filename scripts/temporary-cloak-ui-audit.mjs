@@ -20,5 +20,5 @@ try{
  const page=await context.newPage();await page.goto(base+'/',{waitUntil:'domcontentloaded'});await page.locator('#cc-blank').waitFor();
  const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-blank').click()]);await popup.frameLocator('#cosmic-frame').locator('#cc-dashboard').waitFor();await popup.bringToFront();await popup.waitForTimeout(1800);
  console.log('::notice title=Cloak test::'+JSON.stringify({url:popup.url(),title:await popup.title(),icon:await popup.locator('link[rel="icon"]').count()}));
- execFileSync('import',['-window','root','/tmp/cosmic-cloak-ui.png']);
+ try{execFileSync('import',['-window','root','/tmp/cosmic-cloak-ui.png'],{stdio:'pipe'});}catch(e){console.log('::error title=Screenshot failure::'+String(e.stderr||e.message).replace(/\n/g,' '));throw e;}
 }finally{await browser.close();await new Promise(r=>server.close(r));}

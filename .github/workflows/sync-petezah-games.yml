@@ -2,7 +2,7 @@ name: Sync PeteZah Games catalog
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "31 */6 * * *"
   workflow_dispatch:
   push:
     branches: ["master"]

@@ -218,10 +218,13 @@
     localStorage.setItem('cosmic-theme',key); root.dataset.cosmicTheme=key;
     const customAccent=get('cosmic-custom-accent','').trim();
     const accent=/^#[0-9a-f]{6}$/i.test(customAccent)?customAccent:t.accent;
-    root.style.setProperty('--cosmic-bg',t.bg); root.style.setProperty('--cosmic-accent',accent); root.style.setProperty('--accent',accent);
-    root.style.setProperty('--card-border',accent+'66'); root.style.setProperty('--card-hover',accent+'22'); root.style.setProperty('--bg',t.bg);
+    const mode=get('cosmic-color-mode','dark')==='light'?'light':'dark';
+    const background=mode==='light'?'#eef5f8':t.bg;
+    root.dataset.cosmicColorMode=mode;
+    root.style.setProperty('--cosmic-bg',background); root.style.setProperty('--cosmic-accent',accent); root.style.setProperty('--accent',accent);
+    root.style.setProperty('--card-border',accent+'66'); root.style.setProperty('--card-hover',accent+'22'); root.style.setProperty('--bg',background);
     const body=document.body;
-    if(body){body.dataset.cosmicTheme=key;body.style.setProperty('--cosmic-bg',t.bg);body.style.setProperty('--cosmic-accent',accent);body.style.setProperty('--accent',accent);}
+    if(body){body.dataset.cosmicTheme=key;body.dataset.cosmicColorMode=mode;body.style.setProperty('--cosmic-bg',background);body.style.setProperty('--cosmic-accent',accent);body.style.setProperty('--accent',accent);}
     root.classList.toggle('cosmic-rgb-theme',key==='rgb'&&!customAccent);
   }
 
@@ -258,7 +261,7 @@
     const y=body.style.getPropertyValue('--cosmic-my')||'20%';
     const layers=[];
     if(interactive)layers.push(`radial-gradient(circle at ${x} ${y}, color-mix(in srgb, ${accent} 14%, transparent), transparent 30%)`,`radial-gradient(circle at 80% 80%, color-mix(in srgb, ${accent} 8%, transparent), transparent 35%)`);
-    if(image)layers.push('linear-gradient(rgba(0,0,0,.48),rgba(0,0,0,.48))',`url("${image}")`);
+    if(image)layers.push(root.dataset.cosmicColorMode==='light'?'linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.85))':'linear-gradient(rgba(0,0,0,.48),rgba(0,0,0,.48))',`url("${image}")`);
     body.style.setProperty('background-image',layers.length?layers.join(','):'none','important');
     body.style.setProperty('background-attachment',image?'fixed':'scroll','important');
     body.style.setProperty('background-size',image?'cover':'auto','important');
@@ -502,11 +505,14 @@
     window.addEventListener('keydown',window.__cosmicPanicHandler,true);
   }
 
+  const engineSrc=document.currentScript?.src || new URL('/settings/settings-engine.js',location.origin).href;
   function installStyle(){
     if(document.getElementById('cosmic-settings-engine-style'))return;
     const style=document.createElement('style');style.id='cosmic-settings-engine-style';
     style.textContent=`:root{--cosmic-bg:#061410;--cosmic-accent:#2dccff;--accent:#2dccff}.cosmic-rgb-theme{animation:cosmicRgb 7s linear infinite}@keyframes cosmicRgb{0%{--cosmic-accent:#ff0055;--accent:#ff0055}33%{--cosmic-accent:#00ff88;--accent:#00ff88}66%{--cosmic-accent:#0088ff;--accent:#0088ff}100%{--cosmic-accent:#ff0055;--accent:#ff0055}}body.cosmic-interactive-bg{background-color:var(--cosmic-bg)!important}.cosmic-study-cloak-disabled #educational-cloak{display:none!important}body.cosmic-custom-background{background-color:var(--cosmic-bg)!important}`;
     (document.head||document.documentElement).appendChild(style);
+    const light=document.createElement('link');light.rel='stylesheet';light.href=new URL('settings-light.css?v=1',engineSrc).href;
+    (document.head||document.documentElement).appendChild(light);
   }
 
   function applyAll(){applyTheme(get('cosmic-theme','default'));applyCustomization();applyBackground();applyCloak();applyStudyCloak();applyCrosshair();applyCursor();applyMusic();applyPanicShortcut();}

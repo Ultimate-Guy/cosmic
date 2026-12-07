@@ -1,14 +1,15 @@
 name: Cosmic validation
 
 on:
-  # Successful deployments run the same sampled live suites as a manual run.
-  # The exhaustive catalog audit remains an explicit manual mode.
+  # Every successful deployment gets a release and API check. Expensive
+  # browser samples run daily or on demand; the exhaustive audit is manual.
   workflow_run:
     workflows: ["Deploy static content to pages"]
     types: [completed]
     branches: [master]
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: '17 */6 * * *' # read-only backup status
+    - cron: '43 7 * * *' # daily sampled browser checks
   workflow_dispatch:
     inputs:
       full_catalog_audit:
@@ -26,7 +27,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cosmic-validation-${{ github.event_name == 'workflow_run' && format('deploy-{0}', github.event.workflow_run.id) || ((github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.backup_only)) && 'backup' || 'fast') }}
+  group: cosmic-validation-${{ github.event_name == 'workflow_run' && 'deploy' || (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *' && 'daily' || (github.event_name == 'schedule' && 'backup' || 'manual')) }}
   cancel-in-progress: true
 
 jobs:
@@ -52,19 +53,22 @@ jobs:
 
   backup-connection-check:
     if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
-    name: Read-only ${{ matrix.kind }} backup connection
+    name: Read-only backup connections
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        kind: [mail, cloud, registry, mail-status, cloud-status, cloud-verify]
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
-      - name: Check configured provider (no data writes)
+      - name: Check every configured provider (no data writes)
         env:
           COSMIC_BACKUP_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-          COSMIC_BACKUP_PROBE: ${{ matrix.kind }}
-        run: node scripts/check-cosmic-backup-live.mjs
+        run: |
+          failed=0
+          for kind in mail cloud registry mail-status cloud-status cloud-verify; do
+            echo "::group::Backup check: $kind"
+            COSMIC_BACKUP_PROBE="$kind" node scripts/check-cosmic-backup-live.mjs || failed=1
+            echo "::endgroup::"
+          done
+          exit "$failed"
 
   validate-static-and-api:
     if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
@@ -81,12 +85,6 @@ jobs:
           # source commit, which can contain a stale catalog. Validate the committed
           # master tree that matches the generated catalog that was deployed.
           ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
-
-      - name: Check backup connections without writing data
-        if: ${{ success() || failure() }}
-        env:
-          COSMIC_BACKUP_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
-        run: node scripts/check-cosmic-backup-live.mjs
 
       - name: Validate registries and full compact index
         if: ${{ success() || failure() }}
@@ -502,7 +500,7 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
     name: Sampled game targets & iframe launches
     runs-on: ubuntu-26.04
     timeout-minutes: 18
@@ -523,9 +521,8 @@ jobs:
         env:
           COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event.workflow_run.head_sha }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
-          # Routine deploys run every validation job with a smaller live game
-          # sample. Full Games-lib/browser/catalog coverage is an expensive
-          # manual full_catalog_audit, not part of each deployment.
+          # Daily/manual checks use a small sample; exhaustive catalog and
+          # browser coverage remains an explicit full_catalog_audit.
           COSMIC_TARGET_SAMPLE: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '30' }}
           COSMIC_TARGET_CONCURRENCY: "16"
           COSMIC_TARGET_RETRIES: ${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '3' || '1' }}
@@ -550,7 +547,7 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
+    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
     name: Live UI & surface checks
     runs-on: ubuntu-26.04
     timeout-minutes: 8

@@ -2,7 +2,7 @@ name: Sync Cosmic Games import 2
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "13 */6 * * *"
   workflow_dispatch:
   push:
     branches: ["master"]

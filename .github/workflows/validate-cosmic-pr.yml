@@ -3,7 +3,13 @@ name: Cosmic PR release checks
 on:
   pull_request:
     branches: ["master"]
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      music_live:
+        description: "Run the optional real-provider Music and deployed playback probes"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -250,6 +256,7 @@ jobs:
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc
 
   cloud-gaming-ui:
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft }}
     name: Local cloud gaming browser smoke
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -260,6 +267,10 @@ jobs:
           node-version: "22"
       - name: Install local browser test dependency
         run: npm install --no-save playwright-core@1.55.0
+      - name: Test settings and notice behavior in a local browser
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-appearance-notice-browser.mjs
       - name: Test launcher with a mocked external stream
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -297,7 +308,7 @@ jobs:
 
   music-live-probe:
     name: Opt-in real music provider probe
-    if: github.event_name == 'workflow_dispatch'
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.music_live }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:

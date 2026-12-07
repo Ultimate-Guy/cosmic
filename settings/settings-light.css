@@ -1,0 +1,25 @@
+/* Light surfaces are opt-in and scoped to Cosmic's own settings, catalog,
+   Apps, YouTube and Music UI; embedded games retain their original styling. */
+html[data-cosmic-color-mode="light"] { color-scheme: light; --light-ink:#172b36; --light-muted:#405965; --light-panel:#fff; --light-accent:color-mix(in srgb,var(--cosmic-accent) 30%,#002939); }
+html[data-cosmic-color-mode="light"] body { color:var(--light-ink); text-shadow:none; }
+html[data-cosmic-color-mode="light"] body:not(.cosmic-custom-background) { background-color:#eef5f8!important; }
+html[data-cosmic-color-mode="light"] .settings-shell .setting-section { background:rgba(255,255,255,.95); box-shadow:0 12px 35px #1b4a551a; }
+html[data-cosmic-color-mode="light"] .settings-shell :is(.section-heading p,.settings-header p,.hint,.switch-row small,.custom-appearance-grid label) { color:var(--light-muted); }
+html[data-cosmic-color-mode="light"] .settings-shell :is(.theme-card,.select-input,.text-input,.secondary-button,.nav-button,.file-button,.cloak-card) { background:#f5fafc; color:var(--light-ink); border-color:#9bb4c0; }
+html[data-cosmic-color-mode="light"] .settings-shell :is(.eyebrow,.section-heading > i) { color:var(--light-accent); }
+html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) { --card-bg:#fff!important; --card-border:#9bb4c0!important; --accent:var(--light-accent)!important; }
+html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(#top-bar,.game-card,.cosmic-mini) { background:#fff!important; color:var(--light-ink); text-shadow:none; }
+html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(#gamesearchinput,#game-load-more) { background:#fff; color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) { --text:#172b36; --muted:#405965; --surface:#fff; --accent:var(--light-accent)!important; }
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) :is(header,.app-card,.search-input,.filter-chip,.stat-card) { background:#fff; color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] #youtubeApp { --yt-bg:#eef5f8; --yt-surface:#fff; --yt-surface2:#f4f9fb; --yt-text:#172b36; --yt-muted:#405965; --yt-accent:var(--light-accent); --yt-soft:#e2f1f6; }
+html[data-cosmic-color-mode="light"] #youtubeApp :is(.search-box,.topic-chip,.search-tab,.filter-option,.library-tab) { background:#fff; }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) { --ink:#172b36; --muted:#405965; --line:#abc3cd; --cyan:#006687; --purple:#60438d; }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.topbar,.player,.row,.lyrics-panel,.aside-bottom,form) { background:#fff; color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.brand,.topbar nav a,.side,.icon,form input) { color:var(--light-ink); }
+
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) .open-btn,
+html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(.play-btn,.snapshot-btn) { color:#fff; background:var(--light-accent); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#eaf8fc,#c9e5f0); color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.hero h1 em,.hero p:not(.eyebrow),.hero .eyebrow) { color:#174f65; }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.row button,.playlist-actions button,.lyrics-head button,.extras button,.extras select) { background:#e7f3f7; color:#174256; border-color:#91b3c1; }

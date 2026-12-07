@@ -16,7 +16,8 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const base=`http://127.0.0.1:${server.address().port}`;
-  let allFail=false, failFirst=false, holdProbes=false, releaseProbes, attempted=[];
+  let allFail=false, failFirst=false, holdProbes=false, releaseProbes, attempted=[], warnings=[];
+  page.on('dialog',async dialog=>{warnings.push(dialog.message());await dialog.accept();});
   await page.route(/^https:\/\//,async route=>{
     const url=route.request().url(), type=route.request().resourceType();
     if(holdProbes && type!=='document')await new Promise(resolve=>{releaseProbes=resolve;});
@@ -32,6 +33,7 @@ try{
   await page.goto(base+'/pages/lessons/game-shell.html?game='+encodeURIComponent('https://poki.com/en/g/subway-surfers')+'&name=Subway').catch(()=>{});
   await page.waitForURL('**/poki-shell.html?slug=subway-surfers');
   await page.frameLocator('#frame').locator('#game').waitFor();
+  assert.equal(warnings[0],"Wondering what an unreliable game is? It means you might lose your progress anytime if it gets blocked. So don't come crying to me if you lose your progress. I'll say I warned you.");
   assert.ok(!attempted.includes('poki.com'),'Poki should only be reached via a proxy');
   const index=JSON.parse(await fs.readFile('pages/lessons/games-search-index.json','utf8'));
   const original=index.games.find(g=>g.name==='Drive Mad');

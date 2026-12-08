@@ -32,7 +32,7 @@ const block=id=>{const b=deploy.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id
 const cond=id=>{const b=block(id),m=b.match(/^    if: \$\{\{ (.*) \}\}$/m);assert.ok(m,`missing condition for ${id}`);return m[1]};
 const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','audit','update-list'];
 const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
- github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule}},inputs:{task},
+ github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule,repository:{private:false}}},inputs:{task},
  needs:{build:{result:'success',outputs}},cancelled:()=>false
 });
 const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
@@ -46,6 +46,15 @@ assert.deepEqual(active(fixture('schedule','','31 4 * * *')),['sync-petezah']);
 assert.deepEqual(active(fixture('schedule','','51 4 * * *')),['sync-rivals']);
 assert.deepEqual(active(fixture('schedule','','17 7 * * 0')),['audit']);
 assert.deepEqual(active(fixture('schedule','','43 7 * * *')),['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']);
+// Private schedules consume the shared budget: skip scheduled jobs by default;
+// manual maintenance and deploy still work.
+for(const schedule of ['13 4 * * *','31 4 * * *','51 4 * * *','17 7 * * 0','43 7 * * *']){
+ const privateRun=fixture('schedule','',schedule);privateRun.github.event.repository.private=true;
+ assert.deepEqual(active(privateRun),[],`private scheduled ${schedule} stays disabled by default`);
+}
+const privatePush=fixture('push');privatePush.github.event.repository.private=true;assert.deepEqual(active(privatePush),['build']);
+const privateManual=fixture('workflow_dispatch','validation');privateManual.github.event.repository.private=true;
+assert.deepEqual(active(privateManual),active(fixture('workflow_dispatch','validation')));
 let fork=fixture('schedule','','13 4 * * *');fork.github.repository='fork/cosmic';assert.deepEqual(active(fork),[]);
 for(const [task,expected] of Object.entries({deploy:['build'],validation:['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui'],backup:['backup-connection-check'],neon:['neon-staging-check'],'sync-cosmicgames2':['sync-cosmicgames2'],'sync-petezah':['sync-petezah'],'sync-rivals':['sync-rivals'],'sync-all':['sync-cosmicgames2','sync-petezah','sync-rivals'],'catalog-audit':['audit'],moderator:['update-list']}))
  assert.deepEqual(active(fixture('workflow_dispatch',task)),expected,`manual ${task} runs only its intended jobs`);

@@ -16,7 +16,7 @@ There are two workflow files:
 | 07:17 UTC Sunday | static catalog audit |
 | 07:43 UTC daily | backup, live API, sampled browser and iframe validation |
 
-Schedules run only for `Ultimate-Guy/cosmic`. GitHub can delay or skip scheduled runs. The push router compares the exact event commits, including all commits in a multi-commit push. If it cannot fetch the previous commit, the build fails closed rather than silently omitting a sync. A new branch push with no prior commit routes all four writers. A change to the consolidated workflow file alone does not trigger a game sync; use a manual task if needed. A failed push build does not start these writers.
+Scheduled jobs run only while `Ultimate-Guy/cosmic` is public. Private mode skips all scheduled runner jobs; use manual tasks to run maintenance. GitHub can delay or skip scheduled runs. The push router compares the exact event commits, including all commits in a multi-commit push. If it cannot fetch the previous commit, the build fails closed rather than silently omitting a sync. A new branch push with no prior commit routes all four writers. A change to the consolidated workflow file alone does not trigger a game sync; use a manual task if needed. A failed push build does not start these writers.
 
 ## Manual tasks
 

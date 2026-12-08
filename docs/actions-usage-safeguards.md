@@ -1,8 +1,10 @@
 # GitHub Actions usage safeguards
 
-Cosmic is a private repository: GitHub-hosted job time consumes the repository owner's shared Actions allowance, rounded separately for each job. In the December 1–7, 2026 investigation, job timestamps estimated about 2,044 rounded minutes (not an invoice): around 1,240 for Cosmic validation, 404 for PR checks, 181 for deployment and 219 for other workflows. Repeated deploys, retries and short parallel jobs contributed. The billing view is authoritative. Git commits themselves do not use minutes; triggered GitHub-hosted jobs do.
+When Cosmic is private, GitHub-hosted job time consumes the repository owner's shared Actions allowance, rounded separately for each job. In the December 1–7, 2026 investigation, job timestamps estimated about 2,044 rounded minutes (not an invoice): around 1,240 for Cosmic validation, 404 for PR checks, 181 for deployment and 219 for other workflows. Repeated deploys, retries and short parallel jobs contributed. The billing view is authoritative. Git commits themselves do not use minutes; triggered GitHub-hosted jobs do.
 
 ## Routine policy
+
+- While the repository is private, scheduled catalog syncs, audits, validation and backup connection probes skip their runner jobs. They still run on their public schedule while the repository is public, and can be started manually in either visibility. Run private maintenance manually as needed; it is not automatic. PR checks and push deployments still use hosted minutes when private.
 
 - Every deploy still runs local static/security tests and a bounded deployed-version/facade check, now on the deployment runner rather than a separately rounded job. A brief bounded retry accommodates propagation. The separate post-deploy workflow is removed.
 - The wider live API, six read-only backup probes and sampled browser/iframe checks run daily and on manual dispatch rather than every deploy. The probes share one runner and each is attempted even if another fails. These probes do **not** prove a backup can be restored. This means a live problem can take up to a day or longer (if GitHub delays a schedule) to be detected; manually run the `validation` task in Deploy static content after a risky release. `full_catalog_audit` explicitly runs the expensive broad audit with that task; the `backup` task runs only the backup probes.

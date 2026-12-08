@@ -40,6 +40,8 @@ permissions:
 
 # Deploys share the existing Pages lock; scheduled and manual maintenance use
 # separate groups so a probe cannot cancel or supersede a production deploy.
+# Private repositories skip scheduled maintenance to reduce Actions consumption.
+# Manual tasks remain available; enabling private schedules requires a workflow change.
 concurrency:
   group: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task == 'deploy')) && 'pages' || format('cosmic-maintenance-{0}-{1}', github.event_name == 'schedule' && github.event.schedule || inputs.task, github.ref) }}
   cancel-in-progress: false
@@ -590,7 +592,7 @@ jobs:
         run: npm run check
 
   backup-connection-check:
-    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'validation' || inputs.task == 'backup')) || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && (inputs.task == 'validation' || inputs.task == 'backup')) || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') }}
     name: Read-only backup connections
     runs-on: ubuntu-latest
     timeout-minutes: 7
@@ -609,7 +611,7 @@ jobs:
           exit "$failed"
 
   validate-static-and-api:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
     name: Fast static & live API checks
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -1035,7 +1037,7 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
     name: Sampled game targets & iframe launches
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -1091,7 +1093,7 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
     name: Live UI & surface checks
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -1210,7 +1212,7 @@ jobs:
   sync-cosmicgames2:
     needs: build
     # !cancelled() permits skipped deploys without reviving a canceled run.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.cosmicgames2 == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '13 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-cosmicgames2' || inputs.task == 'sync-all'))) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.cosmicgames2 == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '13 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-cosmicgames2' || inputs.task == 'sync-all'))) }}
     concurrency:
       group: cosmicgames2-catalog-sync-v3
       cancel-in-progress: false
@@ -1426,7 +1428,7 @@ jobs:
   sync-petezah:
     needs: build
     # !cancelled() permits skipped deploys without reviving a canceled run.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.petezah == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '31 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-petezah' || inputs.task == 'sync-all'))) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.petezah == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '31 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-petezah' || inputs.task == 'sync-all'))) }}
     concurrency:
       group: petezah-games-catalog-sync
       cancel-in-progress: false
@@ -1527,7 +1529,7 @@ jobs:
   sync-rivals:
     needs: build
     # !cancelled() permits skipped deploys without reviving a canceled run.
-    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.rivals == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '51 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-rivals' || inputs.task == 'sync-all'))) }}
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'push' && needs.build.result == 'success' && needs.build.outputs.rivals == 'true') || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '51 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-rivals' || inputs.task == 'sync-all'))) }}
     concurrency:
       group: rivals-catalog-sync
       cancel-in-progress: false
@@ -1670,7 +1672,7 @@ jobs:
         run: echo "Ultimate-Guy/rivals main is unchanged; no catalog rebuild is needed."
 
   audit:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '17 7 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.task == 'catalog-audit') }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '17 7 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.task == 'catalog-audit') }}
     name: Verify game catalog structure, identity, and provenance
     runs-on: ubuntu-latest
     timeout-minutes: 10

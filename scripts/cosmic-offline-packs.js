@@ -1350,6 +1350,13 @@
       const MAX_SPECULATIVE_MISSES = 120;
       const FETCH_BATCH_SIZE = 8;
       const splitProbeBases = new Set();
+      // Explicit Unity configuration is not a speculative guess: silently
+      // installing a pack without these files produces a stuck loading screen.
+      const requiredUnityAssets = new Set();
+      const mergedUnityFiles = new Set();
+      const requireUnityAsset = (ref, base = assetBaseUrl) => {
+        try { requiredUnityAssets.add(new URL(ref, base).href); } catch (_) {}
+      };
       let speculativeQueued = 0;
       let speculativeMisses = 0;
 
@@ -1470,6 +1477,17 @@
           const skipConstExtract = !srcEntry.isManifest && srcEntry.text.length > MAX_CONST_EXTRACT_BYTES;
           const skipGenericScan = !srcEntry.isManifest && srcEntry.text.length > MAX_GENERIC_SCAN_BYTES;
           const normalizedText = srcEntry.text.includes('\\/') ? srcEntry.text.replace(/\\\//g, '/') : srcEntry.text;
+          // SDK references can live in loaders discovered after the HTML was
+          // scanned (including dynamically inserted poki-sdk scripts).
+          if (/\bPokiSDK\b|poki-sdk/i.test(normalizedText)) needsPokiSdkStub = true;
+          // Unity configuration paths may contain spaces, which the generic
+          // quoted-asset heuristic deliberately excludes to limit false hits.
+          const unityBuildRe = /\bunityWebglBuildUrl\s*:\s*(["'])([^"'\r\n]+\.json(?:\?[^"'\r\n]*)?)\1/gi;
+          let unityBuild;
+          while ((unityBuild = unityBuildRe.exec(normalizedText)) !== null) {
+            requireUnityAsset(unityBuild[2]);
+            await queueCandidate(unityBuild[2], srcEntry.baseUrl, { speculative: false });
+          }
           const { vars, expandedStrings } = skipConstExtract
             ? { vars: Object.create(null), expandedStrings: [] }
             : extractJsConstantsAndUrls(normalizedText);
@@ -1491,6 +1509,21 @@
             try {
               const parsedJson = JSON.parse(srcEntry.text);
               if (parsedJson && typeof parsedJson === 'object') {
+                // Legacy Unity build manifests explicitly name the files
+                // needed at startup, including absolute CDN URLs and paths
+                // containing spaces. Split mergers supply those via parts.
+                if (typeof parsedJson.dataUrl === 'string' &&
+                    (typeof parsedJson.wasmCodeUrl === 'string' || typeof parsedJson.wasmFrameworkUrl === 'string')) {
+                  for (const key of ['dataUrl', 'wasmCodeUrl', 'wasmFrameworkUrl']) {
+                    const ref = parsedJson[key];
+                    if (typeof ref !== 'string' || !ref.trim() || isSkippableRef(ref)) continue;
+                    let resolved;
+                    try { resolved = new URL(ref, srcEntry.baseUrl).href; } catch (_) { continue; }
+                    if (mergedUnityFiles.has(resolved)) continue;
+                    requireUnityAsset(ref, srcEntry.baseUrl);
+                    await queueCandidate(resolved, srcEntry.baseUrl, { speculative: false });
+                  }
+                }
                 const fileList = Array.isArray(parsedJson.files)
                   ? parsedJson.files
                   : (parsedJson.files && typeof parsedJson.files === 'object' ? Object.keys(parsedJson.files) : []);
@@ -1544,8 +1577,11 @@
             while ((itemM = itemRe.exec(cfgBody)) !== null) {
               const fname = itemM[1];
               const count = Math.min(200, parseInt(itemM[2], 10) || 0);
+              try { mergedUnityFiles.add(new URL(basePath + fname, assetBaseUrl).href); } catch (_) {}
               for (let p = 1; p <= count; p++) {
-                await queueCandidate(basePath + fname + '.part' + p, srcEntry.baseUrl, { speculative: false });
+                const part = basePath + fname + '.part' + p;
+                requireUnityAsset(part);
+                await queueCandidate(part, srcEntry.baseUrl, { speculative: false });
               }
             }
           }
@@ -1567,6 +1603,17 @@
                   await queueCandidate(fname + suf, srcEntry.baseUrl, { speculative: false });
                 }
               }
+            }
+          }
+          // Split ZIP-based Unity loaders (for example Blocky Demolition)
+          // explicitly enumerate their chunks in binParts.
+          const binPartsMatch = normalizedText.match(/\b(?:var|let|const)\s+binParts\s*=\s*\[([^\]]{1,5000})\]/i);
+          if (binPartsMatch && /fetchAndCombineZip|unzipWebpFromExternalBins/.test(normalizedText)) {
+            const partRe = /["']([^"'\r\n]+\.bin(?:\?[^"'\r\n]*)?)["']/gi;
+            let partMatch;
+            while ((partMatch = partRe.exec(binPartsMatch[1])) !== null) {
+              requireUnityAsset(partMatch[1]);
+              await queueCandidate(partMatch[1], srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect Ren'Py FILE_CONFIG ({ base, count, pad })
@@ -1722,6 +1769,13 @@
             }
           }
         }
+      }
+
+      const missingUnityAsset = Array.from(requiredUnityAssets).find((url) => !cache.has(url));
+      if (missingUnityAsset) {
+        let file = 'required Unity file';
+        try { file = decodeURIComponent(new URL(missingUnityAsset).pathname.split('/').pop()) || file; } catch (_) {}
+        throw new Error('Could not save required game file "' + file + '". Check your connection and retry; this game cannot be installed offline without it.');
       }
 
       // 8. Inject offline virtual asset shim at top of <head> if any dynamic assets or SDK stubs exist

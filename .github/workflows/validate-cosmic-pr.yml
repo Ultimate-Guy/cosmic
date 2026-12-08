@@ -325,6 +325,7 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-offline-input-browser.mjs
+          node scripts/test-cosmic-offline-unity-browser.mjs
           node scripts/test-cosmic-offline-save-browser.mjs
           node scripts/test-cosmic-krillion-browser.mjs
           node scripts/test-cosmic-krillion-launch-browser.mjs

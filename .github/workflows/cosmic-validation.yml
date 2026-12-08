@@ -48,6 +48,11 @@ jobs:
       - name: Install pinned staging probe dependency
         working-directory: neon-staging
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify the staging Worker bundle is reproducible
+        working-directory: neon-staging
+        run: |
+          npm run build
+          git diff --exit-code -- worker.bundle.js
       - name: Test probe behavior without credentials
         working-directory: neon-staging
         run: npm test

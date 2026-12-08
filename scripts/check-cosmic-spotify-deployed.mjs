@@ -6,9 +6,10 @@ import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const embed='https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M';
-const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+let browser;
 try {
+  const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const context=await browser.newContext({serviceWorkers:'block'});
   await context.addCookies([cookie]);
   await context.addInitScript(() => { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); });
@@ -27,4 +28,4 @@ try {
 } catch(e) {
   console.error('::error::Spotify embed diagnostic failed: '+String(e.message).replace(/[\r\n%]/g,' ').slice(0,250));
   process.exitCode=1;
-} finally { await browser.close(); }
+} finally { await browser?.close(); }

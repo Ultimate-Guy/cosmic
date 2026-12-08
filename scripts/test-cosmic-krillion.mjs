@@ -39,4 +39,7 @@ assert.match(B.byId.insect.q,/arachnid/i,'historical spider entry is factually i
 const html=readFileSync(dir+'index.html','utf8');
 assert.match(html,/prompts-cosmic\.js/);
 assert.match(html,/<title>Cosmic Krillion<\/title>/);
+const localAssets=[...html.matchAll(/(?:src|href)="((?:js\/[^"?]+\.js|(?:styles|retro)\.css)(?:\?[^\"]*)?)"/g)].map(match=>match[1]);
+assert.equal(localAssets.length,16,'all game scripts and styles are accounted for');
+assert.ok(localAssets.every(asset=>asset.endsWith('?v=cosmic-krillion-v2')),'game assets must use the release cache version');
 console.log(`Cosmic Krillion: ${added.length} new prompts, ${total} answers; 1,000 legacy daily selections and all new aliases verified.`);

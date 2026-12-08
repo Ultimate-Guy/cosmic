@@ -11,6 +11,18 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
 #home:hover{background:#16303b}
 #home:active{cursor:grabbing}
 #game{position:absolute;inset:0;width:100%;height:100%;max-width:100%;border:0;background:#000;overflow:hidden}
+/* Krillion has a sticky in-game navigation bar. Reserve room for the shell's
+   floating controls on narrow screens instead of covering its own buttons. */
+@media(max-width:960px){
+  body.cosmic-krillion-shell #game{top:116px;height:calc(100% - 116px)}
+  body.cosmic-krillion-shell #touch-toggle{top:70px}
+  body.cosmic-krillion-shell #cosmic-game-coach-button{top:70px;bottom:auto;left:12px;right:auto;transform:none}
+  body.cosmic-krillion-shell #cosmic-game-coach-panel{top:116px;bottom:auto;left:12px;right:auto;transform:none}
+}
+@media(max-width:360px){
+  body.cosmic-krillion-shell #home{padding-left:8px;padding-right:8px}
+  body.cosmic-krillion-shell #touch-toggle,body.cosmic-krillion-shell #cosmic-game-coach-button{font-size:12px;padding-left:8px;padding-right:8px}
+}
 </style>
 <style id="cosmic-recovery-focus-css">
 #cosmic-game-recovery{position:fixed;inset:0;z-index:2147483645;display:none;place-items:center;padding:24px;background:radial-gradient(circle at 50% 20%,rgba(45,204,255,.12),transparent 45%),#050c12;color:#f2f7fa;font-family:system-ui,sans-serif;text-align:center}
@@ -234,6 +246,11 @@ html,body{margin:0;width:100%;height:100%;max-width:100%;overflow:hidden;backgro
         url.pathname.startsWith('/cosmic/')
       );
     })();
+
+    // Scope the reserved toolbar space to the owned local Krillion game only.
+    if(isLocalCosmicTarget && /\/pages\/lessons\/Krillion\/(?:index\.html)?$/i.test(url.pathname)){
+      document.body.classList.add('cosmic-krillion-shell');
+    }
 
     // Listen for the first real game document before assigning src. This avoids
     // missing a fast iframe load while later shell scripts are still downloading.

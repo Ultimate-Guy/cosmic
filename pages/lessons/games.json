@@ -751,10 +751,15 @@
     "featured": false
   },
   {
-    "name": "Krillion",
+    "name": "Cosmic Krillion",
     "path": "pages/lessons/Krillion/index.html",
-    "category": "Arcade",
-    "tags": [],
+    "category": "Puzzle",
+    "tags": [
+      "trivia",
+      "word",
+      "offline",
+      "krillion"
+    ],
     "featured": false,
     "image": "pages/lessons/Krillion/assets/icon-192.png"
   },

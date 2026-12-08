@@ -247,7 +247,7 @@
   window.addEventListener('cosmic-cloud-sync-complete',refreshSyncedHubState);
   window.addEventListener('cosmic-cloud-sync-resolved',refreshSyncedHubState);
 
-  function itemId(item) { return `${item.kind}:${item.name}`.toLowerCase(); }
+  function itemId(item) { return item.kind === 'game' && /(?:^|\/)Krillion\/index\.html(?:[?#]|$)/i.test(item.path || '') ? 'game:krillion' : `${item.kind}:${item.name}`.toLowerCase(); }
   function kindFor(item) { return item.kind || (isApps ? 'app' : 'game'); }
   function inferCategory(item) {
     const s = `${item.name || ''} ${(item.tags || []).join(' ')}`.toLowerCase();

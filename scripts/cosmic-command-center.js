@@ -613,7 +613,7 @@ async function removeInstalledOfflinePack(path){
 function toast(t){const x=document.createElement('div');x.className='cc-toast';x.textContent=t;document.body.appendChild(x);setTimeout(()=>x.remove(),2400)}
 async function json(url,fallback){try{const r=await fetch(url,{cache:'no-store'});return r.ok?await r.json():fallback}catch(_){return fallback}}
 async function loadUpdates(){try{const r=await fetch(BASE+'pages/lessons/updates.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Updates request failed');const html=await r.text();const doc=new DOMParser().parseFromString(html,'text/html');return [...doc.querySelectorAll('.update')].map((el,i)=>({date:(el.querySelector('.update-date')?.textContent||'').trim()||'Latest',tag:'Update',title:(el.querySelector('h2')?.textContent||'Untitled update').trim(),text:[...el.querySelectorAll('p, li')].map(part=>part.textContent.trim()).filter(Boolean).join(' · '),order:i}));}catch(_){return []}}
-function id(x){return (x.kind+':'+x.name).toLowerCase()}
+function id(x){return x.kind==='game'&&/(?:^|\/)Krillion\/index\.html(?:[?#]|$)/i.test(x.path||'')?'game:krillion':(x.kind+':'+x.name).toLowerCase()}
 function normalize(x,k){return {...x,kind:k,category:x.category||'Uncategorized'}}
 function all(){return items}
 function findItem(key){return items.find(x=>id(x)===key)}

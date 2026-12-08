@@ -1,0 +1,32 @@
+// Cosmic's independently written expansion. These prompts are available in
+// practice and bonus modes; the legacy shared daily pool is intentionally frozen.
+window.KRILLION_PROMPTS.push(
+{ id:'cosmic-parks', q:'Name a United States national park', cat:'Geography',
+  p:'yellowstone;yosemite;grand canyon;zion', c:'acadia', s:'glacier;olympic;rocky mountain;grand teton;everglades;death valley;arches', r:'bryce canyon;sequoia;joshua tree;denali;crater lake;redwood;mount rainier', d:'congaree;isle royale;great basin;guadalupe mountains;dry tortugas', k:'kobuk valley' },
+{ id:'cosmic-volcano', q:'Name a volcano on Earth', cat:'Geography',
+  p:'vesuvius;mount fuji/fuji;etna', c:'krakatoa/krakatau', s:'mount st helens/st helens;mauna loa;kilimanjaro;eyjafjallajokull;popocatepetl', r:'kilauea;cotopaxi;pinatubo;stromboli;tambora', d:'nyiragongo;erebus;ol doinyo lengai', k:'paricutin' },
+{ id:'cosmic-desert', q:'Name a desert on Earth', cat:'Geography',
+  p:'sahara;gobi;arabian desert', c:'antarctic desert/antarctica', s:'mojave;sonoran;atacama;kalahari;namib', r:'thar;patagonian desert;great victoria desert;chihuahuan desert;taklamakan', d:'simpson desert;karakum;great basin desert', k:'danakil' },
+{ id:'cosmic-sea', q:'Name a sea on Earth', cat:'Geography',
+  p:'mediterranean sea/mediterranean;caribbean sea/caribbean;red sea', c:'dead sea', s:'black sea;arabian sea;baltic sea;north sea;bering sea;coral sea', r:'tasman sea;adriatic sea;aegean sea;philippine sea;sea of japan', d:'weddell sea;ross sea;sargasso sea;beaufort sea', k:'bellingshausen sea' },
+{ id:'cosmic-starmission', q:'Name a NASA spacecraft, space telescope, or space mission', cat:'Science',
+  p:'voyager 1;voyager 2;hubble space telescope/hubble', c:'james webb space telescope/james webb/jwst', s:'new horizons;curiosity;perseverance;apollo 11;parker solar probe', r:'cassini;dawn;juno;osiris rex;kepler;galileo', d:'lucy;psyche;spitzer;chandra;messenger', k:'dart/double asteroid redirection test' },
+{ id:'cosmic-solar-moons', q:'Name a moon of Jupiter', cat:'Science',
+  p:'europa;io;ganymede', c:'callisto', s:'amalthea;himalia;elara', r:'pasiphae;sinope;lysithea;carme', d:'ananke;leda;thebe', k:'metis' },
+{ id:'cosmic-shark', q:'Name a kind of shark', cat:'Animals',
+  p:'great white shark/great white;hammerhead shark/hammerhead;whale shark', c:'megalodon', s:'tiger shark;bull shark;mako shark;blue shark;nurse shark', r:'basking shark;thresher shark;goblin shark;lemon shark;reef shark', d:'frilled shark;greenland shark;wobbegong;cookiecutter shark', k:'epaulette shark' },
+{ id:'cosmic-penguin', q:'Name a kind of penguin', cat:'Animals',
+  p:'emperor penguin;king penguin', c:'adelie penguin', s:'chinstrap penguin;gentoo penguin;little penguin/fairy penguin', r:'african penguin;galapagos penguin;macaroni penguin;rockhopper penguin', d:'humboldt penguin;magellanic penguin;yellow eyed penguin', k:'fiordland penguin' },
+{ id:'cosmic-eggdish', q:'Name a dish made with eggs', cat:'Food & drink',
+  p:'omelet/omelette;scrambled eggs;fried egg', c:'eggs benedict', s:'quiche;frittata;deviled eggs;shakshuka;french toast;custard', r:'tamagoyaki;menemen;huevos rancheros;scotch egg;spanish tortilla', d:'egg foo young;strata;chawanmushi;cloud eggs', k:'kuku sabzi' },
+{ id:'cosmic-legume', q:'Name an edible legume', cat:'Food & drink',
+  p:'pea;peanut;chickpea/garbanzo', c:'lentil', s:'black bean;kidney bean;soybean;green bean;lima bean', r:'fava bean/broad bean;pinto bean;black eyed pea;mung bean', d:'adzuki bean;cranberry bean;navy bean;pigeon pea', k:'bambara groundnut' },
+{ id:'cosmic-keyboard', q:'Name a key on a standard computer keyboard', cat:'Everyday',
+  p:'spacebar/space;enter/return;shift', c:'escape/esc', s:'tab;backspace;control/ctrl;alt;caps lock;delete;home;end', r:'page up;page down;insert;print screen;scroll lock;pause', d:'num lock;menu key;windows key', k:'break key' },
+{ id:'cosmic-stationery', q:'Name an item of stationery used for writing or drawing', cat:'Everyday',
+  p:'pencil;pen;marker', c:'fountain pen', s:'crayon;chalk;colored pencil;highlighter;ballpoint pen;gel pen', r:'charcoal;pastel;mechanical pencil;dip pen;brush pen', d:'stylus;quill;graphite stick', k:'reed pen' },
+{ id:'cosmic-string', q:'Name a string instrument', cat:'Arts & culture',
+  p:'guitar;violin;harp', c:'ukulele', s:'cello;viola;double bass;banjo;mandolin;piano', r:'sitar;zither;lute;dulcimer;erhu;balalaika', d:'kora;shamisen;oud;nyckelharpa', k:'sarangi' },
+{ id:'cosmic-woodwind', q:'Name a woodwind instrument', cat:'Arts & culture',
+  p:'flute;clarinet;saxophone/sax', c:'recorder', s:'oboe;bassoon;piccolo;english horn;bass clarinet', r:'contrabassoon;oboe d amore;alto flute;baritone saxophone', d:'bass flute;heckelphone;shawm', k:'sarrusophone' }
+);

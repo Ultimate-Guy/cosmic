@@ -1,6 +1,6 @@
 {
-  "name": "Krillion — the daily dive for rare answers",
-  "short_name": "Krillion",
+  "name": "Cosmic Krillion — the trivia dive",
+  "short_name": "Cosmic Krillion",
   "description": "Seven prompts a day. Obvious answers float, rare ones sink.",
   "start_url": "./",
   "scope": "./",

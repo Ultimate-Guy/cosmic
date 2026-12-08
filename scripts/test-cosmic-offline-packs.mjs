@@ -507,7 +507,7 @@ assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./sc
 assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player') && ccJs.includes('cosmicOfflinePack'), 'Command Center includes Installed Offline Game Packs section and reliable in-page player');
 assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
-assert.ok(catalog.some((g) => g.name === 'Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
+assert.ok(catalog.some((g) => g.name === 'Cosmic Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
 
 // 8. Zero-lag scaling test for 2,000+ stored offline packs via ManifestStore
 const fakeLsMap = new Map();

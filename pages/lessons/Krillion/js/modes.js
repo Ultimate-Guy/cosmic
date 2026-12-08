@@ -507,7 +507,7 @@
       const name = (A.S.player && A.S.player.name) || (nameEl && nameEl.value.trim()) || me;
       if (nameEl) { stat('challenge').name = name; A.save(); }
       const link = `${A.SITE}#c=${b64.enc({ i: ch.ids, n: name, s: rec.score, e: rec.results.map(A.emojiOf).join('') })}`;
-      const text = `I sank to ${fmt(myDepth)} m on these seven Krillion prompts. Your turn: ${link}`;
+      const text = `I sank to ${fmt(myDepth)} m on these seven Cosmic Krillion prompts. Your turn: ${link}`;
       try {
         if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ text }); return; }
         await navigator.clipboard.writeText(link); toast('Link copied. Send it to a friend.');

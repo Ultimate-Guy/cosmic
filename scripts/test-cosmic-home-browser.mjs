@@ -32,6 +32,7 @@ try{
     localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
     localStorage.setItem('cosmicAutoCloakPromptV3','true');localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
     localStorage.setItem('savedCloak','classroom');
+    localStorage.setItem('cosmicProfile:SmokeTest',JSON.stringify({favorites:['game:krillion'],stats:{'game:krillion':{opens:3}},recent:['game:krillion']}));
   });
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=drive-mad',{waitUntil:'domcontentloaded'});
   assert.equal(await page.title(),'Home');
@@ -44,6 +45,10 @@ try{
   assert.equal(await page.title(),'Home','selected title stays consistent after Home');
   const index=JSON.parse(await fs.readFile(path.join(root,'pages/lessons/games-search-index.json'),'utf8'));
   assert.equal(await page.evaluate(()=>window.__COSMIC_GAME_CATALOG__.length),index.games.length,'original catalog appears before the delayed Poki response');
+  await page.locator('#gamesearchinput').fill('cosmic krillion');
+  const krillion=page.locator('.game-card').filter({has:page.locator('.game-title',{hasText:/^Cosmic Krillion$/i})});
+  await krillion.waitFor();
+  assert.equal(await krillion.locator('.cosmic-star').getAttribute('aria-pressed'),'true','renamed game retains old favorite identity');
   await page.locator('#gamesearchinput').fill('drive mad');
   await page.waitForTimeout(180);
   releasePoki();

@@ -52,6 +52,7 @@ jobs:
           python3 scripts/build-verified-game-metadata.py
           python3 scripts/test-verified-game-metadata.py
           node scripts/test-cosmic-scratch-appel.mjs
+          node scripts/test-cosmic-krillion.mjs
 
       - name: Validate staged registry and Deployment Shield
         run: |
@@ -320,6 +321,7 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-offline-input-browser.mjs
           node scripts/test-cosmic-offline-save-browser.mjs
+          node scripts/test-cosmic-krillion-browser.mjs
           node scripts/test-cosmic-scratch-appel-browser.mjs
 
   music-live-probe:

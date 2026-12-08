@@ -1,12 +1,12 @@
 // Parses the answer bank and matches typed guesses against it.
 (function () {
   const TIERS = {
-    p: { key: 'p', name: 'Plankton', pts: 10, emoji: '🦠', air: 8, blurb: 'The answer almost everyone gives first.' },
-    c: { key: 'c', name: 'Too Clever', pts: 15, emoji: '🤓', air: 9, blurb: 'The famous "obscure" answer. Everyone thinks of it.' },
+    p: { key: 'p', name: 'Plankton', pts: 10, emoji: '🦠', air: 8, blurb: 'An obvious answer on our list.' },
+    c: { key: 'c', name: 'Too Clever', pts: 15, emoji: '🤓', air: 9, blurb: 'An answer that sounds more obscure than it is.' },
     s: { key: 's', name: 'Schooler', pts: 30, emoji: '🐟', air: 10, blurb: 'Common, just not top of mind.' },
-    r: { key: 'r', name: 'Rare', pts: 60, emoji: '🐙', air: 11, blurb: 'Few divers get here.' },
-    d: { key: 'd', name: 'Deep Cut', pts: 85, emoji: '🦑', air: 12, blurb: 'Almost nobody says this.' },
-    k: { key: 'k', name: 'One in a Krillion', pts: 100, emoji: '🦐', air: 16, blurb: 'The single rarest answer on the list.' },
+    r: { key: 'r', name: 'Rare', pts: 60, emoji: '🐙', air: 11, blurb: 'A less obvious answer on our list.' },
+    d: { key: 'd', name: 'Deep Cut', pts: 85, emoji: '🦑', air: 12, blurb: 'A deep-cut answer on our list.' },
+    k: { key: 'k', name: 'One in a Krillion', pts: 100, emoji: '🦐', air: 16, blurb: 'Our hand-picked deepest answer.' },
   };
   const ORDER = ['p', 'c', 's', 'r', 'd', 'k'];
   const MISS_EMOJI = '⬛';
@@ -346,9 +346,13 @@
     41: ['beerstyle', 'disney', 'insect', 'castle', 'river', 'instrument', 'mushroom'],
     42: ['sauce', 'cardgame', 'element', 'olympics-host', 'color', 'cat', 'typeface'],
   };
+  // V1 is a permanent, immutable pool: old clients and archive dates must agree.
+  // New prompts participate only in practice and bonus modes until a coordinated
+  // daily-bank version can be released across all clients.
+  const DAILY_V1_IDS = ["apple","architecture","beatles","beefcut","beerstyle","bird","boardgame","bone","bread","breakfast","candy","carbrand","cardgame","castle","cat","cheese","chessopening","chicken","chili","clothing","cloud","cocktail","coffee","collective","color","console","constellation","country","cryptid","currency","dance","deepsea","dessert","detective","dinosaur","disney","dog","drunk","element","emotion","emperor","empire","fabric","famousdog","famoushorse","fish","flower","fruit","furniture","gem","greekgod","hairstyle","hat","horsebreed","insect","instrument","instrumentgenre","island","job","knot","language","mammal","martialart","mountain","mushroom","mythcreature","nflteam","nut","ocean","ology","olympics-host","oregon","organ","painter","painting","palindrome","pasta","phobia","pixar","pizza","planetmoon","potato","president","programming","punctuation","reptile","river","robot","rock","rowing","sandwich","sauce","seashell","shakespeare","shape","ship","shoe","spacemission","spice","sport","sushi","sword","tea","timeunit","tool","toy","tree","typeface","unit","uscapital","utensil","vegetable","vehicle","wonder","yoga"];
   function dailyPrompts(dayIndex) {
     if (PINNED[dayIndex]) return PINNED[dayIndex].map((id) => byId[id]).filter(Boolean);
-    const ids = prompts.map((p) => p.id).sort();
+    const ids = DAILY_V1_IDS;
     const perCycle = Math.floor(ids.length / 7);
     const cycle = Math.floor(dayIndex / perCycle);
     const pos = ((dayIndex % perCycle) + perCycle) % perCycle;

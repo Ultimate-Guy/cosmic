@@ -536,21 +536,28 @@
     if (m % 400 === 0) tk.dataset.m = m === 0 ? 'surface' : m + ' m';
     track.appendChild(tk);
   }
-  let shownDepth = 0, animFrom = 0, animTo = 0, animStart = 0;
+  let shownDepth = 0, animFrom = 0, animTo = 0, animStart = 0, displayScale = 1;
   function animateReadout(now) {
     const t = Math.min(1, (now - animStart) / 1100);
     const e = 1 - Math.pow(1 - t, 3);
     shownDepth = Math.round(animFrom + (animTo - animFrom) * e);
-    readout.textContent = shownDepth.toLocaleString() + ' m';
+    readout.textContent = Math.round(shownDepth * displayScale).toLocaleString() + ' m';
     if (t < 1) requestAnimationFrame(animateReadout);
   }
   function setDepth(metres, opts = {}) {
+    const nextScale = opts.displayScale || 1;
+    if (displayScale !== nextScale) {
+      displayScale = nextScale;
+      track.querySelectorAll('.tick.major').forEach((tick, i) => {
+        tick.dataset.m = i === 0 ? 'surface' : (i * 400 * displayScale).toLocaleString() + ' m';
+      });
+    }
     const m = Math.max(0, Math.min(MAX_DEPTH, metres));
     if (m - animTo > 30 && !opts.instant) rush = Math.min(1, 0.35 + (m - animTo) / 500);
     depthTarget = Math.pow(m / MAX_DEPTH, 0.75);
     marker.style.top = (m / MAX_DEPTH) * 100 + '%';
     animFrom = shownDepth; animTo = Math.round(m); animStart = performance.now();
-    if (opts.instant || reduce.matches) { depthT = depthTarget; shownDepth = animTo; readout.textContent = animTo.toLocaleString() + ' m'; }
+    if (opts.instant || reduce.matches) { depthT = depthTarget; shownDepth = animTo; readout.textContent = Math.round(animTo * displayScale).toLocaleString() + ' m'; }
     else requestAnimationFrame(animateReadout);
   }
 

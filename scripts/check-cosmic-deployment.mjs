@@ -18,6 +18,12 @@ export async function checkDeployment(expected, fetchFn=fetch) {
   return {sourceCommit:data.source_commit};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  try {const result=await checkDeployment(process.env.COSMIC_EXPECTED_COMMIT);console.log('Read-only post-deploy check passed for '+result.sourceCommit+'.');}
-  catch(err){console.error('Post-deploy check failed: '+(err?.message||'unknown error'));process.exitCode=1;}
+  const attempts=Math.max(1,Math.min(4,Number(process.env.COSMIC_DEPLOYMENT_CHECK_ATTEMPTS)||1));
+  for(let attempt=1;attempt<=attempts;attempt++){
+    try {const result=await checkDeployment(process.env.COSMIC_EXPECTED_COMMIT);console.log('Read-only post-deploy check passed for '+result.sourceCommit+'.');break;}
+    catch(err){
+      if(attempt===attempts){console.error('Post-deploy check failed: '+(err?.message||'unknown error'));process.exitCode=1;}
+      else {console.log('Deployment verification pending; retrying.');await new Promise(resolve=>setTimeout(resolve,3000));}
+    }
+  }
 }

@@ -6,3 +6,10 @@
 # Python bytecode
 __pycache__/
 *.pyc
+
+# Local database credentials and Wrangler secrets must never be committed.
+.env*
+.dev.vars*
+
+# Local npm installs are never application source.
+node_modules/

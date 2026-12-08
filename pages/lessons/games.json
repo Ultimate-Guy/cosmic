@@ -280,6 +280,76 @@
     "featured": false
   },
   {
+    "name": "Appel Desert",
+    "path": "pages/lessons/Appel%20Desert/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel Hacked",
+    "path": "pages/lessons/Appel%20Hacked/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel Heat",
+    "path": "pages/lessons/Appel%20Heat/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel Multiplayer",
+    "path": "pages/lessons/Appel%20Multiplayer/index.html",
+    "category": "Multiplayer",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel Original",
+    "path": "pages/lessons/Appel%20Original/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel+ v1.8.1",
+    "path": "pages/lessons/Appel%20Plus%20v1.8.1/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Appel War",
+    "path": "pages/lessons/Appel%20War/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
     "name": "Aquapark.Io",
     "path": "pages/lessons/Aquapark.io/index.html",
     "category": "Arcade",
@@ -681,10 +751,15 @@
     "featured": false
   },
   {
-    "name": "Krillion",
+    "name": "Cosmic Krillion",
     "path": "pages/lessons/Krillion/index.html",
-    "category": "Arcade",
-    "tags": [],
+    "category": "Puzzle",
+    "tags": [
+      "trivia",
+      "word",
+      "offline",
+      "krillion"
+    ],
     "featured": false,
     "image": "pages/lessons/Krillion/assets/icon-192.png"
   },
@@ -771,6 +846,26 @@
     "path": "pages/lessons/Ultrakill/index.html",
     "category": "Arcade",
     "tags": [],
+    "featured": false
+  },
+  {
+    "name": "Underwater Appel",
+    "path": "pages/lessons/Underwater%20Appel/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
+    "featured": false
+  },
+  {
+    "name": "Volcanic Appel",
+    "path": "pages/lessons/Volcanic%20Appel/index.html",
+    "category": "Arcade",
+    "tags": [
+      "Scratch",
+      "Online-only"
+    ],
     "featured": false
   }
 ]

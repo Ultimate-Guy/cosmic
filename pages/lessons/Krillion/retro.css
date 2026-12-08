@@ -367,3 +367,10 @@ dialog { border-radius: 4px; border: 2px solid var(--r-line); background: linear
   #modalBody .panel-head { flex-wrap: wrap; align-items: center; }
   #modalBody .panel-head h3 { white-space: nowrap; }
 }
+
+/* Cosmic Dive: keep the longer name readable on compact screens. */
+.wordmark span { font-size: clamp(12px, 2.5vw, 20px); letter-spacing: .025em; }
+.mode-cosmic, .pack-cosmic { border-color: #9974df; background: linear-gradient(145deg, rgba(49,28,86,.9), rgba(7,17,31,.94)); }
+.mode-cosmic .mode-art { color: #d2b4ff; font-size: 42px; text-shadow: 0 0 22px #a772fa; }
+:focus-visible { outline: 3px solid #f6c454; outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }

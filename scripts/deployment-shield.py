@@ -2,6 +2,12 @@
 import json,sys
 from pathlib import Path
 root=Path(sys.argv[1] if len(sys.argv)>1 else "_site")
+# Fail closed if local database or Wrangler secrets ever reach a build bundle.
+# Report paths only, never secret contents.
+secret_files=sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
+                    if p.is_file() and (p.name.startswith(".env") or p.name.startswith(".dev.vars")))
+if secret_files:
+    raise SystemExit("Deployment Shield FAIL: local secret files in deployment bundle: "+", ".join(secret_files[:20]))
 required=["index.html","pages/lessons/lessons.html","pages/lessons/game-shell.html","apps/apps.html","youtube/youtube.html","settings/settings.html","scripts/cosmic-runtime.js","scripts/cosmic-spaces.js","scripts/cosmic-cloud-profile.js","scripts/cosmic-foundry.js","scripts/cosmic-compatibility.js","scripts/cosmic-deployment-shield.js","scripts/cosmic-events.js","scripts/cosmic-rooms.js","scripts/cosmic-runtime-manifest.js","scripts/cosmic-platform.js","scripts/cosmic-expanded-community.js","worker.js"]
 missing=[p for p in required if not (root/p).is_file()]
 if missing: raise SystemExit("Deployment Shield FAIL: missing "+", ".join(missing))

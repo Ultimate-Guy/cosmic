@@ -33,11 +33,12 @@
     }
     return out;
   }
+  function displayName(game){return String(game?.name||'Untitled Game')+(game?.pokiSlug?' (Unreliable)':'');}
   function launcherUrl(game,base){
     const url=new URL('poki-shell.html',base);
     url.searchParams.set('slug',game.pokiSlug);
     if(game.fallbackId)url.searchParams.set('fallback',game.fallbackId);
     return url.href;
   }
-  root.CosmicPokiCatalog={merge,launcherUrl,key,slugPattern};
+  root.CosmicPokiCatalog={merge,launcherUrl,displayName,key,slugPattern};
 })(typeof window==='undefined'?globalThis:window);

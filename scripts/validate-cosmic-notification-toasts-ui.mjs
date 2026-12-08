@@ -154,10 +154,10 @@ try{
   await nextSite;
   await page.waitForFunction(()=>{
    const texts=Array.from(document.querySelectorAll('.cosmic-site-toast-title')).map(el=>el.textContent);
-   return texts.includes('Global Notice')&&texts.includes('New Update Posted');
+   return document.querySelector('#cosmic-global-notice-banner .cosmic-global-notice-text')?.textContent==='A new global notice was published.'&&texts.includes('New Update Posted');
   },{timeout:5000});
   const publicToastTitles=await page.locator('.cosmic-site-toast-title').allTextContents();
-  assert.ok(publicToastTitles.includes('Global Notice'),'changed global notice produces a popup');
+  assert.equal(await page.locator('#cosmic-global-notice-banner .cosmic-global-notice-text').textContent(),'A new global notice was published.','changed global notice produces a banner');
   assert.ok(publicToastTitles.includes('New Update Posted'),'new Update News card produces a popup');
   await context.close();
   contexts.pop();

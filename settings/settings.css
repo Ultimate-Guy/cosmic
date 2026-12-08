@@ -64,3 +64,5 @@ h2 { margin:0 0 4px; font-size:1.25rem; }
 .danger-button:hover { background:rgba(255,60,60,.15); }
 .about-text { color:#a6b5bc; line-height:1.65; margin:0; }
 @media (max-width:650px) { .settings-shell{padding-top:24px}.settings-header{align-items:stretch;flex-direction:column}.nav-button{align-self:flex-start}.setting-section{padding:18px}.two-column{grid-template-columns:1fr}.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cloak-grid{grid-template-columns:1fr} }
+.color-mode-control { display:block; max-width:260px; margin-bottom:20px; font-weight:700; }
+.color-mode-control select { display:block; margin-top:7px; }

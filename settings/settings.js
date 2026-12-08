@@ -15,6 +15,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function markTheme(){document.querySelectorAll('.theme-card').forEach(c=>c.classList.toggle('active',c.dataset.theme===current()));}
   markTheme();
 
+  const colorModeSelect=document.getElementById('colorModeSelect');
+  const syncColorMode=()=>{colorModeSelect.value=localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark';};
+  syncColorMode();
+  colorModeSelect.addEventListener('change',()=>{localStorage.setItem('cosmic-color-mode',colorModeSelect.value);settings.applyAll();});
+  window.addEventListener('storage',e=>{if(!e.key||e.key==='cosmic-color-mode')syncColorMode();});
+
   const customAccentPicker=document.getElementById('customAccentPicker');
   const resetAccentBtn=document.getElementById('resetAccentBtn');
   const textSizeSelect=document.getElementById('textSizeSelect');
@@ -49,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   resetCustomizationBtn?.addEventListener('click',()=>{
     localStorage.removeItem('cosmic-custom-accent');
+    localStorage.removeItem('cosmic-color-mode');syncColorMode();
     localStorage.removeItem('cosmic-text-size');
     localStorage.removeItem('cosmic-font-family');
     localStorage.setItem('cosmic-theme','default');

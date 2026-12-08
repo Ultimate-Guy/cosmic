@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="../../css/fontawesome.css"/>
     <link rel="stylesheet" href="../../css/otherpages.css"/>
     <script src="../../settings/settings-engine.js"></script>
-    <script src="../../scripts/cosmic-poki-catalog.js?v=2"></script>
+    <script src="../../scripts/cosmic-poki-catalog.js?v=3"></script>
     <script src="../../scripts/calculus-learning.js?v=3"></script>
     <style>
         html, body { overflow-x: hidden; max-width: 100%; }
@@ -202,6 +202,7 @@
             const card=document.createElement('article');
             card.className='game-card';
             card.dataset.gameId=String(game.id||'');
+            card.dataset.cosmicItemName=String(game.name||'');
             const thumbPath=game.image?gameUrl({path:game.image}):'';
             if(thumbPath){
                 const image=document.createElement('img');
@@ -221,7 +222,7 @@
             }
             const title=document.createElement('div');
             title.className='game-title';
-            title.textContent=String(game.name||'Untitled Game');
+            title.textContent=window.CosmicPokiCatalog?.displayName(game)||String(game.name||'Untitled Game');
             card.appendChild(title);
             const actions=document.createElement('div');
             actions.className='card-actions';

@@ -1,0 +1,70 @@
+// Real browser: classic save compatibility and isolated Cosmic Dive rules.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright-core';
+const root=process.cwd();
+const server=http.createServer(async(req,res)=>{
+  const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'})[path.extname(file)]||'application/octet-stream'}).end(data);}catch{res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try {
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+  for(const viewport of [{width:1280,height:900},{width:375,height:812}]){
+    const page=await browser.newPage({viewport,serviceWorkers:'block'});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.route('https://**',r=>r.abort());
+    await page.goto(`http://127.0.0.1:${server.address().port}/pages/lessons/Krillion/index.html`);
+    await page.locator('#modal[open]').waitFor();await page.locator('#modal [data-close]').first().click();
+    assert.equal(await page.title(),'Cosmic Krillion');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'no page overflow');
+    await page.locator('#begin').click();
+    assert.match(await page.locator('.hint-line').innerText(),/cost 3 seconds/);
+    const dailyIds=await page.evaluate(()=>window.KApp.getRun().rec.prompts.slice());
+    const answer=await page.evaluate(()=>window.KApp.getRun().prompt.byTier.p[0].display);
+    await page.locator('#guessInput').fill(answer);await page.locator('#guessInput').press('Enter');
+    assert.match(await page.locator('.reveal-pts').innerText(),/40 m deeper/);
+    await page.reload();
+    assert.match(await page.locator('#begin').innerText(),/Resume dive, prompt 2/i);
+    await page.locator('#begin').click();
+    assert.deepEqual(await page.evaluate(()=>window.KApp.getRun().rec.prompts),dailyIds);
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#homeBtn').click();
+    await page.locator('[data-mode="cosmic"]').click();
+    assert.match(await page.locator('.hint-line').innerText(),/no extra air/);
+    await page.locator('#guessInput').fill('xyzzyqwerty12345');
+    const before=await page.evaluate(()=>window.KApp.getRun().rec.remaining);
+    await page.locator('#guessInput').press('Enter');
+    const after=await page.evaluate(()=>window.KApp.getRun().rec.remaining);
+    assert.ok(before-after<1.5,'wrong guess does not lose three seconds');
+    for(let i=0;i<7;i++){
+      const hit=await page.evaluate(()=>window.KApp.getRun().prompt.byTier.p[0].display);
+      await page.locator('#guessInput').fill(hit);await page.locator('#guessInput').press('Enter');
+      assert.match(await page.locator('.reveal-pts').innerText(),/100 m deeper/);
+      assert.equal(await page.locator('#soundingReadout').innerText(),`${(i+1)*100} m`, 'sounding depth matches Cosmic rules');
+      await page.locator('#nextBtn').click();
+    }
+    assert.match(await page.locator('.sum-depth').innerText(),/m/);
+    assert.match(await page.locator('.profile').getAttribute('aria-label'),/700 metres/, 'bonus profile uses ten metres per point');
+    assert.equal(await page.evaluate(()=>window.KApp.S.daily[window.KApp.today()].results.length),1,'bonus run does not overwrite daily save');
+    assert.equal(await page.evaluate(()=>window.KApp.S.practice.played),1);
+    await page.locator('#again').click();
+    assert.match(await page.locator('.hint-line').innerText(),/no extra air/, 'replay retains Cosmic rules');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#homeBtn').click();
+    await page.locator('[data-mode="packs"]').click();
+    await page.locator('[data-cat="Cosmic discoveries"]').click();
+    assert.equal(await page.evaluate(()=>window.KApp.getRun().prompts.every(p=>p.id.startsWith('cosmic-'))),true,'new-question pack uses only the expansion');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#homeBtn').click();
+    await page.locator('[data-mode="cosmic"]').click();assert.match(await page.locator('.hint-line').innerText(),/no extra air/);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+  console.log('Cosmic Krillion desktop and mobile: classic save, isolated bonus rules, seven rounds and replay passed.');
+} finally {await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -1,0 +1,21 @@
+# Neon staging connection check
+
+This is a **read-only, manual Node.js connectivity probe**, not a backup, migration, restore, or integration with the Cloudflare Worker. It does not change Cosmic's authoritative Durable Objects, Supabase replicas, or Neon schema. It runs `SELECT 1` and reports only success or a generic failure; the driver is pinned in the lockfile. The credential must never be put in a repo file, URL, log, issue, screenshot, or chat. Treat the GitHub Actions secret as sensitive, limit access to trusted workflows/maintainers, and rotate it if exposed.
+
+When this workflow revision is available on GitHub and Actions can start jobs:
+
+1. Configure the **repository Actions secret** `NEON_DATABASE_URL` with the pooled Neon connection string, including `sslmode=require`. Do not share its value. This is not automatically a Cloudflare Worker secret.
+2. In Actions, open **Deploy static content to pages**, select **Run workflow**, select the branch containing these changes, and choose the **neon** task. This starts only the probe job, not the ordinary backup/browser jobs. The workflow must also exist on the default branch for GitHub to offer manual dispatch. Manual runs consume Actions minutes.
+3. A passing result means only that this GitHub-hosted Node runner executed `SELECT 1` with that credential. It does not verify the Cloudflare runtime, live Cosmic, table write permissions, replication or restore. A failure emits no driver error, hostname or credential; check network, secret availability, TLS and database status privately.
+
+For a local synthetic test, `npm ci --ignore-scripts && npm test` in this directory uses a fake connection and does not access Neon. `npm run check` executes the real check only when the process has `NEON_DATABASE_URL`; do not put secrets into shell command arguments. The project-root `.gitignore` guards env files but does not protect files that were already tracked; use an approved secrets manager rather than committing credentials. The staging directory and `node_modules` are excluded from the production deployment bundle.
+
+A real application integration needs an edge-compatible driver bundled into the Worker, securely provisioned Worker-side credentials (GitHub secrets alone are not Worker secrets), a separate staging environment and tests. Supabase RPC contracts cannot be redirected to Neon by changing a URL. A full replica requires its own outbox/cursor, schema, ordering, tombstones, backfill, rollback and restore validation. Never disable current backup paths or switch the source of truth on the strength of this probe.
+
+## Isolated Cloudflare test Worker
+
+`worker.bundle.js` is a reproducible browser-targeted bundle of `worker.mjs` and the pinned Neon driver, intended for pasting into a **new, temporary Worker**, never into `cosmicv2`. It contains no credentials. `npm ci --ignore-scripts && npm run build && npm test` rebuilds and exercises it locally with simulated Neon HTTP responses; Wrangler `deploy --dry-run --no-bundle` also validates packaging. These checks do not prove Cloudflare or Neon connectivity.
+
+The test Worker accepts only `POST /probe` with an `Authorization: Bearer <test-token>` header. Store a long random token (at least 32 characters, generated privately by a password manager) in the **new Worker's secret** `NEON_CHECK_TOKEN`, and put the Neon pooled connection string in that Worker's separate secret `NEON_DATABASE_URL`. The GitHub repository secret is not automatically available there. Never place either value in source code, Git, a screenshot, a URL, logs, or chat. Do not use a normal Cosmic account password as the token.
+
+Requests without the correct token return 404 without contacting Neon. Authorized requests run only `SELECT 1` and return `{"ok":true}` or a generic failure; no connection details are returned. The endpoint still consumes Cloudflare request quota and an authorized test can consume Neon compute. Do not expose the token, and disable/remove the test Worker later only with the owner's approval. An actual successful test would demonstrate read-only connectivity from this isolated Worker, not replication, backups, write permissions, or integration with the live Cosmic Worker.

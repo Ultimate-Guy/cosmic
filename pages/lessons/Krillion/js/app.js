@@ -42,7 +42,7 @@
   /* ---------------- badges ---------------- */
   const BADGES = [
     { id: 'first', icon: '🤿', name: 'First dive', how: 'Finish a daily dive.' },
-    { id: 'krill', icon: '🦐', name: 'One in a Krillion', how: 'Find the rarest answer on any prompt.' },
+    { id: 'krill', icon: '🦐', name: 'One in a Krillion', how: 'Find the deepest listed answer on any prompt.' },
     { id: 'krill3', icon: '🦐🦐🦐', name: 'Swarm', how: 'Three One in a Krillion answers in one dive.' },
     { id: 'clean', icon: '🫧', name: 'Clean dive', how: 'Answer all seven daily prompts.' },
     { id: 'thermo', icon: '🌡️', name: 'Thermocline', how: 'Reach 900 m in a daily dive.' },
@@ -79,13 +79,13 @@
     'Deep Cut': 'No sunlight reaches this far. Everything here makes its own.',
     Trench: 'Pressure enough to crush a car. Almost nobody gets here.',
   };
-  function zoneCard(fromDepth, toDepth) {
-    const a0 = B.band(fromDepth), a1 = B.band(toDepth);
+  function zoneCard(fromDepth, toDepth, scale = 1) {
+    const a0 = B.band(fromDepth / scale), a1 = B.band(toDepth / scale);
     if (a0 === a1 || B.BANDS.indexOf(a1) < B.BANDS.indexOf(a0)) return;
     document.querySelectorAll('.zone-card').forEach((z) => z.remove());
     const el = document.createElement('div');
     el.className = 'zone-card'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<small>Entering</small><b>${esc(a1.name)}</b><span>${fmt(a1.min)} m. ${esc(ZONE_LINES[a1.name] || '')}</span>`;
+    el.innerHTML = `<small>Entering</small><b>${esc(a1.name)}</b><span>${fmt(a1.min * scale)} m. ${esc(ZONE_LINES[a1.name] || '')}</span>`;
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 2400);
   }
@@ -105,15 +105,16 @@
   /* ---------------- dive profile chart ---------------- */
   function profileSvg(results, opts = {}) {
     const pts = [0]; let acc = 0;
-    for (const r of results) { acc += depthOf(r.pts); pts.push(acc); }
+    const scale = opts.scale || 1;
+    for (const r of results) { acc += depthOf(r.pts) * scale; pts.push(acc); }
     const W = 640, H = 230, padL = 52, padR = 18, padT = 16, padB = 26;
-    const maxD = Math.max(900, acc * 1.15);
+    const maxD = Math.max(900 * scale, acc * 1.15);
     const x = (i) => padL + (i / Math.max(1, results.length)) * (W - padL - padR);
     const y = (d) => padT + (d / maxD) * (H - padT - padB);
     const bandRects = B.BANDS.map((b, i) => {
-      const top = b.min, bot = B.BANDS[i + 1] ? B.BANDS[i + 1].min : 99999;
+      const top = b.min * scale, bot = B.BANDS[i + 1] ? B.BANDS[i + 1].min * scale : 99999;
       if (top > maxD) return '';
-      return `<rect x="${padL}" y="${y(top)}" width="${W - padL - padR}" height="${Math.max(0, y(Math.min(bot, maxD)) - y(top))}" fill="${bandColor(top)}" opacity="${0.05 + i * 0.03}"/>
+      return `<rect x="${padL}" y="${y(top)}" width="${W - padL - padR}" height="${Math.max(0, y(Math.min(bot, maxD)) - y(top))}" fill="${bandColor(top / scale)}" opacity="${0.05 + i * 0.03}"/>
         <text x="${padL - 8}" y="${y(top) + 13}" text-anchor="end" class="pf-lab">${fmt(top)}</text>`;
     }).join('');
     // dive computers draw descents as steps: hold depth while answering, then drop
@@ -138,7 +139,7 @@
     for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(220,245,250,${Math.random() * 0.35})`; g.beginPath(); g.arc(Math.random() * 1080, Math.random() * 1350, Math.random() * 3, 0, 7); g.fill(); }
     for (let i = 0; i < 9; i++) FX.krill(g, 140 + Math.random() * 800, 820 + Math.random() * 380, Math.random() * 0.6 - 0.3, 1.2 + Math.random() * 1.6, Math.random() * 9, { glow: t, alpha: 0.55 });
     g.fillStyle = '#eaf7f6'; g.textBaseline = 'top';
-    g.font = '800 54px "Bricolage Grotesque", system-ui, sans-serif'; g.fillText('Krillion', 80, 80);
+    g.font = '800 54px "Bricolage Grotesque", system-ui, sans-serif'; g.fillText('Cosmic Krillion', 80, 80);
     g.font = '600 40px "Bricolage Grotesque", system-ui, sans-serif'; g.fillStyle = 'rgba(234,247,246,.75)'; g.fillText(title, 80, 150);
     g.fillStyle = '#eaf7f6'; g.font = '800 230px "Bricolage Grotesque", system-ui, sans-serif';
     g.fillText(fmt(depth), 72, 250);
@@ -292,7 +293,7 @@
       hero = `
         <p class="dive-no">Dive #${diveNo(d)}, ${niceDate(d)}</p>
         <h1 class="home-title">Obvious answers float.<span class="sink">Rare ones sink.</span></h1>
-        <p class="home-lede">Seven prompts, ${C.roundSeconds} seconds each. The fewer people who’d say your answer, the deeper you go.</p>
+        <p class="home-lede">Seven prompts, ${C.roundSeconds} seconds each. Find the less obvious answers and dive deeper. Tiers are hand-picked, not live popularity rankings.</p>
         <div class="home-actions">
           <button class="btn krill" id="begin">${playing ? `Resume dive, prompt ${Math.min(7, rec.results.length + 1)} of 7` : 'Begin dive'}</button>
           <button class="btn ghost" id="howTo">How it works</button>
@@ -373,8 +374,19 @@
     nextRound();
   }
 
+  // A separate, unlimited ruleset: legacy daily/leaderboards keep their original
+  // 4 m per point and penalty, so existing records remain comparable.
+  function startCosmicDive() {
+    FX.sfx.start();
+    run = { mode: 'practice', cat: 'Cosmic Dive', cosmicRules: true,
+      rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 },
+      prompts: B.shuffle(B.prompts, Math.random).slice(0, 7), phase: 'ask' };
+    nextRound();
+  }
+  const runDepth = (score) => score * (run && run.cosmicRules ? 10 : 4);
+
   function startPractice(cat) {
-    const pool = B.prompts.filter((p) => p.cat === cat);
+    const pool = B.prompts.filter((p) => cat === 'Cosmic discoveries' ? p.id.startsWith('cosmic-') : p.cat === cat);
     const ps = B.shuffle(pool, Math.random).slice(0, 7);
     FX.sfx.start();
     run = { mode: 'practice', cat, rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 }, prompts: ps, phase: 'ask' };
@@ -388,7 +400,7 @@
     const p = run.prompts[i];
     run.phase = 'ask';
     run.prompt = p;
-    FX.setDepth(depthOf(rec.score));
+    FX.setDepth(depthOf(rec.score), { displayScale: run.cosmicRules ? 2.5 : 1 });
     const pips = run.prompts.map((_, j) => {
       const r = rec.results[j];
       return `<span class="pip ${j === i ? 'now' : ''} ${r ? 't-' + (r.tier || 'x') : ''}" aria-hidden="true"></span>`;
@@ -396,7 +408,7 @@
     const n = run.prompts.length;
     screen(`
       <div class="hud">
-        <div class="hud-box"><small>Depth</small><b class="neg" id="scoreNow">${fmt(depthOf(rec.score))}</b></div>
+        <div class="hud-box"><small>Depth</small><b class="neg" id="scoreNow">${fmt(runDepth(rec.score))}</b></div>
         <div class="hud-mid"><div class="pips" aria-label="Prompt ${i + 1} of ${n}">${pips}</div><small>Prompt ${i + 1} of ${n}</small></div>
         <div class="hud-box right"><small>Score</small><b class="pink" id="ptsNow">${fmt(rec.score)}</b></div>
       </div>
@@ -414,8 +426,8 @@
           <button class="btn dive" type="submit">Dive</button>
         </form>
         <div class="tank thin" id="tank"><div class="tank-fill" id="tankFill"></div></div>
-        <div class="tried" id="tried">${rec.tried.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
-        <p class="hint-line">Wrong guesses cost ${C.wrongPenalty} seconds. The first answer that counts ends the prompt.</p>
+        <div class="tried" id="tried" aria-live="polite">${rec.tried.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        <p class="hint-line">${run.cosmicRules ? 'Wrong or unlisted guesses cost no extra air.' : `Wrong guesses cost ${C.wrongPenalty} seconds.`} The first answer that counts ends the prompt.</p>
       </div>`);
     const inp = $('#guessInput');
     inp.focus();
@@ -466,11 +478,12 @@
     if (hit && (hit.near || hit.ambiguous)) { closeCall(inp, hit); return; }
     if (hit) { stopTimer(); endRound(hit, raw); return; }
     rec.tried.push(raw);
-    rec.remaining = Math.max(0, rec.remaining - C.wrongPenalty);
+    const penalty = run.cosmicRules ? 0 : C.wrongPenalty;
+    rec.remaining = Math.max(0, rec.remaining - penalty);
     FX.sfx.miss(); vibrate(40);
     const form = $('#guessForm'); form.classList.remove('shake'); void form.offsetWidth; form.classList.add('shake');
     $('#tried').insertAdjacentHTML('beforeend', `<span>${esc(raw)}</span>`);
-    const pen = document.createElement('span'); pen.className = 'penalty'; pen.textContent = `−${C.wrongPenalty}s`;
+    const pen = document.createElement('span'); pen.className = 'penalty'; pen.textContent = penalty ? `−${penalty}s` : 'Not on the list';
     $('#timeLeft').after(pen); setTimeout(() => pen.remove(), 900);
     inp.value = ''; inp.focus();
     paintTank();
@@ -495,9 +508,9 @@
     run.phase = 'reveal';
     const result = { pid: p.id, tier: hit ? hit.tier : null, answer: hit ? hit.display : null, key: hit ? hit.id : null, typed: typed || null, pts: hit ? T[hit.tier].pts : 0, tried: rec.tried.slice() };
     rec.results.push(result);
-    const before = depthOf(rec.score);
+    const before = runDepth(rec.score);
     rec.score += result.pts;
-    zoneCard(before, depthOf(rec.score));
+    zoneCard(before, runDepth(rec.score), run.cosmicRules ? 2.5 : 1);
     if (hit) checkNiche(p, hit.tier);
     rec.remaining = C.roundSeconds;
     rec.tried = [];
@@ -511,8 +524,8 @@
       FX.burst(bx, rect.top + (hit.tier === 'k' ? 220 : 140), hit.tier);
       if (hit.tier === 'k') { shake(1.4); award('krill'); } else if (hit.tier === 'd') shake(0.6);
     } else { FX.sfx.out(); vibrate([60, 40, 60]); }
-    FX.setDepth(depthOf(rec.score));
-    $('#scoreNow').textContent = fmt(depthOf(rec.score));
+    FX.setDepth(depthOf(rec.score), { displayScale: run.cosmicRules ? 2.5 : 1 });
+    $('#scoreNow').textContent = fmt(runDepth(rec.score));
     const pn = $('#ptsNow'); if (pn) pn.textContent = fmt(rec.score);
     const pip = app.querySelectorAll('.pip')[rec.results.length - 1]; if (pip) { pip.classList.remove('now'); pip.classList.add('hit', 't-' + (result.tier || 'x')); }
 
@@ -527,7 +540,7 @@
         <p class="prompt-cat">${esc(p.q)}</p>
         ${hit ? `<span class="tier-badge"><span class="em">${T[hit.tier].emoji}</span>${esc(T[hit.tier].name)}</span>
           <h2 class="reveal-answer" aria-label="${esc(hit.display)}">${letters(hit.display)}</h2>
-          <p class="reveal-pts">+${T[hit.tier].pts} points, ${T[hit.tier].pts * 4} m deeper${fresh ? ` <span class="new-tag">New in your logbook +${T[hit.tier].pts} XP</span>` : ''}</p>
+          <p class="reveal-pts">+${T[hit.tier].pts} points, ${runDepth(T[hit.tier].pts)} m deeper${fresh ? ` <span class="new-tag">New in your logbook +${T[hit.tier].pts} XP</span>` : ''}</p>
           <p class="reveal-blurb">${esc(T[hit.tier].blurb)}</p>`
         : `<span class="tier-badge"><span class="em">${B.MISS_EMOJI}</span>Out of air</span>
           <h2 class="reveal-answer">No answer counted.</h2>
@@ -687,7 +700,7 @@
   async function share(day) {
     const rec = S.daily[day];
     const depth = depthOf(rec.score);
-    const text = `Krillion #${diveNo(day)} 🦐\nSank to ${fmt(depth)} m (${B.band(depth).name})\n${rec.results.map(emojiOf).join('')}\n${SITE}`;
+    const text = `Cosmic Krillion #${diveNo(day)} 🦐\nSank to ${fmt(depth)} m (${B.band(depth).name})\n${rec.results.map(emojiOf).join('')}\n${SITE}`;
     try {
       if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text);
@@ -700,23 +713,24 @@
 
   function practiceSummary() {
     const rec = run.rec;
-    const depth = depthOf(rec.score);
+    const cosmicRules = !!run.cosmicRules;
+    const depth = runDepth(rec.score);
     const cat = run.cat;
     const ps = run.prompts;
     run = null;
-    FX.setDepth(depth);
+    FX.setDepth(depthOf(rec.score), { displayScale: cosmicRules ? 2.5 : 1 });
     screen(`
       <div class="sum-hero">
         <p class="dive-no">Practice: ${esc(cat)}</p>
         <h1 class="sum-depth"><span id="countUp">0</span><small>m</small></h1>
-        <p class="sum-band">That’s the <span>${esc(B.band(depth * 7 / ps.length).name)}</span>.</p>
+        <p class="sum-band">That’s the <span>${esc(B.band(depthOf(rec.score) * 7 / ps.length).name)}</span>.</p>
         <p class="sum-emoji">${rec.results.map(emojiOf).join('')}</p>
         <div class="sum-actions"><button class="btn krill" id="again">Dive ${esc(cat)} again</button><button class="btn ghost" id="pickPack">Pick another pack</button></div>
       </div>
-      <div class="panel profile-panel">${profileSvg(rec.results, { anim: true })}</div>
+      <div class="panel profile-panel">${profileSvg(rec.results, { anim: true, scale: cosmicRules ? 2.5 : 1 })}</div>
       <div class="panel">${roundsList(rec.results, ps)}</div>`);
     countUp($('#countUp'), depth);
-    $('#again').onclick = () => startPractice(cat);
+    $('#again').onclick = () => cosmicRules ? startCosmicDive() : startPractice(cat);
     $('#pickPack').onclick = packs;
   }
 
@@ -732,7 +746,7 @@
         <h1 class="home-title" style="font-size:clamp(40px,10vw,64px)">Pick your water.</h1>
         <p class="home-lede">Seven random prompts from one topic. Same scoring, no leaderboard, play as often as you like.</p>
       </div>
-      <div class="pack-grid">${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
+      <div class="pack-grid"><button class="pack pack-cosmic" data-cat="Cosmic discoveries"><b>✦ Cosmic discoveries</b><span>${B.prompts.filter((p) => p.id.startsWith('cosmic-')).length} new prompts</span></button>${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
         <button class="pack" data-cat="*"><b>Everything</b><span>${B.prompts.length} prompts, all topics</span></button></div>`);
     app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => {
       const c = b.dataset.cat;
@@ -886,8 +900,10 @@
       <p>You get ${C.roundSeconds} seconds of air per prompt. A wrong or unlisted answer costs ${C.wrongPenalty} seconds, so guessing is fair game. Spelling doesn’t need to be perfect, extra words like “Mount” or “cheese” are ignored, and if you’re one letter off you’ll get a nudge instead of a penalty.</p>
       <h3>How deep each answer sends you</h3>
       ${tierList()}
-      <p>Each point is 4 metres. A perfect dive of seven One in a Krillion answers reaches 2,800 m.</p>
-      <h3>Depth bands</h3>
+      <p>Classic daily and practice dives use 4 metres per point, preserving your history and leaderboard. Cosmic Dive uses 10 metres per point, so a perfect 700-point run reaches 7,000 m. Cosmic Dive is unlimited and has no leaderboard.</p>
+      <p>Answer tiers are curated estimates, not measured player popularity. A valid answer might not yet be in the local list.</p>
+      <h3>Classic depth bands</h3>
+      <p>Cosmic Dive scales these thresholds by 2.5.</p>
       <p>${B.BANDS.map((b) => `<b>${b.name}</b> from ${fmt(b.min)} m`).join(', ')}.</p>
       <h3>Other ways to play</h3>
       <ul class="help-modes">${allModes().map((m) => `<li><b>${esc(m.title)}</b> ${esc(m.how || m.blurb)}</li>`).join('')}</ul>
@@ -1000,7 +1016,7 @@
       } catch (err) { toast('Could not save: ' + err.message); }
     };
     $('#wipe').onclick = () => {
-      if (!window.confirm('Clear all Krillion history on this device?')) return;
+      if (!window.confirm('Clear all Cosmic Krillion history on this device?')) return;
       const keep = { player: S.player, settings: S.settings, seenHelp: true };
       S = load(); Object.assign(S, keep, { daily: {}, endless: { best: 0, runs: [] }, practice: { played: 0 }, log: { v: 1, found: {}, xp: 0 } }); save();
       closeModal(); home();
@@ -1017,6 +1033,7 @@
 
   /* ---------------- modes registry ---------------- */
   const BUILTIN = [
+    { id: 'cosmic', title: 'Cosmic Dive', blurb: 'Unlimited seven-prompt dives. Ten metres per point, no wrong-guess penalty.', how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
     { id: 'endless', title: 'Endless', blurb: 'One tank of air. Rare answers refill it. Go until you run dry.', how: `starts you with a ${C.endlessAir}-second tank. Every answer that counts refills it, rarer ones by more.`,
       art: '♾️', start: () => startEndless(), best: () => (S.endless.best ? `Best ${fmt(S.endless.best)} pts` : '') },
     { id: 'archive', title: 'Dive archive', blurb: 'Missed a day? Every past daily dive is still down there.', how: 'lets you play any past daily dive you missed. Archive dives fill your logbook but skip the streak and leaderboard.',

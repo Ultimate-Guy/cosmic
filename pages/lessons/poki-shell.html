@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Cosmic Game</title>
 <script src="../../settings/settings-engine.js?build=cosmic-cursor-shell-v1"></script>
-<script src="../../scripts/cosmic-poki-catalog.js?v=2"></script>
+<script src="../../scripts/cosmic-poki-catalog.js?v=3"></script>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#03080d;color:#e9f8ff;font:14px system-ui,sans-serif}
 #stage{position:fixed;inset:0;overflow:hidden;background:#000}
@@ -94,6 +94,9 @@ async function init(){
     fallbackId ? fetch('games-search-index.json?build=catalog-v1',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null) : Promise.resolve(null)
   ]);
   if(!Array.isArray(manifest?.slugs)||!manifest.slugs.includes(slug)){showError('This game is not in the current catalog.');return;}
+  // All launchers converge here. Show the warning before starting the Poki
+  // connection, without touching any existing game data or save origins.
+  alert("Wondering what an unreliable game is? It means you might lose your progress anytime if it gets blocked. So don't come crying to me if you lose your progress. I'll say I warned you.");
   if(fallbackId&&Array.isArray(index?.games)){
     fallback=index.games.find(g=>g.id===fallbackId&&window.CosmicPokiCatalog.key(g.name)===window.CosmicPokiCatalog.key(slug))||null;
   }

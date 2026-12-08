@@ -222,7 +222,7 @@
     document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{
       const star=card.querySelector('.cosmic-star');
       if(!star)return;
-      const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
+      const name=String(card.dataset.cosmicItemName||card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
       const item=index.get(name);
       if(!item)return;
       const pinned=favs.has(itemId(item));
@@ -247,7 +247,7 @@
   window.addEventListener('cosmic-cloud-sync-complete',refreshSyncedHubState);
   window.addEventListener('cosmic-cloud-sync-resolved',refreshSyncedHubState);
 
-  function itemId(item) { return `${item.kind}:${item.name}`.toLowerCase(); }
+  function itemId(item) { return item.kind === 'game' && /(?:^|\/)Krillion\/index\.html(?:[?#]|$)/i.test(item.path || '') ? 'game:krillion' : `${item.kind}:${item.name}`.toLowerCase(); }
   function kindFor(item) { return item.kind || (isApps ? 'app' : 'game'); }
   function inferCategory(item) {
     const s = `${item.name || ''} ${(item.tags || []).join(' ')}`.toLowerCase();
@@ -584,9 +584,9 @@
     }
     setTimeout(renderHubSections,50);
   }
-  function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'',b=p.backlog[id]||{};const statuses=['Want to Play','Playing','Paused','Completed','Dropped'];const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><fieldset style="border:1px solid rgba(255,255,255,.15);padding:8px;border-radius:8px;margin:8px 0"><legend>Game Backlog</legend><label>Status<select id="cd-backlog-status"><option value="">— none —</option>${statuses.map(st=>`<option value="${safe(st)}"${b.status===st?' selected':''}>${safe(st)}</option>`).join('')}</select></label><label>Rating (1-5)<input id="cd-backlog-rating" type="number" min="1" max="5" value="${safe(b.rating||'')}" placeholder="Optional"></label><label>Playtime estimate<input id="cd-backlog-playtime" value="${safe(b.playtime||'')}" placeholder="e.g. 12h"></label><label>Backlog notes<textarea id="cd-backlog-notes" rows="2" placeholder="Personal notes">${safe(b.notes||'')}</textarea></label></fieldset><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};const status=m.querySelector('#cd-backlog-status').value;const rating=m.querySelector('#cd-backlog-rating').value;const playtime=m.querySelector('#cd-backlog-playtime').value;const bnotes=m.querySelector('#cd-backlog-notes').value;if(status){q.backlog[id]={status,rating:rating?Math.max(1,Math.min(5,Number(rating)||0)):null,playtime:playtime.slice(0,40),notes:bnotes.slice(0,500),updatedAt:Date.now()};if(status==='Completed'&&!q.backlog[id].completedAt)q.backlog[id].completedAt=Date.now();}else{delete q.backlog[id];}if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);persistActivity(q,id);}writeProfile(q);m.style.display='none';renderHubSections();};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
+  function detailModal(item,launch){const p=profile(),id=itemId(item),s=p.stats[id]||{},note=p.notes[id]||'',b=p.backlog[id]||{};const statuses=['Want to Play','Playing','Paused','Completed','Dropped'];const m=openModal('cosmic-detail','',`<div class="cosmic-stat"><b>${safe(window.CosmicPokiCatalog?.displayName(item)||item.name)}</b><br/><small>${safe(item.kind)} • ${safe(item.category||inferCategory(item))}</small></div><label>Personal note<textarea id="cd-note" rows="3" placeholder="e.g. use for math">${safe(note)}</textarea></label>${item.kind==='game'?`<label>Last score<input id="cd-score" value="${safe(s.lastScore||'')}" inputmode="numeric" placeholder="Optional"></label><label>High score<input id="cd-high" value="${safe(s.highScore||'')}" inputmode="numeric" placeholder="Optional"></label>`:''}<p>Opened ${s.opens||0} time(s).</p><fieldset style="border:1px solid rgba(255,255,255,.15);padding:8px;border-radius:8px;margin:8px 0"><legend>Game Backlog</legend><label>Status<select id="cd-backlog-status"><option value="">— none —</option>${statuses.map(st=>`<option value="${safe(st)}"${b.status===st?' selected':''}>${safe(st)}</option>`).join('')}</select></label><label>Rating (1-5)<input id="cd-backlog-rating" type="number" min="1" max="5" value="${safe(b.rating||'')}" placeholder="Optional"></label><label>Playtime estimate<input id="cd-backlog-playtime" value="${safe(b.playtime||'')}" placeholder="e.g. 12h"></label><label>Backlog notes<textarea id="cd-backlog-notes" rows="2" placeholder="Personal notes">${safe(b.notes||'')}</textarea></label></fieldset><button class="cosmic-primary" id="cd-save">Save</button><button id="cd-launch">Open</button>`);m.querySelector('#cd-save').onclick=()=>{const q=profile();q.notes[id]=m.querySelector('#cd-note').value.slice(0,500);q.stats[id]=q.stats[id]||{};const status=m.querySelector('#cd-backlog-status').value;const rating=m.querySelector('#cd-backlog-rating').value;const playtime=m.querySelector('#cd-backlog-playtime').value;const bnotes=m.querySelector('#cd-backlog-notes').value;if(status){q.backlog[id]={status,rating:rating?Math.max(1,Math.min(5,Number(rating)||0)):null,playtime:playtime.slice(0,40),notes:bnotes.slice(0,500),updatedAt:Date.now()};if(status==='Completed'&&!q.backlog[id].completedAt)q.backlog[id].completedAt=Date.now();}else{delete q.backlog[id];}if(item.kind==='game'){q.stats[id].lastScore=m.querySelector('#cd-score').value.slice(0,40);q.stats[id].highScore=m.querySelector('#cd-high').value.slice(0,40);persistActivity(q,id);}writeProfile(q);m.style.display='none';renderHubSections();};m.querySelector('#cd-launch').onclick=()=>{recordOpen(item);location.href=launch;};}
   
-  let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
+  let allItems=[];function itemById(id){return allItems.find(x=>itemId(x)===id);}function renderMini(item){const b=document.createElement('button');b.className='cosmic-mini';b.type='button';b.innerHTML=`<b>${safe(window.CosmicPokiCatalog?.displayName(item)||item.name)}</b><small>${safe(item.category)}</small>`;b.onclick=()=>previewDrawer(item);return b;}
   function gameSourceUrl(item){
     const raw=String(item?.path||'').trim(),entry=String(item?.entry||'').trim();
     if(!raw)throw new Error('Missing registered game path');
@@ -663,7 +663,7 @@
     }
     const image=item.image?new URL(item.image,location.href).href:'';
     d.innerHTML='<button id="cp-close" style="float:right">×</button>'+(image?'<img src="'+safe(image)+'" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px">':'')+
-      '<h2 style="color:var(--accent,#2dccff)">'+safe(item.name)+'</h2>'+
+      '<h2 style="color:var(--accent,#2dccff)">'+safe(window.CosmicPokiCatalog?.displayName(item)||item.name)+'</h2>'+
       '<p><b>'+safe(item.category||'Game')+'</b> • '+safe(meta.time)+'</p>'+
       '<p>'+safe((item.tags||[]).join(' • ')||'No tags yet')+'</p>'+
       '<p>Controls: '+safe(meta.tags.join(' • '))+'</p>'+
@@ -691,7 +691,7 @@
     const goal=Number(stat.opens||0)>0?'Beat your previous best on '+item.name+'.':'Try '+item.name+' today.';
     let host=document.getElementById('cosmic-daily-quest');
     if(!host){host=document.createElement('section');host.id='cosmic-daily-quest';host.className='cosmic-section';const tools=document.getElementById('cosmic-hub-tools');tools?.prepend(host);}
-    host.innerHTML='<h3>✦ Cosmic Daily Quest</h3><div class="cosmic-stat"><b>'+safe(item.name)+'</b><br><small>'+safe(goal)+'</small><br><button class="cosmic-primary" id="cosmic-daily-go">Start Quest</button></div>';
+    host.innerHTML='<h3>✦ Cosmic Daily Quest</h3><div class="cosmic-stat"><b>'+safe(window.CosmicPokiCatalog?.displayName(item)||item.name)+'</b><br><small>'+safe(goal)+'</small><br><button class="cosmic-primary" id="cosmic-daily-go">Start Quest</button></div>';
     host.querySelector('#cosmic-daily-go').onclick=()=>launchItem(item);
   }
 
@@ -699,7 +699,7 @@
     let host=document.getElementById('cosmic-smart-pick');
     if(!host){host=document.createElement('section');host.id='cosmic-smart-pick';host.className='cosmic-section';const tools=document.getElementById('cosmic-hub-tools');tools?.prepend(host);}
     const item=smartPick();if(!item)return;
-    host.innerHTML='<h3>✦ Pick for Me</h3><div class="cosmic-stat"><b>'+safe(item.name)+'</b><br><small>'+safe(item.category)+' • '+safe(playMeta(item).time)+'</small><br><button class="cosmic-primary" id="cosmic-pick-go">Play</button> <button id="cosmic-pick-again">Pick Again</button></div>';
+    host.innerHTML='<h3>✦ Pick for Me</h3><div class="cosmic-stat"><b>'+safe(window.CosmicPokiCatalog?.displayName(item)||item.name)+'</b><br><small>'+safe(item.category)+' • '+safe(playMeta(item).time)+'</small><br><button class="cosmic-primary" id="cosmic-pick-go">Play</button> <button id="cosmic-pick-again">Pick Again</button></div>';
     host.querySelector('#cosmic-pick-go').onclick=()=>launchItem(item);
     host.querySelector('#cosmic-pick-again').onclick=smartPickUI;
   }
@@ -757,7 +757,7 @@
   function filterCards(category){
     const index=isGames?gameItemsByName:appItemsByName;
     document.querySelectorAll(isGames?'.game-card':'.app-card').forEach(card=>{
-      const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
+      const name=String(card.dataset.cosmicItemName||card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();
       const item=index.get(name);
       card.style.display=!item||category==='All'||item.category===category?'':'none';
     });
@@ -865,7 +865,7 @@
     apps.forEach(raw=>addItem(raw,'app',appItemsByName));
   }
   function refreshFromPageCatalog(){if(!isGames||!Array.isArray(window.__COSMIC_GAME_CATALOG__)||!window.__COSMIC_GAME_CATALOG__.length)return;games=window.__COSMIC_GAME_CATALOG__.filter(x=>x&&typeof x.name==='string'&&typeof x.path==='string');rebuildCardItemIndexes();try{renderHubSections();mission();wireExistingCards();}catch(error){console.warn('Cosmic favorite stars could not refresh from the full game catalog:',error);}}
-  function wireExistingCards(root=document){const index=isGames?gameItemsByName:appItemsByName;const selector=isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])';const cards=[];if(root?.nodeType===1&&root.matches?.(selector))cards.push(root);root?.querySelectorAll?.(selector).forEach(card=>cards.push(card));cards.forEach(card=>{const name=String(card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
+  function wireExistingCards(root=document){const index=isGames?gameItemsByName:appItemsByName;const selector=isGames?'.game-card:not([data-cosmic-enhanced])':'.app-card:not([data-cosmic-enhanced])';const cards=[];if(root?.nodeType===1&&root.matches?.(selector))cards.push(root);root?.querySelectorAll?.(selector).forEach(card=>cards.push(card));cards.forEach(card=>{const name=String(card.dataset.cosmicItemName||card.querySelector('.game-title,.app-title')?.textContent||'').trim().toLowerCase();const item=index.get(name);if(item)decorateCard(card,item,launchTarget(item));});}
   window.addEventListener('cosmic-game-catalog-ready',refreshFromPageCatalog);
   function installShortcuts(){document.addEventListener('keydown',e=>{const tag=(e.target?.tagName||'').toLowerCase();if(e.key==='Escape'){document.querySelectorAll('.cosmic-modal').forEach(x=>x.style.display='none');return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();commandPalette();return;}if(e.key==='/'&&!['input','textarea'].includes(tag)){e.preventDefault();const s=document.querySelector('#gamesearchinput,#search');if(s){s.focus();s.select();}else commandPalette();}if(e.key==='?'&&!['input','textarea'].includes(tag)){e.preventDefault();helpModal();}});}
 
@@ -905,7 +905,7 @@
       }
       for(const item of candidates){
         const card=document.createElement('article');card.className='game-card';
-        const title=document.createElement('div');title.className='game-title';title.textContent=item.name;
+        card.dataset.cosmicItemName=item.name;const title=document.createElement('div');title.className='game-title';title.textContent=window.CosmicPokiCatalog?.displayName(item)||item.name;
         const reason=document.createElement('small');reason.style.color='var(--muted)';
         reason.textContent=(laneSelect.selectedOptions[0]?.textContent||'Recommended')+' · '+String(item.category||'Game');
         const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';

@@ -107,7 +107,7 @@ assert.ok(fullSample.some(game=>game.name==='Deadplate'),
 assert.ok(synthetic.filter(game=>game.__registry===localRegistry).every(game=>fullSample.includes(game)),
   'manual full browser audit still covers every local game');
 
-const workflow = fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
+const workflow = fs.readFileSync('.github/workflows/static.yml','utf8');
 assert.ok(workflow.includes("COSMIC_TARGET_SAMPLE: \${{ github.event_name == 'workflow_dispatch' && inputs.full_catalog_audit && '0' || '30' }}"),
   'routine deployments sample target checks instead of scanning all 3,186 catalog entries');
 assert.ok(workflow.includes('full_catalog_audit:') && workflow.includes('COSMIC_FULL_BROWSER_AUDIT:'),

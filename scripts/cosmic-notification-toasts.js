@@ -1,6 +1,10 @@
 (() => {
   'use strict';
-  if (window.top !== window.self || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
+  // A Cosmic cloak's immediate iframe is the visible app. Ordinary embedded
+  // games remain silent to avoid duplicate notifications from nested frames.
+  let cloakChild=false;
+  try { cloakChild=window.parent===window.top && ['cosmic-frame','cosmic-entry-frame'].includes(window.frameElement?.id); } catch (_) {}
+  if ((window.top !== window.self && !cloakChild) || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
   window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;
 
   const pages = location.hostname.endsWith('.github.io');
@@ -206,6 +210,33 @@
     if(decision==='block'&&result.status!=='blocked')throw new Error('Cosmic did not verify that this request was blocked.');
     return result;
   }
+  // Global notices are a dedicated full-width banner, independent of the
+  // small-toast queue and cross-tab claims. Dismissal is stored per notice.
+  function positionToastHost() {
+    if(!host)return;
+    const banner=document.getElementById('cosmic-global-notice-banner');
+    const top=banner?Math.ceil(banner.getBoundingClientRect().bottom+10):14;
+    host.style.top=top+'px';host.style.maxHeight=`max(0px, calc(100vh - ${top+14}px))`;
+  }
+  function renderGlobalNotice(item) {
+    let banner=document.getElementById('cosmic-global-notice-banner');
+    const dismissed=(readStore(publicSeenKey)?.global||{}).global_notice;
+    if(!item || dismissed===item.signature){banner?.__noticeObserver?.disconnect();banner?.remove();positionToastHost();return;}
+    if(!banner){
+      banner=document.createElement('section');banner.id='cosmic-global-notice-banner';
+      banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
+      banner.style.cssText='position:fixed;top:14px;left:14px;right:14px;max-height:calc(100vh - 28px);overflow:auto;z-index:2147483647;box-sizing:border-box;display:flex;align-items:flex-start;gap:14px;padding:15px 18px;border:1px solid #41d4ff;border-radius:14px;background:#071b29;color:#f2faff;box-shadow:0 15px 45px #0009;font:600 14px/1.5 system-ui,sans-serif;';
+      const content=document.createElement('div');content.style.cssText='flex:1;min-width:0';
+      const heading=document.createElement('strong');heading.textContent='Global Notice';heading.style.cssText='display:block;color:#69dcff;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px';
+      const text=document.createElement('div');text.className='cosmic-global-notice-text';text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';content.append(heading,text);
+      const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss global notice');close.style.cssText='flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#d6f5ff;font:24px/1 system-ui;cursor:pointer';
+      close.addEventListener('click',()=>{const current=banner.__cosmicNotice;if(current)handlePublicGlobal(current);banner.__noticeObserver?.disconnect();banner.remove();positionToastHost();});
+      banner.append(content,close);(document.body||document.documentElement).appendChild(banner);
+      if(typeof ResizeObserver==='function'){banner.__noticeObserver=new ResizeObserver(positionToastHost);banner.__noticeObserver.observe(banner);}
+    }
+    banner.__cosmicNotice=item;
+    banner.querySelector('.cosmic-global-notice-text').textContent=item.body;positionToastHost();
+  }
   function handlePublicGlobal(item) {
     const store=readStore(publicSeenKey)||{};
     writeStore(publicSeenKey,{...store,global:{...(store.global||{}),[item.key]:item.signature}});
@@ -320,6 +351,7 @@
       if(!active())return;
 
       const currentGlobals=globals(site);
+      renderGlobalNotice(currentGlobals.find(item=>item.key==='global_notice')||null);
       let previous=readStore(publicSeenKey);
       const hadUpdateBaseline=Array.isArray(previous?.updates);
       const previousGlobal=previous?.global&&typeof previous.global==='object'?previous.global:{};
@@ -332,6 +364,7 @@
 
       // Deliver persistent notices before attempting the separate news request.
       currentGlobals.forEach(item=>{
+        if(item.key==='global_notice')return;
         if(previous.global[item.key]===item.signature)return;
         const claimId='global:'+item.key+':'+item.signature,toastKey='public:'+claimId;
         if(activeToasts.has(toastKey)){claimShared(publicSeenKey,claimId);return;}
@@ -351,7 +384,7 @@
         if(!hadUpdateBaseline){
           // Baseline historical Update News for new visitors, but show current notices.
           previous.updates=currentUpdates.slice(0,220);
-          writeStore(publicSeenKey,previous);
+          writeStore(publicSeenKey,{...(readStore(publicSeenKey)||previous),updates:previous.updates});
         }else{
           const oldUpdates=new Set(previous.updates||[]);
           const fresh=news.filter(item=>!oldUpdates.has(item.id));
@@ -387,7 +420,7 @@
         }
       }catch(_){
         // Leave the Update News baseline untouched until that feed is available.
-        if(!hadUpdateBaseline){delete previous.updates;writeStore(publicSeenKey,previous);}
+        // Do not overwrite newer dismissals or claims while news is loading.
       }
     }catch(_){}finally{
       publicBusy=false;
@@ -398,8 +431,8 @@
   }
   async function pollAll() {
     if(!active())return;
-    await pollAccount();
-    if(Date.now()-lastPublicPoll>=PUBLIC_POLL_EVERY_MS)await pollPublic();
+    // A slow account request must not delay public notices.
+    await Promise.allSettled([pollAccount(),Date.now()-lastPublicPoll>=PUBLIC_POLL_EVERY_MS?pollPublic():Promise.resolve()]);
   }
   function start() {
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
@@ -429,6 +462,7 @@
       pollPublic(snapshot).catch(()=>{});
     });
 
+    window.addEventListener('resize',positionToastHost);
     window.addEventListener('focus',()=>pollAll().catch(()=>{}));
     window.addEventListener('cosmic-account-changed',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
     window.addEventListener('cosmic-account-authenticated',()=>setTimeout(()=>pollAll().catch(()=>{}),100));
@@ -436,7 +470,7 @@
       if(active())pollAll().catch(()=>{});
     });
     window.addEventListener('pagehide',clearTransientToasts);
-    window.addEventListener('storage',event=>{if(event.key===accountKey&&active())pollAll().catch(()=>{});});
+    window.addEventListener('storage',event=>{if(event.key===publicSeenKey&&active()){const state=window.__COSMIC_SITE_STATE_REQUEST_CACHE__?.data;if(state?.ok)renderGlobalNotice(globals(state).find(item=>item.key==='global_notice')||null);}if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   // Expose the real toast function so early dev-tool calls can flush into it.

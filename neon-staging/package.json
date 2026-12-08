@@ -1,0 +1,16 @@
+{
+  "name": "cosmic-neon-staging-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test-connection.mjs && node test-worker.mjs && node test-bundle.mjs",
+    "check": "node check-connection.mjs",
+    "build": "esbuild worker.mjs --bundle --format=esm --platform=browser --target=es2022 --minify --legal-comments=inline --outfile=worker.bundle.js && node normalize-bundle.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

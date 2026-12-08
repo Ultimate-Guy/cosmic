@@ -52,7 +52,7 @@ Rivals is not a local folder. Its whole game build lives in the
 through the pinned Worker route
 `/ugs-cdn/gh/Ultimate-Guy/rivals@<sha>/Rivals/index.html`. The catalog row lives in
 `pages/lessons/ugs-games.json`, `scripts/import-rivals.py` keeps it pinned, and
-`.github/workflows/sync-rivals.yml` advances the revision and detects whether the
+the `sync-rivals` job in `.github/workflows/static.yml` advances the revision and detects whether the
 pinned revision has `Rivals/` or the legacy `site/` entry. The Worker reads the
 revision from `pages/lessons/game-stable-launch-paths.json`, so the
 browser-visible URL never changes and local saves keep working. A file alias maps
@@ -70,5 +70,5 @@ npx wrangler secret put RIVALS_READ_TOKEN --config wrangler.jsonc
 ```
 
 Add the same read access as a `RIVALS_SYNC_TOKEN` repository secret so the
-hourly catalog sync can resolve the private repository's `main` revision. If
+daily catalog sync can resolve the private repository's `main` revision. If
 the repository is made public, both tokens can be removed.

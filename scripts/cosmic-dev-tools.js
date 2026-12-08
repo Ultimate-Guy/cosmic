@@ -542,6 +542,7 @@
     // site-wide notification host lives in the top-level window.
     if(window.top!==window.self){
       try{window.top.postMessage({type:'cosmic-site-state-updated',detail:data},location.origin);}catch(_){}
+      if(window.parent!==window.top)try{window.parent.postMessage({type:'cosmic-site-state-updated',detail:data},location.origin);}catch(_){}
     }
     return true;
   }
@@ -1043,12 +1044,12 @@
       if(publishSharedSiteStateSnapshot(data)) renderGlobalState(data);
       await syncGlobalState();
 
-      // Force the top-level notification host to re-evaluate and render the
-      // newly published global notice immediately, even if its poll cache
-      // already considered the previous signature unchanged.
-      if(['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)){
-        const noticeText = (command==='/clearnotice')?'Global Notice cleared.':(typeof args==='string'?args.trim():'');
-        const toastMessage = command==='/clearnotice'?'Global Notice cleared.':('Global Notice published: '+noticeText);
+      // Other public message commands keep their immediate feedback. Global
+      // Notice itself is displayed by the full-width banner from the snapshot.
+      if(['/sitebanner','/globalmessage','/broadcast'].includes(command)){
+        const noticeText = typeof args==='string'?args.trim():'';
+        const noticeName = {'/sitebanner':'Site Banner','/globalmessage':'Global Message','/broadcast':'Broadcast'}[command];
+        const toastMessage = clearRequested ? noticeName+' cleared.' : noticeName+' published: '+noticeText;
         // Relay to the top-level notification host (iframe case).
         try { if(window.top&&window.top!==window) window.top.postMessage({type:'cosmic-dev-toast',message:toastMessage }, location.origin); } catch(_){}
         // Same window: show the top-of-page toast directly so it appears on any Cosmic page.
@@ -1068,7 +1069,7 @@
                 :command==='/globalbadge'
                   ?(clearRequested?'Global Badge cleared.':'Global Badge updated.')
                   :('Command '+command+' completed successfully.');
-        showToast(successText);
+        if(command!=='/globalnotice'||clearRequested)showToast(successText);
         // These changes already produce a top-level notice popup. A second
         // blocking JSON modal can cover that popup, especially from an iframe.
         if(!['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)) {

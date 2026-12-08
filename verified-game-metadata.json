@@ -2610,8 +2610,463 @@
       "confidence": 0
     },
     {
-      "id": "g_da578ea30603bbba2a5c",
+      "id": "g_42d1fb29ab7e2e2158c0",
       "selection_order": 41,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel Desert",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Desert/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_7fa2d4f983a49c50d538",
+      "selection_order": 42,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel Hacked",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Hacked/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_dd76760df574531d459a",
+      "selection_order": 43,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel Heat",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Heat/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_ca8750a66b14d70ee524",
+      "selection_order": 44,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Multiplayer",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Multiplayer/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_c51433091d14d003e188",
+      "selection_order": 45,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel Original",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Original/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_d075931d96bb7496c9b2",
+      "selection_order": 46,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel+ v1.8.1",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20Plus%20v1.8.1/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_6c4bcec805cc66e15794",
+      "selection_order": 47,
+      "frequency_rank": null,
+      "catalog_fields": {
+        "name": {
+          "value": "Appel War",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "category": {
+          "value": "Arcade",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-registry"
+            }
+          ]
+        },
+        "launch_reference": {
+          "value": "pages/lessons/Appel%20War/index.html",
+          "verification_status": "catalog-declared",
+          "evidence": [
+            {
+              "source": "pages/lessons/games.json",
+              "method": "copied-from-compact-index"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "description": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "genre": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "controls": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        },
+        "platform_support": {
+          "value": null,
+          "verification_status": "unknown",
+          "confidence": 0,
+          "evidence": []
+        }
+      },
+      "overall_verification_status": "unverified",
+      "confidence": 0
+    },
+    {
+      "id": "g_da578ea30603bbba2a5c",
+      "selection_order": 48,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -2676,7 +3131,7 @@
     },
     {
       "id": "g_656de97e878e1c012dea",
-      "selection_order": 42,
+      "selection_order": 49,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -2741,7 +3196,7 @@
     },
     {
       "id": "g_cbd34f6c30d4f45635dd",
-      "selection_order": 43,
+      "selection_order": 50,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -2806,7 +3261,7 @@
     },
     {
       "id": "g_89211d3b796a58167550",
-      "selection_order": 44,
+      "selection_order": 51,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -2871,7 +3326,7 @@
     },
     {
       "id": "g_18c580efaf0470790b0f",
-      "selection_order": 45,
+      "selection_order": 52,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -2936,7 +3391,7 @@
     },
     {
       "id": "g_849d044b406d9d41d97f",
-      "selection_order": 46,
+      "selection_order": 53,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3001,7 +3456,7 @@
     },
     {
       "id": "g_38feaa1a2557461d6de7",
-      "selection_order": 47,
+      "selection_order": 54,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3066,7 +3521,7 @@
     },
     {
       "id": "g_7b7f258dcf98b09085a9",
-      "selection_order": 48,
+      "selection_order": 55,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3131,7 +3586,7 @@
     },
     {
       "id": "g_a48c0e1611f7904337a7",
-      "selection_order": 49,
+      "selection_order": 56,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3196,7 +3651,7 @@
     },
     {
       "id": "g_bedebbe0d16c29289c5a",
-      "selection_order": 50,
+      "selection_order": 57,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3261,7 +3716,7 @@
     },
     {
       "id": "g_5c0cfd220ce5b9cdedf6",
-      "selection_order": 51,
+      "selection_order": 58,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3326,7 +3781,7 @@
     },
     {
       "id": "g_0d4fb53af355a5ecf970",
-      "selection_order": 52,
+      "selection_order": 59,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3391,7 +3846,7 @@
     },
     {
       "id": "g_bd888742d535c3caefe3",
-      "selection_order": 53,
+      "selection_order": 60,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3456,7 +3911,7 @@
     },
     {
       "id": "g_f67f0b001a6adc6fc72b",
-      "selection_order": 54,
+      "selection_order": 61,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3521,7 +3976,7 @@
     },
     {
       "id": "g_f67d703925d8745e6211",
-      "selection_order": 55,
+      "selection_order": 62,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3586,7 +4041,7 @@
     },
     {
       "id": "g_090e9c861d8bd90048ff",
-      "selection_order": 56,
+      "selection_order": 63,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3651,7 +4106,7 @@
     },
     {
       "id": "g_f408790de48e4d80ac61",
-      "selection_order": 57,
+      "selection_order": 64,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3716,7 +4171,7 @@
     },
     {
       "id": "g_94dbd03ee30e2095df9f",
-      "selection_order": 58,
+      "selection_order": 65,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3781,7 +4236,7 @@
     },
     {
       "id": "g_196e5a5cad69a7ccb7b7",
-      "selection_order": 59,
+      "selection_order": 66,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3846,7 +4301,7 @@
     },
     {
       "id": "g_1d658dbf4ed8182334d9",
-      "selection_order": 60,
+      "selection_order": 67,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3911,7 +4366,7 @@
     },
     {
       "id": "g_113c8e6cb149b1fea1ad",
-      "selection_order": 61,
+      "selection_order": 68,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -3976,7 +4431,7 @@
     },
     {
       "id": "g_2014f586393f4427ea5d",
-      "selection_order": 62,
+      "selection_order": 69,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4041,7 +4496,7 @@
     },
     {
       "id": "g_443ab8c7d007b1ab76d7",
-      "selection_order": 63,
+      "selection_order": 70,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4106,7 +4561,7 @@
     },
     {
       "id": "g_1dc14abb42052c9cd28b",
-      "selection_order": 64,
+      "selection_order": 71,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4171,7 +4626,7 @@
     },
     {
       "id": "g_6ef1f7944f09a9d9d399",
-      "selection_order": 65,
+      "selection_order": 72,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4236,7 +4691,7 @@
     },
     {
       "id": "g_e0d415ae0f05a4e995b8",
-      "selection_order": 66,
+      "selection_order": 73,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4301,7 +4756,7 @@
     },
     {
       "id": "g_5f4b74b1e8566f7ba1ee",
-      "selection_order": 67,
+      "selection_order": 74,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4366,7 +4821,7 @@
     },
     {
       "id": "g_056a5d5de1e1e6f37c89",
-      "selection_order": 68,
+      "selection_order": 75,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4431,7 +4886,7 @@
     },
     {
       "id": "g_c092d7c62fbab4567f78",
-      "selection_order": 69,
+      "selection_order": 76,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4496,7 +4951,7 @@
     },
     {
       "id": "g_fb6f2b82c83b61326e5e",
-      "selection_order": 70,
+      "selection_order": 77,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4561,7 +5016,7 @@
     },
     {
       "id": "g_1914bbad5cada720dd94",
-      "selection_order": 71,
+      "selection_order": 78,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4626,7 +5081,7 @@
     },
     {
       "id": "g_8a0e797d500fc8930d06",
-      "selection_order": 72,
+      "selection_order": 79,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4691,7 +5146,7 @@
     },
     {
       "id": "g_0577540e679595069628",
-      "selection_order": 73,
+      "selection_order": 80,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4756,7 +5211,7 @@
     },
     {
       "id": "g_f759d9bad3f8b931c036",
-      "selection_order": 74,
+      "selection_order": 81,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4821,7 +5276,7 @@
     },
     {
       "id": "g_88f0b67e4e29354a942a",
-      "selection_order": 75,
+      "selection_order": 82,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4886,7 +5341,7 @@
     },
     {
       "id": "g_da850fbb7f397dd5d458",
-      "selection_order": 76,
+      "selection_order": 83,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -4951,7 +5406,7 @@
     },
     {
       "id": "g_7727ae7d939ee23fd6e7",
-      "selection_order": 77,
+      "selection_order": 84,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5016,7 +5471,7 @@
     },
     {
       "id": "g_831dc863f5ab13eb1d5b",
-      "selection_order": 78,
+      "selection_order": 85,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5081,7 +5536,7 @@
     },
     {
       "id": "g_cdc18575f0ae2986f703",
-      "selection_order": 79,
+      "selection_order": 86,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5146,7 +5601,7 @@
     },
     {
       "id": "g_95b31a5060e3375cfaad",
-      "selection_order": 80,
+      "selection_order": 87,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5211,7 +5666,7 @@
     },
     {
       "id": "g_3c920d7d115b662293af",
-      "selection_order": 81,
+      "selection_order": 88,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5276,7 +5731,7 @@
     },
     {
       "id": "g_777f7ac9549ac3291ba2",
-      "selection_order": 82,
+      "selection_order": 89,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5341,7 +5796,7 @@
     },
     {
       "id": "g_0f3b3a10592bb7ef3c0c",
-      "selection_order": 83,
+      "selection_order": 90,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5406,7 +5861,7 @@
     },
     {
       "id": "g_20713ea456d508ac3163",
-      "selection_order": 84,
+      "selection_order": 91,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5471,7 +5926,7 @@
     },
     {
       "id": "g_91489de900444cf53ee1",
-      "selection_order": 85,
+      "selection_order": 92,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5536,7 +5991,7 @@
     },
     {
       "id": "g_e60b50b0ffdf1509a9f5",
-      "selection_order": 86,
+      "selection_order": 93,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5601,7 +6056,7 @@
     },
     {
       "id": "g_2396a14b0f1c34d821a6",
-      "selection_order": 87,
+      "selection_order": 94,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5666,7 +6121,7 @@
     },
     {
       "id": "g_4b880e6b3be86f661ee2",
-      "selection_order": 88,
+      "selection_order": 95,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5731,7 +6186,7 @@
     },
     {
       "id": "g_32127a9c65760c7d9c9b",
-      "selection_order": 89,
+      "selection_order": 96,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5796,7 +6251,7 @@
     },
     {
       "id": "g_05045f83a0de9d566c1b",
-      "selection_order": 90,
+      "selection_order": 97,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5861,7 +6316,7 @@
     },
     {
       "id": "g_3fb6d83b5fa817bf2144",
-      "selection_order": 91,
+      "selection_order": 98,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5926,7 +6381,7 @@
     },
     {
       "id": "g_a783b668d9cef199c393",
-      "selection_order": 92,
+      "selection_order": 99,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -5991,7 +6446,7 @@
     },
     {
       "id": "g_870b477689d89b614c02",
-      "selection_order": 93,
+      "selection_order": 100,
       "frequency_rank": null,
       "catalog_fields": {
         "name": {
@@ -6016,461 +6471,6 @@
         },
         "launch_reference": {
           "value": "pages/lessons/Drive%20Mad/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_2aa4b0d3e8ae0dd144df",
-      "selection_order": 94,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Getaway Shootout",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Getaway%20Shootout/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_478c25f2d7bbc2d0d9af",
-      "selection_order": 95,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Github Search",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Utility",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Github%20Search/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_6c3ca2dfd5d3408ae18d",
-      "selection_order": 96,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Hollow Knight Silksong(Takes 5 Mins To Load First Time But Works)",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_025e1e8737a7566f3341",
-      "selection_order": 97,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Hollow Knight Working",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Hollow%20Knight%20Working/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_5509d856459edc0082d6",
-      "selection_order": 98,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Krillion",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Krillion/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_c147dbd24c3aaeb5bbc2",
-      "selection_order": 99,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Ninja Obby",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Ninja%20Obby/index.html",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-compact-index"
-            }
-          ]
-        }
-      },
-      "metadata": {
-        "description": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "genre": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "controls": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        },
-        "platform_support": {
-          "value": null,
-          "verification_status": "unknown",
-          "confidence": 0,
-          "evidence": []
-        }
-      },
-      "overall_verification_status": "unverified",
-      "confidence": 0
-    },
-    {
-      "id": "g_0ebec88c1a16dd55d9d8",
-      "selection_order": 100,
-      "frequency_rank": null,
-      "catalog_fields": {
-        "name": {
-          "value": "Ragdoll Archers",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "category": {
-          "value": "Arcade",
-          "verification_status": "catalog-declared",
-          "evidence": [
-            {
-              "source": "pages/lessons/games.json",
-              "method": "copied-from-registry"
-            }
-          ]
-        },
-        "launch_reference": {
-          "value": "pages/lessons/Ragdoll%20Archers/index.html",
           "verification_status": "catalog-declared",
           "evidence": [
             {

@@ -35,6 +35,7 @@ try {
     const cache=await caches.open('cosmic-offline-packs-v1');
     await cache.put(url,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
     for(const item of pack.cacheEntries)await cache.put(item.url,new Response(item.blob,{headers:{'Content-Type':item.contentType||'application/octet-stream'}}));
+    if(!(await pack.blob.text()).includes('cosmic-parks')) throw new Error('expanded bank missing from offline pack');
     return pack.fileCount;
   },game);
   assert.ok(files>5,'real game assets must be packed');
@@ -57,6 +58,7 @@ try {
   await page.locator('#begin').click();
   await answer();
   assert.equal(await saved(),2,'offline gameplay saved another result');
+  assert.ok(await page.evaluate(()=>window.KBank.byId['cosmic-parks']), 'expansion loaded in offline pack');
   await ctx.setOffline(false);
   await page.goto(origin+game);
   assert.match(await page.locator('#begin').textContent(),/Resume dive, prompt 3/,'online game resumed offline progress');

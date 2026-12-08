@@ -332,6 +332,56 @@ assert.ok(bundled.html.includes('demo.data.unityweb.part1') && bundled.html.incl
 assert.ok(bundled.fileCount >= 8, `Expected >= 8 bundled assets, got ${bundled.fileCount}`);
 assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asset-heavy multi-file games');
 
+// Legacy Unity loaders: SDK scripts can be inserted dynamically, filenames can
+// contain spaces, and fileMergerConfig declares mandatory split payloads.
+{
+  const origin='https://cosmic.example';
+  const base='https://cdn.jsdelivr.net/gh/demo/derby@v1/';
+  const entry=origin+'/ugs/derby.html';
+  const assets=new Map([
+    [entry, ['text/html', `<!doctype html><html><head><base href="${base}"><script>window.fileMergerConfig = {files: [{name:'RSD 1.data.unityweb', parts:2}],basePath:'Build/'}; window.config = {unityWebglBuildUrl:'Build/RSD 1.json'};</script><script src="master-loader.js"></script></head><body></body></html>`]],
+    [base+'master-loader.js', ['text/javascript', `var s=document.createElement('script');s.src='poki-sdk.js';`]],
+    [base+'Build/RSD%201.json', ['application/json', JSON.stringify({dataUrl:'RSD 1.data.unityweb',wasmCodeUrl:'other code.unityweb',wasmFrameworkUrl:'framework.unityweb'})]],
+    [base+'Build/RSD%201.data.unityweb.part1', ['application/octet-stream','part one']],
+    [base+'Build/RSD%201.data.unityweb.part2', ['application/octet-stream','part two']],
+    [base+'Build/other%20code.unityweb', ['application/octet-stream','wasm']],
+    [base+'Build/framework.unityweb', ['application/octet-stream','framework']]
+  ]);
+  const bundle=()=>buildStandaloneOfflinePack(entry,{name:'Derby fixture'},{origin,apiOrigin:origin,parseHtml:createMiniDom,fetch:async url=>{
+    const a=assets.get(url);if(!a)return {ok:false,status:404};
+    const blob=new Blob([a[1]],{type:a[0]});return {ok:true,status:200,headers:new Map([['content-type',a[0]]]),blob:async()=>blob};
+  }});
+  const pack=await bundle();
+  assert.ok(pack.cachedUrls.includes(base+'Build/RSD%201.json'),'Unity build manifest with spaces is collected');
+  assert.ok(pack.cachedUrls.includes(base+'Build/other%20code.unityweb'),'manifest file with spaces is collected');
+  assert.ok(pack.html.includes('window.PokiSDK='),'a dynamically inserted SDK script enables the offline stub');
+  assert.ok(pack.cachedUrls.includes(base+'Build/RSD%201.data.unityweb.part2'),'declared split files are collected');
+  const part=base+'Build/RSD%201.data.unityweb.part2',partValue=assets.get(part);assets.delete(part);
+  await assert.rejects(bundle(),/Could not save required game file "RSD 1\.data\.unityweb\.part2"/,'missing split part cannot silently install');
+  assets.set(part,partValue);
+  assets.delete(base+'Build/other%20code.unityweb');
+  await assert.rejects(bundle(),/Could not save required game file "other code\.unityweb"/,'missing manifest payload cannot silently install');
+  assets.delete(base+'Build/RSD%201.json');
+  await assert.rejects(bundle(),/Could not save required game file "RSD 1\.json"/,'missing build manifest cannot silently install');
+}
+
+// An explicitly enumerated split ZIP must not be marked installed when a
+// required part is missing (generic speculative guesses remain optional).
+{
+  const entry='https://cosmic.example/zip-game.html';
+  const files=new Map([
+    [entry, ['text/html','<html><head><base href="https://cdn.jsdelivr.net/gh/demo/blocky@v1/"><script>async function fetchAndCombineZip(parts) {} let binParts = ["par_1.bin", "par_2.bin"];</script></head><body></body></html>']],
+    ['https://cdn.jsdelivr.net/gh/demo/blocky@v1/par_1.bin',['application/octet-stream','one']],
+    ['https://cdn.jsdelivr.net/gh/demo/blocky@v1/par_2.bin',['application/octet-stream','two']]
+  ]);
+  const build=()=>buildStandaloneOfflinePack(entry,{name:'ZIP fixture'},{origin:'https://cosmic.example',apiOrigin:'https://cosmic.example',parseHtml:createMiniDom,fetch:async url=>{
+    const item=files.get(url);if(!item)return {ok:false,status:404};const blob=new Blob([item[1]],{type:item[0]});return {ok:true,status:200,headers:new Map([['content-type',item[0]]]),blob:async()=>blob};
+  }});
+  assert.ok((await build()).cachedUrls.some(url=>url.endsWith('/par_2.bin')));
+  files.delete('https://cdn.jsdelivr.net/gh/demo/blocky@v1/par_2.bin');
+  await assert.rejects(build(),/Could not save required game file "par_2\.bin"/);
+}
+
 // 6b. Verify POOL deduplication, Google Gadget CDATA unwrapping, JS prefix/template concatenation,
 // fetchParts, GODOT_CONFIG executable discovery, ES module importmap, and runtime shim execution
 {
@@ -507,7 +557,7 @@ assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./sc
 assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player') && ccJs.includes('cosmicOfflinePack'), 'Command Center includes Installed Offline Game Packs section and reliable in-page player');
 assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
-assert.ok(catalog.some((g) => g.name === 'Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
+assert.ok(catalog.some((g) => g.name === 'Cosmic Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
 
 // 8. Zero-lag scaling test for 2,000+ stored offline packs via ManifestStore
 const fakeLsMap = new Map();
@@ -834,4 +884,4 @@ assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.in
   assert.ok(fallbackPack.html.includes('GameMaker_Init'), 'Pack builder falls back to /ugs-cdn/ when cdn.jsdelivr.net is blocked');
 }
 
-console.log(`Offline packs verified: ${catalog.length} catalog games, multiplayer (Rivals/Smash Karts) excluded, native PACK_CACHE + single-fire XHR + legacy repair verified.`);
+console.log(`Offline pack regressions passed: ${catalog.length} eligible catalog entries (not individually play-tested); multiplayer excluded, PACK_CACHE, XHR and legacy repair checked.`);

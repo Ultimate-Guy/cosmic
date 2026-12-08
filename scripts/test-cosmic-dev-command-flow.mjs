@@ -151,7 +151,7 @@ assert.ok(dev.includes("window.top.postMessage({type:'cosmic-site-state-updated'
 assert.ok(dev.includes("top:14px")&&dev.includes("bottom:auto")&&dev.includes("z-index:2147483647"),
   "Dev Command feedback must render at the top of the page above other overlays");
 assert.ok(dev.includes("showToast(successText)")&&dev.includes("Global Notice published.")&&dev.includes("Global Notice cleared."),
-  "successful Global Notice commands must show an immediate top-of-page confirmation");
+  "notice set and clear retain feedback text");
 assert.ok(index.includes("scripts/cosmic-dev-tools.js?build=dev-global"),
   "The root Command Center must keep its Dev Tools script reference for deploy rewriting");
 
@@ -168,7 +168,7 @@ const globalCommandEnd=dev.indexOf("\n  async function runCommand",globalCommand
 const globalCommandSource=dev.slice(globalCommandStart,globalCommandEnd);
 assert.ok(globalCommandSource.includes("showToast(successText)")&&globalCommandSource.includes("Global Notice published.")&&
   globalCommandSource.includes("Global Notice cleared."),
-  "Successful Global Notice set and clear commands must show a top-of-page confirmation");
+  "Global Notice clear retains confirmation; set displays the message banner");
 assert.ok(dev.includes("window.top.postMessage({type:'cosmic-dev-toast',message:t.textContent},location.origin)"),
   "Dev Command feedback from a same-origin frame must be relayed to the visible top-level page");
 assert.ok(toasts.includes("function showRelayedDevToast(message)") &&

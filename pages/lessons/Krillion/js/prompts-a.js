@@ -93,7 +93,7 @@ window.KRILLION_PROMPTS = (window.KRILLION_PROMPTS || []).concat([
   k: 'hogchoker'
 },
 {
-  id: 'insect', q: 'Name an insect', cat: 'Animals',
+  id: 'insect', q: 'Name an insect or arachnid', cat: 'Animals',
   p: 'ant;bee;butterfly;fly;mosquito',
   c: 'spider',
   s: 'beetle;ladybug/ladybird;grasshopper;cricket;dragonfly;moth;wasp;cockroach/roach;termite;flea;firefly/lightning bug;praying mantis/mantis;caterpillar;hornet;cicada;stick insect/walking stick;bumblebee;gnat;louse/lice;aphid;yellowjacket;horsefly',

@@ -17,6 +17,8 @@ const server=http.createServer(async(req,res)=>{
     devActions.push({path:url.pathname,action:body.action,auth:req.headers.authorization});
     if(body.action==='global_notice_set')state.global.global_notice={text:body.text,created_at:333};
     if(body.action==='global_notice_clear')delete state.global.global_notice;
+    if(body.action==='announcement_set')state.announcement={text:body.text,created_at:Date.now()};
+    if(body.action==='announcement_clear')state.announcement=null;
     res.setHeader('Content-Type','application/json');res.end(JSON.stringify(state));return;
   }
   if(url.pathname==='/api/site-state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(state));return;}
@@ -144,6 +146,16 @@ try {
  await nested.locator('#cosmic-dev-fab').waitFor();
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','nested command notice'));
  await frame.locator('.cosmic-global-notice-text').waitFor();
+ await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','Live <strong>not HTML</strong>'));
+ await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='Live <strong>not HTML</strong>');
+ assert.equal(await frame.locator('.cosmic-global-notice-heading').textContent(),'Live Announcement');
+ assert.equal(await frame.locator('.cosmic-global-notice-text strong').count(),0);
+ const late=await ctx.newPage();await late.goto(origin+'/fixture');
+ await late.locator('.cosmic-global-notice-text').waitFor();
+ assert.equal(await late.locator('.cosmic-global-notice-text').textContent(),'nested command notice','later visits see persistent notice only');
+ await late.close();
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','clear'));
  await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));
  await cloak.waitForFunction(()=>!document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('#cosmic-global-notice-banner'));

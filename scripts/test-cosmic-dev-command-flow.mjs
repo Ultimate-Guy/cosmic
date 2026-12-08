@@ -174,6 +174,6 @@ assert.ok(dev.includes("window.top.postMessage({type:'cosmic-dev-toast',message:
 assert.ok(toasts.includes("function showRelayedDevToast(message)") &&
   toasts.includes("message?.type==='cosmic-dev-toast'"),
   "the top-level notification runtime must render relayed Dev Command feedback");
-assert.ok(globalCommandSource.includes("if(!['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command))"),
+assert.ok(globalCommandSource.includes("if(!['/announcement','/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command))"),
   "notice mutations must not open a blocking JSON modal over their own popup");
 console.log("Cosmic Dev Commands, Global Notice persistence, immediate refresh, and root/nested cache-busting tests passed.");

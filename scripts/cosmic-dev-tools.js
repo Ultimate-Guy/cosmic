@@ -1060,6 +1060,8 @@
       else {
         const successText=(command==='/globalnotice'||command==='/clearnotice')
           ?(clearRequested||command==='/clearnotice'?'Global Notice cleared.':'Global Notice published.')
+          :command==='/announcement'
+            ?(clearRequested||!raw?'Announcement cleared.':'Announcement published.')
           :command==='/sitebanner'
             ?(clearRequested?'Site Banner cleared.':'Site Banner updated.')
             :command==='/globalmessage'
@@ -1072,7 +1074,7 @@
         if(command!=='/globalnotice'||clearRequested)showToast(successText);
         // These changes already produce a top-level notice popup. A second
         // blocking JSON modal can cover that popup, especially from an iframe.
-        if(!['/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)) {
+        if(!['/announcement','/globalnotice','/clearnotice','/sitebanner','/globalmessage','/broadcast'].includes(command)) {
           showModal('Cosmic • '+command,'<pre style="white-space:pre-wrap">'+safe(JSON.stringify(data,null,2))+'</pre>');
         }
       }

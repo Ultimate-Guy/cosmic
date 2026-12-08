@@ -7,6 +7,10 @@ on:
     # Do not path-skip: unknown required checks could otherwise stay pending.
   workflow_dispatch:
     inputs:
+      spotify_live:
+        description: "Check the deployed Spotify embed in a disposable browser (no Spotify account)"
+        type: boolean
+        default: false
       music_live:
         description: "Run the optional real-provider Music and deployed playback probes"
         type: boolean
@@ -373,3 +377,21 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-music-deployed.mjs
+
+  spotify-live-probe:
+    name: Opt-in deployed Spotify embed probe
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.spotify_live }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Verify the real, anonymous Spotify embed in deployed Music
+        env:
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/check-cosmic-spotify-deployed.mjs

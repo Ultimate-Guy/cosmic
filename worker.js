@@ -10485,7 +10485,7 @@ function musicModernItems(data,type){
   const values=Array.isArray(data?.[field])?data[field]:[];
   const text=(value,fallback)=>typeof value==='string'?value.slice(0,300):fallback;
   return values.slice(0,100).map(value=>{
-    if(!value||typeof value!=='object')return null;
+    if(!value||typeof value!=='object'||(type==='tracks'&&value.playable===false))return null;
     const id=String(value.trackId||value.releaseId||value.artistId||value.id||'');
     if(!/^[A-Za-z0-9_-]{1,80}$/.test(id))return null;
     const artist=text(value.artistNames?.[0]||value.artists?.[0]?.name||value.artists?.[0]?.displayName,'Unknown artist');
@@ -10545,11 +10545,39 @@ async function handleCosmicMusic(request,env,url) {
       // or signed media URL is accepted from the browser.
       const target='https://tracks.monochrome.st/track/'+encodeURIComponent(id);
       const headers=new Headers({Accept:'audio/*,application/octet-stream'});if(range)headers.set('Range',range);
-      const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);
-      let response;try{response=await fetch(target,{headers,redirect:'manual',signal:controller.signal});}finally{clearTimeout(timer);}
-      if(![200,206].includes(response.status))return musicError(502,'stream-unavailable');
+      // Retry only transient server/network failures, once. Never retry an
+      // explicit denial, missing track, redirect or rate limit here. Each
+      // attempt is bounded and the first keeps the previous 15-second budget.
+      let response, networkFailure=false;
+      for(let attempt=0;attempt<2;attempt++){
+        const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),attempt===0?15000:6000);
+        try {response=await fetch(target,{headers,redirect:'manual',signal:controller.signal});networkFailure=false;}
+        catch(_){networkFailure=true;response=null;}
+        finally{clearTimeout(timer);}
+        const transient=networkFailure || [500,502,503,504].includes(response?.status);
+        if(!transient || attempt===1)break;
+        try{await response?.body?.cancel();}catch(_){}
+        await new Promise(resolve=>setTimeout(resolve,250));
+      }
+      if(networkFailure)return musicError(502,'music-provider-unreachable');
+      if(![200,206].includes(response.status)){
+        const status=response.status;
+        let retryAfter=response.headers.get('Retry-After')||'';
+        // Forward only a bounded numeric delay; never expose provider bodies or URLs.
+        retryAfter=/^\d{1,5}$/.test(retryAfter)?String(Math.min(3600,Number(retryAfter))):'';
+        try{await response.body?.cancel();}catch(_){}
+        if(status===429){
+          const result=musicError(503,'music-provider-rate-limited');
+          if(retryAfter)result.headers.set('Retry-After',retryAfter);
+          return result;
+        }
+        if(status===401||status===403)return musicError(502,'music-provider-denied');
+        if(status===404)return musicError(404,'music-track-unavailable');
+        if(status===416)return musicError(416,'range-unavailable');
+        return musicError(502,'stream-unavailable');
+      }
       const contentType=(response.headers.get('Content-Type')||'').split(';')[0].toLowerCase();
-      if(!/^(audio\/[a-z0-9.+-]+|application\/octet-stream|video\/mp4)$/.test(contentType))return musicError(502,'unsupported-stream-type');
+      if(!/^(audio\/[a-z0-9.+-]+|application\/octet-stream|video\/mp4)$/.test(contentType)){await response.body?.cancel();return musicError(502,'unsupported-stream-type');}
       const maxBytes=64*1024*1024;
       const declared=Number(response.headers.get('Content-Length'));
       if(declared>maxBytes){await response.body?.cancel();return musicError(502,'stream-too-large');}

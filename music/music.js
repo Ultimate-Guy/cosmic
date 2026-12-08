@@ -51,7 +51,7 @@ function playbackFailure(generation,attempt,error){
   if(!playbackStarted&&attempt===1){
     status('Stream is slow or unavailable. Retrying once…');
     playbackRetry=setTimeout(()=>{playbackRetry=null;if(generation===playbackGeneration)startPlayback(generation,2);},900);
-  }else status('Playback could not start. The music service or stream may be unavailable. Try again or choose another track.');
+  }else status('Playback could not start. The provider may be unavailable, limiting requests, or not allowing this stream. Try again later or choose another track.');
 }
 function startPlayback(generation,attempt){
   if(generation!==playbackGeneration)return;
@@ -59,7 +59,7 @@ function startPlayback(generation,attempt){
   playbackAttempt=attempt;playbackStarted=false;
   audio.src='/api/music/audio?id='+encodeURIComponent(t.id)+'&quality='+encodeURIComponent($('quality').value);
   status(attempt===1?'Connecting to the music service…':'Retrying the stream…');
-  playbackTimer=setTimeout(()=>playbackFailure(generation,attempt),20000);
+  playbackTimer=setTimeout(()=>playbackFailure(generation,attempt),25000);
   audio.play().catch(error=>{if(error?.name!=='AbortError')playbackFailure(generation,attempt,error);});
 }
 function playCurrent(){const t=queue[index];if(!t)return;lyricsRequest++;$('lyrics-panel').hidden=true;clearPlaybackTimers();const generation=++playbackGeneration;audio.pause();$('current-title').textContent=t.title;$('current-artist').textContent=t.artist;updateFavorite();startPlayback(generation,1);}

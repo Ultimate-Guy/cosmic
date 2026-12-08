@@ -12,6 +12,7 @@ assert.ok(!deploy.includes('workflow_run:'),'no extra validation for each deploy
 assert.ok(deploy.includes('node scripts/check-cosmic-deployment.mjs'));
 assert.ok(pr.includes('ready_for_review')&&pr.includes('!github.event.pull_request.draft'));
 assert.ok(pr.includes("github.event_name == 'workflow_dispatch' && inputs.music_live"));
+assert.ok(pr.includes('music_probe_track:') && pr.includes('COSMIC_MUSIC_PROBE_TRACK_ID: ${{ inputs.music_probe_track }}'),'specific-track live diagnosis remains an explicit opt-in');
 for(const [file,source] of [['static.yml',deploy],['validate-cosmic-pr.yml',pr]]){
  const jobs=source.split(/^jobs:\s*$/m)[1];assert.ok(jobs);
  const blocks=[...jobs.matchAll(/^  ([\w-]+):\s*\n([\s\S]*?)(?=^  [\w-]+:\s*\n|$(?![\s\S]))/gm)];

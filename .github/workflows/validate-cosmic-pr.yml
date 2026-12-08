@@ -11,6 +11,10 @@ on:
         description: "Run the optional real-provider Music and deployed playback probes"
         type: boolean
         default: false
+      music_probe_track:
+        description: "Optional public track ID to test when music_live is enabled (not a secret)"
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -303,6 +307,7 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/test-cosmic-music-browser.mjs
+          node scripts/test-cosmic-music-integration-browser.mjs
           node scripts/test-drive-mad-save-browser.mjs
       - name: Test Home navigation and session recovery
         run: |
@@ -335,28 +340,34 @@ jobs:
         with:
           node-version: "22"
       - name: Probe independent providers without account data
+        env:
+          COSMIC_MUSIC_PROBE_TRACK_ID: ${{ inputs.music_probe_track }}
         run: node scripts/check-cosmic-music-provider-live.mjs
       - name: Cache npm downloads for browser tests
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/cache@v4
         with:
           path: ~/.npm
           key: cosmic-browser-npm-${{ runner.os }}-${{ runner.arch }}-node22-playwright-1.55.0-v1
       - name: Install browser test dependency
-        if: always()
+        if: ${{ !cancelled() }}
         run: npm install --no-save playwright-core@1.55.0
       - name: Test real playback in a disposable browser
-        if: always()
+        if: ${{ !cancelled() }}
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-music-browser-live.mjs
       - name: Test real provider through local Wrangler and Entry
+        if: ${{ !cancelled() }}
+        env:
+          COSMIC_MUSIC_PROBE_TRACK_ID: ${{ inputs.music_probe_track }}
         run: node scripts/check-cosmic-music-worker-live.mjs
       - name: Diagnose deployed Music using disposable Entry session
-        if: always()
+        if: ${{ !cancelled() }}
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_MUSIC_PROBE_TRACK_ID: ${{ inputs.music_probe_track }}
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-music-deployed.mjs

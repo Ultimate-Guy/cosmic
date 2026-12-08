@@ -302,7 +302,7 @@ jobs:
           # refuses to run inside iframes; their visible top-level shell owns popups.
           toast_asset=site/'scripts/cosmic-notification-toasts.js'
           if not toast_asset.is_file(): raise SystemExit('Missing shared notification toast runtime')
-          toast_version='cosmic-notification-toasts-v12-global-banner'
+          toast_version='cosmic-notification-toasts-v13-live-announcement'
           learning_asset=site/'scripts/calculus-learning.js'
           if not learning_asset.is_file(): raise SystemExit('Missing calculus learning runtime script')
           entry_cloak_asset=site/'scripts/cosmic-entry-cloak.js'

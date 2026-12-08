@@ -1,6 +1,50 @@
 (() => {
 'use strict';
 const $=id=>document.getElementById(id), audio=$('audio');
+const spotifyOrigin='https://open.spotify.com';
+const spotifyHits={kind:'playlist',id:'37i9dQZF1DXcBWIGoYBM5M'};
+function spotifySelection(raw){
+  try{
+    const url=new URL(raw.trim());
+    if(url.origin!==spotifyOrigin||url.username||url.password)return null;
+    const match=url.pathname.match(/^\/(?:intl-[a-z]{2}(?:-[a-z]{2})?\/)?(?:embed\/)?(track|album|playlist)\/([a-z0-9]{22})\/?$/i);
+    return match?{kind:match[1].toLowerCase(),id:match[2]}:null;
+  }catch(_){return null;}
+}
+function closeSpotify(){
+  $('spotify-frame').replaceChildren();
+  $('spotify-player').hidden=true;
+  $('spotify-status').textContent='';
+}
+function loadSpotify({kind,id}){
+  clearPlaybackTimers();
+  ++playbackGeneration;
+  audio.pause();
+  const frame=document.createElement('iframe');
+  frame.title='Spotify '+kind+' player';
+  frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  frame.referrerPolicy='no-referrer';
+  frame.height=kind==='track'?152:352;
+  frame.src=spotifyOrigin+'/embed/'+kind+'/'+id;
+  $('spotify-open').href=spotifyOrigin+'/'+kind+'/'+id;
+  $('spotify-frame').replaceChildren(frame);
+  $('spotify-player').hidden=false;
+  $('spotify-status').textContent='If the player is blocked or only offers a preview, use Open in Spotify.';
+}
+$('spotify-hits').addEventListener('click',()=>loadSpotify(spotifyHits));
+$('spotify-close').addEventListener('click',()=>{closeSpotify();$('spotify-hits').focus();});
+$('spotify-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const item=spotifySelection($('spotify-url').value);
+  if(!item){$('spotify-status').textContent='Paste an open.spotify.com track, album, or playlist link.';return;}
+  loadSpotify(item);
+});
+$('search').addEventListener('input',()=>{
+  const query=$('search').value.trim();
+  $('spotify-search').href=spotifyOrigin+'/search'+(query?'/'+encodeURIComponent(query):'');
+});
+audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();});
+
 const key='cosmicMusicLibraryV1';
 let library=[];try{const value=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(value))library=value.filter(validTrack).slice(0,500);}catch(_){}
 let playlists=[];try{const value=JSON.parse(localStorage.getItem('cosmicMusicPlaylistsV1')||'[]');if(Array.isArray(value))playlists=value.filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.tracks)).slice(0,50).map(p=>({name:p.name.slice(0,80),tracks:p.tracks.filter(validTrack).slice(0,500)}));}catch(_){}
@@ -51,7 +95,7 @@ function playbackFailure(generation,attempt,error){
   if(!playbackStarted&&attempt===1){
     status('Stream is slow or unavailable. Retrying once…');
     playbackRetry=setTimeout(()=>{playbackRetry=null;if(generation===playbackGeneration)startPlayback(generation,2);},900);
-  }else status('Playback could not start. The provider may be unavailable, limiting requests, or not allowing this stream. Try again later or choose another track.');
+  }else status('Playback could not start. The provider may be unavailable, limiting requests, or not allowing this stream. Try the Spotify player above or choose another track.');
 }
 function startPlayback(generation,attempt){
   if(generation!==playbackGeneration)return;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Cosmic Music</title>
-  <link rel="stylesheet" href="music.css?v=3">
+  <link rel="stylesheet" href="music.css?v=4">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -37,6 +37,24 @@
       <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1>Music for<br><em>your universe.</em></h1><p>Find a favorite, build a queue, and make the moment yours.</p></div>
       <button id="cosmic-mix" class="mix-button" type="button">✦ &nbsp; Cosmic Mix</button>
     </section>
+    <section class="spotify-panel" aria-labelledby="spotify-title">
+      <p class="eyebrow">OFFICIAL SPOTIFY PLAYER</p>
+      <h2 id="spotify-title">Listen on Spotify</h2>
+      <p>Start with Today’s Top Hits, or search Spotify and paste a track, album, or playlist link below. Spotify controls availability, sign-in, and whether you hear a preview or a full track.</p>
+      <div class="spotify-actions">
+        <button id="spotify-hits" type="button">Load Today’s Top Hits</button>
+        <a id="spotify-search" href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer">Search on Spotify</a>
+      </div>
+      <form id="spotify-form">
+        <input id="spotify-url" type="text" maxlength="400" aria-label="Spotify track, album, or playlist link" placeholder="Paste a Spotify link" autocomplete="off" required>
+        <button type="submit">Load player</button>
+      </form>
+      <p id="spotify-status" role="status" aria-live="polite"></p>
+      <div id="spotify-player" hidden>
+        <div class="spotify-actions"><a id="spotify-open" target="_blank" rel="noopener noreferrer">Open in Spotify</a><button id="spotify-close" type="button">Close player</button></div>
+        <div id="spotify-frame"></div>
+      </div>
+    </section>
     <section class="workspace" aria-label="Music results">
       <div class="section-head"><div><p class="eyebrow" id="section-eyebrow">MADE FOR YOUR ORBIT</p><h2 id="section-title">Your music</h2><p id="section-desc">Search for a track, artist, or album to begin.</p></div><span class="live-pill"><span></span> LISTENING ROOM</span></div>
       <div id="tabs" class="tabs" role="group" aria-label="Search category"><button class="selected" data-type="tracks" type="button">Tracks</button><button data-type="albums" type="button">Albums</button><button data-type="artists" type="button">Artists</button></div>
@@ -44,7 +62,7 @@
       <div id="results" class="results"></div>
     </section>
     <section id="lyrics-panel" class="lyrics-panel" hidden><div class="lyrics-head"><div><p class="eyebrow">WORDS IN ORBIT</p><h2>Lyrics</h2></div><button id="lyrics-close" type="button" aria-label="Close lyrics">×</button></div><pre id="lyrics-text">Choose a track to see lyrics.</pre></section>
-    <p class="disclaimer">Search and playback depend on independent third-party services and can be unavailable. Only use music you have rights to access.</p>
+    <p class="disclaimer">The Cosmic library and queue below the Spotify player use a separate catalog. Its lossless streams may be unavailable even when search works. Spotify playback uses its own controls and does not join the Cosmic queue.</p>
   </main>
 </div>
 <footer class="player" aria-label="Music player">
@@ -53,6 +71,6 @@
   <div class="extras"><button id="lyrics" type="button" title="Show lyrics">Lyrics</button><label for="quality">Quality</label><select id="quality"><option value="LOSSLESS" selected>Lossless</option></select><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio id="audio" preload="none"></audio>
 </footer>
-<script src="music.js?v=3" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="music.js?v=4" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

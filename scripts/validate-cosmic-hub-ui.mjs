@@ -134,6 +134,12 @@ try {
     assert.ok(scrollState.y > 0, 'page must actually scroll when content exceeds the viewport; got ' + JSON.stringify(scrollState));
   }
 
+  // A published notice can arrive asynchronously and cover the Account button.
+  // Dismiss it the same way a user does, keeping the Account click actionable.
+  const notice = page.locator('#cosmic-global-notice-banner');
+  await page.addLocatorHandler(notice, async banner => {
+    await banner.getByRole('button', { name: 'Dismiss global notice' }).click({ timeout: 5000 });
+  });
   await page.locator('#cosmic-account').click();
   await page.waitForSelector('#cosmic-account-modal', { timeout: 5000 });
   const modal = await page.evaluate(() => ({

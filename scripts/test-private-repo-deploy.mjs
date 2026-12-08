@@ -33,7 +33,7 @@ assert.ok(build.includes('cloudflare/wrangler-action@v4')&&build.includes('comma
 const cloudflareStep=build.slice(build.indexOf('      - name: Deploy exact same build to Cloudflare Worker'));
 assert.ok(!cloudflareStep.includes('github.event.repository.private == false'),
   'Cloudflare deployment must run regardless of repository visibility');
-assert.ok(build.includes('github.event.repository.private == false')&&build.includes('upload-pages-artifact@v3'),
+assert.ok(build.includes('github.event.repository.private == false')&&build.includes('upload-pages-artifact@v4'),
   'Pages artifact upload must only be attempted for public repositories');
 assert.ok(pages.includes('github.event.repository.private == false')&&pages.includes('needs: build'),
   'GitHub Pages must be optional and must wait for the Cloudflare build to finish');

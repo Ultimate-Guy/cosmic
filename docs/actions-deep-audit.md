@@ -1,5 +1,7 @@
 # GitHub Actions cost and safety audit
 
+> Historical audit: workflow filenames and inputs in the table describe the pre-consolidation layout. The current two-workflow routing, manual tasks and remaining caveats are documented in [workflow consolidation](workflow-consolidation.md). The historical estimates below were not remeasured after consolidation.
+
 ## Scope and status
 
 This is an **uncommitted working-tree proposal**, not a deployed or GitHub-validated configuration. The authoritative complete, copy-pasteable YAML is in the eight files under `.github/workflows/` listed below; they contain the entire workflows, including inline comments. The workflow files are not independent of this checkout: the changes also require the matching `scripts/check-cosmic-deployment.mjs`, `scripts/test-cosmic-post-deploy.mjs`, `scripts/test-cosmic-actions-budget.mjs`, and `scripts/test-game-import-automation.py`. Copying YAML without these supporting changes can break deployment. Review all changes before committing or enabling them.

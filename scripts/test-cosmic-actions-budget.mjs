@@ -1,48 +1,66 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
+import {spawnSync} from 'node:child_process';
 const read=p=>fs.readFileSync(p,'utf8');
-const validation=read('.github/workflows/cosmic-validation.yml');
 const deploy=read('.github/workflows/static.yml');
 const pr=read('.github/workflows/validate-cosmic-pr.yml');
-for(const [file,cron] of [
- ['sync-cosmicgames2.yml','13 4 * * *'],
- ['sync-petezah-games.yml','31 4 * * *'],
- ['sync-rivals.yml','51 4 * * *'],
- ['cosmic-full-game-audit.yml','17 7 * * 0']
-]) {
- const text=read('.github/workflows/'+file);
- assert.ok(text.includes('cron: "'+cron+'"'),file+' must not resume high-frequency polling unnoticed');
- assert.ok(text.includes('workflow_dispatch:'),file+' retains a manual trigger');
-}
-assert.ok(!read('.github/workflows/update-moderator.yml').includes('  schedule:'),'unchanged moderation lists should not consume a daily runner');
-assert.ok(validation.includes("cron: '43 7 * * *'"));
-assert.ok(!validation.includes('workflow_run:'),'no additional validation workflow for every deployment');
-assert.ok(deploy.includes('node scripts/check-cosmic-deployment.mjs'),'keep the deployment release and facade check on its existing runner');
-assert.ok(pr.includes('ready_for_review')&&pr.includes("!github.event.pull_request.draft"),'non-draft PRs still run browser checks');
-assert.ok(pr.includes("github.event_name == 'workflow_dispatch' && inputs.music_live"),'expensive provider diagnostics require explicit opt-in');
-console.log('Actions usage guardrails: bounded schedules, deploy check, ready-for-review browser tests and opt-in probes verified.');
-
-// Guard every checked-in workflow job without a YAML dependency. Workflow
-// syntax is separately parsed/validated; only two-space job keys follow jobs:.
-for(const file of fs.readdirSync('.github/workflows').filter(f=>/\.ya?ml$/.test(f))){
- const source=read('.github/workflows/'+file),jobs=source.split(/^jobs:\s*$/m)[1];
- assert.ok(jobs,`${file} has a jobs section`);
+assert.deepEqual(fs.readdirSync('.github/workflows').filter(f=>/\.ya?ml$/.test(f)).sort(),['static.yml','validate-cosmic-pr.yml']);
+for(const cron of ['13 4 * * *','31 4 * * *','51 4 * * *','17 7 * * 0','43 7 * * *'])
+  assert.ok(deploy.includes(`cron: "${cron}"`)||deploy.includes(`cron: '${cron}'`),`${cron} stays bounded`);
+assert.ok(!deploy.includes('workflow_run:'),'no extra validation for each deployment');
+assert.ok(deploy.includes('node scripts/check-cosmic-deployment.mjs'));
+assert.ok(pr.includes('ready_for_review')&&pr.includes('!github.event.pull_request.draft'));
+assert.ok(pr.includes("github.event_name == 'workflow_dispatch' && inputs.music_live"));
+for(const [file,source] of [['static.yml',deploy],['validate-cosmic-pr.yml',pr]]){
+ const jobs=source.split(/^jobs:\s*$/m)[1];assert.ok(jobs);
  const blocks=[...jobs.matchAll(/^  ([\w-]+):\s*\n([\s\S]*?)(?=^  [\w-]+:\s*\n|$(?![\s\S]))/gm)];
- assert.ok(blocks.length,`${file} has discoverable jobs`);
- for(const [,job,body] of blocks){
-  const timeout=Number(body.match(/^    timeout-minutes:\s*(\d+)/m)?.[1]);
-  assert.ok(timeout>0&&timeout<=45,`${file}/${job} has an explicit bounded timeout`);
- }
+ assert.ok(blocks.length);
+ for(const [,job,body] of blocks){const t=Number(body.match(/^    timeout-minutes:\s*(\d+)/m)?.[1]);assert.ok(t>0&&t<=45,`${file}/${job}: bounded timeout`);}
 }
-assert.ok(pr.includes('group: ${{ github.workflow }}-${{ github.ref }}')&&pr.includes('cancel-in-progress: true'),'superseded PR checks cancel');
-assert.ok(deploy.includes('cancel-in-progress: false'),'production deployment is not interrupted');
-assert.ok(deploy.includes("retention-days: 3")&&deploy.includes('retention-days: 1')&&!deploy.includes('retention-days: 90'),'deployment artifacts expire promptly');
-assert.ok(validation.includes('retention-days: 3'),'browser report expires promptly');
-assert.ok(validation.includes("github.event_name == 'workflow_dispatch' && inputs.neon_probe_only"),'Neon probe must be explicit manual opt-in');
-assert.ok(validation.includes("inputs.neon_probe_only && 'neon' || 'manual'"),'Neon-only and ordinary manual checks have separate concurrency groups');
-for(const job of ['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']){const section=validation.split('  '+job+':')[1];assert.ok(section && section.split('\n',3)[1].includes('!inputs.neon_probe_only'),job+' must not run on Neon-only dispatch');}
-assert.ok(deploy.includes("--exclude='neon-staging/'")&&deploy.includes("--exclude='node_modules/'"),'staging probe and dependencies must not enter deployment bundle');
-assert.ok(pr.includes('actions/cache@v4')&&validation.includes('actions/cache@v4'),'pinned browser dependency downloads have an npm cache');
-assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"),'served assets and documentation must not be ignored');
-assert.ok(!pr.includes('paths-ignore:'),'required PR checks must not be skipped before branch protection is confirmed');
-console.log('Every job has a bounded timeout; concurrency, artifacts, dependency cache and asset safety verified.');
+assert.ok(pr.includes('group: ${{ github.workflow }}-${{ github.ref }}')&&pr.includes('cancel-in-progress: true'));
+assert.ok(deploy.includes("&& 'pages'")&&deploy.includes('cancel-in-progress: false'));
+assert.ok(deploy.includes('retention-days: 3')&&deploy.includes('retention-days: 1')&&!deploy.includes('retention-days: 90'));
+assert.ok(deploy.includes("--exclude='neon-staging/'")&&deploy.includes("--exclude='node_modules/'"));
+assert.ok(deploy.includes('actions/cache@v4')&&pr.includes('actions/cache@v4'));
+assert.ok(!pr.includes('paths-ignore:'));
+assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"));
+
+// Evaluate the actual job conditions (their syntax is also checked by actionlint).
+const block=id=>{const b=deploy.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
+const cond=id=>{const b=block(id),m=b.match(/^    if: \$\{\{ (.*) \}\}$/m);assert.ok(m,`missing condition for ${id}`);return m[1]};
+const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','audit','update-list'];
+const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
+ github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule}},inputs:{task},
+ needs:{build:{result:'success',outputs}},cancelled:()=>false
+});
+const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
+assert.deepEqual(active(fixture('push')),['build']);
+const cancelled=fixture('schedule','','13 4 * * *');cancelled.cancelled=()=>true;assert.deepEqual(active(cancelled),[], 'canceled run cannot revive writers');
+assert.deepEqual(active(fixture('push','','','refs/heads/master',{cosmicgames2:'true',moderator:'true'})),['build','sync-cosmicgames2','update-list']);
+const failed=fixture('push','','','refs/heads/master',{rivals:'true'});failed.needs.build.result='failure';
+assert.deepEqual(active(failed),['build'],'failed push build cannot start writers');
+assert.deepEqual(active(fixture('schedule','','13 4 * * *')),['sync-cosmicgames2']);
+assert.deepEqual(active(fixture('schedule','','31 4 * * *')),['sync-petezah']);
+assert.deepEqual(active(fixture('schedule','','51 4 * * *')),['sync-rivals']);
+assert.deepEqual(active(fixture('schedule','','17 7 * * 0')),['audit']);
+assert.deepEqual(active(fixture('schedule','','43 7 * * *')),['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']);
+let fork=fixture('schedule','','13 4 * * *');fork.github.repository='fork/cosmic';assert.deepEqual(active(fork),[]);
+for(const [task,expected] of Object.entries({deploy:['build'],validation:['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui'],backup:['backup-connection-check'],neon:['neon-staging-check'],'sync-cosmicgames2':['sync-cosmicgames2'],'sync-petezah':['sync-petezah'],'sync-rivals':['sync-rivals'],'sync-all':['sync-cosmicgames2','sync-petezah','sync-rivals'],'catalog-audit':['audit'],moderator:['update-list']}))
+ assert.deepEqual(active(fixture('workflow_dispatch',task)),expected,`manual ${task} runs only its intended jobs`);
+for(const task of ['deploy','sync-all','sync-cosmicgames2','sync-petezah','sync-rivals','moderator'])
+ assert.deepEqual(active(fixture('workflow_dispatch',task,'','refs/heads/feature')),[],`no production writes from feature ref: ${task}`);
+for(const j of ['sync-cosmicgames2','sync-petezah','sync-rivals','update-list']){
+ assert.match(block(j),/needs: build/);assert.match(block(j),/concurrency:/);assert.match(block(j),/contents: write/);
+}
+for(const j of ['sync-cosmicgames2','sync-rivals'])assert.match(block(j),/gh workflow run static\.yml --ref master -f task=deploy/);
+assert.ok(!block('sync-petezah').includes('gh workflow run'),'existing PeteZah deploy behavior is unchanged');
+assert.ok(!block('update-list').includes('gh workflow run'),'existing moderation deploy behavior is unchanged');
+const route=paths=>{
+ const p=spawnSync('python3',['scripts/cosmic-workflow-changes.py'],{input:paths.map(x=>x+'\0').join(''),encoding:'utf8'});
+ assert.equal(p.status,0,p.stderr);return Object.fromEntries(p.stdout.trim().split('\n').map(x=>x.split('=')));
+};
+assert.deepEqual(route(['a file with spaces','scripts/import-rivals.py']),{cosmicgames2:'false',petezah:'false',rivals:'true',moderator:'false'});
+assert.deepEqual(route(['scripts/test-import-cosmicgames2.py','scripts/moderator-blocklist.json']),{cosmicgames2:'true',petezah:'false',rivals:'false',moderator:'true'});
+assert.deepEqual(route(['.github/workflows/static.yml']),{cosmicgames2:'false',petezah:'false',rivals:'false',moderator:'false'});
+console.log('Two-workflow routing matrix, permissions, bounded schedules, changed paths and Actions budget guardrails passed.');

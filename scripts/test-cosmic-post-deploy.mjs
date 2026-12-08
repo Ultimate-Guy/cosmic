@@ -12,7 +12,7 @@ assert.equal(calls.length,2);assert.ok(calls.every(c=>c.opts.method==='GET'&&c.o
 await assert.rejects(()=>checkDeployment('bad',fake),/invalid/);
 await assert.rejects(()=>checkDeployment('b'.repeat(40),fake),/version does not match/);
 await assert.rejects(()=>checkDeployment(sha,async url=>url.endsWith('/api/deployment-status')?Response.json({ok:true,service:'cosmicv2',source_commit:sha}):new Response('error')),/facade/);
-const workflow=fs.readFileSync('.github/workflows/cosmic-validation.yml','utf8');
+const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
 const deployment=fs.readFileSync('.github/workflows/static.yml','utf8');
 assert.doesNotMatch(workflow,/workflow_run:/,'no separate per-deploy runner');
 assert.match(deployment,/name: Verify deployed version and public entry[\s\S]*?COSMIC_EXPECTED_COMMIT: \${{ github.sha }}[\s\S]*?node scripts\/check-cosmic-deployment.mjs/,'deployment checks its own version and facade');

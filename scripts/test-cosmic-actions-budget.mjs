@@ -36,6 +36,15 @@ const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
  needs:{build:{result:'success',outputs}},cancelled:()=>false
 });
 const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
+const uploadPages=block('build').split('      - name: Upload exact build for configured public GitHub Pages\n')[1];
+assert.ok(uploadPages,'Pages artifact upload exists');
+const uploadCondition=uploadPages.match(/^        if: \$\{\{ (.*) \}\}/m)?.[1];
+assert.equal(uploadCondition,cond('github-pages'),'mirror cannot start without its artifact');
+for(const [isPrivate,hasPages,expected] of [[false,false,false],[true,true,false],[false,true,true],[false,undefined,false]]) {
+ const ctx=fixture('push');ctx.github.event.repository={private:isPrivate,has_pages:hasPages};
+ assert.equal(vm.runInNewContext(cond('github-pages'),ctx),expected);
+}
+
 assert.deepEqual(active(fixture('push')),['build']);
 const cancelled=fixture('schedule','','13 4 * * *');cancelled.cancelled=()=>true;assert.deepEqual(active(cancelled),[], 'canceled run cannot revive writers');
 assert.deepEqual(active(fixture('push','','','refs/heads/master',{cosmicgames2:'true',moderator:'true'})),['build','sync-cosmicgames2','update-list']);

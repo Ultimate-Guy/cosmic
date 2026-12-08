@@ -17,13 +17,30 @@ export async function checkDeployment(expected, fetchFn=fetch) {
     throw new Error('Public entry did not return the expected study facade.');
   return {sourceCommit:data.source_commit};
 }
-if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
-  const attempts=Math.max(1,Math.min(4,Number(process.env.COSMIC_DEPLOYMENT_CHECK_ATTEMPTS)||1));
-  for(let attempt=1;attempt<=attempts;attempt++){
-    try {const result=await checkDeployment(process.env.COSMIC_EXPECTED_COMMIT);console.log('Read-only post-deploy check passed for '+result.sourceCommit+'.');break;}
-    catch(err){
-      if(attempt===attempts){console.error('Post-deploy check failed: '+(err?.message||'unknown error'));process.exitCode=1;}
-      else {console.log('Deployment verification pending; retrying.');await new Promise(resolve=>setTimeout(resolve,3000));}
+// A fresh Worker version can take time to reach the runner's edge. Retry the
+// strict check without accepting a stale commit or extending the runner timeout.
+export async function verifyDeployment(expected, {attempts=1, fetchFn=fetch,
+  sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)), onRetry=()=>{}}={}) {
+  const limit=Math.max(1,Math.min(4,Math.trunc(Number(attempts))||1));
+  if (!/^[a-f0-9]{40}$/i.test(expected||'')) throw new Error('Missing or invalid expected deployment commit.');
+  for(let attempt=1;attempt<=limit;attempt++) {
+    try { return await checkDeployment(expected,fetchFn); }
+    catch(err) {
+      if(attempt===limit) throw err;
+      onRetry(err,attempt,limit);
+      await sleep(3000 * 2 ** (attempt - 1));
     }
+  }
+}
+if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
+  try {
+    const result=await verifyDeployment(process.env.COSMIC_EXPECTED_COMMIT,{
+      attempts:process.env.COSMIC_DEPLOYMENT_CHECK_ATTEMPTS,
+      onRetry:(err,attempt,limit)=>console.log(`Deployment verification attempt ${attempt}/${limit}: ${err.message} Retrying.`)
+    });
+    console.log('Read-only post-deploy check passed for '+result.sourceCommit+'.');
+  } catch(err) {
+    console.error('Post-deploy check failed: '+(err?.message||'unknown error'));
+    process.exitCode=1;
   }
 }

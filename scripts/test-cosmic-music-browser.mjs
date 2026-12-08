@@ -26,6 +26,19 @@ try{
  await page.locator('[data-view="discover"]').click();page.once('dialog',dialog=>dialog.accept('My stars'));await page.getByRole('button',{name:'Add <img src=x onerror="window.musicXss=1"> to playlist'}).click();
  await page.locator('[data-view="playlists"]').click();assert.equal(await page.locator('.row').count(),1);assert.equal(await page.locator('#section-title').textContent(),'My stars');
  await page.locator('[data-view="queue"]').click();assert.equal(await page.locator('.row').count(),1);assert.equal(await page.locator('#tabs').isVisible(),false);
+ // Recent and favorites use the existing relay and persist only locally.
+ await page.locator('[data-view="recent"]').click();assert.equal(await page.locator('.row').count(),1);
+ assert.equal(await page.locator('#section-title').textContent(),'Recently played');
+ await page.locator('#cosmic-mix').click();await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,{},{timeout:5000});
+ await page.locator('#play').click();await page.locator('#glow').click();assert.equal(await page.locator('#glow').getAttribute('aria-pressed'),'true');
+ await page.reload();await page.waitForSelector('[data-view="browse"].active');
+ assert.equal(await page.locator('#glow').getAttribute('aria-pressed'),'true','glow setting stays on this device');
+ assert.equal(await page.locator('.row').count(),1,'recent and favorite tracks survive reload without duplicates');
+ await page.locator('[data-view="playlists"]').click();await page.getByRole('button',{name:'Open My stars'}).click();assert.equal(await page.locator('.row').count(),1,'existing playlist survives reload');
+ await page.locator('[data-view="search"]').click();assert.equal(await page.locator('#search').evaluate(e=>document.activeElement===e),true);
+ await page.locator('#search').fill('test');await page.locator('#search-form button').click();await page.getByText('<img src=x onerror="window.musicXss=1">',{exact:true}).waitFor();
+ await page.locator('[data-view="search"]').click();await page.locator('[data-type="artists"]').click();await page.getByText('Actual artist',{exact:true}).waitFor();
+ await page.locator('[data-view="queue"]').click();
  await fs.mkdir('.cache',{recursive:true});await page.screenshot({path:'.cache/music-browser.png',fullPage:true});
  await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true,'mobile layout avoids horizontal overflow');
  // A synthetic about:blank wrapper exercises a real click and autoplay policy
@@ -39,5 +52,5 @@ try{
  await framed.getByRole('button',{name:'Play <img src=x onerror="window.musicXss=1">'}).click();
  await framed.locator('#audio').evaluate(async audio=>{await new Promise((resolve,reject)=>{const until=Date.now()+5000;const check=()=>audio.currentTime>.05?resolve():Date.now()>until?reject(Error('No playback inside cloak fixture')):setTimeout(check,50);check();});});
  await popup.close();
- await context.close();console.log('Music browser UI: retry, search, controls, and synthetic audio in normal and about:blank iframe fixtures passed; no real provider tested.');
+ await context.close();console.log('Music browser UI: retry, search, local recent/mix/glow/playlists, controls, and synthetic audio in normal and about:blank iframe fixtures passed; no real provider tested.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

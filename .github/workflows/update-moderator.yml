@@ -1,8 +1,11 @@
 name: Dynamic Wordlist Auto-Updater
 
 on:
-  schedule:
-    - cron: '0 0 * * *'
+  push:
+    branches: ["master"]
+    paths:
+      - 'scripts/moderator-blocklist.json'
+      - '.github/workflows/update-moderator.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,6 +18,7 @@ concurrency:
 jobs:
   update-list:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - name: Checkout Code Base
         uses: actions/checkout@v4

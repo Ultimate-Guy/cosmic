@@ -511,7 +511,7 @@
     const style=document.createElement('style');style.id='cosmic-settings-engine-style';
     style.textContent=`:root{--cosmic-bg:#061410;--cosmic-accent:#2dccff;--accent:#2dccff}.cosmic-rgb-theme{animation:cosmicRgb 7s linear infinite}@keyframes cosmicRgb{0%{--cosmic-accent:#ff0055;--accent:#ff0055}33%{--cosmic-accent:#00ff88;--accent:#00ff88}66%{--cosmic-accent:#0088ff;--accent:#0088ff}100%{--cosmic-accent:#ff0055;--accent:#ff0055}}body.cosmic-interactive-bg{background-color:var(--cosmic-bg)!important}.cosmic-study-cloak-disabled #educational-cloak{display:none!important}body.cosmic-custom-background{background-color:var(--cosmic-bg)!important}`;
     (document.head||document.documentElement).appendChild(style);
-    const light=document.createElement('link');light.rel='stylesheet';light.href=new URL('settings-light.css?v=1',engineSrc).href;
+    const light=document.createElement('link');light.rel='stylesheet';light.href=new URL('settings-light.css?v=2',engineSrc).href;
     (document.head||document.documentElement).appendChild(light);
   }
 

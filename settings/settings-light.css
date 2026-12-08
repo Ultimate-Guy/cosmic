@@ -23,3 +23,10 @@ html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(.play-btn,.s
 html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#eaf8fc,#c9e5f0); color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.hero h1 em,.hero p:not(.eyebrow),.hero .eyebrow) { color:#174f65; }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.row button,.playlist-actions button,.lyrics-head button,.extras button,.extras select) { background:#e7f3f7; color:#174256; border-color:#91b3c1; }
+/* Command Center: leave embedded game frames and media untouched. */
+html[data-cosmic-color-mode="light"] .cc-shell { background:#eef5f8; color:#172b36; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-panel,.cc-launch,.cc-feature,.cc-dashboard-bar,.cc-offline-banner,.cc-item,.cc-cloak-btn,.cc-quick,.cc-dialog) { background:#fff; color:#172b36; border-color:#a9c1ca; box-shadow:0 8px 24px #12313c14; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-btn,.cc-pack-search) { background:#eaf4f7; color:#12485d; border-color:#89abb9; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-head,.cc-feature p,.cc-brand p,.cc-launch-head p,.cc-cloak-btn span,.cc-dashboard-bar span,.cc-offline-banner span,.cc-empty,.cc-item small) { color:#425d69; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-launch-head h2,.cc-dashboard-bar strong,.cc-offline-banner strong,.cc-prompt h2) { color:#172b36; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-tag,.cc-launch-kicker,.cc-no-cloak) { color:#075472; }

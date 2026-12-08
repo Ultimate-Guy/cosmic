@@ -2,7 +2,7 @@ name: Sync Cosmic Games import 2
 
 on:
   schedule:
-    - cron: "13 */6 * * *"
+    - cron: "13 4 * * *"
   workflow_dispatch:
   push:
     branches: ["master"]
@@ -17,10 +17,13 @@ permissions:
 
 concurrency:
   group: cosmicgames2-catalog-sync-v3
-  cancel-in-progress: true
+  # This job can push catalogs and dispatch a deploy; do not cancel it midway.
+  cancel-in-progress: false
 
 jobs:
   sync:
+    # Avoid scheduled background runs in forks; explicit dispatch remains available.
+    if: ${{ github.event_name != 'schedule' || github.repository == 'Ultimate-Guy/cosmic' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

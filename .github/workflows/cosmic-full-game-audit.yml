@@ -18,17 +18,18 @@ on:
       - "scripts/test-catalog-provenance.py"
       - ".github/workflows/cosmic-full-game-audit.yml"
   schedule:
-    - cron: "17 7 * * *"
+    - cron: "17 7 * * 0"
 
 permissions:
   contents: read
 
 concurrency:
   group: cosmic-game-catalog-integrity
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
+    if: ${{ github.event_name != 'schedule' || github.repository == 'Ultimate-Guy/cosmic' }}
     name: Verify game catalog structure, identity, and provenance
     runs-on: ubuntu-latest
     timeout-minutes: 10

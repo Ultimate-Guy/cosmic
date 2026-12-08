@@ -2,7 +2,7 @@ name: Sync PeteZah Games catalog
 
 on:
   schedule:
-    - cron: "31 */6 * * *"
+    - cron: "31 4 * * *"
   workflow_dispatch:
   push:
     branches: ["master"]
@@ -21,6 +21,8 @@ concurrency:
 
 jobs:
   sync:
+    # Avoid scheduled background runs in forks; explicit dispatch remains available.
+    if: ${{ github.event_name != 'schedule' || github.repository == 'Ultimate-Guy/cosmic' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

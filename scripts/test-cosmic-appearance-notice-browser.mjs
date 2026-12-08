@@ -5,10 +5,24 @@ import path from 'node:path';
 import {chromium} from 'playwright-core';
 
 let state={ok:true,global:{}};
+const devActions=[];
+const commandSource=await fs.readFile('scripts/cosmic-command-center.js','utf8');
+const commandCss=commandSource.match(/css\.textContent=`([\s\S]*?)`;/)?.[1];
+assert.ok(commandCss,'Command Center fixture uses the actual runtime styles');
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/api/admin/site-state'||url.pathname==='/api/admin/global'){
+    let raw='';for await(const chunk of req)raw+=chunk;
+    let body={};try{body=JSON.parse(raw)}catch{}
+    devActions.push({path:url.pathname,action:body.action,auth:req.headers.authorization});
+    if(body.action==='global_notice_set')state.global.global_notice={text:body.text,created_at:333};
+    if(body.action==='global_notice_clear')delete state.global.global_notice;
+    res.setHeader('Content-Type','application/json');res.end(JSON.stringify(state));return;
+  }
   if(url.pathname==='/api/site-state'){res.setHeader('Content-Type','application/json');res.end(JSON.stringify(state));return;}
   if(url.pathname==='/pages/lessons/updates.html'){res.end('<html></html>');return;}
+  if(url.pathname==='/dev-fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><script defer src="/scripts/cosmic-notification-toasts.js"></script><script defer src="/scripts/cosmic-dev-tools.js"></script>');return;}
+  if(url.pathname==='/mode-fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><script src="/settings/color-mode.js"></script><style>'+commandCss+'</style><div class="cc-shell"><section class="cc-panel"><button class="cc-btn">Example</button></section></div>');return;}
   if(url.pathname==='/fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Fixture</title><script defer src="/scripts/cosmic-notification-toasts.js"></script>');return;}
   if(url.pathname==='/cloak') {res.end('<iframe id="cosmic-frame" src="/fixture" style="width:100%;height:600px"></iframe>');return;}
   const file=path.resolve('.','.'+url.pathname);
@@ -21,12 +35,38 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try {
  const ctx=await browser.newContext({viewport:{width:1200,height:800}});
  // Keep account/admin scripts out of this isolated fixture. Real settings engine/UI run.
- await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin || (u.pathname.startsWith('/scripts/')&&!u.pathname.endsWith('/cosmic-notification-toasts.js')))return route.abort();return route.continue();});
+ await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin || (u.pathname.startsWith('/scripts/')&&!u.pathname.endsWith('/cosmic-notification-toasts.js')&&!u.pathname.endsWith('/cosmic-chat.js')&&!u.pathname.endsWith('/cosmic-dev-tools.js')))return route.abort();return route.continue();});
  const settings=await ctx.newPage();await settings.goto(origin+'/settings/settings.html');
  await settings.waitForFunction(()=>!!window.CosmicSettings);
  assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
  assert.equal(await settings.locator('html').getAttribute('data-cosmic-color-mode'),'dark');
+ const command=await ctx.newPage();await command.goto(origin+'/mode-fixture');
+ const chat=await ctx.newPage();await chat.goto(origin+'/chat.html');
+ assert.equal(await command.locator('html').getAttribute('data-cosmic-color-mode'),'dark');
+ assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'dark');
  await settings.locator('#colorModeSelect').selectOption('light');
+ await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+ await chat.waitForFunction(()=>document.body.dataset.chatTheme==='light');
+ assert.equal(await command.locator('.cc-panel').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ const apps=await ctx.newPage();await apps.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+ await apps.goto(origin+'/apps/apps.html');await apps.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+ assert.equal(await apps.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ const music=await ctx.newPage();await music.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+ await music.goto(origin+'/music/index.html');await music.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+ assert.equal(await music.locator('.row').count(),0);
+ assert.equal(await music.locator('.hero').evaluate(e=>getComputedStyle(e).color),'rgb(23, 43, 54)');
+ assert.equal(await music.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.equal(await music.locator('#search-form').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(255, 255, 255)');
+ const youtube=await ctx.newPage();await youtube.goto(origin+'/youtube/youtube.html');
+ await youtube.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+ assert.equal(await youtube.locator('#youtubeApp').evaluate(e=>getComputedStyle(e).getPropertyValue('--yt-bg').trim()),'#eef5f8');
+ const contrast=async locator=>locator.evaluate(el=>{
+   const style=getComputedStyle(el),parse=value=>(value.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+   const lum=v=>.2126*v[0]+.7152*v[1]+.0722*v[2],a=lum(parse(style.color)),b=lum(parse(style.backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+ });
+ assert.ok(await contrast(command.locator('.cc-btn'))>=4.5,'Command Center controls have readable contrast');
+ assert.ok(await contrast(apps.locator('#search'))>=4.5,'Apps search has readable contrast');
+ await apps.close();await music.close();await youtube.close();
  assert.equal(await settings.locator('html').getAttribute('data-cosmic-color-mode'),'light');
  assert.equal(await settings.locator('.setting-section').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(255, 255, 255, 0.95)');
  const other=await ctx.newPage();await other.goto(origin+'/settings/settings.html');await other.waitForFunction(()=>!!window.CosmicSettings);
@@ -37,7 +77,9 @@ try {
  await settings.locator('#colorModeSelect').selectOption('light');
  await settings.locator('#resetCustomizationBtn').click();
  assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
- await settings.close();await other.close();
+ await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
+ await chat.waitForFunction(()=>document.body.dataset.chatTheme==='dark');
+ await settings.close();await other.close();await command.close();await chat.close();
 
  const page=await ctx.newPage();await page.goto(origin+'/fixture');
  await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__);
@@ -58,8 +100,52 @@ try {
  await update(page,second);await page.locator('#cosmic-global-notice-banner').waitFor();
  assert.equal(await page.locator('.cosmic-global-notice-text').textContent(),'New notice');
  await update(page,{});await page.waitForFunction(()=>!document.querySelector('#cosmic-global-notice-banner'));
+ // Developer commands execute against a disposable fake server, never production.
+ await page.close();await tab.close();state={ok:true,global:{}};
+ const dev=await ctx.newPage();await dev.addInitScript(()=>{
+   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'fixture-only'}));
+   sessionStorage.setItem('cosmicDeveloperTokenV1',btoa(JSON.stringify({exp:Date.now()+600000}))+'.fixture');
+ });
+ await dev.goto(origin+'/dev-fixture');await dev.waitForFunction(()=>!!window.CosmicDevTools);
+ await dev.evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','actual message'));
+ await dev.locator('#cosmic-global-notice-banner').waitFor();
+ assert.equal(await dev.locator('.cosmic-global-notice-text').textContent(),'actual message');
+ await dev.evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));
+ await dev.waitForFunction(()=>!document.getElementById('cosmic-global-notice-banner'));
+ const commands=[
+  ['/announcement','Hello','announcement_set'],['/announcement','clear','announcement_clear'],
+  ['/sitebanner','Hello','site_banner_set'],['/sitebanner','clear','site_banner_clear'],
+  ['/globalmessage','Hello','global_message_set'],['/broadcast','Hello','broadcast_set'],
+  ['/globalbadge','Hello','global_badge_set'],['/sitemode','maintenance','sitemode_set'],
+  ['/globalrefresh','','global_refresh'],['/sync','','sync_signal'],['/gameannounce','Test game | Hello','gameannounce_set'],
+  ['/blacklist','Test','blacklist_toggle'],['/disablegame','Test','disabled_game_toggle'],
+  ['/enablegame','Test','disabled_game_enable'],['/unfeature','Test','unfeature'],
+  ['/spotlight','Test','spotlight_set'],['/globaltheme','nebula','global_theme_set'],
+  ['/countdown','5 Hello','countdown_set'],['/event','Test Hello','event_set'],
+  ['/eventmessage','Hello','event_message'],['/eventtimer','5','event_timer'],['/endevent','','event_end'],
+  ['/featuredrotate','','featured_rotate'],['/maintenance','Hello','maintenance_toggle'],['/feature','Test','feature_toggle'],['/clearall','','clearall'],
+  ['/account','Test','account'],['/online','','online'],['/gamecount','','gamecount'],['/healthcheck','','healthcheck']
+ ];
+ for(const [command,args,action] of commands){
+   const before=devActions.length;
+   await dev.evaluate(([c,a])=>window.CosmicDevTools.runCommand(c,a),[command,args]);
+   assert.equal(devActions.length,before+1,command+' sends one request');
+   assert.equal(devActions.at(-1).action,action,command+' routes to its matching operation');
+   assert.ok(devActions.at(-1).auth?.startsWith('Bearer '),command+' sends the developer session');
+ }
+ await dev.evaluate(async()=>{await window.CosmicDevTools.runCommand('/zoom','120');await window.CosmicDevTools.runCommand('/resetfx');});
+ await dev.close();
  state={ok:true,global:second};const cloak=await ctx.newPage();await cloak.goto(origin+'/cloak');
  const frame=cloak.frameLocator('#cosmic-frame');await frame.locator('#cosmic-global-notice-banner').waitFor();
  assert.equal(await frame.locator('.cosmic-global-notice-text').textContent(),'New notice');
- await ctx.close();console.log('Local Chromium: settings default/persist/reset/cross-tab and notice content/dismissal/replacement/clear/cloak passed.');
+ await cloak.evaluate(()=>sessionStorage.setItem('cosmicDeveloperTokenV1',btoa(JSON.stringify({exp:Date.now()+600000}))+'.fixture'));
+ await frame.locator('body').evaluate(el=>{const nested=document.createElement('iframe');nested.id='nested-dev';nested.src='/dev-fixture';el.appendChild(nested);});
+ const nested=frame.frameLocator('#nested-dev');
+ await nested.locator('#cosmic-dev-fab').waitFor();
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','nested command notice'));
+ await frame.locator('.cosmic-global-notice-text').waitFor();
+ await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));
+ await cloak.waitForFunction(()=>!document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('#cosmic-global-notice-banner'));
+ await ctx.close();console.log('Local Chromium: settings/Command Center/Chat mode, notice lifecycle, nested cloak relay and mocked developer command routes passed.');
 } finally {await browser.close();server.close();}

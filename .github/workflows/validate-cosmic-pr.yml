@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: ["master"]
     types: [opened, synchronize, reopened, ready_for_review]
+    # Do not path-skip: unknown required checks could otherwise stay pending.
   workflow_dispatch:
     inputs:
       music_live:
@@ -13,6 +14,11 @@ on:
 
 permissions:
   contents: read
+
+# Cancel only stale PR/dispatch checks, never a production deploy.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # Validation runs build scripts before Deployment Shield; do not leave Python
 # bytecode in the source tree that the deployment staging step excludes.
@@ -183,6 +189,7 @@ jobs:
           node scripts/test-cosmic-cloud-auto-backup.mjs
           node scripts/test-cosmic-backup-live-check.mjs
           node scripts/test-cosmic-post-deploy.mjs
+          node scripts/test-cosmic-actions-budget.mjs
           node scripts/test-cosmic-mail-auto-backup.mjs
           node scripts/test-cosmic-mail-local.mjs
           node scripts/test-cosmic-mail-supabase-backup.mjs
@@ -259,12 +266,18 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' || !github.event.pull_request.draft }}
     name: Local cloud gaming browser smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      # No root lockfile exists; cache only the pinned public browser dependency.
+      - name: Cache npm downloads for browser tests
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: cosmic-browser-npm-${{ runner.os }}-${{ runner.arch }}-node22-playwright-1.55.0-v1
       - name: Install local browser test dependency
         run: npm install --no-save playwright-core@1.55.0
       - name: Test settings and notice behavior in a local browser
@@ -318,6 +331,12 @@ jobs:
           node-version: "22"
       - name: Probe independent providers without account data
         run: node scripts/check-cosmic-music-provider-live.mjs
+      - name: Cache npm downloads for browser tests
+        if: always()
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: cosmic-browser-npm-${{ runner.os }}-${{ runner.arch }}-node22-playwright-1.55.0-v1
       - name: Install browser test dependency
         if: always()
         run: npm install --no-save playwright-core@1.55.0

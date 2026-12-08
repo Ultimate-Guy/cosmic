@@ -1,15 +1,10 @@
 name: Cosmic validation
 
 on:
-  # Every successful deployment gets a release and API check. Expensive
-  # browser samples run daily or on demand; the exhaustive audit is manual.
-  workflow_run:
-    workflows: ["Deploy static content to pages"]
-    types: [completed]
-    branches: [master]
+  # Deployment checks run in the deployment job itself. Wider API, read-only
+  # backup and browser checks run daily or on demand.
   schedule:
-    - cron: '17 */6 * * *' # read-only backup status
-    - cron: '43 7 * * *' # daily sampled browser checks
+    - cron: '43 7 * * *' # daily backup, API, and sampled browser checks
   workflow_dispatch:
     inputs:
       full_catalog_audit:
@@ -27,34 +22,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: cosmic-validation-${{ github.event_name == 'workflow_run' && 'deploy' || (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *' && 'daily' || (github.event_name == 'schedule' && 'backup' || 'manual')) }}
+  group: cosmic-validation-${{ github.event_name == 'schedule' && 'daily' || 'manual' }}
   cancel-in-progress: true
 
 jobs:
-  post-deploy-check:
-    if: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' }}
-    name: Read-only post-deploy release check
-    runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    steps:
-      - name: Checkout the workflow code from the default branch
-        uses: actions/checkout@v4
-        with:
-          ref: master
-          fetch-depth: 1
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Check deployed version and public entry
-        env:
-          COSMIC_EXPECTED_COMMIT: ${{ github.event.workflow_run.head_sha }}
-        run: node scripts/check-cosmic-deployment.mjs
-
   backup-connection-check:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic') }}
     name: Read-only backup connections
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 7
     steps:
       - uses: actions/checkout@v4
@@ -71,20 +46,17 @@ jobs:
           exit "$failed"
 
   validate-static-and-api:
-    if: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
     name: Fast static & live API checks
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          # static.yml regenerates the catalogs and commits those generated files
-          # before deployment. workflow_run.head_sha still names the pre-generation
-          # source commit, which can contain a stale catalog. Validate the committed
-          # master tree that matches the generated catalog that was deployed.
-          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
+          # Run scheduled/manual checks from the triggering workflow revision.
+          ref: ${{ github.sha }}
 
       - name: Validate registries and full compact index
         if: ${{ success() || failure() }}
@@ -455,7 +427,7 @@ jobs:
         timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-          COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          COSMIC_EXPECTED_COMMIT: '' # Scheduled/manual checks test the deployed release.
           COSMIC_DEPLOYMENT_WAIT: "120000"
           # deployment.json is Entry-session gated; exchange the code for the cookie.
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
@@ -467,7 +439,7 @@ jobs:
         timeout-minutes: 4
         env:
           COSMIC_API_ORIGIN: https://cosmicv2.v75ultimate.workers.dev
-          COSMIC_EXPECTED_COMMIT: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || '' }}
+          COSMIC_EXPECTED_COMMIT: '' # Do not assume a generated-commit SHA is deployed.
           COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
           COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
           # deployment.json is Entry-session gated; exchange the code for the cookie.
@@ -500,17 +472,25 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
     name: Sampled game targets & iframe launches
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 18
     steps:
       - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
+          ref: ${{ github.sha }}
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Cache public npm downloads, not node_modules or browser profiles.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: cosmic-browser-npm-${{ runner.os }}-${{ runner.arch }}-node22-playwright-1.55.0-v1
       - name: Install browser test dependencies
         run: |
           npm init -y >/dev/null 2>&1
@@ -519,7 +499,8 @@ jobs:
       - name: Verify sampled game targets and representative iframe launches
         timeout-minutes: 15
         env:
-          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          # Scheduled/manual sampling uses the currently deployed release.
+          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ''
           COSMIC_DEPLOYMENT_WAIT: "120000"
           # Daily/manual checks use a small sample; exhaustive catalog and
           # browser coverage remains an explicit full_catalog_audit.
@@ -547,17 +528,25 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ (github.event_name == 'schedule' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && !inputs.backup_only) }}
     name: Live UI & surface checks
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - name: Checkout committed generated catalog used by deployment
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
-          ref: ${{ github.event_name == 'workflow_run' && 'master' || github.sha }}
+          ref: ${{ github.sha }}
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # Cache public npm downloads, not node_modules or browser profiles.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: cosmic-browser-npm-${{ runner.os }}-${{ runner.arch }}-node22-playwright-1.55.0-v1
       - name: Install browser test dependencies
         run: |
           npm init -y >/dev/null 2>&1
@@ -653,3 +642,4 @@ jobs:
           name: cosmic-catalog-smoke-${{ github.run_id }}-${{ github.run_attempt }}
           path: cosmic-catalog-smoke.json
           if-no-files-found: warn
+          retention-days: 3

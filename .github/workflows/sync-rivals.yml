@@ -2,7 +2,7 @@ name: Sync Rivals catalog
 
 on:
   schedule:
-    - cron: "51 */6 * * *"
+    - cron: "51 4 * * *"
   workflow_dispatch:
   push:
     branches: ["master"]
@@ -20,6 +20,8 @@ concurrency:
 
 jobs:
   sync:
+    # Avoid scheduled background runs in forks; explicit dispatch remains available.
+    if: ${{ github.event_name != 'schedule' || github.repository == 'Ultimate-Guy/cosmic' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:

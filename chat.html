@@ -7,8 +7,9 @@
   <title>Cosmic Chat</title>
   <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v10-complete">
   <link rel="stylesheet" href="css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v4-streak">
+  <script>try{document.documentElement.dataset.cosmicColorMode=localStorage.getItem("cosmic-color-mode")==="light"?"light":"dark"}catch(_){}</script>
 </head>
-<body>
+<body><script>document.body.dataset.chatTheme=document.documentElement.dataset.cosmicColorMode||"dark";</script>
   <main id="cosmic-chat-app" class="cc-chat-app">
     <header class="chat-topbar">
       <a class="chat-home-button" href="pages/lessons/lessons.html" aria-label="Home — return to the games page"><span aria-hidden="true">⌂</span><span>Home</span></a>

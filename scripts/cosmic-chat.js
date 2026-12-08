@@ -225,7 +225,7 @@
     $('chat-current-user').textContent=state.boot.profile?.display_name||state.boot.user||state.account?.username||'Cosmic member';
     $('chat-current-user').style.color=state.boot.profile?.name_color||'';
     const p=state.boot.profile||{};
-    document.body.dataset.chatTheme=p.theme||localStorage.getItem('cosmicChatThemeV1')||'light';
+    document.body.dataset.chatTheme=localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark';
     document.body.dataset.chatFont=p.font_family||localStorage.getItem('cosmicChatFontV1')||'system';
     document.body.dataset.chatSize=p.message_size||localStorage.getItem('cosmicChatMessageSizeV1')||'medium';
     const ownAvatar=$('chat-user')?.querySelector('.avatar');
@@ -1966,7 +1966,7 @@
       const reader=new FileReader();reader.onload=()=>{avatarData=String(reader.result||'');avatarStatus.textContent='New profile picture ready to save.';};reader.onerror=()=>{avatarStatus.textContent='Could not read this image.';};reader.readAsDataURL(file);
     });
     section('Appearance');
-    const theme=field('Theme',select([['light','Light mode'],['dark','Dark mode']],profile.theme||localStorage.getItem('cosmicChatThemeV1')||'light'));
+    const theme=field('Theme',select([['light','Light mode'],['dark','Dark mode']],localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark'));
     const font=field('Font',select([['system','System'],['rounded','Rounded'],['serif','Serif'],['mono','Monospace']],profile.font_family||localStorage.getItem('cosmicChatFontV1')||'system'));
     const size=field('Message size',select([['small','Small'],['medium','Medium'],['large','Large']],profile.message_size||localStorage.getItem('cosmicChatMessageSizeV1')||'medium'));
     section('Privacy');
@@ -1976,7 +1976,7 @@
       try{
         const saved=await request('profile-save',{display_name:display.value,bio:bio.value,name_color:color.value,avatar_data:avatarData,theme:theme.value,font_family:font.value,message_size:size.value,dm_policy:dm.value,friend_policy:friends.value});
         state.boot.profile={...(state.boot.profile||{}),...(saved.profile||{})};state.avatarCache.delete(state.boot.user);
-        localStorage.setItem('cosmicChatThemeV1',theme.value);localStorage.setItem('cosmicChatFontV1',font.value);localStorage.setItem('cosmicChatMessageSizeV1',size.value);
+        localStorage.setItem('cosmicChatThemeV1',theme.value);localStorage.setItem('cosmic-color-mode',theme.value);localStorage.setItem('cosmicChatFontV1',font.value);localStorage.setItem('cosmicChatMessageSizeV1',size.value);
         await refreshBootstrap(false);renderMessages(true);banner('Your Cosmic Chat profile and preferences were saved.',false,4500);closeModal();
       }catch(error){showRequestError(error);}
     }));
@@ -2178,7 +2178,7 @@
   window.addEventListener('cosmic-account-authenticated',activateAccount);
   window.addEventListener('cosmic-account-changed',handleAccountChanged);
   window.addEventListener('cosmic-account-logged-out',activateAccount);
-  window.addEventListener('storage',event=>{if(event.key===ACCOUNT_KEY||event.key==='cosmicCurrentUserV1'||event.key===null)activateAccount();});
+  window.addEventListener('storage',event=>{if(event.key==='cosmic-color-mode'||event.key===null)document.body.dataset.chatTheme=localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark';if(event.key===ACCOUNT_KEY||event.key==='cosmicCurrentUserV1'||event.key===null)activateAccount();});
   $('chat-sign-out').addEventListener('click',async()=>{
     const button=$('chat-sign-out');
     button.disabled=true;

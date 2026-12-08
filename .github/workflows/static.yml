@@ -3,6 +3,8 @@ name: Deploy static content to pages
 on:
   push:
     branches: ["master"]
+    # The build serves docs, Markdown and assets; only .gitignore is excluded.
+    paths-ignore: ['.gitignore']
   workflow_dispatch:
 
 env:
@@ -17,7 +19,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
@@ -114,6 +116,7 @@ jobs:
           node scripts/test-cosmic-cloud-auto-backup.mjs
           node scripts/test-cosmic-backup-live-check.mjs
           node scripts/test-cosmic-post-deploy.mjs
+          node scripts/test-cosmic-actions-budget.mjs
           node scripts/test-cosmic-mail-outage-status.mjs
           node scripts/test-cosmic-offline-packs.mjs
           node scripts/test-cosmic-entry-cloak.mjs
@@ -174,7 +177,7 @@ jobs:
             asset-integrity-manifest.json
             cosmic-regression-summary.json
           if-no-files-found: error
-          retention-days: 90
+          retention-days: 3
       - name: Prepare identical deployment files
         run: |
           set -euo pipefail
@@ -436,9 +439,10 @@ jobs:
       - name: Upload exact build for GitHub Pages (public repositories only)
         if: ${{ github.event.repository.private == false }}
         continue-on-error: true
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
           path: '_site'
+          retention-days: 1
       # The Worker verifies the Entry access code server-side (env.ENTRY_ACCESS_CODE).
       # Keep that Cloudflare secret in sync with the repository secret on every
       # deploy, using the same wrangler auth path the deploy step itself relies
@@ -465,12 +469,21 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: '_site'
           command: deploy --config wrangler.jsonc
+      # Keep the bounded release/facade check on this existing runner. This
+      # avoids paying for a separately rounded workflow_run job on every deploy.
+      - name: Verify deployed version and public entry
+        timeout-minutes: 2
+        env:
+          COSMIC_EXPECTED_COMMIT: ${{ github.sha }}
+          COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '3'
+        run: node scripts/check-cosmic-deployment.mjs
 
   github-pages:
     name: Optional GitHub Pages mirror
     if: ${{ github.event.repository.private == false }}
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     continue-on-error: true
     permissions:
       contents: read

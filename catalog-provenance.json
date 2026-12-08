@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogCount": 3203,
-  "sourceCommit": "d2333092d1b09f35fce57941929c1819247934f0",
+  "catalogCount": 3212,
+  "sourceCommit": null,
   "rightsPolicy": "Unknown rights remain unknown unless reviewable license evidence is added.",
   "records": [
     {
@@ -1189,6 +1189,216 @@
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Apes%20vs.%20Helium/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_42d1fb29ab7e2e2158c0",
+      "name": "Appel Desert",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Desert/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Desert/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_7fa2d4f983a49c50d538",
+      "name": "Appel Hacked",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Hacked/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Hacked/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_dd76760df574531d459a",
+      "name": "Appel Heat",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Heat/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Heat/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_ca8750a66b14d70ee524",
+      "name": "Appel Multiplayer",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Multiplayer/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Multiplayer/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_c51433091d14d003e188",
+      "name": "Appel Original",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Original/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Original/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_d075931d96bb7496c9b2",
+      "name": "Appel+ v1.8.1",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Plus%2520v1.8.1/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20Plus%20v1.8.1/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_6c4bcec805cc66e15794",
+      "name": "Appel War",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520War/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Appel%20War/index.html"
       },
       "rights": {
         "status": "unknown",
@@ -3289,6 +3499,66 @@
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ultrakill/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_9a5445485d9bc2224109",
+      "name": "Underwater Appel",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Underwater%2520Appel/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Underwater%20Appel/index.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_4adacc67fba647030002",
+      "name": "Volcanic Appel",
+      "origin": "local",
+      "registry": "pages/lessons/games.json",
+      "source": {
+        "status": "recorded",
+        "repository": "Ultimate-Guy/cosmic",
+        "repository_url": "https://github.com/Ultimate-Guy/cosmic",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Volcanic%2520Appel/index.html",
+        "reference": "master",
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "pages/lessons/Volcanic%20Appel/index.html"
       },
       "rights": {
         "status": "unknown",
@@ -96096,10 +96366,10 @@
     }
   ],
   "summary": {
-    "total": 3203,
-    "local": 110,
+    "total": 3212,
+    "local": 119,
     "imported": 3093,
-    "rightsUnknown": 3203,
+    "rightsUnknown": 3212,
     "invalidSources": 0,
     "pinnedSources": 138,
     "mutableSources": 0

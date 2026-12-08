@@ -163,7 +163,7 @@
     const lowerName = name.toLowerCase();
     const category = String(game.category || '').trim().toLowerCase();
     const tags = Array.isArray(game.tags) ? game.tags.map((t) => String(t || '').toLowerCase()) : [];
-    if (category === 'multiplayer' || tags.includes('multiplayer')) return false;
+    if (category === 'multiplayer' || tags.includes('multiplayer') || tags.includes('online-only')) return false;
     if (EXTERNAL_ONLY_LOCAL_NAMES.has(lowerName)) return false;
     if (ONLINE_MULTIPLAYER_TITLE_RE.test(name)) return false;
     return true;

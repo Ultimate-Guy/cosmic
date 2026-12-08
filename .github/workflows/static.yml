@@ -119,6 +119,7 @@ jobs:
           node scripts/test-cosmic-actions-budget.mjs
           node scripts/test-cosmic-mail-outage-status.mjs
           node scripts/test-cosmic-offline-packs.mjs
+          node scripts/test-cosmic-scratch-appel.mjs
           node scripts/test-cosmic-entry-cloak.mjs
           node scripts/test-cosmic-account-api.mjs
           node --check scripts/test-cosmic-cloud-account-live.mjs

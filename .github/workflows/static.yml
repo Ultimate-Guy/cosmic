@@ -495,8 +495,8 @@ jobs:
         run: python3 scripts/deployment-shield.py _site
       # GitHub Pages is an optional mirror; Cloudflare is the authoritative
       # public site and must deploy even when the source repository is private.
-      - name: Upload exact build for GitHub Pages (public repositories only)
-        if: ${{ github.event.repository.private == false }}
+      - name: Upload exact build for configured public GitHub Pages
+        if: ${{ github.event.repository.private == false && github.event.repository.has_pages == true }}
         continue-on-error: true
         uses: actions/upload-pages-artifact@v4
         with:
@@ -534,14 +534,14 @@ jobs:
         timeout-minutes: 2
         env:
           COSMIC_EXPECTED_COMMIT: ${{ github.sha }}
-          COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '3'
+          COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '4'
         run: node scripts/check-cosmic-deployment.mjs
 
   github-pages:
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     name: Optional GitHub Pages mirror
-    if: ${{ github.event.repository.private == false }}
+    if: ${{ github.event.repository.private == false && github.event.repository.has_pages == true }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10

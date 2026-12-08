@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {checkDeployment} from './check-cosmic-deployment.mjs';
+import {checkDeployment, verifyDeployment} from './check-cosmic-deployment.mjs';
 const sha='a'.repeat(40), calls=[];
 const fake=async(url,opts)=>{
   calls.push({url,opts});
@@ -12,6 +12,20 @@ assert.equal(calls.length,2);assert.ok(calls.every(c=>c.opts.method==='GET'&&c.o
 await assert.rejects(()=>checkDeployment('bad',fake),/invalid/);
 await assert.rejects(()=>checkDeployment('b'.repeat(40),fake),/version does not match/);
 await assert.rejects(()=>checkDeployment(sha,async url=>url.endsWith('/api/deployment-status')?Response.json({ok:true,service:'cosmicv2',source_commit:sha}):new Response('error')),/facade/);
+const delays=[];
+let stale=3;
+assert.equal((await verifyDeployment(sha,{
+  attempts:4,sleep:async ms=>delays.push(ms),
+  fetchFn:async (url,options)=>url.endsWith('/api/deployment-status') && stale-- > 0
+    ? Response.json({ok:true,service:'cosmicv2',source_commit:'b'.repeat(40)})
+    : fake(url,options)
+})).sourceCommit,sha);
+assert.deepEqual(delays,[3000,6000,12000]);
+let probes=0;
+await assert.rejects(()=>verifyDeployment(sha,{attempts:99,sleep:async()=>{},fetchFn:async()=>{
+  probes++;return new Response('',{status:503});
+}}),/HTTP 503/);
+assert.equal(probes,4,'persistent failure still fails after bounded retries');
 const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
 const deployment=fs.readFileSync('.github/workflows/static.yml','utf8');
 assert.doesNotMatch(workflow,/workflow_run:/,'no separate per-deploy runner');

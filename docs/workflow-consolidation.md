@@ -9,7 +9,7 @@ There are two workflow files:
 
 | Event | Jobs that start |
 | --- | --- |
-| Push to `master` (other than `.gitignore`-only) | Deploy build, optional Pages mirror; importer/blocklist writers only if their watched source files changed and the build succeeded. Deploy also runs catalog integrity checks. |
+| Push to `master` (other than `.gitignore`-only) | Deploy build, optional Pages mirror (only if a Pages site exists and the repository is public); importer/blocklist writers only if their watched source files changed and the build succeeded. Deploy also runs catalog integrity checks. |
 | 04:13 UTC daily | Cosmic Games/GN-Math sync |
 | 04:31 UTC daily | PeteZah sync |
 | 04:51 UTC daily | Rivals sync |

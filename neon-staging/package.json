@@ -1,0 +1,12 @@
+{
+  "name": "cosmic-neon-staging-check",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test-connection.mjs",
+    "check": "node check-connection.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2"
+  }
+}

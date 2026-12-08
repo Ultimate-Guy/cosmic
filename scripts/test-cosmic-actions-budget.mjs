@@ -38,6 +38,10 @@ assert.ok(pr.includes('group: ${{ github.workflow }}-${{ github.ref }}')&&pr.inc
 assert.ok(deploy.includes('cancel-in-progress: false'),'production deployment is not interrupted');
 assert.ok(deploy.includes("retention-days: 3")&&deploy.includes('retention-days: 1')&&!deploy.includes('retention-days: 90'),'deployment artifacts expire promptly');
 assert.ok(validation.includes('retention-days: 3'),'browser report expires promptly');
+assert.ok(validation.includes("github.event_name == 'workflow_dispatch' && inputs.neon_probe_only"),'Neon probe must be explicit manual opt-in');
+assert.ok(validation.includes("inputs.neon_probe_only && 'neon' || 'manual'"),'Neon-only and ordinary manual checks have separate concurrency groups');
+for(const job of ['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']){const section=validation.split('  '+job+':')[1];assert.ok(section && section.split('\n',3)[1].includes('!inputs.neon_probe_only'),job+' must not run on Neon-only dispatch');}
+assert.ok(deploy.includes("--exclude='neon-staging/'")&&deploy.includes("--exclude='node_modules/'"),'staging probe and dependencies must not enter deployment bundle');
 assert.ok(pr.includes('actions/cache@v4')&&validation.includes('actions/cache@v4'),'pinned browser dependency downloads have an npm cache');
 assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"),'served assets and documentation must not be ignored');
 assert.ok(!pr.includes('paths-ignore:'),'required PR checks must not be skipped before branch protection is confirmed');

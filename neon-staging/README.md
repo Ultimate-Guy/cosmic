@@ -1,0 +1,13 @@
+# Neon staging connection check
+
+This is a **read-only, manual Node.js connectivity probe**, not a backup, migration, restore, or integration with the Cloudflare Worker. It does not change Cosmic's authoritative Durable Objects, Supabase replicas, or Neon schema. It runs `SELECT 1` and reports only success or a generic failure; the driver is pinned in the lockfile. The credential must never be put in a repo file, URL, log, issue, screenshot, or chat. Treat the GitHub Actions secret as sensitive, limit access to trusted workflows/maintainers, and rotate it if exposed.
+
+When this workflow revision is available on GitHub and Actions can start jobs:
+
+1. Configure the **repository Actions secret** `NEON_DATABASE_URL` with the pooled Neon connection string, including `sslmode=require`. Do not share its value. This is not automatically a Cloudflare Worker secret.
+2. In Actions, open **Cosmic validation**, select **Run workflow**, select the branch containing these changes, and enable **Only run the read-only Neon staging connection check**. This starts only the probe job, not the ordinary backup/browser jobs. The workflow must also exist on the default branch for GitHub to offer manual dispatch. Manual runs consume Actions minutes.
+3. A passing result means only that this GitHub-hosted Node runner executed `SELECT 1` with that credential. It does not verify the Cloudflare runtime, live Cosmic, table write permissions, replication or restore. A failure emits no driver error, hostname or credential; check network, secret availability, TLS and database status privately.
+
+For a local synthetic test, `npm ci --ignore-scripts && npm test` in this directory uses a fake connection and does not access Neon. `npm run check` executes the real check only when the process has `NEON_DATABASE_URL`; do not put secrets into shell command arguments. The project-root `.gitignore` guards env files but does not protect files that were already tracked; use an approved secrets manager rather than committing credentials. The staging directory and `node_modules` are excluded from the production deployment bundle.
+
+A real application integration needs an edge-compatible driver bundled into the Worker, securely provisioned Worker-side credentials (GitHub secrets alone are not Worker secrets), a separate staging environment and tests. Supabase RPC contracts cannot be redirected to Neon by changing a URL. A full replica requires its own outbox/cursor, schema, ordering, tombstones, backfill, rollback and restore validation. Never disable current backup paths or switch the source of truth on the strength of this probe.

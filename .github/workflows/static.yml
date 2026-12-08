@@ -155,6 +155,7 @@ jobs:
           node scripts/test-cosmic-music-relay.mjs
           node --check scripts/validate-game-iframes.mjs
           python3 scripts/test-cosmic-deploy-utils.py
+          node scripts/test-cosmic-secret-hygiene.mjs
       - name: Commit generated registry and game cleanup
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
@@ -183,7 +184,7 @@ jobs:
           set -euo pipefail
           rm -rf _site
           mkdir -p _site
-          rsync -a --exclude='_site/' --exclude='.git/' --exclude='.github/' --exclude='.gitignore' --exclude='__pycache__/' --exclude='*.pyc' ./ _site/
+          rsync -a --exclude='_site/' --exclude='neon-staging/' --exclude='node_modules/' --exclude='.git/' --exclude='.github/' --exclude='.gitignore' --exclude='.env*' --exclude='.dev.vars*' --exclude='__pycache__/' --exclude='*.pyc' ./ _site/
           cp wrangler.jsonc _site/wrangler.jsonc
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path

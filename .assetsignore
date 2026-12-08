@@ -1,4 +1,5 @@
 node_modules/
+/neon-staging/
 .cache/
 .wrangler/
 .git/
@@ -25,7 +26,8 @@ __pycache__/
 /LICENSE*
 /.gitignore
 /.gitattributes
-/.env*
+.env*
+.dev.vars*
 
 # Live probes are repository tooling, not public site assets.
 /scripts/check-cosmic-music-provider-live.mjs

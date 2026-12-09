@@ -66,3 +66,7 @@ h2 { margin:0 0 4px; font-size:1.25rem; }
 @media (max-width:650px) { .settings-shell{padding-top:24px}.settings-header{align-items:stretch;flex-direction:column}.nav-button{align-self:flex-start}.setting-section{padding:18px}.two-column{grid-template-columns:1fr}.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cloak-grid{grid-template-columns:1fr} }
 .color-mode-control { display:block; max-width:260px; margin-bottom:20px; font-weight:700; }
 .color-mode-control select { display:block; margin-top:7px; }
+
+#colorSchedule{margin:0 0 20px;padding:10px 14px;border:1px solid currentColor;border-radius:12px}
+.schedule-times{display:flex;flex-wrap:wrap;gap:12px 20px}.schedule-times label{display:grid;gap:5px}.schedule-times input{color-scheme:dark}
+:root[data-cosmic-color-mode="light"] .schedule-times input{color-scheme:light}

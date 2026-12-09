@@ -218,7 +218,7 @@
     localStorage.setItem('cosmic-theme',key); root.dataset.cosmicTheme=key;
     const customAccent=get('cosmic-custom-accent','').trim();
     const accent=/^#[0-9a-f]{6}$/i.test(customAccent)?customAccent:t.accent;
-    const mode=get('cosmic-color-mode','dark')==='light'?'light':'dark';
+    const mode=window.CosmicColorMode?.getMode()||(get('cosmic-color-mode','dark')==='light'?'light':'dark');
     const background=mode==='light'?'#eef5f8':t.bg;
     root.dataset.cosmicColorMode=mode;
     root.style.setProperty('--cosmic-bg',background); root.style.setProperty('--cosmic-accent',accent); root.style.setProperty('--accent',accent);
@@ -521,6 +521,14 @@
     installStyle();
     window.CosmicSettings={THEMES,TAB_CLOAK_PRESETS,applyTheme,applyCustomization,applyBackground,applyCloak,applyStudyCloak,applyCrosshair,applyCursor,applyMusic,applyPanicShortcut,applyAll};
     applyAll();
+    const refreshTheme=()=>{applyTheme(get('cosmic-theme','default'));applyBackground();};
+    window.addEventListener('cosmic-color-mode-changed',refreshTheme);
+    if(!window.CosmicColorMode){
+      const colorMode=document.createElement('script');
+      colorMode.src=new URL('color-mode.js?v=2',engineSrc).href;
+      colorMode.setAttribute('data-mode-only','');
+      document.head.appendChild(colorMode);
+    }
     // A newly opened Auto Cloak shell requests the saved tab appearance again
     // after its iframe has loaded, avoiding a lost first postMessage.
     window.addEventListener('message',event=>{

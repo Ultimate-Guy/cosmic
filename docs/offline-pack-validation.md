@@ -2,6 +2,12 @@
 
 The catalog is a list of **candidates**, not a list of individually verified offline games. Each pack is a snapshot made when installed. Dynamic loaders can hide dependencies from static discovery; some games need a server or have features that are unavailable offline. Building a pack successfully is not proof that it is playable. Test it without a connection before relying on it. Reinstall an existing pack while online to pick up changes to the pack builder; this does not promise to transfer game-owned saves.
 
+## ULTRAKILL startup
+
+The old web launcher pointed at the upstream `master` branch, which is no longer available. The launcher now uses the pinned web release via the Cosmic Worker asset route. It checks the download status and expected size of all six split files before starting Unity. Missing launcher files show a retry message rather than a black canvas, and the pack builder rejects a missing split file or framework. If you already installed an old pack, reconnect and launch it once from Offline Packs to refresh it; if that fails, reinstall it in Cosmic Studio while online.
+
+Run **Cosmic PR release checks → Run workflow → ultrakill_live** on `master` to exercise the deployed game with WebGL in a disposable Chromium browser, then install and start a fresh pack with network access disabled. This tests rendering through startup, not a complete playthrough or the Piercer alternate fire.
+
 ## Derby investigation
 
 Rocket Soccer Derby's UGS entry uses a legacy Unity loader, dynamically inserts a Poki SDK script, refers to a build manifest with spaces in its filename, and merges numbered files. Demolition Derby Crash Racing uses a similar loader and a build manifest whose data and code files live on an npm CDN. The old builder did not recognize the dynamic SDK reference and could miss the spaced manifest: in local Chromium both games stopped at their loading screen with a missing SDK `init` before the fixes.

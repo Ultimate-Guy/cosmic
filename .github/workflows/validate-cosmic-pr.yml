@@ -7,6 +7,10 @@ on:
     # Do not path-skip: unknown required checks could otherwise stay pending.
   workflow_dispatch:
     inputs:
+      ultrakill_live:
+        description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
+        type: boolean
+        default: false
       spotify_live:
         description: "Check Spotify embed and Audius playback in a disposable browser"
         type: boolean
@@ -402,3 +406,22 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-spotify-deployed.mjs
+
+  ultrakill-live-probe:
+    name: Opt-in deployed ULTRAKILL launch probe
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.ultrakill_live && github.ref_name == 'master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Launch deployed ULTRAKILL online and with network disabled
+        env:
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/check-cosmic-ultrakill-deployed.mjs

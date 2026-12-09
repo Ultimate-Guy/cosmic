@@ -1539,6 +1539,14 @@
           if (/StreamingAssets|build-manifest\.json/i.test(normalizedText)) {
             await queueCandidate('build-manifest.json', srcEntry.baseUrl, { speculative: false });
           }
+          // Unity's compressed framework is executable and needed even when
+          // data and wasm are assembled from separate files.
+          const frameworkRe = /\bframeworkUrl\s*:\s*["']([^"']+\.framework\.js\.unityweb)["']/gi;
+          let framework;
+          while ((framework = frameworkRe.exec(normalizedText)) !== null) {
+            requireUnityAsset(framework[1]);
+            await queueCandidate(framework[1], srcEntry.baseUrl, { speculative: false });
+          }
           // Detect 3-arg getParts("file", start, end) and merge("file", start, end)
           const partsRegex = /(?:getParts|merge)\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
           let partsMatch;
@@ -1547,7 +1555,9 @@
             const startPart = Math.max(0, parseInt(partsMatch[2], 10) || 0);
             const endPart = Math.min(startPart + 200, parseInt(partsMatch[3], 10) || 0);
             for (let p = startPart; p <= endPart; p++) {
-              await queueCandidate(baseFile + '.part' + p, srcEntry.baseUrl, { speculative: false });
+              const partFile = baseFile + '.part' + p;
+              if (/\.unityweb$/i.test(baseFile)) requireUnityAsset(partFile);
+              await queueCandidate(partFile, srcEntry.baseUrl, { speculative: false });
             }
           }
           // Detect 2-arg getParts("file", count) and mergeSplitFiles("file", count)

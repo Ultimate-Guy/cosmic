@@ -454,6 +454,12 @@ async function openOfflinePack(pack){
   try{
     const launchUrl=resolveOfflinePackLaunchUrl(pack);
     if(!launchUrl){toast('Offline pack URL could not be resolved.');return;}
+    // Older ULTRAKILL packs may have captured an unavailable upstream branch.
+    const legacyUltrakill=/\/pages\/lessons\/ultrakill\/index\.html$/i.test(new URL(launchUrl).pathname) &&
+      !(Array.isArray(pack.assets)&&pack.assets.some(url=>/web-port_[a-f0-9]{40}\/ultrakill\/Build\/ultrakill\.data\.unityweb\.part1$/i.test(url)));
+    if(legacyUltrakill&&isOfflineMode()){
+      toast('Reconnect and open your ULTRAKILL pack once to update its game files.');return;
+    }
     const cache=await getOfflinePackCache();
     let cached=null;
     if(cache){
@@ -487,7 +493,7 @@ async function openOfflinePack(pack){
     if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
     let frameSrc=launchUrl;
     let repairedBlob=null;
-    const needsUpgrade=!pack.packVersion||pack.packVersion<4;
+    const needsUpgrade=legacyUltrakill||!pack.packVersion||pack.packVersion<4;
     if(needsUpgrade&&!isOfflineMode()&&cache&&window.CosmicOfflinePacks?.buildStandaloneOfflinePack){
       try{
         frame.src='about:blank';
@@ -501,13 +507,13 @@ async function openOfflinePack(pack){
           onProgress:({files})=>{if(status)status.textContent='Upgrading '+pack.name+'… '+files+' asset(s)';}
         });
         const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
-        for(const tUrl of writeTargets){
-          await cache.put(tUrl,new Response(upgraded.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
-        }
         const extraEntries=Array.isArray(upgraded.cacheEntries)?upgraded.cacheEntries:[];
         for(const entry of extraEntries){
           if(!entry||!entry.url||!entry.blob)continue;
           await cache.put(entry.url,new Response(entry.blob,{headers:{'Content-Type':entry.contentType||'application/octet-stream','Content-Length':String(entry.blob.size||0)}}));
+        }
+        for(const tUrl of writeTargets){
+          await cache.put(tUrl,new Response(upgraded.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
         }
         const allAssets=Array.from(new Set([...writeTargets,...extraEntries.map(e=>e.url)]));
         const updatedRecord={...pack,url:pack.url||launchUrl,sameOriginUrl:pack.sameOriginUrl||launchUrl,bytes:upgraded.totalBytes,files:upgraded.fileCount,assets:allAssets,packVersion:4,upgradedAt:new Date().toISOString()};
@@ -526,6 +532,10 @@ async function openOfflinePack(pack){
       }catch(_){
         if(status)status.textContent='Offline Pack • Game saves may not transfer to the online version';
       }
+    }
+    if(legacyUltrakill&&!repairedBlob){
+      closeOfflinePlayer();
+      toast('ULTRAKILL pack update could not finish. While online, reinstall the pack in Cosmic Studio.');return;
     }
     if(cached&&!repairedBlob&&(!pack.packVersion||pack.packVersion<4)){
       try{

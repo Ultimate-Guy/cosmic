@@ -16,10 +16,35 @@ document.addEventListener('DOMContentLoaded', () => {
   markTheme();
 
   const colorModeSelect=document.getElementById('colorModeSelect');
-  const syncColorMode=()=>{colorModeSelect.value=localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark';};
+  const schedulePanel=document.getElementById('colorSchedule');
+  const lightTime=document.getElementById('lightModeTime'),darkTime=document.getElementById('darkModeTime');
+  const scheduleStatus=document.getElementById('colorScheduleStatus');
+  const color=window.CosmicColorMode;
+  const scheduleKey=color?.scheduleKey||'cosmic-color-schedule';
+  const syncColorMode=()=>{
+    const mode=localStorage.getItem('cosmic-color-mode');
+    colorModeSelect.value=mode==='light'||mode==='scheduled'?mode:'dark';
+    schedulePanel.hidden=mode!=='scheduled';
+    const schedule=color?.getSchedule()||{light:'07:00',dark:'19:00'};
+    lightTime.value=schedule.light;darkTime.value=schedule.dark;
+    scheduleStatus.textContent='';
+  };
   syncColorMode();
-  colorModeSelect.addEventListener('change',()=>{localStorage.setItem('cosmic-color-mode',colorModeSelect.value);settings.applyAll();});
-  window.addEventListener('storage',e=>{if(!e.key||e.key==='cosmic-color-mode')syncColorMode();});
+  colorModeSelect.addEventListener('change',()=>{
+    localStorage.setItem('cosmic-color-mode',colorModeSelect.value);
+    syncColorMode();color?.refresh();settings.applyAll();
+  });
+  for(const input of [lightTime,darkTime])input.addEventListener('change',()=>{
+    const light=lightTime.value,dark=darkTime.value;
+    if(!color?.isTime(light)||!color.isTime(dark)||light===dark){
+      scheduleStatus.textContent='Choose two different times. The last saved schedule is still active.';
+      return;
+    }
+    localStorage.setItem(scheduleKey,JSON.stringify({light,dark}));
+    color.refresh();
+    scheduleStatus.textContent='Schedule saved.';
+  });
+  window.addEventListener('storage',e=>{if(!e.key||e.key==='cosmic-color-mode'||e.key===scheduleKey)syncColorMode();});
 
   const customAccentPicker=document.getElementById('customAccentPicker');
   const resetAccentBtn=document.getElementById('resetAccentBtn');
@@ -55,7 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   resetCustomizationBtn?.addEventListener('click',()=>{
     localStorage.removeItem('cosmic-custom-accent');
-    localStorage.removeItem('cosmic-color-mode');syncColorMode();
+    localStorage.removeItem('cosmic-color-mode');
+    localStorage.removeItem(scheduleKey);syncColorMode();color?.refresh();
     localStorage.removeItem('cosmic-text-size');
     localStorage.removeItem('cosmic-font-family');
     localStorage.setItem('cosmic-theme','default');

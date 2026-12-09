@@ -180,7 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if(autoCloakStatus){
       autoCloakStatus.textContent=current==='off'
         ?'Auto cloak is off. Cosmic will open normally.'
-        :'Auto cloak: '+(current==='blank'?'About:Blank. Some browsers show a generic tab icon; select Blob for a better chance of seeing your chosen icon.':'Blob. Some browsers still show a generic icon for these tabs. Turn Auto Cloak off to show your selected icon in a normal tab.')+' Cosmic attempts to open the cloak immediately; a click may be required if popups are blocked.';
+        :'Auto cloak: '+(current==='blank'?'About:Blank.':'Blob.')+' Cosmic attempts to open the cloak immediately; a click may be required if popups are blocked.';
     }
   }
   autoCloakGrid?.querySelectorAll('[data-auto-cloak]').forEach(card=>{

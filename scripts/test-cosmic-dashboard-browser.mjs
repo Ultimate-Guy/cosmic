@@ -19,18 +19,19 @@ try{
   for(const mode of ['blank','blob']){
   const context=await browser.newContext({viewport:{width:1000,height:700},serviceWorkers:'block'});
   const base=`http://127.0.0.1:${server.address().port}`;
-  await context.addInitScript(()=>{
+  await context.addInitScript(mode=>{
     try{Object.defineProperty(Navigator.prototype,'webdriver',{configurable:true,get:()=>false});}catch(_){}
     // Large browser chrome/side panel gaps used to trigger the study overlay.
     try{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>window.innerWidth+500});}catch(_){}
     try{
       localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
       localStorage.setItem('cosmicAutoCloakPromptV3','true');
-      localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+      const autoEntry=new URLSearchParams(location.search).get('autoEntry')===mode;
+      localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:autoEntry,type:mode}));
       localStorage.setItem('savedCloak','classroom');
       sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
     }catch(_){}
-  });
+  },mode);
   await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'SmokeTest'},notifications:[],global:{}})}));
   await context.route('https://**',r=>r.abort());
   const page=await context.newPage();
@@ -39,7 +40,7 @@ try{
   const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-'+mode).click()]);
   const inner=popup.frameLocator('#cosmic-frame');
   await inner.locator('#cc-dashboard').waitFor({state:'visible',timeout:15000});
-  await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel="icon"]'),null,{timeout:10000});
+  await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel~="icon"]'),null,{timeout:10000});
   await popup.waitForTimeout(2200);
   assert.equal(await popup.title(),'Home','large window gap must not replace selected tab title');
   assert.equal(await popup.locator('#calculus-study-sheet').count(),0,'top-level cloak must remain visible');
@@ -48,10 +49,11 @@ try{
   await inner.locator('.game-card').first().waitFor({state:'visible',timeout:15000});
   await popup.waitForTimeout(2500);
   assert.equal(await popup.title(),'Home','selected tab cloak survives Dashboard navigation');
-  const chosenClassroom=await popup.locator('link[rel="icon"]').getAttribute('href');
-  assert.ok(chosenClassroom.endsWith('/imgs/tab-icons/classroom.png')||chosenClassroom.startsWith('data:image/png;base64,'));
+  const chosenClassroom=await popup.locator('link[rel~="icon"]').getAttribute('href');
+  assert.match(chosenClassroom,/^data:image\/x-icon;base64,/,'the actual outer-tab link is a self-contained ICO');
+  assert.equal(await popup.locator('head link[rel="shortcut icon"]').count(),1);
   assert.equal(await popup.evaluate(async()=>{
-    const probe=new Image();probe.src=document.querySelector('link[rel="icon"]').href;await probe.decode();return probe.naturalWidth;
+    const probe=new Image();probe.src=document.querySelector('link[rel~="icon"]').href;await probe.decode();return probe.naturalWidth;
   }),32,'the bundled tab icon actually decodes while external images are blocked');
   assert.equal(await inner.locator('#calculus-study-sheet').count(),0,'large window gaps must not cover Dashboard');
   // Print protection remains supported on a top-level real browser session,
@@ -65,13 +67,24 @@ try{
   const settings=await context.newPage();
   await settings.goto(base+'/settings/settings.html');
   await settings.locator('[data-cloak="drive"]').click();
-  await popup.waitForFunction(()=>document.title==='Home- Google Drive'&&!!document.querySelector('link[rel="icon"]'));
-  assert.notEqual(await popup.locator('link[rel="icon"]').getAttribute('href'),chosenClassroom);
-  await settings.waitForFunction(()=>document.querySelector('link[rel="icon"]')?.href.endsWith('/imgs/tab-icons/drive.png'));
+  await popup.waitForFunction(()=>document.title==='Home- Google Drive'&&!!document.querySelector('link[rel~="icon"]'));
+  assert.notEqual(await popup.locator('link[rel~="icon"]').getAttribute('href'),chosenClassroom);
+  await settings.waitForFunction(()=>document.querySelector('link[rel~="icon"]')?.href.endsWith('/imgs/tab-icons/drive.png'));
   await settings.locator('[data-cloak="none"]').click();
-  await popup.waitForFunction(()=>!document.querySelector('link[rel="icon"]'));
-  assert.equal(await settings.locator('link[rel="icon"]').getAttribute('href'),'../favicon.ico');
+  const defaultIcon='data:image/x-icon;base64,'+(await fs.readFile('favicon.ico')).toString('base64');
+  await popup.waitForFunction(icon=>document.querySelector('link[rel~="icon"]').href===icon,defaultIcon);
+  assert.equal(await settings.locator('link[rel~="icon"]').getAttribute('href'),'../favicon.ico');
+  const [entryPopup]=await Promise.all([
+    settings.waitForEvent('popup',{timeout:15000}),
+    settings.goto(base+'/pages/lessons/lessons.html?autoEntry='+mode,{waitUntil:'commit'}).catch(error=>{
+      // The initiating tab is intentionally redirected when the shell appears.
+      if(!String(error).includes('ERR_ABORTED'))throw error;
+    })
+  ]);
+  await entryPopup.locator('#cosmic-entry-frame').waitFor({timeout:15000});
+  assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),chosenClassroom,
+    'the pre-Entry shell seeds the same ICO before the framed page can reply');
   await context.close();
   }
-  console.log('About:Blank and Blob Dashboard, saved tab icon/title, large viewport gap and print recovery passed with mocked services.');
+  console.log('About:Blank and Blob Entry/Dashboard shells, embedded ICO decoding, live preset switching, reset, and print recovery passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

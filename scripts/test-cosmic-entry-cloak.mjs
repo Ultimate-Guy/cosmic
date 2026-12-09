@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from "node:fs";
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
@@ -77,13 +78,28 @@ assert.ok(gameShell.includes("entryAccessGranted=sessionStorage.getItem('cosmicG
   'game iframe startup must use the existing Entry access grant without an extra Cloud-token gate');
 
 
+const iconSnapshot=entryCloak.match(/window\.CosmicShellIcons = Object\.freeze\(\{([\s\S]+?)\}\);/)?.[1];
+assert.ok(iconSnapshot,'the synchronous shell snapshot is available before popup launch');
+const iconNames=readdirSync('imgs/tab-icons').filter(name=>name.endsWith('.png'));
+for(const name of ['default',...iconNames.map(name=>name.slice(0,-4))]){
+  const [,base64]=iconSnapshot.match(new RegExp(`\\b${name}:'data:image/x-icon;base64,([^']+)'`))||[];
+  assert.ok(base64, 'missing embedded icon: '+name);
+  const ico=Buffer.from(base64,'base64');
+  if(name==='default'){assert.deepEqual(ico,readFileSync('favicon.ico'));continue;}
+  assert.equal(ico.readUInt32LE(0),0x00010000);
+  assert.equal(ico.readUInt16LE(4),1);
+  assert.equal(ico.readUInt32LE(18),22);
+  assert.deepEqual(ico.subarray(22),readFileSync(`imgs/tab-icons/${name}.png`));
+}
+
 const shellStart=entryCloak.indexOf('function shellHtml() {');
 const shellEnd=entryCloak.indexOf('  function openCloaked(type) {',shellStart);
 assert.ok(shellStart>=0&&shellEnd>shellStart,'the generated Entry shell builder remains extractable');
-const buildShell=new Function('entryUrl',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
-  new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1')
+const buildShell=new Function('entryUrl','localStorage','window',entryCloak.slice(shellStart,shellEnd)+'; return shellHtml;')(
+  new URL('https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1'),{getItem:()=> 'classroom'},{CosmicShellIcons:{classroom:'data:image/x-icon;base64,Y2xhc3M=',drive:'data:image/x-icon;base64,ZHJpdmU=',default:'data:image/x-icon;base64,ZGVmYXVsdA=='}}
 );
 const generatedShell=buildShell();
+assert.match(generatedShell,/<head>.*rel="shortcut icon" type="image\/x-icon" href="data:image\/x-icon;base64,Y2xhc3M=".*<\/head>/s);
 const scriptStart=generatedShell.indexOf('<script>');
 const scriptEnd=generatedShell.indexOf('</script>',scriptStart);
 assert.ok(scriptStart>=0&&scriptEnd>scriptStart,'the generated Entry shell contains an executable message listener');
@@ -100,14 +116,11 @@ const icons=new Map();
 const parentDocument={
   title:'Cosmic',
   getElementById(id){return id==='cosmic-entry-frame'?frame:(icons.get(id)||null);},
-  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',onerror:null,remove(){icons.delete(this.id);}};},
+  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',onerror:null,removeAttribute(key){delete this[key];},remove(){icons.delete(this.id);}};},
   head:{appendChild(icon){icons.set(icon.id,icon);}}
 };
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};
-let entryImageAtProbeStart='';
-let entryImageOutcome='load',entryProbeCount=0;
-class FakeImage{set src(value){entryProbeCount++;this._src=value;entryImageAtProbeStart=parentDocument.getElementById('cosmic-entry-shell-cloak-icon')?.href||'';if(entryImageOutcome==='load')this.onload?.();else this.onerror?.();}}
-vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument,Image:FakeImage});
+vm.runInNewContext(parentScript,{window:parentWindow,document:parentDocument});
 assert.equal(typeof messageHandler,'function','the generated Entry shell installs its message listener');
 assert.equal(typeof frameLoadHandler,'function','the Entry shell listens for the inner document load before requesting cloak state');
 frameLoadHandler();
@@ -117,29 +130,21 @@ messageHandler({source:{},origin:'https://cosmic.example',data:{type:'cosmic-tab
 assert.equal(parentDocument.title,'Cosmic','messages from another frame are ignored');
 messageHandler({source:frame.contentWindow,origin:'https://untrusted.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});
 assert.equal(parentDocument.title,'Cosmic','messages from another origin are ignored');
-const iconUrl='https://ssl.gstatic.com/classroom/ic_product_classroom_32.png';
+const iconUrl='https://cosmic.example/imgs/tab-icons/classroom.png';
 const fallbackIcon='data:image/svg+xml;charset=UTF-8,PHN2Zy8+';
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
 assert.equal(parentDocument.title,'Home','the Entry shell applies the selected outer-tab title');
 const shellIcon=parentDocument.getElementById('cosmic-entry-shell-cloak-icon');
 assert.ok(shellIcon,'the Entry shell creates an outer-tab favicon link');
-assert.equal(entryImageAtProbeStart,fallbackIcon,'the Entry shell displays the local fallback before the remote image finishes loading');
-assert.equal(shellIcon.href,iconUrl,
-  'the Entry shell upgrades to the official icon after successful preload');
-messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
-assert.equal(entryProbeCount,1,'replayed state does not re-request the icon');
-assert.equal(shellIcon.href,iconUrl,'replayed state does not flash the fallback');
-shellIcon.onerror();
-assert.equal(shellIcon.href,fallbackIcon,'the Entry shell restores its local fallback if the browser rejects the remote icon');
-entryImageOutcome='error';
-messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl,fallbackIcon}});
-assert.equal(shellIcon.href,fallbackIcon,'replayed state does not re-probe or reset the icon');
-messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:iconUrl+'?other',fallbackIcon}});
-assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,fallbackIcon,
-  'a failed remote preload keeps the local PNG favicon visible');
+assert.equal(shellIcon.rel,'shortcut icon');
+assert.equal(shellIcon.href,'data:image/x-icon;base64,Y2xhc3M=');
+const staleError=shellIcon.onerror;
+messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Drive',icon:iconUrl.replace('classroom','drive'),fallbackIcon}});
+staleError();
+assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,'data:image/x-icon;base64,ZHJpdmU=');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});
 assert.equal(parentDocument.title,'Cosmic','selecting None restores the outer Cosmic title');
-assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon'),null,'selecting None removes the outer favicon override');
+assert.equal(parentDocument.getElementById('cosmic-entry-shell-cloak-icon').href,'data:image/x-icon;base64,ZGVmYXVsdA==');
 messageHandler({source:frame.contentWindow,origin:'https://cosmic.example',data:{type:'cosmic-dashboard'}});
 assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmicCloakShell=1','the existing Dashboard handoff still works');
 

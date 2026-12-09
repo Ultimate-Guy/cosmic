@@ -85,9 +85,7 @@ assert.ok(settingsUi.includes('image.src=icon;')&&settingsUi.includes("card.setA
 assert.ok(settingsEngine.includes('setDocumentFavicon(iconUrl,fallbackIcon)')&&settingsEngine.includes('syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon)')&&
   settingsEngine.includes("fallbackIcon: 'data:image/png;base64,"),
   'the selected site favicon is applied with a bundled local fallback and synchronized to the actual browser tab');
-assert.ok(commandCenter.includes('icon.href=safeFallback')&&commandCenter.includes('lastShellIconKey')&&
-  commandCenter.includes('probe.onload=function(){if(sequence===iconSequence)icon.href=freshHref;}'),
-  'the cloaked browser tab displays the local icon immediately and only upgrades to a bundled favicon after successful preload');
+assert.ok(commandCenter.includes('lastShellIconKey')&&commandCenter.includes('rel="shortcut icon" type="image/x-icon"'));
 assert.ok(settingsPage.includes('Tab icons are included with Cosmic.'),'Settings describes the bundled favicon previews accurately');
 const hubBoot=hub.slice(hub.indexOf('async function boot()'));
 assert.ok(hubBoot.includes('wireExistingCards(cardRoot||document)')&&!hubBoot.includes('enhanceCards()'),

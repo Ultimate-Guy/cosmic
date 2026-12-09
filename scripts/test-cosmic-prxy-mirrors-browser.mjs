@@ -4,6 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright-core';
+import {decodeToken} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
 const root = process.cwd();
 const server = http.createServer(async (req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
@@ -23,7 +24,16 @@ try {
   await page.route('**/sjv2/browse.html?**', route => route.fulfill({status:200,contentType:'text/html',body:`<!doctype html><style>html,body{margin:0;height:100%}#toolbar{height:100px;background:#a00}#content{height:calc(100% - 100px);background:#0a0}</style><div id="toolbar">provider tabs</div><div id="content" tabindex="0">destination</div>`}));
   let dogeTargets=0;
   await page.route('https://dogeub.customiseta.com.br/**',route=>{const p=new URL(route.request().url()).pathname;if(p.startsWith('/q/r/'))dogeTargets++;return route.fulfill({status:200,contentType:'text/html',body:p.startsWith('/q/r/')?'<title>Mock target</title><div id=doge-target>target</div>':'<title>Mock bootstrap</title><div id=doge-bootstrap>bootstrap</div>'});});
-  await page.route('https://futurniture.site/**',route=>route.abort());
+  let workingOptionOne=false;
+  const optionOneDocuments=[];
+  await page.route('https://futurniture.site/**',route=>{
+    const target=new URL(decodeToken(new URL(route.request().url()).pathname.split('/').filter(Boolean).at(-1)));
+    const isProbe=target.pathname==='/api/document-check';
+    if(route.request().resourceType()==='document')optionOneDocuments.push(target.href);
+    const body=isProbe?(workingOptionOne?'<p>document-check:'+target.searchParams.get('id')+'</p>'
+      :'<p>This domain is for use in documentation examples without needing permission.</p>'):'<p id="option-one-destination">Requested website</p>';
+    return route.fulfill({status:200,contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body});
+  });
   await page.route('https://proxy.ikunbeautiful.workers.dev/**',route=>route.abort());
   await page.route('https://cosmicpr0xy.v75ultimate.workers.dev/**',route=>route.abort());
   await page.route('https://en.wikipedia.org/w/api.php?**',route=>route.abort());
@@ -46,6 +56,19 @@ try {
   assert.match(await searchFrame.locator('#web-search').getAttribute('href'),/\?q=upstream\+outage$/);
   await page.locator('#cn-back').click();
   await searchFrame.getByText('Example <b>result</b>',{exact:true}).waitFor();
+  await page.locator('#cn-proxy-settings-toggle').click();
+  await page.locator('[data-proxy-option=futurniture]').click();
+  await page.getByText(/Proxy inactive:.*returned a different page/).waitFor();
+  assert.equal(await page.evaluate(()=>window.COSMIC_PRXY.state.available),false);
+  assert.deepEqual(optionOneDocuments,[],'the documentation response was never loaded in the browser pane');
+  workingOptionOne=true;
+  await page.locator('[data-proxy-option=futurniture]').click();
+  await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='futurniture'&&window.COSMIC_PRXY?.state.available);
+  await page.locator('#cn-settings-back').click();
+  await page.locator('#cn-address').fill('https://www.wikipedia.org/');
+  await page.locator('#cn-address').press('Enter');
+  await page.frameLocator('iframe.cn-frame:visible').locator('#option-one-destination').waitFor();
+  assert.deepEqual(optionOneDocuments,['https://www.wikipedia.org/'],'only the real destination opens in the browser pane');
   await page.locator('#cn-proxy-settings-toggle').click();
   await page.locator('[data-proxy-option=xylora]').click();
   await page.waitForFunction(() => window.COSMIC_PRXY?.state.proxyOption === 'xylora' && window.COSMIC_PRXY?.state.available);

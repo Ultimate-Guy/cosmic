@@ -10828,6 +10828,14 @@ export default {
       return forwardRegistryPath(request, env, '/admin/community', { 'X-Cosmic-Admin-Verified': adminAuthorized ? '1' : '0' });
     }
     if (url.pathname === '/api/admin/accounts' || url.pathname === '/api/admin/account') return handleAdminAccounts(request, env);
+    if (url.pathname === '/api/document-check' && request.method === 'GET') {
+      const id=url.searchParams.get('id')||'';
+      if(!/^[0-9a-f]{32}$/.test(id))return new Response(null,{status:404});
+      // A content check only: no session, application content or credentials.
+      return new Response('<!doctype html><title>Document check</title><p>document-check:'+id+'</p>',{
+        headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'}
+      });
+    }
     if (url.pathname === '/api/prxy/search') return handleCosmicPrxySearch(request,env);
     if (url.pathname === '/api/site-state') return handleSiteState(request, env);
     if (url.pathname === '/api/admin/site-state') return handleAdminSiteState(request, env);

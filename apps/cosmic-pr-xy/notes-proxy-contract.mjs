@@ -60,7 +60,15 @@ export const NOTES_PROXY_OPTIONS = Object.freeze({
     contract: "doge-service-worker"
   }
 });
-export const NOTES_PROXY_TEST_URL = "https://example.com";
+export const NOTES_PROXY_TEST_URL = "https://cosmicv2.v75ultimate.workers.dev/api/document-check";
+const PROBE_PREFIX = "document-check:";
+function makeDocumentProbe() {
+  const nonce = crypto.randomUUID().replace(/-/g, "");
+  return {url: `${NOTES_PROXY_TEST_URL}?id=${nonce}`, expected: PROBE_PREFIX + nonce};
+}
+function requireProbeMarker(body, expected) {
+  if (!body.includes(expected)) throw new Error("The route returned a different page from the connection check.");
+}
 
 export function encodeTarget(value) {
   const target = String(value);
@@ -236,8 +244,9 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
       throw new Error(`Proxy health check returned HTTP ${health.status}; expected 204.`);
     }
 
+    const probe = makeDocumentProbe();
     const document = await fetchImpl(
-      `${base}/p/${encodeTarget(NOTES_PROXY_TEST_URL)}/`,
+      `${base}/p/${encodeTarget(probe.url)}/`,
       options
     );
     if (!document.ok) {
@@ -253,6 +262,7 @@ export async function verifyProxyContract(baseUrl, fetchImpl = fetch) {
       throw new Error("The proxy document route returned the Futurniture app shell, not the requested page.");
     }
 
+    requireProbeMarker(bodyPrefix, probe.expected);
     return { baseUrl: base, contentType };
   } catch (error) {
     if (error?.name === "AbortError") {
@@ -281,7 +291,8 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 5000);
   try {
-    const url = toProxyOptionUrl(id, targetUrl);
+    const probe = targetUrl === NOTES_PROXY_TEST_URL ? makeDocumentProbe() : null;
+    const url = toProxyOptionUrl(id, probe?.url || targetUrl);
     let response;
     try {
       response = await fetchImpl(url, {
@@ -307,6 +318,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
     }
 
     if (response.type === "opaque") {
+      if (probe && id === "futurniture") throw new Error("Option 1 responded, but its page could not be verified.");
       return {
         optionId: id,
         baseUrl: option.baseUrl,
@@ -330,6 +342,11 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
       throw new Error(`${option.label} did not return a proxied document.`);
     }
 
+    if (probe) requireProbeMarker(bodyPrefix, probe.expected);
+    else if (/This domain is for use in documentation examples|<title>\s*Example Domain\s*<\/title>/i.test(bodyPrefix) &&
+        !["example.com", "example.org", "example.net"].includes(new URL(targetUrl).hostname)) {
+      throw new Error("The route returned a documentation placeholder instead of the requested page.");
+    }
     return { optionId: id, baseUrl: option.baseUrl, contentType };
   } catch (error) {
     if (error?.name === "AbortError") {

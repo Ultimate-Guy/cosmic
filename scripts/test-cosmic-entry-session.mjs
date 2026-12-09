@@ -80,6 +80,13 @@ try {
     return 'study_session=' + match[1];
   };
 
+  const probeId='9'.repeat(32);
+  const documentCheck=await worker.fetch(req('/api/document-check?id='+probeId),env);
+  assert.equal(documentCheck.status,200);
+  assert.equal(documentCheck.headers.get('cache-control'),'no-store');
+  assert.match(await documentCheck.text(),new RegExp(`^<!doctype html><title>Document check</title><p>document-check:${probeId}</p>$`));
+  assert.equal((await worker.fetch(req('/api/document-check?id=%3Cscript%3E'),env)).status,404);
+
   // 1. Unauthenticated raw inspection sees only the AP Calculus facade.
   const facadeRoot = await worker.fetch(browser('/'), env);
   assert.equal(facadeRoot.status, 200);

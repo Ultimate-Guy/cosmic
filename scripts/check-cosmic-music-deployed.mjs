@@ -27,6 +27,7 @@ try {
  await page.goto(origin+'/music/index.html',{waitUntil:'domcontentloaded',timeout:30000});
  assert.match(new URL(page.url()).pathname,/^\/music\/(?:index\.html)?$/,'music navigation');
  assert.ok(await page.locator('#search').isVisible(),'music UI not visible');
+ if(await page.locator('#music-source').count())await page.locator('#music-source').selectOption('legacy');
  await page.locator('#search').fill('Mozart');await page.locator('#search-form button').click();
  await Promise.race([page.locator('.row').first().waitFor({timeout:45000}),page.locator('#status').getByText(/unavailable|failed|entry/i).waitFor({timeout:45000}).then(async()=>{throw Error('Search failed: '+await page.locator('#status').textContent())})]);
  await page.locator('.row button').first().click();

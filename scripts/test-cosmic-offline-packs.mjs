@@ -329,6 +329,19 @@ assert.ok(bundled.html.includes('data-cosmic-offline-shim="1"'), 'Dynamic asset 
 assert.ok(bundled.html.includes('level1.json'), 'Dynamic JSON asset must be embedded in the offline shim');
 assert.ok(bundled.html.includes('demo.wasm.unityweb'), 'Nested assets inside JSON manifests (.unityweb) must be bundled recursively');
 assert.ok(bundled.html.includes('demo.data.unityweb.part1') && bundled.html.includes('demo.data.unityweb.part2'), 'Split Unity .part1/.part2 assets from getParts() must be bundled');
+const missingChunk='https://cdn.jsdelivr.net/gh/demo/game@v1/Build/demo.data.unityweb.part2';
+await assert.rejects(buildStandaloneOfflinePack(
+  'https://cosmicv2.v75ultimate.workers.dev/ugs/demo.html',
+  {name:'Incomplete split Unity pack'},
+  {
+    origin:'https://cosmicv2.v75ultimate.workers.dev',parseHtml:createMiniDom,
+    fetch:async url=>{
+      const entry=mockServer[url];
+      if(!entry||url===missingChunk)return new Response(null,{status:404});
+      return new Response(entry.body,{headers:{'content-type':entry.type}});
+    }
+  }
+), /Could not save required game file "demo\.data\.unityweb\.part2"/);
 assert.ok(bundled.fileCount >= 8, `Expected >= 8 bundled assets, got ${bundled.fileCount}`);
 assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asset-heavy multi-file games');
 

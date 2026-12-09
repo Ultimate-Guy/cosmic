@@ -37,7 +37,8 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try {
  const ctx=await browser.newContext({viewport:{width:1200,height:800}});
  // Keep account/admin scripts out of this isolated fixture. Real settings engine/UI run.
- await ctx.route('**/*',route=>{const u=new URL(route.request().url());if(u.origin!==origin || (u.pathname.startsWith('/scripts/')&&!u.pathname.endsWith('/cosmic-notification-toasts.js')&&!u.pathname.endsWith('/cosmic-chat.js')&&!u.pathname.endsWith('/cosmic-dev-tools.js')))return route.abort();return route.continue();});
+ const routeFixture=route=>{const u=new URL(route.request().url());if(u.origin!==origin || (u.pathname.startsWith('/scripts/')&&!u.pathname.endsWith('/cosmic-notification-toasts.js')&&!u.pathname.endsWith('/cosmic-chat.js')&&!u.pathname.endsWith('/cosmic-dev-tools.js')))return route.abort();return route.continue();};
+ await ctx.route('**/*',routeFixture);
  const settings=await ctx.newPage();await settings.goto(origin+'/settings/settings.html');
  await settings.waitForFunction(()=>!!window.CosmicSettings);
  assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
@@ -82,6 +83,45 @@ try {
  await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
  await chat.waitForFunction(()=>document.body.dataset.chatTheme==='dark');
  await settings.close();await other.close();await command.close();await chat.close();
+ {
+   const scheduled=await browser.newContext({timezoneId:'America/New_York'});
+   await scheduled.route('**/*',routeFixture);
+   const settings=await scheduled.newPage();await settings.goto(origin+'/settings/settings.html');
+   const other=await scheduled.newPage();await other.goto(origin+'/settings/settings.html');
+   const command=await scheduled.newPage();await command.goto(origin+'/mode-fixture');
+   const chat=await scheduled.newPage();await chat.goto(origin+'/chat.html');
+   // 06:59 local, not UTC: verify both transitions, active cross-tab updates,
+   // persistence and a schedule that spans midnight.
+   const scheduledPages=[settings,other,command,chat];
+   await settings.clock.install({time:new Date('2026-12-01T11:59:00Z')});
+   await settings.clock.pauseAt(new Date('2026-12-01T11:59:30Z'));
+   await settings.locator('#colorModeSelect').selectOption('scheduled');
+   assert.equal(await settings.locator('#lightModeTime').inputValue(),'07:00');
+   assert.equal(await settings.locator('#darkModeTime').inputValue(),'19:00');
+   await other.waitForFunction(()=>document.querySelector('#colorModeSelect').value==='scheduled');
+   await settings.clock.runFor(30000);
+   for(const p of scheduledPages)await p.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+   assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'light');
+   await settings.clock.fastForward(12*60*60*1000);
+   for(const p of scheduledPages)await p.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
+   assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'dark');
+   await settings.locator('#lightModeTime').fill('19:00');
+   assert.match(await settings.locator('#colorScheduleStatus').textContent(),/two different/);
+   await settings.locator('#lightModeTime').fill('18:00');
+   await settings.locator('#darkModeTime').fill('06:00');
+   await other.waitForFunction(()=>document.querySelector('#darkModeTime').value==='06:00');
+   await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+   await other.reload();
+   assert.equal(await other.locator('#lightModeTime').inputValue(),'18:00');
+   await other.clock.fastForward(9*60*60*1000);
+   await other.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
+   await other.clock.fastForward(2*60*60*1000);
+   await other.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
+   await settings.locator('#resetCustomizationBtn').click();
+   assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
+   assert.equal(await settings.evaluate(()=>localStorage.getItem('cosmic-color-schedule')),null);
+   await scheduled.close();
+ }
 
  const page=await ctx.newPage();await page.goto(origin+'/fixture');
  await page.waitForFunction(()=>window.__COSMIC_NOTIFICATION_TOASTS_V2__);
@@ -159,5 +199,5 @@ try {
  await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));
  await cloak.waitForFunction(()=>!document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('#cosmic-global-notice-banner'));
- await ctx.close();console.log('Local Chromium: settings/Command Center/Chat mode, notice lifecycle, nested cloak relay and mocked developer command routes passed.');
+ await ctx.close();console.log('Local Chromium: scheduled and manual settings/Command Center/Chat mode, notice lifecycle, nested cloak relay and mocked developer command routes passed.');
 } finally {await browser.close();server.close();}

@@ -1,23 +1,39 @@
 import {randomBytes} from 'node:crypto';
 import {appendFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
-const code=process.env.COSMIC_ENTRY_ACCESS_CODE;
-const adminPassword=process.env.COSMIC_ENTRY_OWNER_PASSWORD;
-if(!code||!adminPassword)throw new Error('Production Entry check credentials are not configured.');
-const auth=await fetch(origin+'/api/entry-auth',{
-  method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
-  headers:{'Content-Type':'application/json','X-Cosmic-Device':randomBytes(16).toString('hex')},
-  body:JSON.stringify({code,admin_password:adminPassword})
-});
-const cookie=auth.headers.getSetCookie().find(c=>c.startsWith('study_session='))?.split(';',1)[0];
-if(!auth.ok||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
-const search=await fetch(origin+'/api/prxy/search?q=astronomy',{
-  redirect:'error',signal:AbortSignal.timeout(15000),headers:{Cookie:cookie}
-});
-if(!search.ok)throw new Error(`Live search returned HTTP ${search.status}.`);
-const data=await search.json();
-if(data.ok!==true||!['web','reference'].includes(data.scope)||!data.results?.length)throw new Error('Live search returned no usable results.');
-const summary=`Production Pr-xy search returned ${data.results.length} ${data.scope} results.`;
-console.log(summary);
-if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+function request(path, options=[], input) {
+  return execFileSync('curl',['--silent','--show-error','--max-time','18','--include',...options,origin+path],
+    {encoding:'utf8',input,stdio:['pipe','pipe','pipe']});
+}
+function parseResponse(raw) {
+  const offset=raw.indexOf('\r\n\r\n');
+  if(offset<0)throw new Error('Missing HTTP response headers.');
+  const headers=raw.slice(0,offset);
+  return {status:Number(headers.match(/^HTTP\/\S+ (\d+)/)?.[1]),headers,body:raw.slice(offset+4)};
+}
+function check() {
+  const code=process.env.COSMIC_ENTRY_ACCESS_CODE;
+  const adminPassword=process.env.COSMIC_ENTRY_OWNER_PASSWORD;
+  if(!code||!adminPassword)throw new Error('Production Entry check credentials are not configured.');
+  const device=randomBytes(16).toString('hex');
+  const auth=parseResponse(request('/api/entry-auth',['-H','Content-Type: application/json','-H',`X-Cosmic-Device: ${device}`,'--data-binary','@-'],JSON.stringify({code,admin_password:adminPassword})));
+  const cookie=auth.headers.match(/^set-cookie:\s*(study_session=[^;\r\n]+)/im)?.[1];
+  if(auth.status!==200||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
+  // Keep the signed session out of command arguments as well as the logs.
+  const search=parseResponse(request('/api/prxy/search?q=astronomy',['-H','@-'],`Cookie: ${cookie}\n`));
+  if(search.status!==200)throw new Error(`Live search returned HTTP ${search.status}.`);
+  let data;
+  try {data=JSON.parse(search.body);} catch (_) {throw new Error('Live search did not return JSON.');}
+  if(data.ok!==true||!['web','reference'].includes(data.scope)||!data.results?.length)throw new Error('Live search returned no usable results.');
+  const summary=`Production Pr-xy search returned ${data.results.length} ${data.scope} results.`;
+  console.log(summary);
+  if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+}
+try {check();} catch (error) {
+  // Command failures may contain sensitive inputs or response headers in their
+  // exception object. Only report the sanitized stage/result.
+  console.error('::error title=Production Pr-xy search::'+(error.cmd?'HTTP request failed to complete.':error.message));
+  process.exitCode=1;
+}

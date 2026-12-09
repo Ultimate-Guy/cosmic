@@ -1,5 +1,5 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v23";
-import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v37";
+import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 
 (() => {
   "use strict";
@@ -36,7 +36,8 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2";
   const devtoolsNetworkStatus = document.getElementById("cn-devtools-network-status");
   const devtoolsNetworkTime = document.getElementById("cn-devtools-network-time");
   let loadingHideTimer = 0;
-  let loadingWaitTimer = 0;
+  const searchPage = new URL("./search.html", import.meta.url);
+  let fallbackLink;
   let elementInspectionCleanup = null;
   let devtoolsTab = "elements";
   const browserPage = document.getElementById("cn-browser");
@@ -100,7 +101,10 @@ function restoreSession() {
       let target;
       if (/^https?:\/\//i.test(raw)) target = new URL(raw);
       else if (!/\s/.test(raw) && /^(localhost|[\w-]+(\.[\w-]+)+)(:\d+)?(\/.*)?$/i.test(raw)) target = new URL("https://" + raw);
-      else target = new URL("https://duckduckgo.com/?q=" + encodeURIComponent(raw));
+      else {
+        target = new URL(searchPage);
+        target.searchParams.set("q", raw.slice(0, 180));
+      }
       if (target.protocol !== "https:" && target.protocol !== "http:") return null;
       target.username = "";
       target.password = "";
@@ -116,9 +120,7 @@ function restoreSession() {
 
   function clearLoadingTimers() {
     if (loadingHideTimer) clearTimeout(loadingHideTimer);
-    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
     loadingHideTimer = 0;
-    loadingWaitTimer = 0;
   }
 
   function showLoading(tab) {
@@ -146,34 +148,29 @@ function restoreSession() {
     tab.loading = true;
     tab.error = false;
     tab.loadStartedAt = Date.now();
-    showLoading(tab);
-    syncAppearanceLoading(tab);
+    if (tab.id === activeId) { showLoading(tab); syncAppearanceLoading(tab); }
     if (activeId === tab.id) setStatus("Loading " + hostName(tab.url) + "…");
-    loadingWaitTimer = setTimeout(() => {
-      loadingWaitTimer = 0;
-      if (tab.loading && activeId === tab.id) {
-        if (loadingLabel) loadingLabel.textContent = "Still waiting for " + hostName(tab.url) + "…";
-        setStatus("Still loading. Some websites take longer to respond.");
-      }
-    }, 18000);
+    clearTimeout(tab.loadTimer);
+    tab.loadTimer = setTimeout(() => {
+      if (tab.loading) failLoading(tab);
+    }, 22000);
     renderTabs();
   }
 
   function completeLoading(tab) {
     if (!tab.url || !tab.loading) return;
+    clearTimeout(tab.loadTimer);
     tab.loading = false;
     tab.error = false;
     tab.loadDuration = tab.loadStartedAt ? Date.now() - tab.loadStartedAt : 0;
     tab.loadStartedAt = 0;
     if (tab.id === activeId) syncAppearanceLoading(tab);
-    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
-    loadingWaitTimer = 0;
     if (activeId === tab.id && loadingIndicator) {
       loadingIndicator.hidden = false;
       loadingIndicator.classList.remove("is-loading", "is-error");
       loadingIndicator.classList.add("is-complete");
       if (loadingLabel) loadingLabel.textContent = "Page responded · " + hostName(tab.url);
-      setStatus("Loaded " + hostName(tab.url));
+      setStatus("Page responded · " + hostName(tab.url));
       if (loadingHideTimer) clearTimeout(loadingHideTimer);
       loadingHideTimer = setTimeout(() => {
         loadingHideTimer = 0;
@@ -190,19 +187,18 @@ function restoreSession() {
 
   function failLoading(tab) {
     if (!tab.url) return;
+    clearTimeout(tab.loadTimer);
     tab.loading = false;
     tab.error = true;
     tab.loadDuration = tab.loadStartedAt ? Date.now() - tab.loadStartedAt : 0;
     tab.loadStartedAt = 0;
     if (tab.id === activeId) syncAppearanceLoading(tab);
-    if (loadingWaitTimer) clearTimeout(loadingWaitTimer);
-    loadingWaitTimer = 0;
     if (activeId === tab.id && loadingIndicator) {
       loadingIndicator.hidden = false;
       loadingIndicator.classList.remove("is-loading", "is-complete");
       loadingIndicator.classList.add("is-error");
       if (loadingLabel) loadingLabel.textContent = "Could not load " + hostName(tab.url);
-      setStatus("Page load error. Check the selected proxy in Settings.");
+      updateStatus(tab);
       if (loadingHideTimer) clearTimeout(loadingHideTimer);
       loadingHideTimer = setTimeout(() => {
         loadingHideTimer = 0;
@@ -219,12 +215,19 @@ function restoreSession() {
 
   function updateStatus(tab) {
     if (!tab || !tab.url) {
+      if (fallbackLink) fallbackLink.hidden = true;
       setStatus("Ready");
       if (loadingIndicator) loadingIndicator.hidden = true;
       renderDevtools();
       return;
     }
-    setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : "Viewing " + hostName(tab.url));
+    setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : tab.error
+      ? "Page did not respond. Check the proxy in Settings or open it separately."
+      : "Viewing " + hostName(tab.url));
+    if (fallbackLink) {
+      fallbackLink.href = tab.url;
+      fallbackLink.hidden = tab.url.startsWith(searchPage.href + "?") && !tab.error;
+    }
     if (tab.loading) showLoading(tab);
     else if (loadingIndicator && !loadingIndicator.classList.contains("is-complete") &&
       !loadingIndicator.classList.contains("is-error")) loadingIndicator.hidden = true;
@@ -238,9 +241,10 @@ function restoreSession() {
     frame.title = "Cosmic Pr-xy web page";
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking";
+    frame.addEventListener("cosmic-prxy-rerouted", () => beginLoading(tab));
     frame.addEventListener("load", () => {
       // Only a real target URL ends the loading state; blank/home resets do not.
-      if (!tab.url || !tab.loading) return;
+      if (!tab.url || !tab.loading || frame.dataset.cosmicProxyBootstrap) return;
       try {
         const title = frame.contentDocument && frame.contentDocument.title;
         if (title && title.trim()) tab.title = title.trim().slice(0, 48);
@@ -408,6 +412,7 @@ function restoreSession() {
     const index = tabs.findIndex(tab => tab.id === id);
     if (index < 0) return;
     if (activeId === id) stopElementInspection();
+    clearTimeout(tabs[index].loadTimer);
     const frame = frames.get(id);
     if (frame) {
       frame.src = "about:blank";
@@ -423,7 +428,6 @@ function restoreSession() {
     } else {
       renderTabs();
     }
-    saveSession();
     saveSession();
 }
 
@@ -456,7 +460,7 @@ function restoreSession() {
 
     const frame = getFrame(tab);
     beginLoading(tab);
-    // One direct navigation avoids a blank-frame load racing the target page.
+    // One navigation avoids a blank-frame load racing the target page.
     frame.src = url;
     frame.style.display = "block";
     if (frame.parentElement !== view) view.appendChild(frame);
@@ -466,6 +470,7 @@ function restoreSession() {
     updateStatus(tab);
     renderTabs();
     updateNavigationControls();
+    saveSession();
   }
 
   function home() {
@@ -475,6 +480,7 @@ function restoreSession() {
     tab.url = "";
     tab.title = "New tab";
     tab.inspectedElement = "";
+    clearTimeout(tab.loadTimer);
     tab.loading = false;
     tab.error = false;
     clearLoadingTimers();
@@ -913,6 +919,23 @@ function restoreSession() {
       if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · direct mode") subtitle.textContent = "Cosmic Pr-xy · direct mode";
     }
   }
+
+  fallbackLink = document.createElement("a");
+  fallbackLink.className = "cn-external-fallback";
+  fallbackLink.hidden = true;
+  fallbackLink.target = "_blank";
+  fallbackLink.rel = "noopener noreferrer";
+  fallbackLink.textContent = "Open in a new browser tab ↗";
+  status?.after(fallbackLink);
+  window.addEventListener("message", event => {
+    const tab = activeTab();
+    if (!tab || event.origin !== location.origin || event.source !== frames.get(tab.id)?.contentWindow ||
+        !tab.url.startsWith(searchPage.href + "?") || event.data?.type !== "cosmic-prxy-search-result") return;
+    try {
+      const result = new URL(event.data.url);
+      if (["https:", "http:"].includes(result.protocol) && !result.username && !result.password) navigate(result.href);
+    } catch (_) {}
+  });
 
   loadBookmarks();
   renderBookmarks();

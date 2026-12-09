@@ -372,7 +372,7 @@ function ensureSplash() {
   spinner.className = "cn-page-splash-spinner";
   spinner.setAttribute("aria-hidden", "true");
   splash.append(mark, title, detail, spinner);
-  appRoot.appendChild(splash);
+  (document.getElementById("cn-view") || appRoot).appendChild(splash);
 }
 
 function updateSplash() {

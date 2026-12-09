@@ -51,8 +51,10 @@ assert.equal(toProxyOptionUrl('doge','https://poki.com/en/g/kick-the-buddy'),'ht
 assert.equal((await verifyProxyOption('doge')).verification,'unverified');
 assert.equal((await verifyProxyOptions('doge')).verification,'unverified');
 assert.throws(()=>toProxyOptionUrl('doge','javascript:alert(1)'),/HTTP and HTTPS/);
-const failed = await verifyProxyOptions('query', async () => { throw new Error('unreachable'); });
-assert.ok(!failed.attempted.some(id => id.startsWith('xylora')));
+await assert.rejects(verifyProxyOptions('query', async () => { throw new Error('unreachable'); }), error => {
+  assert.deepEqual(error.attempted,['query','cosmic','futurniture'],'automatic checks skip fixed destinations and opaque browser shells');
+  return true;
+});
 assert.equal(normalizeProxyOption('masterchess'), DEFAULT_NOTES_PROXY_OPTION);
 assert.equal(NOTES_PROXY_OPTIONS.futurniture.baseUrl, 'https://futurniture.site/api/notes');
 assert.equal(NOTES_PROXY_OPTIONS.mnm, undefined);

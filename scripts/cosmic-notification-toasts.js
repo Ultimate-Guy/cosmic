@@ -5,6 +5,7 @@
   let cloakChild=false;
   try { cloakChild=window.parent===window.top && ['cosmic-frame','cosmic-entry-frame'].includes(window.frameElement?.id); } catch (_) {}
   if ((window.top !== window.self && !cloakChild) || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
+  if(document.documentElement.dataset.cosmicNotificationScope==='blocked')return;
   window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;
 
   const pages = location.hostname.endsWith('.github.io');
@@ -21,7 +22,18 @@
   const NOTIFICATION_DISPLAY_VERSION='x-dismiss-v2';
   let host, accountBusy = false, publicBusy = false, lastPublicPoll = 0, lastAccountPoll = 0, lastAccountIdentity = '';
   const openedAt = Math.floor(window.performance?.timeOrigin || Date.now());
-  const active = () => document.visibilityState === 'visible';
+  const gateIds=['password-gate','admin-password-gate','cosmic-required-account','cosmic-private-identity-prompt'];
+  const coverIds=['cosmic-permanent-site-ban','calculus-study-sheet'];
+  function blockedSurface(){
+    if(window.__COSMIC_SITE_BANNED__||coverIds.some(id=>document.getElementById(id)))return true;
+    return gateIds.some(id=>{
+      const gate=document.getElementById(id);
+      if(!gate||gate.hidden)return false;
+      const style=getComputedStyle(gate);
+      return style.display!=='none'&&style.visibility!=='hidden';
+    });
+  }
+  const active = () => document.visibilityState === 'visible' && !blockedSurface();
   async function fetchSharedCosmicSiteState(url) {
     const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__||
       (window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:null,updatedAt:0,inFlight:null});
@@ -219,7 +231,7 @@
     const top=banner?Math.ceil(banner.getBoundingClientRect().bottom+10):14;
     host.style.top=top+'px';host.style.maxHeight=`max(0px, calc(100vh - ${top+14}px))`;
   }
-  let latestNoticeState=null;
+  let latestNoticeState=null, noticeGeneration=0;
   const localNoticeDismissals=new Map();
   function renderGlobalNotice(site=latestNoticeState) {
     latestNoticeState=site;
@@ -232,24 +244,30 @@
       : null;
     const persistent=globals(site).find(item=>item.key==='global_notice');
     const dismissed=readStore(publicSeenKey)?.global||{};
-    const item=[live,persistent].find(candidate=>candidate&&dismissed[candidate.key]!==candidate.signature&&localNoticeDismissals.get(candidate.key)!==candidate.signature);
+    const items=blockedSurface()?[]:[live,persistent].filter(candidate=>candidate&&dismissed[candidate.key]!==candidate.signature&&localNoticeDismissals.get(candidate.key)!==candidate.signature);
     let banner=document.getElementById('cosmic-global-notice-banner');
-    if(!item){banner?.__noticeObserver?.disconnect();banner?.remove();positionToastHost();return;}
+    if(!items.length){banner?.__noticeObserver?.disconnect();banner?.remove();positionToastHost();return;}
     if(!banner){
       banner=document.createElement('section');banner.id='cosmic-global-notice-banner';
-      banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
-      banner.style.cssText='position:fixed;top:14px;left:14px;right:14px;max-height:calc(100vh - 28px);overflow:auto;z-index:2147483647;box-sizing:border-box;display:flex;align-items:flex-start;gap:14px;padding:15px 18px;border:1px solid #41d4ff;border-radius:14px;background:#071b29;color:#f2faff;box-shadow:0 15px 45px #0009;font:600 14px/1.5 system-ui,sans-serif;';
-      const content=document.createElement('div');content.style.cssText='flex:1;min-width:0';
-      const heading=document.createElement('strong');heading.className='cosmic-global-notice-heading';heading.style.cssText='display:block;color:#69dcff;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px';
-      const text=document.createElement('div');text.className='cosmic-global-notice-text';text.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';content.append(heading,text);
-      const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Dismiss global notice');close.style.cssText='flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#d6f5ff;font:24px/1 system-ui;cursor:pointer';
-      close.addEventListener('click',()=>{const current=banner.__cosmicNotice;if(current){localNoticeDismissals.set(current.key,current.signature);handlePublicGlobal(current);}renderGlobalNotice();});
-      banner.append(content,close);(document.body||document.documentElement).appendChild(banner);
+      banner.setAttribute('aria-label','Site-wide notices');
+      banner.style.cssText='position:fixed;top:14px;left:14px;right:14px;max-height:calc(100vh - 28px);overflow:auto;z-index:2147483647;box-sizing:border-box;display:grid;gap:8px;pointer-events:none;';
+      (document.body||document.documentElement).appendChild(banner);
       if(typeof ResizeObserver==='function'){banner.__noticeObserver=new ResizeObserver(positionToastHost);banner.__noticeObserver.observe(banner);}
     }
-    banner.__cosmicNotice=item;
-    banner.querySelector('.cosmic-global-notice-heading').textContent=item.title;
-    banner.querySelector('.cosmic-global-notice-text').textContent=item.body;positionToastHost();
+    const signature=JSON.stringify(items.map(item=>[item.key,item.signature]));
+    if(banner.__cosmicSignature===signature)return;
+    banner.__cosmicSignature=signature;
+    banner.replaceChildren(...items.map(item=>{
+      const row=document.createElement('article');row.dataset.noticeKind=item.key;
+      row.style.cssText='display:flex;align-items:flex-start;gap:14px;padding:15px 18px;border:1px solid #41d4ff;border-radius:14px;background:#071b29;color:#f2faff;box-shadow:0 15px 45px #0009;font:600 14px/1.5 system-ui,sans-serif;pointer-events:auto;';
+      const content=document.createElement('div');content.style.cssText='flex:1;min-width:0';content.setAttribute('role','status');
+      const heading=document.createElement('strong');heading.className='cosmic-global-notice-heading';heading.textContent=item.title;heading.style.cssText='display:block;color:#69dcff;font-size:12px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px';
+      const message=document.createElement('div');message.className='cosmic-global-notice-text';message.textContent=item.body;message.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere';content.append(heading,message);
+      const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label',item.key==='announcement'?'Dismiss live announcement':'Dismiss global notice');close.style.cssText='flex:none;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#d6f5ff;font:24px/1 system-ui;cursor:pointer';
+      close.addEventListener('click',()=>{localNoticeDismissals.set(item.key,item.signature);handlePublicGlobal(item);renderGlobalNotice();});
+      row.append(content,close);return row;
+    }));
+    positionToastHost();
   }
   function handlePublicGlobal(item) {
     const store=readStore(publicSeenKey)||{};
@@ -357,6 +375,7 @@
       return;
     }
     publicBusy=true;lastPublicPoll=Date.now();
+    const generation=noticeGeneration;
     try{
       // Global notices are independent of the optional Update News HTML feed.
       const site=siteOverride?.ok===true?siteOverride:await fetchSharedCosmicSiteState(siteApi);
@@ -364,7 +383,7 @@
       if(!active())return;
 
       const currentGlobals=globals(site);
-      if(!queuedPublicSiteState)renderGlobalNotice(site);
+      if(!queuedPublicSiteState&&generation===noticeGeneration)renderGlobalNotice(site);
       let previous=readStore(publicSeenKey);
       const hadUpdateBaseline=Array.isArray(previous?.updates);
       const previousGlobal=previous?.global&&typeof previous.global==='object'?previous.global:{};
@@ -449,12 +468,57 @@
   }
   function start() {
     if(!document.body){document.addEventListener('DOMContentLoaded',start,{once:true});return;}
-    buildHost();setTimeout(()=>pollAll().catch(()=>{}),900);
+    buildHost();
+    function syncSurface(){
+      const blocked=blockedSurface();
+      if(host)host.style.display=blocked?'none':'';
+      if(blocked)document.getElementById('cosmic-dev-toast-relay')?.remove();
+      renderGlobalNotice();
+      if(active())pollAll().catch(()=>{});
+    }
+    const gateObserver=new MutationObserver(syncSurface);
+    const watchGate=gate=>gateObserver.observe(gate,{attributes:true,attributeFilter:['hidden','style','class']});
+    for(const id of gateIds){
+      const gate=document.getElementById(id);
+      if(gate)watchGate(gate);
+    }
+    // The worksheet, account dialog and ban panel can replace the UI after
+    // boot. Watch their mounts/removals, not mutations throughout the app.
+    new MutationObserver(records=>{
+      let changed=false;
+      for(const record of records){
+        for(const node of record.addedNodes){
+          if(gateIds.includes(node.id)){watchGate(node);changed=true;}
+          if(coverIds.includes(node.id))changed=true;
+        }
+        for(const node of record.removedNodes){
+          if(gateIds.includes(node.id)||coverIds.includes(node.id))changed=true;
+        }
+      }
+      if(changed)syncSurface();
+    }).observe(document.body,{childList:true});
+    if(typeof BroadcastChannel==='function'){
+      try{
+        const channel=new BroadcastChannel('cosmic-public-notices-v1');
+        channel.addEventListener('message',event=>{
+          const {announcement,notice}=event.data||{};
+          if(blockedSurface()||!Object.hasOwn(event.data||{},'announcement')||!Object.hasOwn(event.data||{},'notice'))return;
+          noticeGeneration++;
+          queuedPublicSiteState=null;
+          renderGlobalNotice({ok:true,announcement,global:{global_notice:notice}});
+          const cache=window.__COSMIC_SITE_STATE_REQUEST_CACHE__;
+          if(cache)cache.updatedAt=0;
+        });
+      }catch(_){}
+    }
+    if(blockedSurface()&&host)host.style.display='none';
+    setTimeout(()=>pollAll().catch(()=>{}),900);
     setInterval(()=>pollAll().catch(()=>{}),POLL_EVERY_MS);
     window.addEventListener('cosmic-site-state-updated',event=>{
       if(!active())return;
       const snapshot=event?.detail;
       if(!snapshot||snapshot.ok!==true||!snapshot.global||typeof snapshot.global!=='object')return;
+      noticeGeneration++;
       window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:snapshot,updatedAt:Date.now(),inFlight:null};
       lastPublicPoll=0;
       renderGlobalNotice(snapshot);
@@ -471,6 +535,7 @@
       if(message?.type!=='cosmic-site-state-updated')return;
       const snapshot=message.detail;
       if(!snapshot||snapshot.ok!==true||!snapshot.global||typeof snapshot.global!=='object')return;
+      noticeGeneration++;
       window.__COSMIC_SITE_STATE_REQUEST_CACHE__={data:snapshot,updatedAt:Date.now(),inFlight:null};
       lastPublicPoll=0;
       renderGlobalNotice(snapshot);
@@ -485,7 +550,7 @@
       if(active())pollAll().catch(()=>{});
     });
     window.addEventListener('pagehide',clearTransientToasts);
-    window.addEventListener('storage',event=>{if(event.key===publicSeenKey&&active()){const state=window.__COSMIC_SITE_STATE_REQUEST_CACHE__?.data;if(state?.ok)renderGlobalNotice(state);}if(event.key===accountKey&&active())pollAll().catch(()=>{});});
+    window.addEventListener('storage',event=>{if(event.key===publicSeenKey&&latestNoticeState?.ok)renderGlobalNotice();if(event.key===accountKey&&active())pollAll().catch(()=>{});});
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   // Expose the real toast function so early dev-tool calls can flush into it.

@@ -233,6 +233,7 @@ jobs:
           node scripts/test-cosmic-poki-catalog.mjs
           node scripts/test-cosmic-poki-proxy.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
+          node scripts/test-cosmic-prxy-search.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-word-filter.mjs
           node scripts/test-cosmic-reported-fixes.mjs

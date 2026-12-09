@@ -8,6 +8,7 @@ import {chromium} from 'playwright-core';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
+  if(pathname==='/fixture')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Fixture</title>');
   const file=path.resolve(root,'.'+decodeURIComponent(pathname==='/'?'/index.html':pathname));
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
   try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.ico':'image/x-icon'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
@@ -19,22 +20,21 @@ try{
   for(const mode of ['blank','blob']){
   const context=await browser.newContext({viewport:{width:1000,height:700},serviceWorkers:'block'});
   const base=`http://127.0.0.1:${server.address().port}`;
-  await context.addInitScript(mode=>{
+  await context.addInitScript(()=>{
     try{Object.defineProperty(Navigator.prototype,'webdriver',{configurable:true,get:()=>false});}catch(_){}
     // Large browser chrome/side panel gaps used to trigger the study overlay.
     try{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>window.innerWidth+500});}catch(_){}
     try{
       localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
       localStorage.setItem('cosmicAutoCloakPromptV3','true');
-      const autoEntry=new URLSearchParams(location.search).get('autoEntry')===mode;
-      localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:autoEntry,type:mode}));
-      localStorage.setItem('savedCloak','classroom');
       sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
     }catch(_){}
-  },mode);
+  });
   await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'SmokeTest'},notifications:[],global:{}})}));
   await context.route('https://**',r=>r.abort());
   const page=await context.newPage();
+  await page.goto(base+'/fixture');
+  await page.evaluate(()=>localStorage.setItem('savedCloak','classroom'));
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#cc-'+mode).waitFor({state:'visible',timeout:15000});
   const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-'+mode).click()]);
@@ -74,17 +74,29 @@ try{
   const defaultIcon='data:image/x-icon;base64,'+(await fs.readFile('favicon.ico')).toString('base64');
   await popup.waitForFunction(icon=>document.querySelector('link[rel~="icon"]').href===icon,defaultIcon);
   assert.equal(await settings.locator('link[rel~="icon"]').getAttribute('href'),'../favicon.ico');
+  // Reproduce the reported sequence using the real Settings UI. The next
+  // page gets fresh session storage; only saved browser preferences carry over.
+  await settings.locator('[data-cloak="canvas"]').click();
+  await popup.waitForFunction(()=>document.title==='Canvas LMS');
+  const canvas=await popup.locator('head link[rel="shortcut icon"]').getAttribute('href');
+  assert.notEqual(canvas,chosenClassroom);
+  await settings.locator(`[data-auto-cloak="${mode}"]`).click();
+  await popup.close();await settings.close();await page.close();
+  const fresh=await context.newPage();
   const [entryPopup]=await Promise.all([
-    settings.waitForEvent('popup',{timeout:15000}),
-    settings.goto(base+'/pages/lessons/lessons.html?autoEntry='+mode,{waitUntil:'commit'}).catch(error=>{
-      // The initiating tab is intentionally redirected when the shell appears.
+    fresh.waitForEvent('popup',{timeout:15000}),
+    fresh.goto(base+'/pages/lessons/lessons.html',{waitUntil:'commit'}).catch(error=>{
       if(!String(error).includes('ERR_ABORTED'))throw error;
     })
   ]);
   await entryPopup.locator('#cosmic-entry-frame').waitFor({timeout:15000});
-  assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),chosenClassroom,
-    'the pre-Entry shell seeds the same ICO before the framed page can reply');
+  await entryPopup.waitForFunction(icon=>document.title==='Canvas LMS'&&
+    document.querySelector('head link[rel="shortcut icon"]')?.dataset.cloakApplied===icon,canvas);
+  assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),canvas);
+  assert.equal(await entryPopup.evaluate(async()=>{
+    const probe=new Image();probe.src=document.querySelector('head link[rel="shortcut icon"]').href;await probe.decode();return probe.naturalWidth;
+  }),32,'the freshly reopened Canvas icon decodes in the outer tab');
   await context.close();
   }
-  console.log('About:Blank and Blob Entry/Dashboard shells, embedded ICO decoding, live preset switching, reset, and print recovery passed.');
+  console.log('About:Blank and Blob Entry/Dashboard shells, embedded ICO decoding, reopening a saved Canvas preset, live switching, reset, and print recovery passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

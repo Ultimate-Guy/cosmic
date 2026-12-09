@@ -239,7 +239,7 @@ button{color:inherit;cursor:pointer}
 .cn-toggle-row input:focus-visible+i{outline:2px solid var(--accent);outline-offset:3px}
 
 /* Optional page-loading splash, shown only while the active tab is navigating */
-.cn-page-splash{position:absolute;z-index:35;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px;background:rgba(5,12,22,.88);color:#f3f8ff;text-align:center;backdrop-filter:blur(14px)}
+.cn-page-splash{pointer-events:none;position:absolute;z-index:35;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:13px;padding:24px;background:rgba(5,12,22,.88);color:#f3f8ff;text-align:center;backdrop-filter:blur(14px)}
 .cn-page-splash[hidden]{display:none!important}
 .cn-page-splash-mark{display:grid;width:62px;height:62px;place-items:center;border:1px solid rgba(var(--accent-rgb),.42);border-radius:19px;background:rgba(var(--accent-rgb),.12);color:#fff;font-size:30px;font-weight:900;box-shadow:0 10px 42px rgba(var(--accent-rgb),.12)}
 .cn-page-splash strong{font-size:19px;font-weight:850;letter-spacing:-.03em}
@@ -300,3 +300,5 @@ button{color:inherit;cursor:pointer}
 .cn-view .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(100% + 100px);transform:translateY(-100px)}
 .cn-view.is-devtools-open .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(100% - min(42%,420px) + 100px)}
 @media(max-width:700px){.cn-view.is-devtools-open .cn-frame[data-cosmic-route="xylora-browser"]{height:calc(52% + 100px)}}
+
+.cn-external-fallback { color: var(--cn-accent, #38bdf8); margin-inline: .6rem; font-weight: 700; }

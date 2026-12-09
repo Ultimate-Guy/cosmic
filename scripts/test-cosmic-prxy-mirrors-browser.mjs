@@ -23,7 +23,28 @@ try {
   await page.route('**/sjv2/browse.html?**', route => route.fulfill({status:200,contentType:'text/html',body:`<!doctype html><style>html,body{margin:0;height:100%}#toolbar{height:100px;background:#a00}#content{height:calc(100% - 100px);background:#0a0}</style><div id="toolbar">provider tabs</div><div id="content" tabindex="0">destination</div>`}));
   let dogeTargets=0;
   await page.route('https://dogeub.customiseta.com.br/**',route=>{const p=new URL(route.request().url()).pathname;if(p.startsWith('/q/r/'))dogeTargets++;return route.fulfill({status:200,contentType:'text/html',body:p.startsWith('/q/r/')?'<title>Mock target</title><div id=doge-target>target</div>':'<title>Mock bootstrap</title><div id=doge-bootstrap>bootstrap</div>'});});
+  await page.route('https://futurniture.site/**',route=>route.abort());
+  await page.route('https://proxy.ikunbeautiful.workers.dev/**',route=>route.abort());
+  await page.route('https://cosmicpr0xy.v75ultimate.workers.dev/**',route=>route.abort());
+  await page.route('**/api/prxy/search?**',route=>{
+    const q=new URL(route.request().url()).searchParams.get('q');
+    return q==='cats & dogs'
+      ? route.fulfill({json:{ok:true,scope:'web',results:[{title:'Example <b>result</b>',url:'https://example.com/'}]}})
+      : route.fulfill({status:502,json:{ok:false,error:'search-unavailable'}});
+  });
   await page.goto(`http://127.0.0.1:${server.address().port}/apps/cosmic-pr-xy/index.html`);
+  await page.locator('#cn-start-search').fill('cats & dogs');
+  await page.locator('#cn-start-search').press('Enter');
+  const searchFrame=page.frameLocator('iframe.cn-frame:visible');
+  await searchFrame.getByText('Example <b>result</b>',{exact:true}).waitFor();
+  assert.equal(await searchFrame.locator('#results b').count(),0,'result titles are text, not HTML');
+  assert.match(await page.locator('iframe.cn-frame:visible').getAttribute('src'),/\/search\.html\?q=cats\+%26\+dogs$/);
+  await page.locator('#cn-address').fill('upstream outage');
+  await page.locator('#cn-address').press('Enter');
+  await searchFrame.getByText('Search results are unavailable right now.',{exact:false}).waitFor();
+  assert.match(await searchFrame.locator('#web-search').getAttribute('href'),/\?q=upstream\+outage$/);
+  await page.locator('#cn-back').click();
+  await searchFrame.getByText('Example <b>result</b>',{exact:true}).waitFor();
   await page.locator('#cn-proxy-settings-toggle').click();
   await page.locator('[data-proxy-option=xylora]').click();
   await page.waitForFunction(() => window.COSMIC_PRXY?.state.proxyOption === 'xylora' && window.COSMIC_PRXY?.state.available);

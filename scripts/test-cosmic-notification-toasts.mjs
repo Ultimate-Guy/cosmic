@@ -84,15 +84,48 @@ assert.ok(toast.includes('window.top !== window.self'), 'prevents iframe game pa
 
 assert.ok(worker.includes('function injectCosmicNotificationToasts(html, pageUrl)'), 'Worker has a shared HTML injection helper');
 assert.ok(worker.includes("const asset='scripts/cosmic-notification-toasts.js'"), 'Worker identifies existing notification script URLs');
-assert.ok(worker.includes('const replacement=asset+\'?v=\'+version;'), 'Worker upgrades an existing cached notification-loader URL to the current runtime version');
+const injectionStart=worker.indexOf('function injectCosmicNotificationToasts(');
+const injectionEnd=worker.indexOf('\nconst COSMIC_PROXY_WORD_PAIRS',injectionStart);
+const inject=new Function(worker.slice(injectionStart,injectionEnd)+';return injectCosmicNotificationToasts;')();
+const origin='https://cosmic.example';
+const loader=origin+'/scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v14-public-surfaces';
+for(const path of ['/', '/hub', '/settings/settings.html', '/apps/apps.html', '/pages/lessons/Ultrakill/index.html', '/ugs/example/index.html']){
+  for(const base of ['', '<base href="https://example.org/assets/">','<base href="../../../ugs-cdn/example/">']){
+    const html=`<!doctype html><html><head>${base}<script defer src="../../scripts/cosmic-notification-toasts.js?v=old"></script></head><body></body></html>`;
+    const result=inject(html,origin+path);
+    assert.equal(result.split(loader).length,2,path+' has one same-origin loader');
+    assert.equal(inject(result,origin+path),result,path+' injection is idempotent');
+  }
+}
+const deadplateStart=worker.indexOf('async function serveDeadplateAsset(');
+const deadplateSource=worker.slice(deadplateStart,worker.indexOf('\nasync function serveGfiles(',deadplateStart));
+const deadplate=new Function('injectCosmicNotificationToasts','decodeSafeUgsPath','encodeUgsPathPart','fetch',deadplateSource+';return serveDeadplateAsset;')(
+  inject, path=>path.split('/'),encodeURIComponent,async()=>new Response('<!doctype html><html><head></head><body></body></html>',{headers:{ETag:'old'}})
+);
+const deadplateHtml=await deadplate(new Request(origin+'/deadplate-assets/index.html'));
+assert.ok((await deadplateHtml.text()).includes(loader),'direct Deadplate game documents load the banners');
+assert.equal(deadplateHtml.headers.has('ETag'),false,'transformed game HTML must not keep upstream validators');
+const deadplateAsset=await deadplate(new Request(origin+'/deadplate-assets/game.js'));
+assert.ok(!(await deadplateAsset.text()).includes(loader),'non-HTML Deadplate assets remain untouched');
+const fragment=inject('<!doctype html><body>Game content</body>',origin+'/ugs/example/');
+assert.ok(fragment.startsWith('<!doctype html>')&&fragment.includes(loader),'headless game pages retain standards mode');
+const studySource=worker.slice(worker.indexOf('function studyDecoyHtmlResponse()'),worker.indexOf('function studyDecoySwResponse()'));
+const study=await new Function(studySource+';return studyDecoyHtmlResponse();')().text();
+const banStart=worker.indexOf('function cosmicSiteBanResponse(');
+const banSource=worker.slice(banStart,worker.indexOf('\nfunction jsonResponse(',banStart));
+const ban=await new Function(banSource+';return cosmicSiteBanResponse(new Request("https://cosmic.example/"),{reason:"Test ban"});')().text();
+for(const blocked of [study,ban]){
+  assert.ok(!blocked.includes('cosmic-notification-toasts.js'));
+  assert.equal(inject(blocked,origin+'/'),blocked,'blocked HTML must not gain a loader even at a regular site URL');
+}
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');
 assert.ok(worker.includes('injectCosmicNotificationToasts(injectCosmicAdSuppressor'), 'game and UGS HTML routes inject popups');
-assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v13-live-announcement'), 'shared account gate loads the current request-status notification runtime on static pages');
-assert.ok(worker.includes("const version='cosmic-notification-toasts-v13-live-announcement'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
-assert.ok(deployWorkflow.includes("toast_version='cosmic-notification-toasts-v13-live-announcement'")&&deployWorkflow.includes('for p in site.rglob(\'*\'):')&&deployWorkflow.includes("p.suffix.lower() not in {'.html','.htm'}"),'deployment installs the shared notification runtime on every HTML document, including app and game pages');
+assert.ok(accountGate.includes('scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v14-public-surfaces'), 'shared account gate loads the current request-status notification runtime on static pages');
+assert.ok(worker.includes("const version='cosmic-notification-toasts-v14-public-surfaces'"),'Worker injection upgrades existing HTML loaders to the current notification runtime');
+assert.ok(deployWorkflow.includes("toast_version='cosmic-notification-toasts-v14-public-surfaces'")&&deployWorkflow.includes('for p in site.rglob(\'*\'):')&&deployWorkflow.includes("p.suffix.lower() not in {'.html','.htm'}"),'deployment installs the shared notification runtime on every HTML document, including app and game pages');
 assert.ok(deployWorkflow.includes("'cosmic-chat.js':build_tag")&&deployWorkflow.includes("'cosmic-repair.js':build_tag")&&deployWorkflow.includes("'cosmic-notification-toasts.js':build_tag"),'deployment cache-busts core chat, Repair Center, and toast scripts');
 for (const [name,source] of [['Chat',chat],['Studio',studio],['Feature Center',features],['Hub',hub],['Command Center',home],['Updates',updates],['Games',lessons]]) {
-  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v13-live-announcement') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
+  assert.ok(source.includes('cosmic-notification-toasts.js?v=cosmic-notification-toasts-v14-public-surfaces') || (name==='Chat' && source.includes('cosmic-required-account.js')), name+' loads the notification runtime');
 }
 console.log('Cosmic site-wide notification toast integration checks passed.');

@@ -21,10 +21,10 @@ import { webcrypto } from 'node:crypto';
 const ENTRY_CODE = 'test-entry-access-code';
 const OWNER_PASSWORD = 'test-owner-password';
 const validationWorkflow = fs.readFileSync('.github/workflows/static.yml', 'utf8');
-assert.equal((validationWorkflow.match(/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/g) || []).length, 6,
+assert.equal((validationWorkflow.match(/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/g) || []).length, 7,
   'all live entry checks must use the existing GitHub admin-password secret');
 assert.ok(!validationWorkflow.includes('secrets.COSMIC_ENTRY_OWNER_PASSWORD'), 'no duplicate GitHub secret is required');
-const liveSearchStep=validationWorkflow.split('      - name: Verify a signed-in production Pr-xy search')[1]?.split('\n  github-pages:')[0]||'';
+const liveSearchStep=validationWorkflow.split('      - name: Verify a signed-in production Pr-xy search')[1]?.split('\n  validate-prxy-search:')[0]||'';
 assert.match(liveSearchStep,/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/,'search credentials are scoped to the live verification step');
 const ORIGIN = 'https://cosmicv2.test';
 const DEVICE = (n) => ('ab'.repeat(15) + String(n)).slice(0, 32);

@@ -17,6 +17,7 @@ on:
         options:
           - deploy
           - validation
+          - search
           - backup
           - neon
           - moderator
@@ -531,6 +532,23 @@ jobs:
           COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '4'
         run: node scripts/check-cosmic-deployment.mjs
 
+      - name: Verify a signed-in production Pr-xy search
+        timeout-minutes: 2
+        env:
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: node scripts/check-cosmic-prxy-search-live.mjs
+
+  validate-prxy-search:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'search' }}
+    name: Check production search only
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Verify a signed-in production Pr-xy search
         timeout-minutes: 2
         env:

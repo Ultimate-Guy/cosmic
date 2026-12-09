@@ -48,7 +48,9 @@ assert.deepEqual(await (await app(searchRequest('paper'),{})).json(),{ok:true,sc
 web=reference='down';
 assert.deepEqual(await (await app(searchRequest('paper'),{})).json(),{ok:true,scope:'reference',results:[{title:'Research result',url:'https://doi.org/10.0/sample'}]});
 research='down';
-assert.equal((await app(searchRequest('paper'),{})).status,502);
+const offline=await app(searchRequest('paper'),{});
+assert.equal(offline.status,200);
+assert.deepEqual(await offline.json(),{ok:true,scope:'external',results:[],search_url:'https://duckduckgo.com/?q=paper'});
 
 let cancelled=false;
 const streaming=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('<title>Example Domain</title>'+' '.repeat(32768)));},cancel(){cancelled=true;return new Promise(()=>{});}});

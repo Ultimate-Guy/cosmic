@@ -10590,7 +10590,11 @@ async function handleCosmicPrxySearch(request, env) {
     return reply({ok:true,scope:'reference',results});
   }catch(_){}
   if(webResults)return reply({ok:true,scope:'web',results:webResults});
-  return reply({ok:false,error:'search-unavailable'},502);
+  // The normal browser search must always be usable, even when every
+  // upstream results feed declines Worker traffic. This is a public
+  // search link, never an automatically loaded proxy destination.
+  const external=new URL('https://duckduckgo.com/');external.searchParams.set('q',q);
+  return reply({ok:true,scope:'external',results:[],search_url:external.href});
 }
 
 // Music endpoints use the Monochrome-compatible instance protocol without an

@@ -26,6 +26,21 @@ function appendResult(result) {
   results.appendChild(item);
 }
 
+async function browserReferenceSearch() {
+  // The browser can reach a public reference feed even when the server-side
+  // connection is refused. Do not forward a Cosmic session to the feed.
+  const api = new URL('https://en.wikipedia.org/w/api.php');
+  api.search = new URLSearchParams({action:'opensearch',search:query,namespace:'0',limit:'12',format:'json',origin:'*'});
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2500);
+  try {
+    const response = await fetch(api, {credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});
+    if (!response.ok) return;
+    const [,titles,,links] = await response.json();
+    if (Array.isArray(titles) && Array.isArray(links)) titles.slice(0,12).forEach((title,index)=>appendResult({title,url:links[index]}));
+  } catch (_) {} finally { clearTimeout(timeout); }
+}
+
 async function search() {
   if (!query) { status.textContent = 'Enter a search phrase in the address bar.'; webSearch.hidden = true; return; }
   document.title = `${query} · Search results`;
@@ -42,12 +57,18 @@ async function search() {
     if (!response.ok) throw new Error('search-unavailable');
     const payload = await response.json();
     if (!payload.ok || !Array.isArray(payload.results)) throw new Error('search-unavailable');
-    payload.results.forEach(appendResult);
-    status.textContent = results.children.length
-      ? (payload.scope === 'reference' ? 'Reference results. Use web search above for more.' : 'Web results')
-      : 'No results found. Try another phrase or use web search above.';
+    if (payload.scope !== 'external') {
+      payload.results.forEach(appendResult);
+      status.textContent = results.children.length
+        ? (payload.scope === 'reference' ? 'Reference results. Use web search above for more.' : 'Web results')
+        : 'No results found. Try another phrase or use web search above.';
+      return;
+    }
   } catch (_) {
-    status.textContent = 'Search results are unavailable right now. You can still open the web search above.';
+    // The fallback is available immediately; it does not wait for a provider.
   } finally { clearTimeout(timeout); }
+  status.textContent = 'In-app results are unavailable right now. Use the web search above.';
+  await browserReferenceSearch();
+  if (results.children.length) status.textContent = 'Reference results. Use web search above for more.';
 }
 void search();

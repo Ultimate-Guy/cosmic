@@ -26,6 +26,7 @@ try {
   await page.route('https://futurniture.site/**',route=>route.abort());
   await page.route('https://proxy.ikunbeautiful.workers.dev/**',route=>route.abort());
   await page.route('https://cosmicpr0xy.v75ultimate.workers.dev/**',route=>route.abort());
+  await page.route('https://en.wikipedia.org/w/api.php?**',route=>route.abort());
   await page.route('**/api/prxy/search?**',route=>{
     const q=new URL(route.request().url()).searchParams.get('q');
     return q==='cats & dogs'
@@ -41,7 +42,7 @@ try {
   assert.match(await page.locator('iframe.cn-frame:visible').getAttribute('src'),/\/search\.html\?q=cats\+%26\+dogs$/);
   await page.locator('#cn-address').fill('upstream outage');
   await page.locator('#cn-address').press('Enter');
-  await searchFrame.getByText('Search results are unavailable right now.',{exact:false}).waitFor();
+  await searchFrame.getByText('In-app results are unavailable right now.',{exact:false}).waitFor();
   assert.match(await searchFrame.locator('#web-search').getAttribute('href'),/\?q=upstream\+outage$/);
   await page.locator('#cn-back').click();
   await searchFrame.getByText('Example <b>result</b>',{exact:true}).waitFor();

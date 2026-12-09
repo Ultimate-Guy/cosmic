@@ -73,7 +73,7 @@ self.addEventListener('install', event => {
       await Promise.allSettled(COMMAND_CENTER_PRECACHE.map(async asset => {
         try {
           const response = await fetch(asset, { cache: 'no-cache' });
-          if (response.ok && response.type === 'basic') {
+          if (response.ok && response.type === 'basic' && response.headers.get('X-Cosmic-Study-Page') !== '1') {
             await ccCache.put(new URL(asset, self.location.href).href, response);
           }
         } catch (_) {}
@@ -204,7 +204,17 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(event.request)
         .then(async response => {
-          if (isCommandCenterNav(url) && response.ok && response.type === 'basic') {
+          if (response.status === 401 || response.status === 403) {
+            // Never replace a live access denial with an older cached page.
+            if (isCommandCenterNav(url)) {
+              try {
+                const ccCache = await caches.open(COMMAND_CENTER_CACHE);
+                await Promise.all(['./','./index.html'].map(path=>ccCache.delete(new URL(path,self.location.href).href,{ignoreSearch:true})));
+              } catch (_) {}
+            }
+            return response;
+          }
+          if (isCommandCenterNav(url) && response.ok && response.type === 'basic' && response.headers.get('X-Cosmic-Study-Page') !== '1') {
             try {
               const ccCache = await caches.open(COMMAND_CENTER_CACHE);
               await ccCache.put(url.origin + url.pathname, response.clone());

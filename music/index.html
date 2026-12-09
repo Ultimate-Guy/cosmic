@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>Cosmic Music</title>
-  <link rel="stylesheet" href="music.css?v=4">
+  <link rel="stylesheet" href="music.css?v=5">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -30,11 +30,11 @@
   </aside>
   <main>
     <div class="music-header">
-      <form id="search-form"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="120" placeholder="What do you want to listen to?" aria-label="Search songs, artists, albums" autocomplete="off" required><button type="submit">Search</button></form>
+      <form id="search-form"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="120" placeholder="Search the legacy Cosmic catalog" aria-label="Search songs, artists, albums" autocomplete="off" required><button type="submit">Search</button></form>
       <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false" title="Toggle player glow">◐</button>
     </div>
     <section class="hero">
-      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1>Music for<br><em>your universe.</em></h1><p>Find a favorite, build a queue, and make the moment yours.</p></div>
+      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1>Music for<br><em>your universe.</em></h1><p>Choose Spotify or YouTube below. The legacy Cosmic catalog uses a separate provider.</p></div>
       <button id="cosmic-mix" class="mix-button" type="button">✦ &nbsp; Cosmic Mix</button>
     </section>
     <section class="spotify-panel" aria-labelledby="spotify-title">
@@ -55,6 +55,25 @@
         <div id="spotify-frame"></div>
       </div>
     </section>
+    <section class="spotify-panel youtube-panel" aria-labelledby="music-video-title">
+      <p class="eyebrow">OFFICIAL YOUTUBE PLAYER</p>
+      <h2 id="music-video-title">Play a music video</h2>
+      <p>If Spotify only gives you a preview, try the official music video. Search YouTube, copy a video link, and play it here when the uploader allows embedding.</p>
+      <div class="spotify-actions"><button id="music-video-featured" type="button">Load Coldplay – Yellow</button></div>
+      <form id="music-video-search" action="https://www.youtube.com/results" method="get" target="_blank" rel="noopener noreferrer">
+        <input name="search_query" type="search" maxlength="120" aria-label="Search music videos on YouTube" placeholder="Song or artist" required>
+        <button type="submit">Search YouTube</button>
+      </form>
+      <form id="music-video-form">
+        <input id="music-video-url" type="text" maxlength="600" aria-label="YouTube video link" placeholder="Paste a YouTube video link" autocomplete="off" required>
+        <button type="submit">Load video</button>
+      </form>
+      <p id="music-video-status" role="status" aria-live="polite"></p>
+      <div id="music-video-player" hidden>
+        <div class="spotify-actions"><a id="music-video-open" target="_blank" rel="noopener noreferrer">Open on YouTube</a><button id="music-video-close" type="button">Close video</button></div>
+        <div id="music-video-frame"></div>
+      </div>
+    </section>
     <section class="workspace" aria-label="Music results">
       <div class="section-head"><div><p class="eyebrow" id="section-eyebrow">MADE FOR YOUR ORBIT</p><h2 id="section-title">Your music</h2><p id="section-desc">Search for a track, artist, or album to begin.</p></div><span class="live-pill"><span></span> LISTENING ROOM</span></div>
       <div id="tabs" class="tabs" role="group" aria-label="Search category"><button class="selected" data-type="tracks" type="button">Tracks</button><button data-type="albums" type="button">Albums</button><button data-type="artists" type="button">Artists</button></div>
@@ -71,6 +90,6 @@
   <div class="extras"><button id="lyrics" type="button" title="Show lyrics">Lyrics</button><label for="quality">Quality</label><select id="quality"><option value="LOSSLESS" selected>Lossless</option></select><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio id="audio" preload="none"></audio>
 </footer>
-<script src="music.js?v=4" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="music.js?v=5" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

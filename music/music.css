@@ -15,3 +15,5 @@ main{padding:22px 34px 54px;min-width:0}.music-header{display:flex;align-items:c
 .spotify-actions{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0}
 .spotify-actions button{font:inherit;font-weight:700;background:#1ed760;color:#08190f;border:0;border-radius:10px;padding:8px 12px}
 .spotify-actions a{color:inherit;font-size:13px;text-underline-offset:3px}.spotify-panel iframe{display:block;width:100%;border:0;border-radius:12px}
+
+.youtube-panel form+form{margin-top:9px}.youtube-panel iframe{width:min(100%,760px);aspect-ratio:16/9;min-height:200px}.youtube-panel .spotify-actions button{background:#b0f2f8;color:#09222a}

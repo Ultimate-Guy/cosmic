@@ -85,6 +85,46 @@ try {
   assert.ok(facadeHtml.includes('AP Calculus AB — Interactive Study Studio'));
   for (const shortcut of ['1','sheet','quiz']) assert.ok(facadeHtml.includes('data-study-go="'+shortcut+'"'));
   assert.ok(facadeHtml.includes('name="admin_password"') && facadeHtml.includes('method="post"'));
+  assert.match(facadeHtml,/action="\/api\/study-account-request" method="post"/);
+  assert.equal(facadeRoot.headers.get('cache-control'),'no-store');
+  assert.equal(facadeRoot.headers.get('x-cosmic-study-page'),'1');
+  const reserveCalls=[];
+  const denied={ok:true,banned:true,reason:'<script>not executable</script>'};
+  const bannedId='a'.repeat(32);
+  const testEnv={...env,USERNAME_REGISTRY:{idFromName:()=>0,get:()=>({async fetch(req){
+    if(new URL(req.url).pathname==='/site-ban-check'){
+      return Response.json((req.headers.get('Cookie')||'').includes(bannedId)?denied:{ok:true,banned:false});
+    }
+    assert.equal(new URL(req.url).pathname,'/reserve');
+    const fields=await req.json();reserveCalls.push(fields);
+    if(fields.username==='blocked')return Response.json({...denied,ok:false,error:'site-banned'},{status:403});
+    if(fields.username==='existing')return Response.json({ok:false,error:'taken'},{status:409});
+    return Response.json({ok:true,pending:true,request_id:'mock-private-id',request_token:'mock-private-token'});
+  }})}};
+  const signup=async(username,overrides={})=>worker.fetch(new Request(ORIGIN+'/api/study-account-request',{
+    method:'POST',headers:{Origin:ORIGIN,...overrides.headers},
+    body:new URLSearchParams({username,password:'test-form-password',confirm_password:overrides.confirm||'test-form-password'})
+  }),testEnv);
+  const pending=await signup('new applicant');assert.equal(pending.status,202);
+  const receipt=await pending.text();assert.match(receipt,/sent to the owner/);
+  assert.doesNotMatch(receipt,/mock-private|test-form-password/,'receipt never exposes tokens or passwords');
+  assert.deepEqual(reserveCalls,[{username:'new applicant',password:'test-form-password'}]);
+  assert.equal((await signup('new applicant',{confirm:'mismatch'})).status,400);
+  assert.equal((await signup('new applicant',{headers:{Origin:'https://untrusted.example'}})).status,403);
+  assert.equal(reserveCalls.length,1,'invalid form posts never reach signup');
+  assert.equal((await signup('existing')).status,409);
+  const blocked=await signup('blocked');assert.equal(blocked.status,403);
+  const banText=await blocked.text();assert.match(banText,/You are banned from Cosmic/);
+  assert.doesNotMatch(banText,/<script>not executable/);
+  const cookie='cosmic_device_id='+bannedId;
+  const blockedRoot=await worker.fetch(req('/',{Cookie:cookie}),testEnv);
+  assert.equal(blockedRoot.status,403,'ban also blocks bare GET without Accept');
+  assert.match(await blockedRoot.text(),/You are banned from Cosmic/);
+  const blockedSignin=await worker.fetch(new Request(ORIGIN+'/api/entry-auth',{
+    method:'POST',headers:{Cookie:cookie},body:new URLSearchParams({code:ENTRY_CODE,admin_password:OWNER_PASSWORD})
+  }),testEnv);
+  assert.equal(blockedSignin.status,403);assert.equal(blockedSignin.headers.get('set-cookie'),null);
+  assert.doesNotMatch(await blockedSignin.text(),/Interactive Study Studio/);
   const inlineScript=facadeHtml.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(inlineScript, 'study page keeps its self-contained interactive script');
   new vm.Script(inlineScript[1], {filename:'study-page.js'});

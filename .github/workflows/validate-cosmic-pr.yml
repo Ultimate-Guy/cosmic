@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       spotify_live:
-        description: "Check the deployed Spotify embed in a disposable browser (no Spotify account)"
+        description: "Check deployed Spotify and YouTube embeds in a disposable browser"
         type: boolean
         default: false
       music_live:
@@ -379,7 +379,7 @@ jobs:
           node scripts/check-cosmic-music-deployed.mjs
 
   spotify-live-probe:
-    name: Opt-in deployed Spotify embed probe
+    name: Opt-in deployed Music embed probe
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.spotify_live }}
     runs-on: ubuntu-latest
     timeout-minutes: 4
@@ -389,7 +389,7 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --no-save playwright-core@1.55.0
-      - name: Verify the real, anonymous Spotify embed in deployed Music
+      - name: Verify the real, anonymous Spotify and YouTube embeds
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}

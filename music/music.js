@@ -17,9 +17,8 @@ function closeSpotify(){
   $('spotify-status').textContent='';
 }
 function loadSpotify({kind,id}){
-  clearPlaybackTimers();
-  ++playbackGeneration;
-  audio.pause();
+  closeMusicVideo();
+  pauseCosmicStream();
   const frame=document.createElement('iframe');
   frame.title='Spotify '+kind+' player';
   frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
@@ -43,7 +42,47 @@ $('search').addEventListener('input',()=>{
   const query=$('search').value.trim();
   $('spotify-search').href=spotifyOrigin+'/search'+(query?'/'+encodeURIComponent(query):'');
 });
-audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();});
+function pauseCosmicStream(){clearPlaybackTimers();++playbackGeneration;audio.pause();}
+function musicVideoId(raw){
+  try{
+    const url=new URL(raw.trim());
+    if(url.protocol!=='https:'||url.port||url.username||url.password)return '';
+    let id='';
+    if(url.hostname==='youtu.be')id=url.pathname.match(/^\/([\w-]{11})\/?$/)?.[1];
+    else if(['youtube.com','www.youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname)){
+      id=url.pathname==='/watch'?url.searchParams.get('v'):url.pathname.match(/^\/(?:shorts|embed)\/([\w-]{11})\/?$/)?.[1];
+    }
+    return /^[\w-]{11}$/.test(id||'')?id:'';
+  }catch(_){return '';}
+}
+function closeMusicVideo(){
+  $('music-video-frame').replaceChildren();
+  $('music-video-player').hidden=true;
+  $('music-video-status').textContent='';
+}
+$('music-video-close').addEventListener('click',()=>{closeMusicVideo();$('music-video-url').focus();});
+$('music-video-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const id=musicVideoId($('music-video-url').value);
+  if(!id){$('music-video-status').textContent='Paste a valid YouTube video link.';return;}
+  loadMusicVideo(id);
+});
+$('music-video-featured').addEventListener('click',()=>loadMusicVideo('yKNxeF4KMsY'));
+function loadMusicVideo(id){
+  closeSpotify();pauseCosmicStream();
+  const frame=document.createElement('iframe');
+  frame.title='YouTube music video player';
+  frame.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';
+  // The official YouTube player requires a referring origin (error 153 otherwise).
+  // This policy sends only the origin, not the Cosmic path or a query string.
+  frame.referrerPolicy='strict-origin-when-cross-origin';
+  frame.src='https://www.youtube-nocookie.com/embed/'+id+'?playsinline=1';
+  $('music-video-open').href='https://www.youtube.com/watch?v='+id;
+  $('music-video-frame').replaceChildren(frame);
+  $('music-video-player').hidden=false;
+  $('music-video-status').textContent='Press Play in the video. If embedding is blocked, choose Open on YouTube.';
+}
+audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();if(!$('music-video-player').hidden)closeMusicVideo();});
 
 const key='cosmicMusicLibraryV1';
 let library=[];try{const value=JSON.parse(localStorage.getItem(key)||'[]');if(Array.isArray(value))library=value.filter(validTrack).slice(0,500);}catch(_){}
@@ -95,7 +134,7 @@ function playbackFailure(generation,attempt,error){
   if(!playbackStarted&&attempt===1){
     status('Stream is slow or unavailable. Retrying once…');
     playbackRetry=setTimeout(()=>{playbackRetry=null;if(generation===playbackGeneration)startPlayback(generation,2);},900);
-  }else status('Playback could not start. The provider may be unavailable, limiting requests, or not allowing this stream. Try the Spotify player above or choose another track.');
+  }else status('Playback could not start. The provider may be unavailable, limiting requests, or not allowing this stream. Try Spotify or a YouTube music video above.');
 }
 function startPlayback(generation,attempt){
   if(generation!==playbackGeneration)return;

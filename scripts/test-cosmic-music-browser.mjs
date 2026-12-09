@@ -18,6 +18,8 @@ try{
  await context.route('**/api/music/audio*',route=>{audioAttempts++;return audioAttempts===1?route.fulfill({status:502,body:'temporary failure'}):route.fulfill({status:200,body:wav,headers:{'content-type':'audio/wav','accept-ranges':'bytes'}});});
  const spotifyLoads=[];
  await context.route('https://open.spotify.com/embed/**',route=>{spotifyLoads.push(route.request().url());return route.fulfill({contentType:'text/html',body:'<p>Spotify fixture</p>'});});
+ const videoLoads=[];
+ await context.route('https://www.youtube-nocookie.com/embed/**',route=>{videoLoads.push(route.request().url());return route.fulfill({contentType:'text/html',body:'<p>YouTube fixture</p>'});});
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);
  assert.equal(await page.locator('#spotify-frame iframe').count(),0,'no third-party iframe until requested');
  const spotifyFrame=page.frameLocator('#spotify-frame iframe');
@@ -33,6 +35,19 @@ try{
  assert.equal(spotifyLoads.at(-1),'https://open.spotify.com/embed/track/abcdefghijk12345678901');
  assert.equal(await page.locator('#spotify-open').getAttribute('href'),'https://open.spotify.com/track/abcdefghijk12345678901');
  await page.locator('#spotify-close').click();assert.equal(await page.locator('#spotify-frame iframe').count(),0);
+ const videoUrl=page.locator('#music-video-url'),videoSubmit=page.locator('#music-video-form button');
+ for(const url of ['https://www.youtube.com.example.org/watch?v=yKNxeF4KMsY','https://youtu.be/yKNxeF4KMsY/extra','https://www.youtube.com/watch?v=%3Ciframe%3E']){
+   await videoUrl.fill(url);await videoSubmit.click();assert.match(await page.locator('#music-video-status').textContent(),/valid YouTube/);
+ }
+ assert.equal(videoLoads.length,0,'invalid video links never navigate the iframe');
+ await page.locator('#spotify-hits').click();
+ await videoUrl.fill('https://youtu.be/yKNxeF4KMsY?si=tracking');await videoSubmit.click();
+ await page.frameLocator('#music-video-frame iframe').getByText('YouTube fixture').waitFor();
+ assert.equal(await page.locator('#spotify-frame iframe').count(),0,'only one provider player runs');
+ assert.equal(videoLoads.at(-1),'https://www.youtube-nocookie.com/embed/yKNxeF4KMsY?playsinline=1');
+ assert.equal(await page.locator('#music-video-frame iframe').getAttribute('referrerpolicy'),'strict-origin-when-cross-origin');
+ assert.equal(await page.locator('#music-video-open').getAttribute('href'),'https://www.youtube.com/watch?v=yKNxeF4KMsY');
+ await page.locator('#music-video-close').click();assert.equal(await page.locator('#music-video-frame iframe').count(),0);
  await page.locator('#search').fill('Artist & track');
  assert.equal(await page.locator('#spotify-search').getAttribute('href'),'https://open.spotify.com/search/Artist%20%26%20track');
  await page.locator('#search').fill('test');await page.locator('#search-form button').click();await page.getByText('<img src=x onerror="window.musicXss=1">',{exact:true}).waitFor();

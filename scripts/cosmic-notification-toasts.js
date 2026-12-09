@@ -5,7 +5,7 @@
   let cloakChild=false;
   try { cloakChild=window.parent===window.top && ['cosmic-frame','cosmic-entry-frame'].includes(window.frameElement?.id); } catch (_) {}
   if ((window.top !== window.self && !cloakChild) || window.__COSMIC_NOTIFICATION_TOASTS_V2__) return;
-  if(document.documentElement.dataset.cosmicNotificationScope==='blocked')return;
+  if(document.documentElement.dataset.notificationScope==='blocked')return;
   window.__COSMIC_NOTIFICATION_TOASTS_V2__ = true;
 
   const pages = location.hostname.endsWith('.github.io');

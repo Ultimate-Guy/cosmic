@@ -21,7 +21,7 @@ assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1'
   panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
   'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v4'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v5'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -116,7 +116,7 @@ const icons=new Map();
 const parentDocument={
   title:'Cosmic',
   getElementById(id){return id==='cosmic-entry-frame'?frame:(icons.get(id)||null);},
-  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',onerror:null,removeAttribute(key){delete this[key];},remove(){icons.delete(this.id);}};},
+  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',dataset:{},onerror:null,removeAttribute(key){delete this[key];},remove(){icons.delete(this.id);}};},
   head:{appendChild(icon){icons.set(icon.id,icon);}}
 };
 const parentWindow={addEventListener(type,handler){if(type==='message')messageHandler=handler;}};

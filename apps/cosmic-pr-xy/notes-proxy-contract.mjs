@@ -177,7 +177,7 @@ async function readResponsePrefix(response, maxBytes = 32768) {
     return (await response.clone().text()).slice(0, maxBytes);
   }
 
-  const reader = response.clone().body.getReader();
+  const reader = response.body.getReader();
   const chunks = [];
   let length = 0;
   try {
@@ -189,7 +189,7 @@ async function readResponsePrefix(response, maxBytes = 32768) {
       length += chunk.length;
     }
   } finally {
-    await reader.cancel().catch(() => {});
+    void reader.cancel().catch(() => {});
     reader.releaseLock();
   }
 
@@ -343,12 +343,14 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
 
 export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   const preferred = normalizeProxyOption(preferredOption);
-  // Xylora is an explicit choice: do not silently switch to or away from it.
-  if (["xylora-browser", "doge-service-worker"].includes(NOTES_PROXY_OPTIONS[preferred].contract)) {
+  // Fixed destinations and browser shells may be explicitly selected, but
+  // only target-aware document routes are suitable for automatic failover.
+  const explicitOnly = new Set(["baked-route", "xylora-browser", "doge-service-worker"]);
+  if (explicitOnly.has(NOTES_PROXY_OPTIONS[preferred].contract)) {
     const result = await verifyProxyOption(preferred, fetchImpl);
     return { ...result, attempted: [preferred], failures: [] };
   }
-  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => !["xylora-browser", "doge-service-worker"].includes(NOTES_PROXY_OPTIONS[id].contract));
+  const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter(id => !explicitOnly.has(NOTES_PROXY_OPTIONS[id].contract));
   const start = optionIds.indexOf(preferred);
   const orderedOptions = [
     ...optionIds.slice(start),
@@ -359,11 +361,12 @@ export async function verifyProxyOptions(preferredOption, fetchImpl = fetch) {
   for (const optionId of orderedOptions) {
     try {
       const result = await verifyProxyOption(optionId, fetchImpl);
+      if (result.verification === "opaque") throw new Error("The provider response could not be verified.");
       return { ...result, attempted: orderedOptions.slice(0, failures.length + 1), failures };
     } catch (error) {
       failures.push(`${NOTES_PROXY_OPTIONS[optionId].label}: ${error.message}`);
     }
   }
 
-  throw new Error(`All ${optionIds.length} proxy options failed their availability checks. ${failures.join(" ")}`);
+  throw Object.assign(new Error(`All ${optionIds.length} document routes failed their availability checks. ${failures.join(" ")}`), {attempted: orderedOptions});
 }

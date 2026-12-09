@@ -119,9 +119,9 @@ const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
-assert.equal(fallbackResult.optionId, "angelfern", "Failover must skip the removed option");
-assert.deepEqual(fallbackResult.attempted, ["futurniture", "angelfern"]);
-assert.equal(fallbackCalls.length, 2, "Failover probes futurniture twice before the fixed-destination option");
+assert.equal(fallbackResult.optionId, "query", "Failover must skip fixed destinations");
+assert.deepEqual(fallbackResult.attempted, ["futurniture", "query"]);
+assert.equal(fallbackCalls.length, 3, "Failover probes the preferred route twice before checking a target-aware route");
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
   "Cosmic Pr-xy must be registered as a standalone Cosmic app");
@@ -286,7 +286,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v36-doge"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v37-search"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -294,16 +294,16 @@ assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="
 assert.ok(browserJs.includes("function beginLoading(tab)") && browserJs.includes("function completeLoading(tab)") &&
   browserJs.includes("function failLoading(tab)"),
   "Browser navigation must expose loading, complete, and error states");
-assert.ok(browserJs.includes("Still waiting for ") && browserJs.includes("Page responded · "),
-  "Loading feedback must distinguish a slow response from a completed navigation");
+assert.ok(browserJs.includes("Page did not respond.") && browserJs.includes("Page responded · "),
+  "Loading feedback must distinguish a timed-out response from a completed navigation");
 assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v23"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v23"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v37"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v37"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
-assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v17"'), "Standalone app must load its updated visual design");
+assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v18"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&
   browserJs.includes('" reachable"') &&
   browserCss.includes(".cn-proxy-state.is-unverified:before"),
@@ -340,7 +340,7 @@ for (const shape of ["boxed","pill","circle"]) {
   assert.ok(prxyHtml.includes(`data-interface-shape="${shape}"`),
     "Appearance Settings is missing interface shape " + shape);
 }
-assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2"'),
+assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3"'),
   "The browser must load the appearance settings runtime");
 assert.ok(appearanceSettings.includes('"cosmicPrxyAppearanceV1"') &&
   appearanceSettings.includes("localStorage.setItem(STORAGE_KEY") &&

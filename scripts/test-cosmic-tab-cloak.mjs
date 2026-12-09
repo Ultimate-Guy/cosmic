@@ -16,7 +16,7 @@ assert.ok(shellBridge.includes('e.source!==frame.contentWindow') && shellBridge.
   'the shell accepts tab updates only from its own Cosmic iframe');
 assert.ok(shellBridge.includes('document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic"'),
   'the outer browser tab receives the selected title and restores Cosmic on None');
-assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=next'),
+assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=candidate'),
   'the outer browser tab receives the selected favicon');
 assert.ok(shellBridge.includes('data.fallbackIcon'), 'the outer favicon has a fallback when an external icon cannot load');
 assert.ok(shellBridge.includes('cosmic-request-tab-cloak')&&shellBridge.includes('frame.addEventListener("load"')&&shellBridge.includes('frame.src='),
@@ -59,7 +59,7 @@ const shellIcons=new Map();
 const shellDocument={
   title:'Cosmic',
   getElementById(id){return id==='cosmic-frame'?frame:(shellIcons.get(id)||null);},
-  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',onerror:null,removeAttribute(key){delete this[key];},remove(){shellIcons.delete(this.id);}};},
+  createElement(tag){return {tagName:String(tag).toUpperCase(),id:'',rel:'',href:'',dataset:{},onerror:null,removeAttribute(key){delete this[key];},remove(){shellIcons.delete(this.id);}};},
   head:{appendChild(icon){shellIcons.set(icon.id,icon);}}
 };
 const shellWindow={addEventListener(type,handler){if(type==='message')shellMessageHandler=handler;}};
@@ -82,7 +82,7 @@ assert.equal(shellDocument.title,'Cosmic','the Command Center shell ignores mess
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
 assert.equal(shellDocument.title,'Home','the reopened shell reapplies the selected saved cloak title');
 const outerIcon=shellDocument.getElementById('cosmic-shell-cloak-icon');
-assert.equal(outerIcon,initial,'a matching authenticated frame reply leaves the parsed top-level link intact');
+assert.notEqual(outerIcon,initial,'the first authenticated frame reply refreshes even the matching startup icon');
 assert.equal(outerIcon.href,'data:image/x-icon;base64,Y2xhc3M=');
 outerIcon.onerror();
 assert.equal(outerIcon.href,selectedFallback,'an ICO error selects the fallback');

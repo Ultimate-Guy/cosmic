@@ -5,7 +5,7 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 ## Features
 
 - Multi-tab browser with a 12-tab limit
-- Address bar with web search
+- Address bar with in-app search results and a new-tab web search fallback
 - Back, forward, reload, and home controls
 - Alt+Left/Right navigation and Ctrl/Command+R reload shortcuts
 - Per-tab history for pages opened from Cosmic's address bar
@@ -13,12 +13,12 @@ Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previou
 - An element picker for same-origin embedded pages
 - Saved bookmarks and quick shortcuts
 - Fullscreen mode
-- Four configurable Notes proxy routes and ten legacy routes with sequential endpoint failover
+- Configurable proxy routes with automatic failover for verified, target-aware document endpoints
 - Direct iframe mode when a proxy is unavailable
 
 ## Notes
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. Option 1 uses a Notes document route; Options 3 and 9 open fixed preconfigured destinations; Options 4–8 open entered addresses in five Xylora mirrors; Options 10 and 11 use path-based proxy routes; Option 12 is an additional YouTube-sourced Xylora mirror tested with Example Domain in an anonymous browser. Option 13 uses the supplied Doge proxy origin and starts its service worker before attempting a routed document; its availability and compatibility are unverified in the user’s network. The Xylora routes are explicit choices, excluded from unrelated automatic failover; only the first mirror has been confirmed by the user on their network. Cosmic crops the provider toolbar but cannot inspect or control its cross-origin contents, guarantee that the connection/loading page is hidden, or verify the current destination or network policy. The proxy check first requests a readable CORS response and rejects HTTP failures and recognizable `AccessDenied`/`NoSuchKey` pages. If the provider blocks CORS, it falls back to a no-CORS reachability request and labels the result unverified: browsers do not expose an opaque response's HTTP status or page content. Back and Forward cover address-bar navigations stored by Cosmic; cross-origin links followed inside a proxy cannot be observed by the parent app. Developer Tools can inspect the document or select elements only when browser same-origin rules permit access; Console and Network data from cross-origin pages are not exposed to the app. Cosmic YouTube playback errors use configured fallback routes for a YouTube embed; Shorts entries also provide a per-item proxy fallback. No proxy can override site or network restrictions.
+This is a browser interface running inside Cosmic, not a standalone Chromium browser. Option 1 uses a Notes document route; Options 3 and 9 open fixed preconfigured destinations; Options 4–8 open entered addresses in five Xylora mirrors; Options 10 and 11 use path-based proxy routes; Option 12 is an additional YouTube-sourced Xylora mirror tested with Example Domain in an anonymous browser. Option 13 uses the supplied Doge proxy origin and starts its service worker before attempting a routed document; its availability and compatibility are unverified in the user’s network. The Xylora routes are explicit choices, excluded from unrelated automatic failover; only the first mirror has been confirmed by the user on their network. Cosmic crops the provider toolbar but cannot inspect or control its cross-origin contents, guarantee that the connection/loading page is hidden, or verify the current destination or network policy. Typed search phrases open a local results page, independent of the selected proxy. When web results are unavailable it can show reference results, and a regular new-tab web search is always available. The proxy check first requests a readable CORS response and rejects HTTP failures and recognizable `AccessDenied`/`NoSuchKey` pages. If the provider blocks CORS, it falls back to a no-CORS reachability request and labels the result unverified: browsers do not expose an opaque response's HTTP status or page content. Back and Forward cover address-bar navigations stored by Cosmic; cross-origin links followed inside a proxy cannot be observed by the parent app. Developer Tools can inspect the document or select elements only when browser same-origin rules permit access; Console and Network data from cross-origin pages are not exposed to the app. Cosmic YouTube playback errors use configured fallback routes for a YouTube embed; Shorts entries also provide a per-item proxy fallback. No proxy can override site or network restrictions.
 
 ## Updating the S3 shells
 

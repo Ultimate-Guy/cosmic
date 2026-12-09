@@ -26,7 +26,11 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/dev-fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><script defer src="/scripts/cosmic-notification-toasts.js"></script><script defer src="/scripts/cosmic-dev-tools.js"></script>');return;}
   if(url.pathname==='/mode-fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><script src="/settings/color-mode.js"></script><style>'+commandCss+'</style><div class="cc-shell"><section class="cc-panel"><button class="cc-btn">Example</button></section></div>');return;}
   if(url.pathname==='/fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Fixture</title><script defer src="/scripts/cosmic-notification-toasts.js"></script>');return;}
-  if(url.pathname==='/cloak') {res.end('<iframe id="cosmic-frame" src="/fixture" style="width:100%;height:600px"></iframe>');return;}
+  if(url.pathname==='/cloak'||url.pathname==='/entry-cloak') {res.end('<iframe id="'+(url.pathname==='/cloak'?'cosmic-frame':'cosmic-entry-frame')+'" src="/fixture" style="width:100%;height:600px"></iframe>');return;}
+  if(url.pathname==='/blocked-fixture'||url.pathname==='/gate-fixture') {
+    const body=url.pathname==='/blocked-fixture'?'<html data-cosmic-notification-scope="blocked"><body>Study or ban</body>':'<div id="password-gate">Entry gate</div>';
+    res.setHeader('Content-Type','text/html');res.end('<!doctype html>'+body+'<script defer src="/scripts/cosmic-notification-toasts.js"></script>');return;
+  }
   const file=path.resolve('.','.'+url.pathname);
   if(!file.startsWith(process.cwd()+path.sep)){res.writeHead(403).end();return;}
   try {const data=await fs.readFile(file);res.setHeader('Content-Type',file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'application/octet-stream');res.end(data);}catch{res.writeHead(404).end();}
@@ -187,17 +191,58 @@ try {
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','nested command notice'));
  await frame.locator('.cosmic-global-notice-text').waitFor();
  await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
+ const ordinaryTab=await ctx.newPage();await ordinaryTab.goto(origin+'/fixture');
+ const entryCloak=await ctx.newPage();await entryCloak.goto(origin+'/entry-cloak');
+ const blocked=await ctx.newPage();await blocked.goto(origin+'/blocked-fixture');
+ const gatePage=await ctx.newPage();await gatePage.goto(origin+'/gate-fixture');
+ const entryFrame=entryCloak.frameLocator('#cosmic-entry-frame');
+ for(const surface of [ordinaryTab,entryFrame])await surface.locator('[data-notice-kind="global_notice"]').waitFor();
+ assert.equal(await nested.locator('#cosmic-global-notice-banner').count(),0,'ordinary nested frame does not duplicate the banner');
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','Live <strong>not HTML</strong>'));
- await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='Live <strong>not HTML</strong>');
- assert.equal(await frame.locator('.cosmic-global-notice-heading').textContent(),'Live Announcement');
- assert.equal(await frame.locator('.cosmic-global-notice-text strong').count(),0);
+ for(const surface of [frame,ordinaryTab,entryFrame]){
+   const live=surface.locator('[data-notice-kind="announcement"]');await live.waitFor();
+   assert.equal(await live.locator('.cosmic-global-notice-text').textContent(),'Live <strong>not HTML</strong>');
+   assert.equal(await live.locator('.cosmic-global-notice-heading').textContent(),'Live Announcement');
+   assert.equal(await live.locator('.cosmic-global-notice-text strong').count(),0);
+   assert.equal(await surface.locator('[data-notice-kind="global_notice"] .cosmic-global-notice-text').textContent(),'nested command notice');
+ }
+ for(const surface of [blocked,gatePage])assert.equal(await surface.locator('#cosmic-global-notice-banner').count(),0);
+ await gatePage.locator('#password-gate').evaluate(el=>el.style.display='none');
+ await gatePage.locator('[data-notice-kind="global_notice"]').waitFor();
+ await gatePage.locator('#password-gate').evaluate(el=>el.style.display='grid');
+ await gatePage.locator('#cosmic-global-notice-banner').waitFor({state:'detached'});
+ await ordinaryTab.evaluate(()=>{const worksheet=document.createElement('div');worksheet.id='calculus-study-sheet';document.body.appendChild(worksheet);});
+ await ordinaryTab.locator('#cosmic-global-notice-banner').waitFor({state:'detached'});
+ await ordinaryTab.evaluate(()=>{document.getElementById('calculus-study-sheet').remove();});
+ await ordinaryTab.locator('[data-notice-kind="announcement"]').waitFor();
  const late=await ctx.newPage();await late.goto(origin+'/fixture');
  await late.locator('.cosmic-global-notice-text').waitFor();
  assert.equal(await late.locator('.cosmic-global-notice-text').textContent(),'nested command notice','later visits see persistent notice only');
  await late.close();
+ await entryFrame.getByRole('button',{name:'Dismiss live announcement'}).click();
+ for(const surface of [frame,ordinaryTab,entryFrame]){
+   await surface.locator('[data-notice-kind="announcement"]').waitFor({state:'detached'});
+   await surface.locator('[data-notice-kind="global_notice"]').waitFor();
+ }
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','Another live announcement'));
+ await entryFrame.locator('[data-notice-kind="announcement"]').waitFor();
+ await entryFrame.getByRole('button',{name:'Dismiss global notice'}).click();
+ for(const surface of [frame,ordinaryTab,entryFrame]){
+   await surface.locator('[data-notice-kind="global_notice"]').waitFor({state:'detached'});
+   await surface.locator('[data-notice-kind="announcement"]').waitFor();
+ }
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','clear'));
- await cloak.waitForFunction(()=>document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('.cosmic-global-notice-text')?.textContent==='nested command notice');
+ await frame.locator('#cosmic-global-notice-banner').waitFor({state:'detached'});
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','Restored notice'));
+ await frame.locator('[data-notice-kind="global_notice"]').waitFor();
+ await ordinaryTab.locator('[data-notice-kind="global_notice"]').waitFor();
+ await ordinaryTab.evaluate(()=>{window.__COSMIC_SITE_BANNED__=true;const panel=document.createElement('section');panel.id='cosmic-permanent-site-ban';document.body.replaceChildren(panel);});
+ await ordinaryTab.locator('#cosmic-global-notice-banner').waitFor({state:'detached'});
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','Not for blocked pages'));
+ await frame.locator('[data-notice-kind="announcement"]').waitFor();
+ assert.equal(await ordinaryTab.locator('#cosmic-global-notice-banner').count(),0,'client ban cannot mount a new banner');
+ await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/announcement','clear'));
  await nested.locator('body').evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));
- await cloak.waitForFunction(()=>!document.querySelector('#cosmic-frame')?.contentDocument?.querySelector('#cosmic-global-notice-banner'));
+ await frame.locator('#cosmic-global-notice-banner').waitFor({state:'detached'});
  await ctx.close();console.log('Local Chromium: scheduled and manual settings/Command Center/Chat mode, notice lifecycle, nested cloak relay and mocked developer command routes passed.');
 } finally {await browser.close();server.close();}

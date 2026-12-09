@@ -538,6 +538,14 @@
       inFlight:null
     };
     window.dispatchEvent(new CustomEvent('cosmic-site-state-updated',{detail:data}));
+    // Share only the two public banners, never admin/account response fields.
+    if(typeof BroadcastChannel==='function'){
+      try{
+        const channel=new BroadcastChannel('cosmic-public-notices-v1');
+        channel.postMessage({announcement:data.announcement||null,notice:data.global.global_notice||null});
+        channel.close();
+      }catch(_){}
+    }
     // Dev Commands can run inside a same-origin Cosmic iframe, while the
     // site-wide notification host lives in the top-level window.
     if(window.top!==window.self){

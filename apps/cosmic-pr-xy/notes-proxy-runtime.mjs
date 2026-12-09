@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v23";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v37";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -52,6 +52,7 @@ function routeFrame(frame, target, force = false) {
   const previous = assignedRoutes.get(frame);
   if (!force && previous?.canonical === canonical && frame.getAttribute("src") === previous.assigned) return;
   previous?.cancel?.();
+  delete frame.dataset.cosmicProxyBootstrap;
   let assigned = canonical;
   const contract = state.available ? NOTES_PROXY_OPTIONS[optionId]?.contract : "";
   const isXylora = contract === "xylora-browser";
@@ -68,13 +69,17 @@ function routeFrame(frame, target, force = false) {
       timer=setTimeout(() => {
         if (cancelled || assignedRoutes.get(frame)!==route) return;
         route.assigned=canonical;
+        delete frame.dataset.cosmicProxyBootstrap;
         nativeFrameSrc.set.call(frame, canonical);
+        frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
       }, 12000);
     }
     frame.addEventListener("load", loaded, {once:true});
     delete frame.dataset.cosmicRoute;
     assignedRoutes.set(frame,route);
+    frame.dataset.cosmicProxyBootstrap="1";
     nativeFrameSrc.set.call(frame,assigned);
+    if(previous && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
     return;
   }
   if (isXylora) {
@@ -86,6 +91,7 @@ function routeFrame(frame, target, force = false) {
   else delete frame.dataset.cosmicRoute;
   assignedRoutes.set(frame, { canonical, assigned });
   nativeFrameSrc.set.call(frame, assigned);
+  if(previous && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
 }
 
 function applyFrameMode() {
@@ -131,6 +137,7 @@ function patchFrameNavigation() {
         assignedRoutes.get(this)?.cancel?.();
         assignedRoutes.delete(this);
         delete this.dataset.cosmicRoute;
+        delete this.dataset.cosmicProxyBootstrap;
         descriptor.set.call(this, raw);
         scheduleReconcile();
         return;
@@ -146,6 +153,18 @@ function patchFrameNavigation() {
         target = parsed.href;
       } catch {
         descriptor.set.call(this, value);
+        return;
+      }
+
+      const targetUrl = new URL(target);
+      if (targetUrl.origin === new URL(document.baseURI).origin && targetUrl.pathname === new URL('./search.html', document.baseURI).pathname) {
+        this.removeAttribute("data-cosmic-notes-target");
+        assignedRoutes.get(this)?.cancel?.();
+        assignedRoutes.delete(this);
+        delete this.dataset.cosmicRoute;
+        delete this.dataset.cosmicProxyBootstrap;
+        descriptor.set.call(this, target);
+        scheduleReconcile();
         return;
       }
 
@@ -241,7 +260,8 @@ async function checkAvailable(tryAll = false) {
     if (id !== checkId) return false;
     state.proxyOption = result.optionId;
     try {
-      localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, state.proxyOption);
+      // An automatic fallback must not overwrite the user’s saved choice.
+      if (!tryAll) localStorage.setItem(NOTES_PROXY_OPTION_STORAGE_KEY, state.proxyOption);
     } catch (error) {
       state.available = false;
       state.error = `Proxy works, but the selected option could not be saved: ${error.message}`;

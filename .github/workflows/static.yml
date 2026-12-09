@@ -138,6 +138,7 @@ jobs:
           node --check apps/cosmic-pr-xy/appearance-settings.mjs
           node --check apps/cosmic-pr-xy/notes-proxy-contract.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
+          node scripts/test-cosmic-prxy-search.mjs
           node scripts/test-futurniture-notes.mjs
           # Keep the service worker (push events) and the permanent-ban appeal UI in syntax validation.
           node --check scripts/cosmic-required-account.js
@@ -290,10 +291,10 @@ jobs:
 
           # Install the same top-level notification runtime on every deployed
           # HTML document, including individual app/game pages. It intentionally
-          # refuses to run inside iframes; their visible top-level shell owns popups.
+          # lets a Cosmic cloak’s visible child own popups, but skips ordinary nested games.
           toast_asset=site/'scripts/cosmic-notification-toasts.js'
           if not toast_asset.is_file(): raise SystemExit('Missing shared notification toast runtime')
-          toast_version='cosmic-notification-toasts-v13-live-announcement'
+          toast_version='cosmic-notification-toasts-v14-public-surfaces'
           learning_asset=site/'scripts/calculus-learning.js'
           if not learning_asset.is_file(): raise SystemExit('Missing calculus learning runtime script')
           entry_cloak_asset=site/'scripts/cosmic-entry-cloak.js'
@@ -304,6 +305,8 @@ jobs:
               try: value=p.read_text(encoding='utf-8')
               except UnicodeDecodeError: continue
               rel_site_path=p.relative_to(site).as_posix()
+              if re.search(r'<html\b[^>]*\bdata-cosmic-notification-scope=["\']blocked["\']',value,re.I):
+                  continue
               is_game_subpage=bool(re.match(r'^pages/lessons/[^/]+/',rel_site_path,re.I))
               relative=os.path.relpath(toast_asset,p.parent).replace(os.sep,'/')
               learning_rel=os.path.relpath(learning_asset,p.parent).replace(os.sep,'/')
@@ -322,7 +325,7 @@ jobs:
                       value=re.sub(r'(<head\b[^>]*>)',lambda m:m.group(1)+'\n'+cloak_tag,value,count=1,flags=re.I)
                   else:
                       value=cloak_tag+'\n'+value
-              if has_external_base:
+              if re.search(r'<base\b[^>]*\bhref\s*=',value,re.I):
                   injected=(
                       '<script data-cosmic-origin-loader>'
                       '(function(){var r=location.hostname.endsWith(".github.io")?"/cosmic/":"/";'
@@ -698,6 +701,7 @@ jobs:
           node scripts/test-cosmic-voice-calls.mjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node scripts/test-cosmic-prxy-option-order.mjs
+          node scripts/test-cosmic-prxy-search.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-studio-home-nav.mjs
@@ -840,6 +844,17 @@ jobs:
           # 'Interactive Study Studio' is facade-only; the real hub's own meta
           # description also mentions AP Calculus AB, so it is not a safe ban.
           ban_body  "session-home-plain" 'Interactive Study Studio'
+
+          # Confirm a real search works without depending on iframe providers.
+          status="$(curl -sS --max-time 18 -o "$body_file" -w '%{http_code}' -H "Cookie: $cookie" "$base/api/prxy/search?q=astronomy" 2>>"$err_file")"
+          want_status "prxy-search" 200
+          if python3 - "$body_file" <<'PY'
+          import json, sys
+          data=json.load(open(sys.argv[1], encoding='utf-8'))
+          assert data.get('ok') is True and data.get('results'), 'No search results received'
+          print('Pr-xy search returned', len(data['results']), data.get('scope'), 'results')
+          PY
+          then note "Pr-xy search returned live results"; else printf '::error title=Pr-xy search::No live results received\n'; FAILURES=1; fi
 
           # No-JS entry path (the facade sidebar is a classic HTML form):
           # wrong code -> themed HTML 401, no cookie; real code -> 303 back to

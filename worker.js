@@ -7659,7 +7659,7 @@ function cosmicSiteBanResponse(request,ban,asDocument=false) {
   if(!asDocument&&new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const appealMarkup='<section id="appeal"><h2>Request a review</h2><p>This form is available for permanent account bans. Submitting an appeal does not restore access.</p><label>Why should this decision be reviewed?<textarea id="appeal-reason" maxlength="1800" minlength="30" required></textarea></label><button id="appeal-submit" type="button">Submit appeal</button><p id="appeal-status" role="status"></p></section><script>(function(){const button=document.getElementById("appeal-submit"),status=document.getElementById("appeal-status"),key="cosmicCloudAccountV1";button.addEventListener("click",async function(){let account=null;try{account=JSON.parse(localStorage.getItem(key)||"null")}catch(_){}const reason=document.getElementById("appeal-reason").value.trim();if(!account||!account.username||!(account.account_token||account.accountToken)){status.textContent="Sign-in session not found on this device. This form requires the existing account session.";return;}if(reason.length<30){status.textContent="Please provide at least 30 characters.";return;}button.disabled=true;try{const response=await fetch("/api/site-ban-appeals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"submit",username:account.username,account_token:account.account_token||account.accountToken,reason})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Appeal could not be submitted.");status.textContent="Appeal submitted. Access remains restricted until a moderator reviews it.";document.getElementById("appeal-reason").disabled=true;}catch(error){status.textContent=error.message||"Request failed.";button.disabled=false;}});})();</script>';
-  const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
+  const html='<!doctype html><html lang="en" data-cosmic-notification-scope="blocked"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
   return new Response(html,{status:403,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','X-Robots-Tag':'noindex, nofollow'}});
 }
 function jsonResponse(request, body, status = 200) {
@@ -8391,33 +8391,25 @@ function looksLikeHtmlDocument(content) {
 
 
 function injectCosmicNotificationToasts(html, pageUrl) {
-  if (typeof html !== 'string' || !html) return html;
-  const version='cosmic-notification-toasts-v13-live-announcement';
+  if (typeof html !== 'string' || !html || /<html\b[^>]*\bdata-cosmic-notification-scope=["']blocked["']/i.test(html)) return html;
+  const version='cosmic-notification-toasts-v14-public-surfaces';
   const asset='scripts/cosmic-notification-toasts.js';
-  let cursor=0,updated=html;
-  while ((cursor=updated.indexOf(asset,cursor))!==-1) {
-    let end=cursor+asset.length;
-    if (updated[end]==='?') {
-      end++;
-      while (end<updated.length && updated[end]!=='\"' && updated[end]!=="'") end++;
-    }
-    const replacement=asset+'?v='+version;
-    updated=updated.slice(0,cursor)+replacement+updated.slice(end);
-    cursor+=replacement.length;
-  }
-  if (updated!==html) return updated;
-  if (updated.includes('data-cosmic-notification-toasts-loader')) return updated;
   let origin;
   try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
-  const src = origin + '/scripts/cosmic-notification-toasts.js?v=' + version;
-  const tag = '<script defer data-cosmic-notification-toasts-loader src=\"' + src + '\"></script>';
-  const headStart=html.toLowerCase().indexOf('<head');
-  if (headStart>=0) { const headEnd=html.indexOf('>',headStart); if(headEnd>=0)return html.slice(0,headEnd+1)+'\\n'+tag+'\\n'+html.slice(headEnd+1); }
-  const htmlStart=html.toLowerCase().indexOf('<html');
-  if (htmlStart>=0) { const htmlEnd=html.indexOf('>',htmlStart); if(htmlEnd>=0)return html.slice(0,htmlEnd+1)+'<head>'+tag+'</head>'+html.slice(htmlEnd+1); }
-  const bodyStart=html.toLowerCase().indexOf('<body');
-  if (bodyStart>=0)return html.slice(0,bodyStart)+tag+html.slice(bodyStart);
-  return tag+html;
+  const tag = '<script defer data-cosmic-notification-toasts-loader src="' + origin + '/' + asset + '?v=' + version + '"></script>';
+  // Resolve against the requested site, not a game's <base> (including relative
+  // bases). Only replace actual external script tags, not inline script strings.
+  let found=false;
+  const updated=html.replace(/<script\b(?=[^>]*\bsrc\s*=\s*["'][^"']*\bscripts\/cosmic-notification-toasts\.js(?:\?[^"']*)?["'])[^>]*>\s*<\/script\s*>/gi,()=>{
+    if(found)return '';
+    found=true;return tag;
+  });
+  if(found)return updated;
+  if(/<script\b[^>]*\bdata-cosmic-origin-loader(?:[\s>])/i.test(html))return html;
+  if(/<head\b[^>]*>/i.test(html))return html.replace(/<head\b[^>]*>/i,head=>head+'\n'+tag+'\n');
+  if(/<html\b[^>]*>/i.test(html))return html.replace(/<html\b[^>]*>/i,root=>root+'<head>'+tag+'</head>');
+  const doctype=html.match(/^\s*<!doctype[^>]*>/i)?.[0]||'';
+  return doctype+tag+html.slice(doctype.length);
 }
 
 const COSMIC_PROXY_WORD_PAIRS = JSON.parse(atob(
@@ -9229,6 +9221,11 @@ async function serveDeadplateAsset(request) {
   headers.delete('X-Frame-Options');
   headers.delete('Content-Security-Policy');
   headers.delete('Content-Security-Policy-Report-Only');
+  if (request.method === 'GET' && (extension === 'html' || extension === 'htm')) {
+    const html = injectCosmicNotificationToasts(await upstream.text(), url.href);
+    for (const name of ['Content-Length','Content-Encoding','ETag','Content-MD5']) headers.delete(name);
+    return new Response(html, {status:upstream.status,statusText:upstream.statusText,headers});
+  }
   return new Response(upstream.body, {
     status:upstream.status,
     statusText:upstream.statusText,
@@ -9302,7 +9299,7 @@ async function serveGfiles(request, env) {
 
 function studyDecoyHtmlResponse() {
   const html = `<!doctype html>
-<html lang="en">
+<html lang="en" data-cosmic-notification-scope="blocked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10518,6 +10515,72 @@ async function handleCosmicMailRelay(request, url) {
   }
 }
 
+// Search uses fixed public endpoints and returns only text and validated links.
+// Do not forward client headers/cookies or accept arbitrary fetch destinations.
+async function cosmicPrxySearchRead(url, accept, signal) {
+  const response=await fetch(url,{redirect:'error',signal,headers:{Accept:accept,'User-Agent':'CosmicSearch/1.0 (public search results)'}});
+  if(!response.ok||!response.body)throw new Error('search-upstream-unavailable');
+  const reader=response.body.getReader(),decoder=new TextDecoder();
+  let text='',bytes=0;
+  try{
+    for(;;){
+      const {value,done}=await reader.read();if(done)return text+decoder.decode();
+      bytes+=value.byteLength;
+      if(bytes>262144){await reader.cancel();throw new Error('search-response-too-large');}
+      text+=decoder.decode(value,{stream:true});
+    }
+  }finally{reader.releaseLock();}
+}
+function cosmicPrxySearchText(value) {
+  const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
+  return String(value||'').replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/,'$1').replace(/&(#(?:x[\da-f]+|\d+)|amp|lt|gt|quot|apos);/gi,(full,code)=>{
+    if(code[0]!=='#')return entities[code.toLowerCase()]||full;
+    const number=code[1]?.toLowerCase()==='x'?parseInt(code.slice(2),16):Number(code.slice(1));
+    return number>0&&number<=0x10ffff?String.fromCodePoint(number):full;
+  }).trim();
+}
+function cosmicPrxySearchResults(items) {
+  const results=[],seen=new Set();
+  for(const item of items){
+    try{
+      const url=new URL(item.url);
+      const title=String(item.title||'').trim().slice(0,240);
+      if(!title||!['https:','http:'].includes(url.protocol)||url.username||url.password||url.href.length>2000||seen.has(url.href))continue;
+      seen.add(url.href);results.push({title,url:url.href});
+      if(results.length>=12)break;
+    }catch(_){}
+  }
+  return results;
+}
+async function handleCosmicPrxySearch(request, env) {
+  const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=UTF-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  if(request.method!=='GET')return reply({ok:false,error:'method-not-allowed'},405);
+  if(!(await hasValidEntrySession(request,env)))return reply({ok:false,error:'not-found'},404);
+  const q=(new URL(request.url).searchParams.get('q')||'').trim();
+  if(!q||q.length>180)return reply({ok:false,error:'invalid-search'},400);
+  let webResults=null;
+  try{
+    const url=new URL('https://www.bing.com/search');url.searchParams.set('q',q);url.searchParams.set('format','rss');
+    const xml=await cosmicPrxySearchRead(url,'application/rss+xml, application/xml',AbortSignal.timeout(3500));
+    if(!/<rss\b/i.test(xml))throw new Error('invalid-search-response');
+    webResults=cosmicPrxySearchResults([...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map(([,item])=>({
+      title:cosmicPrxySearchText(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1]),
+      url:cosmicPrxySearchText(item.match(/<link>([\s\S]*?)<\/link>/i)?.[1])
+    })));
+    if(webResults.length)return reply({ok:true,scope:'web',results:webResults});
+  }catch(_){}
+  try{
+    const url=new URL('https://en.wikipedia.org/w/rest.php/v1/search/title');url.searchParams.set('q',q);url.searchParams.set('limit','12');
+    const text=await cosmicPrxySearchRead(url,'application/json',AbortSignal.timeout(4400));
+    const {pages}=JSON.parse(text);
+    if(!Array.isArray(pages))throw new Error('invalid-search-response');
+    const results=cosmicPrxySearchResults(pages.filter(page=>typeof page?.key==='string'&&page.key).map(page=>({title:page.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(page.key)})));
+    return reply({ok:true,scope:'reference',results});
+  }catch(_){}
+  if(webResults)return reply({ok:true,scope:'web',results:webResults});
+  return reply({ok:false,error:'search-unavailable'},502);
+}
+
 // Music endpoints use the Monochrome-compatible instance protocol without an
 // arbitrary URL proxy. Provider content is untrusted and is never executable.
 const COSMIC_MUSIC_INSTANCES = ['wolf.qqdl.site','maus.qqdl.site','vogel.qqdl.site','katze.qqdl.site','hund.qqdl.site','aether.squid.wtf','zeus.squid.wtf','kraken.squid.wtf','phoenix.squid.wtf','shiva.squid.wtf','chaos.squid.wtf'];
@@ -10749,6 +10812,7 @@ export default {
       return forwardRegistryPath(request, env, '/admin/community', { 'X-Cosmic-Admin-Verified': adminAuthorized ? '1' : '0' });
     }
     if (url.pathname === '/api/admin/accounts' || url.pathname === '/api/admin/account') return handleAdminAccounts(request, env);
+    if (url.pathname === '/api/prxy/search') return handleCosmicPrxySearch(request,env);
     if (url.pathname === '/api/site-state') return handleSiteState(request, env);
     if (url.pathname === '/api/admin/site-state') return handleAdminSiteState(request, env);
     if (url.pathname === '/api/admin/global') return handleAdminGlobal(request, env);

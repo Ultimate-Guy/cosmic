@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Search results</title>
+  <script src="../../settings/color-mode.js?v=2" data-mode-only></script>
+  <style>
+    :root{color-scheme:light dark}html[data-cosmic-color-mode="light"]{color-scheme:light}html[data-cosmic-color-mode="dark"]{color-scheme:dark}
+    body{margin:0;background:Canvas;color:CanvasText;font:16px/1.55 system-ui,sans-serif}main{max-width:800px;padding:clamp(16px,5vw,48px);margin:auto}
+    h1{font-size:clamp(22px,4vw,32px);overflow-wrap:anywhere}ul{padding:0;list-style:none}li{padding:12px 0;border-bottom:1px solid GrayText;overflow-wrap:anywhere}
+    a{color:LinkText}li>a:first-child{font-weight:700}.external{display:block;width:fit-content;font-size:.83rem}#status{color:GrayText}
+  </style>
+  <script type="module" src="search.js?v=1"></script>
+</head>
+<body>
+  <main>
+    <h1 id="query">Search results</h1>
+    <a id="web-search" target="_blank" rel="noopener noreferrer">Open web search in a new browser tab ↗</a>
+    <p id="status" role="status">Searching…</p>
+    <ul id="results"></ul>
+  </main>
+</body>
+</html>

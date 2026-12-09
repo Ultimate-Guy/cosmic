@@ -46,7 +46,7 @@ try {
   const rows=page.locator('#results .row');
   const played=()=>{
     const audio=document.getElementById('audio');
-    return audio.currentTime>.35&&!audio.paused&&document.getElementById('player-source').textContent==='Audius';
+    return audio.currentTime>.35&&!audio.paused&&document.getElementById('player-source').textContent==='Discover';
   };
   let success=false;
   for(let i=0;i<Math.min(await rows.count(),3);i++){

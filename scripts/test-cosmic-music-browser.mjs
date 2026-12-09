@@ -37,7 +37,7 @@ try{
  assert.deepEqual(spotifyLoads,['https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M']);
  const spotifyUrl=page.locator('#spotify-url'),spotifySubmit=page.locator('#spotify-form button');
  for(const url of ['https://open.spotify.com.evil.example/track/abcdefghijk12345678901','https://open.spotify.com@evil.example/track/abcdefghijk12345678901','http://open.spotify.com/track/abcdefghijk12345678901','https://open.spotify.com/artist/abcdefghijk12345678901','javascript:alert(1)']){
-   await spotifyUrl.fill(url);await spotifySubmit.click();assert.match(await page.locator('#spotify-status').textContent(),/Paste an open\.spotify\.com/);
+   await spotifyUrl.fill(url);await spotifySubmit.click();assert.match(await page.locator('#spotify-status').textContent(),/copy a supported track/);
  }
  assert.equal(spotifyLoads.length,1,'invalid links never navigate the iframe');
  await spotifyUrl.fill('https://open.spotify.com/intl-en/track/abcdefghijk12345678901?si=tracking#discard');await spotifySubmit.click();
@@ -87,7 +87,7 @@ try{
  await framed.getByRole('button',{name:'Play <img src=x onerror="window.musicXss=1">'}).click();
  await framed.locator('#audio').evaluate(async audio=>{await new Promise((resolve,reject)=>{const until=Date.now()+5000;const check=()=>audio.currentTime>.05?resolve():Date.now()>until?reject(Error('No playback inside cloak fixture')):setTimeout(check,50);check();});});
  assert.equal(await framed.locator('#spotify-frame iframe').count(),0,'playing a Cosmic stream closes the Spotify iframe');
- await page.locator('#audius-trending').click();
+ await page.locator('#trending-tracks').click();
  const audiusPlay=page.getByRole('button',{name:'Play Independent track'});
  await audiusPlay.waitFor();
  assert.equal(await page.locator('.row').count(),1,'only unique, public live tracks are shown');
@@ -95,7 +95,8 @@ try{
  await audiusPlay.click();
  await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,null,{timeout:5000});
  assert.ok(audiusStreams>0,'Audius audio uses its own official stream and the Cosmic audio element');
- assert.equal(await page.locator('#player-source').textContent(),'Audius');
+ assert.equal(await page.locator('#player-source').textContent(),'Discover');
+ assert.doesNotMatch(await page.locator('main').innerText(),/\baudius\b/i,'public feature copy does not name the streaming implementation');
  await page.locator('#favorite').click();
  await page.reload();await page.locator('[data-view="library"]').click();
  await audiusPlay.waitFor();

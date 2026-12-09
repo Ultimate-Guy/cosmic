@@ -13,6 +13,8 @@
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${bg}"/>${content}</svg>`;
     return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
   }
+  const engineSrc=document.currentScript?.src || new URL('/settings/settings-engine.js',location.origin).href;
+  const tabIcon=id=>new URL(`../imgs/tab-icons/${id}.png`,engineSrc).href;
   const GOOGLE_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAA10lEQVR42u2XMQ7CMAxFu/RGcIFyBM7EXTgEp2GqOjGwMYBgiiLH/na+pVTC0t+qvpc0TZxp2lPd18cbSSrYKqqIB0wXiYJbIjT4djqq6ZZowS2wJQJJsOBhCSZck4BHz4ars+CBtwp5RpwFafSv2/wLCi8l3L9mC14GebF3f3AJsIsmsFyecP4C+xU4XM/uRdYt8IXW6YGbArWEJIBIoHBxN0QENInQ94/MQpnI4lNPxLp6BeDjWGtIogLUrsgrkNIXSiIWOKUzTm/Lh7iYDHE1G+Zymlkf5WK0v7YyhmQAAAAASUVORK5CYII=';
   // One shared preset registry drives both Settings cards and the live tab favicon.
   // Keep the legacy "google" id so existing saved preferences continue to work.
@@ -22,7 +24,7 @@
       description: 'Tab title: Google Search',
       url: 'https://www.google.com/',
       title: 'Google Search',
-      icon: 'https://www.google.com/favicon.ico',
+      icon: tabIcon('google'),
       fallbackIcon: GOOGLE_PNG,
       accent: '#4285f4',
       iconClass: 'fa-magnifying-glass'
@@ -32,7 +34,7 @@
       description: 'Tab title: Home',
       url: 'https://classroom.google.com/',
       title: 'Home',
-      icon: 'https://ssl.gstatic.com/classroom/ic_product_classroom_32.png',
+      icon: tabIcon('classroom'),
       fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAcElEQVR42mNgGAU4wJctDP+piQfMYpIcQmvLCToCpoB/bgRNMF4HILuQ1g7A6ohRB5DjAGRAdwdgA3RzAD4w6oCRkQZGdi4gBtDMAaQAqjuAHDDqgNHqeGQ6AF96INgwpZcDBm+zfMA7JoOiazbiAAAXWnPTc/ffOwAAAABJRU5ErkJggg==',
       accent: '#1967d2',
       iconClass: 'fa-chalkboard'
@@ -42,7 +44,7 @@
       description: 'Tab title: Home- Google Drive',
       url: 'https://drive.google.com/',
       title: 'Home- Google Drive',
-      icon: 'https://ssl.gstatic.com/images/branding/product/2x/hh_drive_36dp.png',
+      icon: tabIcon('drive'),
       fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAoElEQVR42t3Xuw2AMAxAwTTU7MQULMQYbMJYdBRBFKAUjok/ODaWXKJ3AoFISp4nK02XKAuTjaZrvIoICTi24VkRQBoXI6gXjusMAqiImIArfq8UEQ9QxjUQJAAUxwAtCBVA7ZVUBWBx7LvwhogBaIlzEf4BlDgHgQJqcS4AQqCAadnVtxnwRRxC+AWYPwKru/C/n9KwZwO/RzMXh1PrOQGJzrG2AYv27wAAAABJRU5ErkJggg==',
       accent: '#0f9d58',
       iconClass: 'fa-hard-drive'
@@ -52,7 +54,7 @@
       description: 'Tab title: Google',
       url: 'https://google.com/',
       title: 'Google',
-      icon: 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ-F3_6hB9cUkv5vxi_GjFofm5vzlirScxhq6A6x3R_XdlkCr0lhjO4p04&s=10',
+      icon: tabIcon('mail'),
       fallbackIcon: GOOGLE_PNG,
       accent: '#4285f4',
       iconClass: 'fa-envelope'
@@ -62,7 +64,7 @@
       description: 'Tab title: Canvas LMS',
       url: 'https://forsyth.instructure.com/',
       title: 'Canvas LMS',
-      icon: 'https://du11hjcvx0uqb.cloudfront.net/dist/images/favicon-e10d657a73.ico',
+      icon: tabIcon('canvas'),
       fallbackIcon: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAvklEQVR42tWXwQ2AIAxF2cch3H8MPXl0A01MSIzS9ltK+iXhIEH+o6WllPKntm77gfShwlYLBUFFLZhh4ss8XT0cAtl1FUcgKkiYuAcAgmiZXRLRAKRx0x2a+HNBdLwFAZveWgxxTeufJsQXAGnXbgAt5DQzW9+SxV5noSfZ9CQpV9xHzVMBEL8jAHA03AE8J98TEbwA6S6gOIQpYZiaiNJTMcVllH4dUxQk6SUZRVFKUZZTPEwonmY0j9OR7QS9vAxDOfgXjgAAAABJRU5ErkJggg==',
       accent: '#e66000',
       iconClass: 'fa-layer-group'
@@ -72,7 +74,7 @@
       description: 'Tab title: Clever | Portal',
       url: 'https://clever.com/',
       title: 'Clever | Portal',
-      icon: 'https://assets.clever.com/favicon.ico',
+      icon: tabIcon('clever'),
       fallbackIcon: makeBrandedSvgIcon('#2563eb','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="38" font-weight="800" fill="#fff">C</text>'),
       accent: '#2563eb',
       iconClass: 'fa-graduation-cap'
@@ -82,7 +84,7 @@
       description: 'Tab title: Dashboard | Khan Academy',
       url: 'https://www.khanacademy.org/',
       title: 'Dashboard | Khan Academy',
-      icon: 'https://cdn.kastatic.org/images/favicon.ico',
+      icon: tabIcon('khan'),
       fallbackIcon: makeBrandedSvgIcon('#0a2a66','<path d="M32 14c9 5 14 14 14 24 0 6-5 12-14 12s-14-6-14-12c0-10 5-19 14-24z" fill="#14bf96"/><circle cx="32" cy="24" r="4.5" fill="#fff"/>'),
       accent: '#14bf96',
       iconClass: 'fa-leaf'
@@ -92,7 +94,7 @@
       description: 'Tab title: Untitled document - Google Docs',
       url: 'https://docs.google.com/',
       title: 'Untitled document - Google Docs',
-      icon: 'https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico',
+      icon: tabIcon('docs'),
       fallbackIcon: makeBrandedSvgIcon('#4285f4','<rect x="18" y="20" width="28" height="4" rx="2" fill="#fff"/><rect x="18" y="30" width="28" height="4" rx="2" fill="#fff"/><rect x="18" y="40" width="20" height="4" rx="2" fill="#fff"/>'),
       accent: '#4285f4',
       iconClass: 'fa-file-lines'
@@ -102,7 +104,7 @@
       description: 'Tab title: Untitled presentation - Google Slides',
       url: 'https://docs.google.com/presentation/',
       title: 'Untitled presentation - Google Slides',
-      icon: 'https://ssl.gstatic.com/docs/presentations/images/favicon-2023q4.ico',
+      icon: tabIcon('slides'),
       fallbackIcon: makeBrandedSvgIcon('#f4b400','<rect x="14" y="18" width="36" height="28" rx="4" fill="none" stroke="#fff" stroke-width="4"/><rect x="20" y="25" width="24" height="14" rx="2" fill="#fff"/>'),
       accent: '#f4b400',
       iconClass: 'fa-display'
@@ -112,7 +114,7 @@
       description: 'Tab title: Untitled spreadsheet - Google Sheets',
       url: 'https://docs.google.com/spreadsheets/',
       title: 'Untitled spreadsheet - Google Sheets',
-      icon: 'https://ssl.gstatic.com/docs/spreadsheets/images/favicon-2023q4.ico',
+      icon: tabIcon('sheets'),
       fallbackIcon: makeBrandedSvgIcon('#0f9d58','<rect x="15" y="17" width="34" height="30" rx="3" fill="none" stroke="#fff" stroke-width="4"/><line x1="15" y1="27" x2="49" y2="27" stroke="#fff" stroke-width="3.5"/><line x1="15" y1="37" x2="49" y2="37" stroke="#fff" stroke-width="3.5"/><line x1="29" y1="17" x2="29" y2="47" stroke="#fff" stroke-width="3.5"/>'),
       accent: '#0f9d58',
       iconClass: 'fa-table'
@@ -122,7 +124,7 @@
       description: 'Tab title: Desmos | Graphing Calculator',
       url: 'https://www.desmos.com/calculator',
       title: 'Desmos | Graphing Calculator',
-      icon: 'https://www.desmos.com/assets/img/apps/graphing/favicon.ico',
+      icon: tabIcon('desmos'),
       fallbackIcon: makeBrandedSvgIcon('#1a73e8','<path d="M12 44 Q24 14 34 32 T52 18" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>'),
       accent: '#2f72dc',
       iconClass: 'fa-chart-line'
@@ -132,7 +134,7 @@
       description: 'Tab title: Edpuzzle',
       url: 'https://edpuzzle.com/',
       title: 'Edpuzzle',
-      icon: 'https://edpuzzle.com/favicon.ico',
+      icon: tabIcon('edpuzzle'),
       fallbackIcon: makeBrandedSvgIcon('#2563eb','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">e</text>'),
       accent: '#2563eb',
       iconClass: 'fa-puzzle-piece'
@@ -142,7 +144,7 @@
       description: 'Tab title: IXL | Math, Language Arts, Science',
       url: 'https://www.ixl.com/',
       title: 'IXL | Math, Language Arts, Science',
-      icon: 'https://www.ixl.com/favicon.ico',
+      icon: tabIcon('ixl'),
       fallbackIcon: makeBrandedSvgIcon('#54b728','<text x="32" y="41" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="900" fill="#fff">IXL</text>'),
       accent: '#54b728',
       iconClass: 'fa-square-check'
@@ -152,7 +154,7 @@
       description: 'Tab title: Home | Schoology',
       url: 'https://app.schoology.com/',
       title: 'Home | Schoology',
-      icon: 'https://asset-cdn.schoology.com/sites/all/themes/schoology_theme/favicon.ico',
+      icon: tabIcon('schoology'),
       fallbackIcon: makeBrandedSvgIcon('#0284c7','<circle cx="32" cy="32" r="21" fill="none" stroke="#fff" stroke-width="3.5"/><text x="32" y="42" text-anchor="middle" font-family="Arial,sans-serif" font-size="29" font-weight="800" fill="#fff">S</text>'),
       accent: '#0284c7',
       iconClass: 'fa-school'
@@ -162,7 +164,7 @@
       description: 'Tab title: Wikipedia, the free encyclopedia',
       url: 'https://en.wikipedia.org/',
       title: 'Wikipedia, the free encyclopedia',
-      icon: 'https://en.wikipedia.org/static/favicon/wikipedia.ico',
+      icon: tabIcon('wikipedia'),
       fallbackIcon: makeBrandedSvgIcon('#f8fafc','<rect x="2" y="2" width="60" height="60" rx="12" fill="none" stroke="#cbd5e1" stroke-width="3"/><text x="32" y="44" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-weight="700" fill="#0f172a">W</text>'),
       accent: '#3366cc',
       iconClass: 'fa-book-open'
@@ -172,7 +174,7 @@
       description: 'Tab title: Brainly - Homework Help',
       url: 'https://brainly.com/',
       title: 'Brainly - Homework Help',
-      icon: 'https://brainly.com/favicon.ico',
+      icon: tabIcon('brainly'),
       fallbackIcon: makeBrandedSvgIcon('#0f172a','<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="900" fill="#4ade80">B</text>'),
       accent: '#0ea5e9',
       iconClass: 'fa-brain'
@@ -182,7 +184,7 @@
       description: 'Tab title: Gimkit - live learning game show',
       url: 'https://www.gimkit.com/',
       title: 'Gimkit - live learning game show',
-      icon: 'https://www.gimkit.com/favicon.ico',
+      icon: tabIcon('gimkit'),
       fallbackIcon: makeBrandedSvgIcon('#1e1b4b','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#a5b4fc">G</text>'),
       accent: '#4f46e5',
       iconClass: 'fa-bolt'
@@ -192,7 +194,7 @@
       description: 'Tab title: Blooket',
       url: 'https://www.blooket.com/',
       title: 'Blooket',
-      icon: 'https://www.blooket.com/favicon.ico',
+      icon: tabIcon('blooket'),
       fallbackIcon: makeBrandedSvgIcon('#0bc2cf','<text x="32" y="45" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="900" fill="#fff">B</text>'),
       accent: '#0891b2',
       iconClass: 'fa-cubes'
@@ -202,7 +204,7 @@
       description: 'Tab title: Quizlet: Study Tools & Flashcards',
       url: 'https://quizlet.com/',
       title: 'Quizlet: Study Tools & Flashcards',
-      icon: 'https://quizlet.com/favicon.ico',
+      icon: tabIcon('quizlet'),
       fallbackIcon: makeBrandedSvgIcon('#4255ff','<text x="32" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="36" font-weight="800" fill="#fff">Q</text>'),
       accent: '#4255ff',
       iconClass: 'fa-clone'
@@ -279,7 +281,7 @@
     const links=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
     originalFaviconLinks=new Map(
       links.map(link=>{
-        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes')});
+        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes'),media:link.getAttribute('media')});
         return [link,link.getAttribute('href')];
       })
     );
@@ -289,11 +291,12 @@
     links.forEach(link=>{
       if(!originalFaviconLinks.has(link)){
         originalFaviconLinks.set(link,link.getAttribute('href'));
-        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes')});
+        originalFaviconMeta.set(link,{type:link.getAttribute('type'),sizes:link.getAttribute('sizes'),media:link.getAttribute('media')});
       }
       link.dataset.cosmicCloak='true';
       link.removeAttribute('type');
       link.removeAttribute('sizes');
+      link.removeAttribute('media');
       if(link.getAttribute('href')!==targetHref)link.href=targetHref;
     });
   }
@@ -301,13 +304,12 @@
   function setDocumentFavicon(href,fallbackHref){
     rememberOriginalFavicons();
     let links=Array.from(document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]'));
-    if(!links.length){
+    if(!links.some(link=>link.relList.contains('icon'))){
       generatedCloakIcon=document.createElement('link');
       generatedCloakIcon.rel='icon';
       generatedCloakIcon.dataset.cosmicCloak='true';
       document.head.appendChild(generatedCloakIcon);
-      links=[generatedCloakIcon];
-      originalFaviconLinks.set(generatedCloakIcon,null);
+      links.push(generatedCloakIcon);
     }
     const seq=++activeCloakIconSeq;
     const safeFallback=typeof fallbackHref==='string'&&fallbackHref?fallbackHref:'';
@@ -356,6 +358,7 @@
       if(meta){
         if(meta.type===null)link.removeAttribute('type');else link.setAttribute('type',meta.type);
         if(meta.sizes===null)link.removeAttribute('sizes');else link.setAttribute('sizes',meta.sizes);
+        if(meta.media===null)link.removeAttribute('media');else link.setAttribute('media',meta.media);
       }
       if(href===null)link.removeAttribute('href');
       else link.setAttribute('href',href);
@@ -396,7 +399,7 @@
     }else{
       document.title=preset.title;
       const fallbackIcon=preset.fallbackIcon||makeCloakIcon(preset.accent);
-      const iconUrl=preset.icon||fallbackIcon;
+      const iconUrl=(changed?'':activeCloakIconUrl)||preset.icon||fallbackIcon;
       if(changed)setDocumentFavicon(iconUrl,fallbackIcon);
       syncTopLevelTab(true,preset.title,iconUrl,fallbackIcon);
     }
@@ -505,7 +508,6 @@
     window.addEventListener('keydown',window.__cosmicPanicHandler,true);
   }
 
-  const engineSrc=document.currentScript?.src || new URL('/settings/settings-engine.js',location.origin).href;
   function installStyle(){
     if(document.getElementById('cosmic-settings-engine-style'))return;
     const style=document.createElement('style');style.id='cosmic-settings-engine-style';

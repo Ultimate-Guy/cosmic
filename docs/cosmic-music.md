@@ -6,6 +6,10 @@ Use **Load Today’s Top Hits** to open Spotify’s official playlist embed, or 
 
 Run **Cosmic PR release checks → Run workflow → spotify_live** to verify the real embedded playlist UI on the deployed site. This does not test full-length or signed-in audio.
 
+## YouTube music videos
+
+**Play a music video** offers a separate route when a Spotify embed only plays a preview. Search on YouTube, paste the video’s share link, then use the official embedded player. The video remains visible and streams directly from YouTube. Cosmic neither extracts audio nor proxies the video. If the video is not embeddable or unavailable in your region, follow **Open on YouTube**. Loading another player closes the previous iframe to avoid overlapping playback.
+
 ## Original Cosmic catalog
 
 The Cosmic UI is a fresh, narrower implementation inspired by the 55GMS/Monochrome player and compatible with its third-party search/track API protocol; it is not a copy of that complete player or relay. It supports track/album/artist search, album tracks, queue, device-local favorites, playlists and recent listening, a Cosmic Mix built from the current results or local library, an optional locally saved glow, plain lyrics from LRCLIB, play/pause, previous/next, seek, volume, shuffle and repeat. The interface was redesigned with the prototype appearance/features by the repository owner's explicit permission; it does not use the prototype's Jamendo catalog, application key or tracks. Search and playback continue through the existing 55GMS-compatible Cosmic relay. The Music home shows local recent and saved tracks rather than loading a separate catalog. Last.fm, synced lyrics, downloads, offline listening, catalog-based featured recommendations, advanced playlist management and playback across page navigation are not implemented. Cosmic Mix shuffles already available search results or locally saved/recent tracks; it is not a recommendation service. The third-party services, catalog and audio are not operated or supplied by Cosmic. The user has confirmed necessary rights, but service availability and provider terms still need verification.

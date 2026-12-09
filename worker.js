@@ -7629,7 +7629,7 @@ function shouldCheckGlobalSiteBan(request,url) {
   if(path.startsWith('/api/'))return false;
   if(request?.method!=='GET'&&request?.method!=='HEAD')return false;
   const accept=String(request?.headers?.get('Accept')||'');
-  return request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
+  return path==='/'||path==='/index.html'||request?.mode==='navigate'||accept.toLowerCase().includes('text/html');
 }
 
 async function cosmicLookupSiteBan(request,env) {
@@ -7654,9 +7654,9 @@ async function cosmicLookupSiteBan(request,env) {
     return result.banned?result:null;
   }catch(_){return {lookupUnavailable:true};}
 }
-function cosmicSiteBanResponse(request,ban) {
+function cosmicSiteBanResponse(request,ban,asDocument=false) {
   const reason=String(ban?.reason||'No reason was supplied.').slice(0,500);
-  if(new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
+  if(!asDocument&&new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const appealMarkup='<section id="appeal"><h2>Request a review</h2><p>This form is available for permanent account bans. Submitting an appeal does not restore access.</p><label>Why should this decision be reviewed?<textarea id="appeal-reason" maxlength="1800" minlength="30" required></textarea></label><button id="appeal-submit" type="button">Submit appeal</button><p id="appeal-status" role="status"></p></section><script>(function(){const button=document.getElementById("appeal-submit"),status=document.getElementById("appeal-status"),key="cosmicCloudAccountV1";button.addEventListener("click",async function(){let account=null;try{account=JSON.parse(localStorage.getItem(key)||"null")}catch(_){}const reason=document.getElementById("appeal-reason").value.trim();if(!account||!account.username||!(account.account_token||account.accountToken)){status.textContent="Sign-in session not found on this device. This form requires the existing account session.";return;}if(reason.length<30){status.textContent="Please provide at least 30 characters.";return;}button.disabled=true;try{const response=await fetch("/api/site-ban-appeals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"submit",username:account.username,account_token:account.account_token||account.accountToken,reason})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Appeal could not be submitted.");status.textContent="Appeal submitted. Access remains restricted until a moderator reviews it.";document.getElementById("appeal-reason").disabled=true;}catch(error){status.textContent=error.message||"Request failed.";button.disabled=false;}});})();</script>';
   const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
@@ -7840,11 +7840,51 @@ function recordEntryFailure(key) {
   }
 }
 
-function entryAuthFormResponse(status, message) {
+function entryAuthFormResponse(status, message, title = 'Sign in to sync progress', anchor = 'study-signin') {
   // Plain-HTML answer for classic form posts (no JavaScript involved): the
   // browser shows this page directly, themed like the study site.
-  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in — Calculus Studio</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5f9;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;text-align:center;padding:24px}main{max-width:420px}h1{font-size:1.3rem;margin:10px 0 6px}.err{color:#b91c1c;font-size:.95rem;margin:0 0 18px}.mark{font-size:44px;font-family:Georgia,serif;color:#1d4ed8}a{color:#1d4ed8;font-weight:600}</style></head><body><main><div class="mark">∫</div><h1>Sign in to sync progress</h1><p class="err">' + message + '</p><a href="/">Back to the study studio</a></main></body></html>';
+  const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in — Calculus Studio</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5f9;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;text-align:center;padding:24px}main{max-width:420px}h1{font-size:1.3rem;margin:10px 0 6px}.err{color:#b91c1c;font-size:.95rem;margin:0 0 18px}.mark{font-size:44px;font-family:Georgia,serif;color:#1d4ed8}a{color:#1d4ed8;font-weight:600}</style></head><body><main><div class="mark">∫</div><h1>' + title + '</h1><p class="' + (status>=400?'err':'') + '">' + message + '</p><a href="/#' + anchor + '">Back to the study studio</a></main></body></html>';
   return new Response(html, { status, headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': 'no-store' } });
+}
+
+async function handleStudyAccountRequest(request,env) {
+  const respond=(status,text)=>entryAuthFormResponse(status,text,'Request an account','study-signup');
+  if(request.method!=='POST')return respond(405,'Open the study studio to request an account.');
+  const target=new URL(request.url);
+  if(request.headers.get('Origin')!==target.origin)return respond(403,'Submit the form directly from the study studio.');
+  if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(request.headers.get('Content-Type')||''))return respond(415,'Use the account request form.');
+  let params;
+  try {
+    const reader=request.body.getReader(),decoder=new TextDecoder();
+    let bytes=0,text='';
+    while(true){
+      const {done,value}=await reader.read();if(done)break;
+      bytes+=value.byteLength;
+      if(bytes>8192){await reader.cancel();return respond(413,'The form was too large.');}
+      text+=decoder.decode(value,{stream:true});
+    }
+    params=new URLSearchParams(text+decoder.decode());
+  }catch(_){return respond(400,'Could not read the form. Please try again.');}
+  const username=params.get('username')||'',password=params.get('password')||'';
+  if(!password||password!==params.get('confirm_password'))return respond(400,'Enter matching passwords.');
+  const headers=new Headers(request.headers);
+  headers.set('Content-Type','application/json');headers.delete('Content-Length');
+  const routed=new Request(target,{method:'POST',headers,body:JSON.stringify({username,password})});
+  const result=await forwardRegistryPath(routed,env,'/reserve');
+  const data=await result.json().catch(()=>({}));
+  if(data.error==='site-banned')return cosmicSiteBanResponse(request,data,true);
+  if(result.ok&&data.ok===true&&data.pending===true&&data.request_id){
+    return respond(202,'Your account request was sent to the owner. Once it is approved, sign in with the username and password you chose. Browser approval is a separate step.');
+  }
+  const errors={
+    'invalid-username':'Enter a valid username.',
+    'invalid-password':'Choose a shorter password.',
+    'taken':'That account already exists. Use sign in instead.',
+    'request-pending':'There is already a request for that username. Wait for the owner to review it.',
+    'signup-blocked':'Account creation for this username is blocked.',
+    'rate-limited':'Too many requests. Please wait and try again.'
+  };
+  return respond(result.ok?502:result.status,Object.hasOwn(errors,data.error)?errors[data.error]:'The request could not be confirmed. Please try again later.');
 }
 
 async function handleEntryAuth(request, env) {
@@ -7859,6 +7899,10 @@ async function handleEntryAuth(request, env) {
   // Two client shapes: the facade's classic HTML form (works with JavaScript
   // disabled, in every browser) and the JSON API used by scripts.
   const isFormPost = /application\/x-www-form-urlencoded/i.test(String(request.headers.get('Content-Type') || ''));
+  if(isFormPost) {
+    const banned=await cosmicLookupSiteBan(request,env);
+    if(banned&&!banned.lookupUnavailable)return cosmicSiteBanResponse(request,banned,true);
+  }
   if (entryAttemptBlocked(attemptKey)) {
     return isFormPost
       ? entryAuthFormResponse(429, 'Too many attempts. Please wait a few minutes and try again.')
@@ -8059,7 +8103,8 @@ async function forwardRegistryPath(request, env, path, extraHeaders = null) {
     const response = await env.USERNAME_REGISTRY.get(id).fetch(new Request(target, {
       method: request.method,
       headers,
-      body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body
+      body: request.method === 'GET' || request.method === 'HEAD' ? undefined : request.body,
+      duplex: 'half'
     }));
     if(response.status===101&&response.webSocket)return response;
     return forwardJsonResponse(request, response);
@@ -9387,7 +9432,7 @@ body{background:#f5f7fc}
     <a class="signin-btn" id="signin-open" href="#study-signin">Sign in to sync progress</a>
   </div>
 </header>
-<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><a class="signin-btn" id="signin-open-2" href="#study-signin">Sign in</a></div>
+<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><a class="signin-btn" id="signin-open-2" href="#study-signin">Sign in</a><a href="#study-signup">Request an account</a></div>
 <div class="layout">
 <aside class="side">
   <div class="side-card">
@@ -9410,6 +9455,19 @@ body{background:#f5f7fc}
       <label for="study-owner-password">Owner approval</label>
       <input id="study-owner-password" type="password" name="admin_password" placeholder="Owner enters password" autocomplete="off" required>
       <button class="signin-btn" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div class="side-card study-signin-card" id="study-signup">
+    <div class="side-title">New account?</div>
+    <p>Send an account creation request to the owner. Submitting the form does not approve this browser or create an account immediately.</p>
+    <form action="/api/study-account-request" method="post">
+      <label for="study-new-username">Username</label>
+      <input id="study-new-username" name="username" maxlength="128" autocomplete="username" required>
+      <label for="study-new-password">Password</label>
+      <input id="study-new-password" type="password" name="password" maxlength="256" autocomplete="new-password" required>
+      <label for="study-confirm-password">Confirm password</label>
+      <input id="study-confirm-password" type="password" name="confirm_password" maxlength="256" autocomplete="new-password" required>
+      <button class="signin-btn" type="submit">Request an account</button>
     </form>
   </div>
 </aside>
@@ -9843,7 +9901,8 @@ activate(initial);
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=UTF-8',
-      'Cache-Control': 'public, max-age=300'
+      'Cache-Control': 'no-store',
+      'X-Cosmic-Study-Page': '1'
     }
   });
 }
@@ -10599,6 +10658,7 @@ export default {
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     if (url.pathname === '/api/entry-auth') return handleEntryAuth(request, env);
+    if (url.pathname === '/api/study-account-request') return handleStudyAccountRequest(request,env);
     if (url.pathname === '/api/developer/mail-backup') return handleCosmicMailBackup(request, env);
     if (url.pathname === '/api/developer/mail-backup-probe') return handleCosmicBackupProbe(request, env, 'mail');
     if (url.pathname === '/api/developer/cloud-backup-probe') return handleCosmicBackupProbe(request, env, 'cloud');

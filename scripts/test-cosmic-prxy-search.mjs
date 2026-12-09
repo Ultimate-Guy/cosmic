@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {verifyProxyOption,verifyProxyOptions} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
+import {decodeToken,verifyProxyOption,verifyProxyOptions} from '../apps/cosmic-pr-xy/notes-proxy-contract.mjs';
 
 const worker=readFileSync('worker.js','utf8');
 const start=worker.indexOf('async function cosmicPrxySearchRead(');
@@ -52,16 +52,33 @@ const offline=await app(searchRequest('paper'),{});
 assert.equal(offline.status,200);
 assert.deepEqual(await offline.json(),{ok:true,scope:'external',results:[],search_url:'https://duckduckgo.com/?q=paper'});
 
+const probeHtml=url=>{
+  const target=new URL(decodeToken(new URL(url).pathname.split('/').filter(Boolean).at(-1)));
+  const id=target.searchParams.get('id');
+  assert.equal(target.pathname,'/api/document-check');
+  assert.match(id,/^[a-f0-9]{32}$/);
+  return `<title>Document check</title><p>document-check:${id}</p>`;
+};
+const placeholder='<p>This domain is for use in documentation examples without needing permission.</p>';
+const asHtml=body=>new Response(body,{headers:{'Content-Type':'text/html'}});
+await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml(placeholder)),/different page/);
+await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml('<p>document-check:'+'a'.repeat(32)+'</p>')),/different page/);
+await assert.rejects(verifyProxyOption('futurniture',async()=>({type:'opaque'})),/could not be verified/);
+await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml(placeholder),'https://www.wikipedia.org/'),/documentation placeholder/);
+assert.equal((await verifyProxyOption('futurniture',async()=>asHtml(placeholder),'https://example.com/')).optionId,'futurniture');
+
 let cancelled=false;
-const streaming=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode('<title>Example Domain</title>'+' '.repeat(32768)));},cancel(){cancelled=true;return new Promise(()=>{});}});
-const checked=await Promise.race([verifyProxyOption('futurniture',async()=>new Response(streaming,{headers:{'Content-Type':'text/html'}})),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Probe stalled on a streamed response')),400))]);
+const checked=await Promise.race([verifyProxyOption('futurniture',async url=>{
+  const streaming=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(probeHtml(url)+' '.repeat(32768)));},cancel(){cancelled=true;return new Promise(()=>{});}});
+  return new Response(streaming,{headers:{'Content-Type':'text/html'}});
+}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Probe stalled on a streamed response')),400))]);
 assert.equal(checked.optionId,'futurniture');
 assert.equal(cancelled,true,'a bounded provider probe must not await cancellation of a streaming body');
 const checks=[];
 const fallback=await verifyProxyOptions('futurniture',async(url)=>{
   checks.push(new URL(url).hostname);
-  return checks.length===1?{type:'opaque'}:new Response('<title>Example Domain</title>',{headers:{'Content-Type':'text/html'}});
+  return checks.length===1?asHtml(placeholder):asHtml(probeHtml(url));
 });
-assert.equal(fallback.optionId,'query','opaque health checks are not proof of a working automatic route');
+assert.equal(fallback.optionId,'query','a placeholder is not proof of a working automatic route');
 assert.deepEqual(checks,['futurniture.site','proxy.ikunbeautiful.workers.dev']);
-console.log('Cosmic Pr-xy search access, bounded feeds, safe results, upstream fallback, and streaming probe checks passed.');
+console.log('Cosmic Pr-xy search access, safe results, upstream fallback, and document probe checks passed.');

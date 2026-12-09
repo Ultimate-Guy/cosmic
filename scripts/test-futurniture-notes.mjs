@@ -86,20 +86,22 @@ assert.throws(
   "Notes proxy routes must reject embedded credentials"
 );
 
+const readProbe = url => new URL(decodeToken(new URL(url).pathname.split('/').filter(Boolean).at(-1)));
+const probeHtml = url => `<!doctype html><title>Document check</title><p>document-check:${readProbe(url).searchParams.get('id')}</p>`;
 const shellOptions = [];
 const optionOneCheck = await verifyProxyOption("futurniture", async (url, options) => {
   shellOptions.push({url, mode: options.mode});
-  return new Response("<!doctype html><title>Example Domain</title>", { status: 200 });
+  return new Response(probeHtml(url), { status: 200, headers: { "Content-Type": "text/html" } });
 });
 assert.equal(optionOneCheck.optionId, "futurniture", "Option 1 health check should accept a reachable Futurniture route");
 assert.deepEqual(shellOptions, [{
-  url: toProxyOptionUrl("futurniture", NOTES_PROXY_TEST_URL),
+  url: toProxyOptionUrl("futurniture", readProbe(shellOptions[0].url).href),
   mode: "cors"
 }]);
 const cosmicRequests = [];
 const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
   cosmicRequests.push(url);
-  return new Response("<!doctype html><title>Example Domain</title>", {
+  return new Response(probeHtml(url), {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
@@ -107,7 +109,7 @@ assert.equal(optionTwoCheck.optionId, "cosmic", "Option 11 health check should v
 assert.equal(optionTwoCheck.baseUrl, NOTES_PROXY_OPTIONS.cosmic.baseUrl,
   "Option 11 health check should verify the Cosmic Worker");
 assert.deepEqual(cosmicRequests, [
-  toProxyOptionUrl("cosmic", NOTES_PROXY_TEST_URL)
+  toProxyOptionUrl("cosmic", readProbe(cosmicRequests[0]).href)
 ]);
 const fallbackCalls = [];
 const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
@@ -115,7 +117,7 @@ const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
   if (String(url).startsWith(NOTES_PROXY_OPTIONS.futurniture.baseUrl)) {
     throw new TypeError("network unavailable");
   }
-  return new Response("<!doctype html><title>Proxy shell</title>", {
+  return new Response(probeHtml(url), {
     status: 200, headers: { "Content-Type": "text/html" }
   });
 });
@@ -195,7 +197,7 @@ Object.defineProperty(ProxyTestIframeElement.prototype, "src", {
 const proxyWindowForTest = {
   fetch: async url => {
     proxyFetchUrls.push(String(url));
-    return new Response("<!doctype html><html><title>Example Domain</title></html>", {
+    return new Response(probeHtml(url), {
       status: 200,
       headers: { "Content-Type": "text/html" }
     });
@@ -252,7 +254,7 @@ assert.equal(proxyVerifiedForTest, true, "The test proxy should verify before th
 assert.equal(proxyWindowForTest.COSMIC_PRXY.state.proxyOption, "cosmic",
   "The browser must keep the selected healthy Cosmic route");
 assert.ok(proxyFetchUrls.length > 0 && proxyFetchUrls.every(url =>
-  url === NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/aHR0cHM6Ly9leGFtcGxlLmNvbQ/"
+  url.startsWith(NOTES_PROXY_OPTIONS.cosmic.baseUrl + "/p/") && readProbe(url).href.startsWith(NOTES_PROXY_TEST_URL + "?id=")
 ), "The selected Cosmic proxy route must be checked with the target path");
 assert.equal(proxyFrameForTest.dataset.cosmicNotesTarget, "https://example.com/",
   "The iframe must retain the original target URL");
@@ -286,7 +288,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v37-search"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v38-search"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -300,8 +302,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v37"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v37"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v38"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v38"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v18"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&

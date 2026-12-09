@@ -4,16 +4,19 @@ import vm from 'node:vm';
 import {spawnSync} from 'node:child_process';
 const read=p=>fs.readFileSync(p,'utf8');
 const deploy=read('.github/workflows/static.yml');
+const sync=read('.github/workflows/sync-games.yml');
 const pr=read('.github/workflows/validate-cosmic-pr.yml');
-assert.deepEqual(fs.readdirSync('.github/workflows').filter(f=>/\.ya?ml$/.test(f)).sort(),['static.yml','validate-cosmic-pr.yml']);
-for(const cron of ['13 4 * * *','31 4 * * *','51 4 * * *','17 7 * * 0','43 7 * * *'])
-  assert.ok(deploy.includes(`cron: "${cron}"`)||deploy.includes(`cron: '${cron}'`),`${cron} stays bounded`);
+assert.deepEqual(fs.readdirSync('.github/workflows').filter(f=>/\.ya?ml$/.test(f)).sort(),['static.yml','sync-games.yml','validate-cosmic-pr.yml']);
+for(const cron of ['13 4 * * *','31 4 * * *','51 4 * * *','17 7 * * 0']){
+ assert.ok(sync.includes(`cron: "${cron}"`)&&!deploy.includes(cron),`${cron} is owned by game sync`);
+}
+assert.ok(deploy.includes("cron: '43 7 * * *'")&&!sync.includes('43 7 * * *'));
 assert.ok(!deploy.includes('workflow_run:'),'no extra validation for each deployment');
 assert.ok(deploy.includes('node scripts/check-cosmic-deployment.mjs'));
 assert.ok(pr.includes('ready_for_review')&&pr.includes('!github.event.pull_request.draft'));
 assert.ok(pr.includes("github.event_name == 'workflow_dispatch' && inputs.music_live"));
 assert.ok(pr.includes('music_probe_track:') && pr.includes('COSMIC_MUSIC_PROBE_TRACK_ID: ${{ inputs.music_probe_track }}'),'specific-track live diagnosis remains an explicit opt-in');
-for(const [file,source] of [['static.yml',deploy],['validate-cosmic-pr.yml',pr]]){
+for(const [file,source] of [['static.yml',deploy],['sync-games.yml',sync],['validate-cosmic-pr.yml',pr]]){
  const jobs=source.split(/^jobs:\s*$/m)[1];assert.ok(jobs);
  const blocks=[...jobs.matchAll(/^  ([\w-]+):\s*\n([\s\S]*?)(?=^  [\w-]+:\s*\n|$(?![\s\S]))/gm)];
  assert.ok(blocks.length);
@@ -28,11 +31,11 @@ assert.ok(!pr.includes('paths-ignore:'));
 assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"));
 
 // Evaluate the actual job conditions (their syntax is also checked by actionlint).
-const block=id=>{const b=deploy.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
+const block=id=>{const source=['sync-cosmicgames2','sync-petezah','sync-rivals','audit'].includes(id)?sync:deploy;const b=source.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
 const cond=id=>{const b=block(id),m=b.match(/^    if: \$\{\{ (.*) \}\}$/m);assert.ok(m,`missing condition for ${id}`);return m[1]};
-const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','audit','update-list'];
+const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','audit','dispatch-game-sync','update-list'];
 const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
- github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule,repository:{private:false}}},inputs:{task},
+ github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule,repository:{private:false}}},inputs:{task,cosmicgames2:false,petezah:false,rivals:false},
  needs:{build:{result:'success',outputs}},cancelled:()=>false
 });
 const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
@@ -47,7 +50,7 @@ for(const [isPrivate,hasPages,expected] of [[false,false,false],[true,true,false
 
 assert.deepEqual(active(fixture('push')),['build']);
 const cancelled=fixture('schedule','','13 4 * * *');cancelled.cancelled=()=>true;assert.deepEqual(active(cancelled),[], 'canceled run cannot revive writers');
-assert.deepEqual(active(fixture('push','','','refs/heads/master',{cosmicgames2:'true',moderator:'true'})),['build','sync-cosmicgames2','update-list']);
+assert.deepEqual(active(fixture('push','','','refs/heads/master',{cosmicgames2:'true',moderator:'true'})),['build','dispatch-game-sync','update-list']);
 const failed=fixture('push','','','refs/heads/master',{rivals:'true'});failed.needs.build.result='failure';
 assert.deepEqual(active(failed),['build'],'failed push build cannot start writers');
 assert.deepEqual(active(fixture('schedule','','13 4 * * *')),['sync-cosmicgames2']);
@@ -70,8 +73,17 @@ for(const [task,expected] of Object.entries({deploy:['build'],validation:['backu
 for(const task of ['deploy','sync-all','sync-cosmicgames2','sync-petezah','sync-rivals','moderator'])
  assert.deepEqual(active(fixture('workflow_dispatch',task,'','refs/heads/feature')),[],`no production writes from feature ref: ${task}`);
 for(const j of ['sync-cosmicgames2','sync-petezah','sync-rivals','update-list']){
- assert.match(block(j),/needs: build/);assert.match(block(j),/concurrency:/);assert.match(block(j),/contents: write/);
+ assert.match(block(j),/concurrency:/);assert.match(block(j),/contents: write/);
 }
+assert.match(block('dispatch-game-sync'),/needs: build/);
+assert.match(block('dispatch-game-sync'),/actions: write/);
+assert.doesNotMatch(block('dispatch-game-sync'),/contents: write/);
+assert.match(block('dispatch-game-sync'),/gh workflow run sync-games\.yml[^\n]+--ref master/);
+const handoff=fixture('workflow_dispatch','changed');handoff.inputs.petezah=true;handoff.inputs.rivals=true;
+assert.deepEqual(active(handoff),['sync-petezah','sync-rivals']);
+assert.deepEqual(active(fixture('workflow_dispatch','changed')),[]);
+handoff.github.ref='refs/heads/feature';assert.deepEqual(active(handoff),[]);
+assert.doesNotMatch(sync,/^  (push|workflow_run|pull_request):/m);
 for(const j of ['sync-cosmicgames2','sync-rivals'])assert.match(block(j),/gh workflow run static\.yml --ref master -f task=deploy/);
 assert.ok(!block('sync-petezah').includes('gh workflow run'),'existing PeteZah deploy behavior is unchanged');
 assert.ok(!block('update-list').includes('gh workflow run'),'existing moderation deploy behavior is unchanged');
@@ -82,4 +94,4 @@ const route=paths=>{
 assert.deepEqual(route(['a file with spaces','scripts/import-rivals.py']),{cosmicgames2:'false',petezah:'false',rivals:'true',moderator:'false'});
 assert.deepEqual(route(['scripts/test-import-cosmicgames2.py','scripts/moderator-blocklist.json']),{cosmicgames2:'true',petezah:'false',rivals:'false',moderator:'true'});
 assert.deepEqual(route(['.github/workflows/static.yml']),{cosmicgames2:'false',petezah:'false',rivals:'false',moderator:'false'});
-console.log('Two-workflow routing matrix, permissions, bounded schedules, changed paths and Actions budget guardrails passed.');
+console.log('Three-workflow routing matrix, permissions, bounded schedules, changed paths and Actions budget guardrails passed.');

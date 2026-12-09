@@ -1,0 +1,542 @@
+name: Sync game catalogs
+
+on:
+  schedule:
+    - cron: "13 4 * * *" # Cosmic Games and GN-Math
+    - cron: "31 4 * * *" # PeteZah
+    - cron: "51 4 * * *" # Rivals
+    - cron: "17 7 * * 0" # weekly static catalog audit
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Choose a game source or run a read-only catalog audit"
+        type: choice
+        required: true
+        default: catalog-audit
+        options:
+          - catalog-audit
+          - sync-all
+          - sync-cosmicgames2
+          - sync-petezah
+          - sync-rivals
+          - changed
+      cosmicgames2:
+        description: "Include Cosmic Games and GN-Math (task: changed)"
+        type: boolean
+        default: false
+      petezah:
+        description: "Include PeteZah (task: changed)"
+        type: boolean
+        default: false
+      rivals:
+        description: "Include Rivals (task: changed)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ format('cosmic-game-sync-{0}-{1}', github.event_name == 'schedule' && github.event.schedule || (inputs.task == 'changed' && github.run_id || inputs.task), github.ref) }}
+  cancel-in-progress: false
+
+jobs:
+  sync-cosmicgames2:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'workflow_dispatch' && inputs.task == 'changed' && inputs.cosmicgames2) || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '13 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-cosmicgames2' || inputs.task == 'sync-all'))) }}
+    concurrency:
+      group: cosmicgames2-catalog-sync-v3
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Check upstream revisions
+        id: upstream
+        shell: bash
+        run: |
+          set -euo pipefail
+          cosmicgames2_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames2.git refs/heads/main | awk 'NR==1 {print $1}')"
+          cosmicgames_sha="$(git ls-remote https://github.com/Ultimate-Guy/cosmicgames.git refs/heads/main | awk 'NR==1 {print $1}')"
+          stockable_sha="$(git ls-remote https://github.com/Stockable/sites.git refs/heads/main | awk 'NR==1 {print $1}')"
+          gnmath_assets_sha="$(git ls-remote https://github.com/gn-math/assets.git refs/heads/main | awk 'NR==1 {print $1}')"
+          gnmath_html_sha="$(git ls-remote https://github.com/freebuisness/html.git refs/heads/main | awk 'NR==1 {print $1}')"
+          for item in "$cosmicgames2_sha" "$cosmicgames_sha" "$stockable_sha" "$gnmath_assets_sha" "$gnmath_html_sha"; do
+            if [[ ! "$item" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Unable to resolve a full upstream commit SHA." >&2
+              exit 1
+            fi
+          done
+          previous_cosmicgames2="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames2",{}).get("commit","") if p.exists() else "")')"
+          previous_cosmicgames="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("cosmicgames",{}).get("commit","") if p.exists() else "")')"
+          previous_stockable="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("commit","") if p.exists() else "")')"
+          previous_gnmath_assets="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("assetsCommit","") if p.exists() else "")')"
+          previous_gnmath_html="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("gnmath",{}).get("htmlCommit","") if p.exists() else "")')"
+          previous_importer_sha="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/cosmicgames2-state.json"); print(json.loads(p.read_text()).get("importer_sha","") if p.exists() else "")')"
+          importer_sha="$(sha256sum scripts/import-cosmicgames2.py | awk '{print $1}')"
+          changed=false
+          if [[ "$cosmicgames2_sha" != "$previous_cosmicgames2" || "$cosmicgames_sha" != "$previous_cosmicgames" || "$stockable_sha" != "$previous_stockable" || "$gnmath_assets_sha" != "$previous_gnmath_assets" || "$gnmath_html_sha" != "$previous_gnmath_html" || "$importer_sha" != "$previous_importer_sha" ]]; then
+            changed=true
+          fi
+          {
+            echo "cosmicgames2_sha=$cosmicgames2_sha"
+            echo "cosmicgames_sha=$cosmicgames_sha"
+            echo "stockable_sha=$stockable_sha"
+            echo "gnmath_assets_sha=$gnmath_assets_sha"
+            echo "gnmath_html_sha=$gnmath_html_sha"
+            echo "importer_sha=$importer_sha"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+          echo "cosmicgames2: $previous_cosmicgames2 -> $cosmicgames2_sha"
+          echo "cosmicgames: $previous_cosmicgames -> $cosmicgames_sha"
+          echo "Stockable/sites: $previous_stockable -> $stockable_sha"
+          echo "GN-Math assets: $previous_gnmath_assets -> $gnmath_assets_sha"
+          echo "GN-Math HTML: $previous_gnmath_html -> $gnmath_html_sha"
+          echo "Importer source fingerprint: $importer_sha (previous: $previous_importer_sha)"
+          echo "Catalog refresh needed: $changed"
+
+      - name: Checkout cosmicgames2 source
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/cosmicgames2
+          ref: ${{ steps.upstream.outputs.cosmicgames2_sha }}
+          path: _imports/cosmicgames2
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout current cosmicgames source for duplicate detection
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/cosmicgames
+          ref: ${{ steps.upstream.outputs.cosmicgames_sha }}
+          path: _imports/cosmicgames
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout GN-Math public game metadata
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: gn-math/assets
+          ref: ${{ steps.upstream.outputs.gnmath_assets_sha }}
+          path: _imports/gnmath-assets
+          fetch-depth: 1
+          sparse-checkout: zones.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Checkout GN-Math individual HTML sources
+        if: steps.upstream.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: freebuisness/html
+          ref: ${{ steps.upstream.outputs.gnmath_html_sha }}
+          path: _imports/gnmath-html
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Test importer, derive correct titles, and deduplicate
+        if: steps.upstream.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-cosmicgames2.py
+          python3 scripts/import-cosmicgames2.py \
+            --source _imports/cosmicgames2 \
+            --existing-source _imports/cosmicgames/UGS-Files \
+            --source-commit "${{ steps.upstream.outputs.cosmicgames2_sha }}" \
+            --cosmicgames-commit "${{ steps.upstream.outputs.cosmicgames_sha }}" \
+            --stockable-commit "${{ steps.upstream.outputs.stockable_sha }}" \
+            --gnmath-assets _imports/gnmath-assets \
+            --gnmath-html _imports/gnmath-html \
+            --gnmath-assets-commit "${{ steps.upstream.outputs.gnmath_assets_sha }}" \
+            --gnmath-html-commit "${{ steps.upstream.outputs.gnmath_html_sha }}"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          report=json.loads(Path('.github/source-sync/cosmicgames2-report.json').read_text(encoding='utf-8'))
+          print(json.dumps({
+            'sourceHtmlFiles':report['sourceHtmlFiles'],
+            'gnMathSourceRecords':report['gnMathSourceRecords'],
+            'newCosmicgames2Games':report['newCosmicgames2Games'],
+            'newGnMathGames':report['newGnMathGames'],
+            'totalAddedIncludingGNMath':report['addedCount'],
+            'duplicatesSkipped':report['duplicateCount'],
+            'unresolvedTitles':report['unresolvedCount'],
+            'blockedBrokenOrHeavyPages':report['blockedCount'],
+          },indent=2))
+          PY
+
+      - name: Commit updated source registry
+        if: steps.upstream.outputs.changed == 'true'
+        id: commit
+        shell: bash
+        env:
+          COSMICGAMES2_SHA: ${{ steps.upstream.outputs.cosmicgames2_sha }}
+          COSMICGAMES_SHA: ${{ steps.upstream.outputs.cosmicgames_sha }}
+          STOCKABLE_SHA: ${{ steps.upstream.outputs.stockable_sha }}
+          GN_MATH_ASSETS_SHA: ${{ steps.upstream.outputs.gnmath_assets_sha }}
+          GN_MATH_HTML_SHA: ${{ steps.upstream.outputs.gnmath_html_sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Another deploy can commit regenerated games.json/search-index while this
+          # long upstream scan runs. Rebase of the generated index is not reliable:
+          # it is a derived artifact and often conflicts. Refresh master, regenerate
+          # from the same pinned source revisions, test again, then push the result.
+          for attempt in 1 2 3; do
+            echo "Preparing source-sync commit (attempt $attempt/3)"
+            git fetch origin master
+            git reset --hard origin/master
+
+            python3 scripts/import-cosmicgames2.py \
+              --source _imports/cosmicgames2 \
+              --existing-source _imports/cosmicgames/UGS-Files \
+              --source-commit "$COSMICGAMES2_SHA" \
+              --cosmicgames-commit "$COSMICGAMES_SHA" \
+              --stockable-commit "$STOCKABLE_SHA" \
+              --gnmath-assets _imports/gnmath-assets \
+              --gnmath-html _imports/gnmath-html \
+              --gnmath-assets-commit "$GN_MATH_ASSETS_SHA" \
+              --gnmath-html-commit "$GN_MATH_HTML_SHA"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/build-verified-game-metadata.py
+            python3 scripts/test-verified-game-metadata.py
+            python3 scripts/validate-games.py
+
+            git add pages/lessons/ apps/apps.html \
+              catalog-provenance.json verified-game-metadata.json \
+              .github/source-sync/cosmicgames2-state.json \
+              .github/source-sync/cosmicgames2-report.json
+            if git diff --cached --quiet; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+              echo "Upstream revisions are recorded; no generated changes remain."
+              exit 0
+            fi
+
+            git commit -m "Sync Cosmic Games import 2 catalog from upstream"
+            if git push origin HEAD:master; then
+              echo "created=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Master advanced during source sync; regenerating on the newest master."
+            sleep 2
+          done
+
+          echo "Could not publish the catalog update after three regenerated push attempts." >&2
+          exit 1
+      - name: Deploy changed catalog
+        if: steps.upstream.outputs.changed == 'true' && steps.commit.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref master -f task=deploy
+
+      - name: Report no-op
+        if: steps.upstream.outputs.changed != 'true'
+        run: echo "All three upstream revisions are unchanged. No full repository checkout or redeploy needed."
+
+  sync-petezah:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'workflow_dispatch' && inputs.task == 'changed' && inputs.petezah) || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '31 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-petezah' || inputs.task == 'sync-all'))) }}
+    concurrency:
+      group: petezah-games-catalog-sync
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+      - name: Resolve pinned Games-lib revision
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha="$(git ls-remote https://github.com/Ultimate-Guy/Games-lib.git refs/heads/main | awk 'NR==1 {print $1}')"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "Could not resolve Games-lib main to a full SHA." >&2; exit 1; }
+          previous="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/petezah-games-state.json"); print(json.loads(p.read_text()).get("commit","") if p.exists() else "")')"
+          old_importer="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/petezah-games-state.json"); print(json.loads(p.read_text()).get("importer_sha256","") if p.exists() else "")')"
+          current_importer="$(sha256sum scripts/import-petezah-games.py | awk '{print $1}')"
+          changed=false
+          [[ "$sha" == "$previous" && "$old_importer" == "$current_importer" ]] || changed=true
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          echo "Games-lib main revision: previous=$previous current=$sha"
+          echo "Importer SHA-256: $current_importer"
+      - name: Checkout pinned Games-lib source
+        if: steps.source.outputs.changed == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Ultimate-Guy/Games-lib
+          ref: ${{ steps.source.outputs.sha }}
+          path: _imports/Games-lib
+          fetch-depth: 1
+          lfs: true
+          persist-credentials: false
+      - name: Test and build catalog
+        if: steps.source.outputs.changed == 'true'
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          python3 scripts/test-import-petezah-games.py
+          python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "$SOURCE_SHA"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
+          python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool .github/source-sync/petezah-games-report.json >/dev/null
+      - name: Publish catalog and reports
+        if: steps.source.outputs.changed == 'true'
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git fetch origin master
+            git reset --hard origin/master
+            python3 scripts/import-petezah-games.py --source _imports/Games-lib --source-commit "$SOURCE_SHA"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/validate-games.py
+            git add pages/lessons/ugs-games.json pages/lessons/games-search-index.json \
+              catalog-provenance.json .github/source-sync/petezah-games-state.json \
+              .github/source-sync/petezah-games-report.json
+            if git diff --cached --quiet; then
+              echo "No generated changes after refresh."
+              exit 0
+            fi
+            git commit -m "Import deduplicated PeteZah Games catalog"
+            if git push origin HEAD:master; then
+              echo "Published pinned Games-lib revision $SOURCE_SHA"
+              exit 0
+            fi
+            echo "Master advanced during import; rebuilding on latest master."
+          done
+          echo "Could not publish PeteZah catalog after three refresh attempts." >&2
+          exit 1
+      - name: No-op
+        if: steps.source.outputs.changed != 'true'
+        run: echo "Games-lib and importer are unchanged; no catalog rebuild is needed."
+
+  sync-rivals:
+    if: ${{ !cancelled() && github.ref == 'refs/heads/master' && ((github.event_name == 'workflow_dispatch' && inputs.task == 'changed' && inputs.rivals) || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '51 4 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-rivals' || inputs.task == 'sync-all'))) }}
+    concurrency:
+      group: rivals-catalog-sync
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Cosmic
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Resolve the Rivals revision
+        id: upstream
+        env:
+          RIVALS_SYNC_TOKEN: ${{ secrets.RIVALS_SYNC_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -n "${RIVALS_SYNC_TOKEN:-}" ]]; then
+            sha="$(curl -fsS \
+              -H "Authorization: Bearer ${RIVALS_SYNC_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "https://api.github.com/repos/Ultimate-Guy/rivals/commits/main" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])')"
+          else
+            sha="$(git ls-remote https://github.com/Ultimate-Guy/rivals.git refs/heads/main | awk 'NR==1 {print $1}')"
+          fi
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve Ultimate-Guy/rivals main. Add a RIVALS_SYNC_TOKEN repository secret while the Rivals repository is private."
+            exit 1
+          fi
+          # The game build moved from site/ to Rivals/. Probe the pinned
+          # revision so the catalog follows the folder that actually exists.
+          entry=""
+          for candidate in Rivals/index.html site/index.html; do
+            if [[ -n "${RIVALS_SYNC_TOKEN:-}" ]]; then
+              found="$(curl -fsSIL -o /dev/null -w '%{http_code}' \
+                -H "Authorization: Bearer ${RIVALS_SYNC_TOKEN}" \
+                "https://raw.githubusercontent.com/Ultimate-Guy/rivals/${sha}/${candidate}" || true)"
+            else
+              found="$(curl -fsSIL -o /dev/null -w '%{http_code}' \
+                "https://raw.githubusercontent.com/Ultimate-Guy/rivals/${sha}/${candidate}" || true)"
+            fi
+            if [[ "$found" == "200" ]]; then
+              entry="$candidate"
+              break
+            fi
+          done
+          if [[ -z "$entry" ]]; then
+            echo "::error::Could not find Rivals/index.html or site/index.html at ${sha}."
+            exit 1
+          fi
+          previous="$(python3 -c 'import json,pathlib; p=pathlib.Path(".github/source-sync/rivals-state.json"); print(json.loads(p.read_text()).get("commit","") if p.exists() else "")')"
+          changed=false
+          [[ "$sha" == "$previous" ]] || changed=true
+          {
+            echo "sha=$sha"
+            echo "entry=$entry"
+            echo "changed=$changed"
+          } >> "$GITHUB_OUTPUT"
+          echo "Ultimate-Guy/rivals main: $previous -> $sha (entry=$entry, changed=$changed)"
+
+      - name: Test and regenerate the catalog
+        if: steps.upstream.outputs.changed == 'true'
+        shell: bash
+        env:
+          RIVALS_SHA: ${{ steps.upstream.outputs.sha }}
+          RIVALS_ENTRY: ${{ steps.upstream.outputs.entry }}
+        run: |
+          set -euo pipefail
+          python3 scripts/import-rivals.py --source-commit "$RIVALS_SHA" --entry "$RIVALS_ENTRY"
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 scripts/validate-games.py
+          python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
+          python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool pages/lessons/game-stable-launch-paths.json >/dev/null
+
+      - name: Publish the regenerated catalog
+        if: steps.upstream.outputs.changed == 'true'
+        id: commit
+        shell: bash
+        env:
+          RIVALS_SHA: ${{ steps.upstream.outputs.sha }}
+          RIVALS_ENTRY: ${{ steps.upstream.outputs.entry }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            echo "Preparing Rivals catalog commit (attempt $attempt/3)"
+            git fetch origin master
+            git reset --hard origin/master
+            python3 scripts/import-rivals.py --source-commit "$RIVALS_SHA" --entry "$RIVALS_ENTRY"
+            python3 scripts/generate-game-registry.py
+            python3 scripts/test-game-catalog-index.py
+            python3 scripts/build-catalog-provenance.py
+            python3 scripts/test-catalog-provenance.py
+            python3 scripts/build-verified-game-metadata.py
+            python3 scripts/test-verified-game-metadata.py
+            python3 scripts/validate-games.py
+            git add pages/lessons/ugs-games.json \
+              pages/lessons/games-search-index.json \
+              pages/lessons/game-stable-launch-paths.json \
+              catalog-provenance.json verified-game-metadata.json \
+              .github/source-sync/rivals-state.json
+            if git diff --cached --quiet; then
+              echo "created=false" >> "$GITHUB_OUTPUT"
+              echo "Rivals revision is recorded; no generated changes remain."
+              exit 0
+            fi
+            git commit -m "Sync Rivals from Ultimate-Guy/rivals@${RIVALS_SHA:0:12}"
+            if git push origin HEAD:master; then
+              echo "created=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Master advanced during the Rivals sync; regenerating on the newest master."
+            sleep 2
+          done
+          echo "Could not publish the Rivals catalog update after three attempts." >&2
+          exit 1
+
+      - name: Deploy the updated catalog
+        if: steps.upstream.outputs.changed == 'true' && steps.commit.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run static.yml --ref master -f task=deploy
+
+      - name: Report no-op
+        if: steps.upstream.outputs.changed != 'true'
+        run: echo "Ultimate-Guy/rivals main is unchanged; no catalog rebuild is needed."
+
+  audit:
+    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '17 7 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.task == 'catalog-audit') }}
+    name: Verify game catalog structure, identity, and provenance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout current catalog
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Validate catalog registries and compact index
+        run: |
+          set -euo pipefail
+          # Regenerate the derived index and stable source map from the committed registries,
+          # just as the static deployment does before validating the catalog.
+          python3 scripts/generate-game-registry.py
+          python3 scripts/test-game-catalog-index.py
+          python3 scripts/validate-games.py
+          python3 -m json.tool pages/lessons/games.json >/dev/null
+          python3 -m json.tool pages/lessons/ugs-games.json >/dev/null
+          python3 -m json.tool pages/lessons/games-search-index.json >/dev/null
+          python3 -m json.tool pages/lessons/game-stable-launch-paths.json >/dev/null
+
+      - name: Rebuild provenance and verified metadata from the current catalog
+        run: |
+          set -euo pipefail
+          python3 scripts/build-catalog-provenance.py
+          python3 scripts/build-verified-game-metadata.py
+
+      - name: Validate catalog provenance and verified metadata
+        run: |
+          set -euo pipefail
+          python3 scripts/test-catalog-provenance.py
+          python3 scripts/test-verified-game-metadata.py
+          python3 -m json.tool catalog-provenance.json >/dev/null
+          python3 -m json.tool verified-game-metadata.json >/dev/null
+
+      - name: Report audit scope
+        run: |
+          echo "Static catalog integrity passed."
+          echo "This workflow validates registry structure, identities, paths, provenance, and local file integrity."
+          echo "It does not automatically fetch or launch arbitrary external game entries."

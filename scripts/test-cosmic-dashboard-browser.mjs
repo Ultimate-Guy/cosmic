@@ -10,7 +10,7 @@ const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
   const file=path.resolve(root,'.'+decodeURIComponent(pathname==='/'?'/index.html':pathname));
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
-  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
+  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.ico':'image/x-icon'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let browser;
@@ -48,7 +48,11 @@ try{
   await inner.locator('.game-card').first().waitFor({state:'visible',timeout:15000});
   await popup.waitForTimeout(2500);
   assert.equal(await popup.title(),'Home','selected tab cloak survives Dashboard navigation');
-  assert.ok((await popup.locator('link[rel="icon"]').getAttribute('href')).startsWith('data:image/'),'fallback favicon remains available when external images are blocked');
+  const chosenClassroom=await popup.locator('link[rel="icon"]').getAttribute('href');
+  assert.ok(chosenClassroom.endsWith('/imgs/tab-icons/classroom.png')||chosenClassroom.startsWith('data:image/png;base64,'));
+  assert.equal(await popup.evaluate(async()=>{
+    const probe=new Image();probe.src=document.querySelector('link[rel="icon"]').href;await probe.decode();return probe.naturalWidth;
+  }),32,'the bundled tab icon actually decodes while external images are blocked');
   assert.equal(await inner.locator('#calculus-study-sheet').count(),0,'large window gaps must not cover Dashboard');
   // Print protection remains supported on a top-level real browser session,
   // and its style observer must settle rather than starve the event loop.
@@ -58,6 +62,15 @@ try{
   await popup.locator('#calculus-study-sheet').waitFor({state:'detached',timeout:5000});
   assert.equal(await inner.locator('#site-content').isVisible(),true,'page resumes after printing');
   assert.equal(await popup.title(),'Home','printing restores the selected tab title');
+  const settings=await context.newPage();
+  await settings.goto(base+'/settings/settings.html');
+  await settings.locator('[data-cloak="drive"]').click();
+  await popup.waitForFunction(()=>document.title==='Home- Google Drive'&&!!document.querySelector('link[rel="icon"]'));
+  assert.notEqual(await popup.locator('link[rel="icon"]').getAttribute('href'),chosenClassroom);
+  await settings.waitForFunction(()=>document.querySelector('link[rel="icon"]')?.href.endsWith('/imgs/tab-icons/drive.png'));
+  await settings.locator('[data-cloak="none"]').click();
+  await popup.waitForFunction(()=>!document.querySelector('link[rel="icon"]'));
+  assert.equal(await settings.locator('link[rel="icon"]').getAttribute('href'),'../favicon.ico');
   await context.close();
   }
   console.log('About:Blank and Blob Dashboard, saved tab icon/title, large viewport gap and print recovery passed with mocked services.');

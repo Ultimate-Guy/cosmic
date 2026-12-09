@@ -72,7 +72,7 @@ assert.equal(frame.src,'https://cosmic.example/index.html?cosmicCloakShell=1','t
 frameLoadHandler();
 assert.equal(cloakRequest?.message?.type,'cosmic-request-tab-cloak','a reopened Command Center shell requests the saved cloak');
 assert.equal(cloakRequest?.targetOrigin,'https://cosmic.example','the replay request only targets the trusted Cosmic origin');
-const selectedIcon='https://ssl.gstatic.com/classroom/ic_product_classroom_32.png';
+const selectedIcon='https://cosmic.example/imgs/tab-icons/classroom.png';
 const selectedFallback='data:image/svg+xml;charset=UTF-8,PHN2Zy8+';
 shellMessageHandler({source:{},origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Rejected'}});
 assert.equal(shellDocument.title,'Cosmic','the Command Center shell ignores messages from an unrelated frame');
@@ -82,25 +82,25 @@ shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{ty
 assert.equal(shellDocument.title,'Home','the reopened shell reapplies the selected saved cloak title');
 const outerIcon=shellDocument.getElementById('cosmic-shell-cloak-icon');
 assert.ok(outerIcon,'the reopened shell creates a favicon element');
-assert.equal(imageAtProbeStart,selectedFallback,'the local branded PNG is displayed before the remote favicon is attempted');
+assert.equal(imageAtProbeStart,selectedFallback,'the local branded PNG is displayed before the bundled favicon is attempted');
 assert.equal(outerIcon.href,selectedIcon,
-  'the shell upgrades to the official favicon after successful preload without cache-busting');
+  'the shell upgrades to the bundled favicon after successful preload without cache-busting');
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
 assert.equal(probeCount,1,'repeated shell updates do not re-request the icon');
 assert.equal(outerIcon.href,selectedIcon,'replayed cloak does not flash the fallback');
 outerIcon.onerror();
-assert.equal(outerIcon.href,selectedFallback,'the shell restores the local PNG if the browser later rejects the remote favicon');
+assert.equal(outerIcon.href,selectedFallback,'the shell restores the local PNG if the browser later rejects the bundled favicon');
 imageOutcome='error';
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon,fallbackIcon:selectedFallback}});
 assert.equal(outerIcon.href,selectedFallback,'duplicate state does not re-probe or reset the favicon');
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:true,title:'Home',icon:selectedIcon+'?other',fallbackIcon:selectedFallback}});
 assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon').href,selectedFallback,
-  'a failed remote image preload leaves the local PNG favicon visible');
+  'a failed bundled image preload leaves the local PNG favicon visible');
 shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{type:'cosmic-tab-cloak',enabled:false}});
 assert.equal(shellDocument.title,'Cosmic','the reopened shell restores the original title when cloak is disabled');
 assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon'),null,'the reopened shell removes the cloak favicon when cloak is disabled');
 
-const responderStart=shell.indexOf('function replyToCloakShellRequest(event){');
+const responderStart=shell.indexOf('function resolveCommandCenterCloak(id){');
 const responderEnd=shell.indexOf("\nwindow.addEventListener('message',replyToCloakShellRequest);",responderStart);
 assert.ok(responderStart>=0&&responderEnd>responderStart,'the Command Center has a fallback responder when the Settings engine is not loaded');
 let savedReply=null;
@@ -108,7 +108,7 @@ const shellParent={postMessage(message,targetOrigin){savedReply={message,targetO
 const responderWindow={top:shellParent};
 const location={origin:'https://cosmic.example'};
 const storage={getItem(key){return key==='savedCloak'?'classroom':null;}};
-const responder=new Function('window','location','localStorage',shell.slice(responderStart,responderEnd)+';return replyToCloakShellRequest;')(responderWindow,location,storage);
+const responder=new Function('window','location','localStorage','BASE',shell.slice(responderStart,responderEnd)+';return replyToCloakShellRequest;')(responderWindow,location,storage,'/');
 responder({source:shellParent,origin:location.origin,data:{type:'cosmic-request-tab-cloak'}});
 assert.equal(savedReply?.message?.type,'cosmic-tab-cloak','the fallback responder sends a normal Tab Cloak update');
 assert.equal(savedReply?.message?.enabled,true,'the fallback responder restores an enabled saved preset');
@@ -118,8 +118,8 @@ assert.ok(savedReply?.message?.fallbackIcon?.startsWith('data:image/png;base64,'
 
 for(const [presetId,expectedTitle] of [['canvas','Canvas LMS'],['khan','Dashboard | Khan Academy'],['clever','Clever | Portal']]){
   savedReply=null;
-  const multiResponder=new Function('window','location','localStorage',shell.slice(responderStart,responderEnd)+';return replyToCloakShellRequest;')(
-    responderWindow,location,{getItem(k){return k==='savedCloak'?presetId:null;}}
+  const multiResponder=new Function('window','location','localStorage','BASE',shell.slice(responderStart,responderEnd)+';return replyToCloakShellRequest;')(
+    responderWindow,location,{getItem(k){return k==='savedCloak'?presetId:null;}},'/'
   );
   multiResponder({source:shellParent,origin:location.origin,data:{type:'cosmic-request-tab-cloak'}});
   assert.equal(savedReply?.message?.enabled,true,'the fallback responder supports '+presetId);
@@ -141,7 +141,7 @@ const directDoc={title:'Cosmic',head:{appendChild(el){directIcon=el;}},
 const directWindow={};directWindow.top=directWindow;
 class PendingImage { constructor(){pendingImages.push(this);} set src(value){this._src=value;} }
 const applyDirect=new Function('window','document','location','localStorage','Image','replyToCloakShellRequest',
-  'let directCloakId=null,directCloakGeneration=0;'+shell.slice(directStart,directEnd)+';return applyCommandCenterCloak;')(
+  'const BASE="/";let directCloakId=null,directCloakGeneration=0;'+shell.slice(responderStart,shell.indexOf('function replyToCloakShellRequest',responderStart))+shell.slice(directStart,directEnd)+';return applyCommandCenterCloak;')(
     directWindow,directDoc,location,{getItem(){return directSelected;}},PendingImage,()=>{});
 applyDirect();
 const staleIcon=directIcon;

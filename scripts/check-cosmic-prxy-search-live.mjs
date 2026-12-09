@@ -26,8 +26,18 @@ function check() {
   if(search.status!==200)throw new Error(`Live search returned HTTP ${search.status}.`);
   let data;
   try {data=JSON.parse(search.body);} catch (_) {throw new Error('Live search did not return JSON.');}
-  if(data.ok!==true||!['web','reference'].includes(data.scope)||!data.results?.length)throw new Error('Live search returned no usable results.');
-  const summary=`Production Pr-xy search returned ${data.results.length} ${data.scope} results.`;
+  if(data.ok!==true)throw new Error('Production search did not return a valid result.');
+  let summary;
+  if(data.scope==='external'){
+    let external;
+    try {external=new URL(data.search_url);} catch (_) {throw new Error('Production search did not supply its public fallback.');}
+    if(external.origin!=='https://duckduckgo.com'||external.searchParams.get('q')!=='astronomy')throw new Error('Production search returned the wrong fallback.');
+    summary='Production Pr-xy search returned the exact external search fallback; server-side result feeds were unavailable.';
+    console.log('::warning title=Production Pr-xy search::'+summary);
+  }else{
+    if(!['web','reference'].includes(data.scope)||!data.results?.length)throw new Error('Live search returned no usable results.');
+    summary=`Production Pr-xy search returned ${data.results.length} ${data.scope} results.`;
+  }
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
 }

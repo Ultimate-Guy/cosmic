@@ -392,6 +392,7 @@ jobs:
       - name: Verify the real, anonymous Spotify embed in deployed Music
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/check-cosmic-spotify-deployed.mjs

@@ -28,7 +28,7 @@ const server=http.createServer(async(req,res)=>{
   if(url.pathname==='/fixture') {res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Fixture</title><script defer src="/scripts/cosmic-notification-toasts.js"></script>');return;}
   if(url.pathname==='/cloak'||url.pathname==='/entry-cloak') {res.end('<iframe id="'+(url.pathname==='/cloak'?'cosmic-frame':'cosmic-entry-frame')+'" src="/fixture" style="width:100%;height:600px"></iframe>');return;}
   if(url.pathname==='/blocked-fixture'||url.pathname==='/gate-fixture') {
-    const body=url.pathname==='/blocked-fixture'?'<html data-cosmic-notification-scope="blocked"><body>Study or ban</body>':'<div id="password-gate">Entry gate</div>';
+    const body=url.pathname==='/blocked-fixture'?'<html data-notification-scope="blocked"><body>Study or ban</body>':'<div id="password-gate">Entry gate</div>';
     res.setHeader('Content-Type','text/html');res.end('<!doctype html>'+body+'<script defer src="/scripts/cosmic-notification-toasts.js"></script>');return;
   }
   const file=path.resolve('.','.'+url.pathname);

@@ -7659,7 +7659,7 @@ function cosmicSiteBanResponse(request,ban,asDocument=false) {
   if(!asDocument&&new URL(request.url).pathname.startsWith('/api/'))return jsonResponse(request,{ok:false,error:'site-banned',banned:true,reason,banned_by:ban?.banned_by||'Cosmic moderation'},403);
   const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const appealMarkup='<section id="appeal"><h2>Request a review</h2><p>This form is available for permanent account bans. Submitting an appeal does not restore access.</p><label>Why should this decision be reviewed?<textarea id="appeal-reason" maxlength="1800" minlength="30" required></textarea></label><button id="appeal-submit" type="button">Submit appeal</button><p id="appeal-status" role="status"></p></section><script>(function(){const button=document.getElementById("appeal-submit"),status=document.getElementById("appeal-status"),key="cosmicCloudAccountV1";button.addEventListener("click",async function(){let account=null;try{account=JSON.parse(localStorage.getItem(key)||"null")}catch(_){}const reason=document.getElementById("appeal-reason").value.trim();if(!account||!account.username||!(account.account_token||account.accountToken)){status.textContent="Sign-in session not found on this device. This form requires the existing account session.";return;}if(reason.length<30){status.textContent="Please provide at least 30 characters.";return;}button.disabled=true;try{const response=await fetch("/api/site-ban-appeals",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"submit",username:account.username,account_token:account.account_token||account.accountToken,reason})});const data=await response.json();if(!response.ok||!data.ok)throw new Error(data.error||"Appeal could not be submitted.");status.textContent="Appeal submitted. Access remains restricted until a moderator reviews it.";document.getElementById("appeal-reason").disabled=true;}catch(error){status.textContent=error.message||"Request failed.";button.disabled=false;}});})();</script>';
-  const html='<!doctype html><html lang="en" data-cosmic-notification-scope="blocked"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
+  const html='<!doctype html><html lang="en" data-notification-scope="blocked"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Cosmic access blocked</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#070912;color:#f5f6ff;font:16px/1.6 system-ui,sans-serif}.card{width:min(560px,100%);padding:30px;border:1px solid #773b57;border-radius:18px;background:#151523;box-shadow:0 24px 90px #000b}small{color:#ff839b;font-weight:800;letter-spacing:.12em}.warning{font-size:64px;line-height:1;margin-bottom:18px;color:#ff839b}h1{font-size:clamp(26px,5vw,36px);line-height:1.15}p{color:#c3c5d7;overflow-wrap:anywhere}</style></head><body><main class="card"><div class="warning" role="img" aria-label="Warning">⚠️</div><small>COSMIC ACCESS RESTRICTED</small><h1>You are banned from Cosmic</h1><p>Access to this account, browser profile, or known network has been permanently blocked.</p><p>Reason: '+escape(reason)+'</p>'+appealMarkup+'</main></body></html>';
   return new Response(html,{status:403,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store, no-cache, must-revalidate','X-Robots-Tag':'noindex, nofollow'}});
 }
 function jsonResponse(request, body, status = 200) {
@@ -8391,8 +8391,8 @@ function looksLikeHtmlDocument(content) {
 
 
 function injectCosmicNotificationToasts(html, pageUrl) {
-  if (typeof html !== 'string' || !html || /<html\b[^>]*\bdata-cosmic-notification-scope=["']blocked["']/i.test(html)) return html;
-  const version='cosmic-notification-toasts-v14-public-surfaces';
+  if (typeof html !== 'string' || !html || /<html\b[^>]*\bdata-notification-scope=["']blocked["']/i.test(html)) return html;
+  const version='cosmic-notification-toasts-v15-public-surfaces';
   const asset='scripts/cosmic-notification-toasts.js';
   let origin;
   try { origin = new URL(pageUrl).origin; } catch (_) { return html; }
@@ -9299,7 +9299,7 @@ async function serveGfiles(request, env) {
 
 function studyDecoyHtmlResponse() {
   const html = `<!doctype html>
-<html lang="en" data-cosmic-notification-scope="blocked">
+<html lang="en" data-notification-scope="blocked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -10518,7 +10518,8 @@ async function handleCosmicMailRelay(request, url) {
 // Search uses fixed public endpoints and returns only text and validated links.
 // Do not forward client headers/cookies or accept arbitrary fetch destinations.
 async function cosmicPrxySearchRead(url, accept, signal) {
-  const response=await fetch(url,{redirect:'error',signal,headers:{Accept:accept,'User-Agent':'CosmicSearch/1.0 (public search results)'}});
+  const agent='CosmicSearch/1.0 (https://github.com/Ultimate-Guy/cosmic)';
+  const response=await fetch(url,{redirect:'error',signal,headers:{Accept:accept,'User-Agent':agent,'Api-User-Agent':agent}});
   if(!response.ok||!response.body)throw new Error('search-upstream-unavailable');
   const reader=response.body.getReader(),decoder=new TextDecoder();
   let text='',bytes=0;
@@ -10561,7 +10562,7 @@ async function handleCosmicPrxySearch(request, env) {
   let webResults=null;
   try{
     const url=new URL('https://www.bing.com/search');url.searchParams.set('q',q);url.searchParams.set('format','rss');
-    const xml=await cosmicPrxySearchRead(url,'application/rss+xml, application/xml',AbortSignal.timeout(3500));
+    const xml=await cosmicPrxySearchRead(url,'application/rss+xml, application/xml',AbortSignal.timeout(2600));
     if(!/<rss\b/i.test(xml))throw new Error('invalid-search-response');
     webResults=cosmicPrxySearchResults([...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map(([,item])=>({
       title:cosmicPrxySearchText(item.match(/<title>([\s\S]*?)<\/title>/i)?.[1]),
@@ -10570,11 +10571,22 @@ async function handleCosmicPrxySearch(request, env) {
     if(webResults.length)return reply({ok:true,scope:'web',results:webResults});
   }catch(_){}
   try{
-    const url=new URL('https://en.wikipedia.org/w/rest.php/v1/search/title');url.searchParams.set('q',q);url.searchParams.set('limit','12');
-    const text=await cosmicPrxySearchRead(url,'application/json',AbortSignal.timeout(4400));
-    const {pages}=JSON.parse(text);
-    if(!Array.isArray(pages))throw new Error('invalid-search-response');
-    const results=cosmicPrxySearchResults(pages.filter(page=>typeof page?.key==='string'&&page.key).map(page=>({title:page.title,url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(page.key)})));
+    const url=new URL('https://en.wikipedia.org/w/api.php');
+    url.search=new URLSearchParams({action:'opensearch',search:q,namespace:'0',limit:'12',format:'json'});
+    const text=await cosmicPrxySearchRead(url,'application/json',AbortSignal.timeout(2600));
+    const [,titles,,links]=JSON.parse(text);
+    if(!Array.isArray(titles)||!Array.isArray(links))throw new Error('invalid-search-response');
+    const results=cosmicPrxySearchResults(titles.map((title,index)=>({title,url:links[index]})));
+    if(results.length)return reply({ok:true,scope:'reference',results});
+    webResults??=[];
+  }catch(_){}
+  try{
+    const url=new URL('https://api.crossref.org/works');
+    url.search=new URLSearchParams({query:q,rows:'10',select:'title,URL'});
+    const text=await cosmicPrxySearchRead(url,'application/json',AbortSignal.timeout(3000));
+    const items=JSON.parse(text)?.message?.items;
+    if(!Array.isArray(items))throw new Error('invalid-search-response');
+    const results=cosmicPrxySearchResults(items.map(item=>({title:item?.title?.[0],url:item?.URL})));
     return reply({ok:true,scope:'reference',results});
   }catch(_){}
   if(webResults)return reply({ok:true,scope:'web',results:webResults});

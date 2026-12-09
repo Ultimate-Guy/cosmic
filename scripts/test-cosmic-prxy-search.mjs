@@ -8,7 +8,7 @@ const end=worker.indexOf('// Music endpoints use',start);
 const handler=new Function('hasValidEntrySession','fetch',worker.slice(start,end)+';return handleCosmicPrxySearch;');
 const searchRequest=(q,options={})=>new Request('https://cosmic.example/api/prxy/search?q='+encodeURIComponent(q),options);
 let calls=[];
-let web='good',reference='good';
+let web='good',reference='good',research='good';
 const fetch=async(url,options)=>{
   calls.push(String(url));
   assert.equal(options.redirect,'error');
@@ -21,9 +21,16 @@ const fetch=async(url,options)=>{
     if(web==='oversized')return new Response('x'.repeat(262145));
     return new Response('<rss><channel><item><title>Paper &amp; Ink</title><link>https://example.com/?q=one&amp;t=two</link></item><item><title>X</title><link>javascript:alert(1)</link></item><item><title>D</title><link>https://user@example.com/</link></item></channel></rss>');
   }
-  assert.equal(url.origin,'https://en.wikipedia.org');
-  assert.equal(url.pathname,'/w/rest.php/v1/search/title');
-  return reference==='good'?Response.json({pages:[null,{title:'Paper and ink',key:'Paper_%26_ink'}]}):new Response('down',{status:503});
+  if(url.origin==='https://en.wikipedia.org'){
+    assert.equal(url.pathname,'/w/api.php');
+    assert.equal(url.searchParams.get('action'),'opensearch');
+    assert.match(options.headers['Api-User-Agent'],/https:\/\//);
+    return reference==='good'?Response.json(['paper',['Paper and ink'],[],['https://en.wikipedia.org/wiki/Paper_and_ink']]):new Response('down',{status:503});
+  }
+  assert.equal(url.origin,'https://api.crossref.org');
+  assert.equal(url.pathname,'/works');
+  assert.equal(url.searchParams.get('query'),'paper');
+  return research==='good'?Response.json({message:{items:[{title:['Research result'],URL:'https://doi.org/10.0/sample'}]}}):new Response('down',{status:503});
 };
 const app=handler(async()=>true,fetch);
 const denied=handler(async()=>false,fetch);
@@ -37,8 +44,10 @@ assert.deepEqual(await response.json(),{ok:true,scope:'web',results:[{title:'Pap
 assert.equal(new URL(calls[0]).searchParams.get('q'),'paper & ink');
 assert.equal(calls.length,1,'reference fallback only receives the query when needed');
 web='oversized';
-assert.deepEqual(await (await app(searchRequest('paper'),{})).json(),{ok:true,scope:'reference',results:[{title:'Paper and ink',url:'https://en.wikipedia.org/wiki/Paper_%2526_ink'}]});
+assert.deepEqual(await (await app(searchRequest('paper'),{})).json(),{ok:true,scope:'reference',results:[{title:'Paper and ink',url:'https://en.wikipedia.org/wiki/Paper_and_ink'}]});
 web=reference='down';
+assert.deepEqual(await (await app(searchRequest('paper'),{})).json(),{ok:true,scope:'reference',results:[{title:'Research result',url:'https://doi.org/10.0/sample'}]});
+research='down';
 assert.equal((await app(searchRequest('paper'),{})).status,502);
 
 let cancelled=false;

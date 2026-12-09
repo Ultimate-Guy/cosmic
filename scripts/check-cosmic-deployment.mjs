@@ -15,6 +15,7 @@ export async function checkDeployment(expected, fetchFn=fetch) {
   const html=await home.text();
   if(!html.includes('AP Calculus AB — Interactive Study Studio')||!html.includes('Mixed Quiz'))
     throw new Error('Public entry did not return the expected study facade.');
+  if(/cosmic/i.test(html))throw new Error('Public study facade exposed a Cosmic marker.');
   return {sourceCommit:data.source_commit};
 }
 // A fresh Worker version can take time to reach the runner's edge. Retry the

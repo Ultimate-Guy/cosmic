@@ -340,7 +340,7 @@ for (const shape of ["boxed","pill","circle"]) {
   assert.ok(prxyHtml.includes(`data-interface-shape="${shape}"`),
     "Appearance Settings is missing interface shape " + shape);
 }
-assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v2"'),
+assert.ok(browserJs.includes('import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3"'),
   "The browser must load the appearance settings runtime");
 assert.ok(appearanceSettings.includes('"cosmicPrxyAppearanceV1"') &&
   appearanceSettings.includes("localStorage.setItem(STORAGE_KEY") &&

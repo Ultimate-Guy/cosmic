@@ -2,13 +2,13 @@
 
 ## Spotify player
 
-Use **Load Today’s Top Hits** to open Spotify’s official playlist embed, or search Spotify and paste an `https://open.spotify.com` track, album, or playlist share link. The iframe is created only on request. URL tracking parameters are discarded; Cosmic does not route Spotify through its Worker or pr-xy, request Spotify tokens, or access its audio. Use **Open in Spotify** if the embedded player is blocked or preview-only. Playback availability, region, subscriptions, and full-length access are managed by Spotify. The Cosmic queue, favorites, playlists and lyrics use the separate relay catalog below and do not control Spotify.
+Use **Load Today’s Top Hits** to open Spotify’s official playlist embed, or search Spotify and paste an `https://open.spotify.com` track, album, or playlist share link. The iframe is created only on request. URL tracking parameters are discarded; Cosmic does not route Spotify through its Worker or pr-xy, request Spotify tokens, or access its audio. Use **Open in Spotify** if the embedded player is blocked or preview-only. Playback availability, region, subscriptions, and full-length access are managed by Spotify. The Cosmic queue, favorites, playlists and lyrics work with Audius and Legacy tracks, not the Spotify embed.
 
-Run **Cosmic PR release checks → Run workflow → spotify_live** to verify the real embedded playlist UI on the deployed site. This does not test full-length or signed-in audio.
+Run **Cosmic PR release checks → Run workflow → spotify_live** to verify the real embedded playlist UI and advancing Audius audio (on master: deployed site; on a branch: checkout). This does not test signed-in Spotify playback.
 
-## YouTube music videos
+## Audius (default catalog)
 
-**Play a music video** offers a separate route when a Spotify embed only plays a preview. Search on YouTube, paste the video’s share link, then use the official embedded player. The video remains visible and streams directly from YouTube. Cosmic neither extracts audio nor proxies the video. If the video is not embeddable or unavailable in your region, follow **Open on YouTube**. Loading another player closes the previous iframe to avoid overlapping playback.
+Search tracks or select **Trending on Audius**. The browser calls the public Audius REST API without a Cosmic cookie or a provider account. Only available, publicly streamable, ungated tracks are listed. The player uses Audius’s official track stream endpoint directly, not response-provided URLs or a Cosmic audio relay. Audius tracks share Cosmic queue, recent history, favorites, playlists, seek and media controls. Streaming still depends on the provider, the recording’s availability and the network. Its independent-artist catalog is not a copy of Spotify. Switch to **Legacy** to search the original catalog; existing saved tracks keep their original source.
 
 ## Original Cosmic catalog
 

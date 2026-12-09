@@ -35,7 +35,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
  const page=await browser.newPage({serviceWorkers:'block'});await page.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
- await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);await page.locator('#search').fill('test');await page.locator('#search-form button').click();
+ await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);await page.locator('#music-source').selectOption('legacy');await page.locator('#search').fill('test');await page.locator('#search-form button').click();
  await page.getByRole('button',{name:'Play Test track'}).click();await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,null,{timeout:8000});
  assert.ok(upstream>=2,'real relay recovers from a transient 503');
  const error=await page.evaluate(async()=>{const r=await fetch('/api/music/audio?id=403&quality=LOSSLESS',{headers:{Range:'bytes=0-4'}});return {status:r.status,body:await r.json()};});

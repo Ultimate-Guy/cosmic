@@ -50,7 +50,8 @@ try{
   await popup.waitForTimeout(2500);
   assert.equal(await popup.title(),'Home','selected tab cloak survives Dashboard navigation');
   const chosenClassroom=await popup.locator('link[rel~="icon"]').getAttribute('href');
-  assert.match(chosenClassroom,/^data:image\/x-icon;base64,/,'the actual outer-tab link is a self-contained ICO');
+  const expectedPng=async id=>'data:image/png;base64,'+(await fs.readFile('imgs/tab-icons/'+id+'.png')).toString('base64');
+  assert.equal(chosenClassroom,await expectedPng('classroom'),'the trusted child publishes a distinct self-contained PNG candidate');
   assert.equal(await popup.locator('head link[rel="shortcut icon"]').count(),1);
   assert.equal(await popup.evaluate(async()=>{
     const probe=new Image();probe.src=document.querySelector('link[rel~="icon"]').href;await probe.decode();return probe.naturalWidth;
@@ -79,7 +80,7 @@ try{
   await settings.locator('[data-cloak="canvas"]').click();
   await popup.waitForFunction(()=>document.title==='Canvas LMS');
   const canvas=await popup.locator('head link[rel="shortcut icon"]').getAttribute('href');
-  assert.notEqual(canvas,chosenClassroom);
+  assert.equal(canvas,await expectedPng('canvas'));
   await settings.locator(`[data-auto-cloak="${mode}"]`).click();
   await popup.close();await settings.close();await page.close();
   const fresh=await context.newPage();
@@ -91,12 +92,12 @@ try{
   ]);
   await entryPopup.locator('#cosmic-entry-frame').waitFor({timeout:15000});
   await entryPopup.waitForFunction(icon=>document.title==='Canvas LMS'&&
-    document.querySelector('head link[rel="shortcut icon"]')?.dataset.cloakApplied===icon,canvas);
+    document.querySelector('head link[rel="shortcut icon"]')?.href===icon,canvas);
   assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),canvas);
   assert.equal(await entryPopup.evaluate(async()=>{
     const probe=new Image();probe.src=document.querySelector('head link[rel="shortcut icon"]').href;await probe.decode();return probe.naturalWidth;
   }),32,'the freshly reopened Canvas icon decodes in the outer tab');
   await context.close();
   }
-  console.log('About:Blank and Blob Entry/Dashboard shells, embedded ICO decoding, reopening a saved Canvas preset, live switching, reset, and print recovery passed.');
+  console.log('About:Blank and Blob Entry/Dashboard shells, embedded icon decoding, reopening a saved Canvas preset, live switching, reset, and print recovery passed.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

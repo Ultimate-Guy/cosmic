@@ -16,7 +16,7 @@ assert.ok(shellBridge.includes('e.source!==frame.contentWindow') && shellBridge.
   'the shell accepts tab updates only from its own Cosmic iframe');
 assert.ok(shellBridge.includes('document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic"'),
   'the outer browser tab receives the selected title and restores Cosmic on None');
-assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=next'),
+assert.ok(shellBridge.includes('cosmic-shell-cloak-icon') && shellBridge.includes('icon.href=candidate'),
   'the outer browser tab receives the selected favicon');
 assert.ok(shellBridge.includes('data.fallbackIcon'), 'the outer favicon has a fallback when an external icon cannot load');
 assert.ok(shellBridge.includes('cosmic-request-tab-cloak')&&shellBridge.includes('frame.addEventListener("load"')&&shellBridge.includes('frame.src='),

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T21:20:35.328647+00:00",
+  "generatedAt": "2026-12-09T17:52:01.459666+00:00",
   "sources": {
     "schemaVersion": 2,
     "importer_sha": "26ebb87d7d158bcc544f931540d9a62ff5ca2591a27e8c594c4b0122d51e222f",
@@ -20,29 +20,29 @@
       "commit": "895c730df38514237e15d4f9a7895294b2ba907a",
       "assetsRepository": "gn-math/assets",
       "assetsBranch": "main",
-      "assetsCommit": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
+      "assetsCommit": "9403df683f227144faaac094c8cdd824e71094a4",
       "htmlRepository": "freebuisness/html",
       "htmlBranch": "main",
-      "htmlCommit": "568ef84b81470690711481f1ed8e3379f4cc21ad",
-      "sourceGameCount": 880,
-      "importedGameCount": 90,
-      "duplicateGameCount": 784,
-      "blockedGameCount": 5,
+      "htmlCommit": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "sourceGameCount": 899,
+      "importedGameCount": 99,
+      "duplicateGameCount": 796,
+      "blockedGameCount": 3,
       "catalogStatus": "individual games imported"
     }
   },
   "sourceHtmlFiles": 972,
-  "gnMathSourceRecords": 880,
+  "gnMathSourceRecords": 899,
   "gnMathSkippedNonGameIds": [
     -1
   ],
   "newCosmicgames2Games": 266,
-  "newGnMathGames": 90,
-  "gnMathDuplicatesSkipped": 784,
-  "addedCount": 356,
-  "duplicateCount": 1289,
+  "newGnMathGames": 99,
+  "gnMathDuplicatesSkipped": 796,
+  "addedCount": 365,
+  "duplicateCount": 1301,
   "unresolvedCount": 180,
-  "blockedCount": 27,
+  "blockedCount": 25,
   "titleNormalizationCount": 0,
   "titleNormalizations": [],
   "newGames": [
@@ -2178,720 +2178,792 @@
       "name": "Vex 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#45",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Bloons Td",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#71",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Ninja vs. EvilCorp",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#101",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Paper.Io 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#102",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "The World's Hardest Game 3",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#104",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Brawl Guys.Io",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#121",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Blade Ball",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#167",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Candy Crush",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#171",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Run 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#175",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minecraft 1.12.2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#182",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Papers, Please",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#187",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Chat Bot AI (A.I. GPT)",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#253",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Crazy Kitty 3 D",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#256",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "A Bite at Freddy's",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#258",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Re: Run",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#260",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "War the Knights",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#284",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Endoparasitic",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#286",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Riddle School 4",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#290",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Riddle School 5",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#291",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minecraft 1.5.2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#297",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minecraft Alpha 1.2.6",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#298",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minecraft Beta 1.7.3",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#300",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minecraft Indev",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#301",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Shipo.Io",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#306",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Rainbow Obby",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#307",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Nazi Zombies: Portable",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#308",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Minesweeper Mania",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#313",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Sandspiel",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#317",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Fancy Pants Adventure 4 Part 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#336",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Happy Sheepies",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#351",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Don't You Lecture Me",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#352",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Slope 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#368",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "God's Flesh",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#434",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Celeste PICO",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#440",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Kitty Toy",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#441",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Infinimoes",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#442",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Nijika's Ahoge",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#447",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Baldi's Basics Classic Remastered",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#466",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Baldi's Basics Plus",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#467",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Madness Combat: Project Nexus (Classic)",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#471",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Friday Night Funkin': Mistful Crimson Morning Reboot",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#488",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Friday Night Funkin': Vs. BOPCITY",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#497",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokémon Red",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#505",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "The Impossible Quiz",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#507",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Dan the Man",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#520",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Getting Over It with Bennett Foddy",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#557",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Highway Racer 2 Remastered",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#568",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pac-Man World",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#592",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pac-Man World 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#593",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Sonic.EXE (Original)",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#606",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "The Legend of Zelda: Ocarina of Time",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#611",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "The Legend of Zelda: Majora's Mask",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#612",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Friday Night Funkin': Vs. Dave and Bambi v3",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#615",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Mutilate a Doll 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#640",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Friday Night Funkin': Vs. Undertale",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#657",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Royal Towers: Medieval Td",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#661",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Hobo 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#673",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "JavaScript PS1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#702",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Breath of the Wild NDS",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#726",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Cell Machine",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#730",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Scary Shawarma Kiosk: The Anomaly",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#765",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Slendytubbies 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#796",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Scampton the Great",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#802",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Slendytubbies 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#806",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Need for Speed: Carbon",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#810",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Phoenix Wright - Ace Attorney",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#820",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Apollo Justice - Ace Attorney",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#821",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Ace Attorney Investigations - Miles Edgeworth",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#823",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Vena",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#838",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Plants vs. Zombies GOTY Edition",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#842",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Scp: Containment Breach",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#853",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Jo Jo's Bizarre Adventure: Heritage for the Future",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#859",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Team Fortress 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#866",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Five Nights at Freddy's: Into the Pit",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#869",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Castle Crashers",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#880",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Black",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#884",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon White",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#885",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Mario B3313",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#886",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Super Smash Bros Remix",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#888",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Black 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#889",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon White 2",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#890",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Platinum",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#891",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "115 in 1",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#893",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Mario Kart DS Ctgp Nitro",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#894",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Crystal Clear",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#895",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Prism",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#896",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Ape Escape",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#899",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Nba Jam Tournament Edition",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#900",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Marvel vs Capcom Clash of Super Heroes",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#902",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     },
     {
       "name": "Pokemon Radical Red",
       "source": "GN-Math",
       "source_path": "gn-math/assets/zones.json#903",
-      "revision": "3a2cc0cda8ccdc1ecba9e3a62779fe3a2dd97b87",
-      "html_revision": "568ef84b81470690711481f1ed8e3379f4cc21ad",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Pokemon Gaia",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#907",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Street Fighter 3 - 3rd Strike",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#909",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Famidash B-Sides",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#910",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Famidash C-Sides",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#911",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Super Mario All Stars NES",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#912",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Super Mario Bros 3mix",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#913",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Castlevania Circle of the Moon",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#920",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Castlevania Harmony of Dissonance",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#922",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+      "name_evidence": "gn-math/assets/zones.json name"
+    },
+    {
+      "name": "Super Mario World 100 Rooms of Enemies",
+      "source": "GN-Math",
+      "source_path": "gn-math/assets/zones.json#926",
+      "revision": "9403df683f227144faaac094c8cdd824e71094a4",
+      "html_revision": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
       "name_evidence": "gn-math/assets/zones.json name"
     }
   ],
@@ -10001,7 +10073,7 @@
     },
     {
       "source": "GN-Math",
-      "file": "868-F3.html",
+      "file": "868-F6.html",
       "name": "Geometry Dash",
       "reason": "duplicate of an existing Cosmic or imported game"
     },
@@ -10123,6 +10195,78 @@
       "source": "GN-Math",
       "file": "905.html",
       "name": "Sonic Megamix",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "906.html",
+      "name": "Pokemon Emerald Crest",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "908.html",
+      "name": "Rocket League",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "914.html",
+      "name": "Metroid",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "911.html",
+      "name": "Famidash D-Sides",
+      "reason": "identical HTML to GN-Math/911.html"
+    },
+    {
+      "source": "GN-Math",
+      "file": "916.html",
+      "name": "Sonic 3 Complete",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "917.html",
+      "name": "Super Mario World",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "918.html",
+      "name": "Iron Snout",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "919.html",
+      "name": "Pokemon Emerald Crest",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "921.html",
+      "name": "Castlevania Aria of Sorrow",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "923.html",
+      "name": "Castlevania Dawn of Sorrow",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "924.html",
+      "name": "Scribblenauts",
+      "reason": "duplicate of an existing Cosmic or imported game"
+    },
+    {
+      "source": "GN-Math",
+      "file": "925.html",
+      "name": "Exit Path",
       "reason": "duplicate of an existing Cosmic or imported game"
     }
   ],
@@ -10950,18 +11094,6 @@
       "file": "183.html",
       "name": "Minecraft 1.21.4",
       "reason": "known broken placeholder page"
-    },
-    {
-      "source": "GN-Math",
-      "file": "906.html",
-      "name": "Pokemon Emerald Quest",
-      "reason": "pinned HTML source file is missing"
-    },
-    {
-      "source": "GN-Math",
-      "file": "907.html",
-      "name": "Pokemon Gaia",
-      "reason": "pinned HTML source file is missing"
     },
     {
       "source": "GN-Math",

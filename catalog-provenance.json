@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "catalogCount": 3212,
-  "sourceCommit": null,
+  "catalogCount": 3221,
+  "sourceCommit": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
   "rightsPolicy": "Unknown rights remain unknown unless reviewable license evidence is added.",
   "records": [
     {
@@ -13,9 +13,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/10%2520Minutes%2520Till%2520Dawn/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/10%2520Minutes%2520Till%2520Dawn/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/10%20Minutes%20Till%20Dawn/index.html"
@@ -43,9 +43,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/10-103%2520Null%2520Kevin/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/10-103%2520Null%2520Kevin/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/10-103%20Null%20Kevin/index.html"
@@ -73,9 +73,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/12%2520Mini%2520Battles/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/12%2520Mini%2520Battles/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/12%20Mini%20Battles/index.html"
@@ -103,9 +103,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/1v1.lol/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/1v1.lol/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/1v1.lol/index.html"
@@ -133,9 +133,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/2048/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/2048/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2048/index.html"
@@ -163,9 +163,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/2D%2520Shooting/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/2D%2520Shooting/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2D%20Shooting/index.html"
@@ -193,9 +193,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/2Doom/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/2Doom/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/2Doom/index.html"
@@ -223,9 +223,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/3D%2520Pinball%2520Space%2520Cadet/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/3D%2520Pinball%2520Space%2520Cadet/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/3D%20Pinball%20Space%20Cadet/index.html"
@@ -253,9 +253,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/3Dash/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/3Dash/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/3Dash/index.html"
@@ -283,9 +283,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/4th%2520And%2520Goal/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/4th%2520And%2520Goal/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/4th%20And%20Goal/index.html"
@@ -313,9 +313,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/8%2520Ball%2520Classic/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/8%2520Ball%2520Classic/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/8%20Ball%20Classic/index.html"
@@ -343,9 +343,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/99%2520Balls/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/99%2520Balls/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/99%20Balls/index.html"
@@ -373,9 +373,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/99%2520Nights%2520In%2520The%2520Forest/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/99%2520Nights%2520In%2520The%2520Forest/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/99%20Nights%20In%20The%20Forest/index.html"
@@ -403,9 +403,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/A%2520Dance%2520of%2520Fire%2520and%2520Ice/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/A%2520Dance%2520of%2520Fire%2520and%2520Ice/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Dance%20of%20Fire%20and%20Ice/index.html"
@@ -433,9 +433,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/A%2520Dark%2520Room/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/A%2520Dark%2520Room/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Dark%20Room/index.html"
@@ -463,9 +463,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/A%2520Date%2520With%2520Death/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/A%2520Date%2520With%2520Death/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Date%20With%20Death/index.html"
@@ -493,9 +493,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/A%2520Day%2520In%2520The%2520Office/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/A%2520Day%2520In%2520The%2520Office/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Day%20In%20The%20Office/index.html"
@@ -523,9 +523,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/A%2520Small%2520World%2520Cup/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/A%2520Small%2520World%2520Cup/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/A%20Small%20World%20Cup/index.html"
@@ -553,9 +553,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/AI/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/AI/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/AI/index.html"
@@ -583,9 +583,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Advent%2520Neon/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Advent%2520Neon/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Advent%20Neon/index.html"
@@ -613,9 +613,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Adventure%2520Capitalist/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Adventure%2520Capitalist/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Adventure%20Capitalist/index.html"
@@ -643,9 +643,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Agar.io%2520Lite/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Agar.io%2520Lite/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Agar.io%20Lite/index.html"
@@ -673,9 +673,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ages%2520of%2520Conflict/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ages%2520of%2520Conflict/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ages%20of%20Conflict/index.html"
@@ -703,9 +703,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ahoy%2520Survival/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ahoy%2520Survival/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ahoy%20Survival/index.html"
@@ -733,9 +733,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Airline%2520Tycoon%2520Idle/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Airline%2520Tycoon%2520Idle/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Airline%20Tycoon%20Idle/index.html"
@@ -763,9 +763,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Alien%2520Sky%2520Invasion/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Alien%2520Sky%2520Invasion/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Alien%20Sky%20Invasion/index.html"
@@ -793,9 +793,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Allocation/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Allocation/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Allocation/index.html"
@@ -823,9 +823,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Amazing%2520Strange%2520Rope%2520Police/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Amazing%2520Strange%2520Rope%2520Police/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amazing%20Strange%20Rope%20Police/index.html"
@@ -853,9 +853,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Amidst%2520The%2520Sky/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Amidst%2520The%2520Sky/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amidst%20The%20Sky/index.html"
@@ -883,9 +883,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Among%2520Us/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Among%2520Us/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Among%20Us/index.html"
@@ -913,9 +913,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Amorphous/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Amorphous/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Amorphous/index.html"
@@ -943,9 +943,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ancient%2520Sins/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ancient%2520Sins/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ancient%20Sins/index.html"
@@ -973,9 +973,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Angry%2520Birds/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Angry%2520Birds/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds/index.html"
@@ -1003,9 +1003,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Angry%2520Birds%25202/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Angry%2520Birds%25202/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%202/index.html"
@@ -1033,9 +1033,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Angry%2520Birds%2520Online/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Angry%2520Birds%2520Online/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Online/index.html"
@@ -1063,9 +1063,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Angry%2520Birds%2520Showdown/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Angry%2520Birds%2520Showdown/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Showdown/index.html"
@@ -1093,9 +1093,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Angry%2520Birds%2520Slingshot%2520Frenzy%253A/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Angry%2520Birds%2520Slingshot%2520Frenzy%253A/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Angry%20Birds%20Slingshot%20Frenzy%3A/index.html"
@@ -1123,9 +1123,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Animal%2520Crossing/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Animal%2520Crossing/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Animal%20Crossing/index.html"
@@ -1153,9 +1153,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ant%2520Art%2520Tycoon/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ant%2520Art%2520Tycoon/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ant%20Art%20Tycoon/index.html"
@@ -1183,9 +1183,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Apes%2520vs.%2520Helium/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Apes%2520vs.%2520Helium/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Apes%20vs.%20Helium/index.html"
@@ -1213,11 +1213,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Desert/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Desert/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Desert/index.html"
       },
       "rights": {
@@ -1243,11 +1243,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Hacked/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Hacked/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Hacked/index.html"
       },
       "rights": {
@@ -1273,11 +1273,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Heat/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Heat/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Heat/index.html"
       },
       "rights": {
@@ -1303,11 +1303,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Multiplayer/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Multiplayer/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Multiplayer/index.html"
       },
       "rights": {
@@ -1333,11 +1333,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Original/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Original/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Original/index.html"
       },
       "rights": {
@@ -1363,11 +1363,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520Plus%2520v1.8.1/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520Plus%2520v1.8.1/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20Plus%20v1.8.1/index.html"
       },
       "rights": {
@@ -1393,11 +1393,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Appel%2520War/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Appel%2520War/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Appel%20War/index.html"
       },
       "rights": {
@@ -1423,9 +1423,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Aquapark.io/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Aquapark.io/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Aquapark.io/index.html"
@@ -1453,9 +1453,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Arcade%2520Volley/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Arcade%2520Volley/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arcade%20Volley/index.html"
@@ -1483,9 +1483,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Archery%2520World%2520Tour/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Archery%2520World%2520Tour/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Archery%20World%20Tour/index.html"
@@ -1513,9 +1513,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Archesspelago/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Archesspelago/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Archesspelago/index.html"
@@ -1543,9 +1543,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Are%2520We%2520There%2520Yet/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Are%2520We%2520There%2520Yet/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Are%20We%20There%20Yet/index.html"
@@ -1573,9 +1573,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Arsonate/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Arsonate/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arsonate/index.html"
@@ -1603,9 +1603,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Arthur%25E2%2580%2599s%2520Nightmare/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Arthur%25E2%2580%2599s%2520Nightmare/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Arthur%E2%80%99s%20Nightmare/index.html"
@@ -1633,9 +1633,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/As%2520Duty%2520Demands/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/As%2520Duty%2520Demands/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/As%20Duty%20Demands/index.html"
@@ -1663,9 +1663,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ascent/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ascent/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ascent/index.html"
@@ -1693,9 +1693,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Assessment%2520Examination/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Assessment%2520Examination/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Assessment%20Examination/index.html"
@@ -1723,9 +1723,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Asteroids/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Asteroids/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Asteroids/index.html"
@@ -1753,9 +1753,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Aviamasters/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Aviamasters/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Aviamasters/index.html"
@@ -1783,9 +1783,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Babel%2520Tower/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Babel%2520Tower/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Babel%20Tower/index.html"
@@ -1813,9 +1813,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Backrooms/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Backrooms/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Backrooms/index.html"
@@ -1843,9 +1843,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Backrooms%25202D/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Backrooms%25202D/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Backrooms%202D/index.html"
@@ -1873,9 +1873,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bacon%2520May%2520Die/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bacon%2520May%2520Die/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bacon%20May%20Die/index.html"
@@ -1903,9 +1903,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bad%2520Piggies/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bad%2520Piggies/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bad%20Piggies/index.html"
@@ -1933,9 +1933,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bad%2520Time%2520Simulator/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bad%2520Time%2520Simulator/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bad%20Time%20Simulator/index.html"
@@ -1963,9 +1963,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Baldi%2527s%2520Basics%2520The%2520Ultra%2520Decompile/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Baldi%2527s%2520Basics%2520The%2520Ultra%2520Decompile/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%27s%20Basics%20The%20Ultra%20Decompile/index.html"
@@ -1993,9 +1993,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Baldi%25E2%2580%2599s%2520Basics/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Baldi%25E2%2580%2599s%2520Basics/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%E2%80%99s%20Basics/index.html"
@@ -2023,9 +2023,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Baldi%25E2%2580%2599s%2520Basics%2520Remastered/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Baldi%25E2%2580%2599s%2520Basics%2520Remastered/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baldi%E2%80%99s%20Basics%20Remastered/index.html"
@@ -2053,9 +2053,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bank%2520Robbery%25201/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bank%2520Robbery%25201/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bank%20Robbery%201/index.html"
@@ -2083,9 +2083,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bank%2520Robbery%25202/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bank%2520Robbery%25202/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bank%20Robbery%202/index.html"
@@ -2113,9 +2113,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Baseball%2520Bros/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Baseball%2520Bros/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Baseball%20Bros/index.html"
@@ -2143,9 +2143,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Basket%2520Battle/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Basket%2520Battle/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Basket%20Battle/index.html"
@@ -2173,9 +2173,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Basket%2520Random/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Basket%2520Random/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Basket%20Random/index.html"
@@ -2203,9 +2203,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Battle%2520Karts/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Battle%2520Karts/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Battle%20Karts/index.html"
@@ -2233,9 +2233,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Battle%2520Simulator/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Battle%2520Simulator/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Battle%20Simulator/index.html"
@@ -2263,9 +2263,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Beach%2520Boxing%2520Simulator/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Beach%2520Boxing%2520Simulator/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Beach%20Boxing%20Simulator/index.html"
@@ -2293,9 +2293,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bee%2520Swarm%2520Simulator/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bee%2520Swarm%2520Simulator/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bee%20Swarm%20Simulator/index.html"
@@ -2323,9 +2323,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bit%2520Planes/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bit%2520Planes/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bit%20Planes/index.html"
@@ -2353,9 +2353,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Blaze%2520Drifter/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Blaze%2520Drifter/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blaze%20Drifter/index.html"
@@ -2383,9 +2383,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Block%2520Blast/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Block%2520Blast/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Block%20Blast/index.html"
@@ -2413,9 +2413,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Blocky%2520Demolition%2520Derby/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Blocky%2520Demolition%2520Derby/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blocky%20Demolition%20Derby/index.html"
@@ -2443,9 +2443,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Blumgi%2520Racers/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Blumgi%2520Racers/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blumgi%20Racers/index.html"
@@ -2473,9 +2473,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Blumgi%2520Rocket/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Blumgi%2520Rocket/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Blumgi%20Rocket/index.html"
@@ -2503,9 +2503,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Bob%2520the%2520Robber%25202/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Bob%2520the%2520Robber%25202/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Bob%20the%20Robber%202/index.html"
@@ -2533,9 +2533,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Boxing%2520Random/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Boxing%2520Random/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Boxing%20Random/index.html"
@@ -2563,9 +2563,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Brawl%2520Simulator%25203D/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Brawl%2520Simulator%25203D/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brawl%20Simulator%203D/index.html"
@@ -2593,9 +2593,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Brawl%2520Stars%2520%2528REMAKE%2529/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Brawl%2520Stars%2520%2528REMAKE%2529/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brawl%20Stars%20%28REMAKE%29/index.html"
@@ -2623,9 +2623,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Brotato/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Brotato/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Brotato/index.html"
@@ -2653,9 +2653,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Car%2520Crash%25203/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Car%2520Crash%25203/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20Crash%203/index.html"
@@ -2683,9 +2683,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Car%2520King%2520Arena/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Car%2520King%2520Arena/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20King%20Arena/index.html"
@@ -2713,9 +2713,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Car%2520Ramp%2520Vs%2520Police%2520Chase/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Car%2520Ramp%2520Vs%2520Police%2520Chase/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Car%20Ramp%20Vs%20Police%20Chase/index.html"
@@ -2743,9 +2743,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Clash%2520Of%2520Vikings/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Clash%2520Of%2520Vikings/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Clash%20Of%20Vikings/index.html"
@@ -2773,9 +2773,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Count%2520Masters%253A%2520Stickman%2520Games/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Count%2520Masters%253A%2520Stickman%2520Games/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Count%20Masters%3A%20Stickman%20Games/index.html"
@@ -2803,9 +2803,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Crazy%2520Cars/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Crazy%2520Cars/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Cars/index.html"
@@ -2833,9 +2833,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Crazy%2520Cattle%25203D/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Crazy%2520Cattle%25203D/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Cattle%203D/index.html"
@@ -2863,9 +2863,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Crazy%2520Chicken%25203D/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Crazy%2520Chicken%25203D/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Chicken%203D/index.html"
@@ -2893,9 +2893,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Crazy%2520Crash%2520Landing/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Crazy%2520Crash%2520Landing/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Crash%20Landing/index.html"
@@ -2923,9 +2923,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Crazy%2520Motorcycle/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Crazy%2520Motorcycle/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Crazy%20Motorcycle/index.html"
@@ -2953,9 +2953,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Demolition%2520Derby%2520Crash%2520Racing/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Demolition%2520Derby%2520Crash%2520Racing/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Demolition%20Derby%20Crash%20Racing/index.html"
@@ -2983,9 +2983,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Drive%2520Mad/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Drive%2520Mad/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Drive%20Mad/index.html"
@@ -3013,9 +3013,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Getaway%2520Shootout/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Getaway%2520Shootout/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Getaway%20Shootout/index.html"
@@ -3043,9 +3043,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Github%2520Search/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Github%2520Search/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Github%20Search/index.html"
@@ -3073,9 +3073,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Hollow%2520Knight%2520Silksong%2528takes%25205%2520mins%2520to%2520load%2520first%2520time%2520but%2520works%2529/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Hollow%2520Knight%2520Silksong%2528takes%25205%2520mins%2520to%2520load%2520first%2520time%2520but%2520works%2529/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Hollow%20Knight%20Silksong%28takes%205%20mins%20to%20load%20first%20time%20but%20works%29/index.html"
@@ -3103,9 +3103,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Hollow%2520Knight%2520Working/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Hollow%2520Knight%2520Working/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Hollow%20Knight%20Working/index.html"
@@ -3133,9 +3133,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Krillion/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Krillion/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Krillion/index.html"
@@ -3163,9 +3163,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ninja%2520Obby/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ninja%2520Obby/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ninja%20Obby/index.html"
@@ -3193,9 +3193,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ragdoll%2520Archers/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ragdoll%2520Archers/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Archers/index.html"
@@ -3223,9 +3223,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ragdoll%2520Drop/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ragdoll%2520Drop/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Drop/index.html"
@@ -3253,9 +3253,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ragdoll%2520Hit/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ragdoll%2520Hit/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Hit/index.html"
@@ -3283,9 +3283,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ragdoll%2520Soccer/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ragdoll%2520Soccer/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ragdoll%20Soccer/index.html"
@@ -3313,9 +3313,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Scratch/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Scratch/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Scratch/index.html"
@@ -3343,9 +3343,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Smash%2520Karts%2520%2528May%2520not%2520work%2520at%2520school%2529/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Smash%2520Karts%2520%2528May%2520not%2520work%2520at%2520school%2529/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Smash%20Karts%20%28May%20not%20work%20at%20school%29/index.html"
@@ -3373,9 +3373,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Snow%2520Rider%25203D/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Snow%2520Rider%25203D/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Snow%20Rider%203D/index.html"
@@ -3403,9 +3403,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Super%2520Liquid%2520Soccer/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Super%2520Liquid%2520Soccer/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Super%20Liquid%20Soccer/index.html"
@@ -3433,9 +3433,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Teenage%2520Mutant%2520Ninja%2520Turtles%2520-%2520Turtles%2520in%2520Time/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Teenage%2520Mutant%2520Ninja%2520Turtles%2520-%2520Turtles%2520in%2520Time/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Teenage%20Mutant%20Ninja%20Turtles%20-%20Turtles%20in%20Time/index.html"
@@ -3463,9 +3463,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/The%2520Legend%2520of%2520Zelda%2520a%2520Link%2520to%2520the%2520Past/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/The%2520Legend%2520of%2520Zelda%2520a%2520Link%2520to%2520the%2520Past/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/The%20Legend%20of%20Zelda%20a%20Link%20to%20the%20Past/index.html"
@@ -3493,9 +3493,9 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/d2333092d1b09f35fce57941929c1819247934f0/pages/lessons/Ultrakill/index.html",
-        "reference": "d2333092d1b09f35fce57941929c1819247934f0",
-        "revision": "d2333092d1b09f35fce57941929c1819247934f0",
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Ultrakill/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
         "revision_mode": "pinned",
         "revision_pinned": true,
         "path": "pages/lessons/Ultrakill/index.html"
@@ -3523,11 +3523,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Underwater%2520Appel/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Underwater%2520Appel/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Underwater%20Appel/index.html"
       },
       "rights": {
@@ -3553,11 +3553,11 @@
         "status": "recorded",
         "repository": "Ultimate-Guy/cosmic",
         "repository_url": "https://github.com/Ultimate-Guy/cosmic",
-        "url": "https://github.com/Ultimate-Guy/cosmic/blob/master/pages/lessons/Volcanic%2520Appel/index.html",
-        "reference": "master",
-        "revision": null,
-        "revision_mode": "unknown",
-        "revision_pinned": false,
+        "url": "https://github.com/Ultimate-Guy/cosmic/blob/b576cb668bdf03d93221f1f8395bbd6f70af3d66/pages/lessons/Volcanic%2520Appel/index.html",
+        "reference": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision": "b576cb668bdf03d93221f1f8395bbd6f70af3d66",
+        "revision_mode": "pinned",
+        "revision_pinned": true,
         "path": "pages/lessons/Volcanic%20Appel/index.html"
       },
       "rights": {
@@ -93673,12 +93673,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/45-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/45-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -93703,12 +93703,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/71-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/71-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/71-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/71-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -93733,12 +93733,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/101-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/101-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/101-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/101-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93763,12 +93763,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/102-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/102-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/102-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/102-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93793,12 +93793,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/104-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/104-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/104-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/104-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -93823,12 +93823,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/121-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/121-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/121-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/121-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93853,12 +93853,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/167-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/167-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/167-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/167-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93883,12 +93883,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/171-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/171-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/171-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/171-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93913,12 +93913,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/175-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/175-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/175-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/175-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -93943,12 +93943,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/182-f.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/182-f.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/182-f.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/182-f.html"
       },
       "rights": {
         "status": "unknown",
@@ -93973,12 +93973,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/187-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/187-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/187-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/187-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94003,12 +94003,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/253-update2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/253-update2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/253-update2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/253-update2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94033,12 +94033,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/256-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/256-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/256-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/256-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94063,12 +94063,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/258-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/258-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/258-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/258-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94093,12 +94093,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/260-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/260-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/260-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/260-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94123,12 +94123,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/284-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/284-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/284-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/284-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94153,12 +94153,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/286-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/286-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/286-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/286-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94183,12 +94183,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/290-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/290-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/290-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/290-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94213,12 +94213,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/291-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/291-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/291-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/291-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94243,12 +94243,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/297-f.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/297-f.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/297-f.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/297-f.html"
       },
       "rights": {
         "status": "unknown",
@@ -94273,12 +94273,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/298-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/298-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/298-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/298-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94303,12 +94303,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/300-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/300-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/300-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/300-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94333,12 +94333,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/301-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/301-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/301-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/301-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94363,12 +94363,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/306-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/306-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/306-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/306-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94393,12 +94393,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/307-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/307-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/307-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/307-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94423,12 +94423,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/308-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/308-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/308-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/308-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94453,12 +94453,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/313-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/313-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/313-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/313-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94483,12 +94483,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/317-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/317-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/317-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/317-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94513,12 +94513,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/336-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/336-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/336-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/336-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94543,12 +94543,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/351-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/351-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/351-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/351-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94573,12 +94573,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/352-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/352-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/352-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/352-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94603,12 +94603,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/368-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/368-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/368-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/368-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94633,12 +94633,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/434-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/434-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/434-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/434-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94663,12 +94663,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/440-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/440-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/440-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/440-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94693,12 +94693,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/441-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/441-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/441-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/441-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94723,12 +94723,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/442-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/442-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/442-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/442-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94753,12 +94753,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/447-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/447-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/447-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/447-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94783,12 +94783,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/466-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/466-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/466-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/466-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94813,12 +94813,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/467-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/467-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/467-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/467-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94843,12 +94843,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/471-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/471-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/471-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/471-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94873,12 +94873,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/488-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/488-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/488-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/488-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94903,12 +94903,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/497-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/497-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/497-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/497-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -94933,12 +94933,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/505-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/505-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/505-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/505-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94963,12 +94963,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/507-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/507-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/507-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/507-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -94993,12 +94993,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/520-fix4.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/520-fix4.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/520-fix4.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/520-fix4.html"
       },
       "rights": {
         "status": "unknown",
@@ -95023,12 +95023,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/557-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/557-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/557-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/557-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95053,12 +95053,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/568-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/568-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/568-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/568-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95083,12 +95083,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/592-fix3.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/592-fix3.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/592-fix3.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/592-fix3.html"
       },
       "rights": {
         "status": "unknown",
@@ -95113,12 +95113,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/593-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/593-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/593-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/593-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95143,12 +95143,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/606-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/606-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/606-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/606-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95173,12 +95173,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/611-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/611-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/611-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/611-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95203,12 +95203,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/612-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/612-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/612-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/612-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95233,12 +95233,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/615.html-a",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/615.html-a",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/615.html-a"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/615.html-a"
       },
       "rights": {
         "status": "unknown",
@@ -95263,12 +95263,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/640-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/640-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/640-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/640-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95293,12 +95293,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/657-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/657-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/657-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/657-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95323,12 +95323,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/661-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/661-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/661-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/661-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95353,12 +95353,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/673-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/673-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/673-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/673-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95383,12 +95383,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/702-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/702-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/702-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/702-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95413,12 +95413,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/726-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/726-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/726-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/726-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95443,12 +95443,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/730-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/730-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/730-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/730-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95473,12 +95473,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/765-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/765-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/765-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/765-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95503,12 +95503,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/796-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/796-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/796-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/796-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95533,12 +95533,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/802-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/802-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/802-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/802-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95563,12 +95563,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/806-fix.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/806-fix.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/806-fix.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/806-fix.html"
       },
       "rights": {
         "status": "unknown",
@@ -95593,12 +95593,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/810-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/810-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/810-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/810-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95623,12 +95623,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/820-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/820-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/820-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/820-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95653,12 +95653,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/821-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/821-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/821-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/821-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95683,12 +95683,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/823-fix2.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/823-fix2.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/823-fix2.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/823-fix2.html"
       },
       "rights": {
         "status": "unknown",
@@ -95713,12 +95713,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/838.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/838.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/838.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/838.html"
       },
       "rights": {
         "status": "unknown",
@@ -95743,12 +95743,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/842.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/842.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/842.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/842.html"
       },
       "rights": {
         "status": "unknown",
@@ -95773,12 +95773,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/853.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/853.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/853.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/853.html"
       },
       "rights": {
         "status": "unknown",
@@ -95803,12 +95803,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/859-f.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/859-f.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/859-f.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/859-f.html"
       },
       "rights": {
         "status": "unknown",
@@ -95833,12 +95833,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/866.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/866.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/866.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/866.html"
       },
       "rights": {
         "status": "unknown",
@@ -95863,12 +95863,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/869.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/869.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/869.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/869.html"
       },
       "rights": {
         "status": "unknown",
@@ -95893,12 +95893,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/880.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/880.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/880.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/880.html"
       },
       "rights": {
         "status": "unknown",
@@ -95923,12 +95923,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/884.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/884.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/884.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/884.html"
       },
       "rights": {
         "status": "unknown",
@@ -95953,12 +95953,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/885.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/885.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/885.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/885.html"
       },
       "rights": {
         "status": "unknown",
@@ -95983,12 +95983,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/886.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/886.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/886.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/886.html"
       },
       "rights": {
         "status": "unknown",
@@ -96013,12 +96013,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/888.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/888.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/888.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/888.html"
       },
       "rights": {
         "status": "unknown",
@@ -96043,12 +96043,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/889.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/889.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/889.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/889.html"
       },
       "rights": {
         "status": "unknown",
@@ -96073,12 +96073,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/890.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/890.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/890.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/890.html"
       },
       "rights": {
         "status": "unknown",
@@ -96103,12 +96103,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/891.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/891.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/891.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/891.html"
       },
       "rights": {
         "status": "unknown",
@@ -96133,12 +96133,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/893.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/893.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/893.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/893.html"
       },
       "rights": {
         "status": "unknown",
@@ -96163,12 +96163,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/894.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/894.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/894.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/894.html"
       },
       "rights": {
         "status": "unknown",
@@ -96193,12 +96193,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/895.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/895.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/895.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/895.html"
       },
       "rights": {
         "status": "unknown",
@@ -96223,12 +96223,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/896.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/896.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/896.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/896.html"
       },
       "rights": {
         "status": "unknown",
@@ -96253,12 +96253,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/899.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/899.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/899.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/899.html"
       },
       "rights": {
         "status": "unknown",
@@ -96283,12 +96283,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/900.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/900.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/900.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/900.html"
       },
       "rights": {
         "status": "unknown",
@@ -96313,12 +96313,12 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/902.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/902.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/902.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/902.html"
       },
       "rights": {
         "status": "unknown",
@@ -96343,12 +96343,282 @@
         "status": "recorded",
         "repository": null,
         "repository_url": null,
-        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/903.html",
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/903.html",
         "reference": null,
         "revision": null,
         "revision_mode": "unknown",
         "revision_pinned": false,
-        "path": "/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/903.html"
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/903.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_6ebb1767515835fdbe1e",
+      "name": "Pokemon Gaia",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/907.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/907.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_4e4dd174fa6c8f990985",
+      "name": "Street Fighter 3 - 3rd Strike",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/909.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/909.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_4c3914ee8364ae593f7f",
+      "name": "Famidash B-Sides",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/910.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/910.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_867434e819c9c5f005a9",
+      "name": "Famidash C-Sides",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/911.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/911.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_7aa886eec114fdfe1f3c",
+      "name": "Super Mario All Stars NES",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/912.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/912.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_34a4856db71d068aac6b",
+      "name": "Super Mario Bros 3mix",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/913.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/913.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_be839c0d34fca0a7ef77",
+      "name": "Castlevania Circle of the Moon",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/920.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/920.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_cf29e68441f827cc6841",
+      "name": "Castlevania Harmony of Dissonance",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/922.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/922.html"
+      },
+      "rights": {
+        "status": "unknown",
+        "license": null,
+        "evidence": [],
+        "notes": "No verified license evidence is recorded. Public availability does not establish permission."
+      },
+      "catalog_evidence": [
+        {
+          "source": "pages/lessons/ugs-games.json",
+          "method": "copied-from-current-registry",
+          "status": "source-declared"
+        }
+      ]
+    },
+    {
+      "id": "g_08a11123952fbb51fff7",
+      "name": "Super Mario World 100 Rooms of Enemies",
+      "origin": "imported-ugs",
+      "registry": "pages/lessons/ugs-games.json",
+      "source": {
+        "status": "recorded",
+        "repository": null,
+        "repository_url": null,
+        "url": "https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/926.html",
+        "reference": null,
+        "revision": null,
+        "revision_mode": "unknown",
+        "revision_pinned": false,
+        "path": "/ugs-cdn/gh/freebuisness/html@e85b03e32d856d099fd86d27fd80a6256e701ea4/926.html"
       },
       "rights": {
         "status": "unknown",
@@ -96366,12 +96636,12 @@
     }
   ],
   "summary": {
-    "total": 3212,
+    "total": 3221,
     "local": 119,
-    "imported": 3093,
-    "rightsUnknown": 3212,
+    "imported": 3102,
+    "rightsUnknown": 3221,
     "invalidSources": 0,
-    "pinnedSources": 138,
+    "pinnedSources": 147,
     "mutableSources": 0
   }
 }

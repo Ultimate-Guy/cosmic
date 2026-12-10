@@ -53,12 +53,11 @@ jobs:
         with:
           node-version: "22"
       - run: npm install --no-save playwright-core@1.55.0
+      - run: npx playwright-core install chromium --no-shell
       - name: Query the browser tab favicon
         env:
           COSMIC_NATIVE_FAVICON: '1'
-        run: |
-          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          node scripts/probe-cosmic-native-favicon.mjs
+        run: node scripts/probe-cosmic-native-favicon.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

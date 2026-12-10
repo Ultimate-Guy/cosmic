@@ -76,7 +76,8 @@
     return headers;
   }
   const isEntryPage = /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname);
-  const isCommandCenterPage = /^\/(?:cosmic\/)?(?:(?:index|offline-packs)\.html)?$/i.test(location.pathname);
+  const isCommandCenterPage = /^\/(?:cosmic\/)?(?:index\.html|offline-packs(?:\.html)?)?$/i.test(location.pathname);
+  const isLocalOfflineShell = () => isCommandCenterPage && (document.documentElement?.dataset?.cosmicCachedOffline === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false));
   const hasEntry = () => {
     try { return sessionStorage.getItem('cosmicGamesUnlocked') === '1'; } catch (_) { return false; }
   };
@@ -906,15 +907,9 @@
     // completed Entry. Preserve its same-origin destination and send the user
     // through Entry + account verification instead of rendering the page.
     try { sessionStorage.removeItem(LEGACY_GUEST_KEY); } catch (_) {}
-    const isOfflineCommandCenterAllowed = () => {
-      if (!isCommandCenterPage) return false;
-      if (typeof navigator === 'undefined' || navigator.onLine !== false) return false;
+    if (isLocalOfflineShell()) {
       const saved = read(ACCOUNT_KEY, {});
-      return !!(saved?.username && savedAccountToken(saved));
-    };
-    if (!isEntryPage && !hasEntry()) {
-      if (isOfflineCommandCenterAllowed()) {
-        const saved = read(ACCOUNT_KEY, {});
+      if (saved?.username && savedAccountToken(saved)) {
         setActive({ ...saved, account_token: savedAccountToken(saved) });
         window.__COSMIC_OFFLINE_MODE__ = true;
         window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
@@ -923,6 +918,8 @@
         try { window.dispatchEvent(new Event('cosmic-offline-command-center-ready')); } catch (_) {}
         return;
       }
+    }
+    if (!isEntryPage && !hasEntry()) {
       sendToEntry(location.href);
       return;
     }
@@ -943,12 +940,6 @@
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=false;
       window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=true;
       dismissOverlay();
-      if(isCommandCenterPage&&typeof navigator!=='undefined'&&navigator.onLine===false){
-        window.__COSMIC_OFFLINE_MODE__=true;
-        hideAccountVerificationPending();
-        try{window.dispatchEvent(new Event('cosmic-offline-command-center-ready'));}catch(_){}
-        return;
-      }
       showAccountVerificationPending();
       try{window.dispatchEvent(new Event('cosmic-account-verification-pending'));}catch(_){}
       return;
@@ -1003,6 +994,7 @@
     const verified=await verify(saved,{force:true});
     if(verified===true){
       setActive({...saved,account_token:token});
+      if(document.documentElement?.dataset)delete document.documentElement.dataset.cosmicCachedOffline;
       window.__COSMIC_OFFLINE_MODE__=false;
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
       window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=false;

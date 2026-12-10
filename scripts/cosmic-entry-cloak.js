@@ -61,6 +61,10 @@
     document.getElementById('pass-field')?.focus();
   }
   if (window.top !== window.self || isCloakShell) return;
+  // The offline shell cannot open the online Entry page in a new window.
+  // Leave the saved Auto Cloak preference intact for the next online visit.
+  const offlineShellPath = /^\/(?:cosmic\/)?(?:index\.html|offline-packs(?:\.html)?)?$/i.test(location.pathname);
+  if (offlineShellPath && (document.documentElement?.dataset?.cosmicCachedOffline === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false))) return;
 
   // A top-level tab without ?cosmicCloakShell=1 is never a cloak shell.
   // Clear any leftover session flag (e.g. after using the panic key or Back)

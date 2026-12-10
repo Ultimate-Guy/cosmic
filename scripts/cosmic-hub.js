@@ -280,7 +280,7 @@
     // Service-worker setup is optional and must never prevent the Hub UI from
     // rendering. Some restricted browsers throw synchronously at register().
     if ('serviceWorker' in navigator) {
-      const sw=base+'sw.js?v=13';
+      const sw=base+'sw.js?v=14';
       try {
         Promise.resolve(navigator.serviceWorker.register(sw,{updateViaCache:'none'}))
           .then(reg=>{try{Promise.resolve(reg.update()).catch(()=>{});}catch(_){}updateOffline();})

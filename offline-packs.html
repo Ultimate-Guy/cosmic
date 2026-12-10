@@ -19,7 +19,8 @@
       sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1' &&
       hasSavedAccount;
   } catch (_) {}
-  if (typeof navigator !== 'undefined' && navigator.onLine === false && hasSavedAccount) {
+  const offlineShell = document.documentElement.dataset.cosmicCachedOffline === '1' || navigator.onLine === false;
+  if (offlineShell && hasSavedAccount) {
     window.__COSMIC_OFFLINE_COMMAND_CENTER__ = true;
   } else if (!ready) {
     try { sessionStorage.setItem('cosmicPendingProtectedDestinationV1', location.href); } catch (_) {}

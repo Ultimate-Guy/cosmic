@@ -306,7 +306,7 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-dashboard-bar{margin:0 auto 12px;max-width:1240px;width:100%;padding:14px 16px;border:1px solid rgba(45,204,255,.34);border-radius:15px;background:linear-gradient(135deg,rgba(9,27,39,.98),rgba(7,16,26,.98));display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .cc-dashboard-bar strong{display:block;color:#f4fcff;font-size:.92rem}.cc-dashboard-bar span{display:block;margin-top:3px;color:#819aa7;font-size:.65rem}
 .cc-dashboard-btn{border:1px solid #2dccff;border-radius:11px;padding:12px 18px;background:#2dccff;color:#031721;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 0 22px rgba(45,204,255,.16)}
-.cc-pack-launch{display:flex}.cc-pack-launch a{text-align:center;min-width:min(220px,100%);font-size:1.05rem;text-decoration:none}.cc-pack-hub{display:grid;gap:14px}.cc-pack-hub [hidden]{display:none!important}.cc-music-import,.cc-music-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.cc-music-import label,.cc-music-player label{display:grid;gap:4px;color:inherit}.cc-music-import input,.cc-music-player audio{max-width:100%}.cc-music-player select{max-width:min(240px,75vw)}.cc-music-status{min-height:1.2em}
+.cc-pack-launch{display:flex}.cc-pack-launch a{display:grid;place-items:center;box-sizing:border-box;width:100%;min-height:clamp(88px,12vw,120px);padding:18px 24px;font-size:clamp(1.4rem,3vw,2rem);text-align:center;text-decoration:none}.cc-pack-hub{display:grid;gap:14px}.cc-pack-hub [hidden]{display:none!important}.cc-music-import,.cc-music-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.cc-music-import label,.cc-music-player label{display:grid;gap:4px;color:inherit}.cc-music-import input,.cc-music-player audio{max-width:100%}.cc-music-player select{max-width:min(240px,75vw)}.cc-music-status{min-height:1.2em}
 .cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
 .cc-prompt{display:flex;flex-direction:column;gap:14px}.cc-prompt h2{margin:0;font-size:1.2rem;color:#f4fcff}.cc-prompt p{margin:0;color:#98afba;font-size:.74rem;line-height:1.5}.cc-prompt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cc-prompt-choice{padding:13px;text-align:left;border:1px solid rgba(45,204,255,.2);border-radius:11px;background:#081b25;color:#dff8ff;cursor:pointer}.cc-prompt-choice.default{border-color:#2dccff;box-shadow:0 0 18px rgba(45,204,255,.08)}.cc-prompt-choice strong{display:block;font-size:.78rem}.cc-prompt-choice small{display:block;margin-top:4px;color:#7994a0;font-size:.62rem;line-height:1.4}.cc-prompt-note{color:#6f8793;font-size:.62rem}
 .cc-modal{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}.cc-modal.show{display:grid}.cc-dialog{width:min(600px,94vw);max-height:86vh;overflow:auto;padding:20px;border:1px solid #2dccff;border-radius:17px;background:#07131a;color:#eef8fb}.cc-dialog h2{color:#7fe5ff}.cc-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #2dccff;border-radius:999px;background:#041018;color:#a8ecff;z-index:100000;font-size:.7rem}
@@ -328,7 +328,23 @@ let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
 function registerOfflineShell(){
-  return navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'});
+  return navigator.serviceWorker.register(BASE+'sw.js?v=14',{updateViaCache:'none'});
+}
+async function openOfflinePacksFromDashboard(event){
+ const link=event.currentTarget;
+ if(event.defaultPrevented||event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||!isOfflineMode())return;
+ // If this device went offline before preparation finished, keep Cosmic open
+ // instead of sending the tab to a browser connection error.
+ event.preventDefault();
+ try{
+  const registration=await navigator.serviceWorker?.getRegistration(link.href);
+  if(registration?.active&&'caches' in window){
+   const cache=await caches.open('cosmic-command-center-v1');
+   const cached=await cache.match(BASE+'offline-packs.html',{ignoreSearch:true})||await cache.match(BASE+'offline-packs',{ignoreSearch:true});
+   if(cached){location.assign(link.href);return;}
+  }
+ }catch(_){}
+ toast('Offline Packs isn’t ready on this device. Reconnect and open Offline Packs once before going offline.');
 }
 function getOfflinePackCache(){
   if(!('caches' in window))return Promise.resolve(null);
@@ -350,7 +366,7 @@ window.addEventListener('message',async(e)=>{
     try{port.postMessage({ok:false});}catch(__){}
   }
 });
-function isOfflineMode(){return (typeof navigator!=='undefined'&&navigator.onLine===false)||window.__COSMIC_OFFLINE_MODE__===true;}
+function isOfflineMode(){return (typeof navigator!=='undefined'&&navigator.onLine===false)||document.documentElement?.dataset?.cosmicCachedOffline==='1'||window.__COSMIC_OFFLINE_MODE__===true;}
 function readInstalledOfflinePacks(){
   const store=offlineManifestStore();
   if(store)return store.getAllSync();
@@ -594,7 +610,7 @@ async function removeInstalledOfflinePack(path){
   }
 }
 
-function toast(t){const x=document.createElement('div');x.className='cc-toast';x.textContent=t;document.body.appendChild(x);setTimeout(()=>x.remove(),2400)}
+function toast(t){const x=document.createElement('div');x.className='cc-toast';x.setAttribute('role','status');x.textContent=t;document.body.appendChild(x);setTimeout(()=>x.remove(),2400)}
 async function json(url,fallback){try{const r=await fetch(url,{cache:'no-store'});return r.ok?await r.json():fallback}catch(_){return fallback}}
 async function loadUpdates(){try{const r=await fetch(BASE+'pages/lessons/updates.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Updates request failed');const html=await r.text();const doc=new DOMParser().parseFromString(html,'text/html');return [...doc.querySelectorAll('.update')].map((el,i)=>({date:(el.querySelector('.update-date')?.textContent||'').trim()||'Latest',tag:'Update',title:(el.querySelector('h2')?.textContent||'Untitled update').trim(),text:[...el.querySelectorAll('p, li')].map(part=>part.textContent.trim()).filter(Boolean).join(' · '),order:i}));}catch(_){return []}}
 function id(x){return x.kind==='game'&&/(?:^|\/)Krillion\/index\.html(?:[?#]|$)/i.test(x.path||'')?'game:krillion':(x.kind+':'+x.name).toLowerCase()}
@@ -919,6 +935,7 @@ if(showQuickLaunch){
   document.getElementById('cc-blob').onclick=()=>cloak('blob');
 }
 document.getElementById('cc-dashboard')?.addEventListener('click',dashboardFromShell);
+document.getElementById('cc-offline-packs-link')?.addEventListener('click',openOfflinePacksFromDashboard);
 window.__COSMIC_COMMAND_CENTER_RENDERED__=true;
 try{window.dispatchEvent(new CustomEvent('cosmic-command-center-rendered'));}catch(_){}
 }
@@ -940,7 +957,11 @@ async function refreshOwnerCloudGaming(){
 async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
  const savedAutoCloak=autoCloakPreference();
- if(!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
+ if(!isOfflineMode()&&!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
+ // Start preparing the library before waiting on any online dashboard data.
+ if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&!isOfflineMode()&&/^https?:$/.test(location.protocol)){
+  registerOfflineShell().catch(()=>{});
+ }
  if(!isOfflinePacksPage)try{
   const [localData,indexData,appData,pokiData]=await Promise.all([
    json(BASE+'pages/lessons/games.json',[]),
@@ -975,9 +996,6 @@ async function boot(){
  render();
  if(!isOfflinePacksPage)void refreshOwnerCloudGaming();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
- if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(registerOfflineShell()).catch(()=>{});
- }
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});
  setInterval(()=>{if(document.visibilityState==='visible'&&items.length>1){featured++;updateFeaturedCard()}},45000);

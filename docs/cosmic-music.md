@@ -10,7 +10,7 @@ Use **Cosmic PR release checks → Run workflow → originals_live** to probe ex
 
 ## Offline Music Packs
 
-Open **Offline Packs** from the Command Center or Music. Upload one or more audio files you own or have permission to store. Supported formats depend on the browser; Cosmic checks that every track is readable before it saves the pack. A pack accepts up to 24 tracks, 40 MiB each and 160 MiB total. Tracks stay in this browser’s IndexedDB, are not uploaded or synced, and can disappear if browser data is cleared. Music packs and game packs are stored separately. Visit Cosmic online once to cache the Offline Packs page before relying on it offline. Apple Music and other streaming sources do not import into offline packs.
+Open **Offline Packs** from the Command Center or Music. Upload one or more audio files you own or have permission to store. Supported formats depend on the browser; Cosmic checks that every track is readable before it saves the pack. A pack accepts up to 24 tracks, 40 MiB each and 160 MiB total. Tracks stay in this browser’s IndexedDB, are not uploaded or synced, and can disappear if browser data is cleared. Music packs and game packs are stored separately. Sign in and open Offline Packs online once in the same browser before relying on it offline. After that you can reopen it from the Command Center or bookmark the page and open it directly without internet. Apple Music and other streaming sources do not import into offline packs.
 
 ## Spotify player
 

@@ -7,6 +7,10 @@ on:
     # Do not path-skip: unknown required checks could otherwise stay pending.
   workflow_dispatch:
     inputs:
+      cloak_native:
+        description: "Inspect favicon assignment in the full Chrome browser"
+        type: boolean
+        default: false
       ultrakill_live:
         description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
         type: boolean
@@ -38,6 +42,25 @@ env:
   PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
+  native-cloak-favicon:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.cloak_native }}
+    name: Native Chrome favicon probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Query the browser tab favicon
+        env:
+          COSMIC_NATIVE_FAVICON: '1'
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          node scripts/test-cosmic-dashboard-browser.mjs
+          node scripts/probe-cosmic-native-favicon.mjs
+
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run
     runs-on: ubuntu-latest

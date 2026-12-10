@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import {chromium} from 'playwright-core';
+import {openNativeFaviconObserver} from './cosmic-native-favicon-observer.mjs';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
   const pathname=new URL(req.url,'http://localhost').pathname;
@@ -14,11 +16,24 @@ const server=http.createServer(async(req,res)=>{
   try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.ico':'image/x-icon'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-let browser;
+const useNative=process.env.COSMIC_NATIVE_FAVICON==='1';
+const tmp=useNative?await fs.mkdtemp(path.join(os.tmpdir(),'cosmic-dashboard-favicon-')):null;
+let browser,context;
 try{
-  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+  const launch={executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']};
+  if(!useNative)browser=await chromium.launch(launch);
   for(const mode of ['blank','blob']){
-  const context=await browser.newContext({viewport:{width:1000,height:700},serviceWorkers:'block'});
+  const options={viewport:{width:1000,height:700},serviceWorkers:'block'};
+  const profile=useNative?path.join(tmp,mode):null;
+  context=useNative?await chromium.launchPersistentContext(profile,{...launch,...options,ignoreDefaultArgs:['--disable-extensions'],args:[...launch.args,'--enable-unsafe-extension-debugging']}):await browser.newContext(options);
+  const observe=useNative?await openNativeFaviconObserver(context,profile):null;
+  async function checkNative(stage,popup,expected){
+    if(!observe)return;
+    const result=await observe(popup,expected);
+    console.log(`::notice title=Canvas ${mode} ${stage}::${JSON.stringify(result)}`);
+    assert.ok(result.tabFound,'observer found the Canvas tab in Chrome');
+    assert.ok(result.matches,`Chrome should show Canvas in the ${stage} ${mode} tab`);
+  }
   const base=`http://127.0.0.1:${server.address().port}`;
   await context.addInitScript(()=>{
     try{Object.defineProperty(Navigator.prototype,'webdriver',{configurable:true,get:()=>false});}catch(_){}
@@ -38,6 +53,7 @@ try{
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#cc-'+mode).waitFor({state:'visible',timeout:15000});
   const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-'+mode).click()]);
+  assert.match(popup.url(),mode==='blank'?/^about:blank$/:/^blob:/);
   const inner=popup.frameLocator('#cosmic-frame');
   await inner.locator('#cc-dashboard').waitFor({state:'visible',timeout:15000});
   await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel~="icon"]'),null,{timeout:10000});
@@ -81,6 +97,7 @@ try{
   await popup.waitForFunction(()=>document.title==='Canvas LMS');
   const canvas=await popup.locator('head link[rel="shortcut icon"]').getAttribute('href');
   assert.equal(canvas,await expectedPng('canvas'));
+  await checkNative('first selection',popup,canvas);
   await settings.locator(`[data-auto-cloak="${mode}"]`).click();
   await popup.close();await settings.close();await page.close();
   const fresh=await context.newPage();
@@ -91,13 +108,16 @@ try{
     })
   ]);
   await entryPopup.locator('#cosmic-entry-frame').waitFor({timeout:15000});
+  assert.match(entryPopup.url(),mode==='blank'?/^about:blank$/:/^blob:/);
   await entryPopup.waitForFunction(icon=>document.title==='Canvas LMS'&&
     document.querySelector('head link[rel="shortcut icon"]')?.href===icon,canvas);
   assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),canvas);
   assert.equal(await entryPopup.evaluate(async()=>{
     const probe=new Image();probe.src=document.querySelector('head link[rel="shortcut icon"]').href;await probe.decode();return probe.naturalWidth;
   }),32,'the freshly reopened Canvas icon decodes in the outer tab');
+  await checkNative('saved reopen',entryPopup,canvas);
   await context.close();
+  context=null;
   }
   console.log('About:Blank and Blob Entry/Dashboard shells, embedded icon decoding, reopening a saved Canvas preset, live switching, reset, and print recovery passed.');
-}finally{await browser?.close();await new Promise(r=>server.close(r));}
+}finally{await context?.close();await browser?.close();await new Promise(r=>server.close(r));if(tmp)await fs.rm(tmp,{recursive:true,force:true});}

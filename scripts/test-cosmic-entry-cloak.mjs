@@ -21,7 +21,7 @@ assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1'
   panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
   'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v5'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v6'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -152,6 +152,23 @@ assert.equal(frame.src,'https://cosmic.example/pages/lessons/lessons.html?cosmic
 // or cosmicAutoCloakSkipSessionV1 survived a panic-key navigation in the same tab.
 for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmic-studio.html', 'https://cosmic.example/pages/lessons/lessons.html']) {
   const opened = [];
+  const mounted = [];
+  const popupDoc = {
+    head: { replaceChildren(...nodes) { mounted.push(['head', ...nodes]); } },
+    body: { replaceChildren(...nodes) { mounted.push(['body', ...nodes]); }, appendChild(node) { mounted.push(['script', node.textContent]); } },
+    importNode(node) { return node; },
+    createElement() { return {}; },
+    getElementById() { return {}; }
+  };
+  class ShellParser {
+    parseFromString(html) {
+      assert.match(html, /id="cosmic-entry-frame"/);
+      return {
+        head: {childNodes: ['icon']}, body: {childNodes: ['frame']},
+        querySelectorAll: () => [{textContent: 'bridge', remove() {}}, {textContent: 'loader', remove() {}}]
+      };
+    }
+  }
   let replacedWith = '';
   const sessMap = new Map([['cosmicCloakSessionV1', '1'], ['cosmicAutoCloakSkipSessionV1', '1']]);
   const loc = {
@@ -164,7 +181,6 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     location: loc,
     document: null,
     open(url) {
-      const popupDoc = { open() {}, write() {}, close() {} };
       opened.push(url);
       return { document: popupDoc };
     },
@@ -190,9 +206,11 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     URL,
     URLSearchParams,
     Blob,
+    DOMParser: ShellParser,
     localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
     sessionStorage: { getItem: k => sessMap.get(k) ?? null, setItem: (k, v) => sessMap.set(k, String(v)), removeItem: k => sessMap.delete(k) }
   });
+  assert.deepEqual(mounted, [['head','icon'],['body','frame'],['script','bridge'],['script','loader']], 'mount shell in the live document before executing its scripts');
   assert.equal(opened[0], 'about:blank', `Auto Cloak must launch about:blank on ${startUrl} even after stale panic session keys`);
   assert.equal(replacedWith, 'https://www.google.com', `Original tab must redirect after cloaking ${startUrl}`);
   assert.equal(sessMap.has('cosmicCloakSessionV1'), false, `Outer uncloaked tab must not retain cosmicCloakSessionV1 for ${startUrl}`);

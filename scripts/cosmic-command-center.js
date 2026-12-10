@@ -720,9 +720,7 @@ function launchCloakShell(type,redirectCurrent,fromUserGesture){
       return false;
     }
     try{
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
+      window.CosmicMountBlankCloakShell(win,html);
     }catch(_){
       try{win.location.href=commandCenterUrl;}catch(__){}
     }

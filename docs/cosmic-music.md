@@ -2,7 +2,7 @@
 
 ## Original Releases (Apple catalog)
 
-Search the U.S. Apple catalog from **Original Releases**, without a separate provider account for search. The signed Entry session is still required for Cosmic. The Worker sends only the search terms and fixed catalog parameters to the public iTunes Search API; it never fetches audio or forwards Cosmic cookies. Cosmic suppresses common labeled alternate versions unless searched for, and prefers earlier dates only among exact title/artist duplicates. Metadata is not a guarantee that a recording is the first studio release.
+Search the U.S. Apple catalog from **Original Releases**, without a separate provider account for search. The signed Entry session is still required for Cosmic. An explicit search goes directly from the browser to the public iTunes Search API without credentials or a referrer. Cosmic does not relay audio or catalog requests through its Worker. Cosmic suppresses common labeled alternate versions unless searched for, and prefers earlier dates only among exact title/artist duplicates. Metadata is not a guarantee that a recording is the first studio release.
 
 **Listen** loads the official Apple Music iframe only after a click. Apple controls playlist support, geographic restrictions, previews, and subscriber playback. **Open in Apple Music** remains available for each selected recording and **Search directly on Apple Music** remains available if Cosmic’s search endpoint cannot connect. No Apple credentials go through Cosmic, and the Apple player does not add tracks to the Cosmic queue, favorites, or playlists. The Audius, Classic, and Spotify paths are unchanged.
 

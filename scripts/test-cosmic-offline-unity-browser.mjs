@@ -23,7 +23,7 @@ window.config={unityWebglBuildUrl:'Build/RSD 1.json'};
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/setup')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><title>Test setup</title>');
-  if(url.pathname==='/host')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><div id="cc-root"></div>');
+  if(url.pathname==='/host')return res.writeHead(200,{'content-type':'text/html'}).end('<!doctype html><body data-offline-packs-page><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><div id="cc-root"></div>');
   const asset=assets.get(decodeURIComponent(url.pathname));
   if(asset)return res.writeHead(200,{'content-type':asset[0]}).end(asset[1]);
   const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));

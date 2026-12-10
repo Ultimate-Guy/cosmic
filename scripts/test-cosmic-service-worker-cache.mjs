@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const sw=fs.readFileSync('sw.js','utf8');
 const hub=fs.readFileSync('scripts/cosmic-hub.js','utf8');
-assert.ok(sw.includes("const CACHE = 'cosmic-shell-v12';"),'service-worker shell cache is versioned');
+assert.ok(sw.includes("const CACHE = 'cosmic-shell-v13';"),'service-worker shell cache is versioned');
 assert.ok(!sw.includes("fetch(new Request(event.request, { cache: 'no-store' }))"),'normal same-origin GET requests must not bypass browser HTTP caching');
 assert.ok(sw.includes('fetch(event.request)'),'navigation and asset requests preserve the original Request cache policy');
 assert.ok(sw.includes("url.pathname.endsWith('/pages/lessons/games-search-index.json')") && sw.includes("caches.open('cosmic-game-catalog-v1')"),'the explicit immutable compact catalog cache is retained');

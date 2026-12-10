@@ -306,6 +306,7 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-dashboard-bar{margin:0 auto 12px;max-width:1240px;width:100%;padding:14px 16px;border:1px solid rgba(45,204,255,.34);border-radius:15px;background:linear-gradient(135deg,rgba(9,27,39,.98),rgba(7,16,26,.98));display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .cc-dashboard-bar strong{display:block;color:#f4fcff;font-size:.92rem}.cc-dashboard-bar span{display:block;margin-top:3px;color:#819aa7;font-size:.65rem}
 .cc-dashboard-btn{border:1px solid #2dccff;border-radius:11px;padding:12px 18px;background:#2dccff;color:#031721;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 0 22px rgba(45,204,255,.16)}
+.cc-pack-launch{display:flex}.cc-pack-launch a{text-align:center;min-width:min(220px,100%);font-size:1.05rem;text-decoration:none}.cc-pack-hub{display:grid;gap:14px}.cc-pack-hub [hidden]{display:none!important}.cc-music-import,.cc-music-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.cc-music-import label,.cc-music-player label{display:grid;gap:4px;color:inherit}.cc-music-import input,.cc-music-player audio{max-width:100%}.cc-music-player select{max-width:min(240px,75vw)}.cc-music-status{min-height:1.2em}
 .cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
 .cc-prompt{display:flex;flex-direction:column;gap:14px}.cc-prompt h2{margin:0;font-size:1.2rem;color:#f4fcff}.cc-prompt p{margin:0;color:#98afba;font-size:.74rem;line-height:1.5}.cc-prompt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cc-prompt-choice{padding:13px;text-align:left;border:1px solid rgba(45,204,255,.2);border-radius:11px;background:#081b25;color:#dff8ff;cursor:pointer}.cc-prompt-choice.default{border-color:#2dccff;box-shadow:0 0 18px rgba(45,204,255,.08)}.cc-prompt-choice strong{display:block;font-size:.78rem}.cc-prompt-choice small{display:block;margin-top:4px;color:#7994a0;font-size:.62rem;line-height:1.4}.cc-prompt-note{color:#6f8793;font-size:.62rem}
 .cc-modal{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}.cc-modal.show{display:grid}.cc-dialog{width:min(600px,94vw);max-height:86vh;overflow:auto;padding:20px;border:1px solid #2dccff;border-radius:17px;background:#07131a;color:#eef8fb}.cc-dialog h2{color:#7fe5ff}.cc-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #2dccff;border-radius:999px;background:#041018;color:#a8ecff;z-index:100000;font-size:.7rem}
@@ -314,6 +315,8 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 `;
 document.head.appendChild(css);
 
+const isOfflinePacksPage=!!document.body?.hasAttribute?.('data-offline-packs-page');
+const packsPageHref=()=>BASE+'offline-packs.html'+(isCloakShell()?'?cosmicCloakShell=1':'');
 const OFFLINE_PACK_KEY='cosmicOfflinePackManifestV1';
 const OFFLINE_PACK_CACHE='cosmic-offline-packs-v1';
 const OFFLINE_PACK_BATCH=24;
@@ -464,6 +467,7 @@ async function openOfflinePack(pack){
       try{
         frame.src='about:blank';
         player.classList.add('show');
+    window.dispatchEvent(new Event('cosmic-offline-game-opened'));
         if(status)status.textContent='Upgrading '+pack.name+' offline pack…';
         const upgraded=await window.CosmicOfflinePacks.buildStandaloneOfflinePack(launchUrl,pack,{
           origin:location.origin,
@@ -530,7 +534,7 @@ async function openOfflinePack(pack){
       if(inSwScope&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
         try{
           await Promise.race([
-            navigator.serviceWorker.register(BASE+'sw.js?v=12',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready),
+            navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready),
             new Promise(r=>setTimeout(r,600))
           ]);
         }catch(_){}
@@ -555,6 +559,7 @@ async function openOfflinePack(pack){
     }
     frame.src=frameSrc;
     player.classList.add('show');
+    window.dispatchEvent(new Event('cosmic-offline-game-opened'));
     if(activeOfflinePlayTimer)clearInterval(activeOfflinePlayTimer);
     activeOfflinePlayTimer=setInterval(()=>flushActiveOfflineSession(),15000);
   }catch(err){
@@ -770,7 +775,7 @@ function ensureOfflinePlayerContainer(){
  player=document.createElement('div');
  player.id='cc-offline-player';
  player.className='cc-player';
- player.innerHTML='<div class="cc-player-bar"><div class="cc-player-meta"><strong id="cc-player-title">Offline Game</strong><span id="cc-player-status"></span></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="cc-btn" id="cc-player-close">← Back to Command Center</button></div></div><iframe id="cc-player-frame" class="cc-player-frame" allow="fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>';
+ player.innerHTML='<div class="cc-player-bar"><div class="cc-player-meta"><strong id="cc-player-title">Offline Game</strong><span id="cc-player-status"></span></div><div style="display:flex;gap:8px;align-items:center"><button type="button" class="cc-btn" id="cc-player-close">'+(isOfflinePacksPage?'← Back to Offline Packs':'← Back to Command Center')+'</button></div></div><iframe id="cc-player-frame" class="cc-player-frame" allow="fullscreen; gamepad; pointer-lock" allowfullscreen></iframe>';
  document.body.appendChild(player);
  player.querySelector('#cc-player-close').onclick=closeOfflinePlayer;
  return player;
@@ -812,51 +817,11 @@ function refreshOfflinePacksPanel(){
  const bannerCount=document.querySelector('.cc-offline-banner .cc-tag');
  if(bannerCount)bannerCount.textContent=total+' pack'+(total===1?'':'s');
 }
-function render(){
-const root=document.getElementById('cc-root');
-if(!root)return;
-ensureOfflinePlayerContainer();
-// Keep the mounted tour panel and its event handlers across dashboard rebuilds.
-const weeklyPanel=root.querySelector('#cosmic-weekly-highlights');
-const existingNewsFeed=root.querySelector('.cc-news');
-if(existingNewsFeed)newsScrollTop=existingNewsFeed.scrollTop;
-const p=profile();
-const offline=isOfflineMode();
-const installedPacks=readInstalledOfflinePacks();
-const pin=p.favorites.map(findItem).filter(Boolean);
-const recent=p.recent.map(findItem).filter(Boolean);
-const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.slice(0,8);
-const f=pool[featured%Math.max(1,pool.length)]||items[0];
-const pref=autoCloakPreference();
-const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
-const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode — Command Center Only</strong><span>You have no internet connection. Only the Command Center and your installed offline game packs are available; game saves depend on the game and browser. Cosmic profile data syncs separately when online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
-const shellBar=isCloakShell()?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
-
-const quickLaunch=showQuickLaunch?'<section class="cc-launch"><div class="cc-launch-head"><p class="cc-launch-kicker">Quick Launch</p><h2>Choose how to open Cosmic</h2><p>Use the same launch modes from the classic Cosmic home screen, now built directly into the Command Center.</p></div><div class="cc-launch-body"><div class="cc-cloak-grid"><button class="cc-cloak-btn" id="cc-blank"><strong>About:Blank Cloak</strong><span>Open Cosmic in a clean about:blank launcher. Some browsers hide its tab icon; use Blob for an icon. Popups must be allowed.</span></button><button class="cc-cloak-btn" id="cc-blob"><strong>Blob Cloak</strong><span>Open Cosmic through a temporary Blob URL launcher, which can show a tab icon. Popups must be allowed.</span></button></div><a class="cc-no-cloak" href="'+BASE+'pages/lessons/lessons.html">Open Cosmic without cloak</a></div></section>':'';
-
-const offlinePacksPanel='<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+(!offline?'<a class="cc-btn" href="'+BASE+'cosmic-studio.html#offline" style="text-decoration:none;font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>':'')+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div></section>';
-
-const offlineAttr=offline?' data-offline-disabled="1"':'';
-
-root.innerHTML='<div class="cc-shell"><header class="cc-top"><div class="cc-brand"><img class="cc-logo" src="'+BASE+'imgs/cosmic.png"><div><h1>Cosmic</h1><p>'+safe(p.localName||user())+' • '+gameCount+' g-mes'+(offline?' • Offline':'')+'</p></div></div><div class="cc-actions"><button class="cc-btn primary" data-action="games"'+offlineAttr+'>Games</button><button class="cc-btn" data-action="apps"'+offlineAttr+'>Apps</button><button class="cc-btn" data-action="warp"'+offlineAttr+'>⌁ Warp</button><button class="cc-btn" data-action="quick">⌘ Quick Actions</button><button class="cc-btn" data-action="settings"'+offlineAttr+'>Settings</button>'+(isDev()?'<button class="cc-btn" data-action="doctor"'+offlineAttr+'>Cosmic Doctor</button>':'')+'</div></header>'+offlineBanner+shellBar+quickLaunch+'<main class="cc-layout"><div style="display:flex;flex-direction:column;gap:14px">'+offlinePacksPanel+'<section class="cc-panel"><div class="cc-feature"><span class="cc-tag">Featured</span><h2>'+safe(f?.name||'Explore Cosmic')+'</h2><p>'+safe(f?.description||'A rotating pick from the Cosmic library.')+'</p><div><button class="cc-btn primary" id="cc-feature-launch">Launch</button> <button class="cc-btn" id="cc-next">Next</button></div></div></section><section class="cc-panel"><div class="cc-head">Continue where you left off</div><div class="cc-body" id="cc-continue"></div></section><section class="cc-panel"><div class="cc-head">★ Pinned</div><div class="cc-body">'+(pin.length?'<div class="cc-row">'+pin.slice(0,10).map(x=>mini(x,true)).join('')+'</div>':'<div class="cc-empty">Pin games and apps to keep them here.</div>')+'</div></section><section class="cc-panel"><div class="cc-head">↻ Recently Opened</div><div class="cc-body">'+(recent.length?'<div class="cc-row">'+recent.slice(0,10).map(x=>mini(x,false)).join('')+'</div>':'<div class="cc-empty">Your recent launches will appear here.</div>')+'</div></section></div><div style="display:flex;flex-direction:column;gap:14px"><section class="cc-panel"><div class="cc-head">Updates</div><div class="cc-body"><div class="cc-news" tabindex="0" role="region" aria-label="Cosmic updates history">'+(news.length?news.map(n=>'<article><span>'+safe(n.tag)+' • '+safe(n.date)+'</span><b>'+safe(n.title)+'</b><p>'+safe(n.text)+'</p></article>').join(''):'<div class="cc-empty">No news yet.</div>')+'</div><p class="cc-news-hint">Newest updates appear first · scroll down for past updates</p></div></section><section class="cc-panel"><div class="cc-head">Quick Actions</div><div class="cc-body"><div class="cc-grid"><button class="cc-quick" data-action="warp"'+offlineAttr+'>⌁ Random Warp</button><button class="cc-quick" data-action="missions">✦ Missions</button><button class="cc-quick" data-action="profile">◉ Local Profile</button><button class="cc-quick" data-action="performance">⚙ Performance</button></div></div></section></div></main><div class="cc-footer"></div></div><div id="cc-modal" class="cc-modal"><div class="cc-dialog"></div></div>';
-
-const weeklyMain=root.querySelector('.cc-shell > main.cc-layout');
-if(weeklyPanel&&weeklyMain)weeklyMain.parentNode.insertBefore(weeklyPanel,weeklyMain);
-
-const newsFeed=root.querySelector('.cc-news');
-if(newsFeed){
-  fitNewsViewport(newsFeed);
-  newsFeed.scrollTop=newsScrollTop;
-  newsFeed.addEventListener('scroll',()=>{newsScrollTop=newsFeed.scrollTop},{passive:true});
+function gamePacksPanel(offline){
+ const installedPacks=readInstalledOfflinePacks();
+ return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div></section>';
 }
-const cont=document.getElementById('cc-continue');
-const last=p.session?.lastItem?findItem(p.session.lastItem):null;
-cont.innerHTML=last?'<div class="cc-item"><b>'+safe(last.name)+'</b><small>'+safe(last.kind)+' • '+(p.session.lastOpened?new Date(p.session.lastOpened).toLocaleString():'recently')+'</small><button class="cc-btn primary" id="cc-continue">Continue</button></div>':'<div class="cc-empty">Nothing to restore yet. Open something and Cosmic will remember it.</div>';
-if(last)document.getElementById('cc-continue').onclick=()=>launch(last);
-root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));
-root.querySelectorAll('[data-launch]').forEach(b=>b.onclick=()=>launch(findItem(b.dataset.launch)));
-root.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(findItem(b.dataset.detail)));
-root.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>pin(findItem(b.dataset.pin)));
+function bindOfflinePacksPanel(){
 const offlinePanelEl=document.getElementById('cc-offline-packs');
 if(offlinePanelEl){
  offlinePanelEl.addEventListener('click',e=>{
@@ -884,6 +849,66 @@ if(offlinePanelEl){
   }
  });
 }
+}
+function renderOfflinePacksPage(root){
+ if(document.getElementById('cc-offline-packs')){
+  refreshOfflinePacksPanel();
+  const studioLink=document.getElementById('cc-offline-studio');
+  if(studioLink)studioLink.hidden=isOfflineMode();
+  return;
+ }
+ const home=BASE+'index.html'+(isCloakShell()?'?cosmicCloakShell=1':'');
+ root.innerHTML='<div class="cc-shell"><header class="cc-top"><div class="cc-brand"><img class="cc-logo" src="'+BASE+'imgs/cosmic.png" alt=""><div><h1>Offline Packs</h1><p>Games and music saved on this device</p></div></div><a class="cc-btn" href="'+home+'">← Command Center</a></header><main class="cc-pack-hub">'+gamePacksPanel(isOfflineMode())+'<section class="cc-panel" id="cc-music-packs"><div class="cc-head">Installed Offline Music Packs</div><div class="cc-body" id="cc-music-packs-body"></div></section></main></div>';
+ bindOfflinePacksPanel();
+ window.__COSMIC_COMMAND_CENTER_RENDERED__=true;
+ window.dispatchEvent(new CustomEvent('cosmic-command-center-rendered'));
+}
+function render(){
+const root=document.getElementById('cc-root');
+if(!root)return;
+ensureOfflinePlayerContainer();
+// Keep the mounted tour panel and its event handlers across dashboard rebuilds.
+if(isOfflinePacksPage){renderOfflinePacksPage(root);return;}
+const weeklyPanel=root.querySelector('#cosmic-weekly-highlights');
+const existingNewsFeed=root.querySelector('.cc-news');
+if(existingNewsFeed)newsScrollTop=existingNewsFeed.scrollTop;
+const p=profile();
+const offline=isOfflineMode();
+const installedPacks=readInstalledOfflinePacks();
+const pin=p.favorites.map(findItem).filter(Boolean);
+const recent=p.recent.map(findItem).filter(Boolean);
+const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.slice(0,8);
+const f=pool[featured%Math.max(1,pool.length)]||items[0];
+const pref=autoCloakPreference();
+const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
+const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode</strong><span>You have no internet connection. Only the Command Center and Offline Packs are available; game saves depend on the game and browser. Cosmic profile data syncs separately when online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
+const shellBar=isCloakShell()?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
+
+const quickLaunch=showQuickLaunch?'<section class="cc-launch"><div class="cc-launch-head"><p class="cc-launch-kicker">Quick Launch</p><h2>Choose how to open Cosmic</h2><p>Use the same launch modes from the classic Cosmic home screen, now built directly into the Command Center.</p></div><div class="cc-launch-body"><div class="cc-cloak-grid"><button class="cc-cloak-btn" id="cc-blank"><strong>About:Blank Cloak</strong><span>Open Cosmic in a clean about:blank launcher. Some browsers hide its tab icon; use Blob for an icon. Popups must be allowed.</span></button><button class="cc-cloak-btn" id="cc-blob"><strong>Blob Cloak</strong><span>Open Cosmic through a temporary Blob URL launcher, which can show a tab icon. Popups must be allowed.</span></button></div><a class="cc-no-cloak" href="'+BASE+'pages/lessons/lessons.html">Open Cosmic without cloak</a></div></section>':'';
+
+const offlinePacksButton='<div class="cc-pack-launch"><a class="cc-dashboard-btn" id="cc-offline-packs-link" href="'+packsPageHref()+'">Offline Packs</a></div>';
+
+const offlineAttr=offline?' data-offline-disabled="1"':'';
+
+root.innerHTML='<div class="cc-shell"><header class="cc-top"><div class="cc-brand"><img class="cc-logo" src="'+BASE+'imgs/cosmic.png"><div><h1>Cosmic</h1><p>'+safe(p.localName||user())+' • '+gameCount+' g-mes'+(offline?' • Offline':'')+'</p></div></div><div class="cc-actions"><button class="cc-btn primary" data-action="games"'+offlineAttr+'>Games</button><button class="cc-btn" data-action="apps"'+offlineAttr+'>Apps</button><button class="cc-btn" data-action="warp"'+offlineAttr+'>⌁ Warp</button><button class="cc-btn" data-action="quick">⌘ Quick Actions</button><button class="cc-btn" data-action="settings"'+offlineAttr+'>Settings</button>'+(isDev()?'<button class="cc-btn" data-action="doctor"'+offlineAttr+'>Cosmic Doctor</button>':'')+'</div></header>'+offlineBanner+shellBar+quickLaunch+'<main class="cc-layout"><div style="display:flex;flex-direction:column;gap:14px">'+offlinePacksButton+'<section class="cc-panel"><div class="cc-feature"><span class="cc-tag">Featured</span><h2>'+safe(f?.name||'Explore Cosmic')+'</h2><p>'+safe(f?.description||'A rotating pick from the Cosmic library.')+'</p><div><button class="cc-btn primary" id="cc-feature-launch">Launch</button> <button class="cc-btn" id="cc-next">Next</button></div></div></section><section class="cc-panel"><div class="cc-head">Continue where you left off</div><div class="cc-body" id="cc-continue"></div></section><section class="cc-panel"><div class="cc-head">★ Pinned</div><div class="cc-body">'+(pin.length?'<div class="cc-row">'+pin.slice(0,10).map(x=>mini(x,true)).join('')+'</div>':'<div class="cc-empty">Pin games and apps to keep them here.</div>')+'</div></section><section class="cc-panel"><div class="cc-head">↻ Recently Opened</div><div class="cc-body">'+(recent.length?'<div class="cc-row">'+recent.slice(0,10).map(x=>mini(x,false)).join('')+'</div>':'<div class="cc-empty">Your recent launches will appear here.</div>')+'</div></section></div><div style="display:flex;flex-direction:column;gap:14px"><section class="cc-panel"><div class="cc-head">Updates</div><div class="cc-body"><div class="cc-news" tabindex="0" role="region" aria-label="Cosmic updates history">'+(news.length?news.map(n=>'<article><span>'+safe(n.tag)+' • '+safe(n.date)+'</span><b>'+safe(n.title)+'</b><p>'+safe(n.text)+'</p></article>').join(''):'<div class="cc-empty">No news yet.</div>')+'</div><p class="cc-news-hint">Newest updates appear first · scroll down for past updates</p></div></section><section class="cc-panel"><div class="cc-head">Quick Actions</div><div class="cc-body"><div class="cc-grid"><button class="cc-quick" data-action="warp"'+offlineAttr+'>⌁ Random Warp</button><button class="cc-quick" data-action="missions">✦ Missions</button><button class="cc-quick" data-action="profile">◉ Local Profile</button><button class="cc-quick" data-action="performance">⚙ Performance</button></div></div></section></div></main><div class="cc-footer"></div></div><div id="cc-modal" class="cc-modal"><div class="cc-dialog"></div></div>';
+
+const weeklyMain=root.querySelector('.cc-shell > main.cc-layout');
+if(weeklyPanel&&weeklyMain)weeklyMain.parentNode.insertBefore(weeklyPanel,weeklyMain);
+
+const newsFeed=root.querySelector('.cc-news');
+if(newsFeed){
+  fitNewsViewport(newsFeed);
+  newsFeed.scrollTop=newsScrollTop;
+  newsFeed.addEventListener('scroll',()=>{newsScrollTop=newsFeed.scrollTop},{passive:true});
+}
+const cont=document.getElementById('cc-continue');
+const last=p.session?.lastItem?findItem(p.session.lastItem):null;
+cont.innerHTML=last?'<div class="cc-item"><b>'+safe(last.name)+'</b><small>'+safe(last.kind)+' • '+(p.session.lastOpened?new Date(p.session.lastOpened).toLocaleString():'recently')+'</small><button class="cc-btn primary" id="cc-continue">Continue</button></div>':'<div class="cc-empty">Nothing to restore yet. Open something and Cosmic will remember it.</div>';
+if(last)document.getElementById('cc-continue').onclick=()=>launch(last);
+root.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>action(b.dataset.action));
+root.querySelectorAll('[data-launch]').forEach(b=>b.onclick=()=>launch(findItem(b.dataset.launch)));
+root.querySelectorAll('[data-detail]').forEach(b=>b.onclick=()=>detail(findItem(b.dataset.detail)));
+root.querySelectorAll('[data-pin]').forEach(b=>b.onclick=()=>pin(findItem(b.dataset.pin)));
 document.getElementById('cc-feature-launch').onclick=()=>f&&launch(f);
 document.getElementById('cc-next').onclick=()=>{featured++;updateFeaturedCard()};
 if(showQuickLaunch){
@@ -913,7 +938,7 @@ async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
  const savedAutoCloak=autoCloakPreference();
  if(!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
- try{
+ if(!isOfflinePacksPage)try{
   const [localData,indexData,appData,pokiData]=await Promise.all([
    json(BASE+'pages/lessons/games.json',[]),
    json(BASE+'pages/lessons/games-search-index.json?build='+COMMAND_CENTER_CATALOG_BUILD,{games:[]}),
@@ -945,10 +970,10 @@ async function boot(){
   news=Array.isArray(news)?news:[];
  }
  render();
- void refreshOwnerCloudGaming();
+ if(!isOfflinePacksPage)void refreshOwnerCloudGaming();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
  if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=11',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'})).catch(()=>{});
  }
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});

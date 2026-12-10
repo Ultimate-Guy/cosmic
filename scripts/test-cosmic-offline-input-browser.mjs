@@ -11,7 +11,7 @@ const root = process.cwd();
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/setup') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><title>Test setup</title>');
-  if (url.pathname === '/host') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><script defer src="/scripts/calculus-learning.js"></script><div id="cc-root"></div>');
+  if (url.pathname === '/host') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><body data-offline-packs-page><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><script defer src="/scripts/calculus-learning.js"></script><div id="cc-root"></div>');
   if (url.pathname === '/game-a.html' || url.pathname === '/game-b.html') {
     const tag = url.pathname === '/game-a.html' ? 'canvas' : 'div';
     return res.writeHead(200, {'content-type':'text/html'}).end(`<!doctype html><style>html,body{margin:0;width:100%;height:100%}#game{display:block;width:100%;height:100%;background:#345}</style><${tag} id="game" tabindex="0"></${tag}><script>

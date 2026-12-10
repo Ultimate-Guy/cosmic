@@ -26,5 +26,14 @@ export function normalizeOriginalReleases(results, query) {
     const prior=found.get(key);
     if(!prior||(releaseDate&&(!prior.releaseDate||releaseDate<prior.releaseDate)))found.set(key,{title,artist,album,releaseDate,path:url.pathname,trackId});
   }
-  return [...found.values()].slice(0,16);
+  const words=text=>text.normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const requestedWords=words(query).split(' ').filter(Boolean);
+  const score=track=>{
+    const names=(words(track.title)+' '+words(track.artist)).split(' ');
+    const titleArtist=names.join(' '),artistTitle=words(track.artist)+' '+words(track.title);
+    const phrase=requestedWords.join(' ');
+    if(phrase&&(phrase===titleArtist||phrase===artistTitle))return 2;
+    return requestedWords.length&&requestedWords.every(word=>names.includes(word))?1:0;
+  };
+  return [...found.values()].sort((a,b)=>score(b)-score(a)).slice(0,16);
 }

@@ -83,7 +83,7 @@ async function checkDeployed() {
       const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;
       const nav = page.waitForResponse(r => new URL(r.url()).origin === 'https://embed.music.apple.com' && r.request().isNavigationRequest(), {timeout:12000}).catch(()=>null);
       await page.locator('#originals-results article').filter({hasText: match.artist + ' · ' + match.album})
-        .getByRole('button', {name:`Listen on Apple Music: ${match.title}`, exact:true}).press('Enter');
+        .getByRole('button', {name:`Listen on Apple Music: ${match.title} by ${match.artist}`, exact:true}).press('Enter');
       const player = page.locator('#originals-frame iframe');
       await player.waitFor({timeout:8000});
       assert.equal(await player.getAttribute('src'), expected);

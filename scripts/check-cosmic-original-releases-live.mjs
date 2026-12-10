@@ -47,6 +47,12 @@ async function checkDeployed() {
     const cookie = await acquireLiveSessionCookie(origin, process.env.COSMIC_ENTRY_ACCESS_CODE);
     await context.addCookies([cookie]);
     const api = origin+'/api/music/originals';
+    const corsProbe = await fetch('https://itunes.apple.com/search?term=Billie+Jean+Michael+Jackson&media=music&entity=song&country=US&limit=5', {
+      headers:{Origin:origin}, redirect:'manual', signal:AbortSignal.timeout(8000),
+    });
+    const perms = corsProbe.headers.get('access-control-allow-origin');
+    console.log(`::notice::Apple direct-CORS probe HTTP ${corsProbe.status}; documented catalog response is browser-readable: ${perms==='*'||perms===origin}.`);
+    await corsProbe.body?.cancel();
     const catalog = await fetch(api, {
       method:'POST', headers:{'Content-Type':'application/json', Cookie:liveSessionCookieHeader(cookie)},
       body:JSON.stringify({query:'Billie Jean Michael Jackson'}), signal:AbortSignal.timeout(15000),

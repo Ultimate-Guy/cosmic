@@ -83,7 +83,8 @@ async function checkDeployed() {
       const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;
       const [embed] = await Promise.all([
         page.waitForResponse(r => r.url() === expected && r.request().isNavigationRequest(), {timeout:20000}),
-        page.getByRole('button', {name:`Listen on Apple Music: ${match.title}`, exact:true}).click(),
+        page.locator('#originals-results article').filter({hasText: match.artist + ' · ' + match.album})
+          .getByRole('button', {name:`Listen on Apple Music: ${match.title}`, exact:true}).click(),
       ]);
       assert.ok(embed.ok(), `official embedded player responded for ${title}`);
       assert.equal(await page.locator('#originals-open').getAttribute('href'), expected.replace('embed.music.apple.com', 'music.apple.com'));

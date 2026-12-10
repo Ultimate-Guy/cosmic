@@ -6,8 +6,7 @@ import {chromium} from 'playwright-core';
 
 const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'cosmic-favicon-'));
 const ext=path.join(tmp,'extension');await fs.mkdir(ext);
-await fs.writeFile(path.join(ext,'manifest.json'),JSON.stringify({manifest_version:3,name:'Local favicon fixture',version:'1.0',permissions:['tabs'],background:{service_worker:'worker.js'}}));
-await fs.writeFile(path.join(ext,'worker.js'),'chrome.runtime.onInstalled.addListener(()=>{});');
+await fs.writeFile(path.join(ext,'manifest.json'),JSON.stringify({manifest_version:3,name:'Local favicon fixture',version:'1.0',permissions:['tabs']}));
 await fs.writeFile(path.join(ext,'probe.html'),'<!doctype html><title>Favicon observer</title>');
 const png=await fs.readFile('imgs/tab-icons/canvas.png');
 const icon='data:image/png;base64,'+png.toString('base64');
@@ -20,12 +19,13 @@ const origin='http://127.0.0.1:'+server.address().port;
 let context;
 try{
  const nativeEnabled=process.env.COSMIC_NATIVE_FAVICON==='1';
- context=await chromium.launchPersistentContext(path.join(tmp,'profile'),{executablePath:process.env.CHROME_PATH||chromium.executablePath(),headless:true,ignoreDefaultArgs:['--disable-extensions'],args:['--no-sandbox',...(nativeEnabled?[`--disable-extensions-except=${ext}`,`--load-extension=${ext}`]:[])]});
+ context=await chromium.launchPersistentContext(path.join(tmp,'profile'),{executablePath:process.env.CHROME_PATH||chromium.executablePath(),headless:true,ignoreDefaultArgs:['--disable-extensions'],args:['--no-sandbox',...(nativeEnabled?['--enable-unsafe-extension-debugging']:[])]});
  const page=context.pages()[0];
  let observer;
  if(nativeEnabled){
-   const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:10000});
-   const id=new URL(worker.url()).hostname;
+   const session=await context.browser().newBrowserCDPSession();
+   const {id}=await session.send('Extensions.loadUnpacked',{path:ext});
+   await session.detach();
    observer=await context.newPage();await observer.goto(`chrome-extension://${id}/probe.html`);
  }
  await page.goto(origin);

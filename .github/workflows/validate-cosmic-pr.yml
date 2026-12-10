@@ -16,7 +16,7 @@ on:
         type: boolean
         default: false
       originals_live:
-        description: "Check real Original Releases searches and official Apple embed responses"
+        description: "Check Apple catalog, embeds, and (on master) live Cosmic playback"
         type: boolean
         default: false
       spotify_live:
@@ -75,7 +75,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: node scripts/check-cosmic-original-releases-live.mjs
+      - if: github.ref == 'refs/heads/master'
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Verify catalog and embeds from this checkout
+        if: github.ref != 'refs/heads/master'
+        run: node scripts/check-cosmic-original-releases-live.mjs
+      - name: Verify deployed Original Releases in Chrome
+        if: github.ref == 'refs/heads/master'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: node scripts/check-cosmic-original-releases-live.mjs --deployed
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

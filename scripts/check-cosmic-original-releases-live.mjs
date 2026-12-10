@@ -1,33 +1,102 @@
 // Opt-in smoke check: exercise the real search handler against Apple, without
-// credentials or consuming full audio. This does not verify subscriber playback.
+// credentials or consuming full audio. --deployed additionally checks the
+// signed Cosmic UI and attempts anonymous Apple preview playback in Chrome.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import vm from 'node:vm';
 
-const worker = await fs.readFile('worker.js', 'utf8');
-const start = worker.indexOf('const COSMIC_MUSIC_INSTANCES =');
-const end = worker.indexOf('\nexport default {', start);
-assert.ok(start > 0 && end > start);
-const handle = vm.runInNewContext(worker.slice(start, end) + ';handleCosmicMusic', {
-  URL, URLSearchParams, Response, TextDecoder, Uint8Array, AbortController, setTimeout, clearTimeout,
-  hasValidEntrySession: async () => true,
-  fetch: (target, options) => {
-    assert.equal(new URL(target).origin, 'https://itunes.apple.com');
-    return fetch(target, options);
-  },
-});
+const deployed = process.argv.includes('--deployed');
 const providers = [['Billie Jean', 'Michael Jackson'], ['Rolling in the Deep', 'Adele'], ['Blinding Lights', 'The Weeknd']];
-for (const [title, artist] of providers) {
-  const url = new URL('https://cosmic.test/api/music/originals');
-  const request = new Request(url, {method: 'POST', headers: {'CF-Connecting-IP': '192.0.2.1'}, body: JSON.stringify({query: `${title} ${artist}`})});
-  const response = await handle(request, {MUSIC_RATE_LIMITER: {limit: async () => ({success: true})}}, url);
-  assert.equal(response.status, 200, `live catalog search for ${title}`);
-  const {tracks} = await response.json();
-  const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
-  assert.ok(match, `expected exact catalog match for ${title} by ${artist}`);
-  const embed = await fetch(`https://embed.music.apple.com${match.path}?i=${match.trackId}`, {redirect: 'manual', signal: AbortSignal.timeout(10000)});
-  assert.equal(embed.status, 200, `official embed returned a document for ${title}`);
-  assert.match(embed.headers.get('Content-Type') || '', /text\/html/i);
-  await embed.body?.cancel();
-  console.log(`Verified live Apple catalog match and embed response: ${title} — ${artist}`);
+
+async function checkCheckout() {
+  const worker = await fs.readFile('worker.js', 'utf8');
+  const start = worker.indexOf('const COSMIC_MUSIC_INSTANCES =');
+  const end = worker.indexOf('\nexport default {', start);
+  assert.ok(start > 0 && end > start);
+  const handle = vm.runInNewContext(worker.slice(start, end) + ';handleCosmicMusic', {
+    URL, URLSearchParams, Response, TextDecoder, Uint8Array, AbortController, setTimeout, clearTimeout,
+    hasValidEntrySession: async () => true,
+    fetch: (target, options) => {
+      assert.equal(new URL(target).origin, 'https://itunes.apple.com');
+      return fetch(target, options);
+    },
+  });
+  for (const [title, artist] of providers) {
+    const url = new URL('https://cosmic.test/api/music/originals');
+    const request = new Request(url, {method: 'POST', headers: {'CF-Connecting-IP': '192.0.2.1'}, body: JSON.stringify({query: `${title} ${artist}`})});
+    const response = await handle(request, {MUSIC_RATE_LIMITER: {limit: async () => ({success: true})}}, url);
+    assert.equal(response.status, 200, `live catalog search for ${title}`);
+    const {tracks} = await response.json();
+    const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
+    assert.ok(match, `expected exact catalog match for ${title} by ${artist}`);
+    const embed = await fetch(`https://embed.music.apple.com${match.path}?i=${match.trackId}`, {redirect: 'manual', signal: AbortSignal.timeout(10000)});
+    assert.equal(embed.status, 200, `official embed returned a document for ${title}`);
+    assert.match(embed.headers.get('Content-Type') || '', /text\/html/i);
+    await embed.body?.cancel();
+    console.log(`Verified live Apple catalog match and embed response: ${title} — ${artist}`);
+  }
 }
+
+async function checkDeployed() {
+  const {chromium} = await import('playwright-core');
+  const {attachLiveSession} = await import('./cosmic-live-session.mjs');
+  const origin = 'https://cosmicv2.v75ultimate.workers.dev';
+  const browser = await chromium.launch({executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox']});
+  try {
+    const context = await browser.newContext({serviceWorkers: 'block'});
+    await attachLiveSession(context, origin, process.env.COSMIC_ENTRY_ACCESS_CODE);
+    await context.route(origin+'/scripts/cosmic-required-account.js*', route => route.fulfill({body:'', contentType:'text/javascript'}));
+    // Observe real media progress even when the provider creates an audio
+    // element off-DOM. Do not expose URLs or sign into an Apple account.
+    await context.addInitScript(() => {
+      if (location.hostname !== 'embed.music.apple.com') return;
+      const observed = new Set();
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = function(...args) {
+        observed.add(this);
+        return Reflect.apply(play, this, args);
+      };
+      window.applePreviewAdvanced = () => [...observed, ...document.querySelectorAll('audio, video')]
+        .some(media => media.currentTime > 0.35 && !media.paused);
+    });
+    const page = await context.newPage();
+    await page.goto(origin+'/music/', {waitUntil:'domcontentloaded', timeout:20000});
+    await page.addLocatorHandler(page.locator('#cosmic-global-notice-banner'), banner =>
+      banner.getByRole('button', {name:'Dismiss global notice'}).click({timeout:5000}));
+    assert.equal(await page.locator('#originals-frame iframe').count(), 0, 'the Apple player must be opt-in');
+    let played = false;
+    for (const [title, artist] of providers.slice(0, 2)) {
+      await page.locator('#originals-query').fill(`${title} ${artist}`);
+      const [search] = await Promise.all([
+        page.waitForResponse(r => r.url() === origin+'/api/music/originals', {timeout:14000}),
+        page.getByRole('button', {name:'Search releases', exact:true}).click(),
+      ]);
+      assert.equal(search.status(), 200, 'signed production catalog request');
+      const {tracks} = await search.json();
+      const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
+      assert.ok(match, `expected production match for ${title} by ${artist}`);
+      const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;
+      const [embed] = await Promise.all([
+        page.waitForResponse(r => r.url() === expected && r.request().isNavigationRequest(), {timeout:20000}),
+        page.getByRole('button', {name:`Listen on Apple Music: ${match.title}`, exact:true}).click(),
+      ]);
+      assert.ok(embed.ok(), `official embedded player responded for ${title}`);
+      assert.equal(await page.locator('#originals-open').getAttribute('href'), expected.replace('embed.music.apple.com', 'music.apple.com'));
+      console.log(`::notice::Verified deployed catalog match and embedded player response for ${title} by ${artist}.`);
+      if (played) continue;
+      const frame = await page.locator('#originals-frame iframe').elementHandle().then(handle => handle.contentFrame());
+      const play = frame.getByRole('button', {name:/^(play|preview)\b/i}).first();
+      if (!await play.click({timeout:6000}).then(() => true, () => false)) {
+        console.log(`::notice::No available preview control observed for ${title}.`);
+        continue;
+      }
+      played = await frame.waitForFunction(() => window.applePreviewAdvanced?.(), null, {timeout:10000}).then(() => true, () => false);
+      if (played) console.log(`::notice::Real Apple media advanced in the deployed player without an Apple login (${title}).`);
+    }
+    if (!played) console.warn('::warning::The deployed Apple embed loaded, but the anonymous browser could not verify advancing audio. Subscriber playback was not tested.');
+  } finally {
+    await browser.close();
+  }
+}
+
+await (deployed ? checkDeployed() : checkCheckout());

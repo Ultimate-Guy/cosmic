@@ -30,10 +30,38 @@ try{
    if(url.pathname.endsWith('/search'))assert.equal(url.searchParams.get('query'),'indie & soul');
    return route.fulfill({json:{data:[{...audiusFixture,id:'Gated01',title:'Private track',is_stream_gated:true},{...audiusFixture,id:'NoAccess',access:{stream:false}},audiusFixture,audiusFixture]}});
  });
+ const appleLoads=[];
+ const appleItem={title:'An Actual Song',artist:'An Artist',album:'Studio Album',releaseDate:'2004-05-10',path:'/us/album/studio-album/123',trackId:'456'};
+ await context.route('**/api/music/originals',route=>{
+   const query=route.request().postDataJSON().query;
+   return query==='Unavailable'?route.fulfill({status:502}):route.fulfill({json:{tracks:query==='No match'?[]:[appleItem,{...appleItem,title:'Offsite',path:'//evil.example'}]}});
+ });
+ await context.route('https://embed.music.apple.com/**',route=>{
+   appleLoads.push(route.request().url());
+   return route.fulfill({contentType:'text/html',body:'<p>Apple Music fixture</p>'});
+ });
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);
  assert.equal(await page.locator('#spotify-frame iframe').count(),0,'no third-party iframe until requested');
+ assert.equal(await page.locator('#originals-frame iframe').count(),0,'no Apple iframe before user action');
+ const appleQuery=page.locator('#originals-query'),appleSubmit=page.getByRole('button',{name:'Search releases'});
+ await appleQuery.fill('Unavailable');await appleSubmit.click();
+ await page.getByText('Original Releases search is unavailable.',{exact:false}).waitFor();
+ assert.equal(await page.locator('#originals-search-link').getAttribute('href'),'https://music.apple.com/us/search?term=Unavailable');
+ await appleQuery.fill('No match');await appleSubmit.click();
+ await page.getByText('No matching studio releases found.',{exact:false}).waitFor();
+ await appleQuery.fill('An Actual Song & An Artist');await appleSubmit.click();
+ const applePlay=page.getByRole('button',{name:'Listen on Apple Music: An Actual Song'});
+ await applePlay.waitFor();
+ assert.equal(await page.locator('#originals-results article').count(),1,'malformed embed paths omitted');
+ assert.equal(appleLoads.length,0,'search results alone do not load the player');
+ await applePlay.click();await page.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
+ assert.equal(appleLoads.at(-1),'https://embed.music.apple.com/us/album/studio-album/123?i=456');
+ assert.equal(await page.locator('#originals-open').getAttribute('href'),'https://music.apple.com/us/album/studio-album/123?i=456');
+ await page.locator('#originals-close').click();assert.equal(await page.locator('#originals-frame iframe').count(),0);
+ await applePlay.click();
  const spotifyFrame=page.frameLocator('#spotify-frame iframe');
  await page.locator('#spotify-hits').click();await spotifyFrame.getByText('Spotify fixture').waitFor();
+ assert.equal(await page.locator('#originals-frame iframe').count(),0,'Spotify closes the Apple player');
  assert.deepEqual(spotifyLoads,['https://open.spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M']);
  const spotifyUrl=page.locator('#spotify-url'),spotifySubmit=page.locator('#spotify-form button');
  for(const url of ['https://open.spotify.com.evil.example/track/abcdefghijk12345678901','https://open.spotify.com@evil.example/track/abcdefghijk12345678901','http://open.spotify.com/track/abcdefghijk12345678901','https://open.spotify.com/artist/abcdefghijk12345678901','javascript:alert(1)']){
@@ -51,21 +79,21 @@ try{
  await page.locator('#search').fill('test');await page.locator('#search-form button').click();await page.getByText('<img src=x onerror="window.musicXss=1">',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.musicXss),undefined,'metadata is rendered as text, not executed');
  await page.locator('[data-type=artists]').click();await page.getByText('Actual artist',{exact:true}).waitFor();await page.locator('[data-type=albums]').click();await page.getByText('Actual album',{exact:true}).waitFor();await page.getByRole('button',{name:'Explore album'}).click();await page.getByText('Album track',{exact:true}).waitFor();await page.locator('[data-type=tracks]').click();await page.getByText('<img src=x onerror="window.musicXss=1">',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Save or remove <img src=x onerror="window.musicXss=1">'}).click();await page.locator('[data-view="library"]').click();assert.equal(await page.locator('.row').count(),1);
+ await page.getByRole('button',{name:'Save or remove <img src=x onerror="window.musicXss=1">'}).click();await page.locator('[data-view="library"]').click();assert.equal(await page.locator('#results .row').count(),1);
  await page.getByRole('button',{name:'Play <img src=x onerror="window.musicXss=1">'}).click();assert.equal(await page.locator('#current-artist').textContent(),'Test artist');await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,{},{timeout:5000});assert.ok(audioAttempts>=2,'temporary stream failure is retried once');await page.locator('#play').click();assert.equal(await page.evaluate(()=>document.querySelector('#audio').paused),true);await page.locator('#lyrics').click();await page.getByText('Sample lyric',{exact:false}).waitFor();assert.equal(await page.evaluate(()=>window.musicXss),undefined,'lyrics are never executed');await page.locator('#lyrics-close').click();
  await page.locator('[data-view="playlists"]').click();page.once('dialog',dialog=>dialog.accept('My stars'));await page.getByRole('button',{name:'Create playlist'}).click();await page.getByRole('button',{name:'Open My stars'}).click();
  await page.locator('[data-view="discover"]').click();page.once('dialog',dialog=>dialog.accept('My stars'));await page.getByRole('button',{name:'Add <img src=x onerror="window.musicXss=1"> to playlist'}).click();
- await page.locator('[data-view="playlists"]').click();assert.equal(await page.locator('.row').count(),1);assert.equal(await page.locator('#section-title').textContent(),'My stars');
- await page.locator('[data-view="queue"]').click();assert.equal(await page.locator('.row').count(),1);assert.equal(await page.locator('#tabs').isVisible(),false);
+ await page.locator('[data-view="playlists"]').click();assert.equal(await page.locator('#results .row').count(),1);assert.equal(await page.locator('#section-title').textContent(),'My stars');
+ await page.locator('[data-view="queue"]').click();assert.equal(await page.locator('#results .row').count(),1);assert.equal(await page.locator('#tabs').isVisible(),false);
  // Recent and favorites use the existing relay and persist only locally.
- await page.locator('[data-view="recent"]').click();assert.equal(await page.locator('.row').count(),1);
+ await page.locator('[data-view="recent"]').click();assert.equal(await page.locator('#results .row').count(),1);
  assert.equal(await page.locator('#section-title').textContent(),'Recently played');
  await page.locator('#cosmic-mix').click();await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,{},{timeout:5000});
  await page.locator('#play').click();await page.locator('#glow').click();assert.equal(await page.locator('#glow').getAttribute('aria-pressed'),'true');
  await page.reload();await page.waitForSelector('[data-view="browse"].active');
  assert.equal(await page.locator('#glow').getAttribute('aria-pressed'),'true','glow setting stays on this device');
- assert.equal(await page.locator('.row').count(),1,'recent and favorite tracks survive reload without duplicates');
- await page.locator('[data-view="playlists"]').click();await page.getByRole('button',{name:'Open My stars'}).click();assert.equal(await page.locator('.row').count(),1,'existing playlist survives reload');
+ assert.equal(await page.locator('#results .row').count(),1,'recent and favorite tracks survive reload without duplicates');
+ await page.locator('[data-view="playlists"]').click();await page.getByRole('button',{name:'Open My stars'}).click();assert.equal(await page.locator('#results .row').count(),1,'existing playlist survives reload');
  await page.locator('[data-view="search"]').click();assert.equal(await page.locator('#search').evaluate(e=>document.activeElement===e),true);
  await page.locator('#music-source').selectOption('legacy');
  await page.locator('#search').fill('test');await page.locator('#search-form button').click();await page.getByText('<img src=x onerror="window.musicXss=1">',{exact:true}).waitFor();
@@ -80,6 +108,10 @@ try{
    shell.document.write('<!doctype html><style>html,body{margin:0;height:100%}iframe{width:100%;height:100%;border:0}</style><iframe id=music-frame allow="fullscreen; autoplay; gamepad" src="/music/index.html"></iframe>');shell.document.close();
  })]);
  const framed=popup.frameLocator('#music-frame');
+ await framed.locator('#originals-query').fill('An Actual Song');
+ await framed.getByRole('button',{name:'Search releases'}).click();
+ await framed.getByRole('button',{name:'Listen on Apple Music: An Actual Song'}).click();
+ await framed.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
  await framed.locator('#spotify-hits').click();
  await framed.frameLocator('#spotify-frame iframe').getByText('Spotify fixture').waitFor();
  await framed.locator('#music-source').selectOption('legacy');
@@ -90,7 +122,7 @@ try{
  await page.locator('#trending-tracks').click();
  const audiusPlay=page.getByRole('button',{name:'Play Independent track'});
  await audiusPlay.waitFor();
- assert.equal(await page.locator('.row').count(),1,'only unique, public live tracks are shown');
+ assert.equal(await page.locator('#results .row').count(),1,'only unique, public live tracks are shown');
  await page.locator('#search').fill('indie & soul');await page.locator('#search-form button').click();
  await audiusPlay.click();
  await page.waitForFunction(()=>document.querySelector('#audio').currentTime>.05,null,{timeout:5000});
@@ -101,5 +133,5 @@ try{
  await page.reload();await page.locator('[data-view="library"]').click();
  await audiusPlay.waitFor();
  await popup.close();
- await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, Spotify embed routing, plus legacy search/retry and cloak passed with fixtures.');
+ await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, Spotify and Apple embed routing, plus legacy search/retry and cloak passed with fixtures.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

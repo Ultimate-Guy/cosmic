@@ -18,6 +18,7 @@ function closeSpotify(){
 }
 function loadSpotify({kind,id}){
   pauseCosmicStream();
+  closeOriginals();
   const frame=document.createElement('iframe');
   frame.title=kind+' link player';
   frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
@@ -41,8 +42,73 @@ $('search').addEventListener('input',()=>{
   const query=$('search').value.trim();
   $('spotify-search').href=spotifyOrigin+'/search'+(query?'/'+encodeURIComponent(query):'');
 });
+function closeOriginals(){
+  $('originals-frame').replaceChildren();
+  $('originals-player').hidden=true;
+}
+let originalsTrigger;
+$('originals-close').addEventListener('click',()=>{
+  closeOriginals();
+  (originalsTrigger?.isConnected?originalsTrigger:$('originals-query')).focus();
+});
+function originalUrl(item, host){
+  if(typeof item?.path!=='string'||!/^\/us\/album\/[^/?#\\]+\/\d{1,20}$/.test(item.path)||typeof item.trackId!=='string'||!/^\d{1,20}$/.test(item.trackId))return null;
+  return `https://${host}${item.path}?i=${item.trackId}`;
+}
+function loadOriginal(item, trigger){
+  const url=originalUrl(item,'embed.music.apple.com');
+  if(!url)return;
+  pauseCosmicStream();closeSpotify();originalsTrigger=trigger;
+  const frame=document.createElement('iframe');
+  frame.title='Apple Music: '+item.title;
+  frame.allow='autoplay; encrypted-media';
+  frame.height=180;
+  frame.src=url;
+  $('originals-open').href=originalUrl(item,'music.apple.com');
+  $('originals-playing').textContent=item.title+' — '+item.artist+'. If embedded playback is limited, open it in Apple Music.';
+  $('originals-frame').replaceChildren(frame);
+  $('originals-player').hidden=false;
+  $('originals-open').focus();
+}
+$('originals-query').addEventListener('input',()=>{
+  const query=$('originals-query').value.trim();
+  $('originals-search-link').href='https://music.apple.com/us/search'+(query?'?'+new URLSearchParams({term:query}):'');
+});
+let originalsRequest;
+$('originals-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const query=$('originals-query').value.trim();
+  const status=$('originals-status'),results=$('originals-results');
+  if(query.length<2){status.textContent='Enter a song title or artist.';return;}
+  originalsRequest?.abort();
+  const request=originalsRequest=new AbortController();
+  const timer=setTimeout(()=>request.abort(),10000);
+  status.textContent='Searching Apple’s catalog…';
+  results.replaceChildren();
+  try{
+    const response=await fetch('/api/music/originals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query}),signal:request.signal});
+    if(originalsRequest!==request)return;
+    if(response.status===429){status.textContent='Too many searches. Try again in a moment.';return;}
+    if(response.status===401){status.textContent='Reopen Cosmic through Entry, then search again.';return;}
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(originalsRequest!==request||request.signal.aborted)return;
+    const items=(Array.isArray(data.tracks)?data.tracks.slice(0,16):[]).filter(item=>originalUrl(item,'music.apple.com')&&typeof item.title==='string'&&typeof item.artist==='string');
+    for(const item of items){
+      const row=document.createElement('article'),info=document.createElement('div');
+      row.className='row';info.className='row-info';
+      const title=document.createElement('strong'),details=document.createElement('span');
+      title.textContent=item.title;
+      details.textContent=[item.artist,item.album,typeof item.releaseDate==='string'?item.releaseDate.slice(0,4):''].filter(Boolean).join(' · ');
+      const play=makeButton('Listen','Listen on Apple Music: '+item.title,()=>loadOriginal(item,play));
+      info.append(title,details);row.append(info,play);results.append(row);
+    }
+    status.textContent=items.length?`${items.length} catalog ${items.length===1?'match':'matches'}. Choose a release to open the Apple player.`:'No matching studio releases found. Try the song title and artist.';
+  }catch(_){if(originalsRequest===request)status.textContent=request.signal.aborted?'Search took too long. Try again.':'Original Releases search is unavailable. Try again later.';}
+  finally{clearTimeout(timer);}
+});
 function pauseCosmicStream(){clearPlaybackTimers();++playbackGeneration;audio.pause();}
-audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();});
+audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();if(!$('originals-player').hidden)closeOriginals();});
 
 const audiusApi='https://api.audius.co/v1';
 const audiusTrackId=/^audius:([A-Za-z0-9]{1,24})$/;

@@ -15,6 +15,10 @@ on:
         description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
         type: boolean
         default: false
+      originals_live:
+        description: "Check Apple catalog, embeds, and (on master) live Cosmic playback"
+        type: boolean
+        default: false
       spotify_live:
         description: "Check Spotify embed and Audius playback in a disposable browser"
         type: boolean
@@ -60,6 +64,29 @@ jobs:
         run: |
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/probe-cosmic-native-favicon.mjs
+
+  live-original-releases:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.originals_live }}
+    name: Opt-in Apple catalog and embed probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - if: github.ref == 'refs/heads/master'
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Verify catalog and embeds from this checkout
+        if: github.ref != 'refs/heads/master'
+        run: node scripts/check-cosmic-original-releases-live.mjs
+      - name: Verify deployed Original Releases in Chrome
+        if: github.ref == 'refs/heads/master'
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: node scripts/check-cosmic-original-releases-live.mjs --deployed
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

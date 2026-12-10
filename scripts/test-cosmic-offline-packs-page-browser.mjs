@@ -42,7 +42,7 @@ try{
   const link=page.getByRole('link',{name:'Offline Packs',exact:true});
   await link.waitFor({timeout:15000});
   assert.equal(await page.locator('#cc-offline-packs').count(),0,'Command Center no longer owns the installed-pack row');
-  await page.waitForFunction(async()=>!!(await caches.match('/offline-packs.html')),{},{timeout:20000});
+  await page.waitForFunction(async()=>!!navigator.serviceWorker.controller && !!(await caches.match('/offline-packs.html')),{},{timeout:20000});
   await link.click();
   await page.waitForURL('**/offline-packs.html');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
@@ -79,6 +79,7 @@ try{
   await offline.locator('#cc-player-close').click();
   offline.once('dialog',dialog=>dialog.accept());
   await music.getByRole('button',{name:'Remove',exact:true}).click();
+  await music.getByText('Music pack removed.',{exact:true}).waitFor();
   await offline.reload();
   await offline.getByText('No offline music packs saved yet.').waitFor();
   assert.equal(await offline.locator('[data-play-offline-pack]').count(),1,'music removal does not delete installed games');

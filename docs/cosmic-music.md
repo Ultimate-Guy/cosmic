@@ -1,12 +1,12 @@
 # Cosmic Music
 
-## Original Releases (Apple catalog)
+## Unified search and provider players
 
-Search the U.S. Apple catalog from **Original Releases**, without a separate provider account for search. The signed Entry session is still required for Cosmic. An explicit search goes directly from the browser to the public iTunes Search API without credentials or a referrer. Cosmic does not relay audio or catalog requests through its Worker. Cosmic suppresses common labeled alternate versions unless searched for, and prefers earlier dates only among exact title/artist duplicates. Metadata is not a guarantee that a recording is the first studio release.
+**All sources** searches the public Discover catalog, Apple's U.S. song catalog, and the same YouTube search service as Cosmic YouTube. Search terms are sent to those providers without Cosmic credentials. Results appear together, with source labels and with originals and remixes in the same list. An upstream search result does not prove that a recording is original or playable. The **Classic** selector still searches the separate Classic catalog.
 
-**Listen** loads the official Apple Music iframe only after a click. Apple controls playlist support, geographic restrictions, previews, and subscriber playback. **Open in Apple Music** remains available for each selected recording and **Search directly on Apple Music** remains available if Cosmic’s search endpoint cannot connect. No Apple credentials go through Cosmic, and the Apple player does not add tracks to the Cosmic queue, favorites, or playlists. The Audius, Classic, and Spotify paths are unchanged.
+**Open on YouTube** opens the selected result in a new tab. Cosmic Music does not show a YouTube video player or extract its audio. **Listen** opens the official Apple Music player, whose preview and subscription rules still apply. Embedded providers use their own controls and are not added to the Cosmic queue, favorites or playlists. Search itself does not load provider iframes.
 
-Use **Cosmic PR release checks → Run workflow → originals_live** to probe exact catalog matches and official embed HTTP responses. This does not test subscriber playback.
+Use **Cosmic PR release checks → Run workflow → originals_live** to probe Apple's catalog and embed; this does not test subscriber playback or YouTube playback.
 
 ## Offline Music Packs
 

@@ -68,12 +68,12 @@ async function checkDeployed() {
     assert.equal(await page.locator('#originals-frame iframe').count(), 0, 'the Apple player must be opt-in');
     let played = false;
     for (const [title, artist] of providers.slice(0, 2)) {
-      await page.locator('#originals-query').fill(`${title} ${artist}`);
+      await page.locator('#search').fill(`${title} ${artist}`);
       const [search] = await Promise.all([
         page.waitForResponse(r => { const url = new URL(r.url()); return url.origin === 'https://itunes.apple.com' && url.pathname === '/search'; }, {timeout:16000}),
-        page.locator('#originals-query').press('Enter'),
+        page.locator('#search').press('Enter'),
       ]).catch(async error => {
-        const status = await page.locator('#originals-status').textContent({timeout:2000}).catch(()=>'status unavailable');
+        const status = await page.locator('#status').textContent({timeout:2000}).catch(()=>'status unavailable');
         throw Error(`${error.message.split('\n')[0]} (UI: ${status || 'no status'})`);
       });
       assert.equal(search.status(), 200, 'production browser catalog request to Apple');
@@ -82,10 +82,10 @@ async function checkDeployed() {
       assert.ok(match, `expected production match for ${title} by ${artist}`);
       const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;
       const nav = page.waitForResponse(r => new URL(r.url()).origin === 'https://embed.music.apple.com' && r.request().isNavigationRequest(), {timeout:12000}).catch(()=>null);
-      await page.locator('#originals-results article').filter({hasText: match.artist + ' · ' + match.album})
+      await page.locator('#results article').filter({hasText: match.artist + ' · ' + match.album})
         .getByRole('button', {name:`Listen on Apple Music: ${match.title} by ${match.artist}`, exact:true}).press('Enter');
       const player = page.locator('#originals-frame iframe');
-      await player.waitFor({timeout:8000});
+      await player.waitFor({timeout:12000});
       assert.equal(await player.getAttribute('src'), expected);
       assert.equal(await page.locator('#originals-open').getAttribute('href'), expected.replace('embed.music.apple.com', 'music.apple.com'));
       console.log(`::notice::Verified deployed catalog match, exact iframe URL and direct link for ${title} by ${artist}.`);

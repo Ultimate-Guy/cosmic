@@ -1,5 +1,5 @@
 // Catalog metadata only: Apple's own player controls preview and subscription access.
-export function normalizeOriginalReleases(results, query) {
+export function normalizeOriginalReleases(results, query, {includeAlternates=false}={}) {
   const variants = /\b(remix(?:ed|es)?|live|cover|sped[ -]up|slowed|nightcore|instrumental|a\s?cappella|karaoke|demo|remaster(?:ed)?)\b/gi;
   const tags = text => new Set((text.toLowerCase().match(variants)||[]).map(tag => tag.replace(/\W/g,'').replace(/^remix.*/, 'remix').replace(/^remaster.*/, 'remaster')));
   const requested = tags(query);
@@ -14,7 +14,7 @@ export function normalizeOriginalReleases(results, query) {
     const edition=qualifiers(title)+' '+qualifiers(album);
     const plainMarker=/(?:^|\s)(?:remix|remastered|karaoke|nightcore|sped[ -]up|slowed|instrumental|a\s?cappella)$|\b(?:live|cover)\s+(?:at|from|in|version)\b/i;
     const markers=tags(edition+' '+(plainMarker.test(title)?title:'')+' '+(plainMarker.test(album)?album:''));
-    if([...markers].some(tag=>!requested.has(tag)))continue;
+    if(!includeAlternates&&[...markers].some(tag=>!requested.has(tag)))continue;
     let url;
     try{url=new URL(item.trackViewUrl);}catch(_){continue;}
     const trackId=String(item.trackId);

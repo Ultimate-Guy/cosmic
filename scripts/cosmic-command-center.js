@@ -327,6 +327,9 @@ let offlinePackSearchQuery='';
 let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
+function registerOfflineShell(){
+  return navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'});
+}
 function getOfflinePackCache(){
   if(!('caches' in window))return Promise.resolve(null);
   if(!offlinePackCacheHandle)offlinePackCacheHandle=caches.open(OFFLINE_PACK_CACHE).catch(()=>null);
@@ -534,7 +537,7 @@ async function openOfflinePack(pack){
       if(inSwScope&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
         try{
           await Promise.race([
-            navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready),
+            registerOfflineShell().then(()=>navigator.serviceWorker.ready),
             new Promise(r=>setTimeout(r,600))
           ]);
         }catch(_){}
@@ -973,7 +976,7 @@ async function boot(){
  if(!isOfflinePacksPage)void refreshOwnerCloudGaming();
  offlineManifestStore()?.hydrate?.().then(()=>refreshOfflinePacksPanel()).catch(()=>{});
  if(!isCloakShell()&&typeof navigator!=='undefined'&&'serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=13',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(registerOfflineShell()).catch(()=>{});
  }
  resetInitialCommandCenterScroll(true);
  window.addEventListener('resize',()=>fitNewsViewport(document.querySelector('.cc-news')),{passive:true});

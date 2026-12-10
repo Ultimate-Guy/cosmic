@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
-const root=process.cwd();
+const root=path.resolve(process.env.COSMIC_TEST_SITE || process.cwd());
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   if(url.pathname==='/setup')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Fixture</title>');

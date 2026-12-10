@@ -7,5 +7,7 @@ assert.ok(!sw.includes("fetch(new Request(event.request, { cache: 'no-store' }))
 assert.ok(sw.includes('fetch(event.request)'),'navigation and asset requests preserve the original Request cache policy');
 assert.ok(sw.includes("url.pathname.endsWith('/pages/lessons/games-search-index.json')") && sw.includes("caches.open('cosmic-game-catalog-v1')"),'the explicit immutable compact catalog cache is retained');
 assert.ok(sw.includes('caches.match(event.request)') && sw.includes('caches.match(OFFLINE_URL)'),'offline content and opt-in cached pages remain available');
-assert.ok(hub.includes("const sw=base+'sw.js?v=11';"),'the Hub requests the new service-worker version');
+assert.ok(hub.includes("const sw=base+'sw.js?v=13';"),'the Hub requests the new service-worker version');
+const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
+assert.ok(workflow.includes("cache_names != {'cosmic-shell-v13'}") && workflow.includes("'scripts/cosmic-command-center.js:1'"),'production staging retains the new cache and Command Center registration');
 console.log('Cosmic service-worker HTTP cache policy tests passed.');

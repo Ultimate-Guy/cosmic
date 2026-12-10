@@ -75,13 +75,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - if: github.ref == 'refs/heads/master'
+      - if: github.ref == 'refs/heads/arena/fef85a00-cosmic'
         run: npm install --no-save playwright-core@1.55.0
       - name: Verify catalog and embeds from this checkout
-        if: github.ref != 'refs/heads/master'
+        if: github.ref != 'refs/heads/arena/fef85a00-cosmic'
         run: node scripts/check-cosmic-original-releases-live.mjs
       - name: Verify deployed Original Releases in Chrome
-        if: github.ref == 'refs/heads/master'
+        if: github.ref == 'refs/heads/arena/fef85a00-cosmic'
         env:
           CHROME_PATH: /usr/bin/google-chrome
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}

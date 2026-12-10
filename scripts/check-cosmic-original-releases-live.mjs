@@ -49,6 +49,9 @@ async function checkDeployed() {
     // Observe real media progress even when the provider creates an audio
     // element off-DOM. Do not expose URLs or sign into an Apple account.
     await context.addInitScript(() => {
+      if (location.origin === 'https://cosmicv2.v75ultimate.workers.dev') {
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+      }
       if (location.hostname !== 'embed.music.apple.com') return;
       const observed = new Set();
       const play = HTMLMediaElement.prototype.play;
@@ -99,4 +102,9 @@ async function checkDeployed() {
   }
 }
 
-await (deployed ? checkDeployed() : checkCheckout());
+try {
+  await (deployed ? checkDeployed() : checkCheckout());
+} catch (error) {
+  console.error('::error title=Original Releases live check::'+String(error.message).split('\n')[0].replace(/%/g,'%25').slice(0,500));
+  process.exitCode = 1;
+}

@@ -17,3 +17,6 @@ main{padding:22px 34px 54px;min-width:0}.music-header{display:flex;align-items:c
 .spotify-actions a{color:inherit;font-size:13px;text-underline-offset:3px}.spotify-panel iframe{display:block;width:100%;border:0;border-radius:12px}
 
 #music-source{flex:none;min-width:0;padding:10px 5px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:12px}.hero-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}@media(max-width:560px){.hero{align-items:flex-start;flex-direction:column}.hero-actions{justify-content:flex-start}}
+
+#originals-form{display:flex;flex-wrap:wrap;gap:8px}#originals-form input{min-width:0;flex:1 1 210px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}#originals-form button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:var(--panel);cursor:pointer}
+#originals-results{margin-top:12px}#originals-results .row{grid-template-columns:minmax(0,1fr) auto}#originals-results .row-info{min-width:0}#originals-frame{margin:10px 0 16px}

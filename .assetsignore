@@ -37,3 +37,4 @@ __pycache__/
 
 /docs/cosmic-music.md
 /scripts/check-cosmic-spotify-deployed.mjs
+/scripts/check-cosmic-original-releases-live.mjs

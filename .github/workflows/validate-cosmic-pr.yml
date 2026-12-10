@@ -15,6 +15,10 @@ on:
         description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
         type: boolean
         default: false
+      originals_live:
+        description: "Check real Original Releases searches and official Apple embed responses"
+        type: boolean
+        default: false
       spotify_live:
         description: "Check Spotify embed and Audius playback in a disposable browser"
         type: boolean
@@ -60,6 +64,18 @@ jobs:
         run: |
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/probe-cosmic-native-favicon.mjs
+
+  live-original-releases:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.originals_live }}
+    name: Opt-in Apple catalog and embed probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node scripts/check-cosmic-original-releases-live.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

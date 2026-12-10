@@ -1,5 +1,13 @@
 # Cosmic Music
 
+## Original Releases (Apple catalog)
+
+Search the U.S. Apple catalog from **Original Releases**, without a separate provider account for search. The signed Entry session is still required for Cosmic. The Worker sends only the search terms and fixed catalog parameters to the public iTunes Search API; it never fetches audio or forwards Cosmic cookies. Cosmic suppresses common labeled alternate versions unless searched for, and prefers earlier dates only among exact title/artist duplicates. Metadata is not a guarantee that a recording is the first studio release.
+
+**Listen** loads the official Apple Music iframe only after a click. Apple controls playlist support, geographic restrictions, previews, and subscriber playback. **Open in Apple Music** remains available for each selected recording and **Search directly on Apple Music** remains available if Cosmic’s search endpoint cannot connect. No Apple credentials go through Cosmic, and the Apple player does not add tracks to the Cosmic queue, favorites, or playlists. The Audius, Classic, and Spotify paths are unchanged.
+
+Use **Cosmic PR release checks → Run workflow → originals_live** to probe exact catalog matches and official embed HTTP responses. This does not test subscriber playback.
+
 ## Spotify player
 
 Use **Load Today’s Top Hits** to open Spotify’s official playlist embed, or search Spotify and paste an `https://open.spotify.com` track, album, or playlist share link. The iframe is created only on request. URL tracking parameters are discarded; Cosmic does not route Spotify through its Worker or pr-xy, request Spotify tokens, or access its audio. Use **Open in Spotify** if the embedded player is blocked or preview-only. Playback availability, region, subscriptions, and full-length access are managed by Spotify. The Cosmic queue, favorites, playlists and lyrics work with Audius and Legacy tracks, not the Spotify embed.

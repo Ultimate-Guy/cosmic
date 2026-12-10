@@ -76,7 +76,7 @@
     return headers;
   }
   const isEntryPage = /\/pages\/lessons\/lessons(?:\.html)?\/?$/i.test(location.pathname);
-  const isCommandCenterPage = /^\/(?:cosmic\/)?(?:index\.html)?$/i.test(location.pathname);
+  const isCommandCenterPage = /^\/(?:cosmic\/)?(?:(?:index|offline-packs)\.html)?$/i.test(location.pathname);
   const hasEntry = () => {
     try { return sessionStorage.getItem('cosmicGamesUnlocked') === '1'; } catch (_) { return false; }
   };

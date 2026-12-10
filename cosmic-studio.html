@@ -155,7 +155,7 @@ async function renderPacks(){
 }
 $('pack-list')?.addEventListener('click',e=>{
  const openBtn=e.target.closest('[data-open-cc-pack]');
- if(openBtn){location.href=BASE+'index.html?offlinePack='+encodeURIComponent(openBtn.dataset.openCcPack);return;}
+ if(openBtn){location.href=BASE+'offline-packs.html?offlinePack='+encodeURIComponent(openBtn.dataset.openCcPack);return;}
  const rmBtn=e.target.closest('[data-remove-pack]');
  if(rmBtn){void removePack(rmBtn.dataset.removePack);return;}
  if(e.target.closest('#studio-pack-more')){installedPackLimit+=PACK_LIST_BATCH;void renderPacks();}

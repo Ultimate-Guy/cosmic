@@ -20,3 +20,4 @@ main{padding:22px 34px 54px;min-width:0}.music-header{display:flex;align-items:c
 
 #originals-form{display:flex;flex-wrap:wrap;gap:8px}#originals-form input{min-width:0;flex:1 1 210px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}#originals-form button{padding:8px 12px;border-radius:10px;border:1px solid var(--line);color:var(--ink);background:var(--panel);cursor:pointer}
 #originals-results{margin-top:12px}#originals-results .row{grid-template-columns:minmax(0,1fr) auto}#originals-results .row-info{min-width:0}#originals-frame{margin:10px 0 16px}
+.originals-row-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.originals-row-actions a{font-size:.76rem;color:inherit;text-underline-offset:2px}@media(max-width:500px){.originals-row-actions{align-items:flex-start;flex-direction:column}}

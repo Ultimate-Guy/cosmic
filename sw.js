@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v12';
+const CACHE = 'cosmic-shell-v13';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -6,6 +6,7 @@ const STATIC_ASSETS = [OFFLINE_URL];
 const COMMAND_CENTER_PRECACHE = [
   './',
   './index.html',
+  './offline-packs.html',
   './imgs/cosmic.png',
   './settings/color-mode.js?v=2',
   './settings/settings-light.css?v=2',
@@ -21,12 +22,14 @@ const COMMAND_CENTER_PRECACHE = [
   './scripts/cosmic-offline-packs-tour.js',
   './scripts/cosmic-notification-toasts.js',
   './scripts/cosmic-offline-packs.js',
+  './scripts/cosmic-offline-music.js',
   './pages/lessons/games.json',
   './apps/apps.json'
 ];
 const COMMAND_CENTER_ASSET_PATHS = new Set([
   '/',
   '/index.html',
+  '/offline-packs.html',
   '/cosmic/',
   '/cosmic/index.html',
   '/imgs/cosmic.png',
@@ -44,6 +47,7 @@ const COMMAND_CENTER_ASSET_PATHS = new Set([
   '/scripts/cosmic-offline-packs-tour.js',
   '/scripts/cosmic-notification-toasts.js',
   '/scripts/cosmic-offline-packs.js',
+  '/scripts/cosmic-offline-music.js',
   '/pages/lessons/games.json',
   '/pages/lessons/games-search-index.json',
   '/apps/apps.json'
@@ -60,7 +64,7 @@ function normalizeCommandCenterPath(pathname) {
 
 function isCommandCenterNav(url) {
   const path = normalizeCommandCenterPath(url.pathname);
-  return path === '/' || path === '/index.html';
+  return path === '/' || path === '/index.html' || path === '/offline-packs.html';
 }
 
 function isCommandCenterAsset(url) {
@@ -213,7 +217,7 @@ self.addEventListener('fetch', event => {
             if (isCommandCenterNav(url)) {
               try {
                 const ccCache = await caches.open(COMMAND_CENTER_CACHE);
-                await Promise.all(['./','./index.html'].map(path=>ccCache.delete(new URL(path,self.location.href).href,{ignoreSearch:true})));
+                await Promise.all(['./','./index.html','./offline-packs.html'].map(path=>ccCache.delete(new URL(path,self.location.href).href,{ignoreSearch:true})));
               } catch (_) {}
             }
             return response;
@@ -234,12 +238,12 @@ self.addEventListener('fetch', event => {
           return response;
         })
         .catch(async () => {
-          // Offline mode allows ONLY the Command Center screen and explicitly
-          // installed offline game packs; anything past Command Center gets OFFLINE_URL.
+          // Only the Command Center and Offline Packs shells may reopen
+          // without the network, plus explicitly installed games.
           if (isCommandCenterNav(url)) {
             const ccCache = await caches.open(COMMAND_CENTER_CACHE);
             const cachedRoot = await ccCache.match(event.request, { ignoreSearch: true }) ||
-              await ccCache.match(new URL('./index.html', self.location.href).href, { ignoreSearch: true });
+              await ccCache.match(new URL(normalizeCommandCenterPath(url.pathname)==='/offline-packs.html'?'./offline-packs.html':'./index.html', self.location.href).href, { ignoreSearch: true });
             if (cachedRoot) return cachedRoot;
           } else {
             const packCache = await caches.open(PACK_CACHE);

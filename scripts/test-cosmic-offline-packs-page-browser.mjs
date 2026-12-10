@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'playwright-core';
+const root=process.cwd();
+const server=http.createServer(async(req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/setup')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>Fixture</title>');
+  if(url.pathname==='/game-fixture.html')return res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><button id=game>Playable offline fixture</button><script>game.onclick=()=>game.textContent="Input received"</script>');
+  if(url.pathname.startsWith('/api/'))return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({ok:true,account:{username:'PackTest'},profile:{username:'PackTest'},notifications:[],global:{}}));
+  const file=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
+  try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css','.png':'image/png'})[path.extname(file)]||'application/octet-stream'}).end(data);}
+  catch(_){res.writeHead(404).end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+let browser;
+try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+  const context=await browser.newContext();
+  await context.route('https://**',route=>route.abort());
+  const origin=`http://127.0.0.1:${server.address().port}`;
+  const page=await context.newPage();
+  await page.goto(origin+'/setup');
+  await page.evaluate(()=>{
+    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'PackTest',account_token:'mock'}));
+    localStorage.setItem('cosmicAutoCloakPromptV3','true');
+    localStorage.setItem('cosmicOfflinePacksTourV1',JSON.stringify({seen:true,dismissed:true}));
+    sessionStorage.setItem('cosmicGamesUnlocked','1');
+    sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+  });
+  await page.addScriptTag({url:'/scripts/cosmic-offline-packs.js'});
+  await page.evaluate(async()=>{
+    const url=location.origin+'/game-fixture.html';
+    const game=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,{name:'Fixture game'},{origin:location.origin,apiOrigin:location.origin,basePath:'/',cacheAssets:true});
+    const cache=await caches.open('cosmic-offline-packs-v1');
+    await cache.put(url,new Response(game.blob,{headers:{'Content-Type':'text/html'}}));
+    await CosmicOfflinePacks.ManifestStore.upsert({name:'Fixture game',path:'game-fixture.html',url,sameOriginUrl:url,packVersion:4});
+  });
+  await page.goto(origin+'/');
+  const link=page.getByRole('link',{name:'Offline Packs',exact:true});
+  await link.waitFor({timeout:15000});
+  assert.equal(await page.locator('#cc-offline-packs').count(),0,'Command Center no longer owns the installed-pack row');
+  await page.waitForFunction(async()=>!!(await caches.match('/offline-packs.html')),{},{timeout:20000});
+  await link.click();
+  await page.waitForURL('**/offline-packs.html');
+  await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+  await page.locator('#cc-offline-packs b').waitFor({timeout:3000});
+  const wav=Buffer.alloc(32044);
+  wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
+  wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);
+  wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+  const form=page.locator('.cc-music-import');
+  await form.getByLabel('Pack name').fill('Saved album');
+  await form.getByLabel('Audio files').setInputFiles({name:'Broken.wav',mimeType:'audio/wav',buffer:Buffer.from('Not audio')});
+  await form.getByRole('button',{name:'Save Music Pack'}).click();
+  await page.getByText(/could not read/).waitFor();
+  await form.getByLabel('Audio files').setInputFiles([{name:'Track one.wav',mimeType:'audio/wav',buffer:wav},{name:'Track two.wav',mimeType:'audio/wav',buffer:wav}]);
+  await form.getByRole('button',{name:'Save Music Pack'}).click();
+  await page.getByText('Music pack saved on this device.',{exact:true}).waitFor();
+  await page.close();
+  await context.setOffline(true);
+  // A new tab has no Entry sessionStorage: the stored account and narrowly
+  // cached Offline Packs page must suffice without visiting Music or Studio.
+  const offline=await context.newPage();
+  await offline.goto(origin+'/');
+  await offline.getByRole('link',{name:'Offline Packs',exact:true}).click({timeout:15000});
+  await offline.waitForURL('**/offline-packs.html');
+  const music=offline.locator('#cc-music-packs');
+  await music.getByRole('button',{name:'Play',exact:true}).click();
+  await offline.waitForFunction(()=>document.querySelector('.cc-music-player audio').currentTime>.25);
+  await music.getByLabel('Track',{exact:true}).selectOption({label:'Track two.wav'});
+  await offline.waitForFunction(()=>document.querySelector('.cc-music-player audio').currentTime>.25);
+  await offline.locator('[data-play-offline-pack="game-fixture.html"]').click();
+  const game=offline.frameLocator('#cc-player-frame').locator('#game');
+  await game.click();assert.equal(await game.textContent(),'Input received');
+  assert.equal(await music.locator('audio').evaluate(audio=>audio.paused),true,'launching a game pauses music');
+  await offline.locator('#cc-player-close').click();
+  offline.once('dialog',dialog=>dialog.accept());
+  await music.getByRole('button',{name:'Remove',exact:true}).click();
+  await offline.reload();
+  await offline.getByText('No offline music packs saved yet.').waitFor();
+  assert.equal(await offline.locator('[data-play-offline-pack]').count(),1,'music removal does not delete installed games');
+  console.log('Offline Packs: dedicated navigation, cached cold reopen, real local audio, game input, validation, and independent removal passed.');
+}finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

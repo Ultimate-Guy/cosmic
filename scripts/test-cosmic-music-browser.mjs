@@ -58,7 +58,7 @@ try{
  await appleQuery.fill('No match');await appleSubmit.click();
  await page.getByText('No matching studio releases found.',{exact:false}).waitFor();
  await appleQuery.fill('An Actual Song & An Artist');await appleSubmit.click();
- const applePlay=page.getByRole('button',{name:'Listen on Apple Music: An Actual Song'});
+ const applePlay=page.getByRole('button',{name:'Listen on Apple Music: An Actual Song by An Artist'});
  await applePlay.waitFor();
  assert.equal(await page.locator('#originals-results article').count(),1,'malformed embed paths omitted');
  assert.equal(appleLoads.length,0,'search results alone do not load the player');
@@ -118,7 +118,7 @@ try{
  const framed=popup.frameLocator('#music-frame');
  await framed.locator('#originals-query').fill('An Actual Song');
  await framed.getByRole('button',{name:'Search releases'}).click();
- await framed.getByRole('button',{name:'Listen on Apple Music: An Actual Song'}).click();
+ await framed.getByRole('button',{name:'Listen on Apple Music: An Actual Song by An Artist'}).click();
  await framed.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
  await framed.locator('#spotify-hits').click();
  await framed.frameLocator('#spotify-frame iframe').getByText('Spotify fixture').waitFor();

@@ -1,0 +1,94 @@
+<!doctype html><html lang="en"><head>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <script defer data-cosmic-notification-toasts-loader src="scripts/cosmic-notification-toasts.js?v=cosmic-notification-toasts-v15-public-surfaces"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Learn Calculus</title><meta name="description" content="AP Calculus AB interactive limits, derivatives, and definite integrals study workspace.">
+<style>html,body{margin:0;min-height:100%;background:#050b11;color:#eefaff}</style>
+<script src="settings/color-mode.js?v=2"></script>
+<script src="scripts/cosmic-panic.js?v=panic-v1"></script>
+<script data-cosmic-entry-cloak src="scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v6"></script>
+<script>
+(() => {
+  if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;
+  const entryUrl = new URL((location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'pages/lessons/lessons.html', location.origin);
+  let ready = false;
+  let hasSavedAccount = false;
+  try {
+    const account = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+    const token = String(account?.account_token || account?.accountToken || '');
+    hasSavedAccount = !!account?.username && !!token;
+    ready = sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
+      sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1' &&
+      hasSavedAccount;
+  } catch (_) {}
+  if (typeof navigator !== 'undefined' && navigator.onLine === false && hasSavedAccount) {
+    window.__COSMIC_OFFLINE_COMMAND_CENTER__ = true;
+  } else if (!ready) {
+    try { sessionStorage.setItem('cosmicPendingProtectedDestinationV1', location.href); } catch (_) {}
+    location.replace(entryUrl.href);
+  }
+})();
+</script>
+</head><body data-offline-packs-page><div id="cc-boot-status" style="position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#050b11;color:#9feaff;font:600 14px/1.5 system-ui,sans-serif;text-align:center;z-index:1"><div style="padding:18px 22px;border:1px solid rgba(45,204,255,.3);border-radius:14px;background:rgba(8,22,31,.92);max-width:min(420px,92vw)"><div id="cc-boot-msg">Loading AP Calculus workspace…</div></div></div><div id="cc-root" style="visibility:hidden"></div>
+<script src="scripts/cosmic-required-account.js?v=cosmic-entry-account-gate-v3-20261111"></script>
+<script defer src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
+<script defer src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v4-chunks"></script>
+<script>
+(() => {
+  const hideBootStatus = () => document.getElementById('cc-boot-status')?.remove();
+  const bootMsg = document.getElementById('cc-boot-msg');
+  if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ && bootMsg) {
+    bootMsg.textContent = 'Opening study workspace…';
+  }
+  const reveal = () => {
+    const root = document.getElementById('cc-root');
+    if (!root) return;
+    if (!window.__COSMIC_COMMAND_CENTER_RENDERED__ && root.children.length === 0) return;
+    hideBootStatus();
+    root.style.visibility = 'visible';
+  };
+  const tryRevealIfAuth = () => {
+    if (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__) {
+      reveal();
+      return;
+    }
+    if (window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__) {
+      let hasSaved = false;
+      try {
+        const acct = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+        hasSaved = !!(acct?.username && (acct.account_token || acct.accountToken)) &&
+          sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
+          sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1';
+      } catch (_) {}
+      if (hasSaved) reveal();
+    }
+  };
+  window.addEventListener('cosmic-account-authenticated', reveal);
+  window.addEventListener('cosmic-offline-command-center-ready', reveal);
+  window.addEventListener('cosmic-command-center-rendered', tryRevealIfAuth);
+  window.addEventListener('cosmic-account-verification-pending', tryRevealIfAuth);
+  tryRevealIfAuth();
+  setTimeout(() => {
+    const root = document.getElementById('cc-root');
+    if (!root) return;
+    if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ || document.getElementById('cosmic-required-account') || document.getElementById('cosmic-permanent-site-ban')) return;
+    if (root.children.length > 0 && getComputedStyle(root).visibility !== 'hidden') return;
+    if (root.children.length > 0 && (window.__COSMIC_ACCOUNT_AUTHENTICATED__ || window.__COSMIC_OFFLINE_MODE__ || window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__)) {
+      reveal();
+      return;
+    }
+    let statusBox = document.getElementById('cc-boot-status');
+    if (!statusBox) {
+      statusBox = document.createElement('div');
+      statusBox.id = 'cc-boot-status';
+      statusBox.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#050b11;color:#9feaff;font:600 14px/1.5 system-ui,sans-serif;text-align:center;z-index:10';
+      document.body.appendChild(statusBox);
+    }
+    const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
+    statusBox.innerHTML = '<div style="padding:20px 24px;border:1px solid rgba(45,204,255,.45);border-radius:16px;background:rgba(8,22,31,.96);max-width:min(440px,92vw)"><div style="color:#eefaff;font-weight:700;margin-bottom:8px">Session verification is taking longer than expected</div><div style="color:#9bc4d8;font-size:13px;margin-bottom:14px">Reload this tab or return to Entry to restore access.</div><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button type="button" onclick="location.reload()" style="padding:9px 14px;border-radius:9px;border:1px solid #2dccff;background:#2dccff;color:#031721;font-weight:700;cursor:pointer">Retry</button><a href="' + base + 'pages/lessons/lessons.html" style="padding:9px 14px;border-radius:9px;border:1px solid rgba(45,204,255,.5);color:#9feaff;text-decoration:none;font-weight:700">Return to Entry</a></div></div>';
+  }, 6000);
+})();
+</script>
+<script defer src="scripts/cosmic-command-center.js?build=cc-preentry-cloak-v11"></script><script defer src="scripts/cosmic-dev-tools.js?build=dev-global"></script><script defer src="scripts/cosmic-global-state.js?v=global-state"></script>
+<script defer src="scripts/cosmic-offline-music.js?v=1"></script>
+<script defer src="scripts/cosmic-offline-packs-tour.js?v=2"></script>
+<script defer data-calculus-learning src="scripts/calculus-learning.js?v=3"></script>
+</body></html>

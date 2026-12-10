@@ -565,9 +565,9 @@ assert.ok(studioHtml.includes('navigator.storage?.persist') && studioHtml.includ
 assert.ok(!ccJs.includes('Offline Pack • Progress synced with Cosmic Cloud') && ccJs.includes('Game saves may not transfer to the online version'),
   'the player must not claim that arbitrary game saves were backed up by profile sync');
 assert.ok(!studioHtml.includes('download(pack.fileName'), 'Installing an offline pack must save inside Cosmic without downloading a file to the user');
-assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)') && swJs.includes('cosmicOfflinePack'), 'Service worker caches only Command Center shell and serves installed packs via ?cosmicOfflinePack=1');
+assert.ok(swJs.includes('cosmic-command-center-v1') && swJs.includes('isCommandCenterNav(url)') && swJs.includes('cosmicOfflinePack') && swJs.includes('./offline-packs.html'), 'Service worker caches the dedicated Offline Packs and Command Center shells and serves installed packs via ?cosmicOfflinePack=1');
 assert.ok(swJs.includes('./scripts/calculus-learning.js') && swJs.includes('./scripts/cosmic-offline-packs-tour.js'), 'Service worker precaches combined learning guard and tour scripts for offline Auto Cloak');
-assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player') && ccJs.includes('cosmicOfflinePack'), 'Command Center includes Installed Offline Game Packs section and reliable in-page player');
+assert.ok(ccJs.includes('id="cc-offline-packs"') && ccJs.includes('cc-offline-player') && ccJs.includes('cosmicOfflinePack'), 'The Offline Packs page reuses the Installed Offline Game Packs rows and player');
 assert.ok(ccJs.includes('OFFLINE_PACK_BATCH') && ccJs.includes('cc-offline-search'), 'Command Center paginates and filters installed offline packs for zero-lag scaling');
 assert.ok(workerJs.includes('function withGameAssetCors(') && workerJs.includes('withGameAssetCors(ugs, request)'), 'Worker must attach CORS headers on UGS/CDN game routes');
 assert.ok(catalog.some((g) => g.name === 'Cosmic Krillion' && g.isLocal), 'Owned local Krillion Cosmic Edition is offline-pack capable');
@@ -609,7 +609,7 @@ assert.equal(store.findSync({ path: 'pages/lessons/Game1337/index.html' }), null
 assert.ok(Date.now() - t0 < 5000, '2,000 pack operations complete quickly without main-thread stalls');
 
 const tourJs = fs.readFileSync('scripts/cosmic-offline-packs-tour.js', 'utf8');
-assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.includes('cosmic-studio.html#offline') && tourJs.includes('index.html#cc-offline-packs'), 'Offline Game Packs mini tour routes cleanly between Command Center and Studio');
+assert.ok(tourJs.includes("const KEY = 'cosmicOfflinePacksTourV1'") && tourJs.includes('cosmic-studio.html#offline') && tourJs.includes('offline-packs.html#cc-offline-packs'), 'Offline Game Packs mini tour routes cleanly between Command Center and Studio');
 
 // 9. Multi-part chunk loaders, Poki/GameAnalytics offline handling, HEAD support, and blob: history guard
 {

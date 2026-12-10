@@ -8,6 +8,10 @@ Search the U.S. Apple catalog from **Original Releases**, without a separate pro
 
 Use **Cosmic PR release checks → Run workflow → originals_live** to probe exact catalog matches and official embed HTTP responses. This does not test subscriber playback.
 
+## Offline Music Packs
+
+Open **Offline Packs** from the Command Center or Music. Upload one or more audio files you own or have permission to store. Supported formats depend on the browser; Cosmic checks that every track is readable before it saves the pack. A pack accepts up to 24 tracks, 40 MiB each and 160 MiB total. Tracks stay in this browser’s IndexedDB, are not uploaded or synced, and can disappear if browser data is cleared. Music packs and game packs are stored separately. Visit Cosmic online once to cache the Offline Packs page before relying on it offline. Apple Music and other streaming sources do not import into offline packs.
+
 ## Spotify player
 
 Use **Load Today’s Top Hits** to open Spotify’s official playlist embed, or search Spotify and paste an `https://open.spotify.com` track, album, or playlist share link. The iframe is created only on request. URL tracking parameters are discarded; Cosmic does not route Spotify through its Worker or pr-xy, request Spotify tokens, or access its audio. Use **Open in Spotify** if the embedded player is blocked or preview-only. Playback availability, region, subscriptions, and full-length access are managed by Spotify. The Cosmic queue, favorites, playlists and lyrics work with Audius and Legacy tracks, not the Spotify embed.

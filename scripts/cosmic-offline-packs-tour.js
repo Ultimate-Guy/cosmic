@@ -7,17 +7,19 @@
   const path = String(location.pathname || '');
   const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
   const isCommand = path === '/' || path === base || /\/index\.html$/i.test(path);
+  const isPacks = /\/offline-packs\.html$/i.test(path);
   const isGames = /\/pages\/lessons\/lessons(?:\.html)?$/i.test(path);
   const isStudio = /\/cosmic-studio(?:\.html)?$/i.test(path);
   const isEmbeddedStudio = isStudio && window.self !== window.top;
-  if ((!isCommand && !isGames && !isStudio) || isEmbeddedStudio) return;
+  if ((!isCommand && !isPacks && !isGames && !isStudio) || isEmbeddedStudio) return;
 
-  const currentSurface = isStudio ? 'studio' : (isGames ? 'games' : 'command');
+  const currentSurface = isStudio ? 'studio' : (isGames ? 'games' : isPacks ? 'packs' : 'command');
   const STEPS = [
     {
       id: 'open-studio',
-      surface: isGames ? 'games' : 'command',
+      surface: currentSurface,
       selector: () => document.querySelector('#cc-offline-packs a[href*="cosmic-studio.html"]') ||
+        document.querySelector('#cc-offline-packs-link') ||
         document.querySelector('#cc-offline-packs') ||
         document.querySelector('#cosmic-platform-launch') ||
         document.querySelector('#top-bar'),
@@ -48,16 +50,16 @@
       id: 'back-to-cc',
       surface: 'studio',
       selector: () => document.querySelector('#studio-home-link') || document.querySelector('#offline'),
-      title: 'Offline Game Packs (4 of 5) · Return to Command Center',
-      text: 'Once a pack finishes installing, head back to the Cosmic Command Center (Home) so you can launch it anytime — online or offline.',
-      nextLabel: 'Open Command Center →',
+      title: 'Offline Game Packs (4 of 5) · Open Offline Packs',
+      text: 'Once a pack finishes installing, open the Offline Packs page so you can launch it anytime — online or offline.',
+      nextLabel: 'Open Offline Packs →',
       onNext: (saveAndGo) => {
-        saveAndGo(4, base + 'index.html#cc-offline-packs');
+        saveAndGo(4, base + 'offline-packs.html#cc-offline-packs');
       }
     },
     {
       id: 'view-cc-packs',
-      surface: 'command',
+      surface: 'packs',
       selector: () => document.querySelector('#cc-offline-packs'),
       title: 'Offline Game Packs (5 of 5) · Find Your Offline Games Here',
       text: 'Installed offline game packs appear here. Game saves and online/offline progress transfer depend on the game and are not guaranteed.',
@@ -125,9 +127,9 @@
     const step = STEPS[idx];
     if (!step) return dismissTour(true);
 
-    if (step.surface !== currentSurface && !(step.id === 'open-studio' && (isCommand || isGames))) {
+    if (step.surface !== currentSurface && !(step.id === 'open-studio' && (isCommand || isPacks || isGames))) {
       if (step.surface === 'studio') saveAndNavigate(idx, base + 'cosmic-studio.html#offline');
-      else if (step.surface === 'command') saveAndNavigate(idx, base + 'index.html#cc-offline-packs');
+      else if (step.surface === 'packs') saveAndNavigate(idx, base + 'offline-packs.html#cc-offline-packs');
       return;
     }
 
@@ -205,7 +207,7 @@
   }
 
   function mountReplayButton() {
-    if (isCommand) {
+    if (isPacks) {
       const head = document.querySelector('#cc-offline-packs .cc-head');
       if (head && !document.getElementById('cc-offline-tour-btn')) {
         const btn = document.createElement('button');
@@ -233,9 +235,9 @@
 
   function isReadyForAutoTour() {
     if (document.getElementById('cosmic-site-tour')) return false;
-    if (isCommand) {
+    if (isCommand || isPacks) {
       const root = document.getElementById('cc-root');
-      return !!root && root.style.visibility !== 'hidden' && !!document.getElementById('cc-offline-packs');
+      return !!root && root.style.visibility !== 'hidden' && !!(document.getElementById('cc-offline-packs') || document.getElementById('cc-offline-packs-link'));
     }
     if (isGames) {
       const content = document.getElementById('site-content');
@@ -252,14 +254,14 @@
     if (state.active) {
       const stepIdx = Number(state.step) || 0;
       const expectedSurface = STEPS[stepIdx]?.surface;
-      if (expectedSurface === currentSurface || (stepIdx === 0 && (isCommand || isGames))) {
+      if (expectedSurface === currentSurface || (stepIdx === 0 && (isCommand || isPacks || isGames))) {
         if (isReadyForAutoTour()) renderStep(stepIdx);
         return;
       }
     }
 
     // Auto-show once on next site/about visit (online, when neither completed nor dismissed)
-    if (!state.seen && !state.dismissed && !state.completed && !isOffline && (isCommand || isGames)) {
+    if (!state.seen && !state.dismissed && !state.completed && !isOffline && (isCommand || isPacks || isGames)) {
       if (isReadyForAutoTour()) {
         startTour(0);
       }
@@ -276,9 +278,9 @@
   window.addEventListener('cosmic-account-authenticated', () => setTimeout(bootTour, 550));
   window.addEventListener('cosmic-games-page-ready', () => setTimeout(bootTour, 550));
 
-  if (isCommand) {
+  if (isCommand || isPacks) {
     const observer = new MutationObserver(() => {
-      if (document.getElementById('cc-offline-packs')) {
+      if (document.getElementById('cc-offline-packs') || document.getElementById('cc-offline-packs-link')) {
         mountReplayButton();
         const st = readState();
         if (st.active || (!st.seen && !st.dismissed && !st.completed)) {

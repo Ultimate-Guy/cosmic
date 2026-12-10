@@ -383,6 +383,7 @@ jobs:
       - name: Test offline game input and save behavior
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-offline-packs-page-browser.mjs
           node scripts/test-cosmic-offline-input-browser.mjs
           node scripts/test-cosmic-offline-unity-browser.mjs
           node scripts/test-cosmic-offline-save-browser.mjs

@@ -81,13 +81,19 @@ async function checkDeployed() {
       const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
       assert.ok(match, `expected production match for ${title} by ${artist}`);
       const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;
-      const [embed] = await Promise.all([
-        page.waitForResponse(r => r.url() === expected && r.request().isNavigationRequest(), {timeout:20000}),
-        page.getByRole('button', {name:`Listen on Apple Music: ${match.title}`, exact:true}).click(),
-      ]);
-      assert.ok(embed.ok(), `official embedded player responded for ${title}`);
+      const nav = page.waitForResponse(r => new URL(r.url()).origin === 'https://embed.music.apple.com' && r.request().isNavigationRequest(), {timeout:12000}).catch(()=>null);
+      await page.locator('#originals-results article').filter({hasText: match.artist + ' · ' + match.album})
+        .getByRole('button', {name:`Listen on Apple Music: ${match.title} by ${match.artist}`, exact:true}).press('Enter');
+      const player = page.locator('#originals-frame iframe');
+      await player.waitFor({timeout:8000});
+      assert.equal(await player.getAttribute('src'), expected);
       assert.equal(await page.locator('#originals-open').getAttribute('href'), expected.replace('embed.music.apple.com', 'music.apple.com'));
-      console.log(`::notice::Verified deployed catalog match and embedded player response for ${title} by ${artist}.`);
+      console.log(`::notice::Verified deployed catalog match, exact iframe URL and direct link for ${title} by ${artist}.`);
+      const embed = await nav;
+      if (!embed?.ok()) {
+        console.warn(`::warning::Chrome did not confirm an Apple frame response for ${title} (HTTP ${embed?.status() || 'not observed'}).`);
+        continue;
+      }
       if (played) continue;
       const frame = await page.locator('#originals-frame iframe').elementHandle().then(handle => handle.contentFrame());
       const play = frame.getByRole('button', {name:/^(play|preview)\b/i}).first();

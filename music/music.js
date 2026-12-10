@@ -62,6 +62,7 @@ function loadOriginal(item, trigger){
   const frame=document.createElement('iframe');
   frame.title='Apple Music: '+item.title;
   frame.allow='autoplay; encrypted-media';
+  frame.referrerPolicy='strict-origin-when-cross-origin';
   frame.height=180;
   frame.src=url;
   $('originals-open').href=originalUrl(item,'music.apple.com');
@@ -77,7 +78,7 @@ $('originals-query').addEventListener('input',()=>{
 async function fetchOriginalReleases(query, signal){
   // The public catalog supports CORS. Direct search avoids sending the query
   // through Cosmic, and avoids dependence on the Worker's upstream connection.
-  const {normalizeOriginalReleases}=await import('./original-releases.mjs?v=1');
+  const {normalizeOriginalReleases}=await import('./original-releases.mjs?v=2');
   const params=new URLSearchParams({term:query,country:'US',media:'music',entity:'song',limit:'50'});
   const response=await fetch('https://itunes.apple.com/search?'+params,{
     credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal
@@ -112,8 +113,11 @@ $('originals-form').addEventListener('submit',async event=>{
       const title=document.createElement('strong'),details=document.createElement('span');
       title.textContent=item.title;
       details.textContent=[item.artist,item.album,typeof item.releaseDate==='string'?item.releaseDate.slice(0,4):''].filter(Boolean).join(' · ');
-      const play=makeButton('Listen','Listen on Apple Music: '+item.title,()=>loadOriginal(item,play));
-      info.append(title,details);row.append(info,play);results.append(row);
+      const play=makeButton('Listen','Listen on Apple Music: '+item.title+' by '+item.artist,()=>loadOriginal(item,play));
+      const link=document.createElement('a');
+      link.href=originalUrl(item,'music.apple.com');link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open in Apple Music';
+      const actions=document.createElement('div');actions.className='originals-row-actions';actions.append(play,link);
+      info.append(title,details);row.append(info,actions);results.append(row);
     }
     status.textContent=items.length?`${items.length} catalog ${items.length===1?'match':'matches'}. Choose a release to open the Apple player.`:'No matching studio releases found. Try the song title and artist.';
   }catch(_){if(originalsRequest===request)status.textContent=request.signal.aborted?'Search took too long. Try again.':'Original Releases search is unavailable. Try again later.';}

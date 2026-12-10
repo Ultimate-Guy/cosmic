@@ -19,7 +19,6 @@ function closeSpotify(){
 function loadSpotify({kind,id}){
   pauseCosmicStream();
   closeOriginals();
-  closeYoutube();
   const frame=document.createElement('iframe');
   frame.title=kind+' link player';
   frame.allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
@@ -59,7 +58,7 @@ function originalUrl(item, host){
 function loadOriginal(item, trigger){
   const url=originalUrl(item,'embed.music.apple.com');
   if(!url)return;
-  pauseCosmicStream();closeSpotify();closeYoutube();originalsTrigger=trigger;
+  pauseCosmicStream();closeSpotify();originalsTrigger=trigger;
   const frame=document.createElement('iframe');
   frame.title='Apple Music: '+item.title;
   frame.allow='autoplay; encrypted-media';
@@ -90,31 +89,6 @@ async function fetchOriginalReleases(query, signal){
 }
 const youtubeSearchEndpoint='https://ytsearch.leelive2021.workers.dev/';
 const youtubeId=/^[A-Za-z0-9_-]{11}$/;
-let youtubeTrigger;
-function closeYoutube(){
-  $('youtube-music-frame').replaceChildren();
-  $('youtube-music-player').hidden=true;
-}
-$('youtube-music-close').addEventListener('click',()=>{
-  closeYoutube();
-  (youtubeTrigger?.isConnected?youtubeTrigger:$('search')).focus();
-});
-function loadYoutube(item,trigger){
-  if(!youtubeId.test(item.videoId))return;
-  pauseCosmicStream();closeSpotify();closeOriginals();youtubeTrigger=trigger;
-  const frame=document.createElement('iframe');
-  frame.title='YouTube: '+item.title;
-  frame.allow='encrypted-media; fullscreen; picture-in-picture';
-  frame.allowFullscreen=true;
-  // YouTube embeds require a referrer for client identification. Send only
-  // the site origin, even though the rest of the page uses no-referrer.
-  frame.referrerPolicy='strict-origin-when-cross-origin';
-  frame.src='https://www.youtube-nocookie.com/embed/'+item.videoId+'?playsinline=1';
-  $('youtube-music-open').href='https://www.youtube.com/watch?v='+item.videoId;
-  $('youtube-music-frame').replaceChildren(frame);
-  $('youtube-music-player').hidden=false;
-  $('youtube-music-open').focus();
-}
 async function fetchYoutubeMusic(term,signal){
   const response=await fetch(youtubeSearchEndpoint+'?'+new URLSearchParams({q:term+' music'}),{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal});
   if(!response.ok||Number(response.headers.get('content-length'))>524288)throw Error();
@@ -131,7 +105,7 @@ async function fetchYoutubeMusic(term,signal){
   return items.filter((item,i)=>items.findIndex(other=>other.id===item.id)===i).slice(0,12);
 }
 function pauseCosmicStream(){clearPlaybackTimers();++playbackGeneration;audio.pause();}
-audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();if(!$('originals-player').hidden)closeOriginals();if(!$('youtube-music-player').hidden)closeYoutube();});
+audio.addEventListener('play',()=>{if(!$('spotify-player').hidden)closeSpotify();if(!$('originals-player').hidden)closeOriginals();});
 
 const audiusApi='https://api.audius.co/v1';
 const audiusTrackId=/^audius:([A-Za-z0-9]{1,24})$/;
@@ -203,7 +177,10 @@ function renderRows(items,kind){const root=$('results');root.replaceChildren();f
   const row=document.createElement('article');row.className='row';const art=document.createElement('div');art.className='row-art';art.textContent=kind==='artists'?'✦':kind==='albums'?'▣':'♫';
   const info=document.createElement('div');info.className='row-info';const title=document.createElement('strong'),sub=document.createElement('span');title.textContent=kind==='tracks'?item.title:String((kind==='artists'?item.name||item.title:item.title||item.name)||'Untitled').slice(0,300);sub.textContent=kind==='tracks'?[item.artist,item.album,item.provider==='youtube'?'YouTube':item.provider==='apple'?'Apple Music':audiusTrackId.test(item.id)?'Discover':'Classic'].filter(Boolean).join(' · '):kind==='albums'?String(item.artist?.name||'Album').slice(0,300):'Artist';info.append(title,sub);row.append(art,info);
   if(kind==='tracks'&&item.provider==='youtube'){
-    const play=makeButton('Watch','Watch on YouTube: '+item.title,()=>loadYoutube(item,play));row.append(play);
+    const link=document.createElement('a');
+    link.className='row-provider-link';link.href='https://www.youtube.com/watch?v='+item.videoId;
+    link.target='_blank';link.rel='noopener noreferrer';link.textContent='Open on YouTube';
+    link.setAttribute('aria-label','Open on YouTube: '+item.title+' (new tab)');row.append(link);
   }else if(kind==='tracks'&&item.provider==='apple'){
     const play=makeButton('Listen','Listen on Apple Music: '+item.title+' by '+item.artist,()=>loadOriginal(item,play));row.append(play);
   }else if(kind==='tracks'){

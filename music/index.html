@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="music.css?v=10">
+  <link rel="stylesheet" href="music.css?v=11">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -50,11 +50,6 @@
       <div class="spotify-actions"><a id="originals-open" target="_blank" rel="noopener noreferrer">Open in Apple Music</a><button id="originals-close" type="button">Close Apple player</button></div>
       <div id="originals-frame"></div>
     </section>
-    <section id="youtube-music-player" class="spotify-panel" aria-labelledby="youtube-music-title" hidden>
-      <h2 id="youtube-music-title">YouTube player</h2>
-      <div class="spotify-actions"><a id="youtube-music-open" target="_blank" rel="noopener noreferrer">Watch on YouTube</a><button id="youtube-music-close" type="button">Close YouTube player</button></div>
-      <div id="youtube-music-frame"></div>
-    </section>
     <section class="spotify-panel" aria-labelledby="spotify-title">
       <p class="eyebrow">OPTIONAL PLAYER</p>
       <h2 id="spotify-title">Play a music link</h2>
@@ -74,7 +69,7 @@
       </div>
     </section>
     <section id="lyrics-panel" class="lyrics-panel" hidden><div class="lyrics-head"><div><p class="eyebrow">WORDS IN ORBIT</p><h2>Lyrics</h2></div><button id="lyrics-close" type="button" aria-label="Close lyrics">×</button></div><pre id="lyrics-text">Choose a track to see lyrics.</pre></section>
-    <p class="disclaimer">Availability varies by source. YouTube, Apple Music and Spotify play in their own players, outside the Cosmic queue.</p>
+    <p class="disclaimer">Availability varies by source. YouTube results open in a new tab. Apple Music and Spotify use their own players, outside the Cosmic queue.</p>
   </main>
 </div>
 <footer class="player" aria-label="Music player">
@@ -83,6 +78,6 @@
   <div class="extras"><button id="lyrics" type="button" title="Show lyrics">Lyrics</button><span id="player-source" aria-live="polite"></span><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio id="audio" preload="none"></audio>
 </footer>
-<script src="music.js?v=11" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="music.js?v=12" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

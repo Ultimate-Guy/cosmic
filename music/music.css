@@ -20,7 +20,6 @@ main{padding:22px 34px 54px;min-width:0}.music-header{display:flex;align-items:c
 
 #originals-frame{margin:10px 0 16px}
 
-/* Provider controls stay visible and are never covered by Cosmic chrome. */
 .hero[hidden],.spotify-panel[hidden]{display:none}
-#youtube-music-frame iframe{max-width:640px;aspect-ratio:16 / 9;min-height:200px}
 .workspace.searching{margin-top:16px}.workspace.searching .section-head{display:none}.workspace.searching #status{margin:8px 0 12px}
+.row-provider-link{flex:none;border:1px solid #2a4a59;color:#c4e9ef;background:#122c39;border-radius:8px;padding:8px 10px;text-decoration:none;font-size:12px}.row-provider-link:hover,.row-provider-link:focus-visible{border-color:var(--cyan);text-decoration:underline}

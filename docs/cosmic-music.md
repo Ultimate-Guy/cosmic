@@ -4,7 +4,7 @@
 
 **All sources** searches the public Discover catalog, Apple's U.S. song catalog, and the same YouTube search service as Cosmic YouTube. Search terms are sent to those providers without Cosmic credentials. Results appear together, with source labels and with originals and remixes in the same list. An upstream search result does not prove that a recording is original or playable. The **Classic** selector still searches the separate Classic catalog.
 
-**Watch** opens a visible official YouTube embed without autoplay or audio extraction. **Watch on YouTube** is available if a video is not embeddable. **Listen** opens the official Apple Music player, whose preview and subscription rules still apply. Embedded providers use their own controls and are not added to the Cosmic queue, favorites or playlists. Search itself does not load provider iframes.
+**Open on YouTube** opens the selected result in a new tab. Cosmic Music does not show a YouTube video player or extract its audio. **Listen** opens the official Apple Music player, whose preview and subscription rules still apply. Embedded providers use their own controls and are not added to the Cosmic queue, favorites or playlists. Search itself does not load provider iframes.
 
 Use **Cosmic PR release checks → Run workflow → originals_live** to probe Apple's catalog and embed; this does not test subscriber playback or YouTube playback.
 

@@ -59,9 +59,9 @@ try{
      {id:{videoId:'not/an/embed'},snippet:{title:'Invalid ID'}}
    ]:[]}}});
  });
- await context.route('https://www.youtube-nocookie.com/embed/**',route=>{
+ await context.route(/^https:\/\/www\.youtube(?:-nocookie)?\.com\//,route=>{
    youtubeLoads.push(route.request().url());
-   return route.fulfill({contentType:'text/html',body:'<button>Visible YouTube fixture</button>'});
+   return route.fulfill({contentType:'text/html',body:'<title>YouTube watch fixture</title>'});
  });
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);
  assert.equal(await page.locator('#spotify-frame iframe').count(),0,'no third-party iframe until requested');
@@ -78,16 +78,16 @@ try{
  assert.equal(await page.locator('#results article').count(),5,'one list contains Apple, YouTube originals/remixes and a native stream; invalid/duplicate entries omitted');
  assert.equal(await page.getByRole('button',{name:'Listen on Apple Music: An Actual Song (Remix) by An Artist'}).count(),1);
  assert.equal(await page.locator('.hero').isVisible(),false,'no hero between search and results');
- assert.equal(youtubeLoads.length,0,'searching does not load the YouTube player');
- const video=page.getByRole('button',{name:'Watch on YouTube: An Actual Song (Official Video)'});
- await video.click();
- await page.frameLocator('#youtube-music-frame iframe').getByRole('button',{name:'Visible YouTube fixture'}).waitFor();
- assert.match(youtubeLoads.at(-1),/\/embed\/abcdefghijk\?playsinline=1$/);
- assert.ok((await page.locator('#youtube-music-frame iframe').boundingBox()).height>=200);
- assert.equal(await page.locator('#youtube-music-open').getAttribute('href'),'https://www.youtube.com/watch?v=abcdefghijk');
- assert.equal(appleLoads.length,0,'search results alone do not load the player');
+ assert.equal(youtubeLoads.length,0,'searching does not load YouTube playback');
+ const video=page.getByRole('link',{name:'Open on YouTube: An Actual Song (Official Video) (new tab)'});
+ assert.equal(await video.getAttribute('href'),'https://www.youtube.com/watch?v=abcdefghijk');
+ const [watchTab]=await Promise.all([context.waitForEvent('page'),video.click()]);
+ await watchTab.waitForURL('https://www.youtube.com/watch?v=abcdefghijk');
+ await watchTab.waitForLoadState('domcontentloaded');
+ assert.deepEqual(youtubeLoads,['https://www.youtube.com/watch?v=abcdefghijk']);
+ assert.equal(await page.locator('iframe').count(),0,'YouTube results never insert a video player into Cosmic Music');
+ await watchTab.close();
  await applePlay.click();await page.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
- assert.equal(await page.locator('#youtube-music-frame iframe').count(),0,'switching to Apple closes YouTube');
  assert.equal(appleLoads.at(-1),'https://embed.music.apple.com/us/album/studio-album/123?i=456');
  assert.equal(await page.locator('#originals-open').getAttribute('href'),'https://music.apple.com/us/album/studio-album/123?i=456');
  await page.locator('#originals-close').click();assert.equal(await page.locator('#originals-frame iframe').count(),0);
@@ -166,5 +166,5 @@ try{
  await page.reload();await page.locator('[data-view="library"]').click();
  await audiusPlay.waitFor();
  await popup.close();
- await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, unified originals/remixes, YouTube/Spotify/Apple embed routing, plus legacy search/retry and cloak passed with fixtures.');
+ await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, unified originals/remixes, YouTube link-outs and Spotify/Apple embed routing, plus legacy search/retry and cloak passed with fixtures.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

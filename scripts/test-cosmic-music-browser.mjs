@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
 const root=process.cwd();
-const server=http.createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'})[path.extname(file)]||'application/octet-stream'}).end(data)}catch{res.writeHead(404).end()}});
+const server=http.createServer(async(req,res)=>{const url=new URL(req.url,'http://localhost');const file=path.resolve(root,'.'+decodeURIComponent(url.pathname));if(!file.startsWith(root+path.sep))return res.writeHead(403).end();try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.png':'image/png'})[path.extname(file)]||'application/octet-stream'}).end(data)}catch{res.writeHead(404).end()}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
 try{
  browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
@@ -32,9 +32,16 @@ try{
  });
  const appleLoads=[];
  const appleItem={title:'An Actual Song',artist:'An Artist',album:'Studio Album',releaseDate:'2004-05-10',path:'/us/album/studio-album/123',trackId:'456'};
- await context.route('**/api/music/originals',route=>{
-   const query=route.request().postDataJSON().query;
-   return query==='Unavailable'?route.fulfill({status:502}):route.fulfill({json:{tracks:query==='No match'?[]:[appleItem,{...appleItem,title:'Offsite',path:'//evil.example'}]}});
+ let directSearches=0;
+ await context.route('https://itunes.apple.com/search?*',route=>{
+   const query=new URL(route.request().url()).searchParams.get('term');
+   const request=route.request();
+   assert.equal(request.headers().cookie,undefined,'Cosmic credentials are not sent to Apple');
+   assert.equal(request.headers().referer,undefined,'no referrer is sent to Apple');
+   directSearches++;
+   const track={kind:'song',trackName:appleItem.title,artistName:appleItem.artist,collectionName:appleItem.album,trackId:456,releaseDate:'2004-05-10T00:00:00Z',trackViewUrl:'https://music.apple.com/us/album/studio-album/123?i=456'};
+   const headers={'access-control-allow-origin':'*'};
+   return query==='Unavailable'?route.fulfill({status:502,headers}):route.fulfill({headers,json:{results:query==='No match'?[]:[track,{...track,trackName:'An Actual Song (Remix)'},{...track,trackName:'Offsite',trackViewUrl:'https://evil.example'}]}});
  });
  await context.route('https://embed.music.apple.com/**',route=>{
    appleLoads.push(route.request().url());
@@ -43,6 +50,7 @@ try{
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);
  assert.equal(await page.locator('#spotify-frame iframe').count(),0,'no third-party iframe until requested');
  assert.equal(await page.locator('#originals-frame iframe').count(),0,'no Apple iframe before user action');
+ assert.equal(directSearches,0,'catalog is not contacted until a search');
  const appleQuery=page.locator('#originals-query'),appleSubmit=page.getByRole('button',{name:'Search releases'});
  await appleQuery.fill('Unavailable');await appleSubmit.click();
  await page.getByText('Original Releases search is unavailable.',{exact:false}).waitFor();

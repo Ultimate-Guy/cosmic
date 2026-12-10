@@ -74,6 +74,22 @@ $('originals-query').addEventListener('input',()=>{
   const query=$('originals-query').value.trim();
   $('originals-search-link').href='https://music.apple.com/us/search'+(query?'?'+new URLSearchParams({term:query}):'');
 });
+async function fetchOriginalReleases(query, signal){
+  // The public catalog supports CORS. Direct search avoids sending the query
+  // through Cosmic, and avoids dependence on the Worker's upstream connection.
+  const {normalizeOriginalReleases}=await import('./original-releases.mjs?v=1');
+  const params=new URLSearchParams({term:query,country:'US',media:'music',entity:'song',limit:'50'});
+  const response=await fetch('https://itunes.apple.com/search?'+params,{
+    credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',signal
+  });
+  if(response.status===429)return {status:429};
+  if(!response.ok||Number(response.headers.get('content-length'))>524288)throw Error();
+  const body=await response.text();
+  if(body.length>524288)throw Error();
+  const results=JSON.parse(body)?.results;
+  if(!Array.isArray(results))throw Error();
+  return {tracks:normalizeOriginalReleases(results,query)};
+}
 let originalsRequest;
 $('originals-form').addEventListener('submit',async event=>{
   event.preventDefault();
@@ -86,13 +102,9 @@ $('originals-form').addEventListener('submit',async event=>{
   status.textContent='Searching Apple’s catalog…';
   results.replaceChildren();
   try{
-    const response=await fetch('/api/music/originals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query}),signal:request.signal});
-    if(originalsRequest!==request)return;
-    if(response.status===429){status.textContent='Too many searches. Try again in a moment.';return;}
-    if(response.status===401){status.textContent='Reopen Cosmic through Entry, then search again.';return;}
-    if(!response.ok)throw Error();
-    const data=await response.json();
+    const data=await fetchOriginalReleases(query,request.signal);
     if(originalsRequest!==request||request.signal.aborted)return;
+    if(data.status===429){status.textContent='Too many searches. Try again in a moment.';return;}
     const items=(Array.isArray(data.tracks)?data.tracks.slice(0,16):[]).filter(item=>originalUrl(item,'music.apple.com')&&typeof item.title==='string'&&typeof item.artist==='string');
     for(const item of items){
       const row=document.createElement('article'),info=document.createElement('div');

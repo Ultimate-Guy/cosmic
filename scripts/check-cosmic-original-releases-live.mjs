@@ -1,32 +1,23 @@
-// Opt-in smoke check: exercise the real search handler against Apple, without
+// Opt-in smoke check: exercise the public Apple catalog, without
 // credentials or consuming full audio. --deployed additionally checks the
 // signed Cosmic UI and attempts anonymous Apple preview playback in Chrome.
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
-import vm from 'node:vm';
+import {normalizeOriginalReleases} from '../music/original-releases.mjs';
 
 const deployed = process.argv.includes('--deployed');
 const providers = [['Billie Jean', 'Michael Jackson'], ['Rolling in the Deep', 'Adele'], ['Blinding Lights', 'The Weeknd']];
 
 async function checkCheckout() {
-  const worker = await fs.readFile('worker.js', 'utf8');
-  const start = worker.indexOf('const COSMIC_MUSIC_INSTANCES =');
-  const end = worker.indexOf('\nexport default {', start);
-  assert.ok(start > 0 && end > start);
-  const handle = vm.runInNewContext(worker.slice(start, end) + ';handleCosmicMusic', {
-    URL, URLSearchParams, Response, TextDecoder, Uint8Array, AbortController, setTimeout, clearTimeout,
-    hasValidEntrySession: async () => true,
-    fetch: (target, options) => {
-      assert.equal(new URL(target).origin, 'https://itunes.apple.com');
-      return fetch(target, options);
-    },
-  });
   for (const [title, artist] of providers) {
-    const url = new URL('https://cosmic.test/api/music/originals');
-    const request = new Request(url, {method: 'POST', headers: {'CF-Connecting-IP': '192.0.2.1'}, body: JSON.stringify({query: `${title} ${artist}`})});
-    const response = await handle(request, {MUSIC_RATE_LIMITER: {limit: async () => ({success: true})}}, url);
+    const query = `${title} ${artist}`;
+    const params = new URLSearchParams({term:query, country:'US', media:'music', entity:'song', limit:'50'});
+    const origin = 'https://cosmicv2.v75ultimate.workers.dev';
+    const response = await fetch('https://itunes.apple.com/search?'+params, {
+      headers:{Origin:origin}, redirect:'manual', signal:AbortSignal.timeout(10000),
+    });
     assert.equal(response.status, 200, `live catalog search for ${title}`);
-    const {tracks} = await response.json();
+    assert.ok(['*',origin].includes(response.headers.get('access-control-allow-origin')), 'Apple search response allows the Cosmic origin');
+    const tracks = normalizeOriginalReleases((await response.json()).results, query);
     const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
     assert.ok(match, `expected exact catalog match for ${title} by ${artist}`);
     const embed = await fetch(`https://embed.music.apple.com${match.path}?i=${match.trackId}`, {redirect: 'manual', signal: AbortSignal.timeout(10000)});
@@ -39,30 +30,12 @@ async function checkCheckout() {
 
 async function checkDeployed() {
   const {chromium} = await import('playwright-core');
-  const {acquireLiveSessionCookie, liveSessionCookieHeader} = await import('./cosmic-live-session.mjs');
+  const {attachLiveSession} = await import('./cosmic-live-session.mjs');
   const origin = 'https://cosmicv2.v75ultimate.workers.dev';
   const browser = await chromium.launch({executablePath: process.env.CHROME_PATH, headless: true, args: ['--no-sandbox']});
   try {
     const context = await browser.newContext({serviceWorkers: 'block'});
-    const cookie = await acquireLiveSessionCookie(origin, process.env.COSMIC_ENTRY_ACCESS_CODE);
-    await context.addCookies([cookie]);
-    const api = origin+'/api/music/originals';
-    const corsProbe = await fetch('https://itunes.apple.com/search?term=Billie+Jean+Michael+Jackson&media=music&entity=song&country=US&limit=5', {
-      headers:{Origin:origin}, redirect:'manual', signal:AbortSignal.timeout(8000),
-    });
-    const perms = corsProbe.headers.get('access-control-allow-origin');
-    console.log(`::notice::Apple direct-CORS probe HTTP ${corsProbe.status}; documented catalog response is browser-readable: ${perms==='*'||perms===origin}.`);
-    await corsProbe.body?.cancel();
-    const catalog = await fetch(api, {
-      method:'POST', headers:{'Content-Type':'application/json', Cookie:liveSessionCookieHeader(cookie)},
-      body:JSON.stringify({query:'Billie Jean Michael Jackson'}), signal:AbortSignal.timeout(15000),
-    });
-    if (!catalog.ok) {
-      const error = (await catalog.json().catch(()=>null))?.error;
-      throw Error(`Direct signed search on production returned HTTP ${catalog.status}${/^[a-z-]{1,60}$/.test(error || '') ? ' ('+error+')' : ''}`);
-    }
-    assert.ok((await catalog.json()).tracks.some(track => track.title === 'Billie Jean' && track.artist === 'Michael Jackson'), 'direct production search returned exact match');
-    console.log('::notice::Signed production Original Releases API returned Billie Jean by Michael Jackson.');
+    await attachLiveSession(context, origin, process.env.COSMIC_ENTRY_ACCESS_CODE);
     await context.route(origin+'/scripts/cosmic-required-account.js*', route => route.fulfill({body:'', contentType:'text/javascript'}));
     // Observe real media progress even when the provider creates an audio
     // element off-DOM. Do not expose URLs or sign into an Apple account.
@@ -85,7 +58,7 @@ async function checkDeployed() {
     page.on('pageerror', error => console.log('::notice::Production Music page JavaScript exception: '+error.name));
     page.on('response', response => {
       const url = new URL(response.url());
-      if (url.origin === origin && ['/music/music.js','/api/music/originals'].includes(url.pathname)) {
+      if (url.origin === origin && ['/music/music.js','/music/original-releases.mjs'].includes(url.pathname)) {
         console.log(`::notice::Production browser ${url.pathname} returned HTTP ${response.status()} (${(response.headers()['content-type'] || 'unknown').split(';')[0]}).`);
       }
     });
@@ -97,14 +70,14 @@ async function checkDeployed() {
     for (const [title, artist] of providers.slice(0, 2)) {
       await page.locator('#originals-query').fill(`${title} ${artist}`);
       const [search] = await Promise.all([
-        page.waitForResponse(r => r.url() === api, {timeout:14000}),
+        page.waitForResponse(r => { const url = new URL(r.url()); return url.origin === 'https://itunes.apple.com' && url.pathname === '/search'; }, {timeout:16000}),
         page.locator('#originals-query').press('Enter'),
       ]).catch(async error => {
         const status = await page.locator('#originals-status').textContent({timeout:2000}).catch(()=>'status unavailable');
         throw Error(`${error.message.split('\n')[0]} (UI: ${status || 'no status'})`);
       });
-      assert.equal(search.status(), 200, 'signed production catalog request');
-      const {tracks} = await search.json();
+      assert.equal(search.status(), 200, 'production browser catalog request to Apple');
+      const tracks = normalizeOriginalReleases((await search.json()).results, `${title} ${artist}`);
       const match = tracks.find(track => track.title.toLowerCase() === title.toLowerCase() && track.artist.toLowerCase() === artist.toLowerCase());
       assert.ok(match, `expected production match for ${title} by ${artist}`);
       const expected = `https://embed.music.apple.com${match.path}?i=${match.trackId}`;

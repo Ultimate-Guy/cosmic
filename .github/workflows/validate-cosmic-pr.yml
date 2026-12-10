@@ -58,8 +58,8 @@ jobs:
           COSMIC_NATIVE_FAVICON: '1'
           CHROME_PATH: /usr/bin/google-chrome
         run: |
-          node scripts/probe-cosmic-native-favicon.mjs
           node scripts/test-cosmic-dashboard-browser.mjs
+          node scripts/probe-cosmic-native-favicon.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

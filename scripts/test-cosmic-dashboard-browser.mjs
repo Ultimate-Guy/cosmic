@@ -32,7 +32,7 @@ try{
     const result=await observe(popup,expected);
     console.log(`::notice title=Canvas ${mode} ${stage}::${JSON.stringify(result)}`);
     assert.ok(result.tabFound,'observer found the Canvas tab in Chrome');
-    if(mode==='blob')assert.ok(result.matches,`Chrome should show Canvas in the ${stage} Blob tab`);
+    assert.ok(result.matches,`Chrome should show Canvas in the ${stage} ${mode} tab`);
   }
   const base=`http://127.0.0.1:${server.address().port}`;
   await context.addInitScript(()=>{
@@ -53,6 +53,7 @@ try{
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#cc-'+mode).waitFor({state:'visible',timeout:15000});
   const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('#cc-'+mode).click()]);
+  assert.match(popup.url(),mode==='blank'?/^about:blank$/:/^blob:/);
   const inner=popup.frameLocator('#cosmic-frame');
   await inner.locator('#cc-dashboard').waitFor({state:'visible',timeout:15000});
   await popup.waitForFunction(()=>document.title==='Home'&&!!document.querySelector('link[rel~="icon"]'),null,{timeout:10000});
@@ -107,6 +108,7 @@ try{
     })
   ]);
   await entryPopup.locator('#cosmic-entry-frame').waitFor({timeout:15000});
+  assert.match(entryPopup.url(),mode==='blank'?/^about:blank$/:/^blob:/);
   await entryPopup.waitForFunction(icon=>document.title==='Canvas LMS'&&
     document.querySelector('head link[rel="shortcut icon"]')?.href===icon,canvas);
   assert.equal(await entryPopup.locator('head link[rel="shortcut icon"]').getAttribute('href'),canvas);

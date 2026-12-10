@@ -28,6 +28,25 @@
     wikipedia:'data:image/x-icon;base64,AAABAAEAICAAAAEAIADwBAAAFgAAAIlQTkcNChoKAAAADUlIRFIAAAAgAAAAIAgGAAAAc3p69AAAAAFzUkdCAK7OHOkAAASqSURBVFhH7Vd/TJR1GP+88L733ukdcHAcBAEbEv1Qw4iKVQqk1mI0BJNKFISWDCQWlJYl/Zg6V45p0qxWY0yawVAYikxTLKVlDSsHM0RN5AC9A07u4OC9937wtvfL7gbiAbLD1tb3n3u+z/eez/N5frzv+30ojFuCIPho9cYS3mJ/lrfYwkZHBXb8+WxlDw+KZyV0p5RhmgJUincoijI4sCiHYBjhV+v6jBWDJk4m6iQMDQntOVufE+wsNhssVjvR+ShkI4Eq7/WKeWyNuCcEBkb4FE13f43FaoPaVwFf7/lg3OTcwcRqtUNvHEbfwBAkEhphwaqXfeaxhylBEJRXuvp6Boc4WUSYGlIJ45aoXYFwvBV/a3rhrZCNRIT4h1DGYX7b5eva7YEqL/grFXPq3AHee2sIOv0gIkLVH1JdOsM5bb8xdmFEEDwoZ0vMKZFRQcDFqzcQqFL8Sl3R9A5xvE0eGaaeU6e3g7d36iBjGRPVdk0rCBAQfr//PSXQ0d1P/P1PwGUGNhVsxaHaY5PKUne4HLFPRhN98+8XkLQqg8gfF7+N3I2ZRDYNj2DBQ7FO25joKByrq5iANaMSNJ7+GWsz84ghTdNoOd8IPz+lE2jHrr0o3V9G9k/HxqC2ekx2rHVZ+UhdlYjU5MRJgTgJ/HVNK8BFE1osViyOToDBOEgA9uz+BGtfTXGCxS5LQkeHZqyZKAoXmk8hMGCsmYdMw1gSsxwXzjdCIZ8/OwKiVUHhNlQdOkIAnl8Zh4qyUiK3XryEV9JzIJfL0dnZRXS7dxUjY90aIlfX1ONo/Q84ULZvknNRMaMMiH+sbziF13OKnGW41NpEIvqsZD9uanVQyOX4+tux+ibEP4PKii+JLNosT1g6IWPjmcyYAMeZseixeNJY4irduxNpq19C3IpUbN3yJry8FEhZk+0k2NZyFgxN4+GoZfjzt5NQKr1nkAFKQHiw6xfRxrzNqDt6ggAlJa7AlqJNSExOR1tLExiGxuLo59DXryfn+/bsgIyVouJgNaq//+aOzieXYBoCNXUNyM1/j4BJpSzycjag47oGX33xKdG9+8FOlB+ochJkJSxiHn8U2Rtecw8BsaMXLokDz1sIIMtK8HnJdqQkv0j2Z86eQ1p6DpFlMikkDIMzjbW4L9D192ViD0yTARE4I7sAJ07+5MxC6x8/wkshJ3u73Y5HouKcj+tTT0TjSE25y+jvugSiwcHKWhRu/oiAvrAyftLjVVBUjKrqOnJe/H4h8nOz7oYAEB6smtJgYMBIOlsQhEkvJNGw4fhpZL3xFsFo/uU4QkOC3EtgSrRZHN7WA9NnYBY+/iMZuNyp48wWmzQyLMDdQU6JR65kDG2mOnr07f0GU+SiiGDcozspHJdSf6W8neruNVbd7DOk/RvX8iC1dyVlNAsR3T26No7n6QdC1GDZuR1MzBYrrmp6IWMltgXhgQ+OjWYmLlNzQ19us48iOEAJHzkZD92+DCYOPboBeHp6IDTIb72vXPbdhOG0t89YYTRxMk8PirzPxV93LDEwq80G+6hAhlN/lXeGOBeK2BM8kPH81lCJmbMstdjsoe4bz8GzEuaO4/k/Lu80WpJtul0AAAAASUVORK5CYII=',
   });
 
+  // Keep Chrome's existing about:blank document. Calling document.open/write
+  // replaces it with a document whose icon updates can be ignored by Chrome.
+  // The source is our generated shell HTML; replay its inline scripts only
+  // after the frame and head are attached to the popup's live document.
+  function mountBlankCloakShell(popup, html) {
+    const doc = popup.document;
+    const shell = new DOMParser().parseFromString(html, 'text/html');
+    const scripts = Array.from(shell.querySelectorAll('script'));
+    for (const node of scripts) node.remove();
+    doc.head.replaceChildren(...Array.from(shell.head.childNodes, node => doc.importNode(node, true)));
+    doc.body.replaceChildren(...Array.from(shell.body.childNodes, node => doc.importNode(node, true)));
+    for (const source of scripts) {
+      const script = doc.createElement('script');
+      script.textContent = source.textContent;
+      doc.body.appendChild(script);
+    }
+  }
+  window.CosmicMountBlankCloakShell = mountBlankCloakShell;
+
   const PREF_KEY = 'cosmicAutoCloakV3';
   const PROMPT_KEY = 'cosmicAutoCloakPromptV3';
   const CLOAK_SESSION_KEY = 'cosmicCloakSessionV1';
@@ -107,9 +126,7 @@
       if (mode === 'blank') {
         popup = window.open('about:blank', '_blank');
         if (!popup || popup.closed) throw new Error('popup-blocked');
-        popup.document.open();
-        popup.document.write(shellHtml());
-        popup.document.close();
+        mountBlankCloakShell(popup, shellHtml());
         if (popup.closed || (typeof popup.document?.getElementById === 'function' && !popup.document.getElementById('cosmic-entry-frame'))) {
           throw new Error('shell-write-failed');
         }

@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v13';
+const CACHE = 'cosmic-shell-v14';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -54,17 +54,26 @@ const COMMAND_CENTER_ASSET_PATHS = new Set([
 ]);
 
 function normalizeCommandCenterPath(pathname) {
-  const path = String(pathname || '/');
-  if (path.startsWith('/cosmic/')) {
-    const trimmed = path.slice('/cosmic'.length) || '/';
-    return trimmed;
-  }
-  return path;
+  const raw = String(pathname || '/');
+  const path = raw.startsWith('/cosmic/') ? raw.slice('/cosmic'.length) : raw;
+  // Workers Static Assets redirects offline-packs.html to this canonical URL.
+  return path === '/offline-packs' ? '/offline-packs.html' : path;
 }
 
 function isCommandCenterNav(url) {
   const path = normalizeCommandCenterPath(url.pathname);
   return path === '/' || path === '/index.html' || path === '/offline-packs.html';
+}
+
+// navigator.onLine can remain true when Wi-Fi is connected but the Internet
+// is unreachable. Mark only a cached shell actually returned after a failed
+// navigation, never a live response or an access denial.
+async function offlineShellResponse(response) {
+  const html = await response.text();
+  const headers = new Headers(response.headers);
+  for (const name of ['Content-Length','Content-Encoding','ETag','Content-MD5']) headers.delete(name);
+  headers.set('Cache-Control', 'no-store');
+  return new Response(html.replace(/<html\b/i, '<html data-cosmic-cached-offline="1"'), {headers});
 }
 
 function isCommandCenterAsset(url) {
@@ -210,14 +219,14 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      (isCommandCenterNav(url) ? fetch(event.request, { cache: 'no-cache' }) : fetch(event.request))
         .then(async response => {
           if (response.status === 401 || response.status === 403) {
             // Never replace a live access denial with an older cached page.
             if (isCommandCenterNav(url)) {
               try {
                 const ccCache = await caches.open(COMMAND_CENTER_CACHE);
-                await Promise.all(['./','./index.html','./offline-packs.html'].map(path=>ccCache.delete(new URL(path,self.location.href).href,{ignoreSearch:true})));
+                await Promise.all(['./','./index.html','./offline-packs.html','./offline-packs'].map(path=>ccCache.delete(new URL(path,self.location.href).href,{ignoreSearch:true})));
               } catch (_) {}
             }
             return response;
@@ -242,9 +251,14 @@ self.addEventListener('fetch', event => {
           // without the network, plus explicitly installed games.
           if (isCommandCenterNav(url)) {
             const ccCache = await caches.open(COMMAND_CENTER_CACHE);
-            const cachedRoot = await ccCache.match(event.request, { ignoreSearch: true }) ||
-              await ccCache.match(new URL(normalizeCommandCenterPath(url.pathname)==='/offline-packs.html'?'./offline-packs.html':'./index.html', self.location.href).href, { ignoreSearch: true });
-            if (cachedRoot) return cachedRoot;
+            const isPacks = normalizeCommandCenterPath(url.pathname) === '/offline-packs.html';
+            const aliases = isPacks ? ['./offline-packs.html', './offline-packs'] : ['./index.html', './'];
+            let cachedRoot = await ccCache.match(event.request, { ignoreSearch: true });
+            for (const alias of aliases) {
+              if (cachedRoot) break;
+              cachedRoot = await ccCache.match(new URL(alias, self.location.href), { ignoreSearch: true });
+            }
+            if (cachedRoot) return offlineShellResponse(cachedRoot);
           } else {
             const packCache = await caches.open(PACK_CACHE);
             const cachedPack = await packCache.match(event.request) ||

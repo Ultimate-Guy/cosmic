@@ -51,7 +51,10 @@ async function checkDeployed() {
       method:'POST', headers:{'Content-Type':'application/json', Cookie:liveSessionCookieHeader(cookie)},
       body:JSON.stringify({query:'Billie Jean Michael Jackson'}), signal:AbortSignal.timeout(15000),
     });
-    assert.equal(catalog.status, 200, 'direct signed search on production');
+    if (!catalog.ok) {
+      const error = (await catalog.json().catch(()=>null))?.error;
+      throw Error(`Direct signed search on production returned HTTP ${catalog.status}${/^[a-z-]{1,60}$/.test(error || '') ? ' ('+error+')' : ''}`);
+    }
     assert.ok((await catalog.json()).tracks.some(track => track.title === 'Billie Jean' && track.artist === 'Michael Jackson'), 'direct production search returned exact match');
     console.log('::notice::Signed production Original Releases API returned Billie Jean by Michael Jackson.');
     await context.route(origin+'/scripts/cosmic-required-account.js*', route => route.fulfill({body:'', contentType:'text/javascript'}));

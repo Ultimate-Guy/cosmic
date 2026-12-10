@@ -27,7 +27,7 @@ try{
      return route.fulfill({status:200,body:wav,headers:{'content-type':'audio/wav','accept-ranges':'bytes'}});
    }
    assert.ok(['/v1/tracks/search','/v1/tracks/trending'].includes(url.pathname));
-   if(url.pathname.endsWith('/search'))assert.equal(url.searchParams.get('query'),'indie & soul');
+   if(url.pathname.endsWith('/search')&&!['indie & soul','An Actual Song & An Artist'].includes(url.searchParams.get('query')))return route.fulfill({json:{data:[]}});
    return route.fulfill({json:{data:[{...audiusFixture,id:'Gated01',title:'Private track',is_stream_gated:true},{...audiusFixture,id:'NoAccess',access:{stream:false}},audiusFixture,audiusFixture]}});
  });
  const appleLoads=[];
@@ -41,28 +41,53 @@ try{
    directSearches++;
    const track={kind:'song',trackName:appleItem.title,artistName:appleItem.artist,collectionName:appleItem.album,trackId:456,releaseDate:'2004-05-10T00:00:00Z',trackViewUrl:'https://music.apple.com/us/album/studio-album/123?i=456'};
    const headers={'access-control-allow-origin':'*'};
-   return query==='Unavailable'?route.fulfill({status:502,headers}):route.fulfill({headers,json:{results:query==='No match'?[]:[track,{...track,trackName:'An Actual Song (Remix)'},{...track,trackName:'Offsite',trackViewUrl:'https://evil.example'}]}});
+   return query==='Unavailable'?route.fulfill({status:502,headers}):route.fulfill({headers,json:{results:!query.startsWith('An Actual Song')?[]:[track,{...track,trackName:'An Actual Song (Remix)',trackId:457,trackViewUrl:'https://music.apple.com/us/album/studio-album/123?i=457'},{...track,trackName:'Offsite',trackViewUrl:'https://evil.example'}]}});
  });
  await context.route('https://embed.music.apple.com/**',route=>{
    appleLoads.push(route.request().url());
    return route.fulfill({contentType:'text/html',body:'<p>Apple Music fixture</p>'});
  });
+ const youtubeLoads=[];
+ await context.route('https://ytsearch.leelive2021.workers.dev/**',route=>{
+   const query=new URL(route.request().url()).searchParams.get('q');
+   assert.ok(query.endsWith(' music'));
+   assert.equal(route.request().headers().cookie,undefined);
+   return route.fulfill({json:{data:{items:query.startsWith('An Actual Song')?[
+     {id:{videoId:'abcdefghijk'},snippet:{title:'An Actual Song (Official Video)',channelTitle:'An Artist'}},
+     {id:{videoId:'ABCDEFGHIJK'},snippet:{title:'An Actual Song (Remix)',channelTitle:'Remixer'}},
+     {id:{videoId:'abcdefghijk'},snippet:{title:'Duplicate'}},
+     {id:{videoId:'not/an/embed'},snippet:{title:'Invalid ID'}}
+   ]:[]}}});
+ });
+ await context.route('https://www.youtube-nocookie.com/embed/**',route=>{
+   youtubeLoads.push(route.request().url());
+   return route.fulfill({contentType:'text/html',body:'<button>Visible YouTube fixture</button>'});
+ });
  const page=await context.newPage();await page.goto(`http://127.0.0.1:${server.address().port}/music/index.html`);
  assert.equal(await page.locator('#spotify-frame iframe').count(),0,'no third-party iframe until requested');
  assert.equal(await page.locator('#originals-frame iframe').count(),0,'no Apple iframe before user action');
  assert.equal(directSearches,0,'catalog is not contacted until a search');
- const appleQuery=page.locator('#originals-query'),appleSubmit=page.getByRole('button',{name:'Search releases'});
+ const appleQuery=page.locator('#search'),appleSubmit=page.locator('#search-form button');
  await appleQuery.fill('Unavailable');await appleSubmit.click();
- await page.getByText('Original Releases search is unavailable.',{exact:false}).waitFor();
- assert.equal(await page.locator('#originals-search-link').getAttribute('href'),'https://music.apple.com/us/search?term=Unavailable');
+ await page.getByText('Unavailable: Apple Music.',{exact:false}).waitFor();
  await appleQuery.fill('No match');await appleSubmit.click();
- await page.getByText('No matching studio releases found.',{exact:false}).waitFor();
+ await page.getByText('No results found.',{exact:false}).waitFor();
  await appleQuery.fill('An Actual Song & An Artist');await appleSubmit.click();
  const applePlay=page.getByRole('button',{name:'Listen on Apple Music: An Actual Song by An Artist'});
  await applePlay.waitFor();
- assert.equal(await page.locator('#originals-results article').count(),1,'malformed embed paths omitted');
+ assert.equal(await page.locator('#results article').count(),5,'one list contains Apple, YouTube originals/remixes and a native stream; invalid/duplicate entries omitted');
+ assert.equal(await page.getByRole('button',{name:'Listen on Apple Music: An Actual Song (Remix) by An Artist'}).count(),1);
+ assert.equal(await page.locator('.hero').isVisible(),false,'no hero between search and results');
+ assert.equal(youtubeLoads.length,0,'searching does not load the YouTube player');
+ const video=page.getByRole('button',{name:'Watch on YouTube: An Actual Song (Official Video)'});
+ await video.click();
+ await page.frameLocator('#youtube-music-frame iframe').getByRole('button',{name:'Visible YouTube fixture'}).waitFor();
+ assert.match(youtubeLoads.at(-1),/\/embed\/abcdefghijk\?playsinline=1$/);
+ assert.ok((await page.locator('#youtube-music-frame iframe').boundingBox()).height>=200);
+ assert.equal(await page.locator('#youtube-music-open').getAttribute('href'),'https://www.youtube.com/watch?v=abcdefghijk');
  assert.equal(appleLoads.length,0,'search results alone do not load the player');
  await applePlay.click();await page.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
+ assert.equal(await page.locator('#youtube-music-frame iframe').count(),0,'switching to Apple closes YouTube');
  assert.equal(appleLoads.at(-1),'https://embed.music.apple.com/us/album/studio-album/123?i=456');
  assert.equal(await page.locator('#originals-open').getAttribute('href'),'https://music.apple.com/us/album/studio-album/123?i=456');
  await page.locator('#originals-close').click();assert.equal(await page.locator('#originals-frame iframe').count(),0);
@@ -116,8 +141,8 @@ try{
    shell.document.write('<!doctype html><style>html,body{margin:0;height:100%}iframe{width:100%;height:100%;border:0}</style><iframe id=music-frame allow="fullscreen; autoplay; gamepad" src="/music/index.html"></iframe>');shell.document.close();
  })]);
  const framed=popup.frameLocator('#music-frame');
- await framed.locator('#originals-query').fill('An Actual Song');
- await framed.getByRole('button',{name:'Search releases'}).click();
+ await framed.locator('#search').fill('An Actual Song');
+ await framed.locator('#search-form button').click();
  await framed.getByRole('button',{name:'Listen on Apple Music: An Actual Song by An Artist'}).click();
  await framed.frameLocator('#originals-frame iframe').getByText('Apple Music fixture').waitFor();
  await framed.locator('#spotify-hits').click();
@@ -141,5 +166,5 @@ try{
  await page.reload();await page.locator('[data-view="library"]').click();
  await audiusPlay.waitFor();
  await popup.close();
- await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, Spotify and Apple embed routing, plus legacy search/retry and cloak passed with fixtures.');
+ await context.close();console.log('Music browser UI: Audius public track filtering, native audio and favorites, unified originals/remixes, YouTube/Spotify/Apple embed routing, plus legacy search/retry and cloak passed with fixtures.');
 }finally{await browser?.close();await new Promise(r=>server.close(r));}

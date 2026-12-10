@@ -6,7 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="music.css?v=9">
+  <link rel="stylesheet" href="music.css?v=10">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -31,30 +31,29 @@
   </aside>
   <main>
     <div class="music-header">
-      <form id="search-form"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="120" placeholder="Search tracks" aria-label="Search songs, artists, albums" autocomplete="off" required><button type="submit">Search</button></form>
-      <select id="music-source" aria-label="Music catalog"><option value="discover" selected>Discover</option><option value="legacy">Classic</option></select>
+      <form id="search-form"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="120" placeholder="Search songs, artists or remixes" aria-label="Search songs, artists, albums" autocomplete="off" required><button type="submit">Search</button></form>
+      <select id="music-source" aria-label="Music catalog"><option value="discover" selected>All sources</option><option value="legacy">Classic</option></select>
       <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false" title="Toggle player glow">◐</button>
     </div>
     <section class="hero">
       <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1>Music for<br><em>your universe.</em></h1><p>Discover new tracks, build a queue, and save favorites and playlists.</p></div>
       <div class="hero-actions"><button id="trending-tracks" class="mix-button" type="button">Trending tracks</button><button id="cosmic-mix" class="mix-button" type="button">✦ &nbsp; Cosmic Mix</button></div>
     </section>
-    <section class="spotify-panel" aria-labelledby="originals-title">
-      <p class="eyebrow">SEPARATE CATALOG · U.S.</p>
-      <h2 id="originals-title">Original Releases</h2>
-      <p>Find studio releases by song and artist. Your search is sent to Apple’s public catalog. Common remixes, live versions, and covers are usually excluded. The Apple Music player may offer a preview; full tracks may require a subscription.</p>
-      <form id="originals-form">
-        <input id="originals-query" type="search" minlength="2" maxlength="120" aria-label="Song and artist" placeholder="Song title and artist" autocomplete="off" required>
-        <button type="submit">Search releases</button>
-      </form>
-      <div class="spotify-actions"><a id="originals-search-link" href="https://music.apple.com/us/search" target="_blank" rel="noopener noreferrer">Search directly on Apple Music</a></div>
-      <p id="originals-status" role="status" aria-live="polite"></p>
-      <div id="originals-player" hidden>
-        <p id="originals-playing"></p>
-        <div class="spotify-actions"><a id="originals-open" target="_blank" rel="noopener noreferrer">Open in Apple Music</a><button id="originals-close" type="button">Close Apple player</button></div>
-        <div id="originals-frame"></div>
-      </div>
-      <div id="originals-results" class="results"></div>
+    <section class="workspace" aria-label="Music results">
+      <div class="section-head"><div><p class="eyebrow" id="section-eyebrow">MADE FOR YOUR ORBIT</p><h2 id="section-title">Your music</h2><p id="section-desc">Search for a track, artist, or album to begin.</p></div></div>
+      <div id="tabs" class="tabs" role="group" aria-label="Search category"><button class="selected" data-type="tracks" type="button">Tracks</button><button data-type="albums" type="button">Albums</button><button data-type="artists" type="button">Artists</button></div>
+      <p id="status" role="status" aria-live="polite">Your next favorite song is waiting.</p>
+      <div id="results" class="results"></div>
+    </section>
+    <section id="originals-player" class="spotify-panel" aria-label="Apple Music player" hidden>
+      <p id="originals-playing"></p>
+      <div class="spotify-actions"><a id="originals-open" target="_blank" rel="noopener noreferrer">Open in Apple Music</a><button id="originals-close" type="button">Close Apple player</button></div>
+      <div id="originals-frame"></div>
+    </section>
+    <section id="youtube-music-player" class="spotify-panel" aria-labelledby="youtube-music-title" hidden>
+      <h2 id="youtube-music-title">YouTube player</h2>
+      <div class="spotify-actions"><a id="youtube-music-open" target="_blank" rel="noopener noreferrer">Watch on YouTube</a><button id="youtube-music-close" type="button">Close YouTube player</button></div>
+      <div id="youtube-music-frame"></div>
     </section>
     <section class="spotify-panel" aria-labelledby="spotify-title">
       <p class="eyebrow">OPTIONAL PLAYER</p>
@@ -74,14 +73,8 @@
         <div id="spotify-frame"></div>
       </div>
     </section>
-    <section class="workspace" aria-label="Music results">
-      <div class="section-head"><div><p class="eyebrow" id="section-eyebrow">MADE FOR YOUR ORBIT</p><h2 id="section-title">Your music</h2><p id="section-desc">Search for a track, artist, or album to begin.</p></div><span class="live-pill"><span></span> LISTENING ROOM</span></div>
-      <div id="tabs" class="tabs" role="group" aria-label="Search category"><button class="selected" data-type="tracks" type="button">Tracks</button><button data-type="albums" type="button">Albums</button><button data-type="artists" type="button">Artists</button></div>
-      <p id="status" role="status" aria-live="polite">Your next favorite song is waiting.</p>
-      <div id="results" class="results"></div>
-    </section>
     <section id="lyrics-panel" class="lyrics-panel" hidden><div class="lyrics-head"><div><p class="eyebrow">WORDS IN ORBIT</p><h2>Lyrics</h2></div><button id="lyrics-close" type="button" aria-label="Close lyrics">×</button></div><pre id="lyrics-text">Choose a track to see lyrics.</pre></section>
-    <p class="disclaimer">Catalogs have different tracks and availability. The link player has its own controls and does not add tracks to your queue.</p>
+    <p class="disclaimer">Availability varies by source. YouTube, Apple Music and Spotify play in their own players, outside the Cosmic queue.</p>
   </main>
 </div>
 <footer class="player" aria-label="Music player">
@@ -90,6 +83,6 @@
   <div class="extras"><button id="lyrics" type="button" title="Show lyrics">Lyrics</button><span id="player-source" aria-live="polite"></span><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio id="audio" preload="none"></audio>
 </footer>
-<script src="music.js?v=10" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="music.js?v=11" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

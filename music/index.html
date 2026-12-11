@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="frame-src https://monochrome.st">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
-  <link rel="stylesheet" href="music.css?v=monochrome-1">
+  <link rel="stylesheet" href="music.css?v=monochrome-2">
 </head>
 <body>
 <script>try{if(sessionStorage.getItem('cosmicGamesAccessGrantedV1')!=='1'){document.documentElement.style.visibility='hidden';location.replace('../pages/lessons/lessons.html')}}catch(_){location.replace('../pages/lessons/lessons.html')}</script>
@@ -19,19 +20,22 @@
 <main>
   <section class="listening" aria-labelledby="music-title">
     <p class="eyebrow">COSMIC MUSIC · MONOCHROME</p>
-    <h1 id="music-title">Find your next favorite track.</h1>
-    <p class="intro">Search for a song, artist, or album. Results and playback open on Monochrome in a new tab.</p>
-    <form id="search-form" action="https://monochrome.st/" target="_blank" rel="noopener noreferrer">
+    <h1 id="music-title">Cosmic Music</h1>
+    <p class="intro">Search, browse, and play music in the Monochrome player below. Complete Monochrome’s playback check if prompted.</p>
+    <form id="search-form" action="https://monochrome.st/">
       <label for="search">Search Monochrome</label>
       <div class="search-row"><input id="search" type="search" placeholder="Song, artist, or album" maxlength="120" autocomplete="off" required><button type="submit">Search</button></div>
     </form>
-    <a class="browse" href="https://monochrome.st/" target="_blank" rel="noopener noreferrer">Browse Monochrome <span aria-hidden="true">↗</span></a>
+    <div class="player-actions"><button class="browse" id="music-home" type="button">Browse Monochrome</button><a id="music-direct" href="https://monochrome.st/" referrerpolicy="no-referrer">Player not loading? Open here instead</a></div>
+  </section>
+  <section class="player-panel" aria-label="Online music player">
+    <iframe id="music-player" title="Monochrome music player" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
   </section>
   <section class="offline" aria-labelledby="offline-title">
     <div><h2 id="offline-title">Offline Music Packs</h2><p>Play audio you’ve already saved on this device.</p></div>
     <a href="../offline-packs.html#cc-music-packs">Open Offline Packs</a>
   </section>
 </main>
-<script src="music.js?v=monochrome-1" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="music.js?v=monochrome-2" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Cosmic Music
 
-Cosmic Music opens searches and browsing on the official [Monochrome](https://monochrome.st/) site. The search destination is `https://monochrome.st/search/<encoded terms>`. Playback, availability, sign-in, and saved libraries on Monochrome are managed by Monochrome. Cosmic does not frame it, copy streams, send account data, or use alternate online providers. Older Cosmic browser storage is not deleted or sent to Monochrome. The separate YouTube app is unaffected.
+Cosmic Music loads the official [Monochrome](https://monochrome.st/) player inside the Cosmic page. Search and Browse replace only the player frame. Playback, its human verification step, account sign-in, libraries, and track availability are handled by Monochrome. If your browser blocks the frame or third-party storage, the fallback opens Monochrome (or your search) in the same tab. No proxy, rehosting, other online providers, or transfer of stored Cosmic account data is involved. The separate YouTube app and saved Offline Music Packs are unaffected.
 
 ## Offline Music Packs
 

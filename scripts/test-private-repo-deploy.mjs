@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [workflow, assetsIgnore, readme, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils, enhancements, worker] = await Promise.all([
+const [workflow, assetsIgnore, deployDocs, wrangler, hub, launchFix, gameShell, lessons, fontAwesome, otherPages, deployUtils, enhancements, worker] = await Promise.all([
   read('../.github/workflows/static.yml'),
   read('../.assetsignore'),
-  read('../README.md'),
+  read('../.github/DEPLOYMENT.md'),
   read('../wrangler.jsonc'),
   read('./cosmic-hub.js'),
   read('./cosmic-launch-fix.js'),
@@ -55,9 +55,9 @@ for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/scrip
   assert.ok(assetsIgnore.split(/\r?\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
 }
 assert.ok(assetsIgnore.split(/\r?\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');
-assert.ok(readme.includes('https://cosmicv2.v75ultimate.workers.dev/'),
-  'README must clearly identify the public Cloudflare site when GitHub Pages is unavailable');
-assert.ok(readme.toLowerCase().includes('repository can stay private'),
+assert.ok(deployDocs.includes('https://cosmicv2.v75ultimate.workers.dev/'),
+  'Deployment notes must clearly identify the public Cloudflare site when GitHub Pages is unavailable');
+assert.ok(deployDocs.toLowerCase().includes('repository can stay private'),
   'repository docs must explain private-source hosting');
 assert.ok(hub.includes("location.hostname.endsWith('.github.io') ? '/cosmic/' : '/'"),
   'Hub paths must work from both project Pages and Cloudflare root hosting');

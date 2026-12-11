@@ -328,7 +328,7 @@ let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
 function registerOfflineShell(){
-  return navigator.serviceWorker.register(BASE+'sw.js?v=15',{updateViaCache:'none'});
+  return navigator.serviceWorker.register(BASE+'sw.js?v=16',{updateViaCache:'none'});
 }
 async function openOfflinePacksFromDashboard(event){
  const link=event.currentTarget;
@@ -693,7 +693,7 @@ function showPopupBlockedNotice(type){
 function commandCenterShellUrl(type){const u=new URL(location.href);u.searchParams.set(CLOAK_SHELL_PARAM,'1');u.searchParams.set(CLOAK_MODE_PARAM,type);return u.href}
 // The initial ICO is a fallback while the child loads. Publish the embedded PNG
 // on its trusted reply so the browser sees a distinct favicon candidate.
-function cloakShellHtml(commandCenterUrl,entryUrl){
+function cloakShellHtml(commandCenterUrl,entryUrl,cachedOffline=false){
  const parsedTarget=new URL(commandCenterUrl);
  const trustedOrigin=JSON.stringify(parsedTarget.origin);
  const siteBase=parsedTarget.hostname.endsWith('.github.io')?'/cosmic/':'/';
@@ -706,10 +706,10 @@ function cloakShellHtml(commandCenterUrl,entryUrl){
  const calcUrl=JSON.stringify(parsedTarget.origin+siteBase+'scripts/calculus-learning.js?v=3');
  const dashboard=JSON.stringify(entryUrl);
  const target=JSON.stringify(commandCenterUrl);
- return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title><link id="cosmic-shell-cloak-icon" rel="shortcut icon" type="image/x-icon" href="' + initialIcon + '"><style>html,body{margin:0;width:100%;height:100%;background:#02070b;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe id="cosmic-frame" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><script>(function(){const frame=document.getElementById("cosmic-frame");if(typeof document.addEventListener==="function"){const blockKey=function(e){const k=String(e.key||"").toUpperCase(),c=String(e.code||"").toUpperCase(),cm=Boolean(e.ctrlKey||e.metaKey),sh=Boolean(e.shiftKey),al=Boolean(e.altKey);if(k==="F12"||c==="F12"||k==="F7"||c==="F7"||(cm&&sh&&"IJCKEMSPUA".indexOf(k)>=0)||(e.metaKey&&al&&"IJCUKS".indexOf(k)>=0)||(cm&&!al&&(k==="U"||k==="S"))){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;}};const blockCtx=function(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;};const blockRight=function(e){if(e.button===2)return blockCtx(e);};document.addEventListener("keydown",blockKey,true);document.addEventListener("keypress",blockKey,true);document.addEventListener("contextmenu",blockCtx,true);document.addEventListener("mousedown",blockRight,true);if(typeof window.addEventListener==="function"){window.addEventListener("keydown",blockKey,true);window.addEventListener("contextmenu",blockCtx,true);}}const trustedOrigin='+trustedOrigin+';const dashboard='+dashboard+';const panicUrl='+panicUrl+';const calcUrl='+calcUrl+';let iconSequence=0;let lastShellIconKey="";let readySent=false;let fallbackStarted=false;function notifyOpenerReady(){if(readySent)return;readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(_){}}function injectFromFrame(){if(fallbackStarted||(window.__COSMIC_PANIC__&&window.__COSMIC_DEVTOOLS_GUARD__))return;let fw=null;try{fw=frame&&frame.contentWindow;if(!fw||typeof fw.fetch!=="function")return;}catch(_){return;}fallbackStarted=true;if(!window.__COSMIC_PANIC__){fw.fetch(panicUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_PANIC__)return;const s=document.createElement("script");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}if(!window.__COSMIC_DEVTOOLS_GUARD__){fw.fetch(calcUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_DEVTOOLS_GUARD__)return;const s=document.createElement("script");s.setAttribute("data-calculus-learning","");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}}function applyShellIcon(href,fallback){var key=JSON.stringify([href,fallback]);if(key===lastShellIconKey)return;lastShellIconKey=key;var sequence=++iconSequence;var base=' + JSON.stringify(iconBase) + ';var icons=' + JSON.stringify(shellIcons) + ';var original=icons.default||base+"favicon.ico";var path=base+"imgs/tab-icons/";var next=original;var safeFallback=/^data:image\\/(?:png|svg\\+xml)[;,]/.test(fallback)?fallback:"";if(href.startsWith(path)){var name=href.slice(path.length);if(/^[a-z]{1,24}\\.png$/.test(name))next=icons[name.slice(0,-4)]||safeFallback||original;}else if(/^data:image\\/(?:png|svg\\+xml)[;,]/.test(href)){next=href;}var prior=document.getElementById("cosmic-shell-cloak-icon");if(prior&&prior.dataset.cloakApplied===next){prior.onerror=function(){if(sequence===iconSequence&&safeFallback){prior.onerror=null;prior.removeAttribute("type");prior.href=safeFallback;}};return;}var icon=document.createElement("link");icon.id="cosmic-shell-cloak-icon";icon.rel="shortcut icon";var candidate=next;if(next!==original&&next.startsWith("data:image/x-icon;base64,")){try{var png=atob(next.split(",")[1]).slice(22);if(png.charCodeAt(0)===137&&png.slice(1,4)==="PNG")candidate="data:image/png;base64,"+btoa(png);}catch(e){}}if(!candidate.startsWith("data:")||candidate.startsWith("data:image/x-icon;"))icon.type="image/x-icon";else if(candidate.startsWith("data:image/png;"))icon.type="image/png";icon.dataset.cloakApplied=next;icon.href=candidate;icon.onerror=function(){if(sequence===iconSequence&&safeFallback){icon.onerror=null;icon.removeAttribute("type");icon.href=safeFallback;}};if(prior)prior.remove();document.head.appendChild(icon);}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(_){}}window.addEventListener("message",function(e){if(!frame||e.source!==frame.contentWindow||e.origin!==trustedOrigin)return;const data=e.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;const enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){applyShellIcon("", "");return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();injectFromFrame();notifyOpenerReady();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src='+target+';if(typeof setTimeout==="function"){setTimeout(notifyOpenerReady,0);}})();<\/script><script>(function(){if(typeof document.createElement!=="function")return;function loadShellScript(src,attr){const s=document.createElement("script");s.src=src;s.async=false;if(attr)s.setAttribute(attr,"");(document.body||document.head||document.documentElement).appendChild(s);}loadShellScript('+panicUrl+');loadShellScript('+calcUrl+',"data-calculus-learning");})();<\/script></body></html>'
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title><link id="cosmic-shell-cloak-icon" rel="shortcut icon" type="image/x-icon" href="' + initialIcon + '"><style>html,body{margin:0;width:100%;height:100%;background:#02070b;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe id="cosmic-frame" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><script>(function(){const frame=document.getElementById("cosmic-frame");if(typeof document.addEventListener==="function"){const blockKey=function(e){const k=String(e.key||"").toUpperCase(),c=String(e.code||"").toUpperCase(),cm=Boolean(e.ctrlKey||e.metaKey),sh=Boolean(e.shiftKey),al=Boolean(e.altKey);if(k==="F12"||c==="F12"||k==="F7"||c==="F7"||(cm&&sh&&"IJCKEMSPUA".indexOf(k)>=0)||(e.metaKey&&al&&"IJCUKS".indexOf(k)>=0)||(cm&&!al&&(k==="U"||k==="S"))){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;}};const blockCtx=function(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;};const blockRight=function(e){if(e.button===2)return blockCtx(e);};document.addEventListener("keydown",blockKey,true);document.addEventListener("keypress",blockKey,true);document.addEventListener("contextmenu",blockCtx,true);document.addEventListener("mousedown",blockRight,true);if(typeof window.addEventListener==="function"){window.addEventListener("keydown",blockKey,true);window.addEventListener("contextmenu",blockCtx,true);}}const trustedOrigin='+trustedOrigin+';const dashboard='+dashboard+';const cachedOffline='+cachedOffline+';const panicUrl='+panicUrl+';const calcUrl='+calcUrl+';let iconSequence=0;let lastShellIconKey="";let readySent=false;let fallbackStarted=false;function notifyOpenerReady(){if(readySent)return;if(cachedOffline){try{if(frame.contentDocument?.documentElement?.dataset.cosmicCachedOffline!=="1")return;}catch(_){return;}}readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(_){}}function injectFromFrame(){if(fallbackStarted||(window.__COSMIC_PANIC__&&window.__COSMIC_DEVTOOLS_GUARD__))return;let fw=null;try{fw=frame&&frame.contentWindow;if(!fw||typeof fw.fetch!=="function")return;}catch(_){return;}fallbackStarted=true;if(!window.__COSMIC_PANIC__){fw.fetch(panicUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_PANIC__)return;const s=document.createElement("script");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}if(!window.__COSMIC_DEVTOOLS_GUARD__){fw.fetch(calcUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_DEVTOOLS_GUARD__)return;const s=document.createElement("script");s.setAttribute("data-calculus-learning","");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}}function applyShellIcon(href,fallback){var key=JSON.stringify([href,fallback]);if(key===lastShellIconKey)return;lastShellIconKey=key;var sequence=++iconSequence;var base=' + JSON.stringify(iconBase) + ';var icons=' + JSON.stringify(shellIcons) + ';var original=icons.default||base+"favicon.ico";var path=base+"imgs/tab-icons/";var next=original;var safeFallback=/^data:image\\/(?:png|svg\\+xml)[;,]/.test(fallback)?fallback:"";if(href.startsWith(path)){var name=href.slice(path.length);if(/^[a-z]{1,24}\\.png$/.test(name))next=icons[name.slice(0,-4)]||safeFallback||original;}else if(/^data:image\\/(?:png|svg\\+xml)[;,]/.test(href)){next=href;}var prior=document.getElementById("cosmic-shell-cloak-icon");if(prior&&prior.dataset.cloakApplied===next){prior.onerror=function(){if(sequence===iconSequence&&safeFallback){prior.onerror=null;prior.removeAttribute("type");prior.href=safeFallback;}};return;}var icon=document.createElement("link");icon.id="cosmic-shell-cloak-icon";icon.rel="shortcut icon";var candidate=next;if(next!==original&&next.startsWith("data:image/x-icon;base64,")){try{var png=atob(next.split(",")[1]).slice(22);if(png.charCodeAt(0)===137&&png.slice(1,4)==="PNG")candidate="data:image/png;base64,"+btoa(png);}catch(e){}}if(!candidate.startsWith("data:")||candidate.startsWith("data:image/x-icon;"))icon.type="image/x-icon";else if(candidate.startsWith("data:image/png;"))icon.type="image/png";icon.dataset.cloakApplied=next;icon.href=candidate;icon.onerror=function(){if(sequence===iconSequence&&safeFallback){icon.onerror=null;icon.removeAttribute("type");icon.href=safeFallback;}};if(prior)prior.remove();document.head.appendChild(icon);}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(_){}}window.addEventListener("message",function(e){if(!frame||e.source!==frame.contentWindow||e.origin!==trustedOrigin)return;const data=e.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;const enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){applyShellIcon("", "");return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();injectFromFrame();notifyOpenerReady();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src='+target+';if(!cachedOffline&&typeof setTimeout==="function"){setTimeout(notifyOpenerReady,0);}})();<\/script><script>(function(){if(typeof document.createElement!=="function")return;function loadShellScript(src,attr){const s=document.createElement("script");s.src=src;s.async=false;if(attr)s.setAttribute(attr,"");(document.body||document.head||document.documentElement).appendChild(s);}loadShellScript('+panicUrl+');loadShellScript('+calcUrl+',"data-calculus-learning");})();<\/script></body></html>'
 }
 function dashboardFromShell(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'cosmic-dashboard'},'*')}else{location.href=dashboardTarget()}}
-function redirectAfterShellReady(popup,mode){
+function redirectAfterShellReady(popup,mode,cachedOffline){
   let redirected=false,fallbackTimer=null,closePoll=null;
   const cleanup=()=>{
     if(typeof window.removeEventListener==='function')window.removeEventListener('message',onReady);
@@ -728,11 +728,13 @@ function redirectAfterShellReady(popup,mode){
     if(event.data?.type!=='cosmic-cloak-shell-ready')return;
     go();
   };
-  if(typeof setTimeout!=='function'||typeof window.addEventListener!=='function'){go();return;}
+  if(typeof setTimeout!=='function'||typeof window.addEventListener!=='function'){if(!cachedOffline)go();return;}
   window.addEventListener('message',onReady);
-  fallbackTimer=setTimeout(go,mode==='blob'?600:350);
+  // Offline, leave the only usable tab intact if the popup never loads.
+  const onIncomplete=cachedOffline?cleanup:go;
+  fallbackTimer=setTimeout(onIncomplete,cachedOffline?30000:mode==='blob'?600:350);
   if(typeof setInterval==='function'){
-    closePoll=setInterval(()=>{try{if(popup.closed)go();}catch(_){go();}},100);
+    closePoll=setInterval(()=>{try{if(popup.closed)onIncomplete();}catch(_){onIncomplete();}},100);
   }
 }
 function isCachedOfflineCloak(){
@@ -744,14 +746,13 @@ function tryOfflineAutoCloak(){
   const pref=autoCloakPreference();
   if(!pref?.enabled||!['blank','blob'].includes(pref.type))return;
   offlineAutoCloakAttempted=true;
-  // Do not redirect the opener to a remote fallback while disconnected.
-  if(launchCloakShell(pref.type,false,true))return;
+  if(launchCloakShell(pref.type,true,true))return;
   const note=document.createElement('section');
   note.id='cc-offline-cloak-retry';note.className='cc-offline-cloak-retry';
   const text=document.createElement('span');text.setAttribute('role','status');
   text.textContent='Your browser blocked Auto Cloak. You can open it manually or keep using this tab.';
   const retry=document.createElement('button');retry.className='cc-btn';retry.type='button';retry.textContent='Open offline cloak';
-  retry.onclick=()=>{if(isCachedOfflineCloak()&&launchCloakShell(pref.type,false,true))note.remove();};
+  retry.onclick=()=>{if(isCachedOfflineCloak()&&launchCloakShell(pref.type,true,true))note.remove();};
   const dismiss=document.createElement('button');dismiss.className='cc-btn';dismiss.type='button';dismiss.textContent='Stay here';
   dismiss.onclick=()=>note.remove();
   note.append(text,retry,dismiss);document.body.appendChild(note);
@@ -759,8 +760,9 @@ function tryOfflineAutoCloak(){
 }
 function launchCloakShell(type,redirectCurrent,fromUserGesture){
   const commandCenterUrl=commandCenterShellUrl(type);
-  const entryUrl=isCachedOfflineCloak()?new URL(BASE+'?cosmicCloakShell=1',location.origin).href:dashboardTarget();
-  const html=cloakShellHtml(commandCenterUrl,entryUrl);
+  const cachedOffline=isCachedOfflineCloak();
+  const entryUrl=cachedOffline?new URL(BASE+'?cosmicCloakShell=1',location.origin).href:dashboardTarget();
+  const html=cloakShellHtml(commandCenterUrl,entryUrl,cachedOffline);
   if(type==='blank'){
     const win=window.open('about:blank','_blank');
     if(!win||win.closed){
@@ -770,9 +772,10 @@ function launchCloakShell(type,redirectCurrent,fromUserGesture){
     try{
       window.CosmicMountBlankCloakShell(win,html);
     }catch(_){
+      if(cachedOffline){try{win.close();}catch(__){}return false;}
       try{win.location.href=commandCenterUrl;}catch(__){}
     }
-    if(redirectCurrent)redirectAfterShellReady(win,'blank');
+    if(redirectCurrent)redirectAfterShellReady(win,'blank',cachedOffline);
     return true;
   }
   const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
@@ -783,7 +786,7 @@ function launchCloakShell(type,redirectCurrent,fromUserGesture){
     return false;
   }
   setTimeout(()=>URL.revokeObjectURL(blobUrl),120000);
-  if(redirectCurrent)redirectAfterShellReady(win,'blob');
+  if(redirectCurrent)redirectAfterShellReady(win,'blob',cachedOffline);
   return true;
 }
 function autoCloak(type){return launchCloakShell(type,true,false)}

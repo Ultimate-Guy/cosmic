@@ -26,6 +26,9 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const context=await browser.newContext();
   await context.route('https://**',route=>route.abort());
+  const google='https://www.google.com/';
+  // Assert the actual navigation target without depending on external access.
+  await context.route(google,route=>route.fulfill({contentType:'text/html',body:'<title>Google fixture</title>'}));
   const origin=`http://127.0.0.1:${server.address().port}`;
   const page=await context.newPage();
   await page.goto(origin+'/setup');
@@ -93,19 +96,21 @@ try{
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   const retry=page.getByRole('button',{name:'Open offline cloak'});
   await retry.waitFor();
+  assert.equal(page.url(),origin+'/offline-packs.html','a blocked popup keeps Cosmic open');
   await page.evaluate(()=>{window.allowTestPopup=true;});
   const popupPromise=page.waitForEvent('popup');
   await retry.click();
   const retryPopup=await popupPromise;
   assert.equal(retryPopup.url(),'about:blank');
   await retryPopup.frameLocator('#cosmic-frame').getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+  await page.waitForURL(google);
   await retryPopup.close();
   await page.close();
   // Simulate Wi-Fi that is connected without Internet access. The service
   // worker, not the browser's connection indicator, detects the failed load.
   await context.addInitScript(()=>Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get:()=>true}));
-  // Cold opens auto-cloak without reaching the online Entry or redirecting
-  // the opener to an unreachable site. Verify the cached destination inside.
+  // Cold opens load the cached Cosmic destination before handing the original
+  // tab off to Google. The cloak itself never needs to load online Entry.
   for(const [mode,target] of [['blank','/'],['blob','/offline-packs']]){
     const opener=await context.newPage();
     await opener.addInitScript(mode=>{
@@ -129,9 +134,10 @@ try{
       );
       assert.ok(await cloakedMusic.locator('audio').evaluate(audio=>audio.currentTime>0),'saved audio plays inside an offline cloak');
     }
-    assert.equal(opener.url(),origin+target,'the original cached page remains usable');
+    await opener.waitForURL(google);
+    assert.equal(context.pages().length,2,'the cloaked iframe does not relaunch Auto Cloak');
+    await inside.locator('html').evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
     await cloaked.close();
-    await opener.evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
     await opener.close();
   }
   // A new tab has no Entry sessionStorage: the stored account and narrowly
@@ -194,5 +200,5 @@ try{
   await notCached.getByText(/Offline Packs isn’t ready on this device/).waitFor();
   assert.equal(notCached.url(),origin+'/','an unprepared browser stays on the dashboard instead of crashing');
   await unprepared.close();
-  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, offline Blank/Blob cloak and popup retry, real local audio, game input, unprepared browser, and live denial passed.');
+  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, offline Blank/Blob cloak, Google handoff and popup retry, real local audio, game input, unprepared browser, and live denial passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -445,15 +445,15 @@ jobs:
           if sorted(owners) != ['scripts/cosmic-command-center.js:1','scripts/cosmic-hub.js:1']: raise SystemExit(f'Unexpected service-worker registration owners: {owners}')
 
           sw=(site/'sw.js').read_text(encoding='utf-8')
-          if "cosmic-shell-v15" not in sw: raise SystemExit('Authoritative sw.js cache version validation failed')
+          if "cosmic-shell-v16" not in sw: raise SystemExit('Authoritative sw.js cache version validation failed')
           if "fetch(new Request(event.request, { cache: 'no-store' }))" in sw: raise SystemExit('Service worker must preserve browser HTTP caching for ordinary assets')
           if "fetch(event.request)" not in sw: raise SystemExit('Service worker must pass original request cache policy through to fetch')
           cache_names=set(re.findall(r"['\"](cosmic-shell-v\d+)['\"]",sw))
-          obsolete={f'cosmic-shell-v{i}' for i in (1,3,4,5,6,7,8,9,10,11,12,13,14)}
+          obsolete={f'cosmic-shell-v{i}' for i in (1,3,4,5,6,7,8,9,10,11,12,13,14,15)}
           if cache_names & obsolete: raise SystemExit('Obsolete cache name remains in sw.js: '+', '.join(sorted(cache_names & obsolete)))
-          if cache_names != {'cosmic-shell-v15'}: raise SystemExit(f'Unexpected service-worker cache names: {sorted(cache_names)}')
+          if cache_names != {'cosmic-shell-v16'}: raise SystemExit(f'Unexpected service-worker cache names: {sorted(cache_names)}')
           if "const COSMIC_HUB_RELEASE = 'cosmic-hub-v15-aran-profile-compaction'" not in hub_text: raise SystemExit('Current Cosmic Hub release marker is missing')
-          marker={'source_commit':'${{ github.sha }}','build_tag':build_tag,'profile_widget':f'scripts/cosmic-profile-widget.js?build={build_tag}','hub_release':'cosmic-hub-v15-aran-profile-compaction','service_worker_cache':'cosmic-shell-v15'}
+          marker={'source_commit':'${{ github.sha }}','build_tag':build_tag,'profile_widget':f'scripts/cosmic-profile-widget.js?build={build_tag}','hub_release':'cosmic-hub-v15-aran-profile-compaction','service_worker_cache':'cosmic-shell-v16'}
           (site/'deployment.json').write_text(json.dumps(marker,indent=2)+'\n',encoding='utf-8')
           print(json.dumps(marker))
           PY

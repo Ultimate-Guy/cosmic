@@ -124,10 +124,9 @@ try{
     await cloakedMusic.getByText('Saved album',{exact:true}).waitFor();
     if(mode==='blob'){
       await cloakedMusic.getByRole('button',{name:'Play',exact:true}).click();
-      await cloakedMusic.locator('audio').evaluate(audio=>new Promise(resolve=>{
-        if(audio.currentTime>0)return resolve();
-        audio.addEventListener('timeupdate',resolve,{once:true});
-      }));
+      await cloaked.frames().find(frame=>frame.parentFrame()===cloaked.mainFrame()).waitForFunction(
+        ()=>document.querySelector('#cc-music-packs audio')?.currentTime>0
+      );
       assert.ok(await cloakedMusic.locator('audio').evaluate(audio=>audio.currentTime>0),'saved audio plays inside an offline cloak');
     }
     assert.equal(opener.url(),origin+target,'the original cached page remains usable');

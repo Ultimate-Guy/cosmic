@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v14';
+const CACHE = 'cosmic-shell-v15';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';

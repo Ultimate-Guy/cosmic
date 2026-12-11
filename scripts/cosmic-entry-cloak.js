@@ -61,8 +61,8 @@
     document.getElementById('pass-field')?.focus();
   }
   if (window.top !== window.self || isCloakShell) return;
-  // The offline shell cannot open the online Entry page in a new window.
-  // Leave the saved Auto Cloak preference intact for the next online visit.
+  // The cached Command Center handles Offline Auto Cloak after checking the
+  // returning account. Do not launch the online Entry flow from a cached page.
   const offlineShellPath = /^\/(?:cosmic\/)?(?:index\.html|offline-packs(?:\.html)?)?$/i.test(location.pathname);
   if (offlineShellPath && (document.documentElement?.dataset?.cosmicCachedOffline === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false))) return;
 

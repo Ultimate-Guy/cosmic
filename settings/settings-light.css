@@ -234,3 +234,5 @@ html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.play
   background:var(--light-soft);color:var(--light-ink);border-color:var(--light-line);
 }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.actions .primary,.cover-button) { background:var(--light-blue);color:#fff; }
+
+html[data-cosmic-color-mode="light"] .cc-offline-cloak-retry { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line); }

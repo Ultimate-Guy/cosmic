@@ -307,7 +307,7 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-dashboard-bar strong{display:block;color:#f4fcff;font-size:.92rem}.cc-dashboard-bar span{display:block;margin-top:3px;color:#819aa7;font-size:.65rem}
 .cc-dashboard-btn{border:1px solid #2dccff;border-radius:11px;padding:12px 18px;background:#2dccff;color:#031721;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 0 22px rgba(45,204,255,.16)}
 .cc-pack-launch{display:flex}.cc-pack-launch a{display:grid;place-items:center;box-sizing:border-box;width:100%;min-height:clamp(88px,12vw,120px);padding:18px 24px;font-size:clamp(1.4rem,3vw,2rem);text-align:center;text-decoration:none}.cc-pack-hub{display:grid;gap:14px}.cc-pack-hub [hidden]{display:none!important}.cc-music-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.cc-music-player label{display:grid;gap:4px;color:inherit}.cc-music-player audio{max-width:100%}.cc-music-player select{max-width:min(240px,75vw)}.cc-music-status{min-height:1.2em}
-.cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
+.cc-offline-cloak-retry{position:fixed;z-index:10002;bottom:16px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));box-sizing:border-box;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;border:1px solid #42859d;border-radius:12px;background:#102734;color:#eefaff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px #0004}.cc-offline-cloak-retry span{flex-basis:100%}.cc-offline-cloak-retry button{cursor:pointer}.cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
 .cc-prompt{display:flex;flex-direction:column;gap:14px}.cc-prompt h2{margin:0;font-size:1.2rem;color:#f4fcff}.cc-prompt p{margin:0;color:#98afba;font-size:.74rem;line-height:1.5}.cc-prompt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cc-prompt-choice{padding:13px;text-align:left;border:1px solid rgba(45,204,255,.2);border-radius:11px;background:#081b25;color:#dff8ff;cursor:pointer}.cc-prompt-choice.default{border-color:#2dccff;box-shadow:0 0 18px rgba(45,204,255,.08)}.cc-prompt-choice strong{display:block;font-size:.78rem}.cc-prompt-choice small{display:block;margin-top:4px;color:#7994a0;font-size:.62rem;line-height:1.4}.cc-prompt-note{color:#6f8793;font-size:.62rem}
 .cc-modal{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}.cc-modal.show{display:grid}.cc-dialog{width:min(600px,94vw);max-height:86vh;overflow:auto;padding:20px;border:1px solid #2dccff;border-radius:17px;background:#07131a;color:#eef8fb}.cc-dialog h2{color:#7fe5ff}.cc-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #2dccff;border-radius:999px;background:#041018;color:#a8ecff;z-index:100000;font-size:.7rem}
 @media(max-width:980px){.cc-layout{grid-template-columns:1fr}.cc-top{align-items:flex-start;flex-direction:column}.cc-actions{justify-content:flex-start}.cc-dashboard-bar{align-items:flex-start;flex-direction:column}.cc-dashboard-btn{width:100%}}
@@ -328,7 +328,7 @@ let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
 function registerOfflineShell(){
-  return navigator.serviceWorker.register(BASE+'sw.js?v=14',{updateViaCache:'none'});
+  return navigator.serviceWorker.register(BASE+'sw.js?v=15',{updateViaCache:'none'});
 }
 async function openOfflinePacksFromDashboard(event){
  const link=event.currentTarget;
@@ -735,8 +735,32 @@ function redirectAfterShellReady(popup,mode){
     closePoll=setInterval(()=>{try{if(popup.closed)go();}catch(_){go();}},100);
   }
 }
+function isCachedOfflineCloak(){
+  return document.documentElement?.dataset?.cosmicCachedOffline==='1'&&window.__COSMIC_OFFLINE_MODE__===true;
+}
+let offlineAutoCloakAttempted=false;
+function tryOfflineAutoCloak(){
+  if(offlineAutoCloakAttempted||window.top!==window||isCloakShell()||!isCachedOfflineCloak())return;
+  const pref=autoCloakPreference();
+  if(!pref?.enabled||!['blank','blob'].includes(pref.type))return;
+  offlineAutoCloakAttempted=true;
+  // Do not redirect the opener to a remote fallback while disconnected.
+  if(launchCloakShell(pref.type,false,true))return;
+  const note=document.createElement('section');
+  note.id='cc-offline-cloak-retry';note.className='cc-offline-cloak-retry';
+  const text=document.createElement('span');text.setAttribute('role','status');
+  text.textContent='Your browser blocked Auto Cloak. You can open it manually or keep using this tab.';
+  const retry=document.createElement('button');retry.className='cc-btn';retry.type='button';retry.textContent='Open offline cloak';
+  retry.onclick=()=>{if(isCachedOfflineCloak()&&launchCloakShell(pref.type,false,true))note.remove();};
+  const dismiss=document.createElement('button');dismiss.className='cc-btn';dismiss.type='button';dismiss.textContent='Stay here';
+  dismiss.onclick=()=>note.remove();
+  note.append(text,retry,dismiss);document.body.appendChild(note);
+  window.addEventListener('online',()=>note.remove(),{once:true});
+}
 function launchCloakShell(type,redirectCurrent,fromUserGesture){
-  const commandCenterUrl=commandCenterShellUrl(type),entryUrl=dashboardTarget(),html=cloakShellHtml(commandCenterUrl,entryUrl);
+  const commandCenterUrl=commandCenterShellUrl(type);
+  const entryUrl=isCachedOfflineCloak()?new URL(BASE+'?cosmicCloakShell=1',location.origin).href:dashboardTarget();
+  const html=cloakShellHtml(commandCenterUrl,entryUrl);
   if(type==='blank'){
     const win=window.open('about:blank','_blank');
     if(!win||win.closed){
@@ -901,7 +925,7 @@ const f=pool[featured%Math.max(1,pool.length)]||items[0];
 const pref=autoCloakPreference();
 const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
 const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode</strong><span>You have no internet connection. Only the Command Center and Offline Packs are available; game saves depend on the game and browser. Cosmic profile data syncs separately when online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
-const shellBar=isCloakShell()?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
+const shellBar=isCloakShell()&&!offline?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
 
 const quickLaunch=showQuickLaunch?'<section class="cc-launch"><div class="cc-launch-head"><p class="cc-launch-kicker">Quick Launch</p><h2>Choose how to open Cosmic</h2><p>Use the same launch modes from the classic Cosmic home screen, now built directly into the Command Center.</p></div><div class="cc-launch-body"><div class="cc-cloak-grid"><button class="cc-cloak-btn" id="cc-blank"><strong>About:Blank Cloak</strong><span>Open Cosmic in a clean about:blank launcher. Some browsers hide its tab icon; use Blob for an icon. Popups must be allowed.</span></button><button class="cc-cloak-btn" id="cc-blob"><strong>Blob Cloak</strong><span>Open Cosmic through a temporary Blob URL launcher, which can show a tab icon. Popups must be allowed.</span></button></div><a class="cc-no-cloak" href="'+BASE+'pages/lessons/lessons.html">Open Cosmic without cloak</a></div></section>':'';
 
@@ -956,6 +980,8 @@ async function refreshOwnerCloudGaming(){
 }
 async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
+ tryOfflineAutoCloak();
+ window.addEventListener('cosmic-offline-command-center-ready',tryOfflineAutoCloak);
  const savedAutoCloak=autoCloakPreference();
  if(!isOfflineMode()&&!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
  // Start preparing the library before waiting on any online dashboard data.
@@ -1042,7 +1068,7 @@ async function boot(){
  window.addEventListener('cosmic-cloud-sync-complete',()=>render());
  window.addEventListener('pagehide',()=>flushActiveOfflineSession());
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushActiveOfflineSession();});
- /* Auto Cloak is handled on the Games/Entry page before Entry; never launch it from the post-Entry Command Center. */
+
 }
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();quick()}if(e.key==='Escape')document.getElementById('cc-modal')?.classList.remove('show')});boot();
 })();

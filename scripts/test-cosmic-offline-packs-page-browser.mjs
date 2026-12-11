@@ -83,15 +83,58 @@ try{
     const cache=await caches.open('cosmic-command-center-v1');
     await cache.delete('/offline-packs.html'); // Exercise the canonical cache key on its own.
   });
+  await page.addInitScript(()=>{
+    if(window===window.top){const open=window.open;window.open=(...args)=>window.allowTestPopup?open.apply(window,args):null;}
+  });
   internetUnavailable=true;
   await context.setOffline(true);
   await link.click();
   await page.waitForURL('**/offline-packs.html');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+  const retry=page.getByRole('button',{name:'Open offline cloak'});
+  await retry.waitFor();
+  await page.evaluate(()=>{window.allowTestPopup=true;});
+  const popupPromise=page.waitForEvent('popup');
+  await retry.click();
+  const retryPopup=await popupPromise;
+  assert.equal(retryPopup.url(),'about:blank');
+  await retryPopup.frameLocator('#cosmic-frame').getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+  await retryPopup.close();
   await page.close();
   // Simulate Wi-Fi that is connected without Internet access. The service
   // worker, not the browser's connection indicator, detects the failed load.
   await context.addInitScript(()=>Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get:()=>true}));
+  // Cold opens auto-cloak without reaching the online Entry or redirecting
+  // the opener to an unreachable site. Verify the cached destination inside.
+  for(const [mode,target] of [['blank','/'],['blob','/offline-packs']]){
+    const opener=await context.newPage();
+    await opener.addInitScript(mode=>{
+      if(window===window.top){localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:true,type:mode}));localStorage.setItem('savedCloak','canvas');}
+    },mode);
+    const opened=opener.waitForEvent('popup');
+    await opener.goto(origin+target);
+    const cloaked=await opened;
+    assert.match(cloaked.url(),mode==='blank'?/^about:blank$/:/^blob:/);
+    await cloaked.waitForFunction(()=>document.title==='Canvas LMS');
+    const inside=cloaked.frameLocator('#cosmic-frame');
+    if(mode==='blank')await inside.getByRole('link',{name:'Offline Packs',exact:true}).click();
+    await inside.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+    assert.equal(await inside.locator('html').getAttribute('data-cosmic-cached-offline'),'1');
+    const cloakedMusic=inside.locator('#cc-music-packs');
+    await cloakedMusic.getByText('Saved album',{exact:true}).waitFor();
+    if(mode==='blob'){
+      await cloakedMusic.getByRole('button',{name:'Play',exact:true}).click();
+      await cloakedMusic.locator('audio').evaluate(audio=>new Promise(resolve=>{
+        if(audio.currentTime>0)return resolve();
+        audio.addEventListener('timeupdate',resolve,{once:true});
+      }));
+      assert.ok(await cloakedMusic.locator('audio').evaluate(audio=>audio.currentTime>0),'saved audio plays inside an offline cloak');
+    }
+    assert.equal(opener.url(),origin+target,'the original cached page remains usable');
+    await cloaked.close();
+    await opener.evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
+    await opener.close();
+  }
   // A new tab has no Entry sessionStorage: the stored account and narrowly
   // cached Offline Packs page must suffice without visiting Music or Studio.
   const offline=await context.newPage();
@@ -100,8 +143,8 @@ try{
   await offline.getByRole('link',{name:'Offline Packs',exact:true}).click({timeout:15000});
   await offline.waitForURL('**/offline-packs.html');
   assert.equal(await offline.locator('html').getAttribute('data-cosmic-cached-offline'),'1');
-  assert.equal(context.pages().length,1,'the locally cached shell does not trigger online Auto Cloak');
-  assert.equal(await offline.evaluate(()=>JSON.parse(localStorage.getItem('cosmicAutoCloakV3')).enabled),true,'Auto Cloak remains enabled for the next online visit');
+  assert.equal(context.pages().length,1,'disabled Auto Cloak does not open a new tab');
+  assert.equal(await offline.evaluate(()=>JSON.parse(localStorage.getItem('cosmicAutoCloakV3')).enabled),false,'offline navigation respects the disabled preference');
   const music=offline.locator('#cc-music-packs');
   assert.equal(await music.locator('input[type=file]').count(),0);
   assert.equal(await music.getByRole('link',{name:'Download in Cosmic Studio'}).isVisible(),false);
@@ -152,5 +195,5 @@ try{
   await notCached.getByText(/Offline Packs isn’t ready on this device/).waitFor();
   assert.equal(notCached.url(),origin+'/','an unprepared browser stays on the dashboard instead of crashing');
   await unprepared.close();
-  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, real local audio, game input, unprepared browser, and live denial passed.');
+  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, offline Blank/Blob cloak and popup retry, real local audio, game input, unprepared browser, and live denial passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

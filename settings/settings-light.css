@@ -11,14 +11,8 @@ html[data-cosmic-color-mode="light"] body:has(#appsgrid) { --text:#172b36; --mut
 html[data-cosmic-color-mode="light"] body:has(#appsgrid) :is(header,.app-card,.search-input,.filter-chip,.stat-card) { background:var(--light-panel); color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] #youtubeApp { --yt-bg:var(--light-canvas); --yt-surface:var(--light-panel); --yt-surface2:var(--light-soft); --yt-text:#172b36; --yt-muted:#405965; --yt-accent:var(--light-accent); --yt-soft:#e2f1f6; }
 html[data-cosmic-color-mode="light"] #youtubeApp :is(.search-box,.topic-chip,.search-tab,.filter-option,.library-tab) { background:var(--light-panel); }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) { --ink:#172b36; --muted:#405965; --line:#abc3cd; --cyan:#006687; --purple:#60438d; }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.topbar,.player,.row,.lyrics-panel,.aside-bottom,form) { background:var(--light-panel); color:var(--light-ink); }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.brand,.topbar nav a,.side,.icon,form input) { color:var(--light-ink); }
 
 html[data-cosmic-color-mode="light"] body:has(#appsgrid) .open-btn { color:#fff;background:var(--light-blue); }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#f3f3f3,#ebedf0); color:var(--light-ink); }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.hero h1 em,.hero p:not(.eyebrow),.hero .eyebrow) { color:#174f65; }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.row button,.playlist-actions button,.lyrics-head button,.extras button,.extras select) { background:#e7f3f7; color:#174256; border-color:#91b3c1; }
 /* Command Center: leave embedded game frames and media untouched. */
 html[data-cosmic-color-mode="light"] .cc-shell { background:var(--light-canvas); color:#172b36; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-panel,.cc-launch,.cc-feature,.cc-dashboard-bar,.cc-offline-banner,.cc-item,.cc-cloak-btn,.cc-quick,.cc-dialog) { background:var(--light-panel); color:#172b36; border-color:#a9c1ca; box-shadow:0 8px 24px #12313c14; }
@@ -210,10 +204,6 @@ html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.cove
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::before,
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::after { display:none; }
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] { --accent-rgb:36,77,131;--accent-contrast:#fff; }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) { --panel:var(--light-panel); }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(#music-source,.row-provider-link) {
-  background:var(--light-soft);color:var(--light-blue);border-color:var(--light-line);
-}
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-header,.cn-toolbar,.cn-start,.cn-settings-page,.cn-settings-header,.cn-settings-section,.cn-devtools,.cn-devtools-header,.cn-devtools-tabs,.cn-devtools-output,.cn-devtools-network-head,.cn-page) {
   background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);
 }

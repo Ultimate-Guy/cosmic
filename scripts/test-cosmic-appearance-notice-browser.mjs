@@ -60,10 +60,8 @@ try {
  assert.equal(await apps.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
  const music=await ctx.newPage();await music.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
  await music.goto(origin+'/music/index.html');await music.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
- assert.equal(await music.locator('.row').count(),0);
- assert.equal(await music.locator('.hero').evaluate(e=>getComputedStyle(e).color),'rgb(23, 43, 54)');
- assert.equal(await music.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
- assert.equal(await music.locator('#search-form').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await music.locator('.listening').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await music.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(247, 247, 246)');
  const youtube=await ctx.newPage();await youtube.goto(origin+'/youtube/youtube.html');
  await youtube.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
  assert.equal(await youtube.locator('#youtubeApp').evaluate(e=>getComputedStyle(e).getPropertyValue('--yt-bg').trim()),'#f7f7f6');
@@ -73,6 +71,7 @@ try {
  });
  assert.ok(await contrast(command.locator('.cc-btn'))>=4.5,'Command Center controls have readable contrast');
  assert.ok(await contrast(apps.locator('#search'))>=4.5,'Apps search has readable contrast');
+ assert.ok(await contrast(music.locator('#search'))>=4.5,'Music search has readable contrast');
  // Exercise the real protected Entry and Games markup with mock account APIs.
  const catalogCtx=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
  await catalogCtx.route('**/api/**',route=>route.fulfill({json:{ok:true,items:[],preferred_name:'LightTest',profile:{username:'LightTest'},global:{},notifications:[]},headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}}));

@@ -4,7 +4,8 @@ import {decodeToken,verifyProxyOption,verifyProxyOptions} from '../apps/cosmic-p
 
 const worker=readFileSync('worker.js','utf8');
 const start=worker.indexOf('async function cosmicPrxySearchRead(');
-const end=worker.indexOf('// Music endpoints use',start);
+const end=worker.indexOf('\nexport default {',start);
+assert.ok(start>=0&&end>start,'Pr-xy search handlers are present');
 const handler=new Function('hasValidEntrySession','fetch',worker.slice(start,end)+';return handleCosmicPrxySearch;');
 const searchRequest=(q,options={})=>new Request('https://cosmic.example/api/prxy/search?q='+encodeURIComponent(q),options);
 let calls=[];

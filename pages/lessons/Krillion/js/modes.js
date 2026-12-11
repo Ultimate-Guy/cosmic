@@ -16,7 +16,7 @@
   }
   const rnd = () => Math.random();
   const pickPrompt = (exclude = []) => {
-    const pool = B.prompts.filter((p) => !exclude.includes(p.id) && p.answers.length > 25);
+    const pool = B.openPrompts.filter((p) => !exclude.includes(p.id) && p.answers.length > 25);
     return pool[Math.floor(rnd() * pool.length)];
   };
   function startTimer(seconds, onTick, onEnd, opts = {}) {
@@ -198,7 +198,7 @@
   const BLITZ_SECS = 60;
   function blitz() { countdown('Blitz: 60 seconds, as many prompts as you can', blitzPlay); }
   function blitzPlay() {
-    const run = { mode: 'blitz', phase: 'ask', queue: B.shuffle(B.prompts, rnd), score: 0, cleared: 0, streak: 0, log: [] };
+    const run = { mode: 'blitz', phase: 'ask', queue: B.shuffle(B.openPrompts, rnd), score: 0, cleared: 0, streak: 0, log: [] };
     A.setRun(run);
     A.screen(`
       <div class="game-top">
@@ -212,7 +212,7 @@
       <div class="blitz-log" id="blitzLog" aria-live="polite"></div>`);
     const tmr = startTimer(BLITZ_SECS, (st) => { paintTank('tank', st.left / BLITZ_SECS, st.left < 10); $('#timeLeft').textContent = Math.ceil(st.left) + 's'; }, () => blitzEnd(run), { tickFrom: 10 });
     const show = () => {
-      run.prompt = run.queue.pop() || (run.queue = B.shuffle(B.prompts, rnd)).pop();
+      run.prompt = run.queue.pop() || (run.queue = B.shuffle(B.openPrompts, rnd)).pop();
       $('#blitzStage').innerHTML = `<div class="blitz-card"><p class="prompt-cat">${esc(run.prompt.cat)}</p><h1 class="prompt-q" aria-label="${esc(run.prompt.q)}">${A.words(run.prompt.q)}</h1></div>`;
     };
     const mult = () => (run.streak >= 6 ? 2 : run.streak >= 3 ? 1.5 : 1);
@@ -471,7 +471,7 @@
     } catch (e) { return null; }
   }
   function challengeNew() {
-    const ids = B.shuffle(B.prompts.map((p) => p.id), rnd).slice(0, 7);
+    const ids = B.shuffle(B.openPrompts.map((p) => p.id), rnd).slice(0, 7);
     challengePlay({ ids, name: null, score: null, fresh: true });
   }
   function challengePlay(ch) {

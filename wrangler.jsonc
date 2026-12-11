@@ -7,7 +7,6 @@
     "COSMIC_MAIL_AUTO_BACKUP": "enabled",
     "COSMIC_CLOUD_AUTO_BACKUP": "enabled"
   },
-  "ratelimits": [{"name":"MUSIC_RATE_LIMITER","namespace_id":"74583021961","simple":{"limit":90,"period":60}}],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

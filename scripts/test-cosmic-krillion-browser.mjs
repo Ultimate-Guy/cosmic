@@ -63,6 +63,28 @@ try {
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('#homeBtn').click();
     await page.locator('[data-mode="cosmic"]').click();assert.match(await page.locator('.hint-line').innerText(),/no extra air/);
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#homeBtn').click();
+    await page.locator('[data-mode="facts"]').click();
+    const factIds=await page.evaluate(()=>window.KApp.getRun().prompts.map(p=>p.id));
+    assert.equal(factIds.length,7);
+    assert.equal(await page.evaluate(()=>new Set(window.KApp.getRun().prompts.map(p=>p.cat)).size),7);
+    for(let i=0;i<7;i++){
+      const answer=await page.evaluate(()=>window.KApp.getRun().prompt.answers[0].display);
+      if(i===0){
+        await page.getByRole('button',{name:'Reveal answer',exact:true}).click();
+        assert.equal(await page.locator('.reveal-answer').innerText(),answer);
+        assert.match(await page.locator('.tier-badge').innerText(),/no points/i);
+      }else{
+        await page.locator('#guessInput').fill(answer);await page.locator('#guessInput').press('Enter');
+        assert.match(await page.locator('.tier-badge').innerText(),/Correct/i);
+      }
+      assert.ok((await page.locator('.reveal-blurb').innerText()).length>25,'every fact gives context');
+      await page.locator('#nextBtn').click();
+    }
+    assert.match(await page.locator('.profile').getAttribute('aria-label'),/6,000 metres/);
+    await page.locator('#again').click();
+    assert.equal(await page.evaluate(ids=>window.KApp.getRun().prompts.some(p=>ids.includes(p.id)),factIds),false,'Fact Dive replay gives fresh questions');
     assert.deepEqual(errors,[]);
     await page.close();
   }

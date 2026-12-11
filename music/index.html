@@ -6,78 +6,32 @@
   <meta name="referrer" content="no-referrer">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="music.css?v=11">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
+  <link rel="stylesheet" href="music.css?v=monochrome-1">
 </head>
 <body>
 <script>try{if(sessionStorage.getItem('cosmicGamesAccessGrantedV1')!=='1'){document.documentElement.style.visibility='hidden';location.replace('../pages/lessons/lessons.html')}}catch(_){location.replace('../pages/lessons/lessons.html')}</script>
 <header class="topbar">
-  <a class="brand" href="../pages/lessons/lessons.html"><img src="../imgs/cosmic.png" alt=""><span>COSMIC <b>MUSIC</b></span></a>
-  <nav aria-label="Cosmic navigation"><a href="../pages/lessons/lessons.html">Games</a><a href="../apps/apps.html">Apps</a><a href="../youtube/youtube.html">YouTube</a><a class="active" href="index.html" aria-current="page">Music</a><a href="../offline-packs.html#cc-music-packs">Offline Packs</a><a href="../settings/settings.html">Settings</a></nav>
+  <a class="brand" href="../pages/lessons/lessons.html"><img src="../imgs/cosmic.png" alt=""> Cosmic Music</a>
+  <nav aria-label="Cosmic navigation"><a href="../pages/lessons/lessons.html">Games</a><a href="../apps/apps.html">Apps</a><a href="../offline-packs.html#cc-music-packs">Offline Packs</a><a href="../settings/settings.html">Settings</a></nav>
 </header>
-<div class="layout">
-  <aside aria-label="Music library">
-    <p class="sidebar-label">YOUR MUSIC</p>
-    <button class="side active" data-view="browse" type="button">⌂ <span>Music</span></button>
-    <button class="side" data-view="discover" type="button">✦ <span>Discover</span></button>
-    <button class="side" data-view="search" type="button">⌕ <span>Search</span></button>
-    <button class="side" data-view="library" type="button">♡ <span>Favorites</span></button>
-    <button class="side" data-view="recent" type="button">◷ <span>Recent</span></button>
-    <button class="side" data-view="queue" type="button">≡ <span>Queue</span></button>
-    <p class="sidebar-label playlist-label">COLLECTIONS</p>
-    <button class="side" data-view="playlists" type="button">▤ <span>Playlists</span></button>
-    <div class="aside-bottom"><strong>Your music, your space.</strong><p>Favorites, playlists and recent tracks stay on this browser.</p></div>
-  </aside>
-  <main>
-    <div class="music-header">
-      <form id="search-form"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="120" placeholder="Search songs, artists or remixes" aria-label="Search songs, artists, albums" autocomplete="off" required><button type="submit">Search</button></form>
-      <select id="music-source" aria-label="Music catalog"><option value="discover" selected>All sources</option><option value="legacy">Classic</option></select>
-      <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false" title="Toggle player glow">◐</button>
-    </div>
-    <section class="hero">
-      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1>Music for<br><em>your universe.</em></h1><p>Discover new tracks, build a queue, and save favorites and playlists.</p></div>
-      <div class="hero-actions"><button id="trending-tracks" class="mix-button" type="button">Trending tracks</button><button id="cosmic-mix" class="mix-button" type="button">✦ &nbsp; Cosmic Mix</button></div>
-    </section>
-    <section class="workspace" aria-label="Music results">
-      <div class="section-head"><div><p class="eyebrow" id="section-eyebrow">MADE FOR YOUR ORBIT</p><h2 id="section-title">Your music</h2><p id="section-desc">Search for a track, artist, or album to begin.</p></div></div>
-      <div id="tabs" class="tabs" role="group" aria-label="Search category"><button class="selected" data-type="tracks" type="button">Tracks</button><button data-type="albums" type="button">Albums</button><button data-type="artists" type="button">Artists</button></div>
-      <p id="status" role="status" aria-live="polite">Your next favorite song is waiting.</p>
-      <div id="results" class="results"></div>
-    </section>
-    <section id="originals-player" class="spotify-panel" aria-label="Apple Music player" hidden>
-      <p id="originals-playing"></p>
-      <div class="spotify-actions"><a id="originals-open" target="_blank" rel="noopener noreferrer">Open in Apple Music</a><button id="originals-close" type="button">Close Apple player</button></div>
-      <div id="originals-frame"></div>
-    </section>
-    <section class="spotify-panel" aria-labelledby="spotify-title">
-      <p class="eyebrow">OPTIONAL PLAYER</p>
-      <h2 id="spotify-title">Play a music link</h2>
-      <p>Try Today’s Top Hits or paste a supported track, album, or playlist link. Some tracks may only offer previews or require sign-in.</p>
-      <div class="spotify-actions">
-        <button id="spotify-hits" type="button">Load Today’s Top Hits</button>
-        <a id="spotify-search" href="https://open.spotify.com/search" target="_blank" rel="noopener noreferrer">Find music links</a>
-      </div>
-      <form id="spotify-form">
-        <input id="spotify-url" type="text" maxlength="400" aria-label="Track, album, or playlist link" placeholder="Paste a music link" autocomplete="off" required>
-        <button type="submit">Load player</button>
-      </form>
-      <p id="spotify-status" role="status" aria-live="polite"></p>
-      <div id="spotify-player" hidden>
-        <div class="spotify-actions"><a id="spotify-open" target="_blank" rel="noopener noreferrer">Open original link</a><button id="spotify-close" type="button">Close player</button></div>
-        <div id="spotify-frame"></div>
-      </div>
-    </section>
-    <section id="lyrics-panel" class="lyrics-panel" hidden><div class="lyrics-head"><div><p class="eyebrow">WORDS IN ORBIT</p><h2>Lyrics</h2></div><button id="lyrics-close" type="button" aria-label="Close lyrics">×</button></div><pre id="lyrics-text">Choose a track to see lyrics.</pre></section>
-    <p class="disclaimer">Availability varies by source. YouTube results open in a new tab. Apple Music and Spotify use their own players, outside the Cosmic queue.</p>
-  </main>
-</div>
-<footer class="player" aria-label="Music player">
-  <div class="playing"><div class="cover" aria-hidden="true">♫</div><div class="playing-text"><strong id="current-title">Nothing playing</strong><span id="current-artist">Choose a track to begin</span></div><button id="favorite" class="icon" type="button" aria-label="Save current track" title="Save track">♡</button></div>
-  <div class="transport"><div class="buttons"><button id="shuffle" class="icon" type="button" title="Shuffle" aria-label="Shuffle" aria-pressed="false">⤨</button><button id="previous" class="icon" type="button" title="Previous" aria-label="Previous track">⏮</button><button id="play" class="play" type="button" title="Play or pause" aria-label="Play">▶</button><button id="next" class="icon" type="button" title="Next" aria-label="Next track">⏭</button><button id="repeat" class="icon" type="button" title="Repeat" aria-label="Repeat" aria-pressed="false">↻</button></div><div class="timeline"><span id="elapsed">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="duration">0:00</span></div></div>
-  <div class="extras"><button id="lyrics" type="button" title="Show lyrics">Lyrics</button><span id="player-source" aria-live="polite"></span><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
-  <audio id="audio" preload="none"></audio>
-</footer>
-<script src="music.js?v=12" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<main>
+  <section class="listening" aria-labelledby="music-title">
+    <p class="eyebrow">COSMIC MUSIC · MONOCHROME</p>
+    <h1 id="music-title">Find your next favorite track.</h1>
+    <p class="intro">Search for a song, artist, or album. Results and playback open on Monochrome in a new tab.</p>
+    <form id="search-form" action="https://monochrome.st/" target="_blank" rel="noopener noreferrer">
+      <label for="search">Search Monochrome</label>
+      <div class="search-row"><input id="search" type="search" placeholder="Song, artist, or album" maxlength="120" autocomplete="off" required><button type="submit">Search</button></div>
+    </form>
+    <a class="browse" href="https://monochrome.st/" target="_blank" rel="noopener noreferrer">Browse Monochrome <span aria-hidden="true">↗</span></a>
+  </section>
+  <section class="offline" aria-labelledby="offline-title">
+    <div><h2 id="offline-title">Offline Music Packs</h2><p>Play audio you’ve already saved on this device.</p></div>
+    <a href="../offline-packs.html#cc-music-packs">Open Offline Packs</a>
+  </section>
+</main>
+<script src="music.js?v=monochrome-1" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

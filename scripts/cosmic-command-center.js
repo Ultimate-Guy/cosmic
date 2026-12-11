@@ -337,11 +337,15 @@ async function openOfflinePacksFromDashboard(event){
  // instead of sending the tab to a browser connection error.
  event.preventDefault();
  try{
-  const registration=await navigator.serviceWorker?.getRegistration(link.href);
-  if(registration?.active&&'caches' in window){
+  const target=new URL(link.href);
+  const sw=navigator.serviceWorker;
+  if('caches' in window&&(sw?.controller||(await sw?.getRegistration(target.href))?.active)){
    const cache=await caches.open('cosmic-command-center-v1');
-   const cached=await cache.match(BASE+'offline-packs.html',{ignoreSearch:true})||await cache.match(BASE+'offline-packs',{ignoreSearch:true});
-   if(cached){location.assign(link.href);return;}
+   const aliases=[target.pathname,target.pathname.replace(/\.html$/,'')];
+   for(const path of new Set(aliases)){
+    target.pathname=path;
+    if(await cache.match(target.href,{ignoreSearch:true})){location.assign(target.href);return;}
+   }
   }
  }catch(_){}
  toast('Offline Packs isn’t ready on this device. Reconnect and open Offline Packs once before going offline.');

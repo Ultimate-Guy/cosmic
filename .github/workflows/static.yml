@@ -203,7 +203,6 @@ jobs:
           node scripts/test-cosmic-rivals-proxy.mjs
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node scripts/test-cosmic-game-health-evidence.mjs
-          node scripts/test-cosmic-music-relay.mjs
           node --check scripts/validate-game-iframes.mjs
           python3 scripts/test-cosmic-deploy-utils.py
           node scripts/test-cosmic-secret-hygiene.mjs

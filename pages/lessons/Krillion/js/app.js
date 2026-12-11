@@ -293,7 +293,7 @@
       hero = `
         <p class="dive-no">Dive #${diveNo(d)}, ${niceDate(d)}</p>
         <h1 class="home-title">Obvious answers float.<span class="sink">Rare ones sink.</span></h1>
-        <p class="home-lede">Seven prompts, ${C.roundSeconds} seconds each. Find the less obvious answers and dive deeper. Tiers are hand-picked, not live popularity rankings.</p>
+        <p class="home-lede">${B.prompts.length} questions across all modes. In Classic Daily, find the less obvious answers and dive deeper. Tiers are hand-picked, not live popularity rankings.</p>
         <div class="home-actions">
           <button class="btn krill" id="begin">${playing ? `Resume dive, prompt ${Math.min(7, rec.results.length + 1)} of 7` : 'Begin dive'}</button>
           <button class="btn ghost" id="howTo">How it works</button>
@@ -380,13 +380,30 @@
     FX.sfx.start();
     run = { mode: 'practice', cat: 'Cosmic Dive', cosmicRules: true,
       rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 },
-      prompts: B.shuffle(B.prompts, Math.random).slice(0, 7), phase: 'ask' };
+      prompts: B.shuffle(B.openPrompts, Math.random).slice(0, 7), phase: 'ask' };
+    nextRound();
+  }
+  // Give a dive variety instead of letting the largest category dominate.
+  let factSeen = new Set();
+  function startFactDive() {
+    const available = () => B.factPrompts.filter(p => !factSeen.has(p.id));
+    let pool = available();
+    if (pool.length < 7) { factSeen = new Set(); pool = available(); }
+    const shuffled = B.shuffle(pool, Math.random);
+    const categories = new Map();
+    for (const p of shuffled) if (!categories.has(p.cat)) categories.set(p.cat, p);
+    const selected = B.shuffle(Array.from(categories.values()), Math.random).slice(0, 7);
+    if (selected.length < 7) selected.push(...shuffled.filter(p => !selected.includes(p)).slice(0, 7-selected.length));
+    selected.forEach(p => factSeen.add(p.id));
+    FX.sfx.start();
+    run = { mode:'practice', cat:'Fact Dive', cosmicRules:true, factDive:true,
+      rec:{results:[], remaining:C.roundSeconds, tried:[], score:0}, prompts:selected, phase:'ask' };
     nextRound();
   }
   const runDepth = (score) => score * (run && run.cosmicRules ? 10 : 4);
 
   function startPractice(cat) {
-    const pool = B.prompts.filter((p) => cat === 'Cosmic discoveries' ? p.id.startsWith('cosmic-') : p.cat === cat);
+    const pool = B.openPrompts.filter((p) => cat === 'Everything' || (cat === 'Cosmic discoveries' ? p.id.startsWith('cosmic-') : p.cat === cat));
     const ps = B.shuffle(pool, Math.random).slice(0, 7);
     FX.sfx.start();
     run = { mode: 'practice', cat, rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 }, prompts: ps, phase: 'ask' };
@@ -416,7 +433,7 @@
         <div class="prompt-card">
           <small class="pc-label">Prompt ${i + 1} of ${n} <span>· ${esc(p.cat)}</span></small>
           <h1 class="prompt-q" aria-label="${esc(p.q)}">${words(p.q)}</h1>
-          <p class="pc-sub">rarer answers sink deeper</p>
+          <p class="pc-sub">${p.fact ? 'One factual answer · common spellings accepted' : 'rarer answers sink deeper'}</p>
         </div>
         <form class="guess dial-row" id="guessForm" autocomplete="off">
           <div class="dial" aria-label="Seconds of air left"><svg viewBox="0 0 48 48" aria-hidden="true">
@@ -427,11 +444,13 @@
         </form>
         <div class="tank thin" id="tank"><div class="tank-fill" id="tankFill"></div></div>
         <div class="tried" id="tried" aria-live="polite">${rec.tried.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
+        ${p.fact ? '<button class="btn ghost small" id="showFact">Reveal answer</button>' : ''}
         <p class="hint-line">${run.cosmicRules ? 'Wrong or unlisted guesses cost no extra air.' : `Wrong guesses cost ${C.wrongPenalty} seconds.`} The first answer that counts ends the prompt.</p>
       </div>`);
     const inp = $('#guessInput');
     inp.focus();
     $('#guessForm').onsubmit = (e) => { e.preventDefault(); guess(inp.value); };
+    if (p.fact) $('#showFact').onclick = () => { stopTimer(); endRound(null); };
     runClock();
   }
 
@@ -471,8 +490,9 @@
     const raw = String(text || '').trim();
     if (!raw) return;
     const rec = run.rec;
-    const k = B.key(raw);
-    if (rec.tried.some((t) => B.key(t) === k)) { toast('Already tried that one.'); inp.select(); return; }
+    const guessKey = run.prompt.fact ? B.factKey : B.key;
+    const k = guessKey(raw);
+    if (rec.tried.some((t) => guessKey(t) === k)) { toast('Already tried that one.'); inp.select(); return; }
     const hit = B.match(run.prompt, raw);
     ripple(inp);
     if (hit && (hit.near || hit.ambiguous)) { closeCall(inp, hit); return; }
@@ -533,15 +553,17 @@
     const tc = hit ? 'tc-' + hit.tier : 'tc-x';
     const LG = window.KLog;
     const fresh = hit && LG && LG.last && LG.last.pid === p.id && LG.last.id === hit.id && LG.last.fresh;
-    const deeper = B.deeperExamples(p, hit ? hit.tier : null, 4);
+    const deeper = p.fact ? [] : B.deeperExamples(p, hit ? hit.tier : null, 4);
     const sample = hit ? [] : B.shuffle(p.byTier.p, Math.random).slice(0, 2);
     stage.innerHTML = `
       <div class="reveal ${tc}">
         <p class="prompt-cat">${esc(p.q)}</p>
-        ${hit ? `<span class="tier-badge"><span class="em">${T[hit.tier].emoji}</span>${esc(T[hit.tier].name)}</span>
+        ${hit ? `<span class="tier-badge"><span class="em">${T[hit.tier].emoji}</span>${esc(p.fact ? 'Correct' : T[hit.tier].name)}</span>
           <h2 class="reveal-answer" aria-label="${esc(hit.display)}">${letters(hit.display)}</h2>
           <p class="reveal-pts">+${T[hit.tier].pts} points, ${runDepth(T[hit.tier].pts)} m deeper${fresh ? ` <span class="new-tag">New in your logbook +${T[hit.tier].pts} XP</span>` : ''}</p>
-          <p class="reveal-blurb">${esc(T[hit.tier].blurb)}</p>`
+          <p class="reveal-blurb">${esc(p.fact || T[hit.tier].blurb)}</p>`
+        : p.fact ? `<span class="tier-badge">Answer revealed · no points</span>
+          <h2 class="reveal-answer">${esc(p.answers[0].display)}</h2><p class="reveal-blurb">${esc(p.fact)}</p>`
         : `<span class="tier-badge"><span class="em">${B.MISS_EMOJI}</span>Out of air</span>
           <h2 class="reveal-answer">No answer counted.</h2>
           <p class="reveal-blurb">You stay at this depth. Here’s what was down there.</p>`}
@@ -549,7 +571,8 @@
           ${run.mode === 'daily' && hit ? `<div id="crowd"><h4>How other divers answered</h4><p class="muted" id="crowdText">Checking today’s answers…</p><div class="crowd-bar"><i id="crowdBar"></i></div></div>` : ''}
           ${!hit && sample.length ? `<div><h4>Plankton you could have grabbed</h4><div class="chips">${sample.map((a) => `<span class="chip">${esc(a.display)}</span>`).join('')}</div></div>` : ''}
           ${deeper.length ? `<div><h4>${hit && hit.tier === 'k' ? 'Other deep answers' : 'Deeper answers on the list'}</h4><div class="chips">${deeper.map((a) => `<span class="chip tc-${a.tier}"><i>${T[a.tier].emoji}</i>${esc(a.display)}</span>`).join('')}</div></div>` : ''}
-          ${result.tried.length ? `<div><h4>Think a rejected guess should count?</h4><div class="chips">${result.tried.map((t, i) => `<button class="chip" data-suggest="${i}">Suggest “${esc(t)}”</button>`).join('')}</div></div>` : ''}
+          ${!p.fact && p.krill && hit?.id !== p.krill.id ? `<p class="muted">Deepest answer on the list: <b>${esc(p.krill.display)}</b></p>` : ''}
+          ${!p.fact && result.tried.length ? `<div><h4>Think a rejected guess should count?</h4><div class="chips">${result.tried.map((t, i) => `<button class="chip" data-suggest="${i}">Suggest “${esc(t)}”</button>`).join('')}</div></div>` : ''}
         </div>
         <div class="reveal-actions"><button class="btn ${last ? 'krill' : ''}" id="nextBtn">${last ? 'See your dive' : 'Next prompt'}</button>
           ${LG ? '<button class="btn ghost small" id="vaultBtn">Answer vault</button>' : ''}
@@ -639,7 +662,7 @@
       if (!p) return '';
       return `<li class="${r.tier ? 'tc-' + r.tier : 'tc-x'}"><span class="em">${emojiOf(r)}</span>
         <div><div class="q">${window.KLog ? `<button class="linkish q-vault" data-vault="${esc(p.id)}" data-hl="${esc(r.key || '')}" title="Open this prompt’s answer vault">${esc(p.q)}</button>` : esc(p.q)}</div>
-          <div class="a ${r.tier ? '' : 'miss'}">${r.tier ? esc(r.answer) : 'Out of air'}${r.tier ? ` <span class="faint" style="font:400 14px var(--body)">${esc(T[r.tier].name)}</span>` : ''}</div>
+          <div class="a ${r.tier ? '' : 'miss'}">${r.tier ? esc(r.answer) : p.fact ? `Answer: ${esc(p.answers[0].display)}` : 'Out of air'}${r.tier ? ` <span class="faint" style="font:400 14px var(--body)">${esc(p.fact ? 'Correct' : T[r.tier].name)}</span>` : ''}</div>
           ${p.krill ? `<div class="k">One in a Krillion: <b>${esc(p.krill.display)}</b></div>` : ''}</div>
         <span class="pts">${r.pts ? '+' + r.pts : '0'}</span></li>`;
     }).join('')}</ol>`;
@@ -714,6 +737,7 @@
   function practiceSummary() {
     const rec = run.rec;
     const cosmicRules = !!run.cosmicRules;
+    const factDive = !!run.factDive;
     const depth = runDepth(rec.score);
     const cat = run.cat;
     const ps = run.prompts;
@@ -730,7 +754,7 @@
       <div class="panel profile-panel">${profileSvg(rec.results, { anim: true, scale: cosmicRules ? 2.5 : 1 })}</div>
       <div class="panel">${roundsList(rec.results, ps)}</div>`);
     countUp($('#countUp'), depth);
-    $('#again').onclick = () => cosmicRules ? startCosmicDive() : startPractice(cat);
+    $('#again').onclick = () => factDive ? startFactDive() : cosmicRules ? startCosmicDive() : startPractice(cat);
     $('#pickPack').onclick = packs;
   }
 
@@ -739,20 +763,20 @@
     run = null;
     FX.setDepth(0);
     const cats = {};
-    for (const p of B.prompts) cats[p.cat] = (cats[p.cat] || 0) + 1;
+    for (const p of B.openPrompts) cats[p.cat] = (cats[p.cat] || 0) + 1;
     screen(`
       <div class="home-hero" style="padding-bottom:0">
         <p class="dive-no">Practice packs</p>
         <h1 class="home-title" style="font-size:clamp(40px,10vw,64px)">Pick your water.</h1>
         <p class="home-lede">Seven random prompts from one topic. Same scoring, no leaderboard, play as often as you like.</p>
       </div>
-      <div class="pack-grid"><button class="pack pack-cosmic" data-cat="Cosmic discoveries"><b>✦ Cosmic discoveries</b><span>${B.prompts.filter((p) => p.id.startsWith('cosmic-')).length} new prompts</span></button>${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
-        <button class="pack" data-cat="*"><b>Everything</b><span>${B.prompts.length} prompts, all topics</span></button></div>`);
+      <div class="pack-grid"><button class="pack pack-cosmic" data-cat="Cosmic discoveries"><b>✦ Cosmic discoveries</b><span>${B.openPrompts.filter((p) => p.id.startsWith('cosmic-')).length} new prompts</span></button>${Object.keys(cats).sort().map((c) => `<button class="pack" data-cat="${esc(c)}"><b>${esc(c)}</b><span>${cats[c]} prompts</span></button>`).join('')}
+        <button class="pack" data-cat="*"><b>Everything</b><span>${B.openPrompts.length} prompts, all topics</span></button></div>`);
     app.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => {
       const c = b.dataset.cat;
       if (c === '*') {
         FX.sfx.start();
-        run = { mode: 'practice', cat: 'Everything', rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 }, prompts: B.shuffle(B.prompts, Math.random).slice(0, 7), phase: 'ask' };
+        run = { mode: 'practice', cat: 'Everything', rec: { results: [], remaining: C.roundSeconds, tried: [], score: 0 }, prompts: B.shuffle(B.openPrompts, Math.random).slice(0, 7), phase: 'ask' };
         nextRound();
       } else startPractice(c);
     });
@@ -761,12 +785,12 @@
   /* ---------------- endless ---------------- */
   function startEndless() {
     FX.sfx.start();
-    run = { mode: 'endless', queue: B.shuffle(B.prompts, Math.random), air: C.endlessAir, score: 0, cleared: 0, log: [], tried: [], phase: 'ask' };
+    run = { mode: 'endless', queue: B.shuffle(B.openPrompts, Math.random), air: C.endlessAir, score: 0, cleared: 0, log: [], tried: [], phase: 'ask' };
     FX.setDepth(0);
     endlessPrompt();
   }
   function endlessPrompt() {
-    if (!run.queue.length) run.queue = B.shuffle(B.prompts, Math.random);
+    if (!run.queue.length) run.queue = B.shuffle(B.openPrompts, Math.random);
     const p = run.prompt = run.queue.pop();
     run.phase = 'ask'; run.tried = [];
     screen(`
@@ -1033,6 +1057,7 @@
 
   /* ---------------- modes registry ---------------- */
   const BUILTIN = [
+    { id: 'facts', title: 'Fact Dive', blurb: `${B.factPrompts.length} new questions across ${new Set(B.factPrompts.map(p=>p.cat)).size} topics. Reveal the answer and learn why.`, how: 'deals seven factual questions, each with a short explanation. There is no leaderboard or wrong-guess penalty.', art: '🔍', start: () => startFactDive() },
     { id: 'cosmic', title: 'Cosmic Dive', blurb: 'Unlimited seven-prompt dives. Ten metres per point, no wrong-guess penalty.', how: 'is an unlimited seven-prompt dive with 25 seconds each, no wrong-guess penalty and 10 metres per point. It does not submit to the classic daily leaderboard.', art: '✦', start: () => startCosmicDive() },
     { id: 'endless', title: 'Endless', blurb: 'One tank of air. Rare answers refill it. Go until you run dry.', how: `starts you with a ${C.endlessAir}-second tank. Every answer that counts refills it, rarer ones by more.`,
       art: '♾️', start: () => startEndless(), best: () => (S.endless.best ? `Best ${fmt(S.endless.best)} pts` : '') },

@@ -1,18 +1,26 @@
 (() => {
+  try { if (sessionStorage.getItem('cosmicGamesAccessGrantedV1') !== '1') return; }
+  catch (_) { return; }
   const form = document.getElementById('search-form');
   const input = document.getElementById('search');
+  const player = document.getElementById('music-player');
+  const direct = document.getElementById('music-direct');
+  const home = 'https://monochrome.st/';
+  function show(url) {
+    if (player.src !== url) player.src = url;
+    direct.href = url;
+  }
   input.addEventListener('input', () => input.setCustomValidity(''));
   form.addEventListener('submit', event => {
+    event.preventDefault();
     const query = input.value.trim();
     if (!query || /^\.{1,2}$/.test(query)) {
-      event.preventDefault();
       input.setCustomValidity('Enter a song, artist, or album.');
       input.reportValidity();
       return;
     }
-    // Fixed official origin; the query is exactly one encoded path segment.
-    form.action = 'https://monochrome.st/search/' + encodeURIComponent(query.toWellFormed());
-    // GET form submissions can append an empty query string. It isn't needed
-    // by Monochrome, which reads the search terms from the pathname.
+    show(home + 'search/' + encodeURIComponent(query.toWellFormed()));
   });
+  document.getElementById('music-home').addEventListener('click', () => show(home));
+  show(home);
 })();

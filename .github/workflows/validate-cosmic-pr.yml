@@ -327,6 +327,22 @@ jobs:
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/test-cosmic-music-browser.mjs
           node scripts/test-drive-mad-save-browser.mjs
+      - name: Check official Monochrome playback when the player changes
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 2
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$PR_BASE"
+          if git diff --quiet "$PR_BASE" HEAD -- music/; then exit 0; fi
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          if ! output=$(COSMIC_MONOCHROME_LIVE=1 node scripts/test-cosmic-music-browser.mjs 2>&1); then
+            printf '%s\n' "$output"
+            detail=$(printf '%s\n' "$output" | grep -m1 'Error: Live Monochrome' || true)
+            printf '::error::Official playback probe failed: %s\n' "$detail"
+            exit 1
+          fi
+          printf '%s\n' "$output"
       - name: Test Home navigation and session recovery
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

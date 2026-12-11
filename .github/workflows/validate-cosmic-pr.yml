@@ -383,13 +383,22 @@ jobs:
       - name: Test offline game input and save behavior
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          node scripts/test-cosmic-offline-packs-page-browser.mjs
-          node scripts/test-cosmic-offline-input-browser.mjs
-          node scripts/test-cosmic-offline-unity-browser.mjs
-          node scripts/test-cosmic-offline-save-browser.mjs
-          node scripts/test-cosmic-krillion-browser.mjs
-          node scripts/test-cosmic-krillion-launch-browser.mjs
-          node scripts/test-cosmic-scratch-appel-browser.mjs
+          for test in \
+            test-cosmic-offline-packs-page-browser.mjs \
+            test-cosmic-offline-input-browser.mjs \
+            test-cosmic-offline-unity-browser.mjs \
+            test-cosmic-offline-save-browser.mjs \
+            test-cosmic-krillion-browser.mjs \
+            test-cosmic-krillion-launch-browser.mjs \
+            test-cosmic-scratch-appel-browser.mjs; do
+            if ! output=$(node "scripts/$test" 2>&1); then
+              printf '%s\n' "$output"
+              detail=$(printf '%s\n' "$output" | grep -m1 -E 'Error:|AssertionError' || true)
+              printf '::error::%s failed: %s\n' "$test" "$detail"
+              exit 1
+            fi
+            printf '%s\n' "$output"
+          done
 
   music-live-probe:
     name: Opt-in real music provider probe

@@ -20,7 +20,7 @@ assert.ok(js.includes('personal_nicknames')&&worker.includes('cosmic_chat_nickna
   'private nicknames must be fetched only for their viewer and stored separately from public profiles');
 assert.ok(js.includes('chatDisplayName(message.username')&&js.includes('chatDisplayName(member.username'),
   'private nicknames must appear in chat messages and member rows');
-assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v4-streak'), 'chat must load the touch-friendly message action layout');
+assert.ok(html.includes('css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v5-light'), 'chat must load the touch-friendly message action layout');
 assert.ok(html.includes('aria-haspopup="true"')&&html.includes('aria-controls="chat-emoji-picker"'), 'emoji control must expose an accessible picker state');
 assert.ok(!html.includes('cosmic-chat-renovation-v2-float-panels'), 'chat must not reference the superseded floating-panel renovation stylesheet; the current v3 stylesheet is checked above');
 assert.ok(html.includes('<nav class="server-rail" aria-label="Cosmic spaces">'), 'a keyboard-accessible space rail must exist');

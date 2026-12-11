@@ -39,7 +39,7 @@
   if(script&&!script.hasAttribute('data-mode-only')){
     const link=document.createElement('link');
     link.rel='stylesheet';
-    link.href=new URL('settings-light.css?v=2',script.src).href;
+    link.href=new URL('settings-light.css?v=4',script.src).href;
     document.head.appendChild(link);
   }
   window.addEventListener('storage',event=>{if(!event.key||event.key===modeKey||event.key===scheduleKey)refresh();});

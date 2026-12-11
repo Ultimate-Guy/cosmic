@@ -7,7 +7,7 @@
   const path = String(location.pathname || '');
   const base = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
   const isCommand = path === '/' || path === base || /\/index\.html$/i.test(path);
-  const isPacks = /\/offline-packs\.html$/i.test(path);
+  const isPacks = /\/offline-packs(?:\.html)?$/i.test(path);
   const isGames = /\/pages\/lessons\/lessons(?:\.html)?$/i.test(path);
   const isStudio = /\/cosmic-studio(?:\.html)?$/i.test(path);
   const isEmbeddedStudio = isStudio && window.self !== window.top;

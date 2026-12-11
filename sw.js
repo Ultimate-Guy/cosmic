@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v14';
+const CACHE = 'cosmic-shell-v15';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -8,8 +8,8 @@ const COMMAND_CENTER_PRECACHE = [
   './index.html',
   './offline-packs.html',
   './imgs/cosmic.png',
-  './settings/color-mode.js?v=2',
-  './settings/settings-light.css?v=2',
+  './settings/color-mode.js?v=3',
+  './settings/settings-light.css?v=4',
   './scripts/cosmic-panic.js',
   './scripts/cosmic-entry-cloak.js',
   './scripts/cosmic-required-account.js',

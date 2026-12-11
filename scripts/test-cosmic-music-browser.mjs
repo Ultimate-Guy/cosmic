@@ -4,9 +4,9 @@ import {chromium} from 'playwright-core';
 
 const live=process.env.COSMIC_MONOCHROME_LIVE==='1';
 const base=live?'https://cosmicv2.v75ultimate.workers.dev':'https://cosmic.example';
-const music=base+'/music/index.html';
+const music=base+'/music/online.html';
 const home='https://monochrome.st/';
-const files={'/music/index.html':['music/index.html','text/html'],'/music/music.js':['music/music.js','text/javascript'],'/music/music.css':['music/music.css','text/css']};
+const files={'/music/online.html':['music/online.html','text/html'],'/music/music.js':['music/music.js','text/javascript'],'/music/music.css':['music/music.css','text/css']};
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
 const wav=Buffer.alloc(32044);
 wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);

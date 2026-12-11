@@ -10011,7 +10011,7 @@ function serveBotOrDirectScriptDecoy(request, url, forced = false) {
     '/', '/index.html', '/offline.html', '/pages/lessons/lessons.html', '/cosmic-hub.html',
     '/cosmic-platform.html', '/cosmic-features.html', '/cosmic-studio.html', '/offline-packs.html',
     '/cosmic-repair.html', '/cosmic-doctor.html', '/chat.html',
-    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html', '/music/index.html'
+    '/settings/settings.html', '/apps/apps.html', '/youtube/youtube.html', '/music/index.html', '/music/online.html', '/music/online'
   ]);
 
   if (forced) {

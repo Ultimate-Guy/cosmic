@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="frame-src https://monochrome.st">
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
-  <link rel="stylesheet" href="music.css?v=monochrome-2">
+  <link rel="stylesheet" href="music.css?v=library-1">
 </head>
 <body>
 <script>try{if(sessionStorage.getItem('cosmicGamesAccessGrantedV1')!=='1'){document.documentElement.style.visibility='hidden';location.replace('../pages/lessons/lessons.html')}}catch(_){location.replace('../pages/lessons/lessons.html')}</script>
@@ -17,25 +17,26 @@
   <a class="brand" href="../pages/lessons/lessons.html"><img src="../imgs/cosmic.png" alt=""> Cosmic Music</a>
   <nav aria-label="Cosmic navigation"><a href="../pages/lessons/lessons.html">Games</a><a href="../apps/apps.html">Apps</a><a href="../offline-packs.html#cc-music-packs">Offline Packs</a><a href="../settings/settings.html">Settings</a></nav>
 </header>
-<main>
+<main class="music-library">
   <section class="listening" aria-labelledby="music-title">
-    <p class="eyebrow">COSMIC MUSIC · MONOCHROME</p>
+    <p class="eyebrow">YOUR COSMIC LIBRARY</p>
     <h1 id="music-title">Cosmic Music</h1>
-    <p class="intro">Search, browse, and play music in the Monochrome player below. Complete Monochrome’s playback check if prompted.</p>
-    <form id="search-form" action="https://monochrome.st/">
-      <label for="search">Search Monochrome</label>
-      <div class="search-row"><input id="search" type="search" placeholder="Song, artist, or album" maxlength="120" autocomplete="off" required><button type="submit">Search</button></div>
-    </form>
-    <div class="player-actions"><button class="browse" id="music-home" type="button">Browse Monochrome</button><a id="music-direct" href="https://monochrome.st/" referrerpolicy="no-referrer">Player not loading? Open here instead</a></div>
+    <p class="intro">Play the tracks you’ve saved in Cosmic Studio. Your music stays on this device.</p>
+    <label for="search">Search your library</label>
+    <div class="search-row"><input id="search" type="search" placeholder="Track or pack name" maxlength="120" autocomplete="off"></div>
+    <div class="player-actions"><a href="../cosmic-studio.html#offline-music">Add music in Studio</a><a href="online.html">Online streaming (external provider)</a></div>
   </section>
-  <section class="player-panel" aria-label="Online music player">
-    <iframe id="music-player" title="Monochrome music player" allow="autoplay; encrypted-media; fullscreen" allowfullscreen referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>
+  <section class="local-player" aria-labelledby="current-track" hidden>
+    <div><p class="eyebrow">NOW PLAYING</p><h2 id="current-track"></h2><p id="current-pack"></p></div>
+    <audio controls preload="metadata" aria-label="Cosmic Music audio"></audio>
+    <div class="player-actions"><button type="button" id="previous-track">Previous</button><button type="button" id="next-track">Next</button></div>
   </section>
-  <section class="offline" aria-labelledby="offline-title">
-    <div><h2 id="offline-title">Offline Music Packs</h2><p>Play audio you’ve already saved on this device.</p></div>
-    <a href="../offline-packs.html#cc-music-packs">Open Offline Packs</a>
+  <section class="saved-library" aria-labelledby="library-title">
+    <h2 id="library-title">Saved music</h2>
+    <p id="library-status" role="status">Loading your library…</p>
+    <div id="music-packs"></div>
   </section>
 </main>
-<script src="music.js?v=monochrome-2" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="../scripts/cosmic-offline-music.js?v=3" defer></script><script src="library.js?v=1" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

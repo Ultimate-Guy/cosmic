@@ -312,7 +312,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           git fetch --no-tags --depth=1 origin "$PR_BASE"
-          if git diff --quiet "$PR_BASE" HEAD -- music/; then exit 0; fi
+          if git diff --quiet "$PR_BASE" HEAD -- music/online.html music/music.js; then exit 0; fi
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           if ! output=$(COSMIC_MONOCHROME_LIVE=1 node scripts/test-cosmic-music-browser.mjs 2>&1); then
             printf '%s\n' "$output"
@@ -342,6 +342,7 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/test-cosmic-music-browser.mjs
+          node scripts/test-cosmic-music-library-browser.mjs
           node scripts/test-drive-mad-save-browser.mjs
       - name: Test Home navigation and session recovery
         run: |

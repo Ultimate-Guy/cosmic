@@ -168,6 +168,8 @@
     const load=()=>refresh().catch(()=>{submit.disabled=true;report('This browser does not allow offline music storage here.');});
     load();window.addEventListener('focus',load);
   }
+  // Read-only access for Cosmic Music. Studio and Offline Packs keep ownership of writes.
+  window.CosmicSavedMusic = Object.freeze({readPacks});
   mountInstaller();
   mount();
   window.addEventListener('cosmic-command-center-rendered',mount);

@@ -87,6 +87,10 @@ try{
   await page.goto(origin+'/');
   await link.waitFor();
   await page.evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:true,type:'blank'})));
+  await page.waitForFunction(async()=>{
+    const cache=await caches.open('cosmic-command-center-v1');
+    return !!navigator.serviceWorker.controller&&!!await cache.match('/offline-packs');
+  });
   await page.evaluate(async()=>{
     const cache=await caches.open('cosmic-command-center-v1');
     await cache.delete('/offline-packs.html'); // Exercise the canonical cache key on its own.
@@ -96,7 +100,10 @@ try{
   });
   internetUnavailable=true;
   await context.setOffline(true);
-  await link.click();
+  // The offline event redraws the dashboard. Wait for the new link before
+  // activating it, so a rerender cannot swallow a click mid-gesture.
+  await page.locator('.cc-offline-banner').waitFor();
+  await link.evaluate(button=>button.click());
   await waitForNavigation(page,offlinePacksURL,'Offline Packs click after disconnection');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   const retry=page.getByRole('button',{name:'Open offline cloak'});

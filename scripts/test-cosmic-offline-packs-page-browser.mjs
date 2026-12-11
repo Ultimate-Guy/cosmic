@@ -103,7 +103,7 @@ try{
   const retryPopup=await popupPromise;
   assert.equal(retryPopup.url(),'about:blank');
   await retryPopup.frameLocator('#cosmic-frame').getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
-  await page.waitForURL(google);
+  await page.waitForURL(google).catch(error=>{throw new Error('Google handoff after offline popup retry: '+error.message);});
   await retryPopup.close();
   await page.close();
   // Simulate Wi-Fi that is connected without Internet access. The service
@@ -134,7 +134,7 @@ try{
       );
       assert.ok(await cloakedMusic.locator('audio').evaluate(audio=>audio.currentTime>0),'saved audio plays inside an offline cloak');
     }
-    await opener.waitForURL(google);
+    await opener.waitForURL(google).catch(error=>{throw new Error('Google handoff after '+mode+' cold open: '+error.message);});
     assert.equal(context.pages().length,2,'the cloaked iframe does not relaunch Auto Cloak');
     await inside.locator('html').evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
     await cloaked.close();

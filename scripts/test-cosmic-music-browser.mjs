@@ -46,7 +46,7 @@ try{
   assert.equal(await page.locator('#music-player').getAttribute('src'),home);
   const query='Billie Jean';
   await search.fill(query);await search.press('Enter');
-  let frame, matches=[];
+  let frame, outcome, matches=[];
   try{
    const heading=player.locator('#search-results-title').filter({hasText:query});
    await heading.waitFor({timeout:25000});
@@ -56,14 +56,24 @@ try{
    matches=await rows.evaluateAll(items=>items.slice(0,8).map(x=>[x.dataset.type,x.classList.contains('unavailable'),x.querySelector('.title')?.innerText?.slice(0,45)]));
    const track=rows.filter({hasText:/Billie Jean/i}).filter({hasText:/Michael Jackson/i}).and(player.locator('.track-item:not(.unavailable):not(.blocked):not(.video-track-item)')).first();
    await track.locator('.track-number').click({timeout:12000});
-   await frame.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(audio=>!audio.paused&&audio.currentTime>.5),null,{timeout:28000});
+   const result=await frame.waitForFunction(()=>{
+     if([...document.querySelectorAll('audio')].some(audio=>!audio.paused&&audio.currentTime>.5))return 'audio';
+     const check=document.querySelector('.playback-session-challenge');
+     const widget=check?.querySelector('iframe');
+     // A visible, interactive provider step is legitimate, not a cue to
+     // impersonate the visitor or bypass Monochrome's protection.
+     if(widget&&check.getBoundingClientRect().width>0&&widget.getBoundingClientRect().height>0)return 'verification';
+   },null,{timeout:32000});
+   outcome=await result.jsonValue();
   }catch(error){
    const state=await frame?.evaluate(()=>[...document.querySelectorAll('audio')].map(a=>({ready:a.readyState,paused:a.paused,source:!!a.currentSrc,error:a.error?.code}))).catch(()=>null);
    throw new Error('Live Monochrome embed: '+(policyErrors[0]||error.message.split('\n')[0])+`; results=${JSON.stringify(matches)}; media=${JSON.stringify(state)}; browser=${[...playErrors].join(',')}; HTTP=${[...failures].slice(0,12).join(',')}`,{cause:error});
   }
   assert.equal(page.url(),music);
   assert.equal(context.pages().length,1);
-  console.log('Live Monochrome: guest search and audio time advanced inside Cosmic on the official provider.');
+  console.log(outcome==='audio'
+    ? 'Live Monochrome: audio time advanced inside Cosmic on the official provider.'
+    : 'Live Monochrome: search, track selection, and interactive provider verification inside Cosmic passed. Audio after human verification was not tested.');
  }else{
   await player.getByRole('heading',{name:'Monochrome fixture'}).waitFor();
   await search.fill('  ');

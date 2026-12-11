@@ -59,10 +59,10 @@ try{
    const result=await frame.waitForFunction(()=>{
      if([...document.querySelectorAll('audio')].some(audio=>!audio.paused&&audio.currentTime>.5))return 'audio';
      const check=document.querySelector('.playback-session-challenge');
-     const widget=check?.querySelector('iframe');
+     const widgetHost=check?.lastElementChild;
      // A visible, interactive provider step is legitimate, not a cue to
      // impersonate the visitor or bypass Monochrome's protection.
-     if(widget&&check.getBoundingClientRect().width>0&&widget.getBoundingClientRect().height>0)return 'verification';
+     if(check&&widgetHost?.getBoundingClientRect().height>=32&&getComputedStyle(check).visibility==='visible')return 'verification';
    },null,{timeout:32000});
    outcome=await result.jsonValue();
   }catch(error){

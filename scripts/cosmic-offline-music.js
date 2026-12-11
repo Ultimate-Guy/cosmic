@@ -54,12 +54,15 @@
     const root = document.getElementById('cc-music-packs-body');
     if (!root || root.dataset.ready) return;
     root.dataset.ready = '1';
-    root.innerHTML = `<p>Save audio files you own or have permission to store. Packs stay in this browser and play without an internet connection. Apple Music and other streaming catalogs cannot be saved here.</p>
-      <form class="cc-music-import"><label>Pack name <input class="cc-pack-search" name="label" maxlength="80" placeholder="My offline album" required></label><label>Audio files <input name="tracks" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.weba" required></label><button class="cc-btn primary" type="submit">Save Music Pack</button></form>
+    root.innerHTML = `<p>Play music packs already saved in this browser. <a class="cc-btn" id="cc-music-studio" href="cosmic-studio.html#offline-music" hidden>Download in Cosmic Studio</a></p>
       <p role="status" class="cc-music-status"></p><div class="cc-music-player" hidden><strong></strong><label>Track <select aria-label="Track"></select></label><audio controls preload="metadata" aria-label="Offline music player"></audio></div><div class="cc-row cc-music-rows"></div>`;
-    const form = root.querySelector('form'), status = root.querySelector('[role=status]'), rows = root.querySelector('.cc-music-rows');
+    const status = root.querySelector('[role=status]'), rows = root.querySelector('.cc-music-rows');
+    const studioLink = root.querySelector('#cc-music-studio');
+    function updateStudioLink(){studioLink.hidden=navigator.onLine===false||document.documentElement.dataset.cosmicCachedOffline==='1'||window.__COSMIC_OFFLINE_MODE__===true;}
+    updateStudioLink();
+    for(const event of ['online','offline','cosmic-account-authenticated','cosmic-offline-command-center-ready'])window.addEventListener(event,updateStudioLink);
     const player = root.querySelector('.cc-music-player'), audio = player.querySelector('audio'), select = player.querySelector('select');
-    let packs=[], active=null, audioUrl='', loading=false;
+    let active=null, audioUrl='', refreshGeneration=0;
     const report = message => { status.textContent = message; };
     function closePlayer() {
       active=null;audio.pause();audio.removeAttribute('src');audio.load();
@@ -93,7 +96,10 @@
       play(0);
     }
     async function refresh() {
-      packs=(await databaseAction('readonly', store=>store.getAll())).sort((a,b)=>b.savedAt-a.savedAt);
+      const generation=++refreshGeneration;
+      const packs=await readPacks();
+      if(generation!==refreshGeneration)return;
+      if(active&&!packs.some(pack=>pack.id===active.id))closePlayer();
       rows.replaceChildren();
       if(!packs.length){const empty=document.createElement('div');empty.className='cc-empty';empty.textContent='No offline music packs saved yet.';rows.append(empty);}
       for(const pack of packs){
@@ -107,6 +113,31 @@
         rows.append(card);
       }
     }
+    const load = () => refresh().catch(()=>report('This browser does not allow offline music storage here.'));
+    load();
+    for(const event of ['focus','pageshow'])window.addEventListener(event,load);
+  }
+  async function readPacks(){
+    return (await databaseAction('readonly',store=>store.getAll())).sort((a,b)=>b.savedAt-a.savedAt);
+  }
+  function mountInstaller(){
+    const form=document.getElementById('studio-music-install');
+    if(!form)return;
+    const status=document.getElementById('studio-music-status'), rows=document.getElementById('studio-music-list');
+    const progress=document.getElementById('music-pack-progress'),submit=form.querySelector('button[type=submit]');
+    const report=message=>{status.textContent=message;};
+    let loading=false;
+    async function refresh(){
+      const packs=await readPacks();
+      rows.replaceChildren();
+      if(!packs.length){const empty=document.createElement('div');empty.className='item muted';empty.textContent='No music packs installed yet.';rows.append(empty);}
+      for(const pack of packs){
+        const row=document.createElement('div');row.className='item';
+        const title=document.createElement('strong');title.textContent=pack.name;
+        const detail=document.createElement('small');detail.textContent=`${pack.tracks.length} track${pack.tracks.length===1?'':'s'} · ${bytes(pack.bytes)}`;
+        row.append(title,detail);rows.append(row);
+      }
+    }
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(loading)return;
@@ -117,7 +148,7 @@
         report('Use 1–24 nonempty files, up to 40 MB each and 160 MB per pack.');return;
       }
       loading=true;
-      const submit=form.querySelector('button[type=submit]');submit.disabled=true;
+      submit.disabled=true;progress.hidden=false;progress.max=files.length+1;progress.value=0;
       try{
         if(await databaseAction('readonly', store=>store.count())>=MAX_PACKS)throw new Error('Remove an existing pack before saving more than 50 packs.');
         const tracks=[];
@@ -126,14 +157,18 @@
           if(!Object.hasOwn(formats,ext))throw new Error(`Unsupported format: “${file.name}”.`);
           report(`Checking track ${i+1} of ${files.length}…`);
           tracks.push({name:file.name.slice(0,180),blob:await playableBlob(file,formats[ext])});
+          progress.value=i+1;
         }
         await databaseAction('readwrite', store=>store.add({id:crypto.randomUUID(), name, tracks, bytes:size, savedAt:Date.now()}));
-        form.reset();await refresh();report('Music pack saved on this device.');
+        progress.value=progress.max;form.reset();report('Music pack saved on this device.');
+        refresh().catch(()=>{});
       }catch(error){report(error?.name==='QuotaExceededError'?'There is not enough browser storage for this pack.':error?.message || 'Could not save the music pack.');}
-      finally{loading=false;submit.disabled=false;}
+      finally{loading=false;submit.disabled=false;progress.hidden=true;}
     });
-    refresh().catch(()=>{form.querySelector('button[type=submit]').disabled=true;report('This browser does not allow offline music storage here.');});
+    const load=()=>refresh().catch(()=>{submit.disabled=true;report('This browser does not allow offline music storage here.');});
+    load();window.addEventListener('focus',load);
   }
+  mountInstaller();
   mount();
   window.addEventListener('cosmic-command-center-rendered',mount);
 })();

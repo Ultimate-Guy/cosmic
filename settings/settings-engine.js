@@ -221,7 +221,7 @@
     const customAccent=get('cosmic-custom-accent','').trim();
     const accent=/^#[0-9a-f]{6}$/i.test(customAccent)?customAccent:t.accent;
     const mode=window.CosmicColorMode?.getMode()||(get('cosmic-color-mode','dark')==='light'?'light':'dark');
-    const background=mode==='light'?(document.body?.classList.contains('cosmic-catalog-page')?'#f3f6fb':'#eef5f8'):t.bg;
+    const background=mode==='light'?'#f7f7f6':t.bg;
     root.dataset.cosmicColorMode=mode;
     root.style.setProperty('--cosmic-bg',background); root.style.setProperty('--cosmic-accent',accent); root.style.setProperty('--accent',accent);
     root.style.setProperty('--card-border',accent+'66'); root.style.setProperty('--card-hover',accent+'22'); root.style.setProperty('--bg',background);
@@ -514,7 +514,7 @@
     const style=document.createElement('style');style.id='cosmic-settings-engine-style';
     style.textContent=`:root{--cosmic-bg:#061410;--cosmic-accent:#2dccff;--accent:#2dccff}.cosmic-rgb-theme{animation:cosmicRgb 7s linear infinite}@keyframes cosmicRgb{0%{--cosmic-accent:#ff0055;--accent:#ff0055}33%{--cosmic-accent:#00ff88;--accent:#00ff88}66%{--cosmic-accent:#0088ff;--accent:#0088ff}100%{--cosmic-accent:#ff0055;--accent:#ff0055}}body.cosmic-interactive-bg{background-color:var(--cosmic-bg)!important}.cosmic-study-cloak-disabled #educational-cloak{display:none!important}body.cosmic-custom-background{background-color:var(--cosmic-bg)!important}`;
     (document.head||document.documentElement).appendChild(style);
-    const light=document.createElement('link');light.rel='stylesheet';light.href=new URL('settings-light.css?v=3',engineSrc).href;
+    const light=document.createElement('link');light.rel='stylesheet';light.href=new URL('settings-light.css?v=4',engineSrc).href;
     (document.head||document.documentElement).appendChild(light);
   }
 
@@ -528,7 +528,7 @@
     window.addEventListener('cosmic-color-mode-changed',refreshTheme);
     if(!window.CosmicColorMode){
       const colorMode=document.createElement('script');
-      colorMode.src=new URL('color-mode.js?v=2',engineSrc).href;
+      colorMode.src=new URL('color-mode.js?v=3',engineSrc).href;
       colorMode.setAttribute('data-mode-only','');
       document.head.appendChild(colorMode);
     }

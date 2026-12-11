@@ -1,27 +1,27 @@
 /* Light surfaces are opt-in and scoped to Cosmic's own settings, catalog,
    Apps, YouTube and Music UI; embedded games retain their original styling. */
-html[data-cosmic-color-mode="light"] { color-scheme: light; --light-ink:#172b36; --light-muted:#405965; --light-panel:#fff; --light-accent:color-mix(in srgb,var(--cosmic-accent) 30%,#002939); }
+html[data-cosmic-color-mode="light"] { color-scheme: light; --light-canvas:#f7f7f6; --light-soft:#f0f1f2; --light-line:#d5d8dc; --light-blue:#244d83; --light-ink:#172b36; --light-muted:#405965; --light-panel:#fcfcfc; --light-accent:color-mix(in srgb,var(--cosmic-accent) 30%,#002939); }
 html[data-cosmic-color-mode="light"] body { color:var(--light-ink); text-shadow:none; }
-html[data-cosmic-color-mode="light"] body:not(.cosmic-custom-background) { background-color:#eef5f8!important; }
-html[data-cosmic-color-mode="light"] .settings-shell .setting-section { background:rgba(255,255,255,.95); box-shadow:0 12px 35px #1b4a551a; }
+html[data-cosmic-color-mode="light"] body:not(.cosmic-custom-background) { background-color:var(--light-canvas)!important; }
+html[data-cosmic-color-mode="light"] .settings-shell .setting-section { background:var(--light-panel); box-shadow:0 12px 35px #1b4a551a; }
 html[data-cosmic-color-mode="light"] .settings-shell :is(.section-heading p,.settings-header p,.hint,.switch-row small,.custom-appearance-grid label) { color:var(--light-muted); }
-html[data-cosmic-color-mode="light"] .settings-shell :is(.theme-card,.select-input,.text-input,.secondary-button,.nav-button,.file-button,.cloak-card) { background:#f5fafc; color:var(--light-ink); border-color:#9bb4c0; }
+html[data-cosmic-color-mode="light"] .settings-shell :is(.theme-card,.select-input,.text-input,.secondary-button,.nav-button,.file-button,.cloak-card) { background:var(--light-soft); color:var(--light-ink); border-color:var(--light-line); }
 html[data-cosmic-color-mode="light"] .settings-shell :is(.eyebrow,.section-heading > i) { color:var(--light-accent); }
-html[data-cosmic-color-mode="light"] body:has(#appsgrid) { --text:#172b36; --muted:#405965; --surface:#fff; --accent:var(--light-accent)!important; }
-html[data-cosmic-color-mode="light"] body:has(#appsgrid) :is(header,.app-card,.search-input,.filter-chip,.stat-card) { background:#fff; color:var(--light-ink); }
-html[data-cosmic-color-mode="light"] #youtubeApp { --yt-bg:#eef5f8; --yt-surface:#fff; --yt-surface2:#f4f9fb; --yt-text:#172b36; --yt-muted:#405965; --yt-accent:var(--light-accent); --yt-soft:#e2f1f6; }
-html[data-cosmic-color-mode="light"] #youtubeApp :is(.search-box,.topic-chip,.search-tab,.filter-option,.library-tab) { background:#fff; }
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) { --text:#172b36; --muted:#405965; --surface:var(--light-panel); --accent:var(--light-accent)!important; }
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) :is(header,.app-card,.search-input,.filter-chip,.stat-card) { background:var(--light-panel); color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] #youtubeApp { --yt-bg:var(--light-canvas); --yt-surface:var(--light-panel); --yt-surface2:var(--light-soft); --yt-text:#172b36; --yt-muted:#405965; --yt-accent:var(--light-accent); --yt-soft:#e2f1f6; }
+html[data-cosmic-color-mode="light"] #youtubeApp :is(.search-box,.topic-chip,.search-tab,.filter-option,.library-tab) { background:var(--light-panel); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) { --ink:#172b36; --muted:#405965; --line:#abc3cd; --cyan:#006687; --purple:#60438d; }
-html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.topbar,.player,.row,.lyrics-panel,.aside-bottom,form) { background:#fff; color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.topbar,.player,.row,.lyrics-panel,.aside-bottom,form) { background:var(--light-panel); color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.brand,.topbar nav a,.side,.icon,form input) { color:var(--light-ink); }
 
-html[data-cosmic-color-mode="light"] body:has(#appsgrid) .open-btn,
-html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#eaf8fc,#c9e5f0); color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] body:has(#appsgrid) .open-btn { color:#fff;background:var(--light-blue); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#f3f3f3,#ebedf0); color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.hero h1 em,.hero p:not(.eyebrow),.hero .eyebrow) { color:#174f65; }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.row button,.playlist-actions button,.lyrics-head button,.extras button,.extras select) { background:#e7f3f7; color:#174256; border-color:#91b3c1; }
 /* Command Center: leave embedded game frames and media untouched. */
-html[data-cosmic-color-mode="light"] .cc-shell { background:#eef5f8; color:#172b36; }
-html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-panel,.cc-launch,.cc-feature,.cc-dashboard-bar,.cc-offline-banner,.cc-item,.cc-cloak-btn,.cc-quick,.cc-dialog) { background:#fff; color:#172b36; border-color:#a9c1ca; box-shadow:0 8px 24px #12313c14; }
+html[data-cosmic-color-mode="light"] .cc-shell { background:var(--light-canvas); color:#172b36; }
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-panel,.cc-launch,.cc-feature,.cc-dashboard-bar,.cc-offline-banner,.cc-item,.cc-cloak-btn,.cc-quick,.cc-dialog) { background:var(--light-panel); color:#172b36; border-color:#a9c1ca; box-shadow:0 8px 24px #12313c14; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-btn,.cc-pack-search) { background:#eaf4f7; color:#12485d; border-color:#89abb9; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-head,.cc-feature p,.cc-brand p,.cc-launch-head p,.cc-cloak-btn span,.cc-dashboard-bar span,.cc-offline-banner span,.cc-empty,.cc-item small) { color:#425d69; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-launch-head h2,.cc-dashboard-bar strong,.cc-offline-banner strong,.cc-prompt h2) { color:#172b36; }
@@ -31,13 +31,13 @@ html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-tag,.cc-launch-kicker,.cc
    game catalog CSS applies glow and viewport sizing to every button. */
 #cosmic-profile-slot:empty { display:none; }
 html[data-cosmic-color-mode="light"] .cosmic-catalog-page {
-  --catalog-canvas:#f3f6fb;
-  --catalog-paper:#fff;
-  --catalog-soft:#f0f4fa;
-  --catalog-line:#ccd7e5;
+  --catalog-canvas:var(--light-canvas);
+  --catalog-paper:var(--light-panel);
+  --catalog-soft:var(--light-soft);
+  --catalog-line:var(--light-line);
   --catalog-ink:#17263b;
   --catalog-muted:#475b73;
-  --catalog-action:#1d539b;
+  --catalog-action:var(--light-blue);
   --catalog-hover:#164481;
   --catalog-tint:#e8effb;
   --catalog-shadow:0 1px 2px #182c4b0c,0 8px 24px #182c4b0a;
@@ -51,7 +51,7 @@ html[data-cosmic-color-mode="light"] .cosmic-catalog-page {
 html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(
   #password-gate, #admin-password-gate, #cosmic-gate-status
 ) {
-  background:radial-gradient(ellipse at 50% 0%, #e3edfc 0, transparent 60%),var(--catalog-canvas)!important;
+  background:radial-gradient(ellipse at 50% 0%, #eeeff1 0, transparent 60%),var(--catalog-canvas)!important;
   box-sizing:border-box;
   color:var(--catalog-ink)!important;
   padding:clamp(58px,9vw,88px) clamp(14px,4vw,32px) 32px;
@@ -163,3 +163,74 @@ html[data-cosmic-color-mode="light"] .cc-shell .cc-dashboard-btn:hover { backgro
   html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-hub-tools > * { grid-column:1 / -1;margin:0; }
   html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-hub-tools > :is(#cosmic-smart-pick,#cosmic-daily-quest) { grid-column:auto; }
 }
+
+/* First-party utility shells share the neutral canvas without recoloring any
+   third-party iframe, player, game, or user-provided artwork. */
+html[data-cosmic-color-mode="light"] body[data-cosmic-light-shell] {
+  --bg:var(--light-canvas);--app-bg:var(--light-canvas);
+  --panel:var(--light-panel);--panel2:var(--light-soft);--card:var(--light-panel);
+  --line:var(--light-line);--edge:var(--light-line);
+  --text:var(--light-ink);--muted:var(--light-muted);--soft:var(--light-muted);
+  --cyan:var(--light-blue);--accent:var(--light-blue);--a:var(--light-blue);
+  --mint:#176654;--good:#25613e;--warn:#82510d;--bad:#a42536;
+  background:var(--light-canvas);
+  color:var(--light-ink);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell] a { color:var(--light-blue); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell] :is(button,a,input,select,textarea):focus-visible { outline:2px solid var(--light-blue);outline-offset:2px; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(header,.hero,.intro,.card,.public-profile,.doctor-summary-card,.doctor-stats>div) {
+  background:var(--light-panel);
+  color:var(--light-ink);
+  border-color:var(--light-line);
+  box-shadow:0 2px 12px #172b360a;
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.item,.notice,.status,pre,.check,.doctor-row,.doctor-clean,.progress,.meter) {
+  background:var(--light-soft);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(button,.btn,.button,.home-link,input:not([type=range]),select,textarea),
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(#platform-feature-search,#diagnostic-report) {
+  background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);text-shadow:none;box-shadow:none;
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(button:not(:disabled),.btn,.button,.home-link):hover { background:var(--light-soft);border-color:var(--light-blue); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.primary,.pill.active,.num,.logo) {
+  background:var(--light-blue);color:#fff;border-color:var(--light-blue);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.primary,.pill.active):hover { background:#193c6a;color:#fff; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.badge,.badge.ok,.badge.warn,.pill:not(.active)) { background:var(--light-soft);color:var(--light-muted);border-color:var(--light-line); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.status.error,.state.fail) { color:var(--bad); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] :is(.status.good,.state.ok) { color:var(--good); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="tools"] .state.warn { color:var(--warn); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="offline"] .card { background:var(--light-panel);border-color:var(--light-line);box-shadow:0 4px 22px #172b3612; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="offline"] :is(h1,button) { color:var(--light-blue); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="offline"] button { background:var(--light-soft); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="updates"] :is(.updates-shell,.updates-header,.update,.update-date) { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);box-shadow:none; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="updates"] :is(h1,h2,h3,p,li) { color:var(--light-ink);text-shadow:none; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] { --bg-2:var(--light-soft);--panel-2:var(--light-soft);--panel-3:#e8eaee;--line-strong:var(--light-line); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.cover,.cover-card,.player-bar,.game-grid button) { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::before,
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] .cover::after { display:none; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] { --accent-rgb:36,77,131;--accent-contrast:#fff; }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) { --panel:var(--light-panel); }
+html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(#music-source,.row-provider-link) {
+  background:var(--light-soft);color:var(--light-blue);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-header,.cn-toolbar,.cn-start,.cn-settings-page,.cn-settings-header,.cn-settings-section,.cn-devtools,.cn-devtools-header,.cn-devtools-tabs,.cn-devtools-output,.cn-devtools-network-head,.cn-page) {
+  background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-tabs,.cn-tab,.cn-btn,.cn-toolbar .cn-tool:hover,.cn-add,.cn-address-wrap,.cn-start-form,.cn-start-link,.cn-bookmark,.cn-status,.cn-proxy-state,.cn-settings-back,.cn-proxy-option,.cn-info-item,.cn-proxy-fallback,.cn-colour-swatch,.cn-shape-choice,.cn-effect-choice,.cn-toggle-row,.cn-settings-secondary,.cn-load-message) {
+  background:var(--light-soft);color:var(--light-ink);border-color:var(--light-line);box-shadow:none;
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-tab.active,.cn-tab:hover,.cn-btn:hover,.cn-start-link:hover,.cn-proxy-option[aria-pressed="true"]) { background:#e3eaf4;color:var(--light-blue); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="browser"] :is(.cn-address,.cn-start-form input,.cn-tab-select,.cn-settings-section h2,.cn-settings-header h1) { color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] {
+  --faint:#536673;--mint:#176471;--mint-bright:#155260;--blue:#244d83;--amber:#875814;--coral:#9f3042;
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] :is(.auth-shell,.auth-card,.feature-card,.address-demo,.app-shell,.sidebar,.mail-topbar,.reader-panel,.list-panel,.modal-card,.compose-dock,.compose-dock-head,.compose-dock-foot,.inline-reply-box) {
+  background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] :is(.field input,.field textarea,.address-field,.search-field,.gmail-search-bar,.inline-reply-textarea,.compose-row select option) { background:var(--light-soft);color:var(--light-ink); }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="mail"] :is(.primary-btn,.gmail-compose-btn) { background:var(--light-blue);color:#fff; }
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.player,.actions button,.route select,.privacy div,.status,.game-grid button:hover) {
+  background:var(--light-soft);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.actions .primary,.cover-button) { background:var(--light-blue);color:#fff; }

@@ -58,14 +58,23 @@ try{
   wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
   wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);
   wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
-  const form=page.locator('.cc-music-import');
+  assert.equal(await page.locator('#cc-music-packs input[type=file]').count(),0,'Offline Packs never offers a download form');
+  await page.getByRole('link',{name:'Download in Cosmic Studio'}).click();
+  await page.waitForURL('**/cosmic-studio.html#offline-music');
+  assert.equal(await page.locator('#offline .num').textContent(),'1A');
+  assert.equal(await page.locator('#offline + #offline-music .num').textContent(),'1B');
+  const form=page.locator('#studio-music-install');
   await form.getByLabel('Pack name').fill('Saved album');
   await form.getByLabel('Audio files').setInputFiles({name:'Broken.wav',mimeType:'audio/wav',buffer:Buffer.from('Not audio')});
-  await form.getByRole('button',{name:'Save Music Pack'}).click();
+  await form.getByRole('button',{name:'Download Music Pack'}).click();
   await page.getByText(/could not read/).waitFor();
   await form.getByLabel('Audio files').setInputFiles([{name:'Track one.wav',mimeType:'audio/wav',buffer:wav},{name:'Track two.wav',mimeType:'audio/wav',buffer:wav}]);
-  await form.getByRole('button',{name:'Save Music Pack'}).click();
+  await form.getByRole('button',{name:'Download Music Pack'}).click();
   await page.getByText('Music pack saved on this device.',{exact:true}).waitFor();
+  await page.locator('#studio-music-list').getByText('Saved album',{exact:true}).waitFor();
+  await page.locator('#offline-music').getByRole('link',{name:'Open Offline Packs'}).click();
+  await page.waitForURL('**/offline-packs#cc-music-packs');
+  await page.locator('#cc-music-packs').getByText('Saved album',{exact:true}).waitFor();
   // Disconnect with an already-open dashboard, then click the button.
   await page.goto(origin+'/');
   await link.waitFor();
@@ -94,6 +103,8 @@ try{
   assert.equal(context.pages().length,1,'the locally cached shell does not trigger online Auto Cloak');
   assert.equal(await offline.evaluate(()=>JSON.parse(localStorage.getItem('cosmicAutoCloakV3')).enabled),true,'Auto Cloak remains enabled for the next online visit');
   const music=offline.locator('#cc-music-packs');
+  assert.equal(await music.locator('input[type=file]').count(),0);
+  assert.equal(await music.getByRole('link',{name:'Download in Cosmic Studio'}).isVisible(),false);
   await music.getByRole('button',{name:'Play',exact:true}).click();
   await offline.waitForFunction(()=>document.querySelector('.cc-music-player audio').currentTime>.25);
   await music.getByLabel('Track',{exact:true}).selectOption({label:'Track two.wav'});

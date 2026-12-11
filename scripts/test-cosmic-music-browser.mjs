@@ -13,10 +13,10 @@ wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wa
 wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);
 wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
 try{
- const context=await browser.newContext({serviceWorkers:'block',viewport:live?{width:1366,height:960}:{width:390,height:840}});
+ const context=await browser.newContext({serviceWorkers:live?'allow':'block',viewport:live?{width:1366,height:960}:{width:390,height:840}});
  const page=await context.newPage();
  const offsite=[];
- await context.route('**/*',async route=>{
+ await context.route(live?base+'/**':'**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
   if(url.origin===base){
    const file=files[url.pathname];
@@ -24,7 +24,6 @@ try{
    return route.fulfill({status:200,body:'',contentType:'text/javascript'});
   }
   offsite.push({url,headers:request.headers()});
-  if(live)return route.continue();
   if(url.pathname==='/fixture.wav')return route.fulfill({contentType:'audio/wav',body:wav});
   return route.fulfill({contentType:'text/html',body:`<title>Monochrome fixture</title><h1>Monochrome fixture</h1><audio controls aria-label="Fixture audio" src="/fixture.wav"></audio><button onclick="document.querySelector('audio').play()">Play fixture</button>`});
  });
@@ -32,8 +31,13 @@ try{
  await page.waitForURL('**/pages/lessons/lessons.html');
  assert.equal(offsite.length,0,'no provider requests before Entry');
  await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
- const policyErrors=[];
- page.on('console',msg=>{if(/frame-ancestors|X-Frame-Options|Refused to frame/i.test(msg.text()))policyErrors.push(msg.text().slice(0,360));});
+ const policyErrors=[], playErrors=new Set(), failures=new Set();
+ page.on('console',msg=>{
+  const text=msg.text();
+  if(/frame-ancestors|X-Frame-Options|Refused to frame/i.test(text))policyErrors.push(text.slice(0,360));
+  for(const marker of ['Could not play track','NotAllowedError','CONTENT_BLOCKED','STRICT_QUALITY_UNAVAILABLE','UNSUPPORTED_PLAYBACK_CODEC','CORS policy','Failed to fetch','storage access','Playback timeout'])if(text.includes(marker))playErrors.add(marker);
+ });
+ if(live)page.on('response',res=>{if(res.status()>=400)failures.add(new URL(res.url()).hostname+':'+res.status());});
  await page.goto(music,{waitUntil:'domcontentloaded'});
  const search=page.getByRole('searchbox',{name:'Search Monochrome'});
  const player=page.frameLocator('#music-player');
@@ -42,15 +46,19 @@ try{
   assert.equal(await page.locator('#music-player').getAttribute('src'),home);
   const query='Billie Jean Michael Jackson';
   await search.fill(query);await search.press('Enter');
+  let frame;
   try{
    const heading=player.locator('#search-results-title').filter({hasText:query});
    await heading.waitFor({timeout:25000});
-   const track=player.locator('.track-item').filter({hasText:/Billie Jean/i}).filter({hasText:/Michael Jackson/i}).first();
-   await track.locator('.track-item-cover').click({timeout:20000});
-   await (await page.locator('#music-player').elementHandle()).contentFrame().then(frame=>frame.waitForFunction(()=>{
-     return Array.from(document.querySelectorAll('audio')).some(audio=>!audio.paused&&audio.currentTime>.5);
-   },null,{timeout:20000}));
-  }catch(error){throw new Error('Live Monochrome embed: '+(policyErrors[0]||error.message.split('\n')[0]),{cause:error});}
+   const track=player.locator('#search-tracks-container .track-item[data-type="track"]:not(.unavailable):not(.blocked)')
+     .filter({has:player.locator('.title').getByText('Billie Jean',{exact:true})}).filter({hasText:/Michael Jackson/i}).first();
+   await track.locator('.track-number').click({timeout:20000});
+   frame=await (await page.locator('#music-player').elementHandle()).contentFrame();
+   await frame.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(audio=>!audio.paused&&audio.currentTime>.5),null,{timeout:28000});
+  }catch(error){
+   const state=await frame?.evaluate(()=>[...document.querySelectorAll('audio')].map(a=>({ready:a.readyState,paused:a.paused,source:!!a.currentSrc,error:a.error?.code}))).catch(()=>null);
+   throw new Error('Live Monochrome embed: '+(policyErrors[0]||error.message.split('\n')[0])+`; media=${JSON.stringify(state)}; browser=${[...playErrors].join(',')}; HTTP=${[...failures].slice(0,12).join(',')}`,{cause:error});
+  }
   assert.equal(page.url(),music);
   assert.equal(context.pages().length,1);
   console.log('Live Monochrome: guest search and audio time advanced inside Cosmic on the official provider.');

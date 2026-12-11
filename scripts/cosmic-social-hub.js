@@ -25,9 +25,9 @@ async function load(){
 function init(){
  const main=document.querySelector('main');if(!main||document.getElementById('cosmic-friends-activity'))return;
  const box=document.createElement('section');box.id='cosmic-friends-activity';box.className='cosmic-filters';box.style.cssText='margin:14px 0;padding:14px;border:1px solid rgba(45,204,255,.28);border-radius:14px;background:rgba(8,22,32,.85)';
- const heading=document.createElement('div');heading.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
+ const heading=document.createElement('div');heading.className='cosmic-activity-heading';heading.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap';
  const title=document.createElement('strong');title.textContent='✦ Friends Activity';
- const actions=document.createElement('div');const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh';refresh.className='cosmic-tool';refresh.addEventListener('click',load);
+ const actions=document.createElement('div');actions.className='cosmic-activity-actions';const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Refresh';refresh.className='cosmic-tool';refresh.addEventListener('click',load);
  const link=document.createElement('a');link.href=(location.hostname.endsWith('.github.io')?'/cosmic/':'/')+'cosmic-features.html#social-activity';link.textContent='Sharing settings';link.className='cosmic-tool';actions.append(refresh,link);heading.append(title,actions);
  const items=document.createElement('div');items.id='cosmic-friends-activity-items';box.append(heading,items);main.insertBefore(box,main.firstChild);load();
  const style=document.createElement('style');style.textContent='#cosmic-friends-activity-items{display:grid;gap:8px;margin-top:10px}#cosmic-friends-activity .cosmic-friend-activity-item{padding:10px;border:1px solid rgba(45,204,255,.16);border-radius:9px;background:rgba(2,12,20,.45);display:grid;gap:4px}#cosmic-friends-activity small{opacity:.65;font-size:11px}';document.head.appendChild(style);

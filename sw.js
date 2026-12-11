@@ -9,7 +9,7 @@ const COMMAND_CENTER_PRECACHE = [
   './offline-packs.html',
   './imgs/cosmic.png',
   './settings/color-mode.js?v=2',
-  './settings/settings-light.css?v=2',
+  './settings/settings-light.css?v=3',
   './scripts/cosmic-panic.js',
   './scripts/cosmic-entry-cloak.js',
   './scripts/cosmic-required-account.js',

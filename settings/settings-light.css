@@ -7,9 +7,6 @@ html[data-cosmic-color-mode="light"] .settings-shell .setting-section { backgrou
 html[data-cosmic-color-mode="light"] .settings-shell :is(.section-heading p,.settings-header p,.hint,.switch-row small,.custom-appearance-grid label) { color:var(--light-muted); }
 html[data-cosmic-color-mode="light"] .settings-shell :is(.theme-card,.select-input,.text-input,.secondary-button,.nav-button,.file-button,.cloak-card) { background:#f5fafc; color:var(--light-ink); border-color:#9bb4c0; }
 html[data-cosmic-color-mode="light"] .settings-shell :is(.eyebrow,.section-heading > i) { color:var(--light-accent); }
-html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) { --card-bg:#fff!important; --card-border:#9bb4c0!important; --accent:var(--light-accent)!important; }
-html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(#top-bar,.game-card,.cosmic-mini) { background:#fff!important; color:var(--light-ink); text-shadow:none; }
-html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(#gamesearchinput,#game-load-more) { background:#fff; color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] body:has(#appsgrid) { --text:#172b36; --muted:#405965; --surface:#fff; --accent:var(--light-accent)!important; }
 html[data-cosmic-color-mode="light"] body:has(#appsgrid) :is(header,.app-card,.search-input,.filter-chip,.stat-card) { background:#fff; color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] #youtubeApp { --yt-bg:#eef5f8; --yt-surface:#fff; --yt-surface2:#f4f9fb; --yt-text:#172b36; --yt-muted:#405965; --yt-accent:var(--light-accent); --yt-soft:#e2f1f6; }
@@ -19,7 +16,6 @@ html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.topbar,.p
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.brand,.topbar nav a,.side,.icon,form input) { color:var(--light-ink); }
 
 html[data-cosmic-color-mode="light"] body:has(#appsgrid) .open-btn,
-html[data-cosmic-color-mode="light"] body:has(#gamesearchinput) :is(.play-btn,.snapshot-btn) { color:#fff; background:var(--light-accent); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) .hero { background:linear-gradient(110deg,#eaf8fc,#c9e5f0); color:var(--light-ink); }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.hero h1 em,.hero p:not(.eyebrow),.hero .eyebrow) { color:#174f65; }
 html[data-cosmic-color-mode="light"] body:has(.player .transport) :is(.row button,.playlist-actions button,.lyrics-head button,.extras button,.extras select) { background:#e7f3f7; color:#174256; border-color:#91b3c1; }
@@ -30,3 +26,140 @@ html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-btn,.cc-pack-search) { ba
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-head,.cc-feature p,.cc-brand p,.cc-launch-head p,.cc-cloak-btn span,.cc-dashboard-bar span,.cc-offline-banner span,.cc-empty,.cc-item small) { color:#425d69; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-launch-head h2,.cc-dashboard-bar strong,.cc-offline-banner strong,.cc-prompt h2) { color:#172b36; }
 html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-tag,.cc-launch-kicker,.cc-no-cloak) { color:#075472; }
+
+/* Entry and Games: use solid, readable surfaces in light mode. The legacy
+   game catalog CSS applies glow and viewport sizing to every button. */
+#cosmic-profile-slot:empty { display:none; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page {
+  --catalog-canvas:#f3f6fb;
+  --catalog-paper:#fff;
+  --catalog-soft:#f0f4fa;
+  --catalog-line:#ccd7e5;
+  --catalog-ink:#17263b;
+  --catalog-muted:#475b73;
+  --catalog-action:#1d539b;
+  --catalog-hover:#164481;
+  --catalog-tint:#e8effb;
+  --catalog-shadow:0 1px 2px #182c4b0c,0 8px 24px #182c4b0a;
+  --accent:var(--catalog-action)!important;
+  --card-border:var(--catalog-line)!important;
+  --card-bg:var(--catalog-paper)!important;
+  --muted:var(--catalog-muted);
+  margin:0;
+  color:var(--catalog-ink);
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(
+  #password-gate, #admin-password-gate, #cosmic-gate-status
+) {
+  background:radial-gradient(ellipse at 50% 0%, #e3edfc 0, transparent 60%),var(--catalog-canvas)!important;
+  box-sizing:border-box;
+  color:var(--catalog-ink)!important;
+  padding:clamp(58px,9vw,88px) clamp(14px,4vw,32px) 32px;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #password-gate {
+  align-content:safe center;
+  gap:22px;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.password-card,.calculus-overview) {
+  background:var(--catalog-paper);
+  border:1px solid var(--catalog-line);
+  border-radius:18px;
+  box-shadow:var(--catalog-shadow);
+  box-sizing:border-box;
+  color:var(--catalog-muted);
+  font-family:system-ui,sans-serif;
+  margin:0;
+  padding:clamp(16px,4vw,30px);
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .password-card { width:min(100%,460px); }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .calculus-overview { width:min(100%,840px); font-size:.875rem; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.password-card h2,.calculus-overview h3,.calculus-unit-box strong) {
+  color:var(--catalog-ink)!important;
+  opacity:1;
+  text-shadow:none;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .calculus-unit-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); gap:12px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .calculus-unit-box { background:var(--catalog-soft);border:1px solid #dce5ef;padding:12px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .pass-input-container { margin:18px 0 0; gap:8px; flex-wrap:wrap; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.pass-input-container input,#gamesearchinput,.cosmic-panel input,.cosmic-panel select,.cosmic-panel textarea,#site-content main select) {
+  box-sizing:border-box;
+  background:var(--catalog-paper)!important;
+  color:var(--catalog-ink)!important;
+  border:1px solid var(--catalog-line);
+  border-radius:9px;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .pass-input-container input { flex:1 1 130px; min-height:42px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page input::placeholder { color:var(--catalog-muted);opacity:1; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.admin-note,#cosmic-gate-status-text) { color:var(--catalog-muted)!important; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#error-msg,#admin-error-msg) { color:#a51b30!important; }
+
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#site-content,#password-gate,#admin-password-gate,#cosmic-gate-status,.cosmic-panel) :where(button, a.cosmic-tool, .nav-links a, .snapshot-btn),
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#cosmic-account,#cosmic-dev-fab,#cosmic-platform-launch:not([hidden]),#cosmic-network-badge) {
+  background:var(--catalog-paper);
+  color:var(--catalog-action);
+  border:1px solid var(--catalog-line);
+  border-radius:9px;
+  box-shadow:none;
+  text-shadow:none;
+  outline:none;
+  width:auto;
+  height:auto;
+  min-height:36px;
+  box-sizing:border-box;
+  padding:8px 12px;
+  font:600 .8125rem/1.3 system-ui,sans-serif;
+  text-decoration:none;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.nav-links [aria-current="page"],.cosmic-filter.active,#cosmic-account) { background:var(--catalog-tint); }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.play-btn,.snapshot-btn,.cosmic-primary,#cosmic-platform-launch:not([hidden])) {
+  background:var(--catalog-action)!important;
+  color:white!important;
+  border-color:var(--catalog-action);
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.pass-input-container button,.pass-input-container input) { min-height:42px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.cosmic-tool,.cosmic-mini,.nav-links a,.nav-links button,.blank-btn,#cosmic-dev-fab):hover { background:var(--catalog-tint);color:var(--catalog-hover);box-shadow:none; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.play-btn,.snapshot-btn,.cosmic-primary,#cosmic-platform-launch:not([hidden])):hover { background:var(--catalog-hover)!important; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(button,a,input,select,textarea):focus-visible { outline:2px solid var(--catalog-action);outline-offset:3px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#top-bar .brand h1,.cosmic-section h3) { color:var(--catalog-ink);text-shadow:none; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #top-bar { background:var(--catalog-paper);padding:12px clamp(14px,3vw,40px); flex-wrap:wrap; align-items:center; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #top-bar .brand img { width:36px;height:36px;border-radius:9px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #top-bar .brand h1 { font:800 1.25rem/1.2 system-ui,sans-serif;letter-spacing:.12em; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-profile-slot #cosmic-account { position:static;cursor:pointer;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #top-bar .nav-links { gap:6px; flex-wrap:wrap; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #site-content main { box-sizing:border-box; max-width:1440px; margin:0 auto; padding:20px clamp(14px,3vw,40px) 74px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#cosmic-platform-tools,#cosmic-hub-tools) { padding:0 0 12px!important; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-platform-tools button {
+  background:var(--catalog-paper)!important;color:var(--catalog-action)!important;
+  border-color:var(--catalog-line)!important;border-radius:9px!important;
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-platform-tools button:hover { background:var(--catalog-tint)!important; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.calculus-overview,.cosmic-panel,.cosmic-section,.cosmic-activity-heading,#cosmic-friends-activity-items) { font-family:system-ui,sans-serif; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(.cosmic-panel,.game-card,.cosmic-stat,#cosmic-friends-activity,#discovery-engine,#quest-board,#community-events,#playtime-dashboard) {
+  background:var(--catalog-paper)!important;
+  color:var(--catalog-ink);
+  border-color:var(--catalog-line)!important;
+  box-shadow:var(--catalog-shadow);
+}
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#cosmic-smart-pick,#cosmic-daily-quest) .cosmic-stat button { margin-top:10px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-friends-activity { display:grid; gap:8px; padding:16px!important; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page .cosmic-activity-actions { display:flex;gap:8px;flex-wrap:wrap; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page :is(#cosmic-friends-activity-items,.cosmic-stat small) { color:var(--catalog-muted); }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-friends-activity .cosmic-friend-activity-item { background:var(--catalog-soft);border-color:var(--catalog-line); }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-network-badge { bottom:14px;right:14px;min-height:0; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page:has(#cosmic-platform-launch:not([hidden])) #cosmic-network-badge { bottom:62px; }
+html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-dev-fab { top:calc(100% - 50px);left:14px; }
+@media(max-width:760px){
+  html[data-cosmic-color-mode="light"] .cosmic-catalog-page #top-bar .nav-links { justify-content:flex-start; }
+  html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-profile-slot { margin-left:auto; }
+}
+html[data-cosmic-color-mode="light"] .cc-shell .cc-dashboard-btn {
+  color:#fff;background:#1d539b;border-color:#1d539b;box-shadow:0 4px 14px #1d539b22;
+}
+html[data-cosmic-color-mode="light"] .cc-shell .cc-dashboard-btn:hover { background:#164481; }
+@media(min-width:800px){
+  html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-hub-tools {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;
+  }
+  html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-hub-tools > * { grid-column:1 / -1;margin:0; }
+  html[data-cosmic-color-mode="light"] .cosmic-catalog-page #cosmic-hub-tools > :is(#cosmic-smart-pick,#cosmic-daily-quest) { grid-column:auto; }
+}

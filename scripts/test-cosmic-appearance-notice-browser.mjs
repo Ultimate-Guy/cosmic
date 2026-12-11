@@ -73,6 +73,53 @@ try {
  });
  assert.ok(await contrast(command.locator('.cc-btn'))>=4.5,'Command Center controls have readable contrast');
  assert.ok(await contrast(apps.locator('#search'))>=4.5,'Apps search has readable contrast');
+ // Exercise the real protected Entry and Games markup with mock account APIs.
+ const catalogCtx=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ await catalogCtx.route('**/api/**',route=>route.fulfill({json:{ok:true,items:[],preferred_name:'LightTest',profile:{username:'LightTest'},global:{},notifications:[]},headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}}));
+ await catalogCtx.route('https://**',route=>route.abort());
+ await catalogCtx.addInitScript(()=>{
+   localStorage.setItem('cosmic-color-mode','light');
+   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'LightTest',account_token:'mock'}));
+   localStorage.setItem('cosmicAutoCloakPromptV3','true');
+ });
+ const catalog=await catalogCtx.newPage();
+ const catalogUrl=origin+'/pages/lessons/lessons.html';
+ await catalog.goto(catalogUrl);
+ await catalog.locator('#pass-field').waitFor();
+ await catalog.waitForFunction(()=>getComputedStyle(document.querySelector('.password-card')).backgroundColor==='rgb(255, 255, 255)');
+ assert.ok(await contrast(catalog.locator('#pass-field'))>=4.5,'light Entry field has readable contrast');
+ assert.ok(await contrast(catalog.locator('#password-gate .play-btn'))>=4.5,'light Entry action has readable contrast');
+ assert.equal(await catalog.locator('#site-content').isVisible(),false,'light styling does not reveal the protected catalog');
+ for(const width of [1366,390,320]){
+   await catalog.setViewportSize({width,height:768});
+   assert.ok(await catalog.locator('.calculus-overview').evaluate(node=>node.getBoundingClientRect().right<=innerWidth),'Entry overview fits the viewport');
+   assert.ok(await catalog.locator('.calculus-unit-grid').evaluate(node=>node.scrollWidth<=node.clientWidth),'Entry tiles stay within their grid');
+ }
+ if(process.env.COSMIC_APPEARANCE_SCREENSHOTS){await fs.mkdir('.cache',{recursive:true});await catalog.setViewportSize({width:1366,height:768});await catalog.screenshot({path:'.cache/cosmic-light-entry.png'});}
+ await catalog.locator('#pass-field').focus();
+ assert.equal(await catalog.locator('#pass-field').evaluate(el=>getComputedStyle(el).outlineStyle),'solid');
+ await catalog.evaluate(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ await catalog.setViewportSize({width:1366,height:768});
+ await catalog.reload();
+ await catalog.locator('.game-card').first().waitFor({state:'visible',timeout:15000});
+ await catalog.locator('#cosmic-profile-slot #cosmic-account').waitFor();
+ const heading=catalog.locator('#top-bar .brand'),profile=catalog.locator('#cosmic-account');
+ assert.ok((await profile.boundingBox()).x>=(await heading.boundingBox()).x+(await heading.boundingBox()).width,'profile sits beside the brand rather than overlapping it');
+ assert.equal(await profile.evaluate(el=>getComputedStyle(el).position),'static');
+ assert.equal(await catalog.locator('#top-bar .brand h1').evaluate(el=>getComputedStyle(el).textShadow),'none');
+ assert.equal(await catalog.locator('#cosmic-platform-tools button').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(255, 255, 255)');
+ assert.ok(await contrast(catalog.locator('#cosmic-friends-activity'))>=4.5,'Friends Activity is readable on a light surface');
+ assert.equal(await catalog.locator('#cosmic-friends-activity .cosmic-tool').first().evaluate(el=>getComputedStyle(el).boxShadow),'none');
+ if(process.env.COSMIC_APPEARANCE_SCREENSHOTS)await catalog.screenshot({path:'.cache/cosmic-light-games.png'});
+ await profile.click();
+ await catalog.locator('#cosmic-account-modal').waitFor({state:'visible'});
+ await catalog.locator('#cosmic-account-modal [data-close]').click();
+ await catalog.setViewportSize({width:320,height:768});
+ assert.ok(await catalog.locator('#top-bar').evaluate(el=>el.scrollWidth<=el.clientWidth),'mobile header wraps without overflow');
+ await catalog.evaluate(()=>{localStorage.setItem('cosmic-color-mode','dark');window.CosmicColorMode.refresh();});
+ await catalog.waitForFunction(()=>getComputedStyle(document.querySelector('#cosmic-account')).position==='fixed');
+ assert.notEqual(await catalog.locator('#top-bar .brand h1').evaluate(el=>getComputedStyle(el).textShadow),'none','dark mode retains its existing visual style');
+ await catalogCtx.close();
  await apps.close();await music.close();await youtube.close();
  assert.equal(await settings.locator('html').getAttribute('data-cosmic-color-mode'),'light');
  assert.equal(await settings.locator('.setting-section').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(255, 255, 255, 0.95)');

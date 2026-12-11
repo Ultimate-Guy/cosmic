@@ -18,6 +18,28 @@
     button.style.touchAction = 'none';
     button.style.display = 'block';
 
+    const slot = document.getElementById('cosmic-profile-slot');
+    const catalog = document.getElementById('site-content');
+    const home = button.parentNode;
+    const positionKeys = ['position','left','top','right','z-index','cursor','touch-action'];
+    let undockedStyles = null;
+    const updatePlacement = () => {
+      const dock = document.documentElement.dataset.cosmicColorMode === 'light' && getComputedStyle(catalog).display !== 'none';
+      if (dock && button.parentNode !== slot) {
+        undockedStyles = positionKeys.map(key => [key, button.style.getPropertyValue(key), button.style.getPropertyPriority(key)]);
+        for (const key of positionKeys) button.style.removeProperty(key);
+        slot.appendChild(button);
+      } else if (!dock && button.parentNode === slot) {
+        home.appendChild(button);
+        for (const [key, value, priority] of undockedStyles || []) button.style.setProperty(key, value, priority);
+      }
+    };
+    if (slot && catalog) {
+      window.addEventListener('cosmic-color-mode-changed', updatePlacement);
+      new MutationObserver(updatePlacement).observe(catalog,{attributes:true,attributeFilter:['style','hidden']});
+      updatePlacement();
+    }
+
     let dragging = false;
     let moved = false;
     let startX = 0;
@@ -26,6 +48,7 @@
     let startTop = 0;
 
     button.addEventListener('pointerdown', event => {
+      if (button.parentNode === slot) return;
       if (event.button !== undefined && event.button !== 0) return;
       const rect = button.getBoundingClientRect();
       dragging = true;
@@ -40,7 +63,7 @@
     });
 
     button.addEventListener('pointermove', event => {
-      if (!dragging) return;
+      if (!dragging || button.parentNode === slot) return;
       const dx = event.clientX - startX;
       const dy = event.clientY - startY;
       if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) moved = true;

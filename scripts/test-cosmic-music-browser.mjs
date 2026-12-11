@@ -44,20 +44,22 @@ try{
  assert.equal(await page.getByRole('link',{name:'Open Offline Packs'}).getAttribute('href'),'../offline-packs.html#cc-music-packs');
  if(live){
   assert.equal(await page.locator('#music-player').getAttribute('src'),home);
-  const query='Billie Jean Michael Jackson';
+  const query='Billie Jean';
   await search.fill(query);await search.press('Enter');
-  let frame;
+  let frame, matches=[];
   try{
    const heading=player.locator('#search-results-title').filter({hasText:query});
    await heading.waitFor({timeout:25000});
-   const track=player.locator('#search-tracks-container .track-item[data-type="track"]:not(.unavailable):not(.blocked)')
-     .filter({has:player.locator('.title').getByText('Billie Jean',{exact:true})}).filter({hasText:/Michael Jackson/i}).first();
-   await track.locator('.track-number').click({timeout:20000});
    frame=await (await page.locator('#music-player').elementHandle()).contentFrame();
+   const rows=player.locator('#search-tracks-container .track-item');
+   await rows.first().waitFor({timeout:16000});
+   matches=await rows.evaluateAll(items=>items.slice(0,8).map(x=>[x.dataset.type,x.classList.contains('unavailable'),x.querySelector('.title')?.innerText?.slice(0,45)]));
+   const track=rows.filter({hasText:/Billie Jean/i}).filter({hasText:/Michael Jackson/i}).and(player.locator('.track-item:not(.unavailable):not(.blocked):not(.video-track-item)')).first();
+   await track.locator('.track-number').click({timeout:12000});
    await frame.waitForFunction(()=>Array.from(document.querySelectorAll('audio')).some(audio=>!audio.paused&&audio.currentTime>.5),null,{timeout:28000});
   }catch(error){
    const state=await frame?.evaluate(()=>[...document.querySelectorAll('audio')].map(a=>({ready:a.readyState,paused:a.paused,source:!!a.currentSrc,error:a.error?.code}))).catch(()=>null);
-   throw new Error('Live Monochrome embed: '+(policyErrors[0]||error.message.split('\n')[0])+`; media=${JSON.stringify(state)}; browser=${[...playErrors].join(',')}; HTTP=${[...failures].slice(0,12).join(',')}`,{cause:error});
+   throw new Error('Live Monochrome embed: '+(policyErrors[0]||error.message.split('\n')[0])+`; results=${JSON.stringify(matches)}; media=${JSON.stringify(state)}; browser=${[...playErrors].join(',')}; HTTP=${[...failures].slice(0,12).join(',')}`,{cause:error});
   }
   assert.equal(page.url(),music);
   assert.equal(context.pages().length,1);

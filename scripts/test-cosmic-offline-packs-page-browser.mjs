@@ -26,7 +26,15 @@ try{
   browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
   const context=await browser.newContext();
   await context.route('https://**',route=>route.abort());
+  const google='https://www.google.com/';
+  // Assert the actual navigation target without depending on external access.
+  await context.route(google,route=>route.fulfill({contentType:'text/html',body:'<title>Google fixture</title>'}));
   const origin=`http://127.0.0.1:${server.address().port}`;
+  const offlinePacksURL=url=>url.origin===origin&&['/offline-packs','/offline-packs.html'].includes(url.pathname);
+  const waitForNavigation=async(page,expected,step)=>{
+    try{await page.waitForURL(expected,{waitUntil:'commit',timeout:15000});}
+    catch(error){throw new Error(`${step}: ended at ${page.url()}; ${error.message}`,{cause:error});}
+  };
   const page=await context.newPage();
   await page.goto(origin+'/setup');
   await page.evaluate(()=>{
@@ -51,7 +59,7 @@ try{
   assert.equal(await page.locator('#cc-offline-packs').count(),0,'Command Center no longer owns the installed-pack row');
   await page.waitForFunction(async()=>!!navigator.serviceWorker.controller && !!(await caches.match('/offline-packs.html')),{},{timeout:20000});
   await link.click();
-  await page.waitForURL('**/offline-packs');
+  await waitForNavigation(page,'**/offline-packs','Online Offline Packs link');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   await page.locator('#cc-offline-packs b').waitFor({timeout:3000});
   const wav=Buffer.alloc(32044);
@@ -60,7 +68,7 @@ try{
   wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
   assert.equal(await page.locator('#cc-music-packs input[type=file]').count(),0,'Offline Packs never offers a download form');
   await page.getByRole('link',{name:'Download in Cosmic Studio'}).click();
-  await page.waitForURL('**/cosmic-studio.html#offline-music');
+  await waitForNavigation(page,'**/cosmic-studio.html#offline-music','Studio installer link');
   assert.equal(await page.locator('#offline .num').textContent(),'1A');
   assert.equal(await page.locator('#offline + #offline-music .num').textContent(),'1B');
   const form=page.locator('#studio-music-install');
@@ -73,12 +81,16 @@ try{
   await page.getByText('Music pack saved on this device.',{exact:true}).waitFor();
   await page.locator('#studio-music-list').getByText('Saved album',{exact:true}).waitFor();
   await page.locator('#offline-music').getByRole('link',{name:'Open Offline Packs'}).click();
-  await page.waitForURL('**/offline-packs#cc-music-packs');
+  await waitForNavigation(page,'**/offline-packs#cc-music-packs','Studio return to saved music');
   await page.locator('#cc-music-packs').getByText('Saved album',{exact:true}).waitFor();
   // Disconnect with an already-open dashboard, then click the button.
   await page.goto(origin+'/');
   await link.waitFor();
   await page.evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:true,type:'blank'})));
+  await page.waitForFunction(async()=>{
+    const cache=await caches.open('cosmic-command-center-v1');
+    return !!navigator.serviceWorker.controller&&!!await cache.match('/offline-packs');
+  });
   await page.evaluate(async()=>{
     const cache=await caches.open('cosmic-command-center-v1');
     await cache.delete('/offline-packs.html'); // Exercise the canonical cache key on its own.
@@ -88,24 +100,29 @@ try{
   });
   internetUnavailable=true;
   await context.setOffline(true);
-  await link.click();
-  await page.waitForURL('**/offline-packs.html');
+  // The offline event redraws the dashboard. Wait for the new link before
+  // activating it, so a rerender cannot swallow a click mid-gesture.
+  await page.locator('.cc-offline-banner').waitFor();
+  await link.evaluate(button=>button.click());
+  await waitForNavigation(page,offlinePacksURL,'Offline Packs click after disconnection');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   const retry=page.getByRole('button',{name:'Open offline cloak'});
   await retry.waitFor();
+  assert.ok(offlinePacksURL(new URL(page.url())),'a blocked popup keeps Cosmic open');
   await page.evaluate(()=>{window.allowTestPopup=true;});
   const popupPromise=page.waitForEvent('popup');
   await retry.click();
   const retryPopup=await popupPromise;
   assert.equal(retryPopup.url(),'about:blank');
   await retryPopup.frameLocator('#cosmic-frame').getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+  await waitForNavigation(page,google,'Google handoff after offline popup retry');
   await retryPopup.close();
   await page.close();
   // Simulate Wi-Fi that is connected without Internet access. The service
   // worker, not the browser's connection indicator, detects the failed load.
   await context.addInitScript(()=>Object.defineProperty(Navigator.prototype,'onLine',{configurable:true,get:()=>true}));
-  // Cold opens auto-cloak without reaching the online Entry or redirecting
-  // the opener to an unreachable site. Verify the cached destination inside.
+  // Cold opens load the cached Cosmic destination before handing the original
+  // tab off to Google. The cloak itself never needs to load online Entry.
   for(const [mode,target] of [['blank','/'],['blob','/offline-packs']]){
     const opener=await context.newPage();
     await opener.addInitScript(mode=>{
@@ -129,9 +146,10 @@ try{
       );
       assert.ok(await cloakedMusic.locator('audio').evaluate(audio=>audio.currentTime>0),'saved audio plays inside an offline cloak');
     }
-    assert.equal(opener.url(),origin+target,'the original cached page remains usable');
+    await waitForNavigation(opener,google,'Google handoff after '+mode+' cold open');
+    assert.equal(context.pages().length,2,'the cloaked iframe does not relaunch Auto Cloak');
+    await inside.locator('html').evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
     await cloaked.close();
-    await opener.evaluate(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
     await opener.close();
   }
   // A new tab has no Entry sessionStorage: the stored account and narrowly
@@ -140,7 +158,7 @@ try{
   await offline.goto(origin+'/');
   assert.equal(await offline.locator('html').getAttribute('data-cosmic-cached-offline'),'1');
   await offline.getByRole('link',{name:'Offline Packs',exact:true}).click({timeout:15000});
-  await offline.waitForURL('**/offline-packs.html');
+  await waitForNavigation(offline,offlinePacksURL,'Offline Packs click from cached dashboard');
   assert.equal(await offline.locator('html').getAttribute('data-cosmic-cached-offline'),'1');
   assert.equal(context.pages().length,1,'disabled Auto Cloak does not open a new tab');
   assert.equal(await offline.evaluate(()=>JSON.parse(localStorage.getItem('cosmicAutoCloakV3')).enabled),false,'offline navigation respects the disabled preference');
@@ -194,5 +212,5 @@ try{
   await notCached.getByText(/Offline Packs isn’t ready on this device/).waitFor();
   assert.equal(notCached.url(),origin+'/','an unprepared browser stays on the dashboard instead of crashing');
   await unprepared.close();
-  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, offline Blank/Blob cloak and popup retry, real local audio, game input, unprepared browser, and live denial passed.');
+  console.log('Offline Packs: connection loss before click, canonical cold reopen, cached reload, offline Blank/Blob cloak, Google handoff and popup retry, real local audio, game input, unprepared browser, and live denial passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

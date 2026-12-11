@@ -393,7 +393,8 @@ jobs:
             test-cosmic-scratch-appel-browser.mjs; do
             if ! output=$(node "scripts/$test" 2>&1); then
               printf '%s\n' "$output"
-              detail=$(printf '%s\n' "$output" | grep -m1 -E 'Error:|AssertionError' || true)
+              detail=$(printf '%s\n' "$output" | grep -m1 -E 'Timeout|Error:|AssertionError' || true)
+              if [[ -z "$detail" ]]; then detail=$(printf '%s\n' "$output" | tail -8 | paste -sd ' ' -); fi
               printf '::error::%s failed: %s\n' "$test" "$detail"
               exit 1
             fi

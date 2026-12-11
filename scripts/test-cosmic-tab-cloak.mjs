@@ -94,6 +94,24 @@ shellMessageHandler({source:innerWindow,origin:'https://cosmic.example',data:{ty
 assert.equal(shellDocument.title,'Cosmic','the reopened shell restores the original title when cloak is disabled');
 assert.equal(shellDocument.getElementById('cosmic-shell-cloak-icon').href,'data:image/x-icon;base64,ZGVmYXVsdA==','None explicitly restores the default favicon');
 
+const offlineShell=shellBuilder('https://cosmic.example/?cosmicCloakShell=1','https://cosmic.example/',true);
+const offlineScriptStart=offlineShell.indexOf('<script>(function(){');
+const offlineScriptEnd=offlineShell.indexOf('</script>',offlineScriptStart);
+const readyMessages=[];
+shellWindow.opener={closed:false,postMessage(message,targetOrigin){readyMessages.push([message.type,targetOrigin]);}};
+const queued=[];
+vm.runInNewContext(offlineShell.slice(offlineScriptStart+8,offlineScriptEnd),{
+  window:shellWindow,document:shellDocument,setTimeout(callback){queued.push(callback);}
+});
+assert.equal(queued.length,0,'the offline cloak does not signal readiness on initial shell creation');
+frameLoadHandler();
+assert.equal(readyMessages.length,0,'an unconfirmed iframe load does not tell the opener to leave');
+frame.contentDocument={documentElement:{dataset:{cosmicCachedOffline:'1'}}};
+frameLoadHandler();
+frameLoadHandler();
+assert.deepEqual(readyMessages,[['cosmic-cloak-shell-ready','https://cosmic.example']],
+  'loading the cached Cosmic iframe signals readiness to its opener exactly once');
+
 const responderStart=shell.indexOf('function resolveCommandCenterCloak(id){');
 const responderEnd=shell.indexOf("\nwindow.addEventListener('message',replyToCloakShellRequest);",responderStart);
 assert.ok(responderStart>=0&&responderEnd>responderStart,'the Command Center has a fallback responder when the Settings engine is not loaded');

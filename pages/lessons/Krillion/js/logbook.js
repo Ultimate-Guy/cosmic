@@ -135,7 +135,8 @@
     for (const p of B.prompts) (cats[p.cat] = cats[p.cat] || []).push(p);
     const filter = opts.filter || 'all';
     const tiles = (ps) => ps.map((p) => {
-      const got = p.krill && (f[p.id] || []).includes(p.krill.id);
+      const target = p.krill || (p.fact && p.answers[0]);
+      const got = target && (f[p.id] || []).includes(target.id);
       const n = (f[p.id] || []).length;
       const pct = Math.round((n / p.answers.length) * 100);
       if (filter === 'caught' && !got) return '';
@@ -143,7 +144,7 @@
       return `<button class="ktile ${got ? 'got' : ''}" data-vault="${esc(p.id)}" title="${esc(p.q)}">
         <span class="kt-k" aria-hidden="true">${got ? '🦐' : '<svg viewBox="0 0 48 32"><path d="M4 18c6-10 22-14 34-8 3 1.5 5 4 6 6-3-1-6-1-9 0 2 2 2 5 1 7-2-3-5-4-8-4-8 0-16 1-24-1z"/></svg>'}</span>
         <span class="kt-q">${esc(p.q.replace(/^Name (a|an|the) /i, ''))}</span>
-        <span class="kt-a">${got ? esc(p.krill.display) : '???'}</span>
+        <span class="kt-a">${got ? esc(target.display) : '???'}</span>
         <span class="kt-bar"><i style="width:${pct}%"></i></span>
         <span class="kt-n num">${n}/${p.answers.length}</span>
       </button>`;
@@ -190,7 +191,7 @@
       const hidden = list.length - mine.length;
       const shown = reveal ? list : mine;
       return `<div class="vault-tier tc-${k}">
-        <h4><span>${T[k].emoji}</span>${esc(T[k].name)} <span class="faint num">${mine.length}/${list.length}</span></h4>
+        <h4><span>${T[k].emoji}</span>${esc(p.fact ? 'Correct answer' : T[k].name)} <span class="faint num">${mine.length}/${list.length}</span></h4>
         <div class="chips">${shown.map((a) => `<span class="chip tc-${k} ${got.has(a.id) ? 'mine' : 'ghost'} ${a.id === opts.hl ? 'hl' : ''}">${got.has(a.id) ? '<i>✓</i>' : ''}${esc(a.display)}</span>`).join('')}
         ${!reveal && hidden ? `<span class="chip locked-chip">+${hidden} hidden</span>` : ''}</div>
       </div>`;
@@ -199,6 +200,7 @@
       <p class="muted" style="margin-top:0">${esc(p.cat)}. You’ve logged <b>${n}</b> of ${p.answers.length} answers, ${fmt(xpGot)} of ${fmt(xpAll)} XP.</p>
       <div class="xp-bar" style="margin:4px 0 18px"><i style="width:${Math.max(1, (n / p.answers.length) * 100)}%"></i></div>
       ${sections}
+      ${p.fact && (reveal || n) ? `<p class="muted">${esc(p.fact)}</p>` : ''}
       <div class="reveal-actions">
         ${opts.back ? '<button class="btn ghost small" id="vBack">Back</button>' : ''}
         <button class="btn ${reveal ? 'ghost' : ''} small" id="vReveal">${reveal ? 'Hide the ones I haven’t found' : 'Reveal every answer'}</button>

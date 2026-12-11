@@ -135,10 +135,29 @@
   const SMALL = new Set(['of', 'the', 'and', 'a', 'an', 'in', 'on', 'de', 'la', 'le', 'di', 'da', 'von', 'van']);
   const bag = (tk) => tk.filter((w) => !SMALL.has(w) && !FILLER.has(w)).sort().join(' ');
 
+  // Fact cards use explicit aliases rather than guessing from near spellings.
+  // Keep Unicode letters such as the ohm symbol and preserve word boundaries.
+  function factKey(value) {
+    return String(value || '').normalize('NFKD').toLowerCase().replace(/\p{M}/gu, '')
+      .replace(/[’'`ʻ]/g,'').replace(/&/g,' and ').replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+      .replace(/^(the|a|an) (?=\S)/,'');
+  }
+
   const prompts = [];
   const byId = {};
   for (const raw of window.KRILLION_PROMPTS || []) {
     const p = { id: raw.id, q: raw.q, cat: raw.cat, answers: [], index: new Map(), byTier: {} };
+    if (raw.explanation) {
+      const [display,...aliases] = raw.k.split('/');
+      const answer = {id:factKey(display),display,tier:'k'};
+      p.fact = raw.explanation;
+      p.answers.push(answer);
+      for (const tier of ORDER) p.byTier[tier] = tier === 'k' ? [answer] : [];
+      for (const alias of [display,...aliases]) p.index.set(factKey(alias), answer);
+      prompts.push(p);
+      byId[p.id] = p;
+      continue;
+    }
     for (const t of ORDER) {
       p.byTier[t] = [];
       for (const chunk of String(raw[t] || '').split(';')) {
@@ -223,6 +242,7 @@
 
   // Returns an answer object, { near: answer }, { ambiguous: answers[] }, or null.
   function match(prompt, guess) {
+    if (prompt.fact) return prompt.index.get(factKey(guess)) || null;
     const k = key(guess);
     if (!k) return null;
     // 1. exact, with plurals/accents/number words/abbreviations/UK-US spellings folded
@@ -382,5 +402,5 @@
     return shuffle(pool, rnd).slice(0, n);
   }
 
-  window.KBank = { sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, byId, match, key, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
+  window.KBank = { sound, TIERS, ORDER, MISS_EMOJI, BANDS, band, prompts, openPrompts: prompts.filter(p => !p.fact), factPrompts: prompts.filter(p => p.fact), byId, match, key, factKey, norm, dailyPrompts, deeperExamples, shuffle, mulberry };
 })();

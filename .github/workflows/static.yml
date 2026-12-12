@@ -537,9 +537,10 @@ jobs:
           COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '4'
         run: node scripts/check-cosmic-deployment.mjs
 
-      - name: Verify a signed-in production Pr-xy search
+      - name: Verify signed-in production search and music catalog
         timeout-minutes: 2
         env:
+          COSMIC_VERIFY_MUSIC_CATALOG: '1'
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-prxy-search-live.mjs

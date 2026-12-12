@@ -321,6 +321,36 @@ try {
   assert.equal(newForm.status,401);assert.match(await newForm.text(),/needs owner approval/);
   assert.equal(newForm.headers.get('set-cookie'),null);
 
+  const offlineFetch = globalThis.fetch;
+  const requests=[];
+  globalThis.fetch = async (target, options) => {
+    requests.push(String(target));
+    const upstream = new URL(target);
+    assert.equal(upstream.origin,'https://apiv2.monochrome.st');
+    assert.equal(upstream.pathname,'/catalog/search/tracks');
+    assert.equal(upstream.searchParams.get('q'),'A & B / C');
+    assert.equal(upstream.searchParams.get('limit'),'16');
+    const headers=new Headers(options.headers);
+    for(const name of ['Cookie','Authorization','Origin','Referer'])assert.equal(headers.has(name),false);
+    return Response.json({tracks:[
+      {trackId:'155102871061270528',title:'Example track',artistNames:['Example artist'],explicit:true,stream:'must-not-forward'},
+      {id:'155102871061270528',title:'duplicate'},
+      {id:'../fail',title:'bad id'},
+      {id:'99',title:'unplayable',playable:false},
+    ]});
+  };
+  const catalogPath='/api/music/catalog?q='+encodeURIComponent('A & B / C');
+  try{
+    assert.equal((await worker.fetch(req(catalogPath),env)).status,404);
+    assert.equal((await worker.fetch(req('/api/music/catalog?q=foo%0D%0Abar',{Cookie:formCookie}),env)).status,400);
+    const result=await worker.fetch(req(catalogPath,{Cookie:formCookie,Authorization:'discard-me'}),env);
+    assert.equal(result.status,200);
+    assert.deepEqual(await result.json(),{ok:true,tracks:[{id:'155102871061270528',title:'Example track',artist:'Example artist',explicit:true}]});
+    assert.equal(requests.length,1);
+    globalThis.fetch=async()=>new Response('upstream blocked',{status:403});
+    assert.equal((await worker.fetch(req(catalogPath,{Cookie:formCookie}),env)).status,502);
+  }finally{globalThis.fetch=offlineFetch;}
+
   const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
   assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');
 

@@ -45,6 +45,19 @@ function check() {
   console.log('Production boundary check passed: backend files are not served, and Entry alone does not grant admin access.');
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+  if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){
+    const catalog=parseResponse(request('/api/music/catalog?q=Daft%20Punk',['-H','@-'],`Cookie: ${cookie}\n`));
+    if(catalog.status===502){
+      console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker; the UI provides a direct-search fallback.');
+      return;
+    }
+    if(catalog.status!==200)throw new Error(`Live Music catalog returned HTTP ${catalog.status}.`);
+    let body;
+    try{body=JSON.parse(catalog.body);}catch{throw new Error('Live Music catalog did not return JSON.');}
+    if(!body.ok||!Array.isArray(body.tracks)||!body.tracks.some(row=>/^\d+$/.test(row?.id)&&/daft punk/i.test(row?.artist)))throw new Error('Live Music catalog did not return real matches for the probe.');
+    console.log('Production Cosmic Music found '+body.tracks.length+' real Monochrome catalog results; playback is handled on the official site.');
+  }
+
 }
 try {check();} catch (error) {
   // Command failures may contain sensitive inputs or response headers in their

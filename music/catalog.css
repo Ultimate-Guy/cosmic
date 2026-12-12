@@ -1,0 +1,13 @@
+.catalog-page{padding-bottom:0}
+.online-catalog{width:min(100%,1050px);margin-inline:auto}
+.online-catalog .hero{align-items:center}
+.online-catalog .hero p:not(.eyebrow){max-width:62ch}
+.online-catalog .workspace h2{margin-bottom:12px}
+#catalog-form{margin-top:0;max-width:680px}
+#catalog-status,#catalog-alternate{color:var(--muted);font-size:.9rem}
+#catalog-results{list-style:none;margin:1rem 0;padding:0}
+#catalog-results .row{display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+#catalog-results .track-meta{min-width:0;overflow-wrap:anywhere}
+#catalog-results .track-meta span{display:block;font-size:.8rem;color:var(--muted)}
+#catalog-results .track-open{padding:.45rem .6rem;font-weight:700;font-size:.8rem;text-underline-offset:3px}
+@media(max-width:430px){#catalog-results .row{grid-template-columns:auto minmax(0,1fr)}#catalog-results .track-open{grid-column:2;padding-inline:0;justify-self:start}}

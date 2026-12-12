@@ -44,9 +44,10 @@ try{
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
-  for (const path of ['/music/online','/music/online.html']) {
-    r=await get(path,{headers:{cookie},redirect:'manual'});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/music/index.html');
-  }
+  r=await get('/music/online?q=test',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
+  r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
+  r=await get('/api/music/catalog?q=test');assert.equal(r.status,404,'catalog is Entry gated');
+  r=await get('/api/music/catalog',{headers:{cookie}});assert.equal(r.status,400,'catalog validates input');
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');
   console.log('Wrangler asset routing passed: public bundles; gated HTML, catalog, proxy and server files; signed Entry.');
 }finally{

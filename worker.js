@@ -10578,6 +10578,36 @@ async function cosmicPrxySearchRead(url, accept, signal) {
     }
   }finally{reader.releaseLock();}
 }
+async function handleMusicCatalog(request, env, url) {
+  const reply = (body, status = 200) => Response.json(body, {status, headers: {
+    'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+  }});
+  if (request.method !== 'GET') return reply({ok:false,error:'method-not-allowed'},405);
+  if (!(await hasValidEntrySession(request, env))) return reply({ok:false,error:'not-found'},404);
+  const q = (url.searchParams.get('q') || '').trim();
+  if (!q || q.length > 120 || /[\u0000-\u001f\u007f]/.test(q)) return reply({ok:false,error:'invalid-query'},400);
+  // Public metadata only. Never request streams, provider credentials, session tokens or arbitrary URLs.
+  const target = new URL('https://apiv2.monochrome.st/catalog/search/tracks');
+  target.search = new URLSearchParams({q,limit:'16'});
+  try {
+    const raw = JSON.parse(await cosmicPrxySearchRead(target, 'application/json', AbortSignal.timeout(6500)));
+    if (!Array.isArray(raw.tracks)) throw new Error('missing-tracks');
+    const ids = new Set(), tracks = [];
+    const label = (value, size) => typeof value === 'string' ? value.trim().slice(0,size) : '';
+    for (const row of raw.tracks.slice(0,32)) {
+      const id = row?.trackId ?? row?.id;
+      const title = label(row?.title,180);
+      if (typeof id !== 'string' || !/^\d{1,25}$/.test(id) || !title || ids.has(id)) continue;
+      if (row.playable === false) continue;
+      const artist = Array.isArray(row.artistNames) ? label(row.artistNames.slice(0,5).map(name=>label(name,80)).filter(Boolean).join(', '),240) : '';
+      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true});
+      if (tracks.length === 16) break;
+    }
+    return reply({ok:true,tracks});
+  } catch {
+    return reply({ok:false,error:'catalog-unavailable'},502);
+  }
+}
 function cosmicPrxySearchText(value) {
   const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
   return String(value||'').replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/,'$1').replace(/&(#(?:x[\da-f]+|\d+)|amp|lt|gt|quot|apos);/gi,(full,code)=>{
@@ -10646,6 +10676,7 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/music/catalog') return handleMusicCatalog(request, env, url);
     if (url.pathname.startsWith('/api/music/')) return Response.json({ok:false,error:'music-moved-to-monochrome'},{status:410,headers:{'Cache-Control':'no-store'}});
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
@@ -10921,9 +10952,6 @@ export default {
       // omit the Sec-Fetch-* headers that a raw header check would mistake
       // for a bot, and bouncing a signed holder back to the facade is what
       // made the site "show the calculus page" to real users.
-      if (/^\/music\/online(?:\.html)?\/?$/.test(url.pathname)) {
-        return new Response(null, {status: 302, headers: {Location: '/music/index.html', 'Cache-Control': 'no-store'}});
-      }
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);

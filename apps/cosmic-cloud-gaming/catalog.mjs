@@ -14,8 +14,8 @@ export const CLOUD_GAMES = Object.freeze([
   {id:'rocket', name:'Rocket League', url:PROVIDER_ORIGIN + '/apps/psyonix-studios/4656/rocket-league.html'},
   {id:'minecraft', name:'Minecraft Trial', url:PROVIDER_ORIGIN + '/apps/aptoide/5874/aptoide.html?deep_link=aptoidesearch://com.mojang.minecrafttrialpe'}
 ].map(Object.freeze));
-export const ROUTES = Object.freeze(['futurniture', 'query', 'cosmic']);
+export const ROUTES = Object.freeze(['query', 'cosmic']);
 export const CLOUD_ROUTE_STORAGE_KEY = 'cosmicCloudGamingRouteV1';
 export function chooseRoute(value) {
-  return ROUTES.includes(value) ? value : 'futurniture';
+  return ROUTES.includes(value) ? value : 'cosmic';
 }

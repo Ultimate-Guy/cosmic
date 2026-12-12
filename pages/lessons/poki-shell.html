@@ -24,8 +24,8 @@
 <script src="../../scripts/cosmic-wrapper-controls.js?build=wrapper-v10-poki-stage"></script>
 <div id="status" role="status" aria-live="polite"></div>
 <script type="module">
-import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23';
-import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=4';
+import {NOTES_PROXY_OPTIONS,toProxyOptionUrl} from '../../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v39';
+import {proxyCandidates,probeProxy} from '../../scripts/cosmic-poki-proxy.mjs?v=5';
 const params=new URLSearchParams(location.search), slug=params.get('slug')||'', fallbackId=params.get('fallback')||'';
 const frame=document.getElementById('frame'),stage=document.getElementById('stage'),viewport=document.getElementById('crop'),status=document.getElementById('status'),message=document.getElementById('message');
 let fallback=null, serial=0, generation=0, options=[], cursor=0, current='', watchdog=0, statusTimer=0;

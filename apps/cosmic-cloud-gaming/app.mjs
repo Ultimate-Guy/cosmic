@@ -1,5 +1,5 @@
-import { CLOUD_GAMES, CLOUD_ROUTE_STORAGE_KEY, chooseRoute } from './catalog.mjs?v=2';
-import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v23';
+import { CLOUD_GAMES, CLOUD_ROUTE_STORAGE_KEY, chooseRoute } from './catalog.mjs?v=3';
+import { NOTES_PROXY_OPTION_STORAGE_KEY, toProxyOptionUrl } from '../cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v39';
 
 const allowed = await window.CosmicOwnerApps?.getCloudGaming();
 if (allowed) {

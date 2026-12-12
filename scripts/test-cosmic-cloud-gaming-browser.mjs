@@ -28,7 +28,7 @@ try {
   await page.addInitScript(()=>localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock-owner'})));
   await page.route('**/api/cosmic-features',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,app:{name:'Cosmic Cloud Gaming',path:'cosmic-cloud-gaming/index.html'}})}));
   let proxyRequests=0;
-  await page.route('https://futurniture.site/**',r=>{proxyRequests++;return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock provider</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'});});
+  await page.route('https://cosmicpr0xy.v75ultimate.workers.dev/**',r=>{proxyRequests++;return r.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Mock provider</title><body tabindex="0"><output id="keys">ready</output><script>document.addEventListener("keydown",e=>{document.querySelector("#keys").textContent=e.key+":"+e.isTrusted});</script></body>'});});
   await page.goto(origin+'/apps/cosmic-cloud-gaming/index.html');
   await page.locator('#player').waitFor({state:'visible'});
   assert.equal(await page.locator('#game-frame').getAttribute('src'),null);
@@ -37,12 +37,12 @@ try {
   await page.locator('#home').click();
   assert.equal(proxyRequests,0,'the Cosmic library must not open the provider homepage');
   await page.locator('[data-cloud-game="stumble"]').click();
-  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',CLOUD_GAMES[1].url));
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('cosmic',CLOUD_GAMES[1].url));
   assert.equal(await page.locator('#cover').isVisible(),true);
   await page.locator('#show-game').click();
   await page.frameLocator('#game-frame').locator('#keys').waitFor();
   await page.locator('#roblox').click();
-  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('futurniture',ROBLOX_URL));
+  assert.equal(await page.locator('#game-frame').getAttribute('src'),toProxyOptionUrl('cosmic',ROBLOX_URL));
   assert.equal(await page.locator('#cover').isVisible(),true);
   await page.locator('#show-game').click();
   const stream=page.frameLocator('#game-frame');
@@ -51,7 +51,7 @@ try {
   await page.keyboard.press('w');
   assert.equal(await stream.locator('#keys').textContent(),'w:true');
   const count=proxyRequests;
-  await page.locator('#route').selectOption('cosmic');
+  await page.locator('#route').selectOption('query');
   assert.equal(proxyRequests,count,'changing a route must not reload the current session');
   assert.match(await page.locator('#status').textContent(),/Choose a game or restart/);
   await page.setViewportSize({width:390,height:844});
@@ -67,7 +67,7 @@ try {
   await app.locator('#game-frame').waitFor();
   // Use the previously selected option only after a new navigation; switch back
   // and explicitly open the site to avoid interrupting an existing session.
-  await app.locator('#route').selectOption('futurniture');
+  await app.locator('#route').selectOption('cosmic');
   await app.locator('[data-cloud-game="roblox"]').click();
   await app.locator('#show-game').click();
   const nested=app.frameLocator('#game-frame');

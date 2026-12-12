@@ -22,5 +22,7 @@
     show(home + 'search/' + encodeURIComponent(query.toWellFormed()));
   });
   document.getElementById('music-home').addEventListener('click', () => show(home));
+  document.getElementById('music-recent').addEventListener('click', () => show(home + 'recent'));
+  document.getElementById('music-unreleased').addEventListener('click', () => show(home + 'unreleased'));
   show(home);
 })();

@@ -2,10 +2,10 @@ import {
   NOTES_PROXY_OPTIONS,
   toProxyOptionUrl,
   verifyProxyOption
-} from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v38";
+} from "../apps/cosmic-pr-xy/notes-proxy-contract.mjs?v=cosmic-prxy-v39";
 
 const VIDEO_ID_PATTERN = /^[A-Za-z0-9_-]{11}$/;
-const YOUTUBE_PROXY_OPTIONS = ["futurniture", "cosmic", "query"];
+const YOUTUBE_PROXY_OPTIONS = ["cosmic", "query"];
 
 export async function buildYouTubePrxyFallback(videoId, fetchImpl = fetch) {
   const id = String(videoId || "").trim();

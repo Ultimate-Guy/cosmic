@@ -2,7 +2,11 @@
 
 The main Cosmic Music page is a native player for tracks already stored in Cosmic Studio music packs. Search by track or pack name and play audio directly in Cosmic. The library reads the existing offline database without uploading or duplicating music. There are no third-party frames or catalog requests on that page.
 
-**Online streaming** opens a separate, optional page for the official [Monochrome](https://monochrome.st/) player. Search and Browse replace only the player frame there. Monochrome handles playback and its human verification, sign-in, libraries, and track availability. The fallback opens Monochrome (or your search) in the same tab. No streams are copied or rehosted. The separate YouTube app and saved Offline Music Packs are unaffected.
+**Online streaming** opens a separate, optional page for the official [Monochrome](https://monochrome.st/) player. Search, Browse, Recently Played, and Unreleased replace only the player frame there. Monochrome handles playback and its human verification, sign-in, libraries, and track availability. The fallback opens Monochrome (or your search) in the same tab. No streams are copied or rehosted. The separate YouTube app and saved Offline Music Packs are unaffected.
+
+## Separately hosted player
+
+[`Ultimate-Guy/music`](https://github.com/Ultimate-Guy/music) is a source fork, not a deployed player URL. Its README notes that Monochrome’s streaming API only accepts official instances; deploying the frontend on a new domain does not grant it audio access. Cosmic does not import the fork or act as a streaming relay. To use a separately maintained build, first deploy it at a stable HTTPS URL with a supported streaming source and framing permission for Cosmic. Future builds can then ship from that repo to the same URL without copying the source into Cosmic. A native online catalog would instead need a supported API for search and browser playback.
 
 ## Offline Music Packs
 

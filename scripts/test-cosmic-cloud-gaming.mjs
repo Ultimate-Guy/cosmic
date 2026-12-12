@@ -16,14 +16,14 @@ for (const game of CLOUD_GAMES) {
     assert.equal(decodeToken(token), game.url);
   }
 }
-assert.equal(chooseRoute('direct'), 'futurniture');
-assert.equal(chooseRoute('angelfern'), 'futurniture');
+assert.equal(chooseRoute('direct'), 'cosmic');
+assert.equal(chooseRoute('futurniture'), 'cosmic');
 class Element {
   constructor() { this.listeners = {}; this.value = ''; this.textContent = ''; this.src = ''; this.hidden = false; }
   addEventListener(name, fn) { this.listeners[name] = fn; }
   focus() { this.focused = true; }
   click() { return this.listeners.click?.(); }
-  get selectedOptions() { return [{textContent: {futurniture:'Option 1',query:'Option 10',cosmic:'Option 11'}[this.value]}]; }
+  get selectedOptions() { return [{textContent: {query:'Option 10',cosmic:'Option 11'}[this.value]}]; }
 }
 const elements = Object.fromEntries(['game-frame','route','status','home','roblox','restart','focus','fullscreen','player','cover','cover-title','library','connecting','show-game','resume'].map(id => [id, new Element()]));
 const cards=CLOUD_GAMES.map(g=>Object.assign(new Element(),{dataset:{cloudGame:g.id}}));
@@ -34,20 +34,20 @@ const localStorage = {getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v
 let confirmRestart = false;
 const src = fs.readFileSync('apps/cosmic-cloud-gaming/app.mjs','utf8').replace(/^import .*;\n/gm,'');
 await vm.runInNewContext('(async()=>{'+src+'})()',{document,window,localStorage,CLOUD_GAMES,CLOUD_ROUTE_STORAGE_KEY,chooseRoute,NOTES_PROXY_OPTION_STORAGE_KEY,toProxyOptionUrl,confirm:()=>confirmRestart});
-assert.equal(elements.route.value,'futurniture','removed saved route must migrate safely');
+assert.equal(elements.route.value,'cosmic','removed saved route must migrate safely');
 assert.equal(elements['game-frame'].src,'','Cosmic library makes no proxy request until a game is chosen');
 elements.home.click();
 assert.equal(elements['game-frame'].src,'','library does not load the provider catalog');
 cards[1].click();
-assert.equal(elements['game-frame'].src,toProxyOptionUrl('futurniture',CLOUD_GAMES[1].url));
+assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',CLOUD_GAMES[1].url));
 assert.equal(elements.connecting.hidden,false);
 elements['show-game'].click();assert.equal(elements.cover.hidden,true);
-elements.roblox.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('futurniture',ROBLOX_URL));
+elements.roblox.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',ROBLOX_URL));
 elements.route.value='cosmic';elements.route.listeners.change();
 assert.equal(saved.get(CLOUD_ROUTE_STORAGE_KEY),'cosmic');
 assert.equal(saved.get(NOTES_PROXY_OPTION_STORAGE_KEY),'mnm');
-assert.equal(elements['game-frame'].src,toProxyOptionUrl('futurniture',ROBLOX_URL),'changing route must not interrupt a live session');
-elements.restart.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('futurniture',ROBLOX_URL));
+assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',ROBLOX_URL),'changing route must not interrupt a live session');
+elements.restart.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',ROBLOX_URL));
 confirmRestart = true; elements.restart.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',ROBLOX_URL));
 elements.home.click();assert.equal(elements['game-frame'].src,toProxyOptionUrl('cosmic',ROBLOX_URL),'opening library preserves session');
 assert.equal(elements.resume.hidden,false);elements.resume.click();assert.equal(elements.cover.hidden,true);

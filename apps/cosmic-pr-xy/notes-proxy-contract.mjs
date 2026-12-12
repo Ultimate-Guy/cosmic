@@ -1,16 +1,6 @@
 export const NOTES_PROXY_OPTION_STORAGE_KEY = "cosmicPrxyProxyOptionV3";
-export const DEFAULT_NOTES_PROXY_OPTION = "futurniture";
+export const DEFAULT_NOTES_PROXY_OPTION = "cosmic";
 export const NOTES_PROXY_OPTIONS = Object.freeze({
-  futurniture: {
-    label: "Option 1",
-    baseUrl: "https://futurniture.site/api/notes",
-    contract: "notes-proxy"
-  },
-  angelfern: {
-    label: "Option 3",
-    baseUrl: "https://s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522",
-    contract: "baked-route"
-  },
   xylora: {
     label: "Option 4",
     baseUrl: "https://gxpsmhd9ff.nutra-it.co.kr/sjv2/browse.html",
@@ -284,7 +274,7 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
   }
 
   if (option.contract === "baked-route") {
-    // angelfern/learnhive route directly to the embedded target; treat as opaque baked-route.
+    // LearnHive routes directly to the embedded target; treat as opaque baked-route.
     return { optionId: id, baseUrl: option.baseUrl, contentType: "opaque baked-route proxy", verification: "opaque" };
   }
 
@@ -318,7 +308,6 @@ export async function verifyProxyOption(optionId, fetchImpl = fetch, targetUrl =
     }
 
     if (response.type === "opaque") {
-      if (probe && id === "futurniture") throw new Error("Option 1 responded, but its page could not be verified.");
       return {
         optionId: id,
         baseUrl: option.baseUrl,

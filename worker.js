@@ -10684,10 +10684,12 @@ async function handleMusicCatalog(request, env, url) {
     for (const row of raw.tracks.slice(0,32)) {
       const id = row?.trackId ?? row?.id;
       const title = label(row?.title,180);
-      if (typeof id !== 'string' || !/^\d{1,25}$/.test(id) || !title || ids.has(id)) continue;
+      if (typeof id !== 'string' || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id) || !title || ids.has(id)) continue;
       if (row.playable === false) continue;
       const artist = Array.isArray(row.artistNames) ? label(row.artistNames.slice(0,5).map(name=>label(name,80)).filter(Boolean).join(', '),240) : '';
-      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true});
+      const album = label(row.albumTitle,180);
+      const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
+      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {})});
       if (tracks.length === 16) break;
     }
     return reply({ok:true,tracks});

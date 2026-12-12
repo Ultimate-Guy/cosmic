@@ -35,6 +35,8 @@ assert.ok(!cloudflareStep.includes('github.event.repository.private == false'),
   'Cloudflare deployment must run regardless of repository visibility');
 assert.ok(build.includes('github.event.repository.private == false')&&build.includes('upload-pages-artifact@v4'),
   'Pages artifact upload must only be attempted for public repositories');
+assert.ok(build.includes('--exclude-from=_site/.assetsignore') && build.includes("path: '${{ runner.temp }}/cosmic-pages'"),
+  'The optional mirror must publish filtered browser assets, not the Worker staging directory');
 assert.ok(pages.includes('github.event.repository.private == false')&&pages.includes('needs: build'),
   'GitHub Pages must be optional and must wait for the Cloudflare build to finish');
 assert.ok(pages.includes('continue-on-error: true')&&pages.includes('actions/deploy-pages@v4'),
@@ -51,7 +53,7 @@ assert.equal(config.observability?.head_sampling_rate,1,'all Worker requests sho
 assert.equal(config.observability?.traces?.enabled,true,'Cloudflare Workers Tracing must be enabled');
 assert.equal(config.observability?.traces?.head_sampling_rate,0.05,'trace spans should be sampled to limit observability volume');
 
-for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/scripts/*.py','/scripts/test-*.mjs','/scripts/validate-*.mjs']) {
+for (const protectedPath of ['/worker.js','/wrangler.jsonc','/README.md','/deploy-worker.sh','/supabase/','/docs/','/memory-bank/','/scripts/check-*.mjs','/scripts/*.py','/scripts/test-*.mjs','/scripts/validate-*.mjs']) {
   assert.ok(assetsIgnore.split(/\r?\n/).includes(protectedPath),protectedPath+' must not be published as a static asset');
 }
 assert.ok(assetsIgnore.split(/\r?\n/).includes('.github/'),'private deployment must not publish GitHub workflow files');

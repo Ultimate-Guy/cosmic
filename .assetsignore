@@ -1,3 +1,5 @@
+/.clinerules
+/.assetsignore
 node_modules/
 /neon-staging/
 .cache/
@@ -8,6 +10,8 @@ node_modules/
 # Keep backend implementation and deployment configuration out of static asset URLs.
 /worker.js
 /wrangler.jsonc
+/deploy-worker.sh
+/supabase/
 
 # Build/validation tooling is not needed by the public site.
 __pycache__/
@@ -15,7 +19,15 @@ __pycache__/
 /scripts/*.py
 /scripts/test-*.mjs
 /scripts/validate-*.mjs
-/scripts/check-cosmic-backup-live.mjs
+/scripts/check-*.mjs
+/scripts/probe-*.mjs
+/scripts/audit-*.mjs
+/scripts/bundle-*.mjs
+/scripts/measure-*.mjs
+/scripts/cosmic-live-session.mjs
+/scripts/cosmic-native-favicon-observer.mjs
+/scripts/cosmic-game-health-evidence.mjs
+/scripts/cosmic-iframe-validation-utils.cjs
 
 # Documentation and repository-only metadata.
 /README.md
@@ -29,6 +41,5 @@ __pycache__/
 .env*
 .dev.vars*
 
-# Live probes are repository tooling, not public site assets.
-
-/docs/cosmic-music.md
+/docs/
+/memory-bank/

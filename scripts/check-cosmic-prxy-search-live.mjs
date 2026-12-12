@@ -38,6 +38,11 @@ function check() {
     if(!['web','reference'].includes(data.scope)||!data.results?.length)throw new Error('Live search returned no usable results.');
     summary=`Production Pr-xy search returned ${data.results.length} ${data.scope} results.`;
   }
+  for(const [path, expected] of [['/worker.js',404],['/supabase/cosmic-cloud-auto-backup.sql',404],['/api/admin/accounts',401]]) {
+    const probe=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
+    if(probe.status!==expected)throw new Error(`Production boundary check failed for ${path} (HTTP ${probe.status}; expected ${expected}).`);
+  }
+  console.log('Production boundary check passed: backend files are not served, and Entry alone does not grant admin access.');
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
 }

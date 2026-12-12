@@ -37,6 +37,12 @@ try{
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  for(const path of ['/worker.js','/wrangler.jsonc','/deploy-worker.sh','/supabase/cosmic-cloud-auto-backup.sql','/docs/cosmic-backend-boundaries.md','/scripts/check-cosmic-prxy-search-live.mjs','/memory-bank/projectbrief.md']){
+    r=await get(path,{headers:{cookie}});
+    assert.equal(r.status,404,`${path} must not be published even to a normal Entry session`);
+  }
+  r=await get('/api/admin/accounts',{headers:{cookie}});
+  assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
   r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Monochrome music player/);
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');

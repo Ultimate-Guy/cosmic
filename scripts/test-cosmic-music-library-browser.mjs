@@ -45,7 +45,7 @@ try{
  const second=page.getByRole('button',{name:'Second <Track>.wav',exact:true});
  await second.waitFor();
  assert.equal(await page.locator('iframe').count(),0);
- assert.equal(await page.getByRole('link',{name:/online streaming|explore online/i}).count(),0);
+ assert.equal(await page.getByRole('link',{name:/online streaming/i}).getAttribute('href'),'online.html');
  assert.equal(await page.getByRole('link',{name:'Add music in Studio'}).getAttribute('href'),'../cosmic-studio.html#offline-music');
  const search=page.getByRole('searchbox',{name:'Search your library'});
  await search.fill('cafe');

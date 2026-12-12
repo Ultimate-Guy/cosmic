@@ -1,8 +1,6 @@
-/* Cosmic Mail — a receive-only inbox that lives in this browser.
-   New addresses receive mail through the free DuckMail API; addresses made
-   earlier stay on Mail.tm. The mailbox login and the downloaded messages are
-   saved with AES-GCM, keyed from the user's passcode. There is no server of
-   our own and no ad code. */
+/* Cosmic Mail — internal mail and DuckMail/Mail.tm receiving. Local
+   mailboxes use an AES-GCM vault. Optional external sending is handled by
+   the Cosmic Worker; provider credentials never reach the browser. */
 (function () {
   'use strict';
 
@@ -2194,8 +2192,10 @@
   }
 
   function saveComposeDraft() {
-    var account = activeAccount();
-    if (!account || !state.compose.open) return;
+    if (!state.vault || !state.compose.open) return;
+    var fromId = $('#compose-from').value;
+    var account = state.vault.accounts.find(function (item) { return item.id === fromId; }) || activeAccount();
+    if (!account) return;
     var to = $('#compose-to').value.trim();
     var cc = $('#compose-cc').value.trim();
     var bcc = $('#compose-bcc').value.trim();
@@ -2280,16 +2280,48 @@
     return 'Delivery status unknown';
   }
 
+  function externalSendProblem(code) {
+    var messages = {
+      'external-relay-not-configured': 'External sending is not configured.',
+      'agentmail-not-configured': 'AgentMail setup is incomplete. Ask the owner to check the Worker settings.',
+      'agentmail-sign-in-required': 'Sign in to your approved Cosmic Cloud account on this site, then try again.',
+      'agentmail-sender-not-allowed': 'This Cosmic account and mailbox are not approved for AgentMail sending.',
+      'agentmail-recipient-limit': 'Send to no more than five external recipients at a time.',
+      'agentmail-daily-limit': 'The AgentMail daily recipient limit was reached. Try again after midnight UTC.',
+      'agentmail-provider-limit': 'AgentMail returned a provider limit. Check the AgentMail dashboard before retrying.',
+      'agentmail-provider-auth': 'AgentMail could not authenticate the configured key. Ask the owner to check it.',
+      'agentmail-inbox-not-found': 'AgentMail could not find the configured sender inbox. Ask the owner to check it.',
+      'agentmail-provider-rejected': 'AgentMail rejected this message. Check sender permissions and any recipient restrictions in AgentMail.',
+      'agentmail-invalid-message': 'AgentMail could not accept this message. Check the recipient addresses and attachments.',
+      'invalid-mailbox-secret': 'This browser could not verify ownership of the selected Cosmic Mail mailbox.',
+      'mailbox-not-registered': 'This mailbox is not registered for Cosmic Mail sending.',
+      'cosmic-mail-unavailable': 'The Cosmic Mail server is unavailable. Try again in a moment.'
+    };
+    return Object.hasOwn(messages, code) ? messages[code] : '';
+  }
+
+  function cosmicMailSendHeaders(secret) {
+    var headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Cosmic-Mail-Secret': secret };
+    try {
+      // Never send the Cosmic Cloud token from a mirror to another origin.
+      if (window.location.protocol === 'https:' && new URL(COSMIC_MAIL_API_BASE).origin === window.location.origin) {
+        var account = JSON.parse(localStorage.getItem('cosmicCloudAccountV1') || 'null');
+        var token = account && (account.account_token || account.accountToken);
+        if (typeof token === 'string' && /^\S{1,512}$/.test(token) && typeof account.username === 'string' && account.username.length <= 256) {
+          headers.Authorization = 'Bearer ' + token;
+          headers['X-Cosmic-Username'] = 'uri:' + encodeURIComponent(account.username.toWellFormed());
+        }
+      }
+    } catch (_) { /* internal mail can still use the mailbox secret */ }
+    return headers;
+  }
+
   async function dispatchMailThroughCosmic(fromAccount, payload) {
     await ensureCosmicMailboxRegistered(fromAccount);
     var secret = ensureCosmicSecret(fromAccount);
     var res = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/send', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'X-Cosmic-Mail-Secret': secret
-      },
+      headers: cosmicMailSendHeaders(secret),
       body: JSON.stringify({
         from: fromAccount.address,
         fromName: fromAccount.localPart || fromAccount.address.split('@')[0],
@@ -2306,7 +2338,7 @@
     });
     var data = await res.json().catch(function () { return {}; });
     if (!res.ok || !data.ok) {
-      throw new Error(data.error === 'external-relay-not-configured' ? 'External sending is not configured. Your draft was kept; no email was sent.' : (data.error || ('Send failed (HTTP ' + res.status + ')')));
+      throw new Error((externalSendProblem(data.error) || ('Mail server did not confirm the send (HTTP ' + res.status + ').')));
     }
 
     var sentMsg = {
@@ -2390,8 +2422,8 @@
         showToast('Accepted by the mail provider. Final delivery is not yet confirmed.');
       } else if (internalCount > 0 && (!result.externalRecipients || !result.externalRecipients.length)) {
         showToast('Sent via Cosmic Mail to ' + internalCount + ' recipient' + (internalCount === 1 ? '' : 's') + '.');
-      } else if (ext.reason === 'external-relay-not-configured') {
-        showToast('Delivered to Cosmic recipients only. External sending is not configured.');
+      } else if (externalSendProblem(ext.reason || ext.error)) {
+        showToast('Delivered to Cosmic recipients only. ' + externalSendProblem(ext.reason || ext.error));
       } else if (ext.error) {
         showToast('External delivery was not confirmed. Check the provider before retrying; Cosmic recipients may have received it.');
       } else {
@@ -2399,7 +2431,8 @@
       }
       pollAll(false);
     } catch (error) {
-      setError('#compose-error', error && error.message ? error.message : 'Could not send email right now.');
+      saveComposeDraft();
+      setError('#compose-error', (error && error.message ? error.message : 'Could not send email right now.') + ' Your draft was kept.');
     } finally {
       state.compose.sending = false;
       setBusy(sendBtn, false, 'Sending…', 'Send');

@@ -12,7 +12,7 @@ try {
   const source=fs.readFileSync('worker.js','utf8');
   fs.writeFileSync(path.join(dir,'worker.mjs'),source);
   const {UsernameRegistry}=await import(pathToFileURL(path.join(dir,'worker.mjs')).href);
-  for(const table of ['cosmic_mail_accounts','cosmic_mail_messages']) {
+  for(const table of ['cosmic_mail_accounts','cosmic_mail_messages','cosmic_mail_agentmail_quota']) {
     const sql=source.match(new RegExp('CREATE TABLE IF NOT EXISTS '+table+' \\([^"\\n]+'))?.[0];
     assert.ok(sql,'production Mail schema exists');db.exec(sql);
   }
@@ -20,7 +20,7 @@ try {
   const mail=Object.create(UsernameRegistry.prototype);mail.state={storage};
   mail.env={COSMIC_MAIL_AUTO_BACKUP:'enabled',COSMIC_SUPABASE_URL:'https://example.invalid',COSMIC_SUPABASE_SECRET_KEY:'test'};
   await mail.initializeMailAutoBackup();
-  const req=(route,method='GET',body,secret)=>new Request('https://local.test/mail/'+route,{method,headers:{'Content-Type':'application/json',...(secret?{'X-Cosmic-Mail-Secret':secret}:{})},...(body?{body:JSON.stringify(body)}:{})});
+  const req=(route,method='GET',body,secret,cloud={})=>new Request('https://local.test/mail/'+route,{method,headers:{'Content-Type':'application/json',...(secret?{'X-Cosmic-Mail-Secret':secret}:{}),...cloud},...(body?{body:JSON.stringify(body)}:{})});
   const a='alice@example.test',b='bob@example.test',c='carol@example.test',sa='alice-test-secret-123',sb='bob-test-secret-123',sc='carol-test-secret-123';
   for(const [address,secret] of [[a,sa],[b,sb],[c,sc]])assert.equal((await mail.cosmicMailRegister(req('register','POST',{address,secret}))).status,200);
   assert.equal((await mail.cosmicMailMessages(req('messages?address='+b,'GET',null,sa))).status,401,'other mailbox secret cannot read inbox');
@@ -55,6 +55,42 @@ try {
     globalThis.fetch=async()=>new Response('{}',{status:403});
     assert.equal((await mail.dispatchExternalMail({fromAddress:a,to:[],cc:[],bcc:[],attachments:[]})).delivered,false,'provider rejection must not be accepted');
   } finally {globalThis.fetch=oldFetch;delete mail.env.AGENTMAIL_API_KEY;delete mail.env.AGENTMAIL_INBOX;}
+  try {
+    const extern = {from:a,to:['outside@example.test'],text:'hello from the allowed mailbox'};
+    const auth = {'X-Cosmic-Username':'uri:owner%20%C3%B6',Authorization:'Bearer valid-fake-token'};
+    const extSend = (body=extern,headers=auth,secret=sa)=>mail.cosmicMailSend(req('send','POST',body,secret,headers));
+    const countSent = async()=> (await messages(a,sa)).filter(m=>m.folder==='sent').length;
+    mail.env.AGENTMAIL_API_KEY='test-only-key';
+    const before=await countSent();
+    let calls=0;
+    globalThis.fetch=async()=>{calls++;return Response.json({message_id:'agent-1'});};
+    assert.equal((await (await extSend()).json()).error,'agentmail-not-configured');
+    Object.assign(mail.env,{AGENTMAIL_INBOX:'sender@agentmail.to', AGENTMAIL_ALLOWED_COSMIC_USER:'Owner ö',AGENTMAIL_ALLOWED_MAILBOX:a});
+    mail.accountForToken=async(user,token)=>user==='owner ö'&&token==='valid-fake-token'?{key:user}:null;
+    assert.equal((await extSend(extern,{})).status,401);
+    assert.equal((await extSend(extern,{...auth,Authorization:'Bearer bogus'})).status,401);
+    assert.equal((await extSend({...extern,from:b},auth,sb)).status,403);
+    assert.equal((await extSend({...extern,to:Array.from({length:6},(_,index)=>'to'+index+'@example.org')})).status,400);
+    assert.equal(calls,0,'incomplete config, unauthorized sender and oversized fan-out must not call the relay');
+    assert.equal(await countSent(),before);
+    let acceptedAgent=await (await extSend()).json();
+    assert.equal(acceptedAgent.externalDelivery.provider,'agentmail');
+    assert.equal(calls,1);
+    globalThis.fetch=async()=>new Response(null,{status:403});
+    const reject=await extSend();assert.equal(reject.status,503);assert.equal((await reject.json()).error,'agentmail-provider-rejected');
+    assert.equal(await countSent(),before+1,'definite rejection does not create Sent');
+    const mixed=await (await extSend({...extern,to:[b,...extern.to]})).json();
+    assert.deepEqual(mixed.deliveredInternal,[b]);assert.equal(mixed.externalDelivery.error,'agentmail-provider-rejected');
+    globalThis.fetch=async()=>{throw new Error('timeout');};
+    const uncertain=await (await extSend()).json();
+    assert.equal(uncertain.externalDelivery.error,'agentmail-delivery-unknown');
+    assert.equal((await messages(a,sa)).find(m=>m.id===uncertain.id).externalStatus,'external-failed');
+    db.prepare('UPDATE cosmic_mail_agentmail_quota SET recipients=20').run();
+    assert.equal((await extSend()).status,429);
+  } finally {
+    globalThis.fetch=oldFetch;
+    for (const name of ['AGENTMAIL_API_KEY','AGENTMAIL_INBOX','AGENTMAIL_ALLOWED_COSMIC_USER','AGENTMAIL_ALLOWED_MAILBOX']) delete mail.env[name];
+  }
   mail.dispatchExternalMail=async()=>({attempted:true,delivered:true,provider:'test'});
   const accepted=await (await mail.cosmicMailSend(req('send','POST',{from:a,to:['outside@example.test'],subject:'accepted',text:'Accepted'},sa))).json();
   assert.equal((await messages(a,sa)).find(m=>m.id===accepted.id).externalStatus,'accepted-external:test','provider acceptance is not final delivery');
@@ -70,5 +106,11 @@ try {
   assert.equal(label('accepted-external:test'),'Accepted by mail provider');
   assert.equal(label('external-failed'),'External delivery not confirmed');
   assert.equal(label(''),'Delivery status unknown');
-  console.log('Local Mail integration passed: registration, internal send, attachments, BCC, authorization, read/trash/delete and backup queue; external relay unconfigured.');
+  const headerSource=client.slice(client.indexOf('  function cosmicMailSendHeaders('),client.indexOf('  async function dispatchMailThroughCosmic('));
+  const makeHeaders=(base,origin)=>new Function('COSMIC_MAIL_API_BASE','window','localStorage',headerSource+';return cosmicMailSendHeaders')(
+    base,{location:{origin,protocol:'https:'}}, {getItem:()=>JSON.stringify({username:'Owner ö',accountToken:'valid-fake-token'})}
+  );
+  assert.equal(makeHeaders('https://mail.example.test/api/mail','https://mail.example.test')('mailbox-secret').Authorization,'Bearer valid-fake-token');
+  assert.equal(makeHeaders('https://mail.example.test/api/mail','https://mirror.example.test')('mailbox-secret').Authorization,undefined);
+  console.log('Local Mail integration passed: internal delivery, BCC, mailbox authorization, AgentMail authorization and quotas, draft-safe rejection, ambiguous outcomes, and backup queue.');
 } finally {db.close();fs.rmSync(dir,{recursive:true,force:true});}

@@ -1,6 +1,6 @@
 # Cosmic Mail
 
-Cosmic Mail is a Gmail-inspired, privacy-first email client built into Cosmic. It supports **real in-app sending and receiving** between Cosmic Mail addresses via Cosmic's Cloudflare Worker (`UsernameRegistry`), **real external receiving** through DuckMail (`@duckmail.sbs`) and Mail.tm, and **optional outbound internet email relay** via Worker secrets (`RESEND_API_KEY`, `MAILCHANNELS_API_KEY`, or `COSMIC_SMTP_RELAY_URL`).
+Cosmic Mail is a Gmail-inspired, privacy-first email client built into Cosmic. It supports **real in-app sending and receiving** between Cosmic Mail addresses via Cosmic's Cloudflare Worker (`UsernameRegistry`), **real external receiving** through DuckMail (`@duckmail.sbs`) and Mail.tm, and **optional outbound internet email relay** via AgentMail or an existing Worker relay.
 
 ## Features
 
@@ -10,16 +10,25 @@ Cosmic Mail is a Gmail-inspired, privacy-first email client built into Cosmic. I
 - **Direct Cosmic-to-Cosmic delivery**: Messages sent to any registered Cosmic Mail address are delivered straight into the recipient's Cosmic Mail inbox via `/api/mail/send` and stored in your `Sent` folder.
 - **DuckMail receiving + AES-GCM encrypted vault**: External incoming mail is polled from DuckMail (`@duckmail.sbs`) via `/api/mail-relay`, images stay blocked by default until clicked, and your local vault is encrypted in IndexedDB with PBKDF2-SHA-256 + AES-GCM-256.
 
-## Optional External Outbound Email Setup (Cloudflare Worker)
+## Enable AgentMail outbound (single approved sender)
 
-Cosmic-to-Cosmic sending works out of the box with zero configuration. To also deliver emails from Cosmic Mail to external providers (`@gmail.com`, `@outlook.com`, etc.), set one of the following secrets on the Cloudflare Worker (`wrangler secret put ...`):
+Cosmic-to-Cosmic mail works without AgentMail. DuckMail and Mail.tm still receive mail, but they are not the outbound sender. To send to Gmail, Outlook, or another external service:
 
-- `AGENTMAIL_API_KEY` and `AGENTMAIL_INBOX`: a verified AgentMail account and its hosted sender address (no custom domain required). Configure these as Worker secrets. The free plan is limited; see AgentMail pricing. This integration has only been tested with mocks, not with a real Gmail inbox. Do not enable a shared relay for untrusted users until server-side sender ownership and abuse controls are in place.
-- `RESEND_API_KEY` and `COSMIC_MAIL_FROM` using a sender on a domain verified with Resend (the default Resend test sender is restricted)
-- `MAILCHANNELS_API_KEY`
-- `COSMIC_SMTP_RELAY_URL` (with optional `COSMIC_SMTP_RELAY_TOKEN`)
+1. In the [AgentMail console](https://console.agentmail.to/), create a hosted inbox and an API key in the same AgentMail organization. Copy the full hosted inbox ID (e.g. `your-inbox@agentmail.to`), not just its display name.
+2. In **Cloudflare → Workers & Pages → cosmicv2 → Settings → Variables and Secrets**, add the settings below to the production Worker. Store the API key as a **Secret**. The other values can also be entered as secrets so that they survive CI deploys without putting them in source. Do not paste the key into chat, the browser console, or GitHub source.
 
-A provider accepting a message is not proof that it reached an inbox. The sender is the configured provider address; the DuckMail address is used as Reply-To, not as a verified From address. With a shared AgentMail inbox, the account owner can see sent mail in the provider dashboard; treat the API key as sensitive. Do not configure a sender domain you do not control. When no relay is configured, external-only sends stay in Drafts; mixed sends are delivered only to registered Cosmic recipients and clearly marked. Previously saved Sent messages may not have reached external recipients.
+   | Setting | Value |
+   | --- | --- |
+   | `AGENTMAIL_API_KEY` | Your AgentMail API key (**Secret**) |
+   | `AGENTMAIL_INBOX` | The full ID of the hosted AgentMail sender inbox |
+   | `AGENTMAIL_ALLOWED_COSMIC_USER` | Your existing Cosmic Cloud username (not your AgentMail login) |
+   | `AGENTMAIL_ALLOWED_MAILBOX` | The exact address you select in Cosmic Mail’s **From** menu, which you must control (usually `…@duckmail.sbs`) |
+
+3. Open Cosmic on the main Worker origin and sign in to the approved Cosmic Cloud account. Unlock the matching mailbox in Cosmic Mail. Send a short test to an external inbox you control and check both the AgentMail Sent view and the recipient inbox/spam folder. A Sent status of **Accepted by mail provider** means AgentMail accepted the API call; it does not prove inbox delivery.
+
+AgentMail sends **From** its hosted inbox, with **Reply-To** set to the approved Cosmic mailbox. This setup does not import the AgentMail inbox or migrate existing mail. It permits only the configured Cosmic account and mailbox, with up to five distinct external recipients per message and 20 per UTC day, including any attempted recipients that the provider later rejects. The local cap is separate from AgentMail's plan limits. If any AgentMail field is configured, partial setup will not fall through to another relay identity. To disable AgentMail, remove all four settings; existing optional relay configuration (Resend, MailChannels, or an SMTP relay) remains unchanged.
+
+An external-only message known not to have been sent remains a draft. If the provider outcome is uncertain, check AgentMail before retrying; automatic retries could duplicate a send. A mixed internal/external message can still reach Cosmic recipients even if external delivery fails. To retry that external portion, use only the failed external recipients.
 
 ## Validation
 
@@ -29,4 +38,5 @@ Run from repository root:
 node --check apps/cosmic-mail/app.js
 node --check worker.js
 node scripts/test-cosmic-api-contracts.mjs
+node scripts/test-cosmic-mail-local.mjs
 ```

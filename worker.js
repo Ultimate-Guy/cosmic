@@ -939,6 +939,7 @@ class UsernameRegistry {
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_feature_flags (flag_key TEXT PRIMARY KEY, enabled INTEGER NOT NULL, note TEXT NOT NULL DEFAULT '', updated_by TEXT NOT NULL, updated_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_accounts (address TEXT PRIMARY KEY, mailbox_secret_hash TEXT NOT NULL, display_name TEXT NOT NULL DEFAULT '', owner_username TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, last_seen_at INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_messages (id TEXT PRIMARY KEY, owner_address TEXT NOT NULL, folder TEXT NOT NULL DEFAULT 'inbox', thread_id TEXT NOT NULL, from_address TEXT NOT NULL, from_name TEXT NOT NULL DEFAULT '', to_addresses TEXT NOT NULL DEFAULT '[]', cc_addresses TEXT NOT NULL DEFAULT '[]', bcc_addresses TEXT NOT NULL DEFAULT '[]', subject TEXT NOT NULL DEFAULT '', text_body TEXT NOT NULL DEFAULT '', html_body TEXT NOT NULL DEFAULT '', attachments TEXT NOT NULL DEFAULT '[]', is_read INTEGER NOT NULL DEFAULT 0, is_starred INTEGER NOT NULL DEFAULT 0, external_status TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)");
+      await this.state.storage.sql.exec("CREATE TABLE IF NOT EXISTS cosmic_mail_agentmail_quota (day TEXT PRIMARY KEY, recipients INTEGER NOT NULL)");
       await this.state.storage.sql.exec("CREATE INDEX IF NOT EXISTS cosmic_mail_messages_owner_folder ON cosmic_mail_messages(owner_address, folder, created_at)");
       // Do not silently swallow a failed credential-column migration: signup
       // approval and login both require these two columns.
@@ -7221,6 +7222,40 @@ if(action==='public_profile_save'){
     });
   }
 
+  agentMailSettings() {
+    const get = (key) => typeof this.env?.[key] === 'string' ? this.env[key].trim() : '';
+    const apiKey = get('AGENTMAIL_API_KEY');
+    const rawInbox = get('AGENTMAIL_INBOX');
+    const rawUser = get('AGENTMAIL_ALLOWED_COSMIC_USER');
+    const rawAddress = get('AGENTMAIL_ALLOWED_MAILBOX');
+    return {
+      enabled: Boolean(apiKey || rawInbox || rawUser || rawAddress), apiKey,
+      inbox: this.normalizeMailAddress(rawInbox),
+      username: cosmicUsernameKey(rawUser), mailbox: this.normalizeMailAddress(rawAddress)
+    };
+  }
+
+  async authorizeAgentMail(request, fromAddress, recipientCount, settings) {
+    if (!settings.apiKey || !settings.inbox || !isValidCosmicUsername(settings.username) || !settings.mailbox) return 'agentmail-not-configured';
+    const rawUsername = request.headers.get('X-Cosmic-Username') || '';
+    let username;
+    try { username = cosmicUsernameKey(rawUsername.startsWith('uri:') ? decodeURIComponent(rawUsername.slice(4)) : rawUsername); }
+    catch { return 'agentmail-sign-in-required'; }
+    const token = /^Bearer (\S{1,512})$/i.exec(request.headers.get('Authorization') || '')?.[1];
+    if (!username || !token) return 'agentmail-sign-in-required';
+    if (username !== settings.username || fromAddress !== settings.mailbox) return 'agentmail-sender-not-allowed';
+    if (!(await this.accountForToken(username, token, request))) return 'agentmail-sign-in-required';
+    if (recipientCount > 5) return 'agentmail-recipient-limit';
+    const day = new Date().toISOString().slice(0,10);
+    const accepted = this.state.storage.sql.exec(
+      'INSERT INTO cosmic_mail_agentmail_quota(day,recipients) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET recipients=recipients+excluded.recipients WHERE recipients+excluded.recipients<=20 RETURNING recipients',
+      day, recipientCount
+    ).toArray()[0];
+    if (!accepted) return 'agentmail-daily-limit';
+    this.state.storage.sql.exec('DELETE FROM cosmic_mail_agentmail_quota WHERE day < ?', day);
+    return '';
+  }
+
   async dispatchExternalMail(payload) {
     const { fromAddress, fromName, to, cc, bcc, subject, textBody, htmlBody, attachments } = payload;
     const resendKey = typeof this.env?.RESEND_API_KEY === 'string' ? this.env.RESEND_API_KEY.trim() : '';
@@ -7228,16 +7263,13 @@ if(action==='public_profile_save'){
     const customRelayToken = typeof this.env?.COSMIC_SMTP_RELAY_TOKEN === 'string' ? this.env.COSMIC_SMTP_RELAY_TOKEN.trim() : '';
     const mcKey = typeof this.env?.MAILCHANNELS_API_KEY === 'string' ? this.env.MAILCHANNELS_API_KEY.trim() : '';
 
-    const agentMailKey = typeof this.env?.AGENTMAIL_API_KEY === 'string' ? this.env.AGENTMAIL_API_KEY.trim() : '';
-    const agentMailInbox = this.normalizeMailAddress(this.env?.AGENTMAIL_INBOX || '');
-
-    // AgentMail's hosted address is the actual sender; the user's existing
-    // mailbox is Reply-To. API acceptance does not establish inbox delivery.
-    if (agentMailKey && agentMailInbox) {
-      const body = {
-        to, subject: subject || '(no subject)', text: textBody || '',
-        reply_to: fromAddress
-      };
+    const agent = this.agentMailSettings();
+    // When AgentMail is selected, never silently fall through to another sender.
+    // The hosted inbox is From; the owner-approved mailbox is Reply-To.
+    if (agent.enabled) {
+      if (!agent.apiKey || !agent.inbox) return { attempted:false, delivered:false, reason:'agentmail-not-configured' };
+      const body = { subject: subject || '(no subject)', text: textBody || '', reply_to: fromAddress };
+      if (to.length) body.to = to;
       if (htmlBody) body.html = htmlBody;
       if (cc.length) body.cc = cc;
       if (bcc.length) body.bcc = bcc;
@@ -7245,18 +7277,19 @@ if(action==='public_profile_save'){
         filename: a.filename, content_type: a.contentType, content: a.dataBase64
       }));
       try {
-        const res = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(agentMailInbox) + '/messages/send', {
-          method: 'POST',
-          headers: { Authorization: 'Bearer ' + agentMailKey, 'Content-Type': 'application/json' },
+        const res = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(agent.inbox) + '/messages/send', {
+          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
+          headers: { Authorization: 'Bearer ' + agent.apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok && typeof data.message_id === 'string' && data.message_id) {
-          return { attempted: true, delivered: true, provider: 'agentmail', id: data.message_id };
+          return { attempted:true, delivered:true, provider:'agentmail', id:data.message_id };
         }
-        return { attempted: true, delivered: false, provider: 'agentmail', status: res.status, error: 'agentmail-rejected-or-invalid-response' };
-      } catch (_) {
-        return { attempted: true, delivered: false, provider: 'agentmail', error: 'agentmail-network-error' };
+        const reasons = {400:'agentmail-invalid-message',401:'agentmail-provider-auth',403:'agentmail-provider-rejected',404:'agentmail-inbox-not-found',422:'agentmail-invalid-message',429:'agentmail-provider-limit'};
+        return { attempted:true, delivered:false, provider:'agentmail', status:res.status, error:reasons[res.status] || 'agentmail-delivery-unknown', rejected:Boolean(reasons[res.status]) };
+      } catch {
+        return { attempted:true, delivered:false, provider:'agentmail', error:'agentmail-delivery-unknown' };
       }
     }
 
@@ -7396,31 +7429,29 @@ if(action==='public_profile_save'){
     }
 
     const deliveredInternal = [];
-    const externalTo = to.filter((r) => !internalSet.has(r));
-    const externalCc = cc.filter((r) => !internalSet.has(r));
-    const externalBcc = bcc.filter((r) => !internalSet.has(r));
-    const hasExternal = externalTo.length + externalCc.length + externalBcc.length > 0;
+    // Deduplicate across header fields so a recipient is counted once and BCC stays private.
+    const externalTo = to.filter(r => !internalSet.has(r));
+    const externalCc = cc.filter(r => !internalSet.has(r) && !externalTo.includes(r));
+    const externalBcc = bcc.filter(r => !internalSet.has(r) && !externalTo.includes(r) && !externalCc.includes(r));
+    const externalRecipients = [...externalTo, ...externalCc, ...externalBcc];
+    const hasExternal = externalRecipients.length > 0;
 
     let externalDelivery = { attempted: false, delivered: false, reason: 'none' };
     if (hasExternal) {
-      externalDelivery = await this.dispatchExternalMail({
-        fromAddress,
-        fromName: senderDisplay,
-        to: externalTo,
-        cc: externalCc,
-        bcc: externalBcc,
-        subject,
-        textBody,
-        htmlBody,
-        attachments
+      const settings = this.agentMailSettings();
+      const blocked = settings.enabled ? await this.authorizeAgentMail(request, fromAddress, externalRecipients.length, settings) : '';
+      externalDelivery = blocked ? {attempted:false,delivered:false,provider:'agentmail',reason:blocked} : await this.dispatchExternalMail({
+        fromAddress, fromName: senderDisplay, to:externalTo, cc:externalCc, bcc:externalBcc,
+        subject, textBody, htmlBody, attachments
       });
     }
 
-    // When no external relay exists, an external-only message cannot be sent.
-    // Return before saving a misleading Sent record, so the client retains its draft.
-    // For mixed messages, still deliver to internal recipients and report partial delivery.
-    if (hasExternal && !internalSet.size && externalDelivery.reason === 'external-relay-not-configured') {
-      return this.json({ok:false,error:'external-relay-not-configured',externalDelivery},503);
+    // Known non-delivery leaves external-only drafts intact. Unknown outcomes
+    // retain an unconfirmed Sent entry so users don't blindly send twice.
+    if (hasExternal && !internalSet.size && (!externalDelivery.attempted || externalDelivery.rejected)) {
+      const error = externalDelivery.reason || externalDelivery.error || 'external-relay-not-configured';
+      const codes = {'agentmail-sign-in-required':401,'agentmail-sender-not-allowed':403,'agentmail-recipient-limit':400,'agentmail-daily-limit':429,'agentmail-provider-limit':429};
+      return this.json({ok:false,error,externalDelivery},codes[error] || 503);
     }
 
     const attachmentsJson = JSON.stringify(attachments);
@@ -7452,7 +7483,7 @@ if(action==='public_profile_save'){
       threadId,
       createdAt: now,
       deliveredInternal,
-      externalRecipients: [...externalTo, ...externalCc, ...externalBcc],
+      externalRecipients,
       externalDelivery
     });
   }
@@ -10482,7 +10513,7 @@ async function handleCosmicMailApi(request, env, url) {
   } catch (err) {
     const h = mailRelayCorsHeaders(request);
     h.set('Content-Type', 'application/json');
-    return new Response(JSON.stringify({ ok: false, error: 'cosmic-mail-unavailable', detail: String(err?.message || '') }), { status: 503, headers: h });
+    return new Response(JSON.stringify({ ok: false, error: 'cosmic-mail-unavailable' }), { status: 503, headers: h });
   }
 }
 

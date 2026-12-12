@@ -24,18 +24,16 @@
     <button class="side" data-view="favorites" aria-pressed="false" type="button">♡ <span>Favorites</span></button>
     <button class="side" data-view="recent" aria-pressed="false" type="button">◷ <span>Recent</span></button>
     <button class="side" data-view="queue" aria-pressed="false" type="button">≡ <span>Queue</span></button>
-    <p class="sidebar-label playlist-label">DISCOVER</p>
-    <a class="side side-link" href="online.html">✦ <span>Online streaming</span></a>
     <div class="aside-bottom"><strong>Your music, your space.</strong><p>Saved tracks, favorites, and listening history stay in this browser.</p></div>
   </aside>
   <main>
     <div class="music-header">
-      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search your saved music" autocomplete="off"><button type="submit">Search</button></form>
+      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search tracks or packs" aria-controls="music-packs" autocomplete="off"><button type="submit">Search</button></form>
       <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false">◐</button>
     </div>
     <section class="hero" aria-labelledby="music-title">
-      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1 id="music-title">Music for<br><em>your universe.</em></h1><p>Listen to your saved tracks or discover more in the online player.</p></div>
-      <div class="hero-actions"><a class="mix-button" href="../cosmic-studio.html#offline-music">Add music in Studio</a><a class="mix-button" href="online.html">Explore online</a></div>
+      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1 id="music-title">Music for<br><em>your universe.</em></h1><p>Play tracks saved on this device. To add more, import audio files in Cosmic Studio.</p></div>
+      <div class="hero-actions"><a class="mix-button" href="../cosmic-studio.html#offline-music">Add music in Studio</a></div>
     </section>
     <section class="workspace" aria-labelledby="library-title">
       <div class="section-head"><div><p class="eyebrow">MADE FOR YOUR ORBIT</p><h2 id="library-title">Saved music</h2></div></div>
@@ -50,6 +48,6 @@
   <div class="extras"><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio preload="metadata"></audio>
 </footer>
-<script src="../scripts/cosmic-offline-music.js?v=3" defer></script><script src="library.js?v=2" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="../scripts/cosmic-offline-music.js?v=3" defer></script><script src="library.js?v=3" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

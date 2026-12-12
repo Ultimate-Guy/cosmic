@@ -7,9 +7,9 @@
   const previous = byId('previous-track'), next = byId('next-track'), toggle = byId('play');
   const seek = byId('seek'), favorite = byId('favorite'), volume = byId('volume');
   const views = [...document.querySelectorAll('[data-view]')];
-  const viewNames = {library:'Saved music', favorites:'Favorites', recent:'Recently played', queue:'Queue'};
+  const viewNames = {library:'Saved music', favorites:'Favorites', recent:'Recently played', queue:'Queue', search:'Search results'};
   let packs = [], selected = null, source = '', epoch = 0, ready = false, view = 'library';
-  const normalize = value => String(value).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+  const normalize = value => String(value).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const report = text => { status.textContent = text; };
   function read(key) {
     try {
@@ -99,9 +99,15 @@
     return row;
   }
   function render() {
+    const query = normalize(search.value);
+    const words = query ? query.split(' ') : [];
+    const activeView = words.length ? 'search' : view;
+    byId('library-title').textContent = viewNames[activeView];
     if (!ready) return;
-    const query = normalize(search.value.trim());
-    const matches = ({pack,track}) => normalize(pack.name).includes(query) || normalize(track.name).includes(query);
+    const matches = ({pack,track}) => {
+      const terms = normalize(`${track.name} ${pack.name}`);
+      return words.every(word => terms.includes(word));
+    };
     const rows = packs.flatMap(pack => pack.tracks.map((track,index) => ({pack,index,track}))).filter(matches);
     const byKey = new Map(rows.map(row => [keyFor(row.pack,row.index),row]));
     list.replaceChildren();
@@ -114,21 +120,21 @@
       }
       results.append(...items.map(makeRow)); shown += items.length; list.append(results);
     }
-    if (view === 'library') {
+    if (activeView === 'library' || activeView === 'search') {
       const groups = new Map();
       for (const row of rows) {
         if (!groups.has(row.pack)) groups.set(row.pack,[]);
         groups.get(row.pack).push(row);
       }
       for (const [pack,items] of groups) append(items,pack.name);
-    } else if (view === 'queue') {
+    } else if (activeView === 'queue') {
       append(rows.filter(row => row.pack.id === selected?.id && row.index >= selected.index));
     } else {
       append((view === 'favorites' ? favorites : recent).map(id => byKey.get(id)).filter(Boolean));
     }
     markCurrent();
     const empty = {library:'No saved music yet. Add a pack in Cosmic Studio.', favorites:'Use the heart on the player to save a favorite.', recent:'Tracks you play will appear here.', queue:'Play a track to see what’s next in its pack.'};
-    report(shown ? `${shown} ${shown === 1 ? 'track' : 'tracks'}` : query ? 'No matching tracks or packs.' : empty[view]);
+    report(shown ? `${shown} ${shown === 1 ? 'track' : 'tracks'}` : !packs.length && activeView === 'search' ? empty.library : query ? 'No matching tracks or packs.' : empty[view]);
   }
   async function refresh() {
     const current = ++epoch;
@@ -145,11 +151,11 @@
   }
   for (const button of views) button.onclick = () => {
     view = button.dataset.view;
+    search.value = '';
     for (const item of views) {
       item.classList.toggle('active', item === button);
       item.setAttribute('aria-pressed',String(item === button));
     }
-    byId('library-title').textContent = viewNames[view];
     render();
   };
   favorite.onclick = () => {
@@ -161,6 +167,7 @@
   };
   byId('glow').onclick = event => event.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('music-glow')));
   byId('search-form').onsubmit = event => { event.preventDefault(); render(); };
+  search.addEventListener('keydown',event => { if(event.key === 'Escape' && search.value){event.preventDefault();search.value='';render();} });
   previous.onclick = () => step(-1);
   next.onclick = audio.onended = () => step(1);
   toggle.onclick = () => audio.paused ? start() : audio.pause();

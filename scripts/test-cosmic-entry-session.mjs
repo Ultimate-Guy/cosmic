@@ -311,6 +311,16 @@ try {
   assert.equal(formHolderRoot.status, 200);
   assert.ok((await formHolderRoot.text()).includes('cc-root'), 'form-minted session releases the real root shell');
 
+  const approvedForm = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{Cookie:formCookie}, body:new URLSearchParams({code: ENTRY_CODE})
+  }), env);
+  assert.equal(approvedForm.status,303,'approved browsers can submit a form without owner approval');
+  const newForm = await worker.fetch(new Request(ORIGIN + '/api/entry-auth', {
+    method:'POST', headers:{'CF-Connecting-IP':'192.0.2.6'}, body:new URLSearchParams({code: ENTRY_CODE})
+  }), env);
+  assert.equal(newForm.status,401);assert.match(await newForm.text(),/needs owner approval/);
+  assert.equal(newForm.headers.get('set-cookie'),null);
+
   const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
   assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');
 
@@ -340,11 +350,11 @@ try {
   // new browser to the real first-party math sign-in without leaking the code
   // into a URL or asking for the owner password inside the hub.
   const lessons = fs.readFileSync('pages/lessons/lessons.html','utf8');
-  const fallback = lessons.slice(lessons.indexOf('async function checkPass(){'),lessons.indexOf("        document.getElementById('pass-field').addEventListener"));
+  const fallback = lessons.slice(lessons.indexOf('let entrySubmitting=false;'),lessons.indexOf("        document.getElementById('pass-field').addEventListener"));
   async function exerciseFallback(origin,reply) {
     const field={value:ENTRY_CODE},error={style:{display:'none'},textContent:''};
     let calls=0,target='',finished=false,opts=null;
-    const context={WORKER_ORIGIN:ORIGIN,location:{origin,assign:url=>{target=url;}},document:{getElementById:id=>id==='pass-field'?field:error},window:{},hasKnownCosmicAccount:()=>false,finishEntry:()=>{finished=true;},fetch:async (_url,options)=>{calls++;opts=options;return reply;}};
+    const context={AbortSignal,WORKER_ORIGIN:ORIGIN,location:{origin,assign:url=>{target=url;}},document:{getElementById:id=>id==='pass-field'?field:error},window:{},hasKnownCosmicAccount:()=>false,finishEntry:()=>{finished=true;},fetch:async (_url,options)=>{calls++;opts=options;return reply;}};
     vm.runInNewContext(fallback+'\nthis.runCheck=checkPass;',context);
     await context.runCheck();return {field,error,calls,target,finished,opts};
   }

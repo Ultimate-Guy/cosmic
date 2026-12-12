@@ -44,7 +44,9 @@ try{
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
-  r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Monochrome music player/);
+  for (const path of ['/music/online','/music/online.html']) {
+    r=await get(path,{headers:{cookie},redirect:'manual'});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/music/index.html');
+  }
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');
   console.log('Wrangler asset routing passed: public bundles; gated HTML, catalog, proxy and server files; signed Entry.');
 }finally{

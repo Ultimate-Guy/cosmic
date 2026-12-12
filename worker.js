@@ -7840,7 +7840,7 @@ function recordEntryFailure(key) {
   }
 }
 
-function entryAuthFormResponse(status, message, title = 'Sign in to sync progress', anchor = 'study-signin') {
+function entryAuthFormResponse(status, message, title = 'Sign in', anchor = 'study-signin') {
   // Plain-HTML answer for classic form posts (no JavaScript involved): the
   // browser shows this page directly, themed like the study site.
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in — Calculus Studio</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f1f5f9;font:500 15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0f172a;text-align:center;padding:24px}main{max-width:420px}h1{font-size:1.3rem;margin:10px 0 6px}.err{color:#b91c1c;font-size:.95rem;margin:0 0 18px}.mark{font-size:44px;font-family:Georgia,serif;color:#1d4ed8}a{color:#1d4ed8;font-weight:600}</style></head><body><main><div class="mark">∫</div><h1>' + title + '</h1><p class="' + (status>=400?'err':'') + '">' + message + '</p><a href="/#' + anchor + '">Back to the study studio</a></main></body></html>';
@@ -7894,11 +7894,15 @@ async function handleEntryAuth(request, env) {
   }
   if (request.method !== 'POST') return jsonResponse(request, { ok: false, error: 'method-not-allowed' }, 405);
   const expected = env.ENTRY_ACCESS_CODE;
-  if (typeof expected !== 'string' || !expected) return jsonResponse(request, { ok: false, error: 'server-not-configured' }, 500);
   const attemptKey = entryAttemptKey(request);
   // Two client shapes: the facade's classic HTML form (works with JavaScript
   // disabled, in every browser) and the JSON API used by scripts.
   const isFormPost = /application\/x-www-form-urlencoded/i.test(String(request.headers.get('Content-Type') || ''));
+  if (typeof expected !== 'string' || !expected) {
+    return isFormPost
+      ? entryAuthFormResponse(503, 'Access verification is unavailable. Please try again later.')
+      : jsonResponse(request, { ok: false, error: 'server-not-configured' }, 500);
+  }
   if(isFormPost) {
     const banned=await cosmicLookupSiteBan(request,env);
     if(banned&&!banned.lookupUnavailable)return cosmicSiteBanResponse(request,banned,true);
@@ -7944,7 +7948,7 @@ async function handleEntryAuth(request, env) {
     if (adminPassword !== adminExpected) {
       recordEntryFailure(attemptKey);
       return isFormPost
-        ? entryAuthFormResponse(401, 'Owner verification was not accepted. Please ask the owner to try again.')
+        ? entryAuthFormResponse(401, 'This browser needs owner approval. Ask the owner to enter the approval password on the sign-in form.')
         : jsonResponse(request, { ok: false, error: 'invalid-owner-password' }, 401);
     }
   }
@@ -9324,7 +9328,7 @@ button{font:inherit}
 .notice{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1180px;margin:16px auto 0;padding:11px 16px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;color:#1e3a8a;font-size:.9rem}
 .notice button{flex:none}
 .layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;max-width:1180px;margin:18px auto 40px;padding:0 22px;align-items:start}
-.side{display:grid;gap:14px;position:sticky;top:72px}
+.side{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;position:sticky;top:72px}
 .side-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
 .side-title{font-weight:700;font-size:.8rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
 .progress-bar{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden}
@@ -9414,10 +9418,12 @@ body{background:#f5f7fc}
 .study-plan button{text-align:left;background:#fff;border:1px solid #e6eaf2;border-radius:13px;padding:13px 14px;color:#1e293b;cursor:pointer}
 .study-plan button:hover{border-color:#93b4fb;box-shadow:0 4px 14px #1e3a8a14}
 .study-plan strong,.study-plan span{display:block}.study-plan strong{font-size:.85rem}.study-plan span{font-size:.76rem;color:#64748b;margin-top:3px}
+.study-topic-search{margin:0 0 20px;padding:14px 16px;background:#fff;border:1px solid #dbeafe;border-radius:12px}
+.study-topic-search label{display:block;font-weight:700;margin-bottom:6px}.study-search-row{display:flex;gap:7px}.study-search-row input{flex:1;min-width:0;padding:9px;border:1px solid #64748b;border-radius:8px;font:inherit}.study-topic-search p{margin:8px 0 0;color:#334155;font-size:.86rem}.study-topic-search ul{margin:8px 0 0;padding-left:20px}.study-topic-search li+li{margin-top:3px}.study-topic-search a{color:#1e40af}.study-topic-search [hidden]{display:none}
 .section-label{margin:0 0 8px;color:#64748b;font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;font-weight:800}
 .tabs{gap:6px}.tab{border-radius:9px}.card{padding:28px 30px}
 :focus-visible{outline:3px solid #60a5fa;outline-offset:3px}
-@media (max-width:900px){.layout{grid-template-columns:1fr}.side{position:static}.sheet-grid{grid-template-columns:1fr}}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side{position:static;min-width:0}.sheet-grid{grid-template-columns:1fr}}
 @media (max-width:600px){.topbar{padding:12px 16px}.notice{margin:12px 16px 0}.layout{padding:0 16px;margin-top:14px}.study-hero{padding:23px 20px}.study-plan{grid-template-columns:1fr}.card{padding:20px}.top-actions{flex-wrap:wrap}.brand{font-size:.9rem}}
 </style>
 </head>
@@ -9426,10 +9432,10 @@ body{background:#f5f7fc}
   <div class="brand"><span class="brand-mark">∫</span><span class="brand-name">Calculus<span>Studio</span></span></div>
   <div class="top-actions">
     <button class="ghost-btn" id="focus-btn" type="button">Focus mode</button>
-    <a class="signin-btn" id="signin-open" href="#study-signin">Sign in to sync progress</a>
+    <a class="signin-btn" id="signin-open" href="#study-signin">Sign in</a>
   </div>
 </header>
-<div class="notice"><span>This device isn't signed in yet — sign in to open your full study workspace and sync progress across devices.</span><a class="signin-btn" id="signin-open-2" href="#study-signin">Sign in</a><a href="#study-signup">Request an account</a></div>
+<div class="notice"><span>Practice is open to everyone. Your study progress is saved in this browser; signing in opens your account workspace.</span><a class="signin-btn" id="signin-open-2" href="#study-signin">Sign in</a><a href="#study-signup">Request an account</a></div>
 <div class="layout">
 <aside class="side">
   <div class="side-card">
@@ -9445,13 +9451,13 @@ body{background:#f5f7fc}
   </div>
   <div class="side-card study-signin-card" id="study-signin">
     <div class="side-title">Sign in</div>
-    <p>Enter your access code. For a new browser, ask the owner to enter the approval password. This device stays signed in for a year.</p>
+    <p>Enter your access code. A returning, approved browser can leave owner approval blank. For a new browser, ask the owner to fill in both fields.</p>
     <form action="/api/entry-auth" method="post">
       <label for="study-access-code">Access code</label>
       <input id="study-access-code" type="password" name="code" placeholder="Access code" autocomplete="off" required>
-      <label for="study-owner-password">Owner approval</label>
-      <input id="study-owner-password" type="password" name="admin_password" placeholder="Owner enters password" autocomplete="off" required>
-      <button class="signin-btn" type="submit">Sign in</button>
+      <label for="study-owner-password">Owner approval (new browsers)</label>
+      <input id="study-owner-password" type="password" name="admin_password" placeholder="Owner enters password" autocomplete="off">
+      <button class="signin-btn" type="submit">Enter</button>
     </form>
   </div>
   <div class="side-card study-signin-card" id="study-signup">
@@ -9482,6 +9488,11 @@ body{background:#f5f7fc}
   <button type="button" data-study-go="sheet"><strong>Look up a formula →</strong><span>Keep key rules close at hand</span></button>
   <button type="button" data-study-go="quiz"><strong>Try a mixed quiz →</strong><span>Six questions · 15 minutes</span></button>
 </div>
+<form class="study-topic-search" id="study-topic-search" role="search" aria-label="Course topics" hidden>
+  <label for="study-topic-query">Find a calculus topic</label>
+  <div class="study-search-row"><input id="study-topic-query" type="search" maxlength="100" placeholder="Try chain rule or Riemann sums"><button class="primary-btn" type="submit">Search</button></div>
+  <p id="study-topic-status" role="status"></p><ul id="study-topic-results" hidden></ul>
+</form>
 <p class="section-label">Explore the course</p>
 <div class="tabs" role="tablist" aria-label="Course tabs">
   <button class="tab" role="tab" aria-selected="true" data-unit="1" type="button">Unit 1</button>
@@ -9539,7 +9550,7 @@ body{background:#f5f7fc}
       <li>Direct substitution when f is continuous at c</li>
       <li>Squeeze Theorem: g ≤ f ≤ h and lim g = lim h = L ⇒ lim f = L</li>
       <li>IVT: continuity on [a, b] forces every intermediate value</li>
-      <li>lim(x→0) sin x / x = 1</li>
+      <li>lim(x→0) sin x / x = 1 (radians)</li>
     </ul></div>
     <div class="sheet-col"><h3>Differentiation</h3><ul>
       <li>f′(x) = lim(h→0) [f(x + h) − f(x)] / h</li>
@@ -9553,8 +9564,8 @@ body{background:#f5f7fc}
       <li>FTC Part 1: d/dx ∫[a→x] f(t) dt = f(x)</li>
       <li>FTC Part 2: ∫[a→b] f(x) dx = F(b) − F(a)</li>
       <li>U-sub: ∫ f(g(x))·g′(x) dx = ∫ f(u) du</li>
-      <li>Average value: (1/(b−a)) ∫[a→b] f(x) dx</li>
-      <li>Area between curves: ∫[a→b] (top − bottom) dx</li>
+      <li>Net change: ∫[a→b] F′(x) dx = F(b) − F(a).</li>
+      <li>For a definite integral with substitution, convert both bounds or return to x before evaluating.</li>
     </ul></div>
   </div>
 </section>
@@ -9572,10 +9583,10 @@ body{background:#f5f7fc}
 var UNITS={
 "1":{title:"Unit 1: Limits & Continuity",formulas:[["Limit Laws","lim [f ± g] = lim f ± lim g, lim [c·f] = c·lim f, and lim [f·g] = (lim f)(lim g) whenever each limit exists."],["Quotient Form","lim [f/g] = (lim f)/(lim g) whenever lim g ≠ 0."],["Direct Substitution","if f is continuous at c, then lim(x→c) f(x) = f(c)."],["Squeeze Theorem","if g(x) ≤ f(x) ≤ h(x) near c and lim g = lim h = L, then lim f = L."],["IVT","if f is continuous on [a, b], it takes every value between f(a) and f(b)."]],example:"lim(x→2) (x² − 4)/(x − 2). Factor the numerator as (x − 2)(x + 2); for x ≠ 2 the fraction equals x + 2, so the limit is 4.",quiz:[{q:"Evaluate lim(x→3) (x² − 9)/(x − 3).",c:["0","6","9","Does not exist"],a:1,why:"Factor the numerator as (x − 3)(x + 3). For x ≠ 3 the fraction equals x + 3, so the limit is 3 + 3 = 6."},{q:"What is lim(x→0) sin x / x?",c:["0","1","−1","∞"],a:1,why:"The standard limit, proved with the Squeeze Theorem from sin x ≤ x ≤ tan x."},{q:"f is continuous on [1, 4], f(1) = 2 and f(4) = 7. Which statement must be true?",c:["f has a zero in (1, 4)","f takes the value 5 somewhere in (1, 4)","f is increasing on (1, 4)","f(3) = 5"],a:1,why:"That is exactly the Intermediate Value Theorem: continuity forces every intermediate value."}]},
 "2":{title:"Unit 2: Differentiation — Definition & Properties",formulas:[["Definition","f′(x) = lim(h→0) [f(x + h) − f(x)] / h."],["Power Rule","d/dx [xⁿ] = n·xⁿ⁻¹."],["Product Rule","(fg)′ = f′g + fg′."],["Quotient Rule","(f/g)′ = (f′g − fg′) / g²."],["Chain Rule","d/dx [f(g(x))] = f′(g(x))·g′(x)."],["Trig basics","(sin x)′ = cos x, (cos x)′ = −sin x, (tan x)′ = sec² x."]],example:"d/dx [x² sin x] = 2x·sin x + x²·cos x by the Product Rule with f = x² and g = sin x.",quiz:[{q:"Find d/dx [ sin(3x² + 1) ].",c:["cos(3x² + 1)","6x·cos(3x² + 1)","3x·cos(3x² + 1)","−6x·sin(3x² + 1)"],a:1,why:"Chain Rule: the outside sin gives cos(3x² + 1), the inside 3x² + 1 gives 6x. Multiply: 6x·cos(3x² + 1)."},{q:"f(x) = x³. What is f′(2)?",c:["6","8","9","12"],a:3,why:"f′(x) = 3x², so f′(2) = 3·4 = 12."},{q:"f(x) = |x|. Is f differentiable at x = 0?",c:["Yes, f′(0) = 0","Yes, f′(0) = 1","No — the left and right derivatives disagree","Only for x > 0"],a:2,why:"The left-hand derivative is −1 and the right-hand derivative is +1. A corner has no unique tangent, so no derivative."}]},
-"3":{title:"Unit 3: Composite, Implicit & Inverse Functions",formulas:[["Implicit method","Differentiate both sides with respect to x, treat y as y(x), then collect dy/dx."],["Inverse functions","if g = f⁻¹, then g′(x) = 1 / f′(g(x))."],["Logarithms","d/dx ln x = 1/x, and d/dx ln|u| = u′/u."],["Exponentials","d/dx eᵘ = eᵘ·u′, and d/dx aᵘ = aᵘ·ln a·u′."],["Inverse trig","d/dx arcsin x = 1/√(1 − x²), d/dx arctan x = 1/(1 + x²)."]],example:"x² + y² = 25 ⇒ 2x + 2y·y′ = 0 ⇒ dy/dx = −x/y at every point of the circle.",quiz:[{q:"d/dx ln(x² + 1) = ?",c:["2x / (x² + 1)","1 / (x² + 1)","ln(2x)","1 / (2x)"],a:0,why:"Chain Rule on ln u: the derivative is u′/u with u = x² + 1 and u′ = 2x."},{q:"y = e^(3x). What is y′?",c:["e^(3x)","3·e^(3x)","x·e^(3x − 1)","3x·e^(3x)"],a:1,why:"Exponential stays e^(3x); multiply by the derivative of the exponent, which is 3."},{q:"x³ + y³ = 6xy. At the point (3, 3), dy/dx = ?",c:["−1","0","1","Does not exist"],a:0,why:"Differentiate: 3x² + 3y²y′ = 6y + 6xy′. At (3, 3): 27 + 27y′ = 18 + 18y′, so y′ = −1."}]},
-"4":{title:"Unit 4: Contextual Applications of Differentiation",formulas:[["Related rates","Write the geometric relation, differentiate with respect to t, then substitute the instant you need."],["Linearization","L(x) = f(a) + f′(a)(x − a) approximates f near a."],["Motion","v(t) = s′(t) is velocity; a(t) = v′(t) is acceleration; speed is |v(t)|."],["Increasing / decreasing","f′(t) > 0 means increasing; f′(t) < 0 means decreasing."],["At rest","the object is at rest exactly when v(t) = 0."]],example:"A balloon's volume grows at 120 cm³/s. dV/dt = 4πr²·dr/dt, so at r = 5: 120 = 100π·dr/dt and the radius grows at 6/(5π) ≈ 0.38 cm/s.",quiz:[{q:"A circle's radius grows at 2 cm/s. When r = 5 cm, how fast is the area growing?",c:["10π cm²/s","20π cm²/s","40π cm²/s","5π cm²/s"],a:1,why:"A = πr², so dA/dt = 2πr·dr/dt = 2π·5·2 = 20π cm²/s."},{q:"f(x) = √x. Using the linearization at a = 16, L(17) ≈ ?",c:["4.0","4.125","4.25","4.5"],a:1,why:"f(16) = 4 and f′(x) = 1/(2√x), so f′(16) = 1/8. L(17) = 4 + (1/8)(1) = 4.125."},{q:"v(t) = 3t² − 12t + 9. When is the particle at rest?",c:["t = 0 and 4","t = 1 and 3","t = 2 only","never"],a:1,why:"Set v(t) = 0: 3(t² − 4t + 3) = 3(t − 1)(t − 3), so t = 1 and t = 3."}]},
-"5":{title:"Unit 5: Analytical Applications of Differentiation",formulas:[["MVT","continuous on [a, b] and differentiable on (a, b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a)."],["EVT","a continuous function on a closed interval attains absolute max/min at critical points or endpoints."],["First Derivative Test","a sign change of f′ marks a local max (+ → −) or min (− → +)."],["Second Derivative Test","f′(c) = 0 with f″(c) > 0 ⇒ local min; f″(c) < 0 ⇒ local max."],["Concavity","f″(x) > 0 means concave up; a sign change of f″ marks an inflection point."]],example:"f(x) = x³ − 3x² on [0, 3]: f′ = 3x(x − 2), critical point x = 2. Values: f(0) = 0, f(2) = −4, f(3) = 0 — absolute min −4 at x = 2.",quiz:[{q:"f′(x) = (x − 2)(x + 1). Where is the local maximum?",c:["x = −1","x = 2","x = 0","nowhere"],a:0,why:"Sign of f′: positive on (−∞, −1), negative on (−1, 2), positive on (2, ∞). The + → − switch happens at x = −1."},{q:"If f″(x) > 0 on (a, b), the graph of f on (a, b) is…",c:["concave up","concave down","increasing","decreasing"],a:0,why:"Positive second derivative is exactly the definition of concave up; it says nothing by itself about increasing or decreasing."},{q:"MVT on f(x) = x² over [0, 3]: find c.",c:["c = 3/2","c = 2","c = 9/2","c = 3"],a:0,why:"Average rate of change is (9 − 0)/3 = 3. Solve f′(c) = 2c = 3 ⇒ c = 3/2."}]},
-"6":{title:"Unit 6: Integration & Accumulation of Change",formulas:[["Riemann sums","left, right, midpoint, and trapezoidal partitions converge to the integral as n → ∞."],["FTC Part 1","d/dx ∫[a→x] f(t) dt = f(x)."],["FTC Part 2","∫[a→b] f(x) dx = F(b) − F(a) for any antiderivative F."],["U-substitution","if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du."],["Average value","(1/(b − a)) ∫[a→b] f(x) dx."],["Area between curves","∫[a→b] (top − bottom) dx."]],example:"∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral becomes ∫ cos u du = sin u + C = sin(x²) + C.",quiz:[{q:"d/dx ∫[0→x] t² dt = ?",c:["x²","x³/3","2x","x³"],a:0,why:"FTC Part 1: the derivative of the accumulation function is the integrand evaluated at the upper limit."},{q:"∫[1→2] 3x² dx = ?",c:["6","7","8","9"],a:1,why:"An antiderivative is x³, so the integral is 2³ − 1³ = 8 − 1 = 7."},{q:"∫ 2x·cos(x²) dx = ?",c:["cos(x²) + C","sin(x²) + C","−sin(x²) + C","2 sin(x²) + C"],a:1,why:"With u = x² and du = 2x dx, the integral is ∫ cos u du = sin u + C = sin(x²) + C."}]}
+"3":{title:"Unit 3: Composite, Implicit & Inverse Functions",formulas:[["Implicit method","Differentiate both sides with respect to x, treat y as y(x), then collect dy/dx."],["Inverse functions","if g = f⁻¹, then g′(x) = 1 / f′(g(x))."],["Logarithms","d/dx ln x = 1/x, and d/dx ln|u| = u′/u."],["Exponentials","d/dx eᵘ = eᵘ·u′, and d/dx aᵘ = aᵘ·ln a·u′."],["Inverse trig","d/dx arcsin x = 1/√(1 − x²), d/dx arctan x = 1/(1 + x²)."]],example:"x² + y² = 25 ⇒ 2x + 2y·y′ = 0 ⇒ dy/dx = −x/y where y ≠ 0. At the leftmost and rightmost points, the tangent is vertical.",quiz:[{q:"d/dx ln(x² + 1) = ?",c:["2x / (x² + 1)","1 / (x² + 1)","ln(2x)","1 / (2x)"],a:0,why:"Chain Rule on ln u: the derivative is u′/u with u = x² + 1 and u′ = 2x."},{q:"y = e^(3x). What is y′?",c:["e^(3x)","3·e^(3x)","x·e^(3x − 1)","3x·e^(3x)"],a:1,why:"Exponential stays e^(3x); multiply by the derivative of the exponent, which is 3."},{q:"x³ + y³ = 6xy. At the point (3, 3), dy/dx = ?",c:["−1","0","1","Does not exist"],a:0,why:"Differentiate: 3x² + 3y²y′ = 6y + 6xy′. At (3, 3): 27 + 27y′ = 18 + 18y′, so y′ = −1."}]},
+"4":{title:"Unit 4: Contextual Applications of Differentiation",formulas:[["Related rates","Write the geometric relation, differentiate with respect to t, then substitute the instant you need."],["Linearization","L(x) = f(a) + f′(a)(x − a) approximates f near a."],["Motion","v(t) = s′(t) is velocity; a(t) = v′(t) is acceleration; speed is |v(t)|."],["Increasing / decreasing","f′(t) > 0 means increasing; f′(t) < 0 means decreasing."],["At rest","the object is at rest exactly when v(t) = 0."],["L’Hospital’s rule","For a 0/0 or ∞/∞ limit, use the limit of f′/g′ if g′ is nonzero near the approach point and the other hypotheses hold."]],example:"A balloon's volume grows at 120 cm³/s. dV/dt = 4πr²·dr/dt, so at r = 5: 120 = 100π·dr/dt and the radius grows at 6/(5π) ≈ 0.38 cm/s.",quiz:[{q:"A circle's radius grows at 2 cm/s. When r = 5 cm, how fast is the area growing?",c:["10π cm²/s","20π cm²/s","40π cm²/s","5π cm²/s"],a:1,why:"A = πr², so dA/dt = 2πr·dr/dt = 2π·5·2 = 20π cm²/s."},{q:"f(x) = √x. Using the linearization at a = 16, L(17) ≈ ?",c:["4.0","4.125","4.25","4.5"],a:1,why:"f(16) = 4 and f′(x) = 1/(2√x), so f′(16) = 1/8. L(17) = 4 + (1/8)(1) = 4.125."},{q:"v(t) = 3t² − 12t + 9. When is the particle at rest?",c:["t = 0 and 4","t = 1 and 3","t = 2 only","never"],a:1,why:"Set v(t) = 0: 3(t² − 4t + 3) = 3(t − 1)(t − 3), so t = 1 and t = 3."}]},
+"5":{title:"Unit 5: Analytical Applications of Differentiation",formulas:[["MVT","continuous on [a, b] and differentiable on (a, b) ⇒ ∃ c with f′(c) = [f(b) − f(a)] / (b − a)."],["EVT","a continuous function on a closed, bounded interval attains both absolute extrema. Compare values at the endpoints and critical points."],["First Derivative Test","a sign change of f′ marks a local max (+ → −) or min (− → +)."],["Second Derivative Test","f′(c) = 0 with f″(c) > 0 ⇒ local min; f″(c) < 0 ⇒ local max."],["Concavity","f″(x) > 0 means concave up; a sign change of f″ marks an inflection point."]],example:"f(x) = x³ − 3x² on [0, 3]: f′ = 3x(x − 2), critical point x = 2. Values: f(0) = 0, f(2) = −4, f(3) = 0 — absolute min −4 at x = 2.",quiz:[{q:"f′(x) = (x − 2)(x + 1). Where is the local maximum?",c:["x = −1","x = 2","x = 0","nowhere"],a:0,why:"Sign of f′: positive on (−∞, −1), negative on (−1, 2), positive on (2, ∞). The + → − switch happens at x = −1."},{q:"If f″(x) > 0 on (a, b), the graph of f on (a, b) is…",c:["concave up","concave down","increasing","decreasing"],a:0,why:"A positive second derivative makes f′ increasing, so the graph is concave up; it says nothing by itself about increasing or decreasing."},{q:"MVT on f(x) = x² over [0, 3]: find c.",c:["c = 3/2","c = 2","c = 9/2","c = 3"],a:0,why:"Average rate of change is (9 − 0)/3 = 3. Solve f′(c) = 2c = 3 ⇒ c = 3/2."}]},
+"6":{title:"Unit 6: Integration & Accumulation of Change",formulas:[["Riemann sums","for continuous f, left, right, midpoint and trapezoidal approximations converge as the largest subinterval width tends to zero."],["FTC Part 1","d/dx ∫[a→x] f(t) dt = f(x)."],["FTC Part 2","∫[a→b] f(x) dx = F(b) − F(a) for any antiderivative F."],["U-substitution","if u = g(x), then ∫ f(g(x))·g′(x) dx = ∫ f(u) du."],["Net change","∫[a→b] F′(x) dx = F(b) − F(a)."],["Change of bounds","after substitution, transform both endpoints before evaluating in u."]],example:"∫ 2x·cos(x²) dx. Let u = x², du = 2x dx, so the integral becomes ∫ cos u du = sin u + C = sin(x²) + C.",quiz:[{q:"d/dx ∫[0→x] t² dt = ?",c:["x²","x³/3","2x","x³"],a:0,why:"FTC Part 1: the derivative of the accumulation function is the integrand evaluated at the upper limit."},{q:"∫[1→2] 3x² dx = ?",c:["6","7","8","9"],a:1,why:"An antiderivative is x³, so the integral is 2³ − 1³ = 8 − 1 = 7."},{q:"∫ 2x·cos(x²) dx = ?",c:["cos(x²) + C","sin(x²) + C","−sin(x²) + C","2 sin(x²) + C"],a:1,why:"With u = x² and du = 2x dx, the integral is ∫ cos u du = sin u + C = sin(x²) + C."}]}
 };
 var STORE_KEY="cs_progress_v1";
 var state={lastUnit:"1",units:{},quizBest:null};
@@ -9701,6 +9712,7 @@ function activate(key){
     var tv=tab.getAttribute("data-view");
     var selected=(unitKey&&tu===unitKey)||(!unitKey&&tv===key);
     tab.setAttribute("aria-selected",selected?"true":"false");
+    tab.tabIndex=selected?0:-1;
   }
   for(var n=1;n<=6;n++){
     var p=document.getElementById("panel-"+n);
@@ -9718,12 +9730,48 @@ function activate(key){
   }catch(_){}
 }
 for(var ti=0;ti<tabs.length;ti++){
-  (function(tab){
+  (function(tab,i){
+    var tabKey=tab.getAttribute("data-unit")||tab.getAttribute("data-view");
+    var panel=document.getElementById("panel-"+tabKey);
+    tab.id="study-tab-"+tabKey;
+    tab.setAttribute("aria-controls",panel.id);
+    panel.setAttribute("aria-labelledby",tab.id);
+    tab.addEventListener("keydown",function(event){
+      var n=event.key==="ArrowRight"?i+1:event.key==="ArrowLeft"?i-1:event.key==="Home"?0:event.key==="End"?tabs.length-1:null;
+      if(n===null)return;
+      event.preventDefault();
+      var next=tabs[(n+tabs.length)%tabs.length];next.click();next.focus();
+    });
     tab.addEventListener("click",function(){
       activate(tab.getAttribute("data-unit")||tab.getAttribute("data-view"));
     });
-  })(tabs[ti]);
+  })(tabs[ti],ti);
 }
+var topicSearch=document.getElementById("study-topic-search");
+var topicQuery=document.getElementById("study-topic-query");
+var topicResults=document.getElementById("study-topic-results");
+var topicStatus=document.getElementById("study-topic-status");
+function searchTopics(){
+  var query=topicQuery.value.trim().toLowerCase();
+  topicResults.replaceChildren();topicResults.hidden=true;
+  if(!query){topicStatus.textContent="";return;}
+  var words=query.split(/\\s+/);
+  var aliases={"1":"squeeze intermediate value theorem ivt discontinuity asymptote","2":"derivative tangent secant differentiation","3":"derivative chain rule implicit differentiation inverse","4":"linearization motion velocity acceleration related rates l’hospital","5":"minimum maximum mean value theorem extreme value theorem extrema optimization","6":"riemann sums antiderivative integration fundamental theorem ftc substitution"};
+  Object.keys(UNITS).forEach(function(key){
+    var unit=UNITS[key];
+    var text=[unit.title,aliases[key],unit.formulas.flat().join(" ")].join(" ").toLowerCase();
+    if(!words.every(function(word){return text.includes(word);}))return;
+    var link=document.createElement("a");link.href="#unit-"+key;link.textContent=unit.title;
+    link.addEventListener("click",function(event){event.preventDefault();activate(key);document.getElementById("study-tab-"+key).focus();});
+    var row=document.createElement("li");row.append(link);topicResults.append(row);
+  });
+  var count=topicResults.childElementCount;
+  topicResults.hidden=!count;
+  topicStatus.textContent=count?(count+(count===1?" unit found":" units found")):"No matching units. Try a shorter topic, such as limits or integration.";
+}
+topicSearch.hidden=false;
+topicSearch.addEventListener("submit",function(event){event.preventDefault();searchTopics();if(topicResults.firstElementChild)topicResults.querySelector("a").focus();});
+topicQuery.addEventListener("input",searchTopics);
 var studyShortcuts=document.querySelectorAll("[data-study-go]");
 for(var si=0;si<studyShortcuts.length;si++){
   studyShortcuts[si].addEventListener("click",function(){
@@ -9857,7 +9905,8 @@ try{
   var signinInput=signinPanel?signinPanel.querySelector("input"):null;
   function focusSignin(){
     if(!signinPanel||!signinInput)return;
-    try{signinPanel.scrollIntoView({behavior:"smooth",block:"center"});}catch(_){}
+    if(document.body.classList.contains("focus")){document.body.classList.remove("focus");syncFocus();}
+    try{signinPanel.scrollIntoView({block:"center"});}catch(_){}
     try{signinInput.focus({preventScroll:true});}catch(_){try{signinInput.focus();}catch(_){}}
   }
   var openBtn=document.getElementById("signin-open");
@@ -9879,17 +9928,14 @@ if(resetBtn)resetBtn.addEventListener("click",function(){
 loadState();
 for(var un=1;un<=6;un++)renderUnit(String(un));
 refreshProgress();
-var initial="1";
-try{
-  if(location.hash==="#formula-sheet")initial="sheet";
-  else if(location.hash==="#mixed-quiz")initial="quiz";
-  else{
-    var m=location.hash.match(/^#unit-(\\d+)$/);
-    if(m&&UNITS[m[1]])initial=m[1];
-  }
-}catch(_){}
-if(initial==="1"&&state.lastUnit&&UNITS[state.lastUnit])initial=state.lastUnit;
-activate(initial);
+function locationUnit(){
+  if(location.hash==="#formula-sheet")return "sheet";
+  if(location.hash==="#mixed-quiz")return "quiz";
+  var hashUnit=/^#unit-([1-6])$/.exec(location.hash);
+  return hashUnit ? hashUnit[1] : null;
+}
+window.addEventListener("hashchange",function(){var next=locationUnit();if(next)activate(next);});
+activate(locationUnit()||(UNITS[state.lastUnit]?state.lastUnit:"1"));
 })();
 </script>
 </body>
@@ -10875,6 +10921,9 @@ export default {
       // omit the Sec-Fetch-* headers that a raw header check would mistake
       // for a bot, and bouncing a signed holder back to the facade is what
       // made the site "show the calculus page" to real users.
+      if (/^\/music\/online(?:\.html)?\/?$/.test(url.pathname)) {
+        return new Response(null, {status: 302, headers: {Location: '/music/index.html', 'Cache-Control': 'no-store'}});
+      }
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);

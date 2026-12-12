@@ -1,6 +1,6 @@
 # Cosmic Music
 
-The main Cosmic Music page is a native player for tracks already stored in Cosmic Studio music packs. Search by track or pack name and play audio directly in Cosmic. The library reads the existing offline database without uploading or duplicating music. There are no third-party frames or catalog requests on that page.
+The main Cosmic Music page is a native player for tracks already stored in Cosmic Studio music packs. The Listening Room restores the pre-Monochrome design, including the sidebar, cyan hero, rounded search and fixed player. Search by track or pack name and play audio directly in Cosmic. Favorites and Recent are stored on this device; Queue shows the current track and the remaining tracks in its pack. The library reads the existing offline database without uploading or duplicating music. There are no third-party frames or catalog requests on that page.
 
 **Online streaming** opens a separate, optional page for the official [Monochrome](https://monochrome.st/) player. Search, Browse, Recently Played, and Unreleased replace only the player frame there. Monochrome handles playback and its human verification, sign-in, libraries, and track availability. The fallback opens Monochrome (or your search) in the same tab. No streams are copied or rehosted. The separate YouTube app and saved Offline Music Packs are unaffected.
 

@@ -1,0 +1,5 @@
+# DiceStack games
+
+The [DiceStack repository](https://github.com/ultimate-guy/dicestack) links to [its hosted launcher](https://dicestack88.github.io/launcher.html). `pages/lessons/dicestack-games.json` records direct hosted launch URLs, not game files. Cosmic's generated registry and search index include these entries, and the game shell loads them on their original host. Updates published at the same source URLs are visible without a Cosmic release; check the manifest when new games are added or launch URLs move.
+
+The manifest includes Real Geometry Dash, Celeste, both Hollow Knight builds, all 14 Minecraft entries from the current launcher, and the Resent and Precision clients from the legacy listings. Large WASM games can take time to load and may require a desktop browser. The unreachable Aero entry and Voltan's launcher (which reported that it could not connect to a configured game server) are not listed as working games. Native executables, social pages, network tests, and download pages are not game entries.

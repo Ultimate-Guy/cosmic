@@ -32,6 +32,39 @@
     item.append(icon,label,link);
     return item;
   }
+  function normalize(rows, publicResponse = false) {
+    if (!Array.isArray(rows)) throw new Error('catalog-response-invalid');
+    const ids = new Set(), output = [];
+    for (const row of rows.slice(0,32)) {
+      const id = publicResponse ? row?.trackId ?? row?.id : row?.id;
+      if (typeof id!=='string' || !/^\d{1,25}$/.test(id) || ids.has(id) || row.playable===false) continue;
+      const title = typeof row.title==='string' ? row.title.trim().slice(0,180) : '';
+      if (!title) continue;
+      const artist = publicResponse && Array.isArray(row.artistNames)
+        ? row.artistNames.slice(0,5).filter(name=>typeof name==='string').map(name=>name.slice(0,80)).join(', ')
+        : typeof row.artist==='string' ? row.artist : '';
+      ids.add(id);output.push({id,title,artist:artist.slice(0,240),explicit:row.explicit===true});
+      if(output.length===16)break;
+    }
+    return output;
+  }
+  async function findTracks(q, signal) {
+    const url = new URL('../api/music/catalog',location.href);
+    url.searchParams.set('q',q);
+    try {
+      const response = await fetch(url,{signal,credentials:'same-origin'});
+      if (!response.ok) throw new Error('catalog-unavailable');
+      return normalize((await response.json()).tracks);
+    } catch (error) {
+      if (signal.aborted) throw error;
+      // Public metadata only. The provider's browser CORS policy still applies.
+      const publicUrl = new URL('https://apiv2.monochrome.st/catalog/search/tracks');
+      publicUrl.search = new URLSearchParams({q,limit:'16'});
+      const response = await fetch(publicUrl,{signal:AbortSignal.any([signal,AbortSignal.timeout(5500)]),credentials:'omit',redirect:'error',referrerPolicy:'no-referrer'});
+      if (!response.ok) throw new Error('public-catalog-unavailable');
+      return normalize((await response.json()).tracks,true);
+    }
+  }
   async function lookup() {
     const q = search.value.trim();
     if (!q || /^\.{1,2}$/.test(q)) {
@@ -51,13 +84,8 @@
     current.searchParams.set('q',q);
     history.replaceState(null,'',current);
     try {
-      const url = new URL('../api/music/catalog',location.href);
-      url.searchParams.set('q',q);
-      const response = await fetch(url,{signal:controller.signal,credentials:'same-origin'});
-      if (!response.ok) throw new Error('catalog-unavailable');
-      const payload = await response.json();
+      const tracks = await findTracks(q,controller.signal);
       if (active !== controller) return;
-      const tracks = Array.isArray(payload.tracks) ? payload.tracks.filter(row=>row && typeof row.id==='string' && /^\d{1,25}$/.test(row.id) && typeof row.title==='string') : [];
       results.replaceChildren(...tracks.map(record));
       status.textContent = tracks.length ? `${tracks.length} ${tracks.length===1?'track':'tracks'} found.` : 'No matching tracks. Try a different title or artist.';
     } catch {

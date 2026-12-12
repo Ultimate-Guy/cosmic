@@ -11,10 +11,16 @@ try{
   const errors=[];p.on('pageerror',err=>errors.push(err.message));
   await ctx.route('**/*',async route=>{
     const target=new URL(route.request().url());
+    if(target.origin==='https://apiv2.monochrome.st'){
+      const q=target.searchParams.get('q');assert.equal(target.pathname,'/catalog/search/tracks');
+      assert.ok(!route.request().headers()['cookie']);
+      if(q==='direct works')return route.fulfill({headers:{'Access-Control-Allow-Origin':origin},json:{tracks:[{trackId:'123',title:'Direct result',artistNames:['Artist']}]}});
+      return route.fulfill({status:502,headers:{'Access-Control-Allow-Origin':origin}});
+    }
     if(target.origin!==origin){external.push(target.href);return route.fulfill({body:'official music site fixture'});}
     if(target.pathname==='/api/music/catalog'){
       const q=target.searchParams.get('q');upstream.push(q);
-      if(q==='unavailable')return route.fulfill({status:502,json:{ok:false}});
+      if(q==='unavailable'||q==='direct works')return route.fulfill({status:502,json:{ok:false}});
       if(q==='no match')return route.fulfill({json:{ok:true,tracks:[]}});
       return route.fulfill({json:{ok:true,tracks:[{id:'155102871061270528',title:'One <More> Time',artist:'Daft Punk'}]}});
     }
@@ -40,6 +46,8 @@ try{
   await search.fill('unavailable');await search.press('Enter');
   await p.getByText('The catalog could not be reached.',{exact:false}).waitFor();
   assert.equal(await track.count(),0);
+  await search.fill('direct works');await search.press('Enter');
+  await p.getByRole('link',{name:'Open Direct result on Monochrome'}).waitFor();
   await search.fill('no match');await search.press('Enter');
   await p.getByText('No matching tracks.',{exact:false}).waitFor();
   await p.goto(url+'?q=Daft+Punk');await track.waitFor();

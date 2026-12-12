@@ -48,7 +48,16 @@ function check() {
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){
     const catalog=parseResponse(request('/api/music/catalog?q=Daft%20Punk',['-H','@-'],`Cookie: ${cookie}\n`));
     if(catalog.status===502){
-      console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker; the UI provides a direct-search fallback.');
+      // Check the provider's own CORS policy for this exact application origin,
+      // the same origin a browser sends. No credential or session is attached.
+      let directPermitted=false;
+      try{
+        const direct=parseResponse(execFileSync('curl',['--silent','--show-error','--max-time','12','--include','-H',`Origin: ${origin}`,'https://apiv2.monochrome.st/catalog/search/tracks?q=Daft%20Punk&limit=4'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+        const cors=direct.headers.match(/^access-control-allow-origin:\s*([^\r\n]+)/im)?.[1]?.trim();
+        directPermitted=direct.status===200&&(cors==='*'||cors===origin)&&JSON.parse(direct.body).tracks?.some(row=>/daft punk/i.test(row.artistNames?.join(' ')));
+      }catch{/* provider transport or parsing failure */}
+      if(directPermitted)console.log('Production Music provider returned tracks and permits credential-free browser catalog requests from Cosmic.');
+      else console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker and the browser-origin probe did not verify catalog access; official same-tab search remains available.');
       return;
     }
     if(catalog.status!==200)throw new Error(`Live Music catalog returned HTTP ${catalog.status}.`);

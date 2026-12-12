@@ -43,18 +43,20 @@ try {
   assert.equal((await messages(a,sa)).find(m=>m.id===partial.id).externalStatus,'external-relay-not-configured');
   // Adapter contract is exercised without contacting the real provider.
   const oldFetch=globalThis.fetch;let agentRequest;
+  const inboxOk=()=>Response.json({inbox_id:'sender@agentmail.to'});
+  const withInbox=(send)=>async(url,options)=>options.method==='GET'?inboxOk():send(url,options);
   try {
     mail.env.AGENTMAIL_API_KEY='test-only-key';mail.env.AGENTMAIL_INBOX='sender@agentmail.to';
-    globalThis.fetch=async(url,options)=>{agentRequest={url,options,body:JSON.parse(options.body)};return new Response(JSON.stringify({message_id:'msg-1'}),{status:200,headers:{'Content-Type':'application/json'}});};
+    globalThis.fetch=withInbox(async(url,options)=>{agentRequest={url,options,body:JSON.parse(options.body)};return Response.json({message_id:'msg-1'});});
     const result=await mail.dispatchExternalMail({fromAddress:a,fromName:'Alice',to:['outside@example.test'],cc:[],bcc:['hidden@example.test'],subject:'Hello',textBody:'Test',htmlBody:'<b>Test</b>',attachments:[{filename:'note.txt',contentType:'text/plain',dataBase64:'aGVsbG8='}]});
     assert.equal(result.provider,'agentmail');assert.equal(result.delivered,true);assert.equal(result.id,'msg-1');
     assert.equal(agentRequest.url,'https://api.agentmail.to/v0/inboxes/sender%40agentmail.to/messages/send');
     assert.equal(agentRequest.body.reply_to,a);assert.deepEqual(agentRequest.body.bcc,['hidden@example.test']);assert.deepEqual(agentRequest.body.attachments,[{filename:'note.txt',content_type:'text/plain',content:'aGVsbG8='}]);
-    globalThis.fetch=async()=>new Response('{}',{status:200});
+    globalThis.fetch=withInbox(async()=>new Response('{}',{status:200}));
     assert.equal((await mail.dispatchExternalMail({fromAddress:a,to:[],cc:[],bcc:[],attachments:[]})).delivered,false,'a malformed success response must not be accepted');
-    globalThis.fetch=async()=>new Response('{}',{status:403});
+    globalThis.fetch=withInbox(async()=>new Response('{}',{status:403}));
     assert.equal((await mail.dispatchExternalMail({fromAddress:a,to:[],cc:[],bcc:[],attachments:[]})).delivered,false,'provider rejection must not be accepted');
-  } finally {globalThis.fetch=oldFetch;delete mail.env.AGENTMAIL_API_KEY;delete mail.env.AGENTMAIL_INBOX;}
+  } finally {globalThis.fetch=oldFetch;delete mail.env.AGENTMAIL_API_KEY;delete mail.env.AGENTMAIL_INBOX;db.exec('DELETE FROM cosmic_mail_agentmail_quota');}
   try {
     const extern = {from:a,to:['outside@example.test'],text:'hello from the allowed mailbox'};
     const auth = {'X-Cosmic-Username':'uri:owner%20%C3%B6',Authorization:'Bearer valid-fake-token'};
@@ -80,26 +82,46 @@ try {
       assert.equal(options.method,'GET');assert.equal(options.body,undefined);
       return Response.json({inbox_id:'sender@agentmail.to',metadata:{private:'never returned'}});
     };
-    assert.deepEqual(await (await check()).json(),{ok:true});
+    assert.deepEqual(await (await check()).json(),{ok:true,route:'primary'});
     assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cosmic_mail_agentmail_quota').get().n,0);
     globalThis.fetch=async()=>Response.json({inbox_id:'sender@agentmail.to',status:'deactivated'});
     assert.equal((await (await check()).json()).error,'agentmail-inbox-deactivated');
     globalThis.fetch=async()=>new Response(null,{status:401});
     assert.equal((await (await check()).json()).error,'agentmail-provider-auth');
-    globalThis.fetch=async()=>{calls++;return Response.json({message_id:'agent-1'});};
+    const probes=[];
+    let lastSend;
+    globalThis.fetch=async(url,options)=>{
+      if(options.method==='GET'){
+        const host=new URL(url).hostname;probes.push(host);
+        if(host==='us-east-1.api.agentmail.to')return inboxOk();
+        if(host==='api.agentmail.to')return new Response(null,{status:302,headers:{Location:'https://unrelated.example'}});
+        throw new Error('Network failure');
+      }
+      calls++;lastSend=url;
+      return Response.json({message_id:'agent-1'});
+    };
+    assert.deepEqual(await (await check()).json(),{ok:true,route:'US East'});
+    assert.deepEqual(new Set(probes),new Set(['api.agentmail.to','us-east-1.api.agentmail.to','us-west-1.api.agentmail.to']));
+    assert.equal(calls,0);
     assert.equal(await countSent(),before);
     let acceptedAgent=await (await extSend()).json();
+    assert.equal(lastSend,'https://us-east-1.api.agentmail.to/v0/inboxes/sender%40agentmail.to/messages/send');
     assert.equal(acceptedAgent.externalDelivery.provider,'agentmail');
     assert.equal(calls,1);
-    globalThis.fetch=async()=>new Response(null,{status:403});
+    globalThis.fetch=withInbox(async()=>new Response(null,{status:403}));
     const reject=await extSend();assert.equal(reject.status,503);assert.equal((await reject.json()).error,'agentmail-provider-rejected');
     assert.equal(await countSent(),before+1,'definite rejection does not create Sent');
     const mixed=await (await extSend({...extern,to:[b,...extern.to]})).json();
     assert.deepEqual(mixed.deliveredInternal,[b]);assert.equal(mixed.externalDelivery.error,'agentmail-provider-rejected');
-    globalThis.fetch=async()=>{throw new Error('timeout');};
+    globalThis.fetch=async()=>{throw new Error('loss of connection');};
+    const unreachable=await extSend();assert.equal((await unreachable.json()).error,'agentmail-network-error');
+    assert.equal((await countSent()),before+2,'a failed preflight does not add a Sent entry');
+    let totalPosts=0;
+    globalThis.fetch=withInbox(async()=>{totalPosts++;throw new Error('loss of connection after POST');});
     const uncertain=await (await extSend()).json();
     assert.equal(uncertain.externalDelivery.error,'agentmail-network-error');
     assert.equal((await messages(a,sa)).find(m=>m.id===uncertain.id).externalStatus,'external-failed:agentmail-network-error');
+    assert.equal(totalPosts,1,'a possibly accepted send is never retried to another host');
     db.prepare('UPDATE cosmic_mail_agentmail_quota SET recipients=20').run();
     assert.equal((await extSend()).status,429);
   } finally {

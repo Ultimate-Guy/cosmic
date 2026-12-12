@@ -2298,8 +2298,9 @@
       'agentmail-inbox-not-found': 'AgentMail could not find the configured sender inbox. Ask the owner to check it.',
       'agentmail-provider-rejected': 'AgentMail rejected this message. Check sender permissions and any recipient restrictions in AgentMail.',
       'agentmail-inbox-access-denied': 'The configured AgentMail key does not have access to that inbox.',
+      'agentmail-unexpected-redirect': 'AgentMail unexpectedly redirected the request. Cosmic did not forward your key.',
       'agentmail-unexpected-response': 'AgentMail returned an unexpected response.',
-      'agentmail-network-error': 'The Cosmic Worker could not connect to AgentMail.',
+      'agentmail-network-error': 'The Cosmic Worker could not connect to AgentMail’s public or regional endpoints.',
       'agentmail-timeout': 'AgentMail did not answer before the connection timed out.',
       'agentmail-provider-unavailable': 'AgentMail returned a temporary service error.',
       'agentmail-invalid-message': 'AgentMail could not accept this message. Check the recipient addresses and attachments.',
@@ -2341,7 +2342,7 @@
         body: JSON.stringify({address:account.address}), timeoutMs:12000
       });
       var data = await response.json().catch(function(){return {};});
-      status.textContent = response.ok && data.ok ? 'AgentMail accepted the key and found the configured inbox. No email was sent.' : (externalSendProblem(data.error) || 'The AgentMail check could not complete.');
+      status.textContent = response.ok && data.ok ? ('AgentMail found the configured inbox' + (data.route && data.route !== 'primary' ? ' via ' + data.route : '') + '. No email was sent.') : (externalSendProblem(data.error) || 'The AgentMail check could not complete.');
     } catch (_) { status.textContent = 'Could not reach Cosmic Mail to run the connection check.'; }
     finally { button.disabled = false; }
   }

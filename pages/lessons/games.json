@@ -867,5 +867,259 @@
       "Online-only"
     ],
     "featured": false
+  },
+  {
+    "name": "Real Geometry Dash",
+    "path": "https://dicestack88.github.io/geometrydash.html",
+    "category": "Arcade",
+    "tags": [
+      "DiceStack",
+      "Rhythm",
+      "Platformer"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Celeste (DiceStack)",
+    "path": "https://dicestack88.github.io/celeste-wasm/",
+    "category": "Arcade",
+    "tags": [
+      "DiceStack",
+      "Platformer",
+      "Desktop"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Hollow Knight (DiceStack)",
+    "path": "https://dicestack88.github.io/files/hollowknightnormal.html",
+    "category": "Arcade",
+    "tags": [
+      "DiceStack",
+      "Metroidvania",
+      "Desktop"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Hollow Knight Optimized (DiceStack)",
+    "path": "https://dicestack88.github.io/files/hollowknightoptimised.html",
+    "category": "Arcade",
+    "tags": [
+      "DiceStack",
+      "Metroidvania",
+      "Desktop"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Modern Client (DiceStack)",
+    "path": "https://dicestack88.github.io/modernclient",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.12.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Tuff Client (DiceStack)",
+    "path": "https://dicestack88.github.io/Tuffclient",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.12.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "EB Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/ebclient.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.8.8"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Dylan Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/eaglercraft-26.2-r46-music.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "26.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Chromium Client (DiceStack)",
+    "path": "https://dicestack88.github.io/ChromiumClient/ChromiumLauncher.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "26.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Stratus Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/Stratus_U2.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.12.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Reflex Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/Reflex-0.0.2-1.8_WASM-GC_Offline_Download.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.8.8"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Astra Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/astraclient.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.8.8"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 1.14 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.14.4"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 1.16 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/EaglercraftX_1.16_WASM-GC_Offline_Download.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.16.5"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 1.20.6 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/1.20.6-wasm.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.20.6"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 1.21.11 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/1.21.11-wasm.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "1.21.11"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 26.2 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/26.2.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "26.2"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Eagler 26.3 (DiceStack)",
+    "path": "https://dicestack88.github.io/files/26.3.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft",
+      "26.3"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Resent Client (DiceStack)",
+    "path": "https://dicestack88.github.io/Resentclient/",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft"
+    ],
+    "featured": false,
+    "source": "DiceStack"
+  },
+  {
+    "name": "Precision Client (DiceStack)",
+    "path": "https://dicestack88.github.io/files/PrecisionOffline.html",
+    "category": "Multiplayer",
+    "tags": [
+      "DiceStack",
+      "Minecraft",
+      "Eaglercraft"
+    ],
+    "featured": false,
+    "source": "DiceStack"
   }
 ]

@@ -280,6 +280,9 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
     seen_names: set[str] = set()
     seen_paths: set[Path] = set()
     discovered_paths = {p.resolve() for p in discovered.values()}
+    dice_manifest = LESSONS / "dicestack-games.json"
+    dice_links = {entry['path']: entry for entry in json.loads(dice_manifest.read_text(encoding="utf-8"))}
+    seen_dice: set[str] = set()
 
     for item in registry:
         name = str(item.get("name", "")).strip() or "<unnamed>"
@@ -292,6 +295,14 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
         raw_path = str(item.get("path", "")).strip()
         if not raw_path:
             add_issue(issues, "error", name, "registry entry has no path")
+            continue
+
+        if raw_path in dice_links:
+            parsed = urlparse(raw_path)
+            if (parsed.scheme != "https" or parsed.netloc != "dicestack88.github.io" or
+                    item != dice_links[raw_path] or raw_path in seen_dice):
+                add_issue(issues, "error", name, "invalid or duplicate hosted DiceStack entry")
+            seen_dice.add(raw_path)
             continue
 
         if not raw_path.lower().endswith((".html", ".htm")):
@@ -324,6 +335,9 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
 
         if "externalUrl" in item or "sourcePath" in item:
             add_issue(issues, "error", name, "retired external-game registry fields are present")
+
+    if seen_dice != set(dice_links):
+        add_issue(issues, "error", "<registry>", "one or more DiceStack games are missing from games.json")
 
     registry_paths = {
         registry_target(str(item.get("path", ""))).resolve()

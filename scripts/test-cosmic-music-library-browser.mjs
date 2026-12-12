@@ -9,7 +9,7 @@ try{
  const page=await context.newPage();
  const external=[];
  const allowed=new Map([
-   ['/music/index.html','text/html'],['/music/music.css','text/css'],['/music/library.js','text/javascript'],
+   ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],
    ['/scripts/cosmic-offline-music.js','text/javascript']
  ]);
  await context.route('**/*',async route=>{
@@ -62,6 +62,17 @@ try{
  assert.equal(await second.count(),1);
  await page.waitForFunction(()=>document.querySelector('#current-track').textContent==='Second <Track>.wav');
  assert.equal(await second.getAttribute('aria-current'),'true');
+ await page.getByRole('button',{name:'Favorite current track'}).click();
+ await page.getByRole('button',{name:/Favorites/}).click();
+ assert.equal(await first.count(),0);
+ assert.equal(await second.count(),1);
+ await page.getByRole('button',{name:/Recent/}).click();
+ assert.equal(await first.count(),1);
+ assert.equal(await second.count(),1);
+ await page.getByRole('button',{name:/Queue/}).click();
+ assert.equal(await first.count(),0);
+ assert.equal(await second.count(),1);
+ await page.getByRole('button',{name:/Music$/}).click();
  await search.fill('no such song');
  await page.getByText('No matching tracks or packs.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);

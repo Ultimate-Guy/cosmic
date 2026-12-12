@@ -252,12 +252,28 @@ def build_search_index(local_games,ugs_games,stable_manifest=None):
     manifest['fileAliases']=file_aliases
     return {'schemaVersion':1,'localCount':len(local_games),'importedCount':len(ugs_games),'games':records}
 
+def load_dicestack_games():
+    """Read maintained launch links; upstream game code never enters our bundle."""
+    source=LESSONS_DIR/'dicestack-games.json'
+    games=json.loads(source.read_text(encoding='utf-8'))
+    paths=set()
+    for game in games:
+        path=urllib.parse.urlsplit(game['path'])
+        if (path.scheme!='https' or path.netloc!='dicestack88.github.io' or
+                not re.fullmatch(r'/[a-zA-Z0-9_./-]+',path.path) or
+                any(part in {'.','..'} for part in path.path.split('/')) or
+                path.query or path.fragment or game['path'] in paths):
+            raise ValueError(f'Invalid or duplicate DiceStack launch URL: {game["path"]}')
+        paths.add(game['path'])
+    return games
+
 def main():
     fix_updates_flow(); games=[]
     if LESSONS_DIR.is_dir():
         for folder in sorted(p for p in LESSONS_DIR.iterdir() if p.is_dir()):
             if folder.name.lower() in EXCLUDED_FOLDERS: continue
             metadata=read_metadata(folder); games.append(build_game(folder,metadata))
+    games.extend(load_dicestack_games())
     if not UGS_OUTPUT.is_file():
         raise FileNotFoundError(f'Required imported game registry is missing: {UGS_OUTPUT}')
     with UGS_OUTPUT.open(encoding='utf-8') as fh:

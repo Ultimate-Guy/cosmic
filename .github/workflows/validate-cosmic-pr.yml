@@ -70,6 +70,7 @@ jobs:
           python3 scripts/test-import-petezah-games.py
           python3 scripts/generate-game-registry.py
           python3 scripts/test-game-catalog-index.py
+          python3 scripts/validate-games.py
           python3 scripts/build-catalog-provenance.py
           python3 scripts/test-catalog-provenance.py
           python3 scripts/build-verified-game-metadata.py

@@ -6827,6 +6827,7 @@ if(action==='public_profile_save'){
     if (url.pathname === '/mail/backup-status' && request.method === 'GET') return this.mailAutoBackupStatus();
     if (url.pathname === '/mail/backup-reseed' && request.method === 'POST') return this.mailAutoBackupReseed();
     if (url.pathname === '/mail/register' && request.method === 'POST') return this.withMailBackupAlarm(() => this.cosmicMailRegister(request));
+    if (url.pathname === '/mail/agentmail-check' && request.method === 'POST') return this.cosmicMailAgentCheck(request);
     if (url.pathname === '/mail/send' && request.method === 'POST') return this.withMailBackupAlarm(() => this.cosmicMailSend(request));
     if (url.pathname === '/mail/messages' && ['GET', 'PATCH', 'DELETE'].includes(request.method)) {
       if (request.method === 'GET') return this.cosmicMailMessages(request);
@@ -7245,6 +7246,7 @@ if(action==='public_profile_save'){
     if (!username || !token) return 'agentmail-sign-in-required';
     if (username !== settings.username || fromAddress !== settings.mailbox) return 'agentmail-sender-not-allowed';
     if (!(await this.accountForToken(username, token, request))) return 'agentmail-sign-in-required';
+    if (!recipientCount) return ''; // A connection check sends nothing and spends no send quota.
     if (recipientCount > 5) return 'agentmail-recipient-limit';
     const day = new Date().toISOString().slice(0,10);
     const accepted = this.state.storage.sql.exec(
@@ -7254,6 +7256,36 @@ if(action==='public_profile_save'){
     if (!accepted) return 'agentmail-daily-limit';
     this.state.storage.sql.exec('DELETE FROM cosmic_mail_agentmail_quota WHERE day < ?', day);
     return '';
+  }
+
+  async cosmicMailAgentCheck(request) {
+    let body;
+    try { body = await request.json(); } catch { return this.json({ok:false,error:'invalid-json'},400); }
+    const address = this.normalizeMailAddress(body?.address);
+    const secret = request.headers.get('X-Cosmic-Mail-Secret') || '';
+    const mailbox = await this.verifyCosmicMailMailbox(address, secret, false);
+    if (!mailbox.ok) return this.json({ok:false,error:mailbox.error},mailbox.status);
+    const settings = this.agentMailSettings();
+    const blocked = await this.authorizeAgentMail(request, mailbox.address, 0, settings);
+    if (blocked) return this.json({ok:false,error:blocked},blocked==='agentmail-sign-in-required'?401:blocked==='agentmail-sender-not-allowed'?403:503);
+    try {
+      const response = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(settings.inbox), {
+        method:'GET',redirect:'error',signal:AbortSignal.timeout(8000),
+        headers:{Authorization:'Bearer ' + settings.apiKey,Accept:'application/json'}
+      });
+      const status = response.status;
+      if (response.ok) {
+        const data = await response.json().catch(()=>null);
+        if (data && this.normalizeMailAddress(data.inbox_id) === settings.inbox) {
+          return data.status === 'deactivated' ? this.json({ok:false,error:'agentmail-inbox-deactivated'},502) : this.json({ok:true});
+        }
+        return this.json({ok:false,error:'agentmail-unexpected-response'},502);
+      }
+      const errors = {401:'agentmail-provider-auth',403:'agentmail-inbox-access-denied',404:'agentmail-inbox-not-found',429:'agentmail-provider-limit'};
+      return this.json({ok:false,error:errors[status] || 'agentmail-provider-unavailable'},502);
+    } catch (error) {
+      return this.json({ok:false,error:error?.name==='TimeoutError'?'agentmail-timeout':'agentmail-network-error'},502);
+    }
   }
 
   async dispatchExternalMail(payload) {
@@ -7287,9 +7319,9 @@ if(action==='public_profile_save'){
           return { attempted:true, delivered:true, provider:'agentmail', id:data.message_id };
         }
         const reasons = {400:'agentmail-invalid-message',401:'agentmail-provider-auth',403:'agentmail-provider-rejected',404:'agentmail-inbox-not-found',422:'agentmail-invalid-message',429:'agentmail-provider-limit'};
-        return { attempted:true, delivered:false, provider:'agentmail', status:res.status, error:reasons[res.status] || 'agentmail-delivery-unknown', rejected:Boolean(reasons[res.status]) };
-      } catch {
-        return { attempted:true, delivered:false, provider:'agentmail', error:'agentmail-delivery-unknown' };
+        return { attempted:true, delivered:false, provider:'agentmail', status:res.status, error:reasons[res.status] || (res.ok?'agentmail-unexpected-response':res.status>=500?'agentmail-provider-unavailable':'agentmail-delivery-unknown'), rejected:Boolean(reasons[res.status]) };
+      } catch (error) {
+        return { attempted:true, delivered:false, provider:'agentmail', error:error?.name==='TimeoutError'?'agentmail-timeout':'agentmail-network-error' };
       }
     }
 
@@ -7458,7 +7490,7 @@ if(action==='public_profile_save'){
     const toJson = JSON.stringify(to);
     const ccJson = JSON.stringify(cc);
     const extStatusText = hasExternal
-      ? (externalDelivery.delivered ? 'accepted-external:' + externalDelivery.provider : (externalDelivery.reason || 'external-failed'))
+      ? (externalDelivery.delivered ? 'accepted-external:' + externalDelivery.provider : (externalDelivery.reason || (externalDelivery.provider==='agentmail' && /^agentmail-[a-z-]+$/.test(externalDelivery.error || '') ? 'external-failed:' + externalDelivery.error : 'external-failed')))
       : 'sent-internal';
 
     for (const recip of internalSet) {
@@ -10491,7 +10523,7 @@ async function handleCosmicMailApi(request, env, url) {
     return new Response(null, { status: 204, headers: mailRelayCorsHeaders(request) });
   }
   const subPath = url.pathname.slice('/api/mail'.length) || '/';
-  const allowedPaths = new Set(['/register', '/send', '/messages', '/directory']);
+  const allowedPaths = new Set(['/register', '/send', '/messages', '/directory', '/agentmail-check']);
   if (!allowedPaths.has(subPath)) {
     const h = mailRelayCorsHeaders(request);
     h.set('Content-Type', 'application/json');

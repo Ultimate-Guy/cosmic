@@ -1970,8 +1970,11 @@ a { color: inherit; }
   font-size: 12px;
 }
 #compose-error { padding: 0 14px; margin: 4px 0; }
+#compose-agentmail-status { margin: 4px 14px; font-size: .83rem; }
+#compose-agentmail-status:empty { display: none; }
 .compose-dock-foot {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 10px 14px;

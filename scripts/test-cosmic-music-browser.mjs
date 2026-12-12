@@ -85,6 +85,11 @@ try{
    await (await page.locator('#music-player').elementHandle()).contentFrame().then(frame=>frame.waitForURL(expected));
    assert.equal(await page.locator('#music-direct').getAttribute('href'),expected);
   }
+  for (const [label,path] of [['Recently Played','recent'],['Unreleased','unreleased']]) {
+   await page.getByRole('button',{name:label,exact:true}).click();
+   await (await page.locator('#music-player').elementHandle()).contentFrame().then(frame=>frame.waitForURL(home+path));
+   assert.equal(await page.locator('#music-direct').getAttribute('href'),home+path);
+  }
   await player.getByRole('button',{name:'Play fixture'}).click();
   await (await page.locator('#music-player').elementHandle()).contentFrame().then(frame=>frame.waitForFunction(()=>document.querySelector('audio').currentTime>.1));
   await page.getByRole('button',{name:'Browse Monochrome'}).click();

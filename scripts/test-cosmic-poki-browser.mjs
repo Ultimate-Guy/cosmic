@@ -22,8 +22,8 @@ try{
     const url=route.request().url(), type=route.request().resourceType();
     if(holdProbes && type!=='document')await new Promise(resolve=>{releaseProbes=resolve;});
     attempted.push(new URL(url).hostname);
-    if(allFail || url.includes('futurniture.site') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
-    if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:${url.includes('futurniture.site')?16:117}px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
+    if(allFail || url.includes('cosmicpr0xy.v75ultimate.workers.dev') && failFirst)return route.fulfill({status:502,headers:{'access-control-allow-origin':'*'},body:'Bad gateway'});
+    if(type==='document')return route.fulfill({contentType:'text/html',body:`<!doctype html><style>body{margin:0}#game{position:absolute;left:174.5px;top:${url.includes('cosmicpr0xy.v75ultimate.workers.dev')?16:117}px;width:1031px;height:580px;background:green}</style><button id="game" onclick="this.textContent='clicked'">game</button>`});
     return route.fulfill({headers:{'access-control-allow-origin':'*'},contentType:'text/html',body:'proxy shell'});
   });
   await page.goto(base+'/pages/lessons/poki-shell.html');
@@ -55,7 +55,7 @@ try{
   assert.equal(await page.locator('#proxy').count(),0);
   assert.equal(await page.locator('#home').innerText(),'← Home');
   assert.equal(await page.locator('#cosmic-wrapper-controls').count(),1,'reuse the normal game toolbar');
-  assert.ok(attempted.includes('futurniture.site'),'Futurniture is always attempted first');
+  assert.ok(attempted.includes('cosmicpr0xy.v75ultimate.workers.dev'),'Cosmic is always attempted first');
   await page.evaluate(()=>{document.querySelector('#stage').requestFullscreen=async()=>{window.__fullscreenTarget='stage';};document.querySelector('#frame').requestFullscreen=async()=>{window.__fullscreenTarget='proxy-page';};});
   await page.getByRole('button',{name:'Fullscreen',exact:true}).click();
   assert.equal(await page.evaluate(()=>window.__fullscreenTarget),'stage','fullscreen targets the cropped surface, not the raw proxy page');
@@ -64,7 +64,7 @@ try{
   failFirst=true;attempted=[];await page.goto(`${base}/pages/lessons/poki-shell.html?slug=drive-mad&fallback=${original.id}`);
   await page.frameLocator('#frame').locator('#game').waitFor();
   assert.ok(!attempted.some(host=>host==='mnm.business'),'removed option must never be contacted');
-  assert.equal(attempted[0],'futurniture.site');
+  assert.equal(attempted[0],'cosmicpr0xy.v75ultimate.workers.dev');
   assert.ok(attempted.some(host=>host==='wusntjnkmd.customiseta.com.br'));
   await checkCrop(390,117);
   // A blocked/blank frame should not remain visible while the next route is checked.

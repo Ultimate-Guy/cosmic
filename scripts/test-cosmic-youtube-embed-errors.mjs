@@ -62,8 +62,8 @@ const result = await buildYouTubePrxyFallback("WXPfcRnz9Z8", async (url, options
   if (options.mode === "cors") throw new TypeError("CORS access denied");
   return { type: "opaque" };
 });
-assert.equal(result.optionId, "futurniture", "YouTube fallback should keep using Futurniture, now displayed as Option 1");
-assert.equal(result.optionLabel, "Option 1");
+assert.equal(result.optionId, "cosmic", "YouTube fallback should start with Cosmic (Option 11)");
+assert.equal(result.optionLabel, "Option 11");
 assert.equal(result.verification, "opaque",
   "A CORS-hidden fallback must not claim its provider response was verified");
 const proxyUrl = new URL(result.url);
@@ -74,19 +74,19 @@ assert.equal(target.pathname, "/embed/WXPfcRnz9Z8",
   "Fallback should use YouTube's embeddable single-video route, not the frame-blocked watch page");
 assert.equal(target.searchParams.get("autoplay"), "1");
 assert.equal(target.searchParams.get("enablejsapi"), "1");
-assert.equal(target.searchParams.get("origin"), "https://futurniture.site",
+assert.equal(target.searchParams.get("origin"), "https://cosmicpr0xy.v75ultimate.workers.dev",
   "YouTube's IFrame API origin should match the selected proxy host");
 const secondRoute = await buildYouTubePrxyFallback("WXPfcRnz9Z8", async (url, options) => {
-  if (String(url).startsWith("https://futurniture.site/")) {
+  if (String(url).startsWith("https://cosmicpr0xy.v75ultimate.workers.dev/")) {
     throw new TypeError("Proxy host unreachable");
   }
   if (options.mode === "cors") throw new TypeError("CORS access denied");
   return { type: "opaque" };
 });
-assert.equal(secondRoute.optionId, "cosmic",
+assert.equal(secondRoute.optionId, "query",
   "Fallback should skip the removed route when the first is unreachable");
 assert.equal(new URL(decodeToken(new URL(secondRoute.url).pathname.split("/").filter(Boolean).at(-1)))
-  .searchParams.get("origin"), "https://cosmicpr0xy.v75ultimate.workers.dev");
+  .searchParams.get("origin"), "https://proxy.ikunbeautiful.workers.dev");
 await assert.rejects(() => buildYouTubePrxyFallback("bad-id"), /11-character/,
   "Fallback should reject invalid video identifiers");
 

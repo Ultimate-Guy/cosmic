@@ -62,24 +62,24 @@ const probeHtml=url=>{
 };
 const placeholder='<p>This domain is for use in documentation examples without needing permission.</p>';
 const asHtml=body=>new Response(body,{headers:{'Content-Type':'text/html'}});
-await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml(placeholder)),/different page/);
-await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml('<p>document-check:'+'a'.repeat(32)+'</p>')),/different page/);
-await assert.rejects(verifyProxyOption('futurniture',async()=>({type:'opaque'})),/could not be verified/);
-await assert.rejects(verifyProxyOption('futurniture',async()=>asHtml(placeholder),'https://www.wikipedia.org/'),/documentation placeholder/);
-assert.equal((await verifyProxyOption('futurniture',async()=>asHtml(placeholder),'https://example.com/')).optionId,'futurniture');
+await assert.rejects(verifyProxyOption('cosmic',async()=>asHtml(placeholder)),/different page/);
+await assert.rejects(verifyProxyOption('cosmic',async()=>asHtml('<p>document-check:'+'a'.repeat(32)+'</p>')),/different page/);
+assert.equal((await verifyProxyOption('cosmic',async()=>({type:'opaque'}))).verification,'opaque');
+await assert.rejects(verifyProxyOption('cosmic',async()=>asHtml(placeholder),'https://www.wikipedia.org/'),/documentation placeholder/);
+assert.equal((await verifyProxyOption('cosmic',async()=>asHtml(placeholder),'https://example.com/')).optionId,'cosmic');
 
 let cancelled=false;
-const checked=await Promise.race([verifyProxyOption('futurniture',async url=>{
+const checked=await Promise.race([verifyProxyOption('cosmic',async url=>{
   const streaming=new ReadableStream({start(controller){controller.enqueue(new TextEncoder().encode(probeHtml(url)+' '.repeat(32768)));},cancel(){cancelled=true;return new Promise(()=>{});}});
   return new Response(streaming,{headers:{'Content-Type':'text/html'}});
 }),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Probe stalled on a streamed response')),400))]);
-assert.equal(checked.optionId,'futurniture');
+assert.equal(checked.optionId,'cosmic');
 assert.equal(cancelled,true,'a bounded provider probe must not await cancellation of a streaming body');
 const checks=[];
-const fallback=await verifyProxyOptions('futurniture',async(url)=>{
+const fallback=await verifyProxyOptions('cosmic',async(url)=>{
   checks.push(new URL(url).hostname);
   return checks.length===1?asHtml(placeholder):asHtml(probeHtml(url));
 });
 assert.equal(fallback.optionId,'query','a placeholder is not proof of a working automatic route');
-assert.deepEqual(checks,['futurniture.site','proxy.ikunbeautiful.workers.dev']);
+assert.deepEqual(checks,['cosmicpr0xy.v75ultimate.workers.dev','proxy.ikunbeautiful.workers.dev']);
 console.log('Cosmic Pr-xy search access, safe results, upstream fallback, and document probe checks passed.');

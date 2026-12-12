@@ -50,26 +50,16 @@ assert.ok(bundle.includes("Reset all local save data?")&&bundle.includes("Data l
   "Normal user-initiated confirmation and completion dialogs must remain available");
 assert.ok(futurnitureHtml.includes("futurniture-motd-restored-popup-sandbox-v1"),
   "The restored MOTD bundle and iframe sandbox must bypass older cached copies");
-assert.equal(DEFAULT_NOTES_PROXY_OPTION, "futurniture", "The existing default remains Futurniture, now displayed as Option 1");
+assert.equal(DEFAULT_NOTES_PROXY_OPTION, "cosmic", "Cosmic Option 11 is the new default");
 assert.equal(NOTES_PROXY_OPTION_STORAGE_KEY, "cosmicPrxyProxyOptionV3",
   "Cosmic Pr-xy must store its proxy selection independently from Futurniture");
 
 for (const [option, host, number] of [
-  ["futurniture", "futurniture.site/api/notes", 1]
+  ["learnhive", "learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202", 9],
+  ["query", "proxy.ikunbeautiful.workers.dev", 10],
+  ["cosmic", "cosmicpr0xy.v75ultimate.workers.dev", 11]
 ]) {
-  assert.equal(
-    toProxyOptionUrl(option, "https://www.youtube.com/@Poki"),
-    `https://${host}/p/aHR0cHM6Ly93d3cueW91dHViZS5jb20vQFBva2k/`,
-    `Option ${number} should use the working Notes proxy route format`
-  );
-}
-for (const [option, host, number] of [
-  ["angelfern", "s3.amazonaws.com/angelfern/index.html?route=%2Fsearch%3Fquery%3DaHR0cHM6Ly95b3V0dWJlLmNvbQ%253D%253D%26v%3D%25221%2522", 3],
-  ["learnhive", "learnhive.us-lax-4.linodeobjects.com/q/r/05380e224063435f092509315c2b085e0e23177d5d30180202", 4],
-  ["query", "proxy.ikunbeautiful.workers.dev", 5],
-  ["cosmic", "cosmicpr0xy.v75ultimate.workers.dev", 6]
-]) {
-  const expected = option.startsWith("angelfern") || option.startsWith("learnhive")
+  const expected = option === "learnhive"
     ? `https://${host}`
     : `https://${host}/p/aHR0cHM6Ly93d3cueW91dHViZS5jb20vQFBva2k/`;
   assert.equal(
@@ -81,23 +71,13 @@ for (const [option, host, number] of [
 assert.equal(normalizeProxyOption("ulw"), DEFAULT_NOTES_PROXY_OPTION,
   "The removed ULW option should fall back to the new default");
 assert.throws(
-  () => toProxyOptionUrl("futurniture", "https://user:pass@example.com/"),
+  () => toProxyOptionUrl("cosmic", "https://user:pass@example.com/"),
   /embedded credentials/,
   "Notes proxy routes must reject embedded credentials"
 );
 
 const readProbe = url => new URL(decodeToken(new URL(url).pathname.split('/').filter(Boolean).at(-1)));
 const probeHtml = url => `<!doctype html><title>Document check</title><p>document-check:${readProbe(url).searchParams.get('id')}</p>`;
-const shellOptions = [];
-const optionOneCheck = await verifyProxyOption("futurniture", async (url, options) => {
-  shellOptions.push({url, mode: options.mode});
-  return new Response(probeHtml(url), { status: 200, headers: { "Content-Type": "text/html" } });
-});
-assert.equal(optionOneCheck.optionId, "futurniture", "Option 1 health check should accept a reachable Futurniture route");
-assert.deepEqual(shellOptions, [{
-  url: toProxyOptionUrl("futurniture", readProbe(shellOptions[0].url).href),
-  mode: "cors"
-}]);
 const cosmicRequests = [];
 const optionTwoCheck = await verifyProxyOption("cosmic", async url => {
   cosmicRequests.push(url);
@@ -112,9 +92,9 @@ assert.deepEqual(cosmicRequests, [
   toProxyOptionUrl("cosmic", readProbe(cosmicRequests[0]).href)
 ]);
 const fallbackCalls = [];
-const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
+const fallbackResult = await verifyProxyOptions("cosmic", async (url) => {
   fallbackCalls.push(String(url));
-  if (String(url).startsWith(NOTES_PROXY_OPTIONS.futurniture.baseUrl)) {
+  if (String(url).startsWith(NOTES_PROXY_OPTIONS.cosmic.baseUrl)) {
     throw new TypeError("network unavailable");
   }
   return new Response(probeHtml(url), {
@@ -122,7 +102,7 @@ const fallbackResult = await verifyProxyOptions("futurniture", async (url) => {
   });
 });
 assert.equal(fallbackResult.optionId, "query", "Failover must skip fixed destinations");
-assert.deepEqual(fallbackResult.attempted, ["futurniture", "query"]);
+assert.deepEqual(fallbackResult.attempted, ["cosmic", "query"]);
 assert.equal(fallbackCalls.length, 3, "Failover probes the preferred route twice before checking a target-aware route");
 
 assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
@@ -133,7 +113,7 @@ assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser 
 assert.ok(prxyHtml.includes('id="cn-settings-page"') && prxyHtml.includes('id="cn-settings-back"'),
   "Settings must be a full in-app page with a back button");
 for (const option of [
-  "futurniture", "angelfern", "xylora", "xylora2", "xylora3", "xylora4", "xylora6", "learnhive", "query", "cosmic", "xylora7"
+  "xylora", "xylora2", "xylora3", "xylora4", "xylora6", "learnhive", "query", "cosmic", "xylora7"
 ]) {
   assert.ok(prxyHtml.includes(`data-proxy-option="${option}"`), "Settings must include proxy option " + option);
 }
@@ -288,7 +268,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v38-search"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v39-search"'), "Standalone app must load the status-watchdog browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -302,8 +282,8 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v38"'), "Browser controller must load the cache-busted proxy runtime");
-assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v38"'),
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v39"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v39"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v18"'), "Standalone app must load its updated visual design");
 assert.ok(browserJs.includes('state.verification === "opaque"') &&

@@ -7,7 +7,24 @@
   const status = document.getElementById('catalog-status');
   const alternate = document.getElementById('catalog-alternate');
   const direct = document.getElementById('catalog-direct');
-  let active;
+  const screenTitle = document.getElementById('screen-title');
+  const screenMeta = document.getElementById('screen-meta');
+  const screenOpen = document.getElementById('screen-open');
+  const initialStatus = status.textContent;
+  let active, selected;
+  function showTrack(row, button) {
+    selected?.removeAttribute('aria-current');
+    selected = button;
+    selected?.setAttribute('aria-current','true');
+    screenTitle.textContent = row?.title || 'Choose a track';
+    const duration = row?.duration ? `${Math.floor(row.duration / 60000)}:${String(Math.floor(row.duration / 1000) % 60).padStart(2,'0')}` : '';
+    screenMeta.textContent = row ? [row.artist,row.album,duration,row.explicit ? 'Explicit' : ''].filter(Boolean).join(' · ') || 'Track details unavailable.' : 'Select a search result to see it on this screen.';
+    screenOpen.hidden = !row;
+    if (row) {
+      screenOpen.href = new URL(`track/tracks/${row.id}`,official).href;
+      screenOpen.setAttribute('aria-label',`Listen to ${row.title} on Monochrome`);
+    }
+  }
   const official = 'https://monochrome.st/';
   function record(row) {
     const item = document.createElement('li');
@@ -16,20 +33,23 @@
     icon.className = 'row-art';
     icon.setAttribute('aria-hidden','true');
     icon.textContent = '♫';
-    const label = document.createElement('div');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'track-choice';
+    button.setAttribute('aria-controls','screen-title screen-meta screen-open');
+    const label = document.createElement('span');
     label.className = 'track-meta';
     const title = document.createElement('strong');
     title.textContent = row.title;
     const artist = document.createElement('span');
     artist.textContent = [row.artist,row.explicit ? 'Explicit' : ''].filter(Boolean).join(' · ');
     label.append(title,artist);
-    const link = document.createElement('a');
-    link.className = 'track-open';
-    link.href = new URL(`track/tracks/${row.id}`,official).href;
-    link.rel = 'noreferrer';
-    link.textContent = 'Open on Monochrome ↗';
-    link.setAttribute('aria-label',`Open ${row.title} on Monochrome`);
-    item.append(icon,label,link);
+    button.append(icon,label);
+    button.addEventListener('click',()=>{
+      showTrack(row,button);
+      if (matchMedia('(max-width:650px)').matches) screenTitle.focus();
+    });
+    item.append(button);
     return item;
   }
   function normalize(rows, publicResponse = false) {
@@ -37,13 +57,15 @@
     const ids = new Set(), output = [];
     for (const row of rows.slice(0,32)) {
       const id = publicResponse ? row?.trackId ?? row?.id : row?.id;
-      if (typeof id!=='string' || !/^\d{1,25}$/.test(id) || ids.has(id) || row.playable===false) continue;
+      if (typeof id!=='string' || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id) || ids.has(id) || row.playable===false) continue;
       const title = typeof row.title==='string' ? row.title.trim().slice(0,180) : '';
       if (!title) continue;
       const artist = publicResponse && Array.isArray(row.artistNames)
         ? row.artistNames.slice(0,5).filter(name=>typeof name==='string').map(name=>name.slice(0,80)).join(', ')
         : typeof row.artist==='string' ? row.artist : '';
-      ids.add(id);output.push({id,title,artist:artist.slice(0,240),explicit:row.explicit===true});
+      const album = publicResponse ? row.albumTitle : row.album;
+      const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
+      ids.add(id);output.push({id,title,artist:artist.slice(0,240),album:typeof album==='string'?album.trim().slice(0,180):'',duration,explicit:row.explicit===true});
       if(output.length===16)break;
     }
     return output;
@@ -77,6 +99,7 @@
     active = controller;
     direct.href = new URL(`search/${encodeURIComponent(q.toWellFormed())}`,official).href;
     alternate.hidden = false;
+    showTrack();
     results.replaceChildren();
     results.setAttribute('aria-busy','true');
     status.textContent = 'Searching Monochrome…';
@@ -98,8 +121,9 @@
     search.setCustomValidity('');
     if (search.value.trim()) return;
     active?.abort();active = null;
+    showTrack();
     results.replaceChildren();results.removeAttribute('aria-busy');
-    status.textContent = '';
+    status.textContent = initialStatus;
     alternate.hidden = true;
     const url = new URL(location.href);url.searchParams.delete('q');history.replaceState(null,'',url);
   });

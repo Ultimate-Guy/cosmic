@@ -28,3 +28,4 @@ html[data-cosmic-color-mode="light"] :is(.topbar,aside,.aside-bottom,form,.row,.
 html[data-cosmic-color-mode="light"] :is(.side.active,.side:hover,.topbar a.active,.topbar nav a:hover,.mix-button,.hero){background:#d7eef4;color:var(--ink)}
 html[data-cosmic-color-mode="light"] .hero h1 em{color:var(--cyan)}
 html[data-cosmic-color-mode="light"] .play{background:#123748;color:#fff}
+html[data-cosmic-color-mode="light"] #search{background:var(--panel)}

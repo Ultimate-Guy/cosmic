@@ -7246,8 +7246,10 @@ if(action==='public_profile_save'){
     if (!username || !token) return 'agentmail-sign-in-required';
     if (username !== settings.username || fromAddress !== settings.mailbox) return 'agentmail-sender-not-allowed';
     if (!(await this.accountForToken(username, token, request))) return 'agentmail-sign-in-required';
-    if (!recipientCount) return ''; // A connection check sends nothing and spends no send quota.
-    if (recipientCount > 5) return 'agentmail-recipient-limit';
+    return recipientCount > 5 ? 'agentmail-recipient-limit' : '';
+  }
+
+  reserveAgentMailQuota(recipientCount) {
     const day = new Date().toISOString().slice(0,10);
     const accepted = this.state.storage.sql.exec(
       'INSERT INTO cosmic_mail_agentmail_quota(day,recipients) VALUES(?,?) ON CONFLICT(day) DO UPDATE SET recipients=recipients+excluded.recipients WHERE recipients+excluded.recipients<=20 RETURNING recipients',
@@ -7268,24 +7270,42 @@ if(action==='public_profile_save'){
     const settings = this.agentMailSettings();
     const blocked = await this.authorizeAgentMail(request, mailbox.address, 0, settings);
     if (blocked) return this.json({ok:false,error:blocked},blocked==='agentmail-sign-in-required'?401:blocked==='agentmail-sender-not-allowed'?403:503);
-    try {
-      const response = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(settings.inbox), {
-        method:'GET',redirect:'error',signal:AbortSignal.timeout(8000),
-        headers:{Authorization:'Bearer ' + settings.apiKey,Accept:'application/json'}
-      });
-      const status = response.status;
-      if (response.ok) {
-        const data = await response.json().catch(()=>null);
-        if (data && this.normalizeMailAddress(data.inbox_id) === settings.inbox) {
-          return data.status === 'deactivated' ? this.json({ok:false,error:'agentmail-inbox-deactivated'},502) : this.json({ok:true});
+    const route = await this.resolveAgentMailInbox(settings);
+    return route.error ? this.json({ok:false,error:route.error},502) : this.json({ok:true,route:route.label});
+  }
+
+  async resolveAgentMailInbox(settings) {
+    // The provider's documented hosts are fixed here; no user-supplied URL or redirect.
+    const hosts = ['https://api.agentmail.to','https://us-east-1.api.agentmail.to','https://us-west-1.api.agentmail.to'];
+    const labels = ['primary','US East','US West'];
+    const path = '/v0/inboxes/' + encodeURIComponent(settings.inbox);
+    const errors = {401:'agentmail-provider-auth',403:'agentmail-inbox-access-denied',404:'agentmail-inbox-not-found',429:'agentmail-provider-limit'};
+    const probe = async (host, label) => {
+      const endpoint = host + path;
+      try {
+        const response = await fetch(endpoint, {
+          method:'GET',redirect:'manual',signal:AbortSignal.timeout(2800),
+          headers:{Authorization:'Bearer ' + settings.apiKey,Accept:'application/json'}
+        });
+        if (response.ok) {
+          const data = await response.json().catch(()=>null);
+          if (data && this.normalizeMailAddress(data.inbox_id) === settings.inbox) {
+            return data.status === 'deactivated' ? {error:'agentmail-inbox-deactivated'} : {endpoint,label};
+          }
+          return {error:'agentmail-unexpected-response',transient:true};
         }
-        return this.json({ok:false,error:'agentmail-unexpected-response'},502);
+        if (response.status>=300&&response.status<400) return {error:'agentmail-unexpected-redirect',transient:true};
+        if (errors[response.status]) return {error:errors[response.status]};
+        return {error:'agentmail-provider-unavailable',transient:response.status>=500};
+      } catch (error) {
+        return {error:error?.name==='TimeoutError'?'agentmail-timeout':'agentmail-network-error',transient:true};
       }
-      const errors = {401:'agentmail-provider-auth',403:'agentmail-inbox-access-denied',404:'agentmail-inbox-not-found',429:'agentmail-provider-limit'};
-      return this.json({ok:false,error:errors[status] || 'agentmail-provider-unavailable'},502);
-    } catch (error) {
-      return this.json({ok:false,error:error?.name==='TimeoutError'?'agentmail-timeout':'agentmail-network-error'},502);
-    }
+    };
+    const primary = await probe(hosts[0],labels[0]);
+    if (!primary.transient) return primary;
+    // GET is read-only. Never try more than one POST for any given send.
+    const regional = await Promise.all(hosts.slice(1).map((host,index)=>probe(host,labels[index+1])));
+    return regional.find(result=>result.endpoint) || regional.find(result=>!result.transient) || primary;
   }
 
   async dispatchExternalMail(payload) {
@@ -7300,6 +7320,10 @@ if(action==='public_profile_save'){
     // The hosted inbox is From; the owner-approved mailbox is Reply-To.
     if (agent.enabled) {
       if (!agent.apiKey || !agent.inbox) return { attempted:false, delivered:false, reason:'agentmail-not-configured' };
+      const route = await this.resolveAgentMailInbox(agent);
+      if (route.error) return { attempted:false, delivered:false, provider:'agentmail', reason:route.error };
+      const quota = this.reserveAgentMailQuota(to.length + cc.length + bcc.length);
+      if (quota) return { attempted:false, delivered:false, provider:'agentmail', reason:quota };
       const body = { subject: subject || '(no subject)', text: textBody || '', reply_to: fromAddress };
       if (to.length) body.to = to;
       if (htmlBody) body.html = htmlBody;
@@ -7309,8 +7333,8 @@ if(action==='public_profile_save'){
         filename: a.filename, content_type: a.contentType, content: a.dataBase64
       }));
       try {
-        const res = await fetch('https://api.agentmail.to/v0/inboxes/' + encodeURIComponent(agent.inbox) + '/messages/send', {
-          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(12000),
+        const res = await fetch(route.endpoint + '/messages/send', {
+          method: 'POST', redirect: 'error', signal: AbortSignal.timeout(10000),
           headers: { Authorization: 'Bearer ' + agent.apiKey, 'Content-Type': 'application/json' },
           body: JSON.stringify(body)
         });

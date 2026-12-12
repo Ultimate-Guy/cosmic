@@ -72,6 +72,21 @@ try {
     assert.equal((await extSend({...extern,from:b},auth,sb)).status,403);
     assert.equal((await extSend({...extern,to:Array.from({length:6},(_,index)=>'to'+index+'@example.org')})).status,400);
     assert.equal(calls,0,'incomplete config, unauthorized sender and oversized fan-out must not call the relay');
+    const check = (headers=auth) => mail.cosmicMailAgentCheck(req('agentmail-check','POST',{address:a},sa,headers));
+    assert.equal((await check({})).status,401);
+    assert.equal(calls,0);
+    globalThis.fetch=async(url,options)=>{
+      assert.equal(url,'https://api.agentmail.to/v0/inboxes/sender%40agentmail.to');
+      assert.equal(options.method,'GET');assert.equal(options.body,undefined);
+      return Response.json({inbox_id:'sender@agentmail.to',metadata:{private:'never returned'}});
+    };
+    assert.deepEqual(await (await check()).json(),{ok:true});
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cosmic_mail_agentmail_quota').get().n,0);
+    globalThis.fetch=async()=>Response.json({inbox_id:'sender@agentmail.to',status:'deactivated'});
+    assert.equal((await (await check()).json()).error,'agentmail-inbox-deactivated');
+    globalThis.fetch=async()=>new Response(null,{status:401});
+    assert.equal((await (await check()).json()).error,'agentmail-provider-auth');
+    globalThis.fetch=async()=>{calls++;return Response.json({message_id:'agent-1'});};
     assert.equal(await countSent(),before);
     let acceptedAgent=await (await extSend()).json();
     assert.equal(acceptedAgent.externalDelivery.provider,'agentmail');
@@ -83,8 +98,8 @@ try {
     assert.deepEqual(mixed.deliveredInternal,[b]);assert.equal(mixed.externalDelivery.error,'agentmail-provider-rejected');
     globalThis.fetch=async()=>{throw new Error('timeout');};
     const uncertain=await (await extSend()).json();
-    assert.equal(uncertain.externalDelivery.error,'agentmail-delivery-unknown');
-    assert.equal((await messages(a,sa)).find(m=>m.id===uncertain.id).externalStatus,'external-failed');
+    assert.equal(uncertain.externalDelivery.error,'agentmail-network-error');
+    assert.equal((await messages(a,sa)).find(m=>m.id===uncertain.id).externalStatus,'external-failed:agentmail-network-error');
     db.prepare('UPDATE cosmic_mail_agentmail_quota SET recipients=20').run();
     assert.equal((await extSend()).status,429);
   } finally {

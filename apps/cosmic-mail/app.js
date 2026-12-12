@@ -1744,6 +1744,8 @@
     var toDisplay = (message.toList && message.toList.length ? message.toList.join(', ') : message.to) || account.address;
     var ccDisplay = message.ccList && message.ccList.length ? ' · cc ' + message.ccList.join(', ') : '';
     var statusLabel = message.folder === 'sent' ? sentDeliveryLabel(message.externalStatus) : 'Received';
+    var diagnosticCode = /^external-failed:(agentmail-[a-z-]+)$/.exec(message.externalStatus || '')?.[1];
+    var diagnostic = message.folder === 'sent' && diagnosticCode ? externalSendProblem(diagnosticCode) : '';
 
     return '<div class="thread-card">' +
       '<div class="thread-card-head" data-toggle-thread-card="' + escapeHtml(message.id) + '">' +
@@ -1756,6 +1758,7 @@
         '<div class="reader-body">' + paragraphs.map(function (part) {
           return '<p>' + escapeHtml(part).replace(/\n/g, '<br>') + '</p>';
         }).join('') + '</div>' +
+        (diagnostic ? '<p class="reader-loading">' + escapeHtml(diagnostic) + ' Check AgentMail Sent before trying again.</p>' : '') +
         detailNote +
         renderAttachmentSection(account, message) +
         imageHtml +
@@ -2180,6 +2183,7 @@
     state.compose.attachments = Array.isArray(o.attachments) ? o.attachments.slice() : [];
     renderComposeAttachments();
     setError('#compose-error', '');
+    $('#compose-agentmail-status').textContent = '';
     $('#compose-draft-status').textContent = o.draftId ? 'Draft loaded' : '';
     $('#compose-dock-title').textContent = o.subject ? o.subject : 'New Message';
     $('#compose-suggestions').hidden = true;
@@ -2290,8 +2294,14 @@
       'agentmail-daily-limit': 'The AgentMail daily recipient limit was reached. Try again after midnight UTC.',
       'agentmail-provider-limit': 'AgentMail returned a provider limit. Check the AgentMail dashboard before retrying.',
       'agentmail-provider-auth': 'AgentMail could not authenticate the configured key. Ask the owner to check it.',
+      'agentmail-inbox-deactivated': 'The configured inbox is deactivated in AgentMail.',
       'agentmail-inbox-not-found': 'AgentMail could not find the configured sender inbox. Ask the owner to check it.',
       'agentmail-provider-rejected': 'AgentMail rejected this message. Check sender permissions and any recipient restrictions in AgentMail.',
+      'agentmail-inbox-access-denied': 'The configured AgentMail key does not have access to that inbox.',
+      'agentmail-unexpected-response': 'AgentMail returned an unexpected response.',
+      'agentmail-network-error': 'The Cosmic Worker could not connect to AgentMail.',
+      'agentmail-timeout': 'AgentMail did not answer before the connection timed out.',
+      'agentmail-provider-unavailable': 'AgentMail returned a temporary service error.',
       'agentmail-invalid-message': 'AgentMail could not accept this message. Check the recipient addresses and attachments.',
       'invalid-mailbox-secret': 'This browser could not verify ownership of the selected Cosmic Mail mailbox.',
       'mailbox-not-registered': 'This mailbox is not registered for Cosmic Mail sending.',
@@ -2314,6 +2324,26 @@
       }
     } catch (_) { /* internal mail can still use the mailbox secret */ }
     return headers;
+  }
+
+  async function checkAgentMailConnection() {
+    if (!state.vault || !state.compose.open) return;
+    var account = state.vault.accounts.find(function (item) { return item.id === $('#compose-from').value; }) || activeAccount();
+    if (!account) return;
+    var button = $('#compose-agentmail-check');
+    var status = $('#compose-agentmail-status');
+    button.disabled = true;
+    status.textContent = 'Checking AgentMail without sending…';
+    try {
+      await ensureCosmicMailboxRegistered(account);
+      var response = await fetchWithTimeout(COSMIC_MAIL_API_BASE + '/agentmail-check', {
+        method: 'POST', headers: cosmicMailSendHeaders(ensureCosmicSecret(account)),
+        body: JSON.stringify({address:account.address}), timeoutMs:12000
+      });
+      var data = await response.json().catch(function(){return {};});
+      status.textContent = response.ok && data.ok ? 'AgentMail accepted the key and found the configured inbox. No email was sent.' : (externalSendProblem(data.error) || 'The AgentMail check could not complete.');
+    } catch (_) { status.textContent = 'Could not reach Cosmic Mail to run the connection check.'; }
+    finally { button.disabled = false; }
   }
 
   async function dispatchMailThroughCosmic(fromAccount, payload) {
@@ -2360,7 +2390,7 @@
       read: true,
       starred: false,
       date: new Date(data.createdAt || Date.now()).toISOString(),
-      externalStatus: data.externalDelivery && data.externalDelivery.delivered ? 'accepted-external:' + (data.externalDelivery.provider || 'provider') : ((data.externalRecipients || []).length ? (data.externalDelivery && data.externalDelivery.reason || 'external-failed') : 'sent-internal'),
+      externalStatus: data.externalDelivery && data.externalDelivery.delivered ? 'accepted-external:' + (data.externalDelivery.provider || 'provider') : ((data.externalRecipients || []).length ? (data.externalDelivery && (data.externalDelivery.reason || (data.externalDelivery.provider === 'agentmail' && data.externalDelivery.error ? 'external-failed:' + data.externalDelivery.error : '')) || 'external-failed') : 'sent-internal'),
       cosmicInternal: true
     };
     fromAccount.messages.push(sentMsg);
@@ -2601,6 +2631,8 @@
     $('#unlock-form').addEventListener('submit', handleUnlock);
     $('#new-address-form').addEventListener('submit', handleNewAddress);
     $('#compose-form').addEventListener('submit', handleComposeSend);
+    $('#compose-agentmail-check').addEventListener('click', checkAgentMailConnection);
+    $('#compose-from').addEventListener('change', function () { $('#compose-agentmail-status').textContent = ''; });
 
     $$('.folder-btn').forEach(function (button) {
       button.addEventListener('click', function () { switchFolder(button.getAttribute('data-folder')); });

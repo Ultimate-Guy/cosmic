@@ -3,12 +3,16 @@
   "name": "cosmicv2",
   "main": "worker.js",
   "compatibility_date": "2026-09-09",
-  "compatibility_flags": ["global_fetch_strictly_public"],
   "vars": {
     "COSMIC_HOSTED_SOURCE_SYNC": "enabled",
     "COSMIC_MAIL_AUTO_BACKUP": "enabled",
     "COSMIC_CLOUD_AUTO_BACKUP": "enabled"
   },
+  "services": [
+    {"binding": "COSMIC_SOURCE_GEOMETRY", "service": "cosmic-source-geometry-dash"},
+    {"binding": "COSMIC_SOURCE_DICESTACK", "service": "cosmic-source-dicestack"},
+    {"binding": "COSMIC_SOURCE_MUSIC", "service": "cosmic-source-music"}
+  ],
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,

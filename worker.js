@@ -10290,7 +10290,9 @@ async function preferCosmicSource(env, candidate, fallback) {
     // The publication workflow probes the actual launch document. At launch,
     // use the small release manifest rather than a second transfer/probe of a
     // potentially 90 MB file hosted on a slow external backing server.
-    const probe=await fetch(new URL('/__cosmic_revision',target),{redirect:'error',signal:AbortSignal.timeout(2200)});
+    const service=source==='geometry-dash'?env.COSMIC_SOURCE_GEOMETRY:source==='dicestack'?env.COSMIC_SOURCE_DICESTACK:env.COSMIC_SOURCE_MUSIC;
+    if (!service?.fetch) return fallback;
+    const probe=await service.fetch(new Request(new URL('/__cosmic_revision',target)));
     if (!probe.ok || !/^application\/json\b/i.test(probe.headers.get('Content-Type')||'')) return fallback;
     const release=await probe.json();
     const path=target.pathname==='/'?'index.html':target.pathname.slice(1);

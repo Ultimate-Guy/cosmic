@@ -535,12 +535,15 @@ jobs:
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           curl -fsSI --max-time 15 "https://raw.githubusercontent.com/Ultimate-Guy/$REPOSITORY/$sha/$SMOKE"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          paths=$(gh api "repos/Ultimate-Guy/$REPOSITORY/git/trees/$sha?recursive=1" --jq '[.tree[] | select(.type == "blob") | .path]' | jq -c .)
+          echo "paths=$paths" >> "$GITHUB_OUTPUT"
       - name: Publish and verify game release
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SOURCE: ${{ matrix.source }}
           SOURCE_COMMIT: ${{ steps.source.outputs.sha }}
+          SOURCE_PATHS: ${{ steps.source.outputs.paths }}
         run: bash scripts/publish-cosmic-source.sh "$SOURCE" "$SOURCE_COMMIT"
 
   build-hosted-music:

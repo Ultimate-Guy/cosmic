@@ -3,7 +3,7 @@ import games from '../.github/source-release/games.mjs';
 import music from '../.github/source-release/music.mjs';
 const revision='a'.repeat(40);
 const base='https://source.example';
-const call=(path,opts={},source='dicestack')=>games.fetch(new Request(base+path,opts),{SOURCE:source,SOURCE_COMMIT:revision});
+const call=(path,opts={},source='dicestack')=>games.fetch(new Request(base+path,opts),{SOURCE:source,SOURCE_COMMIT:revision,SOURCE_PATHS:JSON.stringify(['index.html','files/ebclient.html','files/eaglercraft-26.2-r46-music.html'])});
 let requests=[];
 globalThis.fetch=async (url,init)=>{
   requests.push({url,init});

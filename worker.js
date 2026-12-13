@@ -10282,12 +10282,20 @@ const SYNCED_DICE_LAUNCHES = new Set([
   '/files/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html','/files/EaglercraftX_1.16_WASM-GC_Offline_Download.html',
   '/files/1.20.6-wasm.html','/files/1.21.11-wasm.html','/files/26.2.html','/files/26.3.html','/files/PrecisionOffline.html',
 ]);
-async function preferCosmicSource(env, candidate, fallback, revisionRequired=true) {
+async function preferCosmicSource(env, candidate, fallback) {
   if (!candidate || env.COSMIC_HOSTED_SOURCE_SYNC!=='enabled') return fallback;
+  const target=new URL(candidate);
+  const source=target.origin===COSMIC_SOURCE_ORIGINS.geometry?'geometry-dash':target.origin===COSMIC_SOURCE_ORIGINS.dice?'dicestack':'music';
   try {
-    const probe=await fetch(candidate,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(1600)});
-    if (probe.ok && /^text\/html\b/i.test(probe.headers.get('Content-Type')||'') &&
-        (!revisionRequired || /^[0-9a-f]{40}$/.test(probe.headers.get('X-Cosmic-Source-Commit')||''))) return candidate;
+    // The publication workflow probes the actual launch document. At launch,
+    // use the small release manifest rather than a second transfer/probe of a
+    // potentially 90 MB file hosted on a slow external backing server.
+    const probe=await fetch(new URL('/__cosmic_revision',target),{redirect:'error',signal:AbortSignal.timeout(2200)});
+    if (!probe.ok || !/^application\/json\b/i.test(probe.headers.get('Content-Type')||'')) return fallback;
+    const release=await probe.json();
+    const path=target.pathname==='/'?'index.html':target.pathname.slice(1);
+    if (release?.source===source && /^[0-9a-f]{40}$/.test(release.commit) &&
+        (source==='music' || Array.isArray(release.paths) && release.paths.includes(path))) return candidate;
   } catch {}
   return fallback;
 }

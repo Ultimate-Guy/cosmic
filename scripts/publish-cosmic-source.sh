@@ -32,9 +32,9 @@ if [[ "$(curl -fsS --max-time 10 "$origin/__cosmic_revision" | jq -r .release ||
   echo "$source is already published at $commit"
   exit 0
 fi
-jq -n --arg entry "$entry" --arg name "$name" --arg source "$source" --arg commit "$commit" --arg release "$commit-$fingerprint" '
+jq -n --arg entry "$entry" --arg name "$name" --arg source "$source" --arg commit "$commit" --arg release "$commit-$fingerprint" --arg paths "${SOURCE_PATHS:-[]}" '
   {name:$name,main:$entry,compatibility_date:"2026-09-09",workers_dev:true,preview_urls:false,
-   vars:{SOURCE:$source,SOURCE_COMMIT:$commit,SOURCE_RELEASE:$release}} +
+   vars:{SOURCE:$source,SOURCE_COMMIT:$commit,SOURCE_RELEASE:$release,SOURCE_PATHS:$paths}} +
   (if $source=="music" then {assets:{directory:"../../_source_music",binding:"ASSETS",run_worker_first:true,not_found_handling:"single-page-application"}} else {} end)
 ' > "$config"
 if ! npx --yes wrangler@4 deploy --config "$config" 2>&1 | tee "$logs"; then

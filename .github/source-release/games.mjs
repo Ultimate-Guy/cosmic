@@ -19,11 +19,14 @@ export default {async fetch(request,env) {
   const source=sources[env.SOURCE];
   const url=new URL(request.url);
   if (!['GET','HEAD'].includes(request.method) || !Object.hasOwn(sources,env.SOURCE) || !/^[0-9a-f]{40}$/.test(env.SOURCE_COMMIT)) return new Response(null,{status:404});
-  if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE},{headers:{'Cache-Control':'no-store'}});
+  let published;
+  try {published=new Set(JSON.parse(env.SOURCE_PATHS).filter(path=>source.paths.has(path)));}
+  catch {return new Response(null,{status:503});}
+  if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE,paths:[...published]},{headers:{'Cache-Control':'no-store'}});
   let path;
   try { path=decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null,{status:400}); }
   if (!path && env.SOURCE==='geometry-dash') path='index.html';
-  if (!source.paths.has(path)) return new Response(null,{status:404});
+  if (!published.has(path)) return new Response(null,{status:404});
   const endpoint=path===lfs ? 'https://media.githubusercontent.com/media/' : 'https://raw.githubusercontent.com/';
   const target=endpoint+'Ultimate-Guy/'+source.repo+'/'+env.SOURCE_COMMIT+'/'+path;
   const headers={};

@@ -29,12 +29,12 @@ assert.ok(!pr.includes('paths-ignore:'));
 assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"));
 
 // Evaluate the actual job conditions (their syntax is also checked by actionlint).
-const block=id=>{const source=['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','audit'].includes(id)?sync:deploy;const b=source.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
+const block=id=>{const source=['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','verify-hosted-sources','audit'].includes(id)?sync:deploy;const b=source.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
 const cond=id=>{const b=block(id),m=b.match(/^    if: \$\{\{ (.*) \}\}$/m);assert.ok(m,`missing condition for ${id}`);return m[1]};
-const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','audit','dispatch-game-sync','update-list'];
+const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','verify-hosted-sources','audit','dispatch-game-sync','update-list'];
 const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
  github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule,repository:{private:false}}},inputs:{task,cosmicgames2:false,petezah:false,rivals:false},
- needs:{build:{result:'success',outputs},'build-hosted-music':{outputs:{changed:'false'}}},cancelled:()=>false
+ needs:{build:{result:'success',outputs},'build-hosted-music':{outputs:{changed:'false'}},'sync-hosted-games':{},'sync-hosted-music':{}},cancelled:()=>false
 });
 const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
 const uploadPages=block('build').split('      - name: Upload exact build for configured public GitHub Pages\n')[1];

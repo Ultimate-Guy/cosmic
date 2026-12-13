@@ -623,6 +623,26 @@ jobs:
           SOURCE_COMMIT: ${{ needs.build-hosted-music.outputs.sha }}
         run: bash scripts/publish-cosmic-source.sh music "$SOURCE_COMMIT"
 
+  verify-hosted-sources:
+    name: Verify signed Cosmic source launchers
+    needs: [sync-hosted-games, build-hosted-music, sync-hosted-music]
+    if: ${{ !cancelled() && needs['sync-hosted-games'].result == 'success' && needs['build-hosted-music'].result == 'success' && (needs['sync-hosted-music'].result == 'success' || needs['sync-hosted-music'].result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Confirm exact production redirects without following with credentials
+        env:
+          COSMIC_VERIFY_HOSTED_SYNC: '1'
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: node scripts/check-cosmic-prxy-search-live.mjs
+
   audit:
     if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '17 7 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.task == 'catalog-audit') }}
     name: Verify game catalog structure, identity, and provenance

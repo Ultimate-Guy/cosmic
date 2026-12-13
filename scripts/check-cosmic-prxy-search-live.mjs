@@ -33,6 +33,20 @@ function check() {
   const auth=parseResponse(request('/api/entry-auth',['-H','Content-Type: application/json','-H',`X-Cosmic-Device: ${device}`,'--data-binary','@-'],JSON.stringify({code,admin_password:adminPassword})));
   const cookie=auth.headers.match(/^set-cookie:\s*(study_session=[^;\r\n]+)/im)?.[1];
   if(auth.status!==200||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
+  if (process.env.COSMIC_VERIFY_HOSTED_SYNC==='1') {
+    const launchers=[
+      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/'],
+      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://dicestack88.github.io/files/ebclient.html'),'https://cosmic-source-dicestack.v75ultimate.workers.dev/files/ebclient.html'],
+      ['/api/music/source','https://cosmic-source-music.v75ultimate.workers.dev/'],
+    ];
+    for (const [path,expected] of launchers) {
+      const page=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
+      const location=page.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
+      if (page.status!==302 || location!==expected) throw new Error(`Expected pinned source handoff to ${expected} (HTTP ${page.status}; location ${location||'missing'}).`);
+    }
+    console.log('Signed Cosmic launchers reach all three pinned sources.');
+    return;
+  }
   // Keep the signed session out of command arguments as well as the logs.
   const search=parseResponse(request('/api/prxy/search?q=astronomy',['-H','@-'],`Cookie: ${cookie}\n`));
   if(search.status!==200)throw new Error(`Live search returned HTTP ${search.status}.`);

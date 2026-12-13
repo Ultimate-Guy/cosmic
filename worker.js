@@ -10734,7 +10734,8 @@ async function handleMusicCatalog(request, env, url) {
       const artist = Array.isArray(row.artistNames) ? label(row.artistNames.slice(0,5).map(name=>label(name,80)).filter(Boolean).join(', '),240) : '';
       const album = label(row.albumTitle,180);
       const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
-      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {})});
+      const artwork = typeof row.artwork==='string' && /^https:\/\/apiv2\.monochrome\.st\/default\/proxy\/mi\/[A-Za-z0-9_-]{1,1024}\.(?:jpe?g|png|webp)$/.test(row.artwork) ? row.artwork : '';
+      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {}),...(artwork ? {artwork} : {})});
       if (tracks.length === 16) break;
     }
     return reply({ok:true,tracks});

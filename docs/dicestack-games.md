@@ -7,3 +7,12 @@ Real Geometry Dash launches [the published Geometry Dash Webport](https://gd-web
 ## Launch checks
 
 The local Worker tests check all 20 catalog entries for top-level navigation, Entry gating, and no iframe fallback. The published launch documents also responded during review; that does not verify gameplay, online servers, large asset downloads, or support on every device. Tuff launches the published JS build directly because the WASM launch endpoint did not load in the live check. The file named `1.21.11-wasm.html` is identified as Eaglercraft 1.12 by its HTML and bundled launch setup, so Cosmic labels it Eagler 1.12.
+
+## How updates reach Cosmic
+
+| Entry | Source reference | What Cosmic actually opens |
+| --- | --- | --- |
+| Real Geometry Dash | [`Ultimate-Guy/Geometry-Dash-Webport`](https://github.com/Ultimate-Guy/Geometry-Dash-Webport) | The project’s documented public release at `gd-webport.pages.dev`. A successful production deployment for that hostname is recorded in the parent `Ale7208/Geometry-Dash-Webport` repository; no deployment from the Ultimate-Guy fork was verified. |
+| Other DiceStack games | [`Ultimate-Guy/dicestack`](https://github.com/Ultimate-Guy/dicestack) | `dicestack88.github.io`, which GitHub Pages reports is served from the separate `dicestack88/dicestack88.github.io` repository. |
+
+A release published to an existing launch URL is picked up on the next launch without deploying Cosmic. Editing either Ultimate-Guy repository is not, by itself, a publish to those hosts. To make fork pushes flow through automatically, connect each repository to its own publishing pipeline and use its verified stable production URL. Additions or moved launch paths still need an update to the Cosmic manifest; Cosmic does not execute newly pushed repository content on its own origin.

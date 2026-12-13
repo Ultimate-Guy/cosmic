@@ -76,7 +76,9 @@ def main():
     assert len(dice)==20 and {row['path'] for row in dice} <= {row['path'] for row in local}
     assert {row['path'] for row in dice} <= {row['path'] for row in games}, 'all DiceStack links must be searchable'
     gd=next(row for row in games if row['name']=='Real Geometry Dash')
-    assert gd['path']=='https://gd-webport.pages.dev/' and 'dicestack' in gd['searchText']
+    assert gd['path']=='https://gd-webport.pages.dev/' and 'geometry dash webport' in gd['searchText']
+    assert next(row for row in dice if row['name']=='Real Geometry Dash')['source']=='Geometry Dash Webport'
+    assert all(row['source']=='DiceStack' for row in dice if row['name']!='Real Geometry Dash')
     ids=[game.get('id') for game in games]
     assert all(isinstance(value,str) and re.fullmatch(r'g_[a-f0-9]{20}',value) for value in ids), 'every game must have a stable-format ID'
     assert len(set(ids))==len(ids), 'game IDs must be unique'

@@ -7,6 +7,7 @@
     if(window.__COSMIC_PANIC_GLOBAL__) return;
     window.__COSMIC_PANIC_GLOBAL__=true;
     window.addEventListener('keydown',e=>{
+      if(window.__COSMIC_QUICK_EXIT__ || window.CosmicPanic)return;
       let key='',url='';
       try{key=localStorage.getItem('cosmic-panic-key')||'';url=localStorage.getItem('cosmic-panic-url')||'';}catch(_){}
       if(!key||!url||e.key!==key)return;

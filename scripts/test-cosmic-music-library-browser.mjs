@@ -17,6 +17,7 @@ try{
  await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
+   if (url.pathname==='/ordinary-page.html') return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Cosmic page fixture</title><script defer data-cosmic-site-music src="/scripts/cosmic-music-popup.js"></script><p>Ordinary page</p>`});
    if (url.pathname==='/pages/lessons/mini-player-test.html') return route.fulfill({contentType:'text/html',body:`<button id="home">Home</button><canvas></canvas><script src="/scripts/cosmic-global-state.js"></script>`});
    const type=allowed.get(url.pathname);
    if(type)return route.fulfill({contentType:type,body:await fs.readFile('.'+url.pathname)});
@@ -83,7 +84,7 @@ try{
  await page.getByRole('button',{name:/Queue/}).click();
  assert.equal(await first.count(),0);
  assert.equal(await second.count(),1);
- await page.getByRole('button',{name:/Music$/}).click();
+ await page.locator('[data-view=library]').click();
  await search.fill('no such song');
  await page.getByText('No matching tracks or packs.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -100,7 +101,7 @@ try{
  await first.click();
  await page.waitForFunction(()=>document.querySelector('.player audio').currentTime>.2);
  await page.goto(game);
- const music=page.getByRole('button',{name:/Music$/});
+ const music=page.locator('#cosmic-music-button');
  await music.click();
  const popup=page.getByRole('region',{name:'Cosmic Music'});
  await popup.getByText('Café.wav',{exact:true}).waitFor();
@@ -146,5 +147,15 @@ try{
  assert.equal(await popup.getByRole('slider',{name:'Volume'}).inputValue(),'42');
  await popup.getByRole('button',{name:'Play',exact:true}).click();
  await page.waitForFunction(()=>!document.querySelector('#cosmic-saved-audio').paused);
+ await page.evaluate(()=>sessionStorage.removeItem('cosmicGamesAccessGrantedV1'));
+ await page.goto(origin+'/ordinary-page.html');
+ await music.click();
+ await popup.getByText('Café.wav',{exact:true}).waitFor();
+ assert.equal(await music.count(),1,'a server-injected page needs no global-state script or browser flag');
+ await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+ await page.goto(library);
+ await music.click();
+ await popup.getByRole('button',{name:'Close Music'}).click();
+ assert.equal(await page.locator('audio').count(),1,'the popup and Listening Room share one audio element');
  console.log('Cosmic Music Library: existing packs, native WAV playback, search, queue controls, mobile layout, background playback, cross-page handoff and popup passed.');
 }finally{await browser.close();}

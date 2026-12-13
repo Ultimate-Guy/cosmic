@@ -1,4 +1,6 @@
 #cosmic-music-overlay{position:fixed;left:12px;bottom:16px;z-index:2147483646;color:#e9f9ff;font:600 14px/1.4 system-ui,sans-serif}
+#cosmic-music-overlay.over-player{bottom:112px}
+@media(max-width:560px){#cosmic-music-overlay.over-player{bottom:140px}}
 #cosmic-music-overlay.near-home{bottom:auto;top:12px;left:116px}
 #cosmic-music-overlay [hidden],#cosmic-music-overlay[hidden]{display:none!important}
 #cosmic-music-overlay button,#cosmic-music-overlay a{font:inherit;color:#8eeaff}

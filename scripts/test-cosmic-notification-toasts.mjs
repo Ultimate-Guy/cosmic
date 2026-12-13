@@ -97,17 +97,19 @@ for(const path of ['/', '/hub', '/settings/settings.html', '/apps/apps.html', '/
     assert.equal(inject(result,origin+path),result,path+' injection is idempotent');
   }
 }
-const quickExitStart=worker.indexOf('function injectCosmicQuickExit(');
-const quickExit=new Function(worker.slice(quickExitStart,injectionStart)+';return injectCosmicQuickExit;')();
+const quickExitStart=worker.indexOf('function injectCosmicPageTools(');
+const quickExit=new Function(worker.slice(quickExitStart,injectionStart)+';return injectCosmicPageTools;')();
 const deadplateStart=worker.indexOf('async function serveDeadplateAsset(');
 const deadplateSource=worker.slice(deadplateStart,worker.indexOf('\nasync function serveGfiles(',deadplateStart));
-const deadplate=new Function('injectCosmicNotificationToasts','injectCosmicQuickExit','decodeSafeUgsPath','encodeUgsPathPart','fetch',deadplateSource+';return serveDeadplateAsset;')(
+const deadplate=new Function('injectCosmicNotificationToasts','injectCosmicPageTools','decodeSafeUgsPath','encodeUgsPathPart','fetch',deadplateSource+';return serveDeadplateAsset;')(
   inject, quickExit, path=>path.split('/'),encodeURIComponent,async()=>new Response('<!doctype html><html><head></head><body></body></html>',{headers:{ETag:'old'}})
 );
 const deadplateHtml=await deadplate(new Request(origin+'/deadplate-assets/index.html'));
 const deadplateMarkup=await deadplateHtml.text();
 assert.ok(deadplateMarkup.includes(loader),'direct Deadplate game documents load the banners');
 assert.ok(deadplateMarkup.includes('data-cosmic-quick-exit'),'direct game documents also get the quick-exit shortcut');
+assert.ok(deadplateMarkup.includes('data-cosmic-site-music'),'direct game documents also get the mini-player');
+assert.equal(quickExit(deadplateMarkup,origin+'/deadplate-assets/index.html'),deadplateMarkup,'page tools are injected only once');
 assert.equal(deadplateHtml.headers.has('ETag'),false,'transformed game HTML must not keep upstream validators');
 const deadplateAsset=await deadplate(new Request(origin+'/deadplate-assets/game.js'));
 assert.ok(!(await deadplateAsset.text()).includes(loader),'non-HTML Deadplate assets remain untouched');

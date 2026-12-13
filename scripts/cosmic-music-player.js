@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   if (window.CosmicMusicPlayer) return;
-  try { if (sessionStorage.getItem('cosmicGamesAccessGrantedV1') !== '1') return; } catch { return; }
+  if (!document.currentScript.hasAttribute('data-cosmic-site-music')) {
+    try { if (sessionStorage.getItem('cosmicGamesAccessGrantedV1') !== '1') return; } catch { return; }
+  }
   const root = new URL('../', document.currentScript.src);
   const preference = 'cosmic-music-continue-v1';
   const checkpoint = 'cosmic-music-session-v1';

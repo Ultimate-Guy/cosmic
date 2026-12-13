@@ -1,5 +1,5 @@
 import {randomBytes} from 'node:crypto';
-import {appendFileSync} from 'node:fs';
+import {appendFileSync,readFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
@@ -46,6 +46,19 @@ function check() {
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){
+    for (const path of ['/settings/settings.html','/apps/cosmic-mail/index.html']) {
+      const page=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
+      if (page.status!==200 || !page.body.includes('data-cosmic-site-music')) throw new Error(`Live mini-player loader missing from ${path}.`);
+    }
+    const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
+    for (const game of launchers) {
+      // No -L: validate the Cosmic redirect without sending the Entry cookie
+      // to an external site or downloading any large third-party game assets.
+      const launch=parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(game.path),['-H','@-'],`Cookie: ${cookie}\n`));
+      const location=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
+      if (launch.status!==302 || location!==game.path) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
+    }
+    console.log(`Production mini-player loaders and ${launchers.length} direct hosted game redirects verified.`);
     const catalog=parseResponse(request('/api/music/catalog?q=Daft%20Punk',['-H','@-'],`Cookie: ${cookie}\n`));
     if(catalog.status===502){
       // Check the provider's own CORS policy for this exact application origin,

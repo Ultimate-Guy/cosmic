@@ -7,7 +7,7 @@ const deploy=read('.github/workflows/static.yml');
 const sync=read('.github/workflows/sync-games.yml');
 const pr=read('.github/workflows/validate-cosmic-pr.yml');
 assert.deepEqual(fs.readdirSync('.github/workflows').filter(f=>/\.ya?ml$/.test(f)).sort(),['static.yml','sync-games.yml','validate-cosmic-pr.yml']);
-for(const cron of ['13 4 * * *','31 4 * * *','51 4 * * *','7 5 * * *','17 7 * * 0']){
+for(const cron of ['13 4 * * *','31 4 * * *','51 4 * * *','7 5,13,21 * * *','17 7 * * 0']){
  assert.ok(sync.includes(`cron: "${cron}"`)&&!deploy.includes(cron),`${cron} is owned by game sync`);
 }
 assert.ok(deploy.includes("cron: '43 7 * * *'")&&!sync.includes('43 7 * * *'));
@@ -54,7 +54,13 @@ assert.deepEqual(active(failed),['build'],'failed push build cannot start writer
 assert.deepEqual(active(fixture('schedule','','13 4 * * *')),['sync-cosmicgames2']);
 assert.deepEqual(active(fixture('schedule','','31 4 * * *')),['sync-petezah']);
 assert.deepEqual(active(fixture('schedule','','51 4 * * *')),['sync-rivals']);
-assert.deepEqual(active(fixture('schedule','','7 5 * * *')),['sync-hosted-games','build-hosted-music']);
+assert.deepEqual(active(fixture('schedule','','7 5,13,21 * * *')),['sync-hosted-games','build-hosted-music']);
+const hostedPrivate=fixture('schedule','','7 5,13,21 * * *');
+hostedPrivate.github.event.repository.private=true;
+assert.deepEqual(active(hostedPrivate),['sync-hosted-games','build-hosted-music']);
+const hostedFork=fixture('schedule','','7 5,13,21 * * *');
+hostedFork.github.repository='fork/cosmic';
+assert.deepEqual(active(hostedFork),[]);
 assert.deepEqual(active(fixture('schedule','','17 7 * * 0')),['audit']);
 assert.deepEqual(active(fixture('schedule','','43 7 * * *')),['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui']);
 // Private schedules consume the shared budget: skip scheduled jobs by default;

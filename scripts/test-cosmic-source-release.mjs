@@ -20,7 +20,7 @@ assert.equal(response.headers.get('x-cosmic-source-commit'),revision);
 assert.equal(response.headers.get('set-cookie'),null);
 assert.equal(requests[0].url,`https://raw.githubusercontent.com/Ultimate-Guy/dicestack/${revision}/files/ebclient.html`);
 assert.deepEqual(requests[0].init.headers,{Range:'bytes=0-32'});
-assert.equal(requests[0].init.redirect,'error');
+assert.equal(requests[0].init.redirect,'manual');
 await call('/files/eaglercraft-26.2-r46-music.html',{method:'HEAD'});
 assert.equal(requests[1].url,`https://media.githubusercontent.com/media/Ultimate-Guy/dicestack/${revision}/files/eaglercraft-26.2-r46-music.html`);
 await call('/',{},'geometry-dash');

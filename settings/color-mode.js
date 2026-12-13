@@ -2,6 +2,7 @@
 (() => {
   if (window.CosmicColorMode) return;
   const script=document.currentScript, root=document.documentElement;
+  const defaultMode=script?.dataset.defaultMode==='light'?'light':'dark';
   const modeKey='cosmic-color-mode', scheduleKey='cosmic-color-schedule';
   const defaults={light:'07:00',dark:'19:00'};
   const read=key=>{try{return localStorage.getItem(key);}catch(_){return null;}};
@@ -16,7 +17,7 @@
   const toMinutes=time=>Number(time.slice(0,2))*60+Number(time.slice(3));
   function getMode(now=new Date()){
     const preference=read(modeKey);
-    if(preference!=='scheduled')return preference==='light'?'light':'dark';
+    if(preference!=='scheduled')return preference==='light'||preference==='dark'?preference:defaultMode;
     const schedule=getSchedule(), light=toMinutes(schedule.light), dark=toMinutes(schedule.dark);
     const minute=now.getHours()*60+now.getMinutes();
     return (light<dark?minute>=light&&minute<dark:minute>=light||minute<dark)?'light':'dark';

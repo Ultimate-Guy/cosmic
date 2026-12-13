@@ -30,7 +30,7 @@
   </aside>
   <main>
     <div class="music-header">
-      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search tracks or packs" aria-controls="music-packs" autocomplete="off"><button type="submit">Search</button></form>
+      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search saved tracks or discover online" aria-controls="music-packs" autocomplete="off"><button type="submit">Search</button></form>
       <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false">◐</button>
     </div>
     <section class="hero" aria-labelledby="music-title">
@@ -40,6 +40,7 @@
     <section class="workspace" aria-labelledby="library-title">
       <div class="section-head"><div><p class="eyebrow">MADE FOR YOUR ORBIT</p><h2 id="library-title">Saved music</h2></div></div>
       <p id="status" role="status">Loading your library…</p>
+      <a id="search-online" href="online.html" hidden>Search online instead ↗</a>
       <div id="music-packs"></div>
     </section>
   </main>
@@ -50,6 +51,6 @@
   <div class="extras"><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio preload="metadata"></audio>
 </footer>
-<script src="../scripts/cosmic-offline-music.js?v=3" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="library.js?v=4" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="../scripts/cosmic-offline-music.js?v=3" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="library.js?v=5" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

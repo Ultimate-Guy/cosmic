@@ -535,6 +535,11 @@ jobs:
           python3 -m json.tool catalog-provenance.json >/dev/null
           python3 -m json.tool verified-game-metadata.json >/dev/null
 
+      - name: Check Geometry Dash, DiceStack, and music release revisions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/check-hosted-upstreams.sh
+
       - name: Report audit scope
         run: |
           echo "Static catalog integrity passed."

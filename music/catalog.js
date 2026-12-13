@@ -21,24 +21,23 @@
     const duration = row?.duration ? `${Math.floor(row.duration / 60000)}:${String(Math.floor(row.duration / 1000) % 60).padStart(2,'0')}` : '';
     screenMeta.textContent = row ? [row.artist,row.album,duration,row.explicit ? 'Explicit' : ''].filter(Boolean).join(' · ') || 'Track details unavailable.' : 'Select a search result to see it on this screen.';
     screenArt.querySelector('img')?.remove();
-    if (row?.artwork) {
-      const image = new Image();
-      image.alt = '';
-      image.crossOrigin = 'anonymous';
-      image.referrerPolicy = 'no-referrer';
-      image.hidden = true;
-      image.addEventListener('load',()=>{ image.hidden = false; },{once:true});
-      image.addEventListener('error',()=>image.remove(),{once:true});
-      image.src = row.artwork;
-      screenArt.append(image);
-    }
+    appendCover(screenArt,row?.artwork);
     screenOpen.hidden = !row;
     if (row) {
       screenOpen.href = new URL(`track/tracks/${row.id}`,official).href;
-      screenOpen.setAttribute('aria-label',`Listen to ${row.title} on Monochrome`);
+      screenOpen.setAttribute('aria-label',`Listen to ${row.title} on Monochrome (opens in a new tab)`);
     }
   }
   const official = 'https://monochrome.st/';
+  function appendCover(container, artwork, lazy=false) {
+    if (!artwork) return;
+    const image = new Image();
+    image.alt=''; image.crossOrigin='anonymous'; image.referrerPolicy='no-referrer';
+    image.loading=lazy?'lazy':'eager'; image.decoding='async';
+    image.className='catalog-cover';
+    image.addEventListener('error',()=>image.remove(),{once:true});
+    image.src=artwork;container.append(image);
+  }
   function record(row) {
     const item = document.createElement('li');
     item.className = 'row';
@@ -46,6 +45,7 @@
     icon.className = 'row-art';
     icon.setAttribute('aria-hidden','true');
     icon.textContent = '♫';
+    appendCover(icon,row.artwork,true);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'track-choice';

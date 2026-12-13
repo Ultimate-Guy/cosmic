@@ -73,7 +73,7 @@ def main():
     assert isinstance(games,list), 'index games must be an array'
     assert len(games)==len(local)+len(imported), 'the compact index must preserve the full catalog'
     dice=generator.load_dicestack_games()
-    assert len(dice)==20 and {row['path'] for row in dice} <= {row['path'] for row in local}
+    assert len(dice)==18 and {row['path'] for row in dice} <= {row['path'] for row in local}
     assert {row['path'] for row in dice} <= {row['path'] for row in games}, 'all DiceStack links must be searchable'
     gd=next(row for row in games if row['name']=='Real Geometry Dash')
     assert gd['path']=='https://gd-webport.pages.dev/' and 'geometry dash webport' in gd['searchText']

@@ -893,30 +893,6 @@
     "source": "DiceStack"
   },
   {
-    "name": "Hollow Knight (DiceStack)",
-    "path": "https://dicestack88.github.io/files/hollowknightnormal.html",
-    "category": "Arcade",
-    "tags": [
-      "DiceStack",
-      "Metroidvania",
-      "Desktop"
-    ],
-    "featured": false,
-    "source": "DiceStack"
-  },
-  {
-    "name": "Hollow Knight Optimized (DiceStack)",
-    "path": "https://dicestack88.github.io/files/hollowknightoptimised.html",
-    "category": "Arcade",
-    "tags": [
-      "DiceStack",
-      "Metroidvania",
-      "Desktop"
-    ],
-    "featured": false,
-    "source": "DiceStack"
-  },
-  {
     "name": "Modern Client (DiceStack)",
     "path": "https://dicestack88.github.io/modernclient",
     "category": "Multiplayer",

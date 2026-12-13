@@ -50,7 +50,7 @@ try {
  const command=await ctx.newPage();await command.goto(origin+'/mode-fixture');
  const chat=await ctx.newPage();await chat.goto(origin+'/chat.html');
  assert.equal(await command.locator('html').getAttribute('data-cosmic-color-mode'),'dark');
- assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'dark');
+ assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'light');
  await settings.locator('#colorModeSelect').selectOption('light');
  await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
  await chat.waitForFunction(()=>document.body.dataset.chatTheme==='light');
@@ -138,11 +138,12 @@ try {
  await settings.locator('#colorModeSelect').selectOption('dark');
  await other.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
  assert.equal(await other.locator('#colorModeSelect').inputValue(),'dark');
+ await chat.waitForFunction(()=>document.body.dataset.chatTheme==='dark');
  await settings.locator('#colorModeSelect').selectOption('light');
  await settings.locator('#resetCustomizationBtn').click();
  assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
  await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
- await chat.waitForFunction(()=>document.body.dataset.chatTheme==='dark');
+ await chat.waitForFunction(()=>document.body.dataset.chatTheme==='light');
  await settings.close();await other.close();await command.close();await chat.close();
  {
    const scheduled=await browser.newContext({timezoneId:'America/New_York'});

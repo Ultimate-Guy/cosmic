@@ -38,7 +38,7 @@
     });
   }
   const css=document.createElement('link');
-  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=2',root);document.head.append(css);
+  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=3',root);document.head.append(css);
   const overlay=document.createElement('div');
   overlay.id='cosmic-music-overlay';overlay.hidden=true;
   overlay.classList.toggle('over-player',savedPage);
@@ -64,6 +64,46 @@
   }
   place();
   window.addEventListener('load',place,{once:true});
+  const positionKey='cosmic-music-button-position-v1';
+  let position=null, drag=null, suppressClick=false;
+  try { const saved=JSON.parse(read('localStorage',positionKey));if(Number.isFinite(saved?.x)&&Number.isFinite(saved?.y)) position=saved; } catch {}
+  function setPosition(x,y) {
+    const width=button.offsetWidth,height=button.offsetHeight;
+    const left=Math.max(8,Math.min(x,innerWidth-width-8));
+    const top=Math.max(8,Math.min(y,innerHeight-height-8));
+    overlay.classList.add('user-position');
+    overlay.style.left=left+'px';overlay.style.top=top+'px';overlay.style.bottom='auto';
+    const panelWidth=Math.min(320,innerWidth-24);
+    overlay.style.setProperty('--mini-offset',Math.max(12,Math.min(left,innerWidth-panelWidth-12))-left+'px');
+    overlay.classList.toggle('opens-down',top<innerHeight/2);
+    overlay.style.setProperty('--mini-space',Math.max(80,(top<innerHeight/2?innerHeight-top-height:top)-18)+'px');
+    return {x:left,y:top};
+  }
+  function fitPosition(){if(position)setPosition(position.x,position.y);}
+  fitPosition();css.addEventListener('load',fitPosition,{once:true});
+  window.addEventListener('resize',fitPosition);
+  button.addEventListener('pointerdown',event=>{
+    if(event.button!==0 || !event.isPrimary)return;
+    suppressClick=false;
+    const rect=button.getBoundingClientRect();
+    drag={id:event.pointerId,x:event.clientX,y:event.clientY,left:rect.left,top:rect.top,moved:false};
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+    if (!drag.moved && Math.hypot(dx,dy)<7) return;
+    drag.moved=true;
+    position=setPosition(drag.left+dx,drag.top+dy);
+  });
+  function finishDrag(event){
+    if(drag?.id!==event.pointerId)return;
+    suppressClick=drag.moved;drag=null;
+    if(suppressClick)try{localStorage.setItem(positionKey,JSON.stringify(position));}catch{}
+  }
+  button.addEventListener('pointerup',finishDrag);
+  button.addEventListener('pointercancel',finishDrag);
+  button.addEventListener('lostpointercapture',finishDrag);
   function render({audio,packs,selected,pack,mode,failure}) {
     const play=find('play'), playing=!!selected && !audio.paused && !audio.ended;
     const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
@@ -103,7 +143,11 @@
   function close(restoreFocus=true) {
     panel.hidden=true;button.setAttribute('aria-expanded','false');if (restoreFocus) button.focus();
   }
-  button.onclick=()=>panel.hidden?void open():close();
+  button.onclick=event=>{
+    if(suppressClick && event.detail!==0){suppressClick=false;return;}
+    suppressClick=false;
+    if(panel.hidden)void open();else close();
+  };
   find('close').onclick=()=>close();
   find('previous').onclick=()=>player?.step(-1);
   find('next').onclick=()=>player?.step(1);

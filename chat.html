@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#171823">
+  <meta name="theme-color" content="#f7f7f6">
   <title>Cosmic Chat</title>
   <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v10-complete">
   <link rel="stylesheet" href="css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v5-light">
-  <script>try{document.documentElement.dataset.cosmicColorMode=localStorage.getItem("cosmic-color-mode")==="light"?"light":"dark"}catch(_){}</script>
+  <script src="settings/color-mode.js?v=4" data-mode-only data-default-mode="light"></script>
 </head>
-<body><script>document.body.dataset.chatTheme=document.documentElement.dataset.cosmicColorMode||"dark";</script>
+<body><script>document.body.dataset.chatTheme=document.documentElement.dataset.cosmicColorMode||"light";</script>
   <main id="cosmic-chat-app" class="cc-chat-app">
     <header class="chat-topbar">
       <a class="chat-home-button" href="pages/lessons/lessons.html" aria-label="Home — return to the games page"><span aria-hidden="true">⌂</span><span>Home</span></a>
@@ -101,7 +101,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script>
-  <script src="settings/color-mode.js?v=3" data-mode-only></script>
-  <script src="scripts/cosmic-chat.js?build=voice-relay-trickle-v3&cloud-fallback-v2&color-schedule-v1"></script>
+  <script src="scripts/cosmic-chat.js?build=voice-relay-trickle-v3&cloud-fallback-v2&color-schedule-v2"></script>
 </body>
 </html>

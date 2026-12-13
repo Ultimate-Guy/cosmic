@@ -88,7 +88,13 @@ try{
  await search.fill('no such song');
  await page.getByText('No matching tracks or packs.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- assert.deepEqual(external,[],'native player does not contact a streaming provider');
+ await search.press('Enter');
+ await page.waitForURL('**/music/online.html?q=no+such+song');
+ await page.goto(library);
+ await search.fill('dracula');
+ await page.getByRole('button',{name:'Search',exact:true}).click();
+ await page.waitForURL('**/music/online.html?q=dracula');
+ assert.deepEqual(external,[],'library search passes unmatched terms to Cosmic, not to another site');
  assert.equal(context.pages().length,1);
  const settings=origin+'/settings/settings.html';
  const game=origin+'/pages/lessons/mini-player-test.html';
@@ -118,7 +124,13 @@ try{
  await popup.getByRole('button',{name:'Pause',exact:true}).click();
  await page.keyboard.press('Escape');
  assert.equal(await music.getAttribute('aria-expanded'),'false');
+ const box=await music.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();await page.mouse.move(box.x+45,box.y+250,{steps:8});await page.mouse.up();
+ assert.equal(await music.getAttribute('aria-expanded'),'false','dragging doesn’t toggle the popup');
+ const moved=await music.boundingBox();assert.ok(moved.y>box.y+150);
  await page.goto(settings);
+ await music.waitFor();const restored=await music.boundingBox();assert.ok(restored && Math.abs(restored.y-moved.y)<3,'button position is remembered across pages');
  await music.click();
  await popup.getByText('Second <Track>.wav',{exact:true}).waitFor();
  assert.equal(await popup.getByRole('button',{name:'Play',exact:true}).count(),1,'a paused track must not start on a new page');

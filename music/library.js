@@ -5,6 +5,8 @@
   const player = window.CosmicMusicPlayer;
   if (!player) return;
   const {audio} = player.state();
+  const online = byId('search-online');
+  let shown = 0;
   const search = byId('search'), list = byId('music-packs'), status = byId('status');
   const previous = byId('previous-track'), next = byId('next-track'), toggle = byId('play');
   const seek = byId('seek'), favorite = byId('favorite'), volume = byId('volume');
@@ -66,6 +68,10 @@
     const words = query ? query.split(' ') : [];
     const activeView = words.length ? 'search' : view;
     byId('library-title').textContent = viewNames[activeView];
+    const rawQuery=search.value.trim();
+    online.hidden=!rawQuery;
+    if (rawQuery) online.href='online.html?'+new URLSearchParams({q:rawQuery});
+    shown=0;
     if (!ready) return;
     const matches = ({pack,track}) => {
       const terms = normalize(`${track.name} ${pack.name}`);
@@ -74,7 +80,7 @@
     const rows = packs.flatMap(pack => pack.tracks.map((track,index) => ({pack,index,track}))).filter(matches);
     const byKey = new Map(rows.map(row => [keyFor(row.pack,row.index),row]));
     list.replaceChildren();
-    let shown = 0;
+
     function append(items, label) {
       if (!items.length) return;
       const results = document.createElement('div'); results.className = 'results';
@@ -116,7 +122,10 @@
     markCurrent();
   };
   byId('glow').onclick = event => event.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('music-glow')));
-  byId('search-form').onsubmit = event => { event.preventDefault(); render(); };
+  byId('search-form').onsubmit = event => {
+    event.preventDefault();render();
+    if (!online.hidden && !shown) location.assign(online.href);
+  };
   search.addEventListener('keydown',event => { if(event.key === 'Escape' && search.value){event.preventDefault();search.value='';render();} });
   previous.onclick = () => player.step(-1);
   next.onclick = () => player.step(1);

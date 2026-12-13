@@ -328,7 +328,7 @@ let offlinePackVisibleLimit=OFFLINE_PACK_BATCH;
 let offlinePackCacheHandle=null;
 function offlineManifestStore(){return window.CosmicOfflinePacks?.ManifestStore||null;}
 function registerOfflineShell(){
-  return navigator.serviceWorker.register(BASE+'sw.js?v=16',{updateViaCache:'none'});
+  return navigator.serviceWorker.register(BASE+'sw.js?v=17',{updateViaCache:'none'});
 }
 async function openOfflinePacksFromDashboard(event){
  const link=event.currentTarget;

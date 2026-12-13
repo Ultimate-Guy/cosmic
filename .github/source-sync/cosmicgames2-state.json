@@ -20,10 +20,10 @@
     "assetsCommit": "9403df683f227144faaac094c8cdd824e71094a4",
     "htmlRepository": "freebuisness/html",
     "htmlBranch": "main",
-    "htmlCommit": "e85b03e32d856d099fd86d27fd80a6256e701ea4",
+    "htmlCommit": "ac3c984c3e13add47813cf65ec4d01a1a642fb3a",
     "sourceGameCount": 899,
-    "importedGameCount": 99,
-    "duplicateGameCount": 796,
+    "importedGameCount": 104,
+    "duplicateGameCount": 791,
     "blockedGameCount": 3,
     "catalogStatus": "individual games imported"
   }

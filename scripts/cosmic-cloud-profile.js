@@ -69,7 +69,7 @@ const TRANSIENT_LOCAL_KEYS=new Set([
   'cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1',
   'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3',
   'cosmicOfflinePackManifestV1','cosmicAccountSignupPendingV1',
-  'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1'
+  'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1','cosmic-music-continue-v1'
 ]);
 function activeAccountUsername(){
   try{

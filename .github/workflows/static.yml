@@ -116,6 +116,8 @@ jobs:
           node --check scripts/cosmic-platform-enhancements.js
           node --check scripts/cosmic-dev-tools.js
           node --check scripts/cosmic-global-state.js
+          node --check scripts/cosmic-music-player.js
+          node --check scripts/cosmic-music-popup.js
           node --check scripts/cosmic-notification-toasts.js
           node scripts/test-cosmic-dev-command-flow.mjs
           node --check scripts/cosmic-profile-widget.js

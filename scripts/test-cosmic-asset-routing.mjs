@@ -20,7 +20,7 @@ try{
   const base=`http://127.0.0.1:${port}`;
   async function get(path,options){return fetch(base+path,options);}
   let r=await get('/');assert.equal(r.status,200);assert.match(await r.text(),/AP Calculus AB/);
-  r=await get('/pages/lessons/lessons.html');assert.match(await r.text(),/AP Calculus AB/);
+  r=await get('/pages/lessons/lessons.html');const publicHtml=await r.text();assert.match(publicHtml,/AP Calculus AB/);assert.doesNotMatch(publicHtml,/data-cosmic-quick-exit/);
   r=await get('/pages/lessons/games.json');assert.match(await r.text(),/AP Calculus AB/);
   r=await get('/scripts/cosmic-hub.js');assert.equal(r.status,200);assert.match(await r.text(),/COSMIC_HUB_RELEASE/);
   r=await get('/scripts/cosmic-poki-proxy.mjs');assert.equal(r.status,200);assert.match(await r.text(),/proxyCandidates/);
@@ -44,6 +44,20 @@ try{
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
+  for(const path of ['/','/pages/lessons/lessons.html','/settings/settings.html','/apps/cosmic-mail/index.html']) {
+    r=await get(path,{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/data-cosmic-quick-exit/);
+  }
+  const hosted = (game,signed=true,extra={}) => get('/pages/lessons/game-shell.html?game='+encodeURIComponent(game),{redirect:'manual',headers:{...(signed?{cookie}:{}),...extra}});
+  for (const game of ['https://gd-webport.pages.dev/','https://dicestack88.github.io/files/PrecisionOffline.html']) {
+    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    r=await hosted(game,false);assert.notEqual(r.status,302,'external game route cannot bypass Entry');
+    r=await hosted(game,true,{'Sec-Fetch-Dest':'iframe'});assert.equal(r.status,200);assert.match(await r.text(),/target="_top"/);
+  }
+  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://gd-webport.pages.dev/');
+  for (const game of ['https://dicestack88.github.io/unknown','https://gd-webport.pages.dev/?outside=1','https://name:pass@dicestack88.github.io/files/PrecisionOffline.html']) {
+    r=await hosted(game);assert.equal(r.status,404);
+  }
+
   for(const path of ['/scripts/cosmic-music-player.js','/scripts/cosmic-music-popup.js','/music/mini-player.css']) {
     r=await get(path,{headers:{cookie}});assert.equal(r.status,200,`${path} should load on Cosmic pages`);
     assert.match(r.headers.get('content-type'),/javascript|text\/css/);

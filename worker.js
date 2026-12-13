@@ -8481,6 +8481,17 @@ function looksLikeHtmlDocument(content) {
 }
 
 
+function injectCosmicQuickExit(html, pageUrl) {
+  if (!html || /data-cosmic-quick-exit|data-notification-scope=["']blocked["']/i.test(html)) return html;
+  const url = new URL(pageUrl);
+  if (/^\/(?:math|ban|calculus-study)(?:[/.]|$)/i.test(url.pathname)) return html;
+  const tag = `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=1"></script>`;
+  if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i,head=>head+'\n'+tag+'\n');
+  if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i,root=>root+'<head>'+tag+'</head>');
+  const doctype=html.match(/^\s*<!doctype[^>]*>/i)?.[0] || '';
+  return doctype + tag + html.slice(doctype.length);
+}
+
 function injectCosmicNotificationToasts(html, pageUrl) {
   if (typeof html !== 'string' || !html || /<html\b[^>]*\bdata-notification-scope=["']blocked["']/i.test(html)) return html;
   const version='cosmic-notification-toasts-v15-public-surfaces';
@@ -8867,6 +8878,7 @@ async function proxyUgsAsset(request, prefix, upstreamBase, allowedRoot, fallbac
       } else {
         body = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(body, url.href), url.href), url.href);
       }
+      body = injectCosmicQuickExit(body, url.href);
       headers.set('Content-Type', 'text/html; charset=UTF-8');
       // Sources imported with a full commit SHA are immutable. Let browsers
       // reuse the transformed document for an hour; keep mutable "main" pages short-lived.
@@ -9238,6 +9250,7 @@ async function serveUgs(request, env) {
   html = rewriteUgsTextAsset(html, url.origin);
   // UGS games from cosmicgames repo don't use shift-lock bridge (that's only for Rivals)
   html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(html, url.href), url.href), url.href);
+  html = injectCosmicQuickExit(html, url.href);
   headers.set('Cache-Control', 'public, max-age=60, s-maxage=300');
   return new Response(html, {status:upstream.status,headers});
 }
@@ -9313,7 +9326,7 @@ async function serveDeadplateAsset(request) {
   headers.delete('Content-Security-Policy');
   headers.delete('Content-Security-Policy-Report-Only');
   if (request.method === 'GET' && (extension === 'html' || extension === 'htm')) {
-    const html = injectCosmicNotificationToasts(await upstream.text(), url.href);
+    const html = injectCosmicQuickExit(injectCosmicNotificationToasts(await upstream.text(), url.href), url.href);
     for (const name of ['Content-Length','Content-Encoding','ETag','Content-MD5']) headers.delete(name);
     return new Response(html, {status:upstream.status,statusText:upstream.statusText,headers});
   }
@@ -9374,7 +9387,7 @@ async function serveGfiles(request, env) {
   if (type.includes('text/html')) {
     const html = await upstream.text();
     const folder = parts[0] || '';
-    const rewritten = injectCosmicProtections(injectCosmicNotificationToasts(rewriteGfilesHtml(html, source, folder), url.href), url.href);
+    const rewritten = injectCosmicQuickExit(injectCosmicProtections(injectCosmicNotificationToasts(rewriteGfilesHtml(html, source, folder), url.href), url.href), url.href);
     headers.delete('Content-Length');
     headers.delete('Content-Encoding');
     headers.delete('ETag');
@@ -10226,7 +10239,7 @@ async function fetchAsset(request, env) {
   const contentType = source.headers.get('Content-Type') || '';
   if (request.method === 'GET' && source.ok && /text\/html/i.test(contentType)) {
     const url = new URL(request.url);
-    const html = injectCosmicNotificationToasts(await source.text(), url.href);
+    const html = injectCosmicQuickExit(injectCosmicNotificationToasts(await source.text(), url.href), url.href);
     const headers = new Headers(source.headers);
     headers.set('Content-Type', 'text/html; charset=UTF-8');
     headers.delete('Content-Length');
@@ -10253,6 +10266,31 @@ function injectCosmicCdnFailover(html, pageUrl) {
   return snippet + '\n' + html;
 }
 
+// These game documents belong to their original hosts, not the Cosmic origin.
+// Never retrieve or execute their HTML with Cosmic's account/storage privileges.
+async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
+  if (request.method !== 'GET' || !/^\/pages\/lessons\/game-shell(?:\.html)?$/.test(url.pathname)) return null;
+  let game;
+  try { game = new URL(url.searchParams.get('game')); } catch { return null; }
+  if (!['dicestack88.github.io','gd-webport.pages.dev'].includes(game.hostname)) return null;
+  if (game.href==='https://dicestack88.github.io/geometrydash.html') game=new URL('https://gd-webport.pages.dev/');
+  const headers = {'Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
+  if (!entrySessionOk) return new Response('Not found',{status:404,headers});
+  let registered = game.protocol==='https:' && !game.port && !game.username && !game.password && !game.search && !game.hash;
+  if (registered) {
+    try {
+      const response = await env.ASSETS.fetch(new Request(new URL('/pages/lessons/dicestack-games.json',url),{redirect:'manual'}));
+      registered = response.ok && (await response.json()).some(row=>row.path===game.href);
+    } catch { registered=false; }
+  }
+  if (!registered) return new Response('Hosted game not found',{status:404,headers});
+  if (['iframe','frame'].includes(request.headers.get('Sec-Fetch-Dest'))) {
+    const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+game.href+'">Open the hosted game</a>';
+    return new Response(markup,{headers:{...headers,'Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'"}});
+  }
+  return new Response(null,{status:302,headers:{...headers,Location:game.href}});
+}
+
 async function serveGameHtmlAsset(request, env) {
   if (request.method !== 'GET' || !env?.ASSETS?.fetch) return null;
   const url = new URL(request.url);
@@ -10271,7 +10309,7 @@ async function serveGameHtmlAsset(request, env) {
   }
 
   // Game HTML assets from lessons don't use shift-lock bridge (that's only for Rivals)
-  const html = injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicCdnFailover(await source.text(), url.href), url.href), url.href), url.href);
+  const html = injectCosmicQuickExit(injectCosmicProtections(injectCosmicNotificationToasts(injectCosmicAdSuppressor(injectCosmicCdnFailover(await source.text(), url.href), url.href), url.href), url.href), url.href);
   if (html === undefined || html === null) return assetResponse(source);
 
   const headers = new Headers(source.headers);
@@ -10321,7 +10359,7 @@ async function serveHub(request, env) {
   html = html.replace(/(<script\s+src=["'][^"']*\/scripts\/cosmic-profile-widget\.js)(\?[^"']*)?(["'])/gi, `$1?build=${version}$3`);
 
   html = injectCosmicNotificationToasts(html, url.href);
-  html = injectCosmicProtections(html, url.href);
+  html = injectCosmicQuickExit(injectCosmicProtections(html, url.href), url.href);
   const headers = new Headers(source.headers);
   headers.set('Content-Type', 'text/html; charset=UTF-8');
   headers.delete('Content-Length');
@@ -11041,6 +11079,8 @@ export default {
       // omit the Sec-Fetch-* headers that a raw header check would mistake
       // for a bot, and bouncing a signed holder back to the facade is what
       // made the site "show the calculus page" to real users.
+      const hostedGame = await serveHostedGameLaunch(request, env, url, entrySessionOk);
+      if (hostedGame) return cosmicWithDeviceCookie(hostedGame,request);
       const hub = await serveHub(request, env);
       if (hub) return cosmicWithDeviceCookie(hub,request);
       const gameHtml = await serveGameHtmlAsset(request, env);

@@ -259,8 +259,9 @@ def load_dicestack_games():
     paths=set()
     for game in games:
         path=urllib.parse.urlsplit(game['path'])
-        if (path.scheme!='https' or path.netloc!='dicestack88.github.io' or
-                not re.fullmatch(r'/[a-zA-Z0-9_./-]+',path.path) or
+        source_host = path.netloc=='dicestack88.github.io' or game['path']=='https://gd-webport.pages.dev/'
+        if (path.scheme!='https' or not source_host or
+                not re.fullmatch(r'/[a-zA-Z0-9_./-]*',path.path) or
                 any(part in {'.','..'} for part in path.path.split('/')) or
                 path.query or path.fragment or game['path'] in paths):
             raise ValueError(f'Invalid or duplicate DiceStack launch URL: {game["path"]}')

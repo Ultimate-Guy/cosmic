@@ -48,11 +48,13 @@
       const items = await getItems();
       if (!Array.isArray(items) || !items.length) return;
       const item = items[Math.floor(Date.now() / 86400000) % items.length];
-      let pathPart = String(item.path || '').replace(/^\.?\//, '');
+      const rawPath = String(item.path || '');
+      const remote = /^https:\/\//i.test(rawPath);
+      let pathPart = rawPath.replace(/^\.?\//, '');
       const entry = String(item.entry || '');
-      if (!entry && pathPart.endsWith('/')) pathPart += 'index.html';
-      else if (!entry && !pathPart.endsWith('.html')) pathPart += '/index.html';
-      const target = rootBase + pathPart + entry;
+      if (!remote && !entry && pathPart.endsWith('/')) pathPart += 'index.html';
+      else if (!remote && !entry && !pathPart.endsWith('.html')) pathPart += '/index.html';
+      const target = (remote ? rawPath : rootBase + pathPart) + entry;
       const shell = rootBase + 'pages/lessons/game-shell.html?game=' + encodeURIComponent(new URL(target, location.origin).href) + '&shell=cosmic-loader-v11-recovery-rearm&name=' + encodeURIComponent(item.name || 'Cosmic Game');
       window.location.href = shell;
     };

@@ -299,7 +299,7 @@ def validate_registry(registry: list[dict], discovered: dict[str, Path], issues:
 
         if raw_path in dice_links:
             parsed = urlparse(raw_path)
-            if (parsed.scheme != "https" or parsed.netloc != "dicestack88.github.io" or
+            if (parsed.scheme != "https" or (parsed.netloc != "dicestack88.github.io" and raw_path != "https://gd-webport.pages.dev/") or
                     item != dice_links[raw_path] or raw_path in seen_dice):
                 add_issue(issues, "error", name, "invalid or duplicate hosted DiceStack entry")
             seen_dice.add(raw_path)

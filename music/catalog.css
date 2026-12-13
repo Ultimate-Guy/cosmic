@@ -27,3 +27,12 @@ html[data-cosmic-color-mode="light"]:has(.catalog-page){background:#edf5f8}
 .screen-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .catalog-deck .row-art{position:relative;overflow:hidden}
 .catalog-deck .catalog-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+
+.supported-video{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line,#476170);width:100%;min-width:0;text-align:start}
+.supported-video h3{margin:0 0 .35rem;font-size:1rem}
+.supported-video form{display:grid;gap:.45rem;margin:.7rem 0}
+.supported-video input{box-sizing:border-box;width:100%;min-width:0;padding:.5rem;border-radius:6px;font:inherit}
+.supported-video form button{justify-self:start}
+.supported-video-frame{width:100%;aspect-ratio:16/9;min-height:200px;background:#0b121b;border-radius:8px;overflow:hidden;margin:.6rem 0}
+.supported-video-frame iframe{display:block;width:100%;height:100%;border:0}
+.supported-video a{margin-inline-start:.35rem}

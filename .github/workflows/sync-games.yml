@@ -5,6 +5,7 @@ on:
     - cron: "13 4 * * *" # Cosmic Games and GN-Math
     - cron: "31 4 * * *" # PeteZah
     - cron: "51 4 * * *" # Rivals
+    - cron: "7 5 * * *" # Geometry Dash, DiceStack, and Music source releases
     - cron: "17 7 * * 0" # weekly static catalog audit
   workflow_dispatch:
     inputs:
@@ -19,6 +20,7 @@ on:
           - sync-cosmicgames2
           - sync-petezah
           - sync-rivals
+          - sync-hosted-sources
           - changed
       cosmicgames2:
         description: "Include Cosmic Games and GN-Math (task: changed)"
@@ -496,6 +498,127 @@ jobs:
       - name: Report no-op
         if: steps.upstream.outputs.changed != 'true'
         run: echo "Ultimate-Guy/rivals main is unchanged; no catalog rebuild is needed."
+
+  sync-hosted-games:
+    name: Publish pinned ${{ matrix.source }} game source
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - source: geometry-dash
+            repository: Geometry-Dash-Webport
+            smoke: index.html
+          - source: dicestack
+            repository: dicestack
+            smoke: files/ebclient.html
+    concurrency:
+      group: cosmic-hosted-${{ matrix.source }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ matrix.repository }}
+          SMOKE: ${{ matrix.smoke }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/Ultimate-Guy/$REPOSITORY/commits/main" --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          curl -fsSI --max-time 15 "https://raw.githubusercontent.com/Ultimate-Guy/$REPOSITORY/$sha/$SMOKE"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Publish and verify game release
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SOURCE: ${{ matrix.source }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.sha }}
+        run: bash scripts/publish-cosmic-source.sh "$SOURCE" "$SOURCE_COMMIT"
+
+  build-hosted-music:
+    name: Build pinned Music source without deployment secrets
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      changed: ${{ steps.source.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api repos/Ultimate-Guy/music/commits/main --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          fingerprint=$(cat .github/source-release/music.mjs scripts/publish-cosmic-source.sh .github/workflows/sync-games.yml | sha256sum | cut -c1-64)
+          deployed=$(curl -fsS --max-time 10 https://cosmic-source-music.v75ultimate.workers.dev/__cosmic_revision | jq -r .release || :)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [[ "$deployed" == "$sha-$fingerprint" ]]; then echo 'changed=false' >> "$GITHUB_OUTPUT"; else echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.source.outputs.changed == 'true'
+        with:
+          repository: Ultimate-Guy/music
+          ref: ${{ steps.source.outputs.sha }}
+          path: _music_fork
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+        if: steps.source.outputs.changed == 'true'
+        with:
+          bun-version: '1.3.14'
+      - name: Compile static Music assets only
+        if: steps.source.outputs.changed == 'true'
+        working-directory: _music_fork
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+          test -s dist/index.html
+          cp license dist/LICENSE
+      - uses: actions/upload-artifact@v4
+        if: steps.source.outputs.changed == 'true'
+        with:
+          name: pinned-music-assets
+          path: _music_fork/dist/
+          if-no-files-found: error
+          retention-days: 2
+
+  sync-hosted-music:
+    name: Publish pinned Music frontend
+    needs: build-hosted-music
+    if: ${{ needs['build-hosted-music'].outputs.changed == 'true' }}
+    concurrency:
+      group: cosmic-hosted-music
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: pinned-music-assets
+          path: _source_music
+      - name: Publish and verify Music release
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          SOURCE_COMMIT: ${{ needs.build-hosted-music.outputs.sha }}
+        run: bash scripts/publish-cosmic-source.sh music "$SOURCE_COMMIT"
 
   audit:
     if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '17 7 * * 0') || (github.event_name == 'workflow_dispatch' && inputs.task == 'catalog-audit') }}

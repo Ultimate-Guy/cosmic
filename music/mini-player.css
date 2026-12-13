@@ -1,7 +1,6 @@
 #cosmic-music-overlay{position:fixed;left:12px;bottom:16px;z-index:2147483646;color:#e9f9ff;font:600 14px/1.4 system-ui,sans-serif}
 #cosmic-music-overlay.over-player{bottom:112px}
 @media(max-width:560px){#cosmic-music-overlay.over-player{bottom:140px}}
-#cosmic-music-overlay.near-home{bottom:auto;top:12px;left:116px}
 #cosmic-music-overlay [hidden],#cosmic-music-overlay[hidden]{display:none!important}
 #cosmic-music-overlay button,#cosmic-music-overlay a{font:inherit;color:#8eeaff}
 #cosmic-music-overlay button{background:#0d1a21;border:1px solid #376c7c;border-radius:8px;padding:6px 10px;cursor:pointer}
@@ -9,7 +8,6 @@
 #cosmic-music-overlay :is(button,a,input):focus-visible{outline:2px solid #79eaff;outline-offset:3px}
 #cosmic-music-overlay #cosmic-music-button{white-space:nowrap;border:2px solid #2dccff;border-radius:10px;padding:8px 14px;color:#2dccff;background:#0d1a21;box-shadow:0 4px 16px #0008}
 #cosmic-music-panel{box-sizing:border-box;position:absolute;left:0;bottom:calc(100% + 9px);width:min(320px,calc(100vw - 24px));max-height:min(540px,calc(100dvh - 78px));overflow:auto;padding:14px;background:#10202c;border:1px solid #4a8092;border-radius:15px;box-shadow:0 12px 30px #0009;color:#e9f9ff;text-align:left}
-.near-home #cosmic-music-panel{top:calc(100% + 9px);bottom:auto;left:-104px}
 #cosmic-music-panel :is(header,footer,.mini-current,.mini-controls,.mini-slider){display:flex;align-items:center;gap:8px}
 #cosmic-music-panel :is(header,footer){justify-content:space-between;flex-wrap:wrap}
 #cosmic-music-panel h2{font:800 15px system-ui,sans-serif;margin:0;color:inherit}

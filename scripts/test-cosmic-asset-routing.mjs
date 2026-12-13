@@ -8,7 +8,7 @@ const socket=net.createServer();
 await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));
 const port=socket.address().port;
 await new Promise(resolve=>socket.close(resolve));
-const dev=spawn('npx',['--yes','wrangler@4','dev','--local','--ip','127.0.0.1','--port',String(port),'--var','ENTRY_ACCESS_CODE:test-entry-only','--var','COSMIC_ADMIN_PASSWORD:test-owner-only'],{stdio:['ignore','pipe','pipe'],detached:true});
+const dev=spawn('npx',['--yes','wrangler@4','dev','--local','--ip','127.0.0.1','--port',String(port),'--var','COSMIC_HOSTED_SOURCE_SYNC:disabled','--var','ENTRY_ACCESS_CODE:test-entry-only','--var','COSMIC_ADMIN_PASSWORD:test-owner-only'],{stdio:['ignore','pipe','pipe'],detached:true});
 let logs='';
 for(const stream of [dev.stdout,dev.stderr])stream.on('data',chunk=>{logs+=chunk.toString();if(logs.length>20000)logs=logs.slice(-20000);});
 try{
@@ -46,7 +46,7 @@ try{
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
   for(const path of ['/','/pages/lessons/lessons.html','/settings/settings.html','/apps/cosmic-mail/index.html','/music/index.html','/music/online.html','/offline-packs','/pages/lessons/game-shell.html']) {
-    r=await get(path,{headers:{cookie}});assert.equal(r.status,200);const html=await r.text();assert.match(html,/data-cosmic-quick-exit/);assert.match(html,/data-cosmic-site-music/);
+    r=await get(path,{headers:{cookie}});assert.equal(r.status,200);const html=await r.text();assert.match(html,/data-cosmic-quick-exit/);assert.match(html,/data-cosmic-site-music/);assert.match(html,/data-cosmic-site-exit/);
   }
   const hosted = (game,signed=true,extra={}) => get('/pages/lessons/game-shell.html?game='+encodeURIComponent(game),{redirect:'manual',headers:{...(signed?{cookie}:{}),...extra}});
   const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
@@ -68,6 +68,8 @@ try{
   }
   r=await get('/music/online?q=test',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
   r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
+  r=await get('/api/music/source',{redirect:'manual'});assert.equal(r.status,404,'source handoff is Entry gated');
+  r=await get('/api/music/source',{redirect:'manual',headers:{cookie}});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'https://monochrome.st/');
   r=await get('/api/music/catalog?q=test');assert.equal(r.status,404,'catalog is Entry gated');
   r=await get('/api/music/catalog',{headers:{cookie}});assert.equal(r.status,400,'catalog validates input');
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');

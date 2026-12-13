@@ -68,7 +68,10 @@ function check() {
       // to an external site or downloading any large third-party game assets.
       const launch=parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(game.path),['-H','@-'],`Cookie: ${cookie}\n`));
       const location=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
-      if (launch.status!==302 || location!==game.path) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
+      const original=new URL(game.path);
+      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/'
+        : 'https://cosmic-source-dicestack.v75ultimate.workers.dev'+original.pathname;
+      if (launch.status!==302 || ![game.path,synced].includes(location)) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
     }
     console.log(`Production mini-player loaders and ${launchers.length} direct hosted game redirects verified.`);
     const catalog=parseResponse(request('/api/music/catalog?q=Daft%20Punk',['-H','@-'],`Cookie: ${cookie}\n`));

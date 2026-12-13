@@ -28,6 +28,41 @@
       screenOpen.setAttribute('aria-label',`Listen to ${row.title} on Monochrome (opens in a new tab)`);
     }
   }
+  const videoForm=document.getElementById('supported-video-form');
+  const videoInput=document.getElementById('supported-video-url');
+  const videoStatus=document.getElementById('supported-video-status');
+  const videoPlayer=document.getElementById('supported-video-player');
+  const videoFrame=document.getElementById('supported-video-frame');
+  const videoWatch=document.getElementById('supported-video-watch');
+  function readYouTubeId(value) {
+    try {
+      const url=new URL(value);
+      if (url.protocol!=='https:' || url.username || url.password || url.port) return null;
+      let id;
+      if (url.hostname==='youtu.be') id=/^\/([\w-]{11})\/?$/.exec(url.pathname)?.[1];
+      if (['www.youtube.com','youtube.com','m.youtube.com','music.youtube.com'].includes(url.hostname)) {
+        id=url.pathname==='/watch' ? url.searchParams.get('v') : /^\/(?:shorts|embed|live)\/([\w-]{11})\/?$/.exec(url.pathname)?.[1];
+      }
+      return /^[A-Za-z0-9_-]{11}$/.test(id||'') ? id : null;
+    } catch {return null;}
+  }
+  videoForm.addEventListener('submit',event=>{
+    event.preventDefault();
+    const id=readYouTubeId(videoInput.value.trim());
+    if (!id) {videoStatus.textContent='Enter a valid HTTPS YouTube video link.';return;}
+    const frame=document.createElement('iframe');
+    frame.title='YouTube music video';
+    frame.referrerPolicy='strict-origin-when-cross-origin';
+    frame.allow='encrypted-media; picture-in-picture';
+    frame.src='https://www.youtube-nocookie.com/embed/'+id;
+    videoFrame.replaceChildren(frame);
+    videoWatch.href='https://www.youtube.com/watch?v='+id;
+    videoPlayer.hidden=false;
+    videoStatus.textContent='If YouTube blocks playback here, use Watch on YouTube.';
+  });
+  document.getElementById('supported-video-close').addEventListener('click',()=>{
+    videoFrame.replaceChildren();videoPlayer.hidden=true;videoStatus.textContent='Video closed.';videoInput.focus();
+  });
   const official = 'https://monochrome.st/';
   function appendCover(container, artwork, lazy=false) {
     if (!artwork) return;

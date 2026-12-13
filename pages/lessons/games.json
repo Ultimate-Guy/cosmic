@@ -931,7 +931,7 @@
   },
   {
     "name": "Tuff Client (DiceStack)",
-    "path": "https://dicestack88.github.io/Tuffclient",
+    "path": "https://dicestack88.github.io/Tuffclient/files/1_1UT15/JS/",
     "category": "Multiplayer",
     "tags": [
       "DiceStack",
@@ -1060,14 +1060,14 @@
     "source": "DiceStack"
   },
   {
-    "name": "Eagler 1.21.11 (DiceStack)",
+    "name": "Eagler 1.12 (DiceStack)",
     "path": "https://dicestack88.github.io/files/1.21.11-wasm.html",
     "category": "Multiplayer",
     "tags": [
       "DiceStack",
       "Minecraft",
       "Eaglercraft",
-      "1.21.11"
+      "1.12"
     ],
     "featured": false,
     "source": "DiceStack"

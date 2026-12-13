@@ -4,16 +4,18 @@
   const key = 'cosmic-music-continue-v1';
   const check = 'cosmic-music-session-v1';
   const read = (store,id) => { try { return window[store].getItem(id); } catch { return null; } };
-  if (read('sessionStorage','cosmicGamesAccessGrantedV1')!=='1' || document.getElementById('cosmic-music-overlay')) return;
+  const entryPage = document.currentScript.hasAttribute('data-cosmic-site-music');
+  if ((!entryPage && read('sessionStorage','cosmicGamesAccessGrantedV1')!=='1') || document.getElementById('cosmic-music-overlay')) return;
   let otherFrame = false;
   try { otherFrame = window.top!==window && window.top.location.origin===location.origin && !!window.top.document.querySelector('iframe#game,iframe#appframe,iframe[data-cosmic-game-frame]'); } catch {}
   if (otherFrame) return;
   const setting = document.getElementById('continueSavedMusic');
   const savedPage = !!document.querySelector('.player #current-track');
-  if (savedPage) return;
+
   const loadPlayer = () => window.CosmicMusicPlayer ? Promise.resolve(window.CosmicMusicPlayer) : pending ||= new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src=new URL('scripts/cosmic-music-player.js?v=1',root);
+    script.src=new URL('scripts/cosmic-music-player.js?v=2',root);
+    if (entryPage) script.setAttribute('data-cosmic-site-music','');
     script.onload=()=>window.CosmicMusicPlayer ? resolve(window.CosmicMusicPlayer) : reject(new Error('Player unavailable'));
     script.onerror=reject;
     document.head.append(script);
@@ -36,9 +38,10 @@
     });
   }
   const css=document.createElement('link');
-  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=1',root);document.head.append(css);
+  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=2',root);document.head.append(css);
   const overlay=document.createElement('div');
   overlay.id='cosmic-music-overlay';overlay.hidden=true;
+  overlay.classList.toggle('over-player',savedPage);
   overlay.innerHTML=`<button type="button" id="cosmic-music-button" aria-expanded="false" aria-controls="cosmic-music-panel">♫ Music</button>
   <section id="cosmic-music-panel" aria-labelledby="cosmic-mini-title" hidden>
     <header><h2 id="cosmic-mini-title">Cosmic Music</h2><button type="button" data-mini="close" aria-label="Close Music">×</button></header>
@@ -109,5 +112,5 @@
   find('volume').oninput=event=>player?.setVolume(Number(event.target.value)/100);
   overlay.addEventListener('keydown',event=>{if (!panel.hidden && event.key==='Escape'){event.stopPropagation();close();}});
   document.addEventListener('pointerdown',event=>{if (!panel.hidden && !overlay.contains(event.target)) close(false);});
-  if (read('localStorage',key)==='true' && read('sessionStorage',check)) void loadPlayer().catch(()=>{});
+  if (!savedPage && read('localStorage',key)==='true' && read('sessionStorage',check)) void loadPlayer().catch(()=>{});
 })();

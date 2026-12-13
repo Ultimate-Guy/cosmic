@@ -95,9 +95,13 @@ try{
     const cache=await caches.open('cosmic-command-center-v1');
     await cache.delete('/offline-packs.html'); // Exercise the canonical cache key on its own.
   });
-  await page.addInitScript(()=>{
+  // The dashboard is already loaded. Install the popup fixture in this
+  // document, not just in documents created by later navigations.
+  const blockPopup=()=>{
     if(window===window.top){const open=window.open;window.open=(...args)=>window.allowTestPopup?open.apply(window,args):null;}
-  });
+  };
+  await page.evaluate(blockPopup);
+  await page.addInitScript(blockPopup);
   internetUnavailable=true;
   await context.setOffline(true);
   // The offline event redraws the dashboard. Wait for the new link before

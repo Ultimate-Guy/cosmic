@@ -12,7 +12,32 @@
   const screenOpen = document.getElementById('screen-open');
   const screenArt = document.getElementById('screen-art');
   const initialStatus = status.textContent;
-  let active, selected;
+  let active, selected, selectedTrack, panelTrigger;
+  const sourcePanel=document.getElementById('source-panel');
+  const sourceFrame=document.getElementById('source-frame');
+  const sourceClose=document.getElementById('source-close');
+  function openSource(button, params={}) {
+    const path=new URL('/api/music/source',location.origin);
+    path.search=new URLSearchParams({view:'panel',...params});
+    const frame=document.createElement('iframe');
+    frame.title='Synced music client';
+    frame.setAttribute('sandbox','allow-scripts allow-same-origin');
+    frame.allow='encrypted-media';
+    frame.referrerPolicy='no-referrer';
+    frame.src=path.href;
+    panelTrigger=button;
+    sourceFrame.replaceChildren(frame);
+    sourcePanel.hidden=false;
+    sourceClose.focus();
+  }
+  sourceClose.addEventListener('click',()=>{
+    sourceFrame.replaceChildren();sourcePanel.hidden=true;
+    if (panelTrigger?.offsetParent) panelTrigger.focus(); else search.focus();
+  });
+  const browse=document.getElementById('source-browse');
+  browse.addEventListener('click',()=>openSource(browse));
+  direct.addEventListener('click',()=>{const q=search.value.trim();if(q && !/^\.{1,2}$/.test(q))openSource(direct,{q});});
+  screenOpen.addEventListener('click',()=>{if(selectedTrack)openSource(screenOpen,{track:selectedTrack.id});});
   function showTrack(row, button) {
     selected?.removeAttribute('aria-current');
     selected = button;
@@ -22,11 +47,9 @@
     screenMeta.textContent = row ? [row.artist,row.album,duration,row.explicit ? 'Explicit' : ''].filter(Boolean).join(' · ') || 'Track details unavailable.' : 'Select a search result to see it on this screen.';
     screenArt.querySelector('img')?.remove();
     appendCover(screenArt,row?.artwork);
+    selectedTrack=row;
     screenOpen.hidden = !row;
-    if (row) {
-      screenOpen.href = new URL(`track/tracks/${row.id}`,official).href;
-      screenOpen.setAttribute('aria-label',`Listen to ${row.title} on Monochrome (opens in a new tab)`);
-    }
+    if (row) screenOpen.setAttribute('aria-label',`Open ${row.title} in the music panel`);
   }
   const videoForm=document.getElementById('supported-video-form');
   const videoInput=document.getElementById('supported-video-url');
@@ -63,7 +86,6 @@
   document.getElementById('supported-video-close').addEventListener('click',()=>{
     videoFrame.replaceChildren();videoPlayer.hidden=true;videoStatus.textContent='Video closed.';videoInput.focus();
   });
-  const official = 'https://monochrome.st/';
   function appendCover(container, artwork, lazy=false) {
     if (!artwork) return;
     const image = new Image();
@@ -146,7 +168,6 @@
     active?.abort();
     const controller = new AbortController();
     active = controller;
-    direct.href = new URL(`search/${encodeURIComponent(q.toWellFormed())}`,official).href;
     alternate.hidden = false;
     showTrack();
     results.replaceChildren();
@@ -161,7 +182,7 @@
       results.replaceChildren(...tracks.map(record));
       status.textContent = tracks.length ? `${tracks.length} ${tracks.length===1?'track':'tracks'} found.` : 'No matching tracks. Try a different title or artist.';
     } catch {
-      if (active === controller) status.textContent = 'The catalog could not be reached. You can search directly on Monochrome below.';
+      if (active === controller) status.textContent = 'The catalog could not be reached. You can try searching in the music panel.';
     } finally {
       if (active === controller) { results.removeAttribute('aria-busy');active = null; }
     }

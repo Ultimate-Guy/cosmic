@@ -8,7 +8,7 @@ import {
   toProxyOptionUrl,
   verifyProxyOption,
   verifyProxyOptions
-} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v39";
+} from "./notes-proxy-contract.mjs?v=cosmic-prxy-v40";
 
 const state = {
   proxyOption: DEFAULT_NOTES_PROXY_OPTION,
@@ -228,8 +228,10 @@ function updateSettingsPage() {
     button.setAttribute("aria-pressed", String(selected));
     button.disabled = state.checking;
   }
-  const testButton = document.getElementById("notes-proxy-test");
-  if (testButton) testButton.disabled = state.checking;
+  for (const id of ["notes-proxy-test","notes-proxy-find"]) {
+    const button=document.getElementById(id);
+    if (button) button.disabled=state.checking;
+  }
 }
 
 function bindSettingsControls() {
@@ -239,7 +241,8 @@ function bindSettingsControls() {
   for (const button of page.querySelectorAll("[data-proxy-option]")) {
     button.addEventListener("click", () => selectProxyOption(button.dataset.proxyOption));
   }
-  document.getElementById("notes-proxy-test")?.addEventListener("click", () => checkAvailable(true));
+  document.getElementById("notes-proxy-test")?.addEventListener("click", () => checkAvailable(false));
+  document.getElementById("notes-proxy-find")?.addEventListener("click", () => checkAvailable(true));
 }
 
 async function checkAvailable(tryAll = false) {
@@ -254,10 +257,16 @@ async function checkAvailable(tryAll = false) {
     if (!frameRoutingInstalled) {
       throw new Error("Proxy navigation could not be installed in this browser.");
     }
+    const selectedRoute=NOTES_PROXY_OPTIONS[state.proxyOption];
+    const candidate=selectedRoute.contract && selectedRoute.contract!=="notes-proxy"
+      ? DEFAULT_NOTES_PROXY_OPTION : state.proxyOption;
     const result = tryAll
-      ? await verifyProxyOptions(state.proxyOption, window.fetch.bind(window))
+      ? await verifyProxyOptions(candidate, window.fetch.bind(window))
       : await verifyProxyOption(state.proxyOption, window.fetch.bind(window));
     if (id !== checkId) return false;
+    if (result.verification === "opaque" && NOTES_PROXY_OPTIONS[result.optionId].contract!=="baked-route") {
+      throw new Error("The proxy answered, but its response could not be verified. Direct mode remains active.");
+    }
     state.proxyOption = result.optionId;
     try {
       // An automatic fallback must not overwrite the user’s saved choice.

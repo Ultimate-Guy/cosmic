@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="frame-src https://www.youtube-nocookie.com">
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'self' https://cosmic-source-music.v75ultimate.workers.dev https://www.youtube-nocookie.com">
   <title>Online Streaming · Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
   <link rel="stylesheet" href="listening-room.css?v=2">
-  <link rel="stylesheet" href="catalog.css?v=5">
+  <link rel="stylesheet" href="catalog.css?v=6">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -24,11 +24,16 @@
     <a class="side side-link" href="index.html">⌂ <span>Saved Music</span></a>
     <p class="sidebar-label playlist-label">DISCOVER</p>
     <a class="side side-link active" href="online.html" aria-current="page">✦ <span>Online Streaming</span></a>
-    <div class="aside-bottom"><strong>The Listening Room</strong><p>Find new music here, or head back to play tracks saved on this device.</p><p><a href="/api/music/source" target="_blank" rel="noopener noreferrer">Open Music source client ↗</a></p></div>
+    <div class="aside-bottom"><strong>The Listening Room</strong><p>Find new music here, or head back to play tracks saved on this device.</p><p><button type="button" class="mix-button" id="source-browse" aria-controls="source-panel">Open music panel</button></p></div>
   </aside>
   <main class="online-catalog">
     <section class="hero" aria-labelledby="catalog-title">
-      <div><p class="eyebrow">THE LISTENING ROOM · DISCOVER</p><h1 id="catalog-title">Online <em>Streaming</em></h1><p>Search Monochrome’s live catalog and select a track to see its details here. Open it on Monochrome when you’re ready to listen.</p></div>
+      <div><p class="eyebrow">THE LISTENING ROOM · DISCOVER</p><h1 id="catalog-title">Online <em>Streaming</em></h1><p>Search the live catalog, then open the track in the music panel without leaving Cosmic.</p></div>
+    </section>
+    <section id="source-panel" class="source-panel" aria-labelledby="source-panel-title" hidden>
+      <header><h2 id="source-panel-title">Music panel</h2><button id="source-close" type="button" class="mix-button">Close music panel</button></header>
+      <p>The synced music client opens here. Streaming still depends on the catalog provider. Saved Music and the YouTube player work independently of it.</p>
+      <div id="source-frame"></div>
     </section>
     <div class="catalog-deck">
       <section class="workspace" aria-labelledby="search-title">
@@ -37,9 +42,9 @@
           <input id="search" type="search" name="q" aria-label="Song, artist, or album" aria-controls="catalog-results" placeholder="Song, artist, or album" required maxlength="120" autocomplete="off">
           <button type="submit">Search</button>
         </form>
-        <noscript><p>In-page search requires JavaScript. <a href="https://monochrome.st/" rel="noreferrer">Browse Monochrome instead.</a></p></noscript>
+        <noscript><p>In-page search and the music panel require JavaScript.</p></noscript>
         <p id="catalog-status" role="status">Search for a song, artist, or album to get started.</p>
-        <p id="catalog-alternate" hidden><a id="catalog-direct" href="https://monochrome.st/" rel="noreferrer">Search directly on Monochrome ↗</a></p>
+        <p id="catalog-alternate" hidden><button class="mix-button" id="catalog-direct" type="button" aria-controls="source-panel">Search in the music panel</button></p>
         <ul id="catalog-results" class="results" aria-label="Track results"></ul>
       </section>
       <section class="catalog-screen" aria-labelledby="screen-title">
@@ -49,7 +54,7 @@
           <h2 id="screen-title" tabindex="-1">Choose a track</h2>
           <p id="screen-meta">Select a search result to see it on this screen.</p>
         </div>
-        <a id="screen-open" class="mix-button" href="https://monochrome.st/" target="_blank" rel="noopener noreferrer" hidden>Listen on Monochrome (new tab) ↗</a>
+        <button type="button" id="screen-open" class="mix-button" aria-controls="source-panel" hidden>Open track in music panel</button>
         <section class="supported-video" aria-labelledby="supported-video-title">
           <h3 id="supported-video-title">Play a YouTube music video here</h3>
           <p>Paste a video link. Full videos play when their publisher allows embedding.</p>
@@ -69,7 +74,7 @@
     </div>
   </main>
 </div>
-<script src="catalog.js?v=6" defer></script>
+<script src="catalog.js?v=7" defer></script>
 <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script>
 <script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>

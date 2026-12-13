@@ -69,7 +69,8 @@ try{
   r=await get('/music/online?q=test',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
   r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
   r=await get('/api/music/source',{redirect:'manual'});assert.equal(r.status,404,'source handoff is Entry gated');
-  r=await get('/api/music/source',{redirect:'manual',headers:{cookie}});assert.equal(r.status,302);assert.equal(r.headers.get('location'),'https://monochrome.st/');
+  r=await get('/api/music/source',{redirect:'manual',headers:{cookie}});assert.equal(r.status,503);assert.equal(r.headers.get('location'),null);
+  r=await get('/api/music/source?view=panel&track=https%3A%2F%2Fexample.com',{headers:{cookie}});assert.equal(r.status,400);
   r=await get('/api/music/catalog?q=test');assert.equal(r.status,404,'catalog is Entry gated');
   r=await get('/api/music/catalog',{headers:{cookie}});assert.equal(r.status,400,'catalog validates input');
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');

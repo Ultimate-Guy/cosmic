@@ -13,6 +13,18 @@ function parseResponse(raw) {
   const headers=raw.slice(0,offset);
   return {status:Number(headers.match(/^HTTP\/\S+ (\d+)/)?.[1]),headers,body:raw.slice(offset+4)};
 }
+function readSignedPage(path, cookie) {
+  for (let hop=0;hop<4;hop++) {
+    const page=parseResponse(request(path,['-H','Accept: text/html','-H','@-'],`Cookie: ${cookie}\n`));
+    if (![301,302,303,307,308].includes(page.status)) return page;
+    const location=page.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
+    if (!location) return page;
+    const next=new URL(location,origin+path);
+    if (next.origin!==origin) throw new Error('Signed HTML probe refused to redirect to another origin.');
+    path=next.pathname+next.search;
+  }
+  throw new Error('Signed HTML probe exceeded the same-origin redirect limit.');
+}
 function check() {
   const code=process.env.COSMIC_ENTRY_ACCESS_CODE;
   const adminPassword=process.env.COSMIC_ENTRY_OWNER_PASSWORD;
@@ -47,8 +59,8 @@ function check() {
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){
     for (const path of ['/settings/settings.html','/apps/cosmic-mail/index.html']) {
-      const page=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
-      if (page.status!==200 || !page.body.includes('data-cosmic-site-music')) throw new Error(`Live mini-player loader missing from ${path}.`);
+      const page=readSignedPage(path,cookie);
+      if (page.status!==200 || !page.body.includes('data-cosmic-site-music')) throw new Error(`Live mini-player loader missing from ${path} (HTTP ${page.status}).`);
     }
     const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
     for (const game of launchers) {

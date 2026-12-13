@@ -120,6 +120,47 @@ try {
   await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='xylora'&&window.COSMIC_PRXY?.state.available);
   await page.waitForTimeout(13000);
   assert.equal(dogeTargets,1,'a cancelled bootstrap must never navigate after switching providers');
+  // Fresh profile: load a launch URL with no pre-connected route. Never hit
+  // the unproxied destination, even while waiting or after a failed check.
+  const fresh=await browser.newContext();
+  const launched=await fresh.newPage();
+  let directRequests=0,proxyDocuments=[];
+  let verify=false;
+  await fresh.route('https://httpbin.org/**',route=>{directRequests++;return route.abort();});
+  await fresh.route('https://cosmicpr0xy.v75ultimate.workers.dev/**',route=>{
+    const dest=new URL(decodeToken(new URL(route.request().url()).pathname.split('/').filter(Boolean).at(-1)));
+    const probe=dest.pathname==='/api/document-check';
+    if(!probe)proxyDocuments.push(dest.href);
+    const content=probe ? (verify ? 'document-check:'+dest.searchParams.get('id') : 'wrong page') : '<p id="launched">Launched through selected proxy</p>';
+    return route.fulfill({status:200,contentType:'text/html',headers:{'Access-Control-Allow-Origin':'*'},body:content});
+  });
+  const app=new URL(`http://127.0.0.1:${server.address().port}/apps/cosmic-pr-xy/index.html`);
+  const target='https://httpbin.org/日本 語?next=https%3A%2F%2Fneverssl.com%2F%3Fa%3D1%26b%3D2&plus=%2B#跳 ぶ';
+  app.searchParams.set('url',target);
+  await launched.goto(app.href);
+  await launched.getByText('Proxy required for this launch.',{exact:false}).waitFor();
+  await launched.waitForFunction(()=>window.COSMIC_PRXY.state.error && !window.COSMIC_PRXY.state.checking);
+  assert.equal(await launched.locator('iframe.cn-frame').getAttribute('src'),'about:blank');
+  assert.equal(await launched.locator('#cn-start').isVisible(),false);
+  assert.equal(await launched.locator('.cn-external-fallback').isVisible(),false);
+  assert.deepEqual(proxyDocuments,[]);
+  verify=true;
+  await launched.locator('#cn-proxy-settings-toggle').click();
+  await launched.locator('#notes-proxy-test').click();
+  await launched.waitForFunction(()=>window.COSMIC_PRXY.state.available);
+  await launched.locator('#cn-settings-back').click();
+  await launched.frameLocator('iframe.cn-frame:visible').locator('#launched').waitFor();
+  assert.deepEqual(proxyDocuments,[new URL(target).href]);
+  assert.equal(await launched.locator('#cn-address').inputValue(),new URL(target).href);
+  assert.equal(launched.url(),app.href);
+  assert.equal(directRequests,0);
+  assert.equal(fresh.pages().length,1);
+  app.searchParams.set('url','https://x:secret@httpbin.org/');
+  await launched.goto(app.href);
+  await launched.getByText('Invalid launch URL.',{exact:false}).waitFor();
+  assert.equal(await launched.locator('iframe.cn-frame').count(),0);
+  assert.equal(directRequests,0);
+  await fresh.close();
   console.log('Cosmic Pr-xy mirror crop and navigation passed with mocked provider.');
 } catch(error) {
   console.error('::error::'+String(error.stack||error).replace(/%/g,'%25').replace(/\r/g,'%0D').replace(/\n/g,'%0A'));

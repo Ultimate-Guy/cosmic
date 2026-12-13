@@ -38,6 +38,13 @@ try{
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
   r=await get('/',{headers:{cookie}});assert.match(await r.text(),/cc-root/,'signed Entry session still opens real home');
+  const launchTarget='https://httpbin.org/anything?next=https%3A%2F%2Fneverssl.com%2F%3Fa%3D1%26b%3D2#tag';
+  const launchRoot='/?'+new URLSearchParams({url:launchTarget});
+  r=await get(launchRoot,{redirect:'manual'});assert.notEqual(r.status,302,'public Entry facade does not release the browser launcher');
+  r=await get(launchRoot,{redirect:'manual',headers:{cookie}});assert.equal(r.status,302);
+  const app=new URL(r.headers.get('location'),base);
+  assert.equal(app.origin,base);assert.equal(app.pathname,'/apps/cosmic-pr-xy/index.html');
+  assert.equal(app.searchParams.get('url'),launchTarget);
   for(const path of ['/worker.js','/wrangler.jsonc','/deploy-worker.sh','/supabase/cosmic-cloud-auto-backup.sql','/docs/cosmic-backend-boundaries.md','/scripts/check-cosmic-prxy-search-live.mjs','/memory-bank/projectbrief.md']){
     r=await get(path,{headers:{cookie}});
     assert.equal(r.status,404,`${path} must not be published even to a normal Entry session`);

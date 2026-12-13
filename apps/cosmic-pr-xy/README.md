@@ -27,3 +27,13 @@ This is a browser interface running inside Cosmic, not a standalone Chromium bro
 The optional replacement shell source is in `s3-shell/`. It can replace the existing Desync app page in the `desynctutoring/` and `math/` S3 prefixes if you control those buckets. This repository does not deploy or update those S3 objects automatically.
 
 The shell reads the URL fragment and embeds that destination directly in an iframe; it is not a server-side proxy. Sites that disallow iframe embedding can still refuse to display.
+
+## Launch links
+
+Build a link with `URL` and `searchParams.set('url', destination)` rather than interpolating the destination into the query string. The Cosmic Pr-xy app reads the destination on startup; a signed launch from Cosmic's root hands off to the app on the same origin. The launch uses the saved proxy option and the browser's existing `navigate → COSMIC_PRXY.navigateFrame → routeFrame` path. If the option can't open the requested URL, the active tab displays the destination and asks for a working route instead of making a direct request. Ordinary tabs retain their existing routing and fallback behavior. A launch tab does not automatically fall back to direct mode on reload, history navigation, or failed route checks.
+
+## Cloudflare Wisp transport status
+
+This checkout does **not** ship a BareMux, Epoxy, Scramjet, or Ultraviolet runtime. The current browser uses iframe adapters for external document providers and provider-hosted browser shells; it has no browser-side rewriter/transport slot that can accept a WebSocket URL. The separate Cloudflare Wisp relay is not an HTTP document provider or an iframe URL. It is deliberately not registered as a route, and no calls or credentials are sent to it. Existing defaults are unchanged.
+
+The proposed relay permits `httpbin.org` and `neverssl.com`, on ports 80/443 only. Keep that policy enforced server-side. A browser connecting directly to the current shared-secret URL would expose the secret in its networking tools even if it came from a server environment variable. A future integration needs a compatible, isolated client runtime and an authenticated relay entry point that does not disclose the shared relay secret, with rate and abuse controls. Before enabling it, verify in a fresh browser that a controlled allowed-host page displays inside Cosmic, and test rejection of disallowed hosts/ports. The launch browser test uses a mocked existing document route; it is not a live Wisp test.

@@ -48,6 +48,13 @@ function check() {
     console.log('Signed Cosmic launchers reach all three pinned sources.');
     return;
   }
+  const launchTarget='https://httpbin.org/anything?next=https%3A%2F%2Fneverssl.com%2F%3Fa%3D1%26b%3D2#tag';
+  const launch=parseResponse(request('/?'+new URLSearchParams({url:launchTarget}),['-H','@-'],`Cookie: ${cookie}\n`));
+  const next=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
+  const app=next ? new URL(next,origin) : null;
+  if (launch.status!==302 || app?.origin!==origin || app.pathname!=='/apps/cosmic-pr-xy/index.html' || app.searchParams.get('url')!==launchTarget) {
+    throw new Error('Signed Pr-xy launch did not hand off the exact destination inside Cosmic.');
+  }
   // Keep the signed session out of command arguments as well as the logs.
   const search=parseResponse(request('/api/prxy/search?q=astronomy',['-H','@-'],`Cookie: ${cookie}\n`));
   if(search.status!==200)throw new Error(`Live search returned HTTP ${search.status}.`);

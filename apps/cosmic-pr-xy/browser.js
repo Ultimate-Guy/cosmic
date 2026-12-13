@@ -1,4 +1,5 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v40";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v41";
+import {readLaunchRequest} from "./launch-url.mjs?v=1";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 
 (() => {
@@ -46,7 +47,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 const SESSION_KEY = "cosmicPrxySessionV1";
 function saveSession() {
   try {
-    const data = tabs.map(t => ({ url: t.url, history: t.history, historyIndex: t.historyIndex, title: t.title }));
+    const data = tabs.map(t => ({ url: t.url, history: t.history, historyIndex: t.historyIndex, title: t.title, proxyRequired:t.proxyRequired===true }));
     localStorage.setItem(SESSION_KEY, JSON.stringify({ tabs: data, activeIndex: tabs.findIndex(t => t.id === activeId), savedAt: Date.now() }));
   } catch (_) {}
 }
@@ -60,7 +61,7 @@ function restoreSession() {
     activeId = 0;
     nextId = 1;
     for (const t of data.tabs.slice(0, MAX_TABS)) {
-      const tab = { id: nextId++, title: t.title || "New tab", url: t.url || "", loading: false, error: false, history: Array.isArray(t.history) ? t.history : [], historyIndex: Number.isFinite(t.historyIndex) ? t.historyIndex : -1 };
+      const tab = { id: nextId++, title: t.title || "New tab", url: t.url || "", proxyRequired:t.proxyRequired===true, loading: false, error: false, history: Array.isArray(t.history) ? t.history : [], historyIndex: Number.isFinite(t.historyIndex) ? t.historyIndex : -1 };
       tabs.push(tab);
     }
     if (!tabs.length) return false;
@@ -221,12 +222,13 @@ function restoreSession() {
       renderDevtools();
       return;
     }
-    setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : tab.error
+    const blocked=frames.get(tab.id)?.dataset.cosmicProxyBlocked;
+    setStatus(blocked ? "Proxy required for this launch. Check or choose a target-aware route in Settings." : tab.loading ? "Loading " + hostName(tab.url) + "…" : tab.error
       ? "Page did not respond. Check the proxy in Settings or open it separately."
       : "Viewing " + hostName(tab.url));
     if (fallbackLink) {
       fallbackLink.href = tab.url;
-      fallbackLink.hidden = tab.url.startsWith(searchPage.href + "?") && !tab.error;
+      fallbackLink.hidden = tab.proxyRequired || tab.url.startsWith(searchPage.href + "?") && !tab.error;
     }
     if (tab.loading) showLoading(tab);
     else if (loadingIndicator && !loadingIndicator.classList.contains("is-complete") &&
@@ -242,9 +244,10 @@ function restoreSession() {
     frame.referrerPolicy = "strict-origin-when-cross-origin";
     frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking";
     frame.addEventListener("cosmic-prxy-rerouted", () => beginLoading(tab));
+    frame.addEventListener("cosmic-prxy-launch-blocked", () => failLoading(tab));
     frame.addEventListener("load", () => {
       // Only a real target URL ends the loading state; blank/home resets do not.
-      if (!tab.url || !tab.loading || frame.dataset.cosmicProxyBootstrap) return;
+      if (!tab.url || !tab.loading || frame.dataset.cosmicProxyBootstrap || frame.dataset.cosmicProxyBlocked) return;
       try {
         const title = frame.contentDocument && frame.contentDocument.title;
         if (title && title.trim()) tab.title = title.trim().slice(0, 48);
@@ -431,7 +434,7 @@ function restoreSession() {
     saveSession();
 }
 
-  function navigate(value, fromHistory) {
+  function navigate(value, fromHistory, {launch=false}={}) {
     const url = parseAddress(value);
     if (!url) {
       setStatus("Enter an HTTP(S) address or a search phrase.");
@@ -445,6 +448,7 @@ function restoreSession() {
       tab = activeTab();
     }
     if (!tab) return;
+    if (launch) tab.proxyRequired=true;
 
     if (tab.url !== url) tab.inspectedElement = "";
     if (!fromHistory) {
@@ -461,12 +465,23 @@ function restoreSession() {
     const frame = getFrame(tab);
     beginLoading(tab);
     // One navigation avoids a blank-frame load racing the target page.
-    frame.src = url;
+    if (tab.proxyRequired) {
+      frame.dataset.cosmicRequireProxy="1";
+      frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms");
+      frame.referrerPolicy="no-referrer";
+      if (typeof window.COSMIC_PRXY?.navigateFrame === "function") {
+        window.COSMIC_PRXY.navigateFrame(frame,url);
+      } else {
+        frame.dataset.cosmicProxyBlocked="1";
+        frame.src="about:blank";
+      }
+    } else frame.src = url;
     frame.style.display = "block";
     if (frame.parentElement !== view) view.appendChild(frame);
 
     if (address) address.value = url;
     if (start) start.hidden = true;
+    if (frame.dataset.cosmicProxyBlocked && !window.COSMIC_PRXY?.state?.checking) failLoading(tab);
     updateStatus(tab);
     renderTabs();
     updateNavigationControls();
@@ -495,6 +510,7 @@ function restoreSession() {
     if (!tab || !tab.url) return;
     stopElementInspection();
     const frame = getFrame(tab);
+    if (tab.proxyRequired) { navigate(tab.url,true);return; }
     beginLoading(tab);
     try {
       if (!frame.contentWindow) throw new TypeError("The page frame is unavailable.");
@@ -941,20 +957,17 @@ function restoreSession() {
   renderBookmarks();
   renderShortcuts();
   bindControls();
-  if (restoreSession()) {
-    tabs.forEach(t => { if (t.url) { activeId = t.id; } });
-    activeId = tabs[0]?.id || 0;
-    const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || "null");
-    if (saved && Number.isFinite(saved.activeIndex)) {
-      const idx = Math.max(0, Math.min(tabs.length - 1, saved.activeIndex));
-      activeId = tabs[idx]?.id || tabs[0]?.id;
+  const launch=readLaunchRequest(location.href);
+  if (!restoreSession()) newTab();
+  else showTab();
+  if (launch.present) {
+    if (launch.destination) navigate(launch.destination,false,{launch:true});
+    else {
+      // Do not restore a saved external page for a malformed explicit launch.
+      if (activeTab()?.url) home();
+      setStatus("Invalid launch URL. Enter a full HTTP or HTTPS URL without credentials.");
     }
-    showTab();
-    const at = activeTab();
-    if (at && at.url) navigate(at.url);
-  } else {
-    newTab();
-  }
+  } else if (activeTab()?.url) navigate(activeTab().url,true);
 
   if (window.COSMIC_PRXY && typeof window.COSMIC_PRXY.subscribe === "function") {
     window.COSMIC_PRXY.subscribe(updateProxyState);
@@ -974,7 +987,8 @@ function restoreSession() {
   setTimeout(() => {
     const prxy = window.COSMIC_PRXY;
     if (prxy && typeof prxy.checkAvailable === "function" && !prxy.state?.checking && !prxy.state?.available) {
-      void prxy.checkAvailable(true);
+      if (launch.present || activeTab()?.proxyRequired) void prxy.checkAvailable(false);
+      else void prxy.checkAvailable(true);
     }
   }, 0);
 })();

@@ -5,12 +5,12 @@ on:
     - cron: "13 4 * * *" # Cosmic Games and GN-Math
     - cron: "31 4 * * *" # PeteZah
     - cron: "51 4 * * *" # Rivals
-    - cron: "7 5 * * *" # Geometry Dash, DiceStack, and Music source releases
+    - cron: "7 5,13,21 * * *" # Geometry Dash, DiceStack, and Music source releases
     - cron: "17 7 * * 0" # weekly static catalog audit
   workflow_dispatch:
     inputs:
       task:
-        description: "Choose a game source or run a read-only catalog audit"
+        description: "Choose a source sync or run a read-only catalog audit"
         type: choice
         required: true
         default: catalog-audit
@@ -501,7 +501,7 @@ jobs:
 
   sync-hosted-games:
     name: Publish pinned ${{ matrix.source }} game source
-    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
     strategy:
       fail-fast: false
       matrix:
@@ -548,7 +548,7 @@ jobs:
 
   build-hosted-music:
     name: Build pinned Music source without deployment secrets
-    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:

@@ -10,10 +10,10 @@ The local Worker tests check all 18 catalog entries for top-level navigation, En
 
 ## How updates reach Cosmic
 
-The shared **Sync game catalogs** workflow has a **sync-hosted-sources** task and a daily 05:07 UTC schedule. It resolves and tests the owner forks' `main` commit SHAs before publishing. A release can also be pulled immediately by running that task. There is no source-repo push webhook; a push is picked up on the next sync.
+The shared **Sync game catalogs** workflow has a **sync-hosted-sources** task and a three-times-daily schedule (05:07, 13:07 and 21:07 UTC). It resolves and tests the owner forks' `main` commit SHAs before publishing. A release can also be pulled immediately by running that task. There is no source-repo push webhook; a push is picked up on the next sync.
 
 - **Real Geometry Dash:** publishes the registered entry and service worker from `Ultimate-Guy/Geometry-Dash-Webport` on its own origin. Upstream WASM/assets referenced by the webport stay where the webport loads them from.
 - **DiceStack:** publishes the supported launcher documents present in `Ultimate-Guy/dicestack` from an exact revision, streaming the original files and the Dylan LFS object without adding large binaries to Cosmic Git or Cloudflare static assets. Celeste, Modern, Tuff, and Resent are not in that fork, so those four still use their original deployments. Neither Hollow Knight build is available through the Cosmic source host.
-- Cosmic checks that the published source response is a reachable HTML document with a revision before switching from the registered fallback. No game is loaded inside a Cosmic iframe, and the publication Workers cannot access Cosmic accounts.
+- Publication checks a real launch document and Cosmic checks the pinned release inventory before switching from the registered fallback. No game is loaded inside a Cosmic iframe, and the publication Workers cannot access Cosmic accounts.
 
 The weekly audit is separate from publication. New catalog entries and moved launch paths still need a manifest update. A reachable source document does not guarantee gameplay or any external multiplayer/asset service.

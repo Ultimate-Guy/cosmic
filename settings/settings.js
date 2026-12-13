@@ -105,7 +105,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeGuard=document.getElementById('closeGuardToggle');
   if(closeGuard){
     closeGuard.checked=localStorage.getItem('cosmic-close-guard')==='true';
-    closeGuard.addEventListener('change',()=>{localStorage.setItem('cosmic-close-guard',closeGuard.checked?'true':'false');});
+    closeGuard.addEventListener('change',()=>{localStorage.setItem('cosmic-close-guard',closeGuard.checked?'true':'false');window.dispatchEvent(new Event('cosmic-exit-warning-changed'));});
   }
 
   const bgInput=document.getElementById('bgImageInput');

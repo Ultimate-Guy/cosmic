@@ -372,11 +372,12 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     settingsHtml.includes('id="fontFamilySelect"') && settingsHtml.includes('id="resetCustomizationBtn"') &&
     settingsHtml.includes('id="closeGuardToggle"') && settingsHtml.includes('id="panicModeSelect"') &&
     settingsHtml.includes('id="panicDecoySelect"') && settingsHtml.includes('id="previewDecoyBtn"'),
-    'Settings UI must expose accent color, text size, font family, reset customization, game exit warning, and panic decoy controls');
+    'Settings UI must expose accent color, text size, font family, reset customization, site exit warning, and panic decoy controls');
   assert.ok(settingsEngine.includes('clever') && settingsEngine.includes('khan') && settingsEngine.includes('desmos') && settingsEngine.includes('applyCustomization'),
     'Settings engine must provide expanded Tab Cloak presets and customization helper');
-  assert.ok(wrapperControls.includes("beforeunload") && wrapperControls.includes("cosmic-close-guard"),
-    'Game wrapper controls must enforce optional Game Exit Warning on beforeunload');
+  assert.ok(settingsHtml.includes('Site exit warning') && worker.includes('data-cosmic-site-exit') &&
+    read('scripts/cosmic-site-exit.js').includes('beforeunload') && !wrapperControls.includes('beforeunload'),
+    'The optional Site exit warning is shared, not duplicated on game wrappers');
   assert.ok(!learningGuard.includes('runInteractiveProbes') && learningGuard.includes('e.button === 2') && learningGuard.includes("key === 'F7'"),
     'The guard keeps shortcut handling without unreliable automatic page-cover heuristics');
 

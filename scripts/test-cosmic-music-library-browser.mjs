@@ -12,17 +12,38 @@ try{
    ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],
    ['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
    ['/scripts/cosmic-global-state.js','text/javascript'],['/scripts/cosmic-music-popup.js','text/javascript'],
-   ['/music/mini-player.css','text/css'],['/settings/settings.html','text/html']
+   ['/music/mini-player.css','text/css'],['/scripts/cosmic-site-exit.js','text/javascript'],['/settings/settings.html','text/html']
  ]);
  await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
    if (url.pathname==='/ordinary-page.html') return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Cosmic page fixture</title><script defer data-cosmic-site-music src="/scripts/cosmic-music-popup.js"></script><p>Ordinary page</p>`});
-   if (url.pathname==='/pages/lessons/mini-player-test.html') return route.fulfill({contentType:'text/html',body:`<button id="home">Home</button><canvas></canvas><script src="/scripts/cosmic-global-state.js"></script>`});
+   if (url.pathname==='/pages/lessons/mini-player-test.html') return route.fulfill({contentType:'text/html',body:`<button id="home">Home</button><canvas></canvas><iframe id="runtime" src="/ordinary-page.html"></iframe><script src="/scripts/cosmic-global-state.js"></script>`});
    const type=allowed.get(url.pathname);
    if(type)return route.fulfill({contentType:type,body:await fs.readFile('.'+url.pathname)});
    return route.fulfill({contentType:'text/html',body:''});
  });
+ const warningPage=await context.newPage();
+ await warningPage.goto(origin+'/ordinary-page.html');
+ await warningPage.addScriptTag({url:'/scripts/cosmic-site-exit.js'});
+ await warningPage.evaluate(()=>{
+   localStorage.setItem('cosmic-close-guard','true');
+   window.dispatchEvent(new Event('cosmic-exit-warning-changed'));
+ });
+ await warningPage.getByText('Ordinary page',{exact:true}).click();
+ const warning=warningPage.waitForEvent('dialog');
+ const leaving=warningPage.goto(origin+'/unrelated').catch(()=>{});
+ const dialog=await warning;
+ assert.equal(dialog.type(),'beforeunload');
+ await dialog.dismiss();
+ await leaving;
+ assert.equal(warningPage.url(),origin+'/ordinary-page.html');
+ await warningPage.evaluate(()=>localStorage.setItem('cosmicLastPanicAt',String(Date.now())));
+ await warningPage.goto(origin+'/unrelated');
+ await warningPage.evaluate(()=>{
+   localStorage.removeItem('cosmicLastPanicAt');localStorage.removeItem('cosmic-close-guard');
+ });
+ await warningPage.close();
  await page.goto(library);
  await page.waitForURL('**/pages/lessons/lessons.html');
  await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
@@ -113,8 +134,8 @@ try{
  await popup.getByText('Café.wav',{exact:true}).waitFor();
  await page.waitForFunction(()=>document.querySelector('#cosmic-saved-audio').currentTime>.15);
  if (await popup.getByRole('button',{name:'Play',exact:true}).count()) await popup.getByRole('button',{name:'Play',exact:true}).click();
- const overlay=page.locator('#cosmic-music-overlay');
- assert.equal(await overlay.evaluate(node=>node.classList.contains('near-home')),true);
+ assert.ok(await music.evaluate(button=>button.getBoundingClientRect().bottom>innerHeight-30),'the game keeps the bottom Music button');
+ assert.equal(await page.frameLocator('#runtime').locator('#cosmic-music-overlay').count(),0,'an embedded game does not add a second button');
  const other=await context.newPage();
  await other.goto(origin+'/unrelated');
  await page.waitForFunction(()=>document.querySelector('#cosmic-saved-audio').currentTime>.4);
@@ -126,9 +147,9 @@ try{
  assert.equal(await music.getAttribute('aria-expanded'),'false');
  const box=await music.boundingBox();
  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
- await page.mouse.down();await page.mouse.move(box.x+45,box.y+250,{steps:8});await page.mouse.up();
+ await page.mouse.down();await page.mouse.move(box.x+45,box.y-250,{steps:8});await page.mouse.up();
  assert.equal(await music.getAttribute('aria-expanded'),'false','dragging doesn’t toggle the popup');
- const moved=await music.boundingBox();assert.ok(moved.y>box.y+150);
+ const moved=await music.boundingBox();assert.ok(moved.y<box.y-150);
  await page.goto(settings);
  await music.waitFor();const restored=await music.boundingBox();assert.ok(restored && Math.abs(restored.y-moved.y)<3,'button position is remembered across pages');
  await music.click();

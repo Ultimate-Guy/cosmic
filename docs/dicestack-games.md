@@ -1,6 +1,6 @@
 # DiceStack games
 
-The [DiceStack repository](https://github.com/ultimate-guy/dicestack) links to [its hosted launcher](https://dicestack88.github.io/launcher.html). `pages/lessons/dicestack-games.json` records direct hosted launch URLs, not game files. Cosmic's generated registry and search index include these entries, and Cosmic opens a registered game in the current tab as a top-level page, not inside an iframe. The original host serves the game document and assets; Cosmic does not copy them or run their scripts with access to Cosmic account data. Use the browser’s Back button to return; Cosmic shortcuts cannot run on another origin. Updates published at the same source URLs are visible without a Cosmic release; check the manifest when new games are added or launch URLs move.
+The [DiceStack repository](https://github.com/ultimate-guy/dicestack) links to [its hosted launcher](https://dicestack88.github.io/launcher.html). `pages/lessons/dicestack-games.json` records direct hosted launch URLs, not game files. Cosmic's generated registry and search index include these entries, and Cosmic opens a registered game in the current tab as a top-level page, not inside an iframe. The game document and assets run on a separate origin without access to Cosmic account data. Use the browser’s Back button to return; Cosmic shortcuts cannot run on another origin. Updates published at the same source URLs are visible without a Cosmic release; check the manifest when new games are added or launch URLs move.
 
 Real Geometry Dash launches [the published Geometry Dash Webport](https://gd-webport.pages.dev/) documented by [Ultimate-Guy/Geometry-Dash-Webport](https://github.com/Ultimate-Guy/Geometry-Dash-Webport). Older Cosmic links to the DiceStack Geometry Dash entry also open that webport. The rest of the manifest includes Celeste, all 14 Minecraft entries from the current launcher, and the Resent and Precision clients from the legacy listings. Large WASM games can take time to load and may require a desktop browser. The unreachable Aero entry and Voltan's launcher (which reported that it could not connect to a configured game server) are not listed as working games. Native executables, social pages, network tests, and download pages are not game entries.
 
@@ -10,13 +10,10 @@ The local Worker tests check all 18 catalog entries for top-level navigation, En
 
 ## How updates reach Cosmic
 
-| Entry | Source reference | What Cosmic actually opens |
-| --- | --- | --- |
-| Real Geometry Dash | [`Ultimate-Guy/Geometry-Dash-Webport`](https://github.com/Ultimate-Guy/Geometry-Dash-Webport) | The project’s documented public release at `gd-webport.pages.dev`. A successful production deployment for that hostname is recorded in the parent `Ale7208/Geometry-Dash-Webport` repository; no deployment from the Ultimate-Guy fork was verified. |
-| Other DiceStack games | [`Ultimate-Guy/dicestack`](https://github.com/Ultimate-Guy/dicestack) | `dicestack88.github.io`, which GitHub Pages reports is served from the separate `dicestack88/dicestack88.github.io` repository. |
+The shared **Sync game catalogs** workflow has a **sync-hosted-sources** task and a daily 05:07 UTC schedule. It resolves and tests the owner forks' `main` commit SHAs before publishing. A release can also be pulled immediately by running that task. There is no source-repo push webhook; a push is picked up on the next sync.
 
-A release published to an existing launch URL is picked up on the next launch without deploying Cosmic. Editing either Ultimate-Guy repository is not, by itself, a publish to those hosts. To make fork pushes flow through automatically, connect each repository to its own publishing pipeline and use its verified stable production URL. Additions or moved launch paths still need an update to the Cosmic manifest; Cosmic does not execute newly pushed repository content on its own origin.
+- **Real Geometry Dash:** publishes the registered entry and service worker from `Ultimate-Guy/Geometry-Dash-Webport` on its own origin. Upstream WASM/assets referenced by the webport stay where the webport loads them from.
+- **DiceStack:** publishes the supported launcher documents present in `Ultimate-Guy/dicestack` from an exact revision, streaming the original files and the Dylan LFS object without adding large binaries to Cosmic Git or Cloudflare static assets. Celeste, Modern, Tuff, and Resent are not in that fork, so those four still use their original deployments. Neither Hollow Knight build is available through the Cosmic source host.
+- Cosmic checks that the published source response is a reachable HTML document with a revision before switching from the registered fallback. No game is loaded inside a Cosmic iframe, and the publication Workers cannot access Cosmic accounts.
 
-Both DiceStack Hollow Knight builds were removed from the catalog after black-screen reports.
-
-The existing scheduled catalog audit now records the game and music source revisions alongside recorded publication revisions. It reports provenance; it does not publish these external repositories.
+The weekly audit is separate from publication. New catalog entries and moved launch paths still need a manifest update. A reachable source document does not guarantee gameplay or any external multiplayer/asset service.

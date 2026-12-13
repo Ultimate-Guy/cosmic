@@ -6,9 +6,15 @@
   const read = (store,id) => { try { return window[store].getItem(id); } catch { return null; } };
   const entryPage = document.currentScript.hasAttribute('data-cosmic-site-music');
   if ((!entryPage && read('sessionStorage','cosmicGamesAccessGrantedV1')!=='1') || document.getElementById('cosmic-music-overlay')) return;
-  let otherFrame = false;
-  try { otherFrame = window.top!==window && window.top.location.origin===location.origin && !!window.top.document.querySelector('iframe#game,iframe#appframe,iframe[data-cosmic-game-frame]'); } catch {}
-  if (otherFrame) return;
+  // The outer game/app page owns the control, even when its child loads
+  // before the wrapper is ready. A Cosmic cloak shell is the one exception:
+  // it has no interface of its own and delegates to its direct Cosmic frame.
+  if (window.top!==window) {
+    try {
+      if (window.parent!==window.top || window.frameElement?.id!=='cosmic-frame' ||
+          !/^(?:about:blank|blob:)/.test(window.parent.location.href)) return;
+    } catch { return; }
+  }
   const setting = document.getElementById('continueSavedMusic');
   const savedPage = !!document.querySelector('.player #current-track');
 
@@ -38,7 +44,7 @@
     });
   }
   const css=document.createElement('link');
-  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=3',root);document.head.append(css);
+  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=4',root);document.head.append(css);
   const overlay=document.createElement('div');
   overlay.id='cosmic-music-overlay';overlay.hidden=true;
   overlay.classList.toggle('over-player',savedPage);
@@ -59,11 +65,6 @@
   find('settings').href=new URL('settings/settings.html#saved-music-background',root);
   document.body.append(overlay);
   overlay.hidden=false;
-  function place() {
-    overlay.classList.toggle('near-home',!!document.getElementById('cosmic-game-home') || !!document.getElementById('cosmic-home-button') || !!document.getElementById('home') && !!document.querySelector('iframe,canvas'));
-  }
-  place();
-  window.addEventListener('load',place,{once:true});
   const positionKey='cosmic-music-button-position-v1';
   let position=null, drag=null, suppressClick=false;
   try { const saved=JSON.parse(read('localStorage',positionKey));if(Number.isFinite(saved?.x)&&Number.isFinite(saved?.y)) position=saved; } catch {}

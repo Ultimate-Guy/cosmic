@@ -15,6 +15,7 @@
       if (!['http:','https:'].includes(destination.protocol) || destination.username || destination.password) return;
     } catch { return; }
     event.preventDefault();event.stopImmediatePropagation();
+    try { localStorage.setItem('cosmicLastPanicAt',String(Date.now())); } catch {}
     try { window.top.location.assign(destination.href); }
     catch { window.location.assign(destination.href); }
   },true);

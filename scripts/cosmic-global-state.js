@@ -70,11 +70,17 @@
   }
   function boot(){
     if(!document.body){document.addEventListener('DOMContentLoaded',boot,{once:true});return;}
+    if (globalScript && !document.querySelector('script[data-cosmic-site-exit]')) {
+      const warning=document.createElement('script');
+      warning.setAttribute('data-cosmic-site-exit','');
+      warning.src=new URL('cosmic-site-exit.js?v=1',globalScript);
+      document.head.append(warning);
+    }
     if (globalScript && !document.querySelector('script[data-cosmic-site-music]')) {
       try {
         if (sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1') {
           const music = document.createElement('script');
-          music.src = new URL('cosmic-music-popup.js?v=3',globalScript);
+          music.src = new URL('cosmic-music-popup.js?v=4',globalScript);
           document.head.append(music);
         }
       } catch (_) {}

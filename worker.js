@@ -8486,8 +8486,9 @@ function injectCosmicPageTools(html, pageUrl) {
   const url = new URL(pageUrl);
   if (/^\/(?:math|ban|calculus-study)(?:[/.]|$)/i.test(url.pathname)) return html;
   let tag = '';
-  if (!html.includes('data-cosmic-quick-exit')) tag += `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=1"></script>`;
-  if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=3"></script>`;
+  if (!html.includes('data-cosmic-quick-exit')) tag += `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=2"></script>`;
+  if (!html.includes('data-cosmic-site-exit')) tag += `<script defer data-cosmic-site-exit src="${url.origin}/scripts/cosmic-site-exit.js?v=1"></script>`;
+  if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=4"></script>`;
   if (!tag) return html;
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i,head=>head+'\n'+tag+'\n');
   if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i,root=>root+'<head>'+tag+'</head>');
@@ -10269,6 +10270,28 @@ function injectCosmicCdnFailover(html, pageUrl) {
   return snippet + '\n' + html;
 }
 
+// Fork releases run on separate origins and never receive Cosmic credentials.
+const COSMIC_SOURCE_ORIGINS = {
+  geometry: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev',
+  dice: 'https://cosmic-source-dicestack.v75ultimate.workers.dev',
+  music: 'https://cosmic-source-music.v75ultimate.workers.dev',
+};
+const SYNCED_DICE_LAUNCHES = new Set([
+  '/files/ebclient.html','/files/eaglercraft-26.2-r46-music.html','/ChromiumClient/ChromiumLauncher.html',
+  '/files/Stratus_U2.html','/files/Reflex-0.0.2-1.8_WASM-GC_Offline_Download.html','/files/astraclient.html',
+  '/files/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html','/files/EaglercraftX_1.16_WASM-GC_Offline_Download.html',
+  '/files/1.20.6-wasm.html','/files/1.21.11-wasm.html','/files/26.2.html','/files/26.3.html','/files/PrecisionOffline.html',
+]);
+async function preferCosmicSource(env, candidate, fallback, revisionRequired=true) {
+  if (!candidate || env.COSMIC_HOSTED_SOURCE_SYNC!=='enabled') return fallback;
+  try {
+    const probe=await fetch(candidate,{method:'HEAD',redirect:'manual',signal:AbortSignal.timeout(1600)});
+    if (probe.ok && /^text\/html\b/i.test(probe.headers.get('Content-Type')||'') &&
+        (!revisionRequired || /^[0-9a-f]{40}$/.test(probe.headers.get('X-Cosmic-Source-Commit')||''))) return candidate;
+  } catch {}
+  return fallback;
+}
+
 // These game documents belong to their original hosts, not the Cosmic origin.
 // Never retrieve or execute their HTML with Cosmic's account/storage privileges.
 async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
@@ -10291,11 +10314,14 @@ async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
     } catch { registered=false; }
   }
   if (!registered) return new Response('Hosted game not found',{status:404,headers});
+  const candidate=game.hostname==='gd-webport.pages.dev' ? COSMIC_SOURCE_ORIGINS.geometry+'/'
+    : SYNCED_DICE_LAUNCHES.has(game.pathname) ? COSMIC_SOURCE_ORIGINS.dice+game.pathname : null;
+  const destination=await preferCosmicSource(env,candidate,game.href);
   if (['iframe','frame'].includes(request.headers.get('Sec-Fetch-Dest'))) {
-    const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+game.href+'">Open the hosted game</a>';
+    const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+destination+'">Open the hosted game</a>';
     return new Response(markup,{headers:{...headers,'Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'"}});
   }
-  return new Response(null,{status:302,headers:{...headers,Location:game.href}});
+  return new Response(null,{status:302,headers:{...headers,Location:destination}});
 }
 
 async function serveGameHtmlAsset(request, env) {
@@ -10812,6 +10838,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/api/music/catalog') return handleMusicCatalog(request, env, url);
+    if (url.pathname==='/api/music/source') {
+      const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
+      if (request.method!=='GET' || !await hasValidEntrySession(request,env)) return new Response(null,{status:404,headers});
+      const location=await preferCosmicSource(env,COSMIC_SOURCE_ORIGINS.music+'/','https://monochrome.st/');
+      return new Response(null,{status:302,headers:{...headers,Location:location}});
+    }
     if (url.pathname.startsWith('/api/music/')) return Response.json({ok:false,error:'music-moved-to-monochrome'},{status:410,headers:{'Cache-Control':'no-store'}});
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);

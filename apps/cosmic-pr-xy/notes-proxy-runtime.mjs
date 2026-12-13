@@ -140,7 +140,7 @@ function patchFrameNavigation() {
   Object.defineProperty(HTMLIFrameElement.prototype, "src", {
     ...descriptor,
     set(value) {
-      if (!this.classList?.contains("cn-frame")) {
+      if (!this.classList?.contains("cn-frame") || this.dataset.cosmicWisp === "1") {
         descriptor.set.call(this, value);
         return;
       }
@@ -194,6 +194,7 @@ function patchFrameNavigation() {
 }
 
 function updateBrowserFallback() {
+  if (document.querySelector("[data-cosmic-wisp-browser]")) return;
   const subtitle = document.querySelector("#cn-browser .cn-subtitle");
   const mode = state.available ? "Cosmic Pr-xy · proxy mode" : "Cosmic Pr-xy · direct mode";
   if (subtitle && subtitle.textContent !== mode) subtitle.textContent = mode;

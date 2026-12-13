@@ -8,13 +8,13 @@
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v18">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v41-launch"></script>
+  <script type="module" src="./browser.js?v=cosmic-prxy-v42-wisp"></script>
 <script src="../../settings/color-mode.js?v=3"></script>
 </head>
 <body data-cosmic-light-shell="browser">
   <main class="prxy-app" id="prxy-app">
     <section class="cn-root" id="cn-root">
-      <div class="cn-browser" id="cn-browser">
+      <div class="cn-browser" id="cn-browser" data-cosmic-wisp-browser>
         <header class="cn-header">
           <div class="cn-brand">
             <div class="cn-mark" aria-hidden="true">C</div>
@@ -24,7 +24,7 @@
             </div>
           </div>
           <div class="cn-header-actions">
-            <span class="cn-proxy-state" id="cn-proxy-state" role="status">Direct mode</span>
+            <span class="cn-proxy-state" id="cn-proxy-state" role="status">Member Wisp</span>
             <button class="cn-btn" id="cn-proxy-settings-toggle" type="button">Settings</button>
             <button class="cn-btn cn-fullscreen-btn" id="cn-fullscreen" type="button" aria-label="Enter browser fullscreen" title="Enter browser fullscreen">⛶</button>
           </div>
@@ -226,9 +226,20 @@
             </label>
           </section>
 
+          <section class="cn-settings-section" aria-labelledby="cn-wisp-heading">
+            <div class="cn-settings-section-heading"><div><h2 id="cn-wisp-heading">Member Wisp route</h2>
+              <p>Cosmic tries Scramjet first and Ultraviolet if it fails. If neither works, the page stays blocked.</p></div></div>
+            <form id="cn-wisp-form" autocomplete="off">
+              <p><label>Isolated runtime HTTPS origin <input id="cn-wisp-runtime" type="url" required></label></p>
+              <p><label>Member relay WSS endpoint <input id="cn-wisp-endpoint" type="url" placeholder="wss://relay.example/wisp/" required></label></p>
+              <p><label>Member WebSocket subprotocol <input id="cn-wisp-member" type="password" autocomplete="off" spellcheck="false" required></label></p>
+              <button class="cn-settings-primary" type="submit">Save route and unlock this session</button>
+              <p id="cn-wisp-status" role="status">The credential is never saved. Visits and runtime choice stay in memory.</p>
+            </form>
+          </section>
           <section class="cn-settings-section" aria-labelledby="cn-proxy-heading">
             <div class="cn-settings-section-heading">
-              <div><h2 id="cn-proxy-heading">Proxy connection</h2><p>Choose the proxy service used when loading pages inside the browser.</p></div>
+              <div><h2 id="cn-proxy-heading">Legacy provider diagnostics</h2><p>These provider settings are preserved but do not handle Wisp browsing.</p></div>
               <span class="cn-section-icon" aria-hidden="true">⇄</span>
             </div>
             <div class="cn-proxy-options">

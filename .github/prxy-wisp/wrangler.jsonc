@@ -1,0 +1,7 @@
+{
+  "name": "cosmic-prxy-isolated-runtime",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-09",
+  "observability": {"enabled": false},
+  "assets": {"binding": "ASSETS", "directory": "./dist", "html_handling": "none", "run_worker_first": true}
+}

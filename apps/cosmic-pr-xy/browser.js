@@ -1,5 +1,7 @@
-import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v41";
-import {readLaunchRequest} from "./launch-url.mjs?v=1";
+import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v42";
+import {createWispNavigation, parseWispRoute, validMemberProtocol, WISP_ROUTE_KEY} from "./wisp-navigation.mjs";
+import {startWispFrame} from "./wisp-frame.mjs";
+import {parseLaunchDestination, readLaunchRequest} from "./launch-url.mjs?v=1";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 
 (() => {
@@ -44,32 +46,69 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
   const browserPage = document.getElementById("cn-browser");
   const settingsPage = document.getElementById("cn-settings-page");
   const settingsToggle = document.getElementById("cn-proxy-settings-toggle");
-const SESSION_KEY = "cosmicPrxySessionV1";
-function saveSession() {
+  try { localStorage.removeItem("cosmicPrxySessionV1"); } catch (_) {}
+  let memberProtocol = '';
+  let wispRoute = null;
+  const runtimeField = document.getElementById('cn-wisp-runtime');
+  const relayField = document.getElementById('cn-wisp-endpoint');
+  const memberField = document.getElementById('cn-wisp-member');
+  const routeStatus = document.getElementById('cn-wisp-status');
   try {
-    const data = tabs.map(t => ({ url: t.url, history: t.history, historyIndex: t.historyIndex, title: t.title, proxyRequired:t.proxyRequired===true }));
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ tabs: data, activeIndex: tabs.findIndex(t => t.id === activeId), savedAt: Date.now() }));
+    const saved = JSON.parse(localStorage.getItem(WISP_ROUTE_KEY));
+    wispRoute = parseWispRoute(saved?.runtime, saved?.relay, location.origin);
   } catch (_) {}
-}
-function restoreSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return false;
-    const data = JSON.parse(raw);
-    if (!Array.isArray(data?.tabs) || !data.tabs.length) return false;
-    tabs = [];
-    activeId = 0;
-    nextId = 1;
-    for (const t of data.tabs.slice(0, MAX_TABS)) {
-      const tab = { id: nextId++, title: t.title || "New tab", url: t.url || "", proxyRequired:t.proxyRequired===true, loading: false, error: false, history: Array.isArray(t.history) ? t.history : [], historyIndex: Number.isFinite(t.historyIndex) ? t.historyIndex : -1 };
-      tabs.push(tab);
+  if (wispRoute && runtimeField && relayField) {
+    runtimeField.value = wispRoute.runtime;
+    relayField.value = wispRoute.relay;
+  }
+  document.getElementById('cn-wisp-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const next = parseWispRoute(runtimeField.value.trim(), relayField.value.trim(), location.origin);
+    const protocol = memberField.value.trim();
+    memberField.value = '';
+    if (!next || !validMemberProtocol(protocol)) {
+      routeStatus.textContent = 'Enter the isolated HTTPS runtime, exact WSS /wisp/ endpoint, and member subprotocol.';
+      return;
     }
-    if (!tabs.length) return false;
-    const idx = Number.isFinite(data.activeIndex) ? Math.max(0, Math.min(tabs.length - 1, data.activeIndex)) : 0;
-    activeId = tabs[idx].id;
-    return true;
-  } catch (_) { return false; }
-}
+    for (const tab of tabs) if (tab.proxyRequired) {
+      wisp.stop(tab);
+      frames.delete(tab.id);
+      tab.loading = false;
+      tab.wispState = 'setup';
+      tab.wispRuntime = undefined;
+    }
+    wispRoute = next;
+    memberProtocol = protocol;
+    try { localStorage.setItem(WISP_ROUTE_KEY, JSON.stringify(next)); } catch (_) {}
+    routeStatus.textContent = 'Route saved. Member authentication is available until this Cosmic page is closed or reloaded.';
+    if (activeTab()?.proxyRequired && activeTab()?.url) navigate(activeTab().url,true);
+  });
+
+  const wisp = createWispNavigation({
+    attempt(tab, config) {
+      const frame = document.createElement('iframe');
+      frame.className = 'cn-frame';
+      frame.title = 'Cosmic Wisp runtime';
+      frame.dataset.cosmicWisp = '1';
+      frame.style.display = tab.id === activeId ? 'block' : 'none';
+      const ready = startWispFrame(frame, config, destination => {
+        const target = parseLaunchDestination(destination);
+        if (target && tab.wispState === 'ready' && tab.id === activeId && frames.get(tab.id) === frame) {
+          navigate(target,false,{launch:true});
+        }
+      });
+      frames.set(tab.id, frame);
+      view.appendChild(frame);
+      return ready;
+    },
+    state(tab, value, engine) {
+      tab.wispState = value;
+      tab.wispRuntime = engine;
+      if (value === 'ready') completeLoading(tab);
+      else if (value === 'blocked' || value === 'setup') failLoading(tab);
+      else { updateStatus(tab); }
+    },
+  });
 
   let nextId = 1;
   let tabs = [];
@@ -214,6 +253,13 @@ function restoreSession() {
     renderDevtools();
   }
 
+  function updateRouteBadge(tab) {
+    if (!proxyState || !statusMode) return;
+    proxyState.textContent = tab?.wispState === 'ready' ? `Wisp · ${tab.wispRuntime}` : 'Member Wisp';
+    proxyState.classList.toggle('is-ready', tab?.wispState === 'ready');
+    statusMode.textContent = 'External pages require the member Wisp route.';
+  }
+
   function updateStatus(tab) {
     if (!tab || !tab.url) {
       if (fallbackLink) fallbackLink.hidden = true;
@@ -222,8 +268,16 @@ function restoreSession() {
       renderDevtools();
       return;
     }
-    const blocked=frames.get(tab.id)?.dataset.cosmicProxyBlocked;
-    setStatus(blocked ? "Proxy required for this launch. Check or choose a target-aware route in Settings." : tab.loading ? "Loading " + hostName(tab.url) + "…" : tab.error
+    if (tab.proxyRequired) {
+      setStatus(tab.wispState === 'setup' ? 'Configure the member Wisp route in Settings, then reload the tab.' :
+        tab.wispState === 'blocked' ? 'Both proxy runtimes failed. No direct request was made.' :
+        tab.wispState === 'ready' ? 'Viewing through ' + tab.wispRuntime :
+        'Loading through ' + (tab.wispRuntime || 'scramjet') + '…');
+      if (fallbackLink) { fallbackLink.hidden = true; fallbackLink.removeAttribute('href'); }
+      renderDevtools();
+      return;
+    }
+    setStatus(tab.loading ? "Loading " + hostName(tab.url) + "…" : tab.error
       ? "Page did not respond. Check the proxy in Settings or open it separately."
       : "Viewing " + hostName(tab.url));
     if (fallbackLink) {
@@ -407,7 +461,6 @@ function restoreSession() {
     tabs.push(tab);
     activeId = tab.id;
     showTab();
-    saveSession();
     if (url) navigate(url);
   }
 
@@ -415,6 +468,7 @@ function restoreSession() {
     const index = tabs.findIndex(tab => tab.id === id);
     if (index < 0) return;
     if (activeId === id) stopElementInspection();
+    wisp.stop(tabs[index]);
     clearTimeout(tabs[index].loadTimer);
     const frame = frames.get(id);
     if (frame) {
@@ -431,7 +485,6 @@ function restoreSession() {
     } else {
       renderTabs();
     }
-    saveSession();
 }
 
   function navigate(value, fromHistory, {launch=false}={}) {
@@ -448,7 +501,10 @@ function restoreSession() {
       tab = activeTab();
     }
     if (!tab) return;
-    if (launch) tab.proxyRequired=true;
+    tab.proxyRequired = launch || !(url.startsWith(searchPage.href + "?"));
+    wisp.stop(tab);
+    frames.get(tab.id)?.remove();
+    frames.delete(tab.id);
 
     if (tab.url !== url) tab.inspectedElement = "";
     if (!fromHistory) {
@@ -462,36 +518,31 @@ function restoreSession() {
     tab.url = url;
     tab.title = hostName(url);
 
-    const frame = getFrame(tab);
     beginLoading(tab);
-    // One navigation avoids a blank-frame load racing the target page.
     if (tab.proxyRequired) {
-      frame.dataset.cosmicRequireProxy="1";
-      frame.setAttribute("sandbox","allow-scripts allow-same-origin allow-forms");
-      frame.referrerPolicy="no-referrer";
-      if (typeof window.COSMIC_PRXY?.navigateFrame === "function") {
-        window.COSMIC_PRXY.navigateFrame(frame,url);
-      } else {
-        frame.dataset.cosmicProxyBlocked="1";
-        frame.src="about:blank";
-      }
-    } else frame.src = url;
-    frame.style.display = "block";
-    if (frame.parentElement !== view) view.appendChild(frame);
-
+      clearTimeout(tab.loadTimer); // Runtime attempts have their own independent deadlines.
+      void wisp.open(tab,url,wispRoute,memberProtocol);
+    } else {
+      const frame = getFrame(tab);
+      frame.src = url;
+      frame.style.display = 'block';
+      view.appendChild(frame);
+    }
     if (address) address.value = url;
     if (start) start.hidden = true;
-    if (frame.dataset.cosmicProxyBlocked && !window.COSMIC_PRXY?.state?.checking) failLoading(tab);
     updateStatus(tab);
     renderTabs();
     updateNavigationControls();
-    saveSession();
   }
 
   function home() {
     const tab = activeTab();
     if (!tab) return;
     stopElementInspection();
+    wisp.stop(tab);
+    frames.get(tab.id)?.remove();
+    frames.delete(tab.id);
+    tab.proxyRequired = false;
     tab.url = "";
     tab.title = "New tab";
     tab.inspectedElement = "";
@@ -509,8 +560,8 @@ function restoreSession() {
     const tab = activeTab();
     if (!tab || !tab.url) return;
     stopElementInspection();
-    const frame = getFrame(tab);
     if (tab.proxyRequired) { navigate(tab.url,true);return; }
+    const frame = getFrame(tab);
     beginLoading(tab);
     try {
       if (!frame.contentWindow) throw new TypeError("The page frame is unavailable.");
@@ -872,70 +923,6 @@ function restoreSession() {
     }
   }
 
-  let cosmicProxyCheckStartedAt=0;
-  let cosmicProxyCheckWatchdog=null;
-  function updateProxyState(snapshot) {
-    const state = snapshot || window.COSMIC_PRXY && window.COSMIC_PRXY.state || {};
-    if (!proxyState || !statusMode) return;
-
-    const subtitle = document.querySelector("#cn-browser .cn-subtitle");
-    proxyState.classList.remove("is-ready", "is-unverified", "is-direct", "is-checking");
-    if (state.checking) {
-      if(!cosmicProxyCheckStartedAt){
-        cosmicProxyCheckStartedAt=Date.now();
-        cosmicProxyCheckWatchdog=setTimeout(()=>{
-          if(window.COSMIC_PRXY?.state?.checking){
-            proxyState.textContent="Connection test is taking longer than expected";
-            statusMode.textContent="Verification is delayed. The selected proxy and browsing remain unchanged.";
-            if(subtitle)subtitle.textContent="Cosmic Pr-xy · verification delayed";
-          }
-        },12000);
-      }
-      if(Date.now()-cosmicProxyCheckStartedAt>=12000){
-        proxyState.textContent="Connection test is taking longer than expected";
-        statusMode.textContent="Verification is delayed. The selected proxy and browsing remain unchanged.";
-      }else{
-        proxyState.textContent = "Checking proxy…";
-        statusMode.textContent = "Testing the selected proxy endpoint.";
-        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · checking proxy…") subtitle.textContent = "Cosmic Pr-xy · checking proxy…";
-      }
-      proxyState.classList.add("is-checking");
-    } else if (state.available) {
-      cosmicProxyCheckStartedAt=0;
-      if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
-      const option = window.COSMIC_PRXY && window.COSMIC_PRXY.options[state.proxyOption];
-      if (state.verification === "unverified") {
-        proxyState.textContent = (option && option.label || "Proxy") + " unverified";
-        proxyState.classList.add("is-unverified");
-        statusMode.textContent = "Individual page access is unverified.";
-        if (subtitle) subtitle.textContent = "Cosmic Pr-xy · proxy mode";
-      } else if (state.verification === "opaque") {
-        proxyState.textContent = (option && option.label || "Proxy") + " reachable";
-        proxyState.classList.add("is-unverified");
-        statusMode.textContent = state.error
-          ? state.error
-          : "Provider responded, but browser security hides its HTTP status and page content.";
-        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " reachable") subtitle.textContent = "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " reachable";
-      } else {
-        proxyState.textContent = (option && option.label || "Proxy") + " active";
-        proxyState.classList.add("is-ready");
-        statusMode.textContent = state.error
-          ? state.error + " Some websites may still block embedded pages."
-          : "Proxy response verified. Some websites may still block embedded pages.";
-        if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active") subtitle.textContent = "Cosmic Pr-xy · " + (option && option.label || "Proxy") + " active";
-      }
-    } else {
-      cosmicProxyCheckStartedAt=0;
-      if(cosmicProxyCheckWatchdog){clearTimeout(cosmicProxyCheckWatchdog);cosmicProxyCheckWatchdog=null;}
-      proxyState.textContent = "Direct mode";
-      proxyState.classList.add("is-direct");
-      statusMode.textContent = state.error
-        ? state.error + " Direct mode is active."
-        : "All proxy checks failed; direct iframe mode is being used.";
-      if (subtitle && subtitle.textContent !== "Cosmic Pr-xy · direct mode") subtitle.textContent = "Cosmic Pr-xy · direct mode";
-    }
-  }
-
   fallbackLink = document.createElement("a");
   fallbackLink.className = "cn-external-fallback";
   fallbackLink.hidden = true;
@@ -953,42 +940,34 @@ function restoreSession() {
     } catch (_) {}
   });
 
+  window.addEventListener('pagehide', () => {
+    // Never keep a usable credential or relay worker in the back/forward cache.
+    memberProtocol = '';
+    for (const tab of tabs) {
+      wisp.stop(tab);
+      if (tab.proxyRequired) {
+        tab.wispState = 'setup';
+        tab.loading = false;
+        tab.wispRuntime = undefined;
+        frames.delete(tab.id);
+      }
+    }
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) showTab(); });
   loadBookmarks();
   renderBookmarks();
   renderShortcuts();
   bindControls();
   const launch=readLaunchRequest(location.href);
-  if (!restoreSession()) newTab();
-  else showTab();
+  newTab();
   if (launch.present) {
+    const clean = new URL(location.href);
+    clean.searchParams.delete('url');
+    history.replaceState(history.state, '', clean.pathname + clean.search + clean.hash);
     if (launch.destination) navigate(launch.destination,false,{launch:true});
     else {
-      // Do not restore a saved external page for a malformed explicit launch.
-      if (activeTab()?.url) home();
       setStatus("Invalid launch URL. Enter a full HTTP or HTTPS URL without credentials.");
     }
-  } else if (activeTab()?.url) navigate(activeTab().url,true);
-
-  if (window.COSMIC_PRXY && typeof window.COSMIC_PRXY.subscribe === "function") {
-    window.COSMIC_PRXY.subscribe(updateProxyState);
-    // The subscribe function now immediately calls the listener with current state,
-    // so no need to call updateProxyState again here.
-  } else {
-    updateProxyState({ checking: false, available: false });
   }
 
-  // Force initial UI update for subtitle in case subscribe wasn't available yet
-  updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false });
-
-  // Extra safety: call once more after a tick to catch any late state changes
-  queueMicrotask(() => updateProxyState(window.COSMIC_PRXY?.state || { checking: false, available: false }));
-
-  // Auto-connect to an available proxy in the background without blocking direct mode
-  setTimeout(() => {
-    const prxy = window.COSMIC_PRXY;
-    if (prxy && typeof prxy.checkAvailable === "function" && !prxy.state?.checking && !prxy.state?.available) {
-      if (launch.present || activeTab()?.proxyRequired) void prxy.checkAvailable(false);
-      else void prxy.checkAvailable(true);
-    }
-  }, 0);
 })();

@@ -245,6 +245,7 @@ jobs:
           node scripts/test-cosmic-poki-proxy.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-cosmic-prxy-launch.mjs
+          node scripts/test-cosmic-prxy-wisp.mjs
           node scripts/test-cosmic-prxy-search.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-word-filter.mjs
@@ -320,6 +321,11 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-prxy-mirrors-browser.mjs
+      - name: Render a controlled document over authenticated local Wisp in Chromium
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          npm --prefix .github/prxy-wisp ci --ignore-scripts --no-audit --no-fund
+          node scripts/test-cosmic-prxy-wisp-browser.mjs
       - name: Test Poki crop and fallback with a mock provider
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

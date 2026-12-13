@@ -1,0 +1,13 @@
+{
+  "name": "cosmic-prxy-isolated-runtime",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mercuryworkshop/epoxy-tls": "2.1.20-1",
+    "@mercuryworkshop/scramjet": "1.1.0",
+    "@titaniumnetwork-dev/ultraviolet": "3.2.10"
+  },
+  "devDependencies": {
+    "ws": "8.21.0"
+  }
+}

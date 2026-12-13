@@ -268,7 +268,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v41-launch"'), "Standalone app must load the status-watchdog browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v42-wisp"'), "Standalone app must load the Wisp browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),
@@ -282,14 +282,14 @@ assert.ok(browserCss.includes(".cn-load-indicator.is-loading") &&
   browserCss.includes("@keyframes cn-loading-sweep") &&
   browserCss.includes("@media(prefers-reduced-motion:reduce)"),
   "The loading bar must animate and respect reduced-motion preferences");
-assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v41"'), "Browser controller must load the cache-busted proxy runtime");
+assert.ok(browserJs.includes('import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v42"'), "Browser controller must load the cache-busted proxy runtime");
 assert.ok(proxyRuntime.includes('from "./notes-proxy-contract.mjs?v=cosmic-prxy-v39"'),
   "Proxy runtime must load the current URL contract rather than a cached version");
 assert.ok(prxyHtml.includes('href="./browser.css?v=cosmic-prxy-v18"'), "Standalone app must load its updated visual design");
-assert.ok(browserJs.includes('state.verification === "opaque"') &&
-  browserJs.includes('" reachable"') &&
+assert.ok(proxyRuntime.includes('state.verification === "opaque"') &&
+  proxyRuntime.includes('reachable; provider response is hidden') &&
   browserCss.includes(".cn-proxy-state.is-unverified:before"),
-  "Opaque route checks must be presented as reachable but unverified, not active");
+  "Opaque route checks must be presented as reachable; provider response is hidden, not active");
 assert.ok(browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/desynctutoring/s?cosmic=1"]') &&
   browserCss.includes('.cn-frame[src^="https://s3.amazonaws.com/math/s?cosmic=1"]') &&
   browserCss.includes("height:calc(100% + 88px);transform:translateY(-88px)"),
@@ -375,7 +375,7 @@ for (const marker of [
   "function renderDevtools()",
   "function openDevtools()",
   "function addBookmark()",
-  "window.COSMIC_PRXY.subscribe",
+  "wisp.open(tab,url,wispRoute,memberProtocol)",
   'const BOOKMARK_KEY = "cosmicPrxyBookmarksV1"'
 ]) {
   assert.ok(browserJs.includes(marker), "Cosmic Pr-xy browser controller is missing " + marker);
@@ -541,6 +541,6 @@ assert.ok(!prxyHtml.includes("Initializing…"),
   "Cosmic Pr-xy static HTML must never render stuck on Initializing");
 assert.ok(proxyRuntime.includes("verifyProxyOption") && /import\s*\{[\s\S]*verifyProxyOption[\s\S]*\}\s*from\s*["']\.\/notes-proxy-contract\.mjs/.test(proxyRuntime),
   "Cosmic Pr-xy runtime must import verifyProxyOption before calling it");
-assert.ok(browserJs.includes("prxy.checkAvailable(true)"),
-  "Cosmic Pr-xy browser startup must probe proxy availability in the background");
+assert.ok(!browserJs.includes("checkAvailable(true)") && browserJs.includes("createWispNavigation"),
+  "Cosmic Pr-xy startup must use the saved member route, not auto-discover legacy providers");
 console.log("Futurniture separation, Cosmic Pr-xy browser/proxy, Tools, Calculator, Account, and Cloud Save tests passed.");

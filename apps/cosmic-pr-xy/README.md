@@ -1,39 +1,34 @@
 # Cosmic Pr-xy
 
-Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previously inside Futurniture's Notes section.
+Cosmic Pr-xy is a multi-tab browser inside signed-in Cosmic. Enter an address, follow a web result, or build a launch link with `URL.searchParams.set('url', destination)`. The signed root hands the link to the same-origin app. Only full HTTP(S) URLs without credentials are valid launch destinations. The app removes the one-shot `url` query after reading it and opens the destination in the active tab—not in a new tab or at the top level.
 
-## Features
+## Member Wisp route
 
-- Multi-tab browser with a 12-tab limit
-- Address bar with in-app search results and a new-tab web search fallback
-- Back, forward, reload, and home controls
-- Alt+Left/Right navigation and Ctrl/Command+R reload shortcuts
-- Per-tab history for pages opened from Cosmic's address bar
-- Docked Developer Tools with Elements, Console, and Network panels
-- An element picker for same-origin embedded pages
-- Saved bookmarks and quick shortcuts
-- Fullscreen mode
-- Configurable proxy routes with automatic failover for verified, target-aware document endpoints
-- Direct iframe mode when a proxy is unavailable
+Set up the **isolated runtime origin** and **member relay WSS endpoint** in **Settings → Member Wisp route**. The saved route is those two public addresses, not a runtime preference. Use a dedicated origin with no Cosmic assets, authentication cookies, or other applications, and a relay URL in the exact form `wss://<relay-worker>/wisp/`. Secret-path URLs and URLs with query strings or credentials are rejected. Enter the relay's **complete member subprotocol item** (including any prefix specified by the relay) into the password field. The client offers `wisp` and that member item; the isolated runtime never receives the member item. Use a dedicated relay endpoint you trust; confirm its actual handshake contract before rollout. Browser developer tools can inspect the outgoing handshake, so do not share network exports. Nothing requires `WISP_SECRET` in a client URL or configuration file.
 
-## Notes
+For each Cosmic-managed navigation (including links followed from inside the rendered page), Cosmic tries **Scramjet**, then **Ultraviolet** for the same URL if Scramjet fails or takes too long. If both fail, the tab shows an error. There is no direct destination fallback. Redirects, form submissions, and subresources inside a running page use its current engine and are not replayed in a second engine. In-app search remains local. The previous provider settings are retained under legacy diagnostics; those iframe adapters do not handle Wisp browsing.
 
-This is a browser interface running inside Cosmic, not a standalone Chromium browser. Option 9 opens a fixed preconfigured destination; Options 4–8 open entered addresses in five Xylora mirrors; Options 10 and 11 use path-based proxy routes (Option 11 is the default); Option 12 is an additional YouTube-sourced Xylora mirror tested with Example Domain in an anonymous browser. Option 13 uses the supplied Doge proxy origin and starts its service worker before attempting a routed document; its availability and compatibility are unverified in the user’s network. The Xylora routes are explicit choices, excluded from unrelated automatic failover; only the first mirror has been confirmed by the user on their network. Cosmic crops the provider toolbar but cannot inspect or control its cross-origin contents, guarantee that the connection/loading page is hidden, or verify the current destination or network policy. Typed search phrases open a local results page, independent of the selected proxy. When web results are unavailable it can show reference results, and a regular new-tab web search is always available. The proxy check requests a uniquely marked test document in the background, never in the browsing pane. It rejects unrelated placeholder pages rather than treating any HTTP 200 response as proof a route works. If the provider blocks CORS, it falls back to a no-CORS reachability request and labels the result unverified: browsers do not expose an opaque response's HTTP status or page content. Back and Forward cover address-bar navigations stored by Cosmic; cross-origin links followed inside a proxy cannot be observed by the parent app. Developer Tools can inspect the document or select elements only when browser same-origin rules permit access; Console and Network data from cross-origin pages are not exposed to the app. Cosmic YouTube playback errors use configured fallback routes for a YouTube embed; Shorts entries also provide a per-item proxy fallback. No proxy can override site or network restrictions.
+The browser removes the old persisted `cosmicPrxySessionV1` record on startup. Back/Forward history, visited addresses and titles, authentication, and the active engine are kept only in memory by Cosmic. After a page reload or a new signed launch, unlock the saved route again to resume. Explicit bookmarks, appearance, and route settings remain saved. This is not a browser-wide history or site-storage eraser.
 
-**Test selected proxy** tests only the selected route. **Find a verified route** checks the document providers and uses one only if the response contains Cosmic’s test marker. Refract remains unavailable as a document provider; its public landing page is not a replacement for a verified routing contract.
+## Build and verify
 
-## Updating the S3 shells
+The pinned, separate runtime build lives in `.github/prxy-wisp/`:
 
-The optional replacement shell source is in `s3-shell/`. It can replace the existing Desync app page in the `desynctutoring/` and `math/` S3 prefixes if you control those buckets. This repository does not deploy or update those S3 objects automatically.
+```sh
+npm --prefix .github/prxy-wisp ci --ignore-scripts
+node .github/prxy-wisp/build.mjs .github/prxy-wisp/dist apps/cosmic-pr-xy/wisp-vendor
+node scripts/test-cosmic-prxy-launch.mjs
+node scripts/test-cosmic-prxy-wisp.mjs
+# Requires playwright-core, Chromium, and openssl; set CHROME_PATH to the browser executable.
+node scripts/test-cosmic-prxy-wisp-browser.mjs
+```
 
-The shell reads the URL fragment and embeds that destination directly in an iframe; it is not a server-side proxy. Sites that disallow iframe embedding can still refuse to display.
+The main Worker build includes only the trusted Epoxy/Wisp transport asset. The isolated Worker (`.github/prxy-wisp/wrangler.jsonc`) serves the rewriters and does not receive the member token. Configure `COSMIC_PARENT_ORIGIN` to the exact HTTPS Cosmic origin before serving the isolated shell. The shell sends remote requests over a per-attempt message port to a dedicated Worker on the Cosmic origin. Epoxy uses the member item only in its Wisp WebSocket handshake. The transport currently supports HTTP(S) documents and resources, not destination WebSockets, and buffers bounded response sizes. Sites depending on unsupported browser features or incompatible rewrites may fail. Review the bundled upstream license notices and corresponding-source obligations (Epoxy is AGPL-3.0-only) before public distribution.
 
-## Launch links
+The Chromium test uses an authenticated **loopback** Wisp relay that opens a real TCP connection to one controlled test server. A random document marker and a script fetched as a subresource must appear in the active Cosmic tab, and the test forces both engine fallback and rejection with a wrong member credential. This does **not** prove a browser can use the deployed Cloudflare relay. The relay's allowlist and broad-mode switches are not altered by Cosmic.
 
-Build a link with `URL` and `searchParams.set('url', destination)` rather than interpolating the destination into the query string. The Cosmic Pr-xy app reads the destination on startup; a signed launch from Cosmic's root hands off to the app on the same origin. The launch uses the saved proxy option and the browser's existing `navigate → COSMIC_PRXY.navigateFrame → routeFrame` path. If the option can't open the requested URL, the active tab displays the destination and asks for a working route instead of making a direct request. Ordinary tabs retain their existing routing and fallback behavior. A launch tab does not automatically fall back to direct mode on reload, history navigation, or failed route checks.
+For the deployed test, keep the relay restricted to its existing allowlist (`httpbin.org` and `neverssl.com`, TCP ports 80/443). In a fresh Chromium profile, use a signed link to an approved endpoint that returns a unique marker, such as a controlled `httpbin.org` response encoding a fresh nonce. Unlock the staging member route locally. Confirm the exact marker renders inside the active tab, the top-level page stays on Cosmic, and a request to the same destination is not made directly. Check denial with an invalid test credential and a disallowed destination. A redirect, successful WebSocket upgrade, or `/health` response alone is not a render test. Keep broad relay access disabled unless the relay has `ALLOW_ANY_PUBLIC_HOSTS=true`, valid `MEMBER_TOKEN_HASHES`, and a working global Durable Object limiter, and the authenticated staging tests have passed. Do not treat these tests as capacity or universal compatibility evidence.
 
-## Cloudflare Wisp transport status
+## Optional S3 shells
 
-This checkout does **not** ship a BareMux, Epoxy, Scramjet, or Ultraviolet runtime. The current browser uses iframe adapters for external document providers and provider-hosted browser shells; it has no browser-side rewriter/transport slot that can accept a WebSocket URL. The separate Cloudflare Wisp relay is not an HTTP document provider or an iframe URL. It is deliberately not registered as a route, and no calls or credentials are sent to it. Existing defaults are unchanged.
-
-The proposed relay permits `httpbin.org` and `neverssl.com`, on ports 80/443 only. Keep that policy enforced server-side. A browser connecting directly to the current shared-secret URL would expose the secret in its networking tools even if it came from a server environment variable. A future integration needs a compatible, isolated client runtime and an authenticated relay entry point that does not disclose the shared relay secret, with rate and abuse controls. Before enabling it, verify in a fresh browser that a controlled allowed-host page displays inside Cosmic, and test rejection of disallowed hosts/ports. The launch browser test uses a mocked existing document route; it is not a live Wisp test.
+The unrelated optional Desync replacement shell is in `s3-shell/`. This repository does not deploy those objects. That shell is not a Wisp runtime and is not used for Cosmic launch links.

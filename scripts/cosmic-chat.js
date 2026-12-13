@@ -220,7 +220,7 @@
     const key=String(username||'').normalize('NFC').trim().toLowerCase();
     return state.boot?.personal_nicknames?.[key]||fallback||username||'Cosmic member';
   }
-  function applyChatTheme(){document.body.dataset.chatTheme=window.CosmicColorMode?.getMode()||(localStorage.getItem('cosmic-color-mode')==='light'?'light':'dark');}
+  function applyChatTheme(){document.body.dataset.chatTheme=window.CosmicColorMode?.getMode()||(localStorage.getItem('cosmic-color-mode')==='dark'?'dark':'light');}
   function renderIdentity() {
     if(!state.boot)return;
     $('chat-current-user').textContent=state.boot.profile?.display_name||state.boot.user||state.account?.username||'Cosmic member';
@@ -1968,7 +1968,7 @@
     });
     section('Appearance');
     const preference=localStorage.getItem('cosmic-color-mode');
-    const theme=field('Theme',select([['light','Light mode'],['dark','Dark mode'],['scheduled','Follow Cosmic’s schedule']],['light','scheduled'].includes(preference)?preference:'dark'));
+    const theme=field('Theme',select([['light','Light mode'],['dark','Dark mode'],['scheduled','Follow Cosmic’s schedule']],['dark','scheduled'].includes(preference)?preference:'light'));
     const font=field('Font',select([['system','System'],['rounded','Rounded'],['serif','Serif'],['mono','Monospace']],profile.font_family||localStorage.getItem('cosmicChatFontV1')||'system'));
     const size=field('Message size',select([['small','Small'],['medium','Medium'],['large','Large']],profile.message_size||localStorage.getItem('cosmicChatMessageSizeV1')||'medium'));
     section('Privacy');

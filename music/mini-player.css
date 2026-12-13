@@ -24,3 +24,7 @@
 #cosmic-music-panel li{margin:0 0 4px;font-size:12px}
 #cosmic-music-panel li button{width:100%;text-align:left;overflow-wrap:anywhere}
 #cosmic-music-panel footer{border-top:1px solid #376c7c;padding-top:9px;font-size:11px}
+#cosmic-music-overlay #cosmic-music-button{cursor:grab;touch-action:none;user-select:none}
+#cosmic-music-overlay #cosmic-music-button:active{cursor:grabbing}
+#cosmic-music-overlay.user-position #cosmic-music-panel{left:var(--mini-offset,0px);top:auto;bottom:calc(100% + 9px);max-height:min(540px,var(--mini-space,70vh))}
+#cosmic-music-overlay.user-position.opens-down #cosmic-music-panel{top:calc(100% + 9px);bottom:auto}

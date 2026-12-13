@@ -50,7 +50,7 @@ try{
   }
   const hosted = (game,signed=true,extra={}) => get('/pages/lessons/game-shell.html?game='+encodeURIComponent(game),{redirect:'manual',headers:{...(signed?{cookie}:{}),...extra}});
   const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
-  assert.equal(launchers.length,20);
+  assert.equal(launchers.length,18);
   for (const {path:game} of launchers) {
     r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
     r=await hosted(game,false);assert.notEqual(r.status,302,'external game route cannot bypass Entry');

@@ -8487,7 +8487,7 @@ function injectCosmicPageTools(html, pageUrl) {
   if (/^\/(?:math|ban|calculus-study)(?:[/.]|$)/i.test(url.pathname)) return html;
   let tag = '';
   if (!html.includes('data-cosmic-quick-exit')) tag += `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=1"></script>`;
-  if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=2"></script>`;
+  if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=3"></script>`;
   if (!tag) return html;
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i,head=>head+'\n'+tag+'\n');
   if (/<html\b[^>]*>/i.test(html)) return html.replace(/<html\b[^>]*>/i,root=>root+'<head>'+tag+'</head>');

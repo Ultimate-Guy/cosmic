@@ -482,7 +482,7 @@
 
   function applyMusic(){
     const audio=ensureMusicElement();if(!audio)return;
-    const enabled=get('cosmic-music-enabled','false')==='true';
+    const enabled=get('cosmic-music-enabled','false')==='true' && get('cosmic-music-continue-v1','false')!=='true';
     const muted=get('cosmic-music-muted','false')==='true';
     const volume=Math.max(0,Math.min(1,Number(get('cosmic-music-volume','35'))/100));
     const track=get('cosmic-music-track','library-default');

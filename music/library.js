@@ -2,13 +2,15 @@
   try { if (sessionStorage.getItem('cosmicGamesAccessGrantedV1') !== '1') return; }
   catch (_) { return; }
   const byId = id => document.getElementById(id);
-  const audio = document.querySelector('.player audio');
+  const player = window.CosmicMusicPlayer;
+  if (!player) return;
+  const {audio} = player.state();
   const search = byId('search'), list = byId('music-packs'), status = byId('status');
   const previous = byId('previous-track'), next = byId('next-track'), toggle = byId('play');
   const seek = byId('seek'), favorite = byId('favorite'), volume = byId('volume');
   const views = [...document.querySelectorAll('[data-view]')];
   const viewNames = {library:'Saved music', favorites:'Favorites', recent:'Recently played', queue:'Queue', search:'Search results'};
-  let packs = [], selected = null, source = '', epoch = 0, ready = false, view = 'library';
+  let packs = [], selected = null, ready = false, view = 'library';
   const normalize = value => String(value).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const report = text => { status.textContent = text; };
   function read(key) {
@@ -21,7 +23,7 @@
     try { localStorage.setItem('cosmic-music-room-' + key, JSON.stringify(value)); } catch (_) {}
   }
   let favorites = read('favorites'), recent = read('recent');
-  const keyFor = (pack,index) => JSON.stringify([pack.id,index,pack.tracks[index].name]);
+  const {keyFor} = player;
   function markCurrent() {
     for (const button of list.querySelectorAll('button[data-track]')) {
       if (selected?.key === button.dataset.track) button.setAttribute('aria-current','true');
@@ -48,52 +50,13 @@
     toggle.textContent = playing ? '❚❚' : '▶';
     toggle.setAttribute('aria-label',playing ? 'Pause' : 'Play');
   }
-  function clear() {
-    selected = null;
-    audio.pause();
-    audio.removeAttribute('src');
-    audio.load();
-    if (source) URL.revokeObjectURL(source);
-    source = '';
-    previous.disabled = next.disabled = toggle.disabled = true;
-    byId('current-track').textContent = 'Nothing playing';
-    byId('current-pack').textContent = 'Choose a track to begin';
-    updateTransport();
-    markCurrent();
-  }
-  function start() {
-    const url = source;
-    audio.play().catch(error => {
-      if (source !== url || error.name === 'AbortError') return;
-      report(error.name === 'NotAllowedError' ? 'Press Play to start.' : 'This track could not be played.');
-    });
-  }
-  function play(pack, index) {
-    const track = pack?.tracks[index];
-    if (!(track?.blob instanceof Blob)) return;
-    clear();
-    selected = {id:pack.id,index,key:keyFor(pack,index)};
-    source = URL.createObjectURL(track.blob);
-    byId('current-track').textContent = track.name;
-    byId('current-pack').textContent = `${pack.name} · Track ${index + 1} of ${pack.tracks.length}`;
-    previous.disabled = index === 0;
-    next.disabled = index === pack.tracks.length - 1;
-    toggle.disabled = false;
-    audio.src = source;
-    if (view === 'queue') render();
-    markCurrent();
-    start();
-  }
-  function step(offset) {
-    if (selected) play(packs.find(pack => pack.id === selected.id), selected.index + offset);
-  }
   function makeRow({pack,index,track}) {
     const row = document.createElement('div'), art = document.createElement('span');
     const text = document.createElement('div'), button = document.createElement('button'), detail = document.createElement('span');
     row.className = 'row'; art.className = 'row-art'; text.className = 'row-info';
     art.setAttribute('aria-hidden','true'); art.textContent = '♫';
     button.type = 'button'; button.className = 'track-name'; button.dataset.track = keyFor(pack,index); button.textContent = track.name;
-    button.addEventListener('click', () => play(pack,index));
+    button.addEventListener('click', () => player.play(pack,index));
     detail.textContent = pack.name;
     text.append(button,detail); row.append(art,text);
     return row;
@@ -136,19 +99,6 @@
     const empty = {library:'No saved music yet. Add a pack in Cosmic Studio.', favorites:'Use the heart on the player to save a favorite.', recent:'Tracks you play will appear here.', queue:'Play a track to see what’s next in its pack.'};
     report(shown ? `${shown} ${shown === 1 ? 'track' : 'tracks'}` : !packs.length && activeView === 'search' ? empty.library : query ? 'No matching tracks or packs.' : empty[view]);
   }
-  async function refresh() {
-    const current = ++epoch;
-    try {
-      const saved = await window.CosmicSavedMusic.readPacks();
-      if (current !== epoch) return;
-      packs = saved.filter(pack => Array.isArray(pack.tracks) && pack.tracks.length);
-      if (selected && !packs.some(pack => pack.id === selected.id)) clear();
-      ready = true;
-      render();
-    } catch (_) {
-      if (current === epoch && !ready) report('This browser could not open your saved music library.');
-    }
-  }
   for (const button of views) button.onclick = () => {
     view = button.dataset.view;
     search.value = '';
@@ -168,22 +118,39 @@
   byId('glow').onclick = event => event.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('music-glow')));
   byId('search-form').onsubmit = event => { event.preventDefault(); render(); };
   search.addEventListener('keydown',event => { if(event.key === 'Escape' && search.value){event.preventDefault();search.value='';render();} });
-  previous.onclick = () => step(-1);
-  next.onclick = audio.onended = () => step(1);
-  toggle.onclick = () => audio.paused ? start() : audio.pause();
-  seek.oninput = () => { if (Number.isFinite(audio.duration)) audio.currentTime = Number(seek.value) / 1000 * audio.duration; };
-  volume.oninput = () => { audio.volume = Number(volume.value) / 100; };
-  volume.oninput();
-  for (const event of ['timeupdate','loadedmetadata','durationchange','play','pause','ended']) audio.addEventListener(event,updateTransport);
-  audio.addEventListener('playing',() => {
-    if (!selected || recent[0] === selected.key) return;
-    recent = [selected.key,...recent.filter(id => id !== selected.key)].slice(0,60);
-    write('recent',recent);
-    if (view === 'recent') render();
+  previous.onclick = () => player.step(-1);
+  next.onclick = () => player.step(1);
+  toggle.onclick = player.toggle;
+  seek.oninput = () => player.seek(Number(seek.value) / 1000 * audio.duration);
+  volume.oninput = () => player.setVolume(Number(volume.value) / 100);
+  if (!player.enabled()) volume.oninput();
+  player.subscribe((state,type)=>{
+    packs=state.packs;selected=state.selected;ready=state.mode==='ready';
+    if (type==='library' || type==='init') {
+      if (state.mode==='error') report('This browser could not open your saved music library.');
+      else if (ready) render();
+    }
+    if (type==='track' || type==='init') {
+      const {pack}=state;
+      previous.disabled=!selected || selected.index===0;
+      next.disabled=!selected || selected.index===pack?.tracks.length-1;
+      toggle.disabled=!selected;
+      byId('current-track').textContent=selected?.name || 'Nothing playing';
+      byId('current-pack').textContent=selected && pack ? `${pack.name} · Track ${selected.index + 1} of ${pack.tracks.length}` : 'Choose a track to begin';
+      if (view==='queue') render();
+      markCurrent();
+    }
+    if(type==='playing' && selected && recent[0]!==selected.key) {
+      recent=[selected.key,...recent.filter(id=>id!==selected.key)].slice(0,60);
+      write('recent',recent);
+      if(view==='recent') render();
+    }
+    if (state.failure) report(state.failure);
+    volume.value=Math.round(audio.volume*100);
+    updateTransport();
   });
   search.addEventListener('input',render);
-  window.addEventListener('pagehide',clear);
-  window.addEventListener('pageshow',refresh);
-  window.addEventListener('focus',refresh);
-  refresh();
+  window.addEventListener('pageshow',player.refresh);
+  window.addEventListener('focus',player.refresh);
+  void player.refresh();
 })();

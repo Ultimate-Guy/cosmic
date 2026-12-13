@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   if (window.__COSMIC_GLOBAL_STATE__) return;
+  const globalScript = document.currentScript?.src;
   window.__COSMIC_GLOBAL_STATE__ = true;
   function installPanicKey(){
     if(window.__COSMIC_PANIC_GLOBAL__) return;
@@ -68,6 +69,15 @@
   }
   function boot(){
     if(!document.body){document.addEventListener('DOMContentLoaded',boot,{once:true});return;}
+    if (globalScript) {
+      try {
+        if (sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1') {
+          const music = document.createElement('script');
+          music.src = new URL('cosmic-music-popup.js?v=1',globalScript);
+          document.head.append(music);
+        }
+      } catch (_) {}
+    }
     void sync(true);
     window.setInterval(()=>void sync(),300000);
     window.addEventListener('focus',()=>void sync());

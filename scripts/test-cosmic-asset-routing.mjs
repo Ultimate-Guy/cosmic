@@ -44,6 +44,10 @@ try{
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
+  for(const path of ['/scripts/cosmic-music-player.js','/scripts/cosmic-music-popup.js','/music/mini-player.css']) {
+    r=await get(path,{headers:{cookie}});assert.equal(r.status,200,`${path} should load on Cosmic pages`);
+    assert.match(r.headers.get('content-type'),/javascript|text\/css/);
+  }
   r=await get('/music/online?q=test',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
   r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
   r=await get('/api/music/catalog?q=test');assert.equal(r.status,404,'catalog is Entry gated');

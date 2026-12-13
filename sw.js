@@ -1,4 +1,4 @@
-const CACHE = 'cosmic-shell-v16';
+const CACHE = 'cosmic-shell-v17';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -23,6 +23,9 @@ const COMMAND_CENTER_PRECACHE = [
   './scripts/cosmic-notification-toasts.js',
   './scripts/cosmic-offline-packs.js',
   './scripts/cosmic-offline-music.js',
+  './scripts/cosmic-music-popup.js',
+  './scripts/cosmic-music-player.js',
+  './music/mini-player.css',
   './pages/lessons/games.json',
   './apps/apps.json'
 ];
@@ -48,6 +51,9 @@ const COMMAND_CENTER_ASSET_PATHS = new Set([
   '/scripts/cosmic-notification-toasts.js',
   '/scripts/cosmic-offline-packs.js',
   '/scripts/cosmic-offline-music.js',
+  '/scripts/cosmic-music-popup.js',
+  '/scripts/cosmic-music-player.js',
+  '/music/mini-player.css',
   '/pages/lessons/games.json',
   '/pages/lessons/games-search-index.json',
   '/apps/apps.json'

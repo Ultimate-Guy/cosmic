@@ -1,0 +1,113 @@
+(() => {
+  'use strict';
+  const root = new URL('../',document.currentScript.src);
+  const key = 'cosmic-music-continue-v1';
+  const check = 'cosmic-music-session-v1';
+  const read = (store,id) => { try { return window[store].getItem(id); } catch { return null; } };
+  if (read('sessionStorage','cosmicGamesAccessGrantedV1')!=='1' || document.getElementById('cosmic-music-overlay')) return;
+  let otherFrame = false;
+  try { otherFrame = window.top!==window && window.top.location.origin===location.origin && !!window.top.document.querySelector('iframe#game,iframe#appframe,iframe[data-cosmic-game-frame]'); } catch {}
+  if (otherFrame) return;
+  const setting = document.getElementById('continueSavedMusic');
+  const savedPage = !!document.querySelector('.player #current-track');
+  if (savedPage) return;
+  const loadPlayer = () => window.CosmicMusicPlayer ? Promise.resolve(window.CosmicMusicPlayer) : pending ||= new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=new URL('scripts/cosmic-music-player.js?v=1',root);
+    script.onload=()=>window.CosmicMusicPlayer ? resolve(window.CosmicMusicPlayer) : reject(new Error('Player unavailable'));
+    script.onerror=reject;
+    document.head.append(script);
+  }).catch(error=>{pending=null;throw error;});
+  let pending, player, attached=false, lastQueue='';
+  if (setting) {
+    const sync=()=>{setting.checked=read('localStorage',key)==='true';};
+    sync();
+    window.addEventListener('storage',e=>{if (!e.key || e.key===key) sync();});
+    window.addEventListener('pageshow',sync);
+    setting.addEventListener('change',async()=>{
+      const on=setting.checked;
+      setting.disabled=true;
+      const status=document.getElementById('continueSavedMusicStatus');
+      try {
+        const engine=await loadPlayer();
+        status.textContent=engine.setEnabled(on) ? (on?'Background playback enabled for saved tracks.':'Background playback turned off.') : 'This browser could not save the setting.';
+      } catch { status.textContent='The music player could not start.'; }
+      finally { sync();setting.disabled=false; }
+    });
+  }
+  const css=document.createElement('link');
+  css.rel='stylesheet';css.href=new URL('music/mini-player.css?v=1',root);document.head.append(css);
+  const overlay=document.createElement('div');
+  overlay.id='cosmic-music-overlay';overlay.hidden=true;
+  overlay.innerHTML=`<button type="button" id="cosmic-music-button" aria-expanded="false" aria-controls="cosmic-music-panel">♫ Music</button>
+  <section id="cosmic-music-panel" aria-labelledby="cosmic-mini-title" hidden>
+    <header><h2 id="cosmic-mini-title">Cosmic Music</h2><button type="button" data-mini="close" aria-label="Close Music">×</button></header>
+    <div class="mini-current"><span aria-hidden="true">♫</span><div><strong data-mini="track">Nothing playing</strong><p data-mini="pack">Play a saved track to start.</p></div></div>
+    <div class="mini-controls"><button type="button" data-mini="previous" disabled>Previous</button><button type="button" data-mini="play" disabled>Play</button><button type="button" data-mini="next" disabled>Next</button></div>
+    <label class="mini-slider"><span>Progress</span><input type="range" data-mini="seek" min="0" max="1000" value="0" disabled></label>
+    <label class="mini-slider"><span>Volume</span><input type="range" data-mini="volume" min="0" max="100" value="80"></label>
+    <p data-mini="status" role="status"></p>
+    <h3 data-mini="queue-title">Saved music</h3><ul data-mini="queue"></ul>
+    <footer><a data-mini="library">Open Listening Room</a><a data-mini="settings">Music settings</a></footer>
+  </section>`;
+  const button=overlay.querySelector('#cosmic-music-button'), panel=overlay.querySelector('section');
+  const find=name=>overlay.querySelector(`[data-mini="${name}"]`);
+  find('library').href=new URL('music/index.html',root);
+  find('settings').href=new URL('settings/settings.html#saved-music-background',root);
+  document.body.append(overlay);
+  overlay.hidden=false;
+  function place() {
+    overlay.classList.toggle('near-home',!!document.getElementById('cosmic-game-home') || !!document.getElementById('cosmic-home-button') || !!document.getElementById('home') && !!document.querySelector('iframe,canvas'));
+  }
+  place();
+  window.addEventListener('load',place,{once:true});
+  function render({audio,packs,selected,pack,mode,failure}) {
+    const play=find('play'), playing=!!selected && !audio.paused && !audio.ended;
+    const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+    setText(play,playing?'Pause':'Play');
+    play.disabled=!selected && !packs.length;
+    setText(find('track'),selected?.name || 'Nothing playing');
+    setText(find('pack'),pack?.name || 'Play a saved track to start.');
+    find('previous').disabled=!selected || selected.index===0;
+    find('next').disabled=!selected || !pack?.tracks[selected.index+1];
+    const seek=find('seek');seek.disabled=!(audio.duration>0 && Number.isFinite(audio.duration));
+    seek.value=seek.disabled?0:Math.round(audio.currentTime/audio.duration*1000);
+    find('volume').value=Math.round(audio.volume*100);
+    setText(find('status'),failure || (mode==='loading'?'Loading saved tracks…':mode==='error'?'Saved music could not be loaded.':mode==='ready' && !packs.length?'Import music in Cosmic Studio to get started.':''));
+    const items = pack && selected ? pack.tracks.slice(selected.index+1).map((track,i)=>({pack,track,index:selected.index+1+i})) : packs.flatMap(pack=>pack.tracks.map((track,index)=>({pack,track,index}))).slice(0,24);
+    const title=selected?'Up next in this pack':'Saved music';
+    setText(find('queue-title'),title);
+    const queueId=JSON.stringify([title,mode,items.map(({pack,track,index})=>[pack.id,track.name,index])]);
+    if (lastQueue===queueId) return;
+    lastQueue=queueId;
+    const list=find('queue');list.replaceChildren();
+    if (selected && !items.length) { const li=document.createElement('li');li.textContent='End of this pack.';list.append(li); }
+    for (const {pack,track,index} of items) {
+      const li=document.createElement('li'), action=document.createElement('button');
+      action.type='button';action.textContent=track.name;
+      action.onclick=()=>{player.play(player.state().packs.find(item=>item.id===pack.id),index);find('play').focus();};li.append(action);list.append(li);
+    }
+  }
+  async function open() {
+    panel.hidden=false;button.setAttribute('aria-expanded','true');find('close').focus();
+    find('status').textContent='Loading saved tracks…';
+    try {
+      player=await loadPlayer();
+      if (!attached) { attached=true;player.subscribe(render); }
+      await player.refresh();
+    } catch { find('status').textContent='The music player could not start.'; }
+  }
+  function close(restoreFocus=true) {
+    panel.hidden=true;button.setAttribute('aria-expanded','false');if (restoreFocus) button.focus();
+  }
+  button.onclick=()=>panel.hidden?void open():close();
+  find('close').onclick=()=>close();
+  find('previous').onclick=()=>player?.step(-1);
+  find('next').onclick=()=>player?.step(1);
+  find('play').onclick=()=>player?.toggle();
+  find('seek').oninput=event=>{if (player) player.seek(Number(event.target.value)/1000*player.state().audio.duration);};
+  find('volume').oninput=event=>player?.setVolume(Number(event.target.value)/100);
+  overlay.addEventListener('keydown',event=>{if (!panel.hidden && event.key==='Escape'){event.stopPropagation();close();}});
+  document.addEventListener('pointerdown',event=>{if (!panel.hidden && !overlay.contains(event.target)) close(false);});
+  if (read('localStorage',key)==='true' && read('sessionStorage',check)) void loadPlayer().catch(()=>{});
+})();

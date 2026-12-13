@@ -103,11 +103,16 @@ try{
   await page.evaluate(blockPopup);
   await page.addInitScript(blockPopup);
   internetUnavailable=true;
-  await context.setOffline(true);
+  // The test server drops all requests. Signal the network change in the
+  // current page without Chromium's request emulation affecting the worker.
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+    window.dispatchEvent(new Event('offline'));
+  });
   // The offline event redraws the dashboard. Wait for the new link before
   // activating it, so a rerender cannot swallow a click mid-gesture.
   await page.locator('.cc-offline-banner').waitFor();
-  await link.evaluate(button=>button.click());
+  await link.click();
   await waitForNavigation(page,offlinePacksURL,'Offline Packs click after disconnection');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   const retry=page.getByRole('button',{name:'Open offline cloak'});

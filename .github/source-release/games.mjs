@@ -30,13 +30,13 @@ export default {async fetch(request,env) {
   const range=request.headers.get('Range');
   if (range && /^bytes=\d+-\d*$/.test(range)) headers.Range=range;
   try {
-    const upstream=await fetch(target,{method:request.method,headers,redirect:'error',cf:{cacheEverything:true,cacheTtlByStatus:{'200-206':86400,'300-599':0}}});
-    if (!upstream.ok) return new Response(null,{status:upstream.status===404?404:502});
+    const upstream=await fetch(target,{method:request.method,headers,redirect:'manual'});
+    if (!upstream.ok) return new Response(null,{status:upstream.status===404?404:502,headers:{'X-Cosmic-Upstream-Status':String(upstream.status)}});
     const output=new Headers({'Content-Type':MIME[path.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Cosmic-Source-Commit':env.SOURCE_COMMIT,'Cache-Control':'public, max-age=60'});
     for (const name of ['Accept-Ranges','Content-Range','Content-Length']) {
       const value=upstream.headers.get(name);
       if(value!==null && (name!=='Content-Length' || !upstream.headers.has('Content-Encoding'))) output.set(name,value);
     }
     return new Response(upstream.body,{status:upstream.status,headers:output});
-  } catch { return new Response(null,{status:502}); }
+  } catch (error) { console.error('Pinned game fetch failed',error?.name,error?.message);return new Response(null,{status:502,headers:{'X-Cosmic-Upstream-Status':'fetch-error'}}); }
 }};

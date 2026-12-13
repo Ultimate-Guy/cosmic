@@ -584,6 +584,9 @@ jobs:
           bun install --frozen-lockfile
           bun run build
           test -s dist/index.html
+          # Pages-specific rules aren't valid for Workers static assets. Our
+          # deploy config already defines the SPA fallback and response headers.
+          rm -f dist/_redirects dist/_headers
           cp license dist/LICENSE
       - uses: actions/upload-artifact@v4
         if: steps.source.outputs.changed == 'true'

@@ -333,7 +333,7 @@ try {
     const headers=new Headers(options.headers);
     for(const name of ['Cookie','Authorization','Origin','Referer'])assert.equal(headers.has(name),false);
     return Response.json({tracks:[
-      {trackId:'155102871061270528',title:'Example track',artistNames:['Example artist'],explicit:true,stream:'must-not-forward'},
+      {trackId:'155102871061270528',title:'Example track',artistNames:['Example artist'],explicit:true,stream:'must-not-forward',artwork:'https://apiv2.monochrome.st/default/proxy/mi/AlbumArt_1.jpg'},
       {id:'155102871061270528',title:'duplicate'},
       {id:'../fail',title:'bad id'},
       {id:'99',title:'unplayable',playable:false},
@@ -347,7 +347,7 @@ try {
     assert.equal((await worker.fetch(req('/api/music/catalog?q=foo%0D%0Abar',{Cookie:formCookie}),env)).status,400);
     const result=await worker.fetch(req(catalogPath,{Cookie:formCookie,Authorization:'discard-me'}),env);
     assert.equal(result.status,200);
-    assert.deepEqual(await result.json(),{ok:true,tracks:[{id:'155102871061270528',title:'Example track',artist:'Example artist',explicit:true},{id:'x:Modern_Track-12',title:'New track',artist:'',explicit:false,album:'Album',duration:120000}]});
+    assert.deepEqual(await result.json(),{ok:true,tracks:[{id:'155102871061270528',title:'Example track',artist:'Example artist',explicit:true,artwork:'https://apiv2.monochrome.st/default/proxy/mi/AlbumArt_1.jpg'},{id:'x:Modern_Track-12',title:'New track',artist:'',explicit:false,album:'Album',duration:120000}]});
     assert.equal(requests.length,1);
     globalThis.fetch=async()=>new Response('upstream blocked',{status:403});
     assert.equal((await worker.fetch(req(catalogPath,{Cookie:formCookie}),env)).status,502);

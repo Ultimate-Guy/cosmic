@@ -10,6 +10,7 @@
   const screenTitle = document.getElementById('screen-title');
   const screenMeta = document.getElementById('screen-meta');
   const screenOpen = document.getElementById('screen-open');
+  const screenArt = document.getElementById('screen-art');
   const initialStatus = status.textContent;
   let active, selected;
   function showTrack(row, button) {
@@ -19,6 +20,18 @@
     screenTitle.textContent = row?.title || 'Choose a track';
     const duration = row?.duration ? `${Math.floor(row.duration / 60000)}:${String(Math.floor(row.duration / 1000) % 60).padStart(2,'0')}` : '';
     screenMeta.textContent = row ? [row.artist,row.album,duration,row.explicit ? 'Explicit' : ''].filter(Boolean).join(' · ') || 'Track details unavailable.' : 'Select a search result to see it on this screen.';
+    screenArt.querySelector('img')?.remove();
+    if (row?.artwork) {
+      const image = new Image();
+      image.alt = '';
+      image.crossOrigin = 'anonymous';
+      image.referrerPolicy = 'no-referrer';
+      image.hidden = true;
+      image.addEventListener('load',()=>{ image.hidden = false; },{once:true});
+      image.addEventListener('error',()=>image.remove(),{once:true});
+      image.src = row.artwork;
+      screenArt.append(image);
+    }
     screenOpen.hidden = !row;
     if (row) {
       screenOpen.href = new URL(`track/tracks/${row.id}`,official).href;
@@ -65,7 +78,8 @@
         : typeof row.artist==='string' ? row.artist : '';
       const album = publicResponse ? row.albumTitle : row.album;
       const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
-      ids.add(id);output.push({id,title,artist:artist.slice(0,240),album:typeof album==='string'?album.trim().slice(0,180):'',duration,explicit:row.explicit===true});
+      const artwork = typeof row.artwork==='string' && /^https:\/\/apiv2\.monochrome\.st\/default\/proxy\/mi\/[A-Za-z0-9_-]{1,1024}\.(?:jpe?g|png|webp)$/.test(row.artwork) ? row.artwork : '';
+      ids.add(id);output.push({id,title,artist:artist.slice(0,240),album:typeof album==='string'?album.trim().slice(0,180):'',duration,artwork,explicit:row.explicit===true});
       if(output.length===16)break;
     }
     return output;

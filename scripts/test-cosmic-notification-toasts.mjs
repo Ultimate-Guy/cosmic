@@ -97,13 +97,17 @@ for(const path of ['/', '/hub', '/settings/settings.html', '/apps/apps.html', '/
     assert.equal(inject(result,origin+path),result,path+' injection is idempotent');
   }
 }
+const quickExitStart=worker.indexOf('function injectCosmicQuickExit(');
+const quickExit=new Function(worker.slice(quickExitStart,injectionStart)+';return injectCosmicQuickExit;')();
 const deadplateStart=worker.indexOf('async function serveDeadplateAsset(');
 const deadplateSource=worker.slice(deadplateStart,worker.indexOf('\nasync function serveGfiles(',deadplateStart));
-const deadplate=new Function('injectCosmicNotificationToasts','decodeSafeUgsPath','encodeUgsPathPart','fetch',deadplateSource+';return serveDeadplateAsset;')(
-  inject, path=>path.split('/'),encodeURIComponent,async()=>new Response('<!doctype html><html><head></head><body></body></html>',{headers:{ETag:'old'}})
+const deadplate=new Function('injectCosmicNotificationToasts','injectCosmicQuickExit','decodeSafeUgsPath','encodeUgsPathPart','fetch',deadplateSource+';return serveDeadplateAsset;')(
+  inject, quickExit, path=>path.split('/'),encodeURIComponent,async()=>new Response('<!doctype html><html><head></head><body></body></html>',{headers:{ETag:'old'}})
 );
 const deadplateHtml=await deadplate(new Request(origin+'/deadplate-assets/index.html'));
-assert.ok((await deadplateHtml.text()).includes(loader),'direct Deadplate game documents load the banners');
+const deadplateMarkup=await deadplateHtml.text();
+assert.ok(deadplateMarkup.includes(loader),'direct Deadplate game documents load the banners');
+assert.ok(deadplateMarkup.includes('data-cosmic-quick-exit'),'direct game documents also get the quick-exit shortcut');
 assert.equal(deadplateHtml.headers.has('ETag'),false,'transformed game HTML must not keep upstream validators');
 const deadplateAsset=await deadplate(new Request(origin+'/deadplate-assets/game.js'));
 assert.ok(!(await deadplateAsset.text()).includes(loader),'non-HTML Deadplate assets remain untouched');
@@ -118,6 +122,7 @@ assert.ok(!/cosmic/i.test(study),'public math façade must not expose the site n
 for(const blocked of [study,ban]){
   assert.ok(!blocked.includes('cosmic-notification-toasts.js'));
   assert.equal(inject(blocked,origin+'/'),blocked,'blocked HTML must not gain a loader even at a regular site URL');
+  assert.equal(quickExit(blocked,origin+'/'),blocked,'Math and ban pages must not get the shortcut');
 }
 assert.ok(worker.includes('injectCosmicNotificationToasts(await source.text(), url.href)'), 'ordinary HTML routes inject popups');
 assert.ok(worker.includes('html = injectCosmicNotificationToasts(html, url.href)'), 'Hub HTML routes inject popups');

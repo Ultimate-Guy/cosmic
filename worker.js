@@ -10282,7 +10282,7 @@ const SYNCED_DICE_LAUNCHES = new Set([
   '/files/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html','/files/EaglercraftX_1.16_WASM-GC_Offline_Download.html',
   '/files/1.20.6-wasm.html','/files/1.21.11-wasm.html','/files/26.2.html','/files/26.3.html','/files/PrecisionOffline.html',
 ]);
-async function preferCosmicSource(env, candidate, fallback) {
+async function preferCosmicSource(env, candidate, fallback, feature=null) {
   if (!candidate || env.COSMIC_HOSTED_SOURCE_SYNC!=='enabled') return fallback;
   const target=new URL(candidate);
   const source=target.origin===COSMIC_SOURCE_ORIGINS.geometry?'geometry-dash':target.origin===COSMIC_SOURCE_ORIGINS.dice?'dicestack':'music';
@@ -10297,6 +10297,7 @@ async function preferCosmicSource(env, candidate, fallback) {
     const release=await probe.json();
     const path=target.pathname==='/'?'index.html':target.pathname.slice(1);
     if (release?.source===source && /^[0-9a-f]{40}$/.test(release.commit) &&
+        (!feature || Array.isArray(release.features) && release.features.includes(feature)) &&
         (source==='music' || Array.isArray(release.paths) && release.paths.includes(path))) return candidate;
   } catch {}
   return fallback;
@@ -10851,7 +10852,19 @@ export default {
     if (url.pathname==='/api/music/source') {
       const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
       if (request.method!=='GET' || !await hasValidEntrySession(request,env)) return new Response(null,{status:404,headers});
-      const location=await preferCosmicSource(env,COSMIC_SOURCE_ORIGINS.music+'/','https://monochrome.st/');
+      const target=new URL('/',COSMIC_SOURCE_ORIGINS.music);
+      const id=url.searchParams.get('track');
+      const term=url.searchParams.get('q');
+      const panel=url.searchParams.get('view')==='panel';
+      if (id!==null && (term!==null || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id))) return new Response(null,{status:400,headers});
+      if (term!==null && (!term.trim() || term.length>120 || /^\.{1,2}$/.test(term.trim()))) return new Response(null,{status:400,headers});
+      if (id!==null) target.pathname='/track/tracks/'+id;
+      if (term!==null) target.pathname='/search/'+encodeURIComponent(term.trim());
+      if (panel) target.searchParams.set('cosmic','panel');
+      const location=await preferCosmicSource(env,target.href,null,panel?'listening-panel-v1':null);
+      if (!location) return new Response('<!doctype html><meta charset="utf-8"><title>Music source unavailable</title><p>The Music source is unavailable. Close this panel and try again later, or play saved music or a YouTube video in Cosmic.</p>',{
+        status:503,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'"}
+      });
       return new Response(null,{status:302,headers:{...headers,Location:location}});
     }
     if (url.pathname.startsWith('/api/music/')) return Response.json({ok:false,error:'music-moved-to-monochrome'},{status:410,headers:{'Cache-Control':'no-store'}});

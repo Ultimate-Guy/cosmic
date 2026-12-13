@@ -21,6 +21,17 @@ trap 'rm -f "$config" "$logs"' EXIT
 probe() {
   local headers report
   headers=$(curl -sSI --max-time 12 "$origin$path") || return 1
+  if [[ "$source" == music ]]; then
+    local panel="$origin/track/tracks/155102871061270528?cosmic=panel"
+    local panel_headers panel_html
+    panel_headers=$(curl -fsSI --max-time 12 "$panel") || return 1
+    panel_html=$(curl -fsS --max-time 12 "$panel") || return 1
+    if ! grep -qi '^content-security-policy:.*frame-ancestors.*https://cosmicv2.v75ultimate.workers.dev' <<< "$panel_headers" ||
+       grep -qi '^x-frame-options:' <<< "$panel_headers" || [[ "$panel_html" != *'<base href="/">'* ]]; then
+      echo '::warning::Music track panel did not grant framing to Cosmic or serve the fork document.'
+      return 1
+    fi
+  fi
   if grep -qi '^content-type: text/html' <<< "$headers" && grep -qi "^x-cosmic-source-commit: $commit" <<< "$headers"; then
     return 0
   fi

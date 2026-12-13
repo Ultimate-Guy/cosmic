@@ -38,6 +38,7 @@ function check() {
       ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/'],
       ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://dicestack88.github.io/files/ebclient.html'),'https://cosmic-source-dicestack.v75ultimate.workers.dev/files/ebclient.html'],
       ['/api/music/source','https://cosmic-source-music.v75ultimate.workers.dev/'],
+      ['/api/music/source?view=panel&track=155102871061270528','https://cosmic-source-music.v75ultimate.workers.dev/track/tracks/155102871061270528?cosmic=panel'],
     ];
     for (const [path,expected] of launchers) {
       const page=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
@@ -99,14 +100,14 @@ function check() {
         directPermitted=direct.status===200&&(cors==='*'||cors===origin)&&JSON.parse(direct.body).tracks?.some(row=>/daft punk/i.test(row.artistNames?.join(' ')));
       }catch{/* provider transport or parsing failure */}
       if(directPermitted)console.log('Production Music provider returned tracks and permits credential-free browser catalog requests from Cosmic.');
-      else console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker and the browser-origin probe did not verify catalog access; official same-tab search remains available.');
+      else console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker and the browser-origin probe did not verify catalog access; the synced in-page Music panel remains available.');
       return;
     }
     if(catalog.status!==200)throw new Error(`Live Music catalog returned HTTP ${catalog.status}.`);
     let body;
     try{body=JSON.parse(catalog.body);}catch{throw new Error('Live Music catalog did not return JSON.');}
     if(!body.ok||!Array.isArray(body.tracks)||!body.tracks.some(row=>/^\d+$/.test(row?.id)&&/daft punk/i.test(row?.artist)))throw new Error('Live Music catalog did not return real matches for the probe.');
-    console.log('Production Cosmic Music found '+body.tracks.length+' real Monochrome catalog results; playback is handled on the official site.');
+    console.log('Production Cosmic Music found '+body.tracks.length+' real Monochrome catalog results; the fork is opened in the bounded Music panel.');
   }
 
 }

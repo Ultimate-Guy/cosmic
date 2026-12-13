@@ -100,8 +100,9 @@ for (const retired of ['futurniture', 'angelfern']) {
 }
 
 // Keep the existing runtime call sites for URL generation, verification and frame routing.
-assert.ok(runtime.includes('verifyProxyOptions(state.proxyOption, window.fetch.bind(window))'),
+assert.ok(runtime.includes('verifyProxyOptions(candidate, window.fetch.bind(window))'),
   'proxy verification continues to use the same existing call');
+assert.ok(html.includes('notes-proxy-find') && runtime.includes('result.verification === "opaque"'), 'separate verified-route action keeps unreadable responses inactive');
 assert.ok(runtime.includes('toProxyOptionUrl(optionId, target)'),
   'iframe targets continue to use the same existing URL builder');
 assert.ok(contractSource.includes('const optionIds = Object.keys(NOTES_PROXY_OPTIONS).filter'),

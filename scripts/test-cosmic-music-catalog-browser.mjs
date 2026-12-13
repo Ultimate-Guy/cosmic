@@ -21,7 +21,15 @@ try{
       if(q==='direct works')return route.fulfill({headers:{'Access-Control-Allow-Origin':origin},json:{tracks:[{trackId:'x:Direct_123',title:'Direct result',artistNames:['Artist']}]}});
       return route.fulfill({status:502,headers:{'Access-Control-Allow-Origin':origin}});
     }
-    if(target.origin!==origin){external.push(target.href);return route.fulfill({body:'official music site fixture'});}
+    if(target.origin!==origin){external.push(target.href);return route.fulfill({contentType:'text/html',body:'<!doctype html><p>music source client fixture</p>'});}
+    if(target.pathname==='/api/music/source'){
+      assert.equal(target.searchParams.get('view'),'panel');
+      const id=target.searchParams.get('track');
+      // Playwright does not route the second hop of a mocked HTTP redirect.
+      // Production routing and the actual 302 are checked separately.
+      const next='https://cosmic-source-music.v75ultimate.workers.dev'+(id?'/track/tracks/'+id:'/')+'?cosmic=panel';
+      return route.fulfill({contentType:'text/html',body:`<!doctype html><script>location.replace(${JSON.stringify(next)})</script>`});
+    }
     if(target.pathname==='/api/music/catalog'){
       const q=target.searchParams.get('q');upstream.push(q);
       if(q==='unavailable'||q==='direct works')return route.fulfill({status:502,json:{ok:false}});
@@ -40,8 +48,8 @@ try{
   await search.fill('Daft Punk & Friends');
   await search.press('Enter');
   await p.getByText('1 track found.').waitFor();
-  const select=p.getByRole('button',{name:/One <More> Time/});
-  const track=p.getByRole('link',{name:/Listen to One <More> Time on Monochrome/});
+  const select=p.locator("#catalog-results").getByRole('button',{name:/One <More> Time/});
+  const track=p.getByRole('button',{name:/Open One <More> Time in the music panel/});
   assert.equal(await track.count(),0);
   await p.locator('#catalog-results .catalog-cover').waitFor({state:'visible'});
   await p.waitForFunction(()=>document.querySelector('#catalog-results img')?.naturalWidth>0);
@@ -55,9 +63,8 @@ try{
   assert.ok(covers.length>=1);
   await p.evaluate(()=>document.documentElement.dataset.cosmicColorMode='light');
   assert.equal(await p.evaluate(()=>getComputedStyle(document.body).backgroundColor===getComputedStyle(document.documentElement).backgroundColor && document.body.offsetHeight>=innerHeight),true);
-  assert.equal(await track.getAttribute('href'),'https://monochrome.st/track/tracks/155102871061270528');
-  assert.equal(await track.getAttribute('target'),'_blank');
-  assert.equal(await p.getByRole('link',{name:/search directly/i}).getAttribute('href'),'https://monochrome.st/search/Daft%20Punk%20%26%20Friends');
+  assert.equal(await track.getAttribute('aria-controls'),'source-panel');
+  assert.equal(await p.getByRole('button',{name:'Search in the music panel'}).isVisible(),true);
   assert.deepEqual(upstream,['Daft Punk & Friends']);
   assert.deepEqual(external,[],'selecting a track must not open a different site');
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -80,14 +87,20 @@ try{
   assert.equal(await track.count(),0);
   await search.fill('direct works');await search.press('Enter');
   await p.getByRole('button',{name:/Direct result/}).click();
-  assert.equal(await p.getByRole('link',{name:/Listen to Direct result on Monochrome/}).getAttribute('href'),'https://monochrome.st/track/tracks/x:Direct_123');
+  assert.equal(await p.getByRole('button',{name:/Open Direct result in the music panel/}).isVisible(),true);
   await search.fill('no match');await search.press('Enter');
   await p.getByText('No matching tracks.',{exact:false}).waitFor();
   await p.goto(url+'?q=Daft+Punk');await select.click();
-  const opened = ctx.waitForEvent('page');
   await track.click();
-  const playback=await opened;await playback.waitForURL('https://monochrome.st/track/tracks/155102871061270528');
-  assert.equal(ctx.pages().length,2);assert.equal(new URL(p.url()).origin,origin);
+  const frame=p.getByTitle('Synced music client');
+  await p.frameLocator('#source-frame iframe').getByText('music source client fixture').waitFor();
+  assert.ok(external.includes('https://cosmic-source-music.v75ultimate.workers.dev/track/tracks/155102871061270528?cosmic=panel'));
+  assert.equal(await frame.getAttribute('sandbox'),'allow-scripts allow-same-origin');
+  assert.ok((await frame.boundingBox()).height<600);
+  assert.equal(ctx.pages().length,1);assert.equal(new URL(p.url()).origin,origin);
+  await p.getByRole('button',{name:'Close music panel'}).click();
+  assert.equal(await frame.count(),0);
+  assert.equal(await track.evaluate(el=>document.activeElement===el),true);
   assert.deepEqual(errors,[]);
-  console.log('Cosmic Music online catalog: Entry gate, keyboard search, empty/error fallback, mobile layout, and official track handoff that preserves Cosmic passed.');
+  console.log('Cosmic Music online catalog: Entry gate, keyboard search, empty/error fallback, mobile layout, and bounded fork and video panels passed.');
 }finally{await browser.close();}

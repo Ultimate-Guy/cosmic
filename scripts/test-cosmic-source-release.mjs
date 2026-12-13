@@ -30,4 +30,9 @@ const frontend=await music.fetch(new Request(base+'/'),{ASSETS:assets,SOURCE_COM
 assert.equal(await frontend.text(),'static');
 assert.equal(frontend.headers.get('x-frame-options'),'DENY');
 assert.equal(frontend.headers.get('x-cosmic-source-commit'),revision);
+const panel=await music.fetch(new Request(base+'/track/tracks/x:Example?cosmic=panel',{method:'HEAD'}),{ASSETS:assets,SOURCE_COMMIT:revision});
+assert.equal(panel.headers.get('x-frame-options'),null);
+assert.match(panel.headers.get('content-security-policy'),/^frame-ancestors 'self' https:\/\/cosmicv2\.v75ultimate\.workers\.dev;/);
+const notPanel=await music.fetch(new Request(base+'/anything?cosmic=panel'),{ASSETS:assets,SOURCE_COMMIT:revision});
+assert.equal(notPanel.headers.get('x-frame-options'),'DENY');
 console.log('Pinned assets, LFS, MIME, isolated routing and no credential forwarding passed.');

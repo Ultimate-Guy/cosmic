@@ -66,24 +66,16 @@ try {
   await page.locator('[data-proxy-option=cosmic]').click();
   await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='cosmic'&&window.COSMIC_PRXY?.state.available);
   await page.locator('#cn-settings-back').click();
-  // Exercise legacy crop and routing directly. The active Wisp browser no
-  // longer dispatches user navigations to these iframe-only adapters.
-  const legacyNavigate = url => page.evaluate(target => {
-    document.querySelector('#cn-browser').removeAttribute('data-cosmic-wisp-browser');
-    const view = document.querySelector('#cn-view');
-    let frame = view.querySelector('iframe.cn-frame');
-    if (!frame) { frame = document.createElement('iframe'); frame.className = 'cn-frame'; view.append(frame); }
-    frame.style.display = 'block';
-    window.COSMIC_PRXY.navigateFrame(frame,target);
-  },url);
-  await legacyNavigate('https://www.wikipedia.org/');
+  await page.locator('#cn-address').fill('https://www.wikipedia.org/');
+  await page.locator('#cn-address').press('Enter');
   await page.frameLocator('iframe.cn-frame:visible').locator('#cosmic-route-destination').waitFor();
   assert.deepEqual(cosmicRouteDocuments,['https://www.wikipedia.org/'],'only the real destination opens in the browser pane');
   await page.locator('#cn-proxy-settings-toggle').click();
   await page.locator('[data-proxy-option=xylora]').click();
   await page.waitForFunction(() => window.COSMIC_PRXY?.state.proxyOption === 'xylora' && window.COSMIC_PRXY?.state.available);
   await page.locator('#cn-settings-back').click();
-  await legacyNavigate('https://example.com/');
+  await page.locator('#cn-address').fill('https://example.com/');
+  await page.locator('#cn-address').press('Enter');
   await page.frameLocator('iframe.cn-frame:visible').locator('#content').waitFor();
   async function checkCrop(label) {
     const view = await page.locator('#cn-view').boundingBox();
@@ -94,6 +86,12 @@ try {
     assert.equal(await page.locator('.cn-proxy-fallback').isVisible(), false, `${label}: provider description must be hidden`);
   }
   await checkCrop('desktop');
+  const firstSrc = await page.locator('iframe.cn-frame:visible').getAttribute('src');
+  await page.locator('#cn-address').fill('https://example.com/');
+  await page.locator('#cn-address').press('Enter');
+  await page.waitForFunction(old => document.querySelector('iframe.cn-frame[style*="block"]')?.getAttribute('src') !== old, firstSrc);
+  await page.frameLocator('iframe.cn-frame:visible').locator('#content').waitFor();
+  await checkCrop('repeat navigation');
   await page.locator('#cn-devtools-toggle').click();
   await checkCrop('desktop devtools');
   await page.locator('#cn-devtools-close').click();
@@ -116,7 +114,7 @@ try {
   await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor({state:'attached'}); // The cropped bootstrap can be outside the visible viewport.
   await page.frameLocator('iframe.cn-frame:visible').locator('#doge-target').waitFor({timeout:20000});
   assert.equal(dogeTargets,1,'bootstrap must precede the proxied target');
-  await legacyNavigate('https://example.org/');
+  await page.locator('#cn-address').fill('https://example.org/');await page.locator('#cn-address').press('Enter');
   await page.frameLocator('iframe.cn-frame:visible').locator('#doge-bootstrap').waitFor({state:'attached'}); // The cropped bootstrap can be outside the visible viewport.
   await page.locator('#cn-proxy-settings-toggle').click();await page.locator('[data-proxy-option=xylora]').click();
   await page.waitForFunction(()=>window.COSMIC_PRXY?.state.proxyOption==='xylora'&&window.COSMIC_PRXY?.state.available);

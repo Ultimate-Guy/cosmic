@@ -239,8 +239,6 @@ jobs:
           mkdir -p _site
           rsync -a --exclude='_site/' --exclude='neon-staging/' --exclude='node_modules/' --exclude='.git/' --exclude='.github/' --exclude='.gitignore' --exclude='.env*' --exclude='.dev.vars*' --exclude='__pycache__/' --exclude='*.pyc' ./ _site/
           cp wrangler.jsonc _site/wrangler.jsonc
-          npm --prefix .github/prxy-wisp ci --ignore-scripts --omit=dev --no-audit --no-fund
-          node .github/prxy-wisp/build.mjs "$RUNNER_TEMP/cosmic-prxy-isolated-shell" _site/apps/cosmic-pr-xy/wisp-vendor
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path
           import json, os, re, sys

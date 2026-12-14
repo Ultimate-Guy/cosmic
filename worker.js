@@ -11142,13 +11142,6 @@ export default {
       // omit the Sec-Fetch-* headers that a raw header check would mistake
       // for a bot, and bouncing a signed holder back to the facade is what
       // made the site "show the calculus page" to real users.
-      if (entrySessionOk && (url.pathname==='/' || url.pathname==='/index.html') && url.searchParams.has('url')) {
-        const app=new URL('/apps/cosmic-pr-xy/index.html',url);
-        // Forward only launch values to the same-origin app, including repeats
-        // so its strict validator can reject ambiguous links.
-        for (const destination of url.searchParams.getAll('url')) app.searchParams.append('url',destination);
-        return new Response(null,{status:302,headers:{Location:app.pathname+app.search,'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}});
-      }
       const hostedGame = await serveHostedGameLaunch(request, env, url, entrySessionOk);
       if (hostedGame) return cosmicWithDeviceCookie(hostedGame,request);
       const hub = await serveHub(request, env);

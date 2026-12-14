@@ -47,20 +47,6 @@ function activeFrame() {
 const assignedRoutes = new WeakMap();
 let navigationSerial = 0;
 function routeFrame(frame, target, force = false) {
-  const required=frame.dataset.cosmicRequireProxy==='1';
-  const chosen=NOTES_PROXY_OPTIONS[state.proxyOption];
-  if (required && (!state.available || chosen?.contract==='baked-route')) {
-    assignedRoutes.get(frame)?.cancel?.();
-    assignedRoutes.delete(frame);
-    delete frame.dataset.cosmicRoute;
-    delete frame.dataset.cosmicProxyBootstrap;
-    frame.dataset.cosmicProxyBlocked='1';
-    if (frame.getAttribute('src')!=='about:blank') nativeFrameSrc.set.call(frame,'about:blank');
-    if (!state.checking) frame.dispatchEvent(new Event('cosmic-prxy-launch-blocked'));
-    return;
-  }
-  const wasBlocked=frame.dataset.cosmicProxyBlocked==='1';
-  delete frame.dataset.cosmicProxyBlocked;
   const optionId = state.available ? state.proxyOption : "direct";
   const canonical = state.available ? toProxyOptionUrl(optionId, target) : target;
   const previous = assignedRoutes.get(frame);
@@ -93,7 +79,7 @@ function routeFrame(frame, target, force = false) {
     assignedRoutes.set(frame,route);
     frame.dataset.cosmicProxyBootstrap="1";
     nativeFrameSrc.set.call(frame,assigned);
-    if((previous || wasBlocked) && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
+    if(previous && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
     return;
   }
   if (isXylora) {
@@ -105,7 +91,7 @@ function routeFrame(frame, target, force = false) {
   else delete frame.dataset.cosmicRoute;
   assignedRoutes.set(frame, { canonical, assigned });
   nativeFrameSrc.set.call(frame, assigned);
-  if((previous || wasBlocked) && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
+  if(previous && frame.isConnected) frame.dispatchEvent(new Event("cosmic-prxy-rerouted"));
 }
 
 function applyFrameMode() {
@@ -140,7 +126,7 @@ function patchFrameNavigation() {
   Object.defineProperty(HTMLIFrameElement.prototype, "src", {
     ...descriptor,
     set(value) {
-      if (!this.classList?.contains("cn-frame") || this.dataset.cosmicWisp === "1") {
+      if (!this.classList?.contains("cn-frame")) {
         descriptor.set.call(this, value);
         return;
       }
@@ -152,7 +138,6 @@ function patchFrameNavigation() {
         assignedRoutes.delete(this);
         delete this.dataset.cosmicRoute;
         delete this.dataset.cosmicProxyBootstrap;
-        delete this.dataset.cosmicProxyBlocked;
         descriptor.set.call(this, raw);
         scheduleReconcile();
         return;
@@ -172,7 +157,7 @@ function patchFrameNavigation() {
       }
 
       const targetUrl = new URL(target);
-      if (this.dataset.cosmicRequireProxy!=="1" && targetUrl.origin === new URL(document.baseURI).origin && targetUrl.pathname === new URL('./search.html', document.baseURI).pathname) {
+      if (targetUrl.origin === new URL(document.baseURI).origin && targetUrl.pathname === new URL('./search.html', document.baseURI).pathname) {
         this.removeAttribute("data-cosmic-notes-target");
         assignedRoutes.get(this)?.cancel?.();
         assignedRoutes.delete(this);
@@ -194,7 +179,6 @@ function patchFrameNavigation() {
 }
 
 function updateBrowserFallback() {
-  if (document.querySelector("[data-cosmic-wisp-browser]")) return;
   const subtitle = document.querySelector("#cn-browser .cn-subtitle");
   const mode = state.available ? "Cosmic Pr-xy · proxy mode" : "Cosmic Pr-xy · direct mode";
   if (subtitle && subtitle.textContent !== mode) subtitle.textContent = mode;
@@ -210,9 +194,7 @@ function updateBrowserFallback() {
   }
   const target = activeFrame()?.dataset.cosmicNotesTarget || "";
   notice.hidden = !target || (state.available && state.verification === "unverified");
-  const message = activeFrame()?.dataset.cosmicProxyBlocked
-    ? "This launch requires a working proxy route. No direct request was made."
-    : state.available && state.verification === "opaque"
+  const message = state.available && state.verification === "opaque"
     ? "Proxy host is reachable, but browser security hides its HTTP status and page content."
     : state.available
     ? "Proxy response received. Some websites may still block embedded viewing."
@@ -341,14 +323,6 @@ function reportFailure() {
 window.COSMIC_PRXY = Object.freeze({
   get state() {
     return { ...state };
-  },
-  navigateFrame(frame,target) {
-    if (!frameRoutingInstalled) {
-      frame.dataset.cosmicProxyBlocked='1';
-      frame.dispatchEvent(new Event('cosmic-prxy-launch-blocked'));
-      return;
-    }
-    frame.src=target;
   },
   select: selectProxyOption,
   checkAvailable,

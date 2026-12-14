@@ -13,6 +13,3 @@ __pycache__/
 
 # Local npm installs are never application source.
 node_modules/
-
-# Built from the pinned isolated runtime dependencies.
-/apps/cosmic-pr-xy/wisp-vendor/

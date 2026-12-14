@@ -61,11 +61,11 @@ try{
  await warningPage.close({runBeforeUnload:true});
  const closeDialog=await onClose;
  assert.equal(closeDialog.type(),'beforeunload');
- await closeDialog.dismiss();
- assert.equal(warningPage.isClosed(),false);
- // Do not start a new navigation while Chromium resolves the canceled close.
- await warningPage.evaluate(()=>localStorage.removeItem('cosmic-close-guard'));
- await warningPage.close();
+ // Complete the close after confirming the warning. Some Chromium versions
+ // leave a canceled close pending even when the dismiss command returns.
+ await Promise.all([warningPage.waitForEvent('close'),closeDialog.accept()]);
+ await page.goto(origin+'/unrelated');
+ await page.evaluate(()=>localStorage.removeItem('cosmic-close-guard'));
  await page.goto(library);
  await page.waitForURL('**/pages/lessons/lessons.html');
  await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));

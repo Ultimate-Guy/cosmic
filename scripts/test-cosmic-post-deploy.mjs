@@ -30,14 +30,13 @@ const workflow=fs.readFileSync('.github/workflows/static.yml','utf8');
 const deployment=fs.readFileSync('.github/workflows/static.yml','utf8');
 assert.doesNotMatch(workflow,/workflow_run:/,'no separate per-deploy runner');
 assert.match(deployment,/name: Verify deployed version and public entry[\s\S]*?COSMIC_EXPECTED_COMMIT: \${{ github.sha }}[\s\S]*?node scripts\/check-cosmic-deployment.mjs/,'deployment checks its own version and facade');
-for(const job of ['backup-connection-check','validate-static-and-api']){
+const backupSection=workflow.split('  backup-connection-check:')[1].split('  validate-static-and-api:')[0];
+assert.match(backupSection,/if:.*workflow_dispatch.*schedule/,'daily and manual backup checks stay enabled');
+assert.doesNotMatch(backupSection,/needs: build/,'regular deploys must not run database backup probes');
+for(const job of ['validate-static-and-api','validate-iframe-launches','validate-live-ui']){
   const section=workflow.split('  '+job+':')[1];assert.ok(section);
-  assert.match(section.split('\n',3)[1],/schedule.*workflow_dispatch|workflow_dispatch.*schedule/,'daily and manual safety checks stay enabled');
-  assert.doesNotMatch(section.split('\n',3)[1],/workflow_run/,'do not launch a second expensive runner for each deployment');
-}
-for(const job of ['validate-iframe-launches','validate-live-ui']){
-  const section=workflow.split('  '+job+':')[1];assert.ok(section);
-  assert.match(section.split('\n',3)[1],/schedule.*43 7.*workflow_dispatch/,'expensive browsers run daily and manually');
+  assert.match(section,/^\s+needs: build$/m,`${job} waits for the deployment decision`);
+  assert.match(section,/if:.*!cancelled\(\).*needs\.build\.result == 'success'.*schedule.*workflow_dispatch.*'validation'/,`${job} runs for a successful deploy or independent diagnostics`);
 }
 assert.ok(workflow.includes('for kind in mail cloud registry mail-status cloud-status cloud-verify; do') && workflow.includes('|| failed=1') && workflow.includes('exit "$failed"'),'all backup checks run even after a failure in one combined job');
 assert.ok(workflow.includes("cron: '43 7 * * *'"),'daily backup, API and sampled browsers remain scheduled');
@@ -45,4 +44,4 @@ const apiSection=workflow.split('  validate-static-and-api:')[1].split('  valida
 for(const title of ['Validate original local game files','Verify public surface exposes only the study facade','Verify Cosmic Cloud API','Verify live Cosmic Cloud account creation, login, password, and sync']) {
   assert.match(apiSection.split('      - name: '+title)[1]?.split('\n')[1]||'',/success\(\) \|\| failure\(\)/,'earlier failure must not skip '+title);
 }
-console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; release/facade runs after deployment; backup, API and browser suites run daily or manually.');
+console.log('Post-deploy checks passed: trigger wiring, commit matching, facade and bounded GETs; release/facade runs after deployment; API and browser suites verify production deploys, with independent daily/manual diagnostics.');

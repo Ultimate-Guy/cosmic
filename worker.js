@@ -10755,6 +10755,41 @@ async function cosmicPrxySearchRead(url, accept, signal) {
     }
   }finally{reader.releaseLock();}
 }
+async function handleMusicCatalog(request, env, url) {
+  const reply = (body, status = 200) => Response.json(body, {status, headers: {
+    'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
+  }});
+  if (!(await hasValidEntrySession(request, env))) return reply({ok:false,error:'not-found'},404);
+  if (request.method !== 'GET') return reply({ok:false,error:'method-not-allowed'},405);
+  const q = (url.searchParams.get('q') || '').trim();
+  if (!q || q.length > 120 || /[\u0000-\u001f\u007f]/.test(q)) return reply({ok:false,error:'invalid-query'},400);
+  // Public metadata only. Never request streams, provider credentials, session tokens or arbitrary URLs.
+  const target = new URL('https://apiv2.monochrome.st/catalog/search/tracks');
+  target.search = new URLSearchParams({q,limit:'16'});
+  try {
+    const raw = JSON.parse(await cosmicPrxySearchRead(target, 'application/json', AbortSignal.timeout(6500)));
+    if (!Array.isArray(raw.tracks)) throw new Error('missing-tracks');
+    const ids = new Set(), tracks = [];
+    const label = (value, size) => typeof value === 'string' ? value.trim().slice(0,size) : '';
+    for (const row of raw.tracks.slice(0,32)) {
+      const id = row?.trackId ?? row?.id;
+      const title = label(row?.title,180);
+      if (typeof id !== 'string' || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id) || !title || ids.has(id)) continue;
+      if (row.playable === false) continue;
+      const artist = Array.isArray(row.artistNames) ? label(row.artistNames.slice(0,5).map(name=>label(name,80)).filter(Boolean).join(', '),240) : '';
+      const album = label(row.albumTitle,180);
+      const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
+      const artwork = typeof row.artwork==='string' && /^https:\/\/apiv2\.monochrome\.st\/default\/proxy\/mi\/[A-Za-z0-9_-]{1,1024}\.(?:jpe?g|png|webp)$/.test(row.artwork) ? row.artwork : '';
+      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {}),...(artwork ? {artwork} : {})});
+      if (tracks.length === 16) break;
+    }
+    // Only expose a public Turnstile site key explicitly provisioned for Cosmic.
+    const key=env.COSMIC_MONOCHROME_TURNSTILE_SITE_KEY;
+    return reply({ok:true,tracks,...(typeof key==='string'&&/^[0-9A-Za-z_-]{12,80}$/.test(key)?{playbackSiteKey:key}:{})});
+  } catch {
+    return reply({ok:false,error:'catalog-unavailable'},502);
+  }
+}
 async function handleMusicLibrary(request,env,url) {
   const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
   if(!await hasValidEntrySession(request,env))return new Response(null,{status:404,headers});
@@ -10845,6 +10880,7 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname==='/api/music/catalog') return handleMusicCatalog(request,env,url);
     if (url.pathname.startsWith('/api/music/')) return handleMusicLibrary(request,env,url);
     if (request.method==='GET' && /^\/music\/online(?:\.html)?$/.test(url.pathname) && await hasValidEntrySession(request,env)) {
       return new Response(null,{status:302,headers:{Location:'/music/index.html','Cache-Control':'no-store'}});

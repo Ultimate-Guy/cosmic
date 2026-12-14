@@ -7,7 +7,7 @@
   <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="listening-room.css?v=5">
+  <link rel="stylesheet" href="listening-room.css?v=6">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -29,15 +29,20 @@
   </aside>
   <main>
     <div class="music-header">
-      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search catalog and saved tracks" aria-controls="music-catalog-rows music-packs" autocomplete="off"><button type="submit">Search</button></form>
+      <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search catalog and saved tracks" aria-controls="provider-results music-catalog-rows music-packs" autocomplete="off"><button type="submit">Search</button></form>
       <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false">◐</button>
     </div>
     <section class="hero" aria-labelledby="music-title">
       <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1 id="music-title">Music for<br><em>your universe.</em></h1><p>Search Cosmic Music and press Play. Songs download once and stay on this device for offline listening.</p></div>
       <div class="hero-actions"><a class="mix-button" href="#music-import">Import downloads</a><a class="mix-button" href="../cosmic-studio.html#offline-music">Add music in Studio</a></div>
     </section>
+    <section class="workspace" id="music-discover" aria-labelledby="provider-title">
+      <h2 id="provider-title">Find songs</h2>
+      <p id="provider-status" role="status">Search for a song, artist, or album.</p>
+      <ul id="provider-results" class="results music-results" aria-label="Song search results"></ul>
+    </section>
     <section class="workspace" id="music-catalog" aria-labelledby="music-catalog-title">
-      <h2 id="music-catalog-title">Browse music</h2>
+      <h2 id="music-catalog-title">Cosmic collection</h2>
       <p>Play a song or select several to save for later.</p>
       <p id="music-catalog-status" role="status">Checking for recordings…</p>
       <ul id="music-catalog-rows" class="results" aria-label="Available recordings"></ul>
@@ -66,6 +71,6 @@
   <div class="extras"><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio preload="metadata"></audio>
 </footer>
-<script src="../scripts/cosmic-offline-music.js?v=6" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="library.js?v=9" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="../scripts/cosmic-offline-music.js?v=6" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="monochrome-download.js?v=1" defer></script><script src="library.js?v=10" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

@@ -340,6 +340,21 @@ try {
   assert.equal(await musicFile.text(),'small fixture');
   assert.deepEqual(musicRequests,['/library',recording.slice('/api/music'.length)]);
 
+  const catalogPath='/api/music/catalog?q=fixture';
+  assert.equal((await worker.fetch(req(catalogPath),musicEnv)).status,404);
+  assert.equal((await worker.fetch(req('/api/music/catalog',{Cookie:formCookie}),musicEnv)).status,400);
+  const savedFetch=globalThis.fetch;
+  try{
+    globalThis.fetch=async(target,options)=>{
+      assert.equal(String(target),'https://apiv2.monochrome.st/catalog/search/tracks?q=fixture&limit=16');
+      assert.equal(new Headers(options.headers).has('cookie'),false);
+      return Response.json({tracks:[{trackId:'123456789012345678',title:'Fixture Song',artistNames:['Artist'],artwork:'https://apiv2.monochrome.st/default/proxy/mi/fixture.jpg',privateUrl:'discard'}, {trackId:'x:no',title:'Unavailable',playable:false}]});
+    };
+    const search=await worker.fetch(req(catalogPath,{Cookie:formCookie}),musicEnv);
+    assert.equal(search.status,200);
+    assert.deepEqual(await search.json(),{ok:true,tracks:[{id:'123456789012345678',title:'Fixture Song',artist:'Artist',explicit:false,artwork:'https://apiv2.monochrome.st/default/proxy/mi/fixture.jpg'}]});
+  }finally{globalThis.fetch=savedFetch;}
+
   const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
   assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');
 

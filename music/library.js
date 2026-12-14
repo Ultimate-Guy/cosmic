@@ -104,6 +104,7 @@
   for (const button of views) button.onclick = () => {
     view = button.dataset.view;
     search.value = '';
+    scheduleProviderSearch(true);
     for (const item of views) {
       item.classList.toggle('active', item === button);
       item.setAttribute('aria-pressed',String(item === button));
@@ -119,7 +120,7 @@
   };
   byId('glow').onclick = event => event.currentTarget.setAttribute('aria-pressed', String(document.body.classList.toggle('music-glow')));
   byId('search-form').onsubmit = event => {
-    event.preventDefault();render();
+    event.preventDefault();render();scheduleProviderSearch(true);
   };
   const catalogRows=byId('music-catalog-rows'), catalogStatus=byId('music-catalog-status'), catalogSave=byId('music-catalog-save');
   let recordings=[], catalogBusy=false, catalogAvailable=false;
@@ -172,8 +173,8 @@
       recordings=data.tracks.filter(row=>row&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)&&/^[a-f0-9]{40}$/.test(row.version)&&/^(?:mp3|flac|wav|ogg|opus|m4a|aac|weba)$/.test(row.extension)&&Number.isSafeInteger(row.bytes)&&row.bytes>0&&row.bytes<=96*1024*1024);
       catalogAvailable=true;
       renderCatalog();
-      if(!recordings.length)catalogStatus.textContent='No songs have been added to the shared catalog yet. Imported songs still appear in Saved music.';
-    }catch{catalogStatus.textContent='The catalog is unavailable. Your saved music still works.';}
+      byId('music-catalog').hidden=!recordings.length;
+    }catch{catalogStatus.textContent='The Cosmic collection is unavailable. Your saved music still works.';}
   }
   async function saveRecordings(selection, playRow=null){
     if(catalogBusy)return;
@@ -215,6 +216,81 @@
     void saveRecordings(recordings.filter(row=>selectedKeys.has(sourceKey(row))));
   });
   void loadCatalog();
+  const providerResults=byId('provider-results'),providerStatus=byId('provider-status');
+  let providerTimer,providerRequest,providerBusy=false;
+  function scheduleProviderSearch(now=false){
+    clearTimeout(providerTimer);
+    providerRequest?.abort();
+    const q=search.value.trim();
+    providerResults.replaceChildren();
+    if(q.length<2){providerStatus.textContent='Search for a song, artist, or album.';return;}
+    providerStatus.textContent='Searching songs…';
+    providerTimer=setTimeout(()=>findProviderSongs(q),now?0:350);
+  }
+  async function findProviderSongs(q){
+    const controller=new AbortController();providerRequest=controller;
+    try{
+      let data;
+      try{
+        const response=await fetch('/api/music/catalog?'+new URLSearchParams({q}),{signal:AbortSignal.any([controller.signal,AbortSignal.timeout(8000)]),credentials:'same-origin'});
+        if(!response.ok)throw new Error('catalog unavailable');
+        data=await response.json();
+      }catch(error){
+        if(controller.signal.aborted)throw error;
+        // Like the former catalog, try the provider's public metadata directly
+        // if the Worker can't reach it. The browser still enforces CORS.
+        const url=new URL('https://apiv2.monochrome.st/catalog/search/tracks');
+        url.search=new URLSearchParams({q,limit:'16'});
+        const response=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.any([controller.signal,AbortSignal.timeout(6000)])});
+        if(!response.ok)throw new Error('public catalog unavailable');
+        const raw=await response.json();
+        if(!Array.isArray(raw.tracks))throw new Error('invalid public catalog');
+        data={tracks:raw.tracks.slice(0,32).filter(row=>row&&row.playable!==false).map(row=>({id:row.trackId??row.id,title:row.title,artist:Array.isArray(row.artistNames)?row.artistNames.slice(0,5).filter(name=>typeof name==='string').join(', '):'',album:row.albumTitle,artwork:row.artwork}))};
+      }
+      if(!Array.isArray(data.tracks))throw new Error('catalog unavailable');
+      if(controller.signal.aborted)return;
+      const ids=new Set();
+      for(const raw of data.tracks.slice(0,32)){
+        if(!raw||typeof raw.id!=='string'||!/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(raw.id)||ids.has(raw.id)||typeof raw.title!=='string'||!raw.title.trim())continue;
+        ids.add(raw.id);
+        const row={id:raw.id,title:raw.title.trim().slice(0,180),artist:typeof raw.artist==='string'?raw.artist.slice(0,240):'',album:typeof raw.album==='string'?raw.album.slice(0,180):'',artwork:typeof raw.artwork==='string'?raw.artwork:''};
+        const li=document.createElement('li'),art=document.createElement('div'),info=document.createElement('div'),play=document.createElement('button');
+        const title=document.createElement('strong'),detail=document.createElement('small');
+        li.className='row provider-song';art.className='row-art';art.setAttribute('aria-hidden','true');art.textContent='♫';
+        if(/^https:\/\/apiv2\.monochrome\.st\/default\/proxy\/mi\/[A-Za-z0-9_-]{1,1024}\.(?:jpe?g|png|webp)$/.test(row.artwork||'')){
+          const image=new Image();image.alt='';image.loading='lazy';image.referrerPolicy='no-referrer';image.addEventListener('error',()=>image.remove(),{once:true});
+          image.src=row.artwork;art.append(image);
+        }
+        title.textContent=row.title;detail.textContent=[row.artist,row.album].filter(Boolean).join(' · ');info.className='row-info';info.append(title,detail);
+        play.type='button';play.className='mix-button';play.textContent='▶ Play';play.setAttribute('aria-label',`Play ${row.title} by ${row.artist}`);
+        play.addEventListener('click',()=>playProviderSong(row,data.playbackSiteKey,play));
+        li.append(art,info,play);providerResults.append(li);
+        if(ids.size>=16)break;
+      }
+      providerStatus.textContent=ids.size?`${ids.size} results · Play downloads and saves the song automatically.`:'No songs matched your search.';
+    }catch{if(!controller.signal.aborted)providerStatus.textContent='Song search is temporarily unavailable. Saved music still works.';}
+  }
+  async function playProviderSong(row,siteKey,button){
+    if(providerBusy)return;
+    providerBusy=true;button.disabled=true;
+    const key=`monochrome/${row.id}`;
+    try{
+      let recording=savedRecordings(await window.CosmicSavedMusic.readPacks()).get(key);
+      if(!recording){
+        providerStatus.textContent=`Getting ${row.title}…`;
+        const file=await window.CosmicMonochrome.download(row,siteKey,(bytes,total)=>{
+          providerStatus.textContent=`Downloading ${row.title} · ${total?Math.min(100,Math.floor(bytes*100/total))+'%':(bytes/1048576).toFixed(1)+' MiB'}`;
+        });
+        await window.CosmicSavedMusic.saveFiles('Cosmic catalog',[file],undefined,{catalog:true});
+        await player.refresh();
+        recording=savedRecordings(player.state().packs).get(key);
+      }
+      if(!recording)throw new Error('The downloaded song could not be opened.');
+      player.play(recording.pack,recording.index);
+      providerStatus.textContent=`${row.title} is saved for offline playback.`;
+    }catch(error){providerStatus.textContent=error.name==='QuotaExceededError'?'Not enough browser storage for this song.':error.name==='TypeError'?'The provider download could not be reached from this browser.':error.message;}
+    finally{providerBusy=false;button.disabled=false;}
+  }
   const importForm=byId('music-import-form');
   const importStatus=byId('music-import-status');
   const importSubmit=importForm.querySelector('button[type=submit]');
@@ -235,7 +311,7 @@
       importStatus.textContent=error.name==='QuotaExceededError'?'There is not enough browser storage for this pack.':error.message || 'Could not import the audio files.';
     }finally{importSubmit.disabled=false;}
   });
-  search.addEventListener('keydown',event => { if(event.key === 'Escape' && search.value){event.preventDefault();search.value='';render();} });
+  search.addEventListener('keydown',event => { if(event.key === 'Escape' && search.value){event.preventDefault();search.value='';render();scheduleProviderSearch(true);} });
   previous.onclick = () => player.step(-1);
   next.onclick = () => player.step(1);
   toggle.onclick = player.toggle;
@@ -267,7 +343,7 @@
     volume.value=Math.round(audio.volume*100);
     updateTransport();
   });
-  search.addEventListener('input',render);
+  search.addEventListener('input',()=>{render();scheduleProviderSearch();});
   window.addEventListener('pageshow',player.refresh);
   window.addEventListener('focus',player.refresh);
   void player.refresh();

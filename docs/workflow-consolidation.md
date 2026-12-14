@@ -10,7 +10,7 @@ There are three workflow files:
 
 | Event | Jobs that start |
 | --- | --- |
-| Push to `master` (other than `.gitignore`-only) | Deploy build, optional Pages mirror (only if a Pages site exists and the repository is public); importer/blocklist writers only if their watched source files changed and the build succeeded. Deploy also runs catalog integrity checks. |
+| Push to `master` (other than `.gitignore`-only) | Cloudflare Worker deploy followed by static/API, sampled game and live UI checks; optional Pages mirror (only if a Pages site exists and the repository is public); importer/blocklist writers only if their watched source files changed and the build succeeded. Deploy also runs catalog integrity checks. |
 | 04:13 UTC daily | Cosmic Games/GN-Math sync |
 | 04:31 UTC daily | PeteZah sync |
 | 04:51 UTC daily | Rivals sync |
@@ -21,9 +21,9 @@ Scheduled jobs run only while `Ultimate-Guy/cosmic` is public. Private mode skip
 
 ## Manual tasks
 
-In **Actions → Deploy static content to pages → Run workflow**, choose one `task`:
+In **Actions → Deploy to Cloudflare Workers and verify production → Run workflow**, choose one `task`:
 
-- `deploy` (default) publishes production; it is restricted to `master`.
+- `deploy` (default) publishes Cloudflare production and runs static/API, sampled iframe and live UI validation on the new release; it is restricted to `master`.
 - `validation` runs backup, API and sampled browser checks; optionally enable `full_catalog_audit` for the expensive broad live audit.
 - `backup` runs only the read-only backup probes; `neon` runs only the read-only Neon staging probe.
 - `moderator` updates the moderation blocklist on `master`.

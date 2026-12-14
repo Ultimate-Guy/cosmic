@@ -1,4 +1,4 @@
-name: Deploy static content to pages
+name: Deploy to Cloudflare Workers and verify production
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       task:
-        description: "Choose exactly what to run; deploy publishes production"
+        description: "Deploy to Cloudflare and run live checks, or select a diagnostic task"
         type: choice
         required: true
         default: deploy
@@ -40,6 +40,7 @@ concurrency:
 
 jobs:
   build:
+    name: Build and deploy to Cloudflare Workers
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     # Production deploys are never run by schedules or by a diagnostic task.
@@ -639,7 +640,8 @@ jobs:
           exit "$failed"
 
   validate-static-and-api:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation')) }}
     name: Fast static & live API checks
     runs-on: ubuntu-latest
     timeout-minutes: 8
@@ -1066,7 +1068,8 @@ jobs:
           PY
 
   validate-iframe-launches:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation')) }}
     name: Sampled game targets & iframe launches
     runs-on: ubuntu-latest
     timeout-minutes: 18
@@ -1093,8 +1096,8 @@ jobs:
       - name: Verify sampled game targets and representative iframe launches
         timeout-minutes: 15
         env:
-          # Scheduled/manual sampling uses the currently deployed release.
-          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ''
+          # Release smoke checks must inspect the revision this run deployed.
+          COSMIC_EXPECTED_DEPLOYMENT_COMMIT: ${{ needs.build.result == 'success' && github.sha || '' }}
           COSMIC_DEPLOYMENT_WAIT: "120000"
           # Daily/manual checks use a small sample; exhaustive catalog and
           # browser coverage remains an explicit full_catalog_audit.
@@ -1122,7 +1125,8 @@ jobs:
           CHROME_PATH="$CHROME" node scripts/validate-game-iframes.mjs
 
   validate-live-ui:
-    if: ${{ (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation') }}
+    needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || (github.event_name == 'schedule' && github.repository == 'Ultimate-Guy/cosmic' && github.event.repository.private == false && github.event.schedule == '43 7 * * *') || (github.event_name == 'workflow_dispatch' && inputs.task == 'validation')) }}
     name: Live UI & surface checks
     runs-on: ubuntu-latest
     timeout-minutes: 8

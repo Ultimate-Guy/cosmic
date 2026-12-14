@@ -2,7 +2,7 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = require('./cosmic-iframe-validation-utils.cjs');
+const { isOptionalLauncherCancellation, isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = require('./cosmic-iframe-validation-utils.cjs');
 
 const firstParty = 'https://cosmicv2.v75ultimate.workers.dev';
 
@@ -184,6 +184,11 @@ assert.equal(gameCheck.valid, true);
 assert.equal(gameCheck.isBlackScreen, false, 'rendered game UI over dark background must pass');
 assert.equal(gameCheck.isSolidBlank, false);
 
+assert.equal(isOptionalLauncherCancellation(firstParty+'/scripts/cosmic-site-exit.js?v=2', firstParty, 'script', 'net::ERR_ABORTED'), true);
+assert.equal(isOptionalLauncherCancellation(firstParty+'/scripts/cosmic-music-popup.js?v=4', firstParty, 'script', 'net::ERR_ABORTED'), true);
+assert.equal(isOptionalLauncherCancellation(firstParty+'/scripts/cosmic-site-exit.js', firstParty, 'script', 'net::ERR_CONNECTION_RESET'), false);
+assert.equal(isOptionalLauncherCancellation(firstParty+'/pages/lessons/2048/main.js', firstParty, 'script', 'net::ERR_ABORTED'), false);
+assert.equal(isOptionalLauncherCancellation('https://cdn.example.com/scripts/cosmic-site-exit.js', firstParty, 'script', 'net::ERR_ABORTED'), false);
 assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/main.wasm', 'fetch'), true);
 assert.equal(isCriticalRuntimeAsset('https://cosmicv2.v75ultimate.workers.dev/favicon.ico', 'other'), false);
 assert.equal(isCriticalRuntimeAsset('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js', 'script'), false);

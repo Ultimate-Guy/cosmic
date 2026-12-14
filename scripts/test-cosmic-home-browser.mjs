@@ -7,7 +7,11 @@ import {chromium} from 'playwright-core';
 import './cosmic-poki-catalog.js';
 const root=process.cwd();
 const server=http.createServer(async(req,res)=>{
-  const file=path.resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+  const requestUrl=new URL(req.url,'http://localhost');
+  if(requestUrl.pathname.endsWith('/games-search-index.json')&&requestUrl.searchParams.get('build')==='badbadbadbad'){
+    return res.writeHead(200,{'Content-Type':'application/json'}).end('{"course":"Calculus"}');
+  }
+  const file=path.resolve(root,'.'+decodeURIComponent(requestUrl.pathname));
   if(!file.startsWith(root+path.sep))return res.writeHead(403).end();
   try{const data=await fs.readFile(file);res.writeHead(200,{'Content-Type':({'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json'})[path.extname(file)]||'application/octet-stream'});res.end(data);}catch{res.writeHead(404).end();}
 });
@@ -74,6 +78,57 @@ try{
   const scratch=page.frameLocator('#game').locator('iframe');
   await scratch.waitFor();
   assert.equal(await scratch.getAttribute('src'),'https://scratch.mit.edu/projects/60917032/embed');
+  await page.unroute('**/poki-games.json**');
+  // A stale 200 with course data, then a malformed response on retry, must
+  // still leave a signed-in user able to search the original registries.
+  let indexRequests=0;
+  let catalogMode='bad';
+  let rawRequests=0;
+  await page.route('**/games-search-index.json**',route=>{
+    indexRequests++;
+    if(catalogMode==='good')return route.continue();
+    if(catalogMode==='denied')return route.fulfill({status:403,body:'Forbidden'});
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({schemaVersion:1,course:'Calculus'})});
+  });
+  await page.route(/\/ugs-games\.json(?:\?|$)/,route=>{rawRequests++;return route.continue();});
+  await page.goto(base+'/pages/lessons/lessons.html');
+  await page.locator('#gamesearchinput').fill('cosmic krillion');
+  await krillion.waitFor();
+  assert.equal(indexRequests,2);
+  assert.ok(rawRequests>=1);
+  assert.match(await page.locator('#game-count').textContent(),/results/);
+  catalogMode='denied';
+  const beforeDenial=rawRequests;
+  await page.reload();
+  const retry=page.getByRole('button',{name:'Retry catalog'});
+  await retry.waitFor();
+  assert.equal(await page.locator('#game-count').textContent(),'Catalog unavailable');
+  assert.equal(rawRequests,beforeDenial,'an explicit denial must not fall back to the registries');
+  catalogMode='good';
+  await retry.evaluate(button=>button.click());
+  await page.locator('#gamesearchinput').fill('cosmic krillion');
+  await krillion.waitFor();
+
+  // Reproduce the upgrade on an existing browser with a stale service-worker
+  // catalog entry. Neither the old decoy nor a new malformed 200 may stick.
+  const cachedPage=await browser.newPage();
+  await cachedPage.goto(base+'/offline.html');
+  const swCatalog=await cachedPage.evaluate(async()=>{
+    const url=location.origin+'/pages/lessons/games-search-index.json?build=abcdef123456';
+    const cache=await caches.open('cosmic-game-catalog-v1');
+    await cache.put(url,new Response('{"course":"Calculus"}',{headers:{'Content-Type':'application/json'}}));
+    await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+    if(!navigator.serviceWorker.controller)await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
+    const live=await fetch(url);
+    const index=await live.json();
+    const cached=await cache.match(url);
+    const broken=url.replace('abcdef123456','badbadbadbad');
+    const bad=await fetch(broken);
+    await bad.json();
+    return {count:index.games.length,marker:cached?.headers.get('X-Cosmic-Verified-Catalog'),storedBad:!!(await cache.match(broken))};
+  });
+  assert.deepEqual(swCatalog,{count:index.games.length,marker:'1',storedBad:false});
+  await cachedPage.close();
   await page.close();
 
   const failed=await browser.newPage({serviceWorkers:'block'});
@@ -85,5 +140,5 @@ try{
   await failed.locator('#cosmic-gate-retry').waitFor({state:'visible',timeout:14000});
   assert.equal(await failed.locator('#site-content').isVisible(),false,'recovery must not bypass account verification');
   assert.match(await failed.locator('#cosmic-gate-status-text').textContent(),/checking your session/i);
-  console.log('Home navigation, progressive catalog, saved cloak title and stalled session recovery passed with mocked services.');
+  console.log('Home navigation, progressive and recovered catalog, saved cloak title and stalled session recovery passed with mocked services.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

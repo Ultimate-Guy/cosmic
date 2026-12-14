@@ -174,23 +174,38 @@ self.addEventListener('fetch', event => {
   // versioned Cache Storage entry so repeat visits avoid re-downloading JSON.
   if (url.pathname.endsWith('/pages/lessons/games-search-index.json') && /^[a-f0-9]{12}$/i.test(url.searchParams.get('build') || '')) {
     event.respondWith((async () => {
-      const cache = await caches.open('cosmic-game-catalog-v1');
-      const cached = await cache.match(event.request);
-      if (cached) return cached;
-      try {
-        const response = await fetch(event.request);
-        if (response.ok && response.type === 'basic') {
-          await cache.put(event.request, response.clone());
-          const entries = await cache.keys();
-          await Promise.all(entries.filter(entry => {
-            const cachedUrl = new URL(entry.url);
-            return cachedUrl.pathname === url.pathname && cachedUrl.searchParams.get('build') !== url.searchParams.get('build');
-          }).map(entry => cache.delete(entry)));
-        }
-        return response;
-      } catch (_) {
-        return await cache.match(event.request) || Response.error();
+      const cache = await caches.open('cosmic-game-catalog-v1').catch(() => null);
+      if (!cache) return fetch(event.request);
+      const cached = await cache.match(event.request).catch(() => null);
+      const verified = cached?.headers.get('X-Cosmic-Verified-Catalog') === '1';
+      const bypass = event.request.cache === 'reload' || event.request.cache === 'no-store';
+      if (verified && !bypass) return cached;
+      if (cached && !verified) await cache.delete(event.request).catch(() => {});
+      let response;
+      try { response = await fetch(event.request); }
+      catch (_) { return Response.error(); }
+      if (response.ok && response.type === 'basic' && /application\/json/i.test(response.headers.get('Content-Type') || '') &&
+          !/\bno-store\b/i.test(response.headers.get('Cache-Control') || '')) {
+        try {
+          const body = await response.clone().text();
+          const index = JSON.parse(body);
+          if (index?.schemaVersion === 1 && Array.isArray(index.games) && index.games.length > 0 &&
+              index.games.length === Number(index.localCount) + Number(index.importedCount) &&
+              index.games.every(game => game && typeof game.id === 'string' && game.id && typeof game.name === 'string' && game.name.trim() && typeof game.path === 'string' && game.path.trim())) {
+            const headers = new Headers(response.headers);
+            headers.set('X-Cosmic-Verified-Catalog','1');
+            headers.delete('Content-Encoding');
+            headers.delete('Content-Length');
+            await cache.put(event.request, new Response(body, {headers}));
+            const entries = await cache.keys();
+            await Promise.all(entries.filter(entry => {
+              const cachedUrl = new URL(entry.url);
+              return cachedUrl.pathname === url.pathname && cachedUrl.searchParams.get('build') !== url.searchParams.get('build');
+            }).map(entry => cache.delete(entry)));
+          }
+        } catch (_) {} // A malformed response or cache failure must not prevent retry.
       }
+      return response;
     })());
     return;
   }

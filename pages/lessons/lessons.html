@@ -285,32 +285,72 @@
             document.getElementById('loading')?.remove();
             applyCatalogSearch();
         }
-        async function loadRegistry(){
-            if(!gamesRevealed||!isAccessGranted()||!isUnlocked())return;
+        let catalogLoadPending=false;
+        async function fetchCatalogJson(path,cache,timeout=5000){
+            const controller=new AbortController();
+            const timer=setTimeout(()=>controller.abort(),timeout);
             try{
-                const response=await fetch('games-search-index.json?build='+encodeURIComponent(CATALOG_BUILD),{cache:'default'});
-                if(!response.ok)throw new Error('Game search index request failed: '+response.status);
-                const index=await response.json();
-                if(!index||index.schemaVersion!==1||!Array.isArray(index.games))throw new Error('Game search index has an unsupported format');
-                if(index.games.length!==Number(index.localCount)+Number(index.importedCount))throw new Error('Game search index count does not match its manifest');
-                if(index.games.some(game=>!game||typeof game.path!=='string'||!game.path.trim()||typeof game.name!=='string'||!game.id))throw new Error('Game search index contains an entry without a stable ID, name, or launch reference');
-                // Originals are usable without waiting for the separate Poki catalog.
-                publishCatalog(index.games);
-                const controller=new AbortController();
-                const timer=setTimeout(()=>controller.abort(),8000);
+                const response=await fetch(path,{cache,signal:controller.signal});
+                if(!response.ok){
+                    const error=new Error('Catalog request failed: '+response.status);
+                    error.denied=response.status===401||response.status===403;
+                    throw error;
+                }
+                return await response.json();
+            }finally{clearTimeout(timer);}
+        }
+        function validCatalogGame(game){return game&&typeof game.path==='string'&&game.path.trim()&&typeof game.name==='string'&&game.name.trim();}
+        async function loadOriginalGames(){
+            const path='games-search-index.json?build='+encodeURIComponent(CATALOG_BUILD);
+            for(const cache of ['default','reload']){
                 try{
-                    const response=await fetch('poki-games.json?v=1',{cache:'no-store',signal:controller.signal});
-                    const poki=response.ok?await response.json():null;
-                    if(poki&&window.CosmicPokiCatalog)publishCatalog(window.CosmicPokiCatalog.merge(index.games,poki));
+                    const index=await fetchCatalogJson(path,cache);
+                    if(index?.schemaVersion===1&&Array.isArray(index.games)&&index.games.length>0&&
+                        index.games.length===Number(index.localCount)+Number(index.importedCount)&&
+                        index.games.every(game=>validCatalogGame(game)&&typeof game.id==='string'&&game.id))return index.games;
+                    throw new Error('Invalid game search index');
+                }catch(error){if(error.denied)throw error;}
+            }
+            // A bad cached index or an index-only outage should not take down
+            // search. These registries use the same origin and Entry gate.
+            const sources=await Promise.allSettled(['games.json','ugs-games.json'].map(name=>fetchCatalogJson(name,'reload')));
+            const denial=sources.find(result=>result.status==='rejected'&&result.reason?.denied);
+            if(denial)throw denial.reason;
+            const games=new Map();
+            for(const result of sources){
+                if(result.status!=='fulfilled'||!Array.isArray(result.value))continue;
+                for(const game of result.value){
+                    if(!validCatalogGame(game))continue;
+                    const key=game.path+String(game.entry||'');
+                    if(!games.has(key))games.set(key,{...game,id:game.id||'recovery:'+key,searchText:''});
+                }
+            }
+            if(!games.size)throw new Error('No valid game registry is available');
+            return [...games.values()];
+        }
+        async function loadRegistry(){
+            if(catalogLoadPending||!gamesRevealed||!isAccessGranted()||!isUnlocked())return;
+            catalogLoadPending=true;
+            const loading=document.getElementById('loading');
+            if(loading)loading.textContent='Loading game catalog…';
+            try{
+                const games=await loadOriginalGames();
+                publishCatalog(games);
+                try{
+                    const poki=await fetchCatalogJson('poki-games.json?v=1','no-store',8000);
+                    if(poki&&window.CosmicPokiCatalog)publishCatalog(window.CosmicPokiCatalog.merge(games,poki));
                 }catch(error){console.warn('Poki catalog unavailable; original games remain available.',error);}
-                finally{clearTimeout(timer);}
             }catch(error){
-                const loading=document.getElementById('loading');
-                if(loading)loading.textContent='Could not load the game catalog. Please refresh.';
+                if(loading){
+                    loading.textContent=error.denied?'Your Cosmic Entry session could not load the catalog. Reopen Cosmic and sign in again. ':'Could not load the game catalog. ';
+                    const retry=document.createElement('button');
+                    retry.type='button';retry.textContent='Retry catalog';retry.addEventListener('click',loadRegistry);
+                    loading.appendChild(retry);
+                }
                 if(gameCount)gameCount.textContent='Catalog unavailable';
                 loadMoreButton.hidden=true;
                 console.error('Cosmic registry error:',error);
-            }
+            }finally{catalogLoadPending=false;}
         }
         if(isUnlocked()){beginAccountGate();}else{try{sessionStorage.removeItem(ACCESS_KEY);sessionStorage.removeItem('cosmicGuestModeV1');}catch(e){}document.getElementById('password-gate').style.display='grid';document.getElementById('site-content').style.display='none';}
         if(!isUnlocked()&&window.__COSMIC_ENTRY_SESSION__===true){window.__COSMIC_ENTRY_SESSION__=false;finishEntry();}

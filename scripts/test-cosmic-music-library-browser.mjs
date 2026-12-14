@@ -9,15 +9,26 @@ try{
  const page=await context.newPage();
  const external=[];
  const recordingVersion='a'.repeat(40);
- let syncedAudio,recordingGets=0;
+ let syncedAudio,recordingGets=0,providerGets=0,providerDenied=false;
  const allowed=new Map([
-   ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],
+   ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],['/music/monochrome-download.js','text/javascript'],
    ['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
    ['/scripts/cosmic-global-state.js','text/javascript'],['/scripts/cosmic-music-popup.js','text/javascript'],
    ['/music/mini-player.css','text/css'],['/scripts/cosmic-site-exit.js','text/javascript'],['/settings/settings.html','text/html']
  ]);
  await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
+   if(url.origin==='https://apiv2.monochrome.st'&&url.pathname==='/default/proxy/mi/fixture.png'){
+     return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8/x8AAwMCAO+aO1sAAAAASUVORK5CYII=','base64')});
+   }
+   if(url.origin==='https://apiv2.monochrome.st'&&url.pathname==='/listen/123456789012345678'){
+     providerGets++;
+     assert.equal(route.request().headers().range,undefined);
+     assert.equal(route.request().headers().cookie,undefined);
+     if(providerDenied)return route.fulfill({status:401,headers:{'Access-Control-Allow-Origin':'*'}});
+     return route.fulfill({contentType:'audio/wav',body:syncedAudio,headers:{'Access-Control-Allow-Origin':'*','Content-Length':String(syncedAudio.length)}});
+   }
+   if(url.origin===origin&&url.pathname==='/api/music/catalog')return route.fulfill({json:{ok:true,tracks:url.searchParams.get('q')==='fixture song'?[{id:'123456789012345678',title:'Fixture Song',artist:'Provider Artist',album:'Provider Album',artwork:'https://apiv2.monochrome.st/default/proxy/mi/fixture.png'}]:[]}});
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
    if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?['Catalog tone','Second signal'].map((title,i)=>({id:i?'signal':'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title,artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'})):[]}});
    if(['tone','signal'].some(id=>url.pathname===`/api/music/recording/${id}/${recordingVersion}`)){
@@ -180,6 +191,25 @@ try{
  await playRemote.click();
  await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
  assert.equal(recordingGets,2,'playing the saved catalog song does not re-fetch it');
+ await context.setOffline(false);
+ await search.fill('fixture song');
+ const providerPlay=page.getByRole('button',{name:'Play Fixture Song by Provider Artist',exact:true});
+ await providerPlay.waitFor();
+ assert.equal(await page.locator('#provider-results img').getAttribute('src'),'https://apiv2.monochrome.st/default/proxy/mi/fixture.png');
+ providerDenied=true;
+ await providerPlay.click();
+ await page.getByText(/requires an authorized download session/).waitFor();
+ assert.equal(await page.getByRole('button',{name:'Provider Artist - Fixture Song.wav',exact:true}).count(),0);
+ providerDenied=false;
+ await providerPlay.click();
+ await page.getByText('Fixture Song is saved for offline playback.').waitFor();
+ await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
+ assert.equal(await page.locator('#current-track').textContent(),'Provider Artist - Fixture Song.wav');
+ assert.equal(await page.locator('iframe').count(),0);
+ await context.setOffline(true);
+ await providerPlay.click();
+ await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
+ assert.equal(providerGets,2,'saved provider song replays without another request');
  await context.setOffline(false);
  assert.deepEqual(external,[],'library import and playback must not contact another site');
  assert.equal(context.pages().length,1);

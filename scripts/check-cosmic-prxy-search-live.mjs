@@ -92,6 +92,13 @@ function check() {
     const body=JSON.parse(catalog.body);
     if(body?.ok!==true||!Array.isArray(body.tracks))throw new Error('Live Music library did not return a valid catalog.');
     console.log(`Production Music library verified (${body.tracks.length} approved recordings).`);
+    const provider=parseResponse(request('/api/music/catalog?q=Blue%20Moon',['-H','@-'],`Cookie: ${cookie}\n`));
+    if(provider.status===200&&Array.isArray(JSON.parse(provider.body)?.tracks)) {
+      console.log(`Production Monochrome metadata search verified (${JSON.parse(provider.body).tracks.length} results).`);
+    }else if(provider.status===502){
+      console.warn('::warning::Monochrome public metadata was unavailable from the Worker; the browser will try the public search endpoint directly.');
+    }else throw new Error(`Unexpected Cosmic metadata route response (HTTP ${provider.status}).`);
+
   }
 
 }

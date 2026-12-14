@@ -49,3 +49,9 @@ html[data-cosmic-color-mode="light"] #search{background:var(--panel)}
 .catalog-play{white-space:nowrap}
 #music-catalog-rows[aria-busy="true"] .catalog-play{opacity:.55}
 @media(max-width:480px){#music-catalog-rows .catalog-row{grid-template-columns:1fr auto}.catalog-row .row-info{grid-column:1/-1}.catalog-play{justify-self:start}}
+.music-results{list-style:none;padding:0}
+.provider-song .row-info{flex:1;min-width:0;overflow-wrap:anywhere}
+.provider-song .row-art{position:relative;overflow:hidden}
+.provider-song .row-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.provider-song button{white-space:nowrap}
+.provider-verification{position:fixed;bottom:120px;left:50%;transform:translateX(-50%);z-index:20}

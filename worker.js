@@ -10102,7 +10102,7 @@ function studyDecoyCatalogResponse() {
     status: 200,
     headers: {
       'Content-Type': 'application/json; charset=UTF-8',
-      'Cache-Control': 'public, max-age=300'
+      'Cache-Control': 'private, no-store'
     }
   });
 }

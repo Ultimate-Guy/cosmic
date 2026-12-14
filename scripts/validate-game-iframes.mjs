@@ -6,7 +6,7 @@ import { selectNamedGames, captureEvidence, writeEvidenceReport } from './cosmic
 import validationUtils from './cosmic-iframe-validation-utils.cjs';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
-const { isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = validationUtils;
+const { isOptionalLauncherCancellation, isUpstreamProxyFailure, sampleBrowserGames: chooseBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure } = validationUtils;
 
 const EVIDENCE_DIR = process.env.COSMIC_GAME_EVIDENCE_DIR || '';
 const REGISTRIES = ['pages/lessons/games.json', 'pages/lessons/ugs-games.json'];
@@ -309,11 +309,13 @@ async function inspectBrowserGame(browser, game) {
   page.on('requestfailed', r => {
     const reqUrl = r.url();
     const reqType = r.resourceType();
+    const error = r.failure()?.errorText || 'request failed';
+    if (isOptionalLauncherCancellation(reqUrl, GAME_ORIGIN, reqType, error)) return;
     if (!isCriticalRuntimeAsset(reqUrl, reqType) && !isBasketRandomAssetUrl(reqUrl)) return;
     if (failed.length < ((isDeadplate || isBasketRandom)?16:5)) {
       failed.push({
         url: reqUrl,
-        error: r.failure()?.errorText || 'request failed'
+        error
       });
     }
   });

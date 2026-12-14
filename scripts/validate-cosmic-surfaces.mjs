@@ -9,6 +9,8 @@ const LIVE_SESSION = await acquireLiveSessionCookie(ORIGIN, process.env.COSMIC_E
 const CHROME_PATH = process.env.CHROME_PATH || '';
 assert.ok(CHROME_PATH, 'CHROME_PATH must point to Chromium');
 
+// Current release contract, not a provider count inherited from a different branch.
+const PRXY_OPTIONS = ['cosmic','doge','learnhive','query','xylora','xylora2','xylora3','xylora4','xylora6','xylora7'];
 const SURFACES = [
   { path: '/', name: 'Command Center' },
   { path: '/cosmic-studio.html', name: 'Cosmic Studio' },
@@ -139,14 +141,13 @@ try {
         subtitle: document.querySelector('.cn-subtitle')?.textContent || '',
         stateText: document.getElementById('cn-proxy-state')?.textContent || '',
         option: window.COSMIC_PRXY?.state?.proxyOption || '',
-        optionsCount: document.querySelectorAll('[data-proxy-option]').length,
-        removedOptionPresent: !!document.querySelector('[data-proxy-option="mnm"]')
+        options: Array.from(document.querySelectorAll('[data-proxy-option]'), button => button.dataset.proxyOption).sort()
       }));
       if (/initializing/i.test(prxy.subtitle) || /initializing/i.test(prxy.stateText)) {
         failures.push(`Cosmic Pr-xy is stuck on Initializing: ${JSON.stringify(prxy)}`);
       }
-      if (prxy.optionsCount !== 12 || prxy.removedOptionPresent) {
-        failures.push(`Cosmic Pr-xy expected 12 proxy options without removed Option 2: ${JSON.stringify(prxy)}`);
+      if (JSON.stringify(prxy.options) !== JSON.stringify(PRXY_OPTIONS) || !PRXY_OPTIONS.includes(prxy.option)) {
+        failures.push(`Cosmic Pr-xy expected ${PRXY_OPTIONS.join(', ')} and a valid active option: ${JSON.stringify(prxy)}`);
       }
     }
 

@@ -307,4 +307,16 @@ function isFirstPartyCriticalFailure(assetUrl, firstPartyOrigin, status) {
   return true;
 }
 
-module.exports = { isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure };
+// A game can navigate away from its initial launcher while these optional
+// site controls are loading. Don't count that specific browser cancellation
+// as a game runtime failure; HTTP errors and game asset failures still fail.
+function isOptionalLauncherCancellation(assetUrl, firstPartyOrigin, resourceType, error) {
+  if (resourceType !== 'script' || error !== 'net::ERR_ABORTED') return false;
+  try {
+    const asset = new URL(assetUrl);
+    return asset.origin === new URL(firstPartyOrigin).origin &&
+      ['/scripts/cosmic-site-exit.js', '/scripts/cosmic-music-popup.js'].includes(asset.pathname);
+  } catch (_) { return false; }
+}
+
+module.exports = { isOptionalLauncherCancellation, isUpstreamProxyFailure, sampleBrowserGames, analyzePngPixelVariance, isCriticalRuntimeAsset, isFirstPartyCriticalFailure };

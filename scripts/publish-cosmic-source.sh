@@ -21,6 +21,18 @@ trap 'rm -f "$config" "$logs"' EXIT
 probe() {
   local headers report
   headers=$(curl -sSI --max-time 12 "$origin$path") || return 1
+  if [[ "$source" == geometry-dash ]]; then
+    local geometry_html
+    geometry_html=$(curl -fsS --max-time 12 "$origin$path") || return 1
+    if ! grep -qi '^x-cosmic-gd-playback: 1' <<< "$headers" ||
+       [[ "$geometry_html" != *'data-cosmic-gd-playback="1"'* ||
+          "$geometry_html" != *'data-cosmic-gd-controls'* ||
+          "$geometry_html" != *'id="cosmic-gd-mute"'* ||
+          "$geometry_html" == *"if(!document.fullscreenElement){var button=document.getElementById('fsBtn');if(button)button.click();}"* ]]; then
+      echo '::warning::Geometry Dash did not serve the controller and windowed playback patch.'
+      return 1
+    fi
+  fi
   if [[ "$source" == music ]]; then
     local panel="$origin/track/tracks/155102871061270528?cosmic=panel"
     local panel_headers panel_html

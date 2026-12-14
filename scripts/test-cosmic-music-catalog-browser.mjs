@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import {chromium} from 'playwright-core';
 
 const origin='https://cosmic.example';
+const musicOrigin='https://cosmic-source-music.v75ultimate.workers.dev';
 const url=origin+'/music/online.html';
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
 try{
@@ -21,7 +22,20 @@ try{
       if(q==='direct works')return route.fulfill({headers:{'Access-Control-Allow-Origin':origin},json:{tracks:[{trackId:'x:Direct_123',title:'Direct result',artistNames:['Artist']}]}});
       return route.fulfill({status:502,headers:{'Access-Control-Allow-Origin':origin}});
     }
-    if(target.origin!==origin){external.push(target.href);return route.fulfill({contentType:'text/html',body:'<!doctype html><p>music source client fixture</p>'});}
+    if(target.origin===musicOrigin){
+      external.push(target.href);
+      return route.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':`frame-ancestors ${origin}`},body:`<!doctype html>
+        <p>music source client fixture</p><button id="play">Play fixture</button>
+        <script>document.querySelector('#play').onclick=async()=>{
+          const context=new AudioContext();
+          await context.resume();
+          const tone=context.createOscillator(), gain=context.createGain();
+          tone.connect(gain); gain.connect(context.destination); gain.gain.value=0.02;
+          tone.start();tone.stop(context.currentTime+0.25);
+          tone.onended=()=>document.body.dataset.audio=context.state;
+        };</script>`});
+    }
+    if(target.origin!==origin){external.push(target.href);return route.fulfill({contentType:'text/html',body:''});}
     if(target.pathname==='/api/music/source'){
       assert.equal(target.searchParams.get('view'),'panel');
       const id=target.searchParams.get('track');
@@ -96,6 +110,13 @@ try{
   await p.frameLocator('#source-frame iframe').getByText('music source client fixture').waitFor();
   assert.ok(external.includes('https://cosmic-source-music.v75ultimate.workers.dev/track/tracks/155102871061270528?cosmic=panel'));
   assert.equal(await frame.getAttribute('sandbox'),'allow-scripts allow-same-origin');
+  const child=p.frameLocator('#source-frame iframe');
+  assert.equal(await child.locator('body').evaluate(()=>document.featurePolicy.allowsFeature('autoplay')),true);
+  assert.equal(await child.locator('body').evaluate(()=>document.featurePolicy.allowsFeature('encrypted-media')),true);
+  await child.getByRole('button',{name:'Play fixture'}).click();
+  await child.locator('body[data-audio="running"]').waitFor();
+  assert.equal(await p.getByRole('link',{name:'Open in new tab'}).getAttribute('href'),origin+'/api/music/source?track=155102871061270528');
+
   assert.ok((await frame.boundingBox()).height<600);
   assert.equal(ctx.pages().length,1);assert.equal(new URL(p.url()).origin,origin);
   await p.getByRole('button',{name:'Close music panel'}).click();

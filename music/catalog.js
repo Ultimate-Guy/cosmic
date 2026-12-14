@@ -16,15 +16,22 @@
   const sourcePanel=document.getElementById('source-panel');
   const sourceFrame=document.getElementById('source-frame');
   const sourceClose=document.getElementById('source-close');
+  const sourceStandalone=document.getElementById('source-standalone');
   function openSource(button, params={}) {
     const path=new URL('/api/music/source',location.origin);
     path.search=new URLSearchParams({view:'panel',...params});
     const frame=document.createElement('iframe');
     frame.title='Synced music client';
     frame.setAttribute('sandbox','allow-scripts allow-same-origin');
-    frame.allow='encrypted-media';
+    // The signed entry URL redirects to a different origin. A bare allow
+    // directive defaults to the initial src origin and won't cover it.
+    const musicOrigin='https://cosmic-source-music.v75ultimate.workers.dev';
+    frame.allow=`autoplay ${musicOrigin}; encrypted-media ${musicOrigin}`;
     frame.referrerPolicy='no-referrer';
     frame.src=path.href;
+    const standalone=new URL(path);
+    standalone.searchParams.delete('view');
+    sourceStandalone.href=standalone.href;
     panelTrigger=button;
     sourceFrame.replaceChildren(frame);
     sourcePanel.hidden=false;

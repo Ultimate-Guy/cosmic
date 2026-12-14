@@ -40,6 +40,8 @@ html[data-cosmic-color-mode="light"]:has(.catalog-page){background:#edf5f8}
 .source-panel{margin-top:1rem;padding:1rem;border:1px solid var(--line);border-radius:18px;background:var(--panel);scroll-margin-top:80px;min-width:0}
 .source-panel header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .source-panel header h2{margin:0}
+.source-panel-actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.source-panel-actions a{text-decoration:none}
 .source-panel p{color:var(--muted);font-size:.9rem}
 #source-frame iframe{display:block;width:100%;height:clamp(250px,52dvh,520px);border:1px solid var(--line);border-radius:10px;background:#11151b}
 .catalog-page .aside-bottom #source-browse{white-space:normal}

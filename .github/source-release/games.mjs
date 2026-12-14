@@ -15,6 +15,71 @@ const sources = {
 };
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png'};
 const lfs='files/eaglercraft-26.2-r46-music.html';
+// This port boots Emscripten on an isolated origin, before any Cosmic shell
+// can catch a gamepad Permissions Policy exception. Keep native controls when
+// allowed and treat denied access exactly like an unplugged controller.
+function geometryDashPlayback() {
+  for (const key of ['getGamepads','webkitGetGamepads']) {
+    const prototype=Navigator.prototype;
+    const native=prototype[key];
+    if (typeof native!=='function') continue;
+    try {
+      Object.defineProperty(prototype,key,{...Object.getOwnPropertyDescriptor(prototype,key),value:function(){
+        try { return Reflect.apply(native,this,arguments); }
+        catch(error) {
+          if(error?.name==='SecurityError'||error?.name==='NotAllowedError')return [];
+          throw error;
+        }
+      }});
+    } catch (_) {}
+  }
+}
+
+// Mute the port's mixer output, not the AudioContext clock or other tabs.
+function geometryDashMute() {
+  const button=document.getElementById('cosmic-gd-mute');
+  let output;
+  let muted=false;
+  button.addEventListener('click',()=>{
+    if (!output) {
+      const master=window.Module?.__gdAudio?.master;
+      const context=master?.context;
+      if (!context) return;
+      const gain=context.createGain();
+      master.disconnect(context.destination);
+      master.connect(gain);
+      gain.connect(context.destination);
+      output=gain;
+    }
+    muted=!muted;
+    output.gain.value=muted?0:1;
+    button.setAttribute('aria-pressed',String(muted));
+    button.textContent=muted?'Unmute game':'Mute game';
+  });
+}
+
+export function prepareGeometryDash(html) {
+  const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();</script>';
+  // The port hides its existing buttons. Reserve room for them without
+  // letting the canvas overflow its stage on narrow or short screens.
+  const controls=`<style data-cosmic-gd-controls>
+    html body #midbar{display:flex!important;opacity:1;transform:none;padding-inline:8px;background:#101015}
+    html body #stage{container-type:size}
+    #cosmic-gd-mute{display:none;position:fixed;z-index:39;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));padding:7px 10px;border:1px solid #aaa;border-radius:6px;background:#161622;color:#fff;font:600 12px system-ui;cursor:pointer}
+    body.playing #cosmic-gd-mute{display:block}
+    #cosmic-gd-mute[aria-pressed="true"]{background:#fff;color:#161622}
+    html body #stage #canvas{width:min(100cqw,calc(100cqh * 16 / 9));height:min(100cqh,calc(100cqw * 9 / 16))}
+  </style>`;
+  const mute='<button type="button" id="cosmic-gd-mute" data-noscramble aria-pressed="false">Mute game</button><script>('+geometryDashMute.toString()+')();</script>';
+  return html
+    .replace(/<\/body>/i,tag=>mute+tag)
+    .replace(/<head\b[^>]*>/i,tag=>tag+guard+controls)
+    // Keep the explicit fullscreen button (and audio unlock); remove only the
+    // port's automatic click on that button from its first-pointer handler.
+    .replace(/if\(!document\.fullscreenElement\)\{var button=document\.getElementById\('fsBtn'\);if\(button\)button\.click\(\);\}/g,'')
+    .replace('Click once to go fullscreen. Hold Esc to exit.','Use the fullscreen button to expand the game. Press Esc to exit.');
+}
+
 export default {async fetch(request,env) {
   const source=sources[env.SOURCE];
   const url=new URL(request.url);
@@ -31,11 +96,16 @@ export default {async fetch(request,env) {
   const target=endpoint+'Ultimate-Guy/'+source.repo+'/'+env.SOURCE_COMMIT+'/'+path;
   const headers={};
   const range=request.headers.get('Range');
-  if (range && /^bytes=\d+-\d*$/.test(range)) headers.Range=range;
+  const geometryHtml=env.SOURCE==='geometry-dash'&&path==='index.html';
+  if (!geometryHtml && range && /^bytes=\d+-\d*$/.test(range)) headers.Range=range;
   try {
     const upstream=await fetch(target,{method:request.method,headers,redirect:'manual'});
     if (!upstream.ok) return new Response(null,{status:upstream.status===404?404:502,headers:{'X-Cosmic-Upstream-Status':String(upstream.status)}});
     const output=new Headers({'Content-Type':MIME[path.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Cosmic-Source-Commit':env.SOURCE_COMMIT,'Cache-Control':'public, max-age=60'});
+    if (geometryHtml) {
+      output.set('X-Cosmic-GD-Playback','1');
+      return new Response(request.method==='HEAD'?null:prepareGeometryDash(await upstream.text()),{headers:output});
+    }
     for (const name of ['Accept-Ranges','Content-Range','Content-Length']) {
       const value=upstream.headers.get(name);
       if(value!==null && (name!=='Content-Length' || !upstream.headers.has('Content-Encoding'))) output.set(name,value);

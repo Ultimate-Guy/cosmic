@@ -8,13 +8,15 @@ import path from 'node:path';
 import {chromium} from 'playwright-core';
 
 const root = process.cwd();
+let fixtureOffline=false;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/setup') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><title>Test setup</title>');
   if (url.pathname === '/host') return res.writeHead(200, {'content-type':'text/html', ...(url.searchParams.has('deny')?{'Permissions-Policy':'gamepad=()'}:{})}).end('<!doctype html><body data-offline-packs-page><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><script defer src="/scripts/calculus-learning.js"></script><div id="cc-root"></div>');
   if (url.pathname === '/game-a.html' || url.pathname === '/game-b.html') {
+    if (fixtureOffline) return res.writeHead(503, {'cache-control':'no-store'}).end();
     const tag = url.pathname === '/game-a.html' ? 'canvas' : 'div';
-    return res.writeHead(200, {'content-type':'text/html'}).end(`<!doctype html><style>html,body{margin:0;width:100%;height:100%}#game{display:block;width:100%;height:100%;background:#345}</style><${tag} id="game" tabindex="0"></${tag}><script>
+    return res.writeHead(200, {'content-type':'text/html','cache-control':'no-store'}).end(`<!doctype html><style>html,body{margin:0;width:100%;height:100%}#game{display:block;width:100%;height:100%;background:#345}</style><${tag} id="game" tabindex="0"></${tag}><script>
     window.startupPads=navigator.getGamepads();document.documentElement.dataset.reloadReady='1';
     window.gameEvents=[];const game=document.querySelector('#game');
     for(const type of ['mousedown','mouseup','contextmenu','keydown','keyup']) game.addEventListener(type,e=>{gameEvents.push({type,button:e.button,buttons:e.buttons,key:e.key,defaultPrevented:e.defaultPrevented});if(type==='contextmenu')e.preventDefault();});
@@ -63,7 +65,9 @@ try {
       }, withServiceWorker);
       await page.goto(origin + '/host' + (denyGamepad?'?deny':''));
       await page.locator('[data-play-offline-pack="game-a.html"]').waitFor();
-      // Going offline after loading the shell isolates each packed launch from the network.
+      // Also cut off the server: some Chromium versions still let a service
+      // worker reach loopback while the page's network is emulated as offline.
+      fixtureOffline=true;
       await context.setOffline(true);
       for (const path of ['game-a.html','game-b.html']) {
         await page.locator(`[data-play-offline-pack="${path}"]`).click();
@@ -126,7 +130,7 @@ try {
         assert.equal(await page.locator('script[data-cosmic-offline-input="1"]').count(),1,'offline top-level launch must add exactly one input guard');
         assert.equal(await page.evaluate(()=>Array.isArray(window.startupPads)),true,'offline top-level game must poll controllers without crashing');
       }
-    } finally { await context.close(); }
+    } finally { fixtureOffline=false; await context.close(); }
   }
   console.log('Offline Command Center input: allowed and denied gamepad policy, old and new packs, service-worker and blob launches, bounded controls, offline reload, pointer lock and keyboard passed.');
 } finally { await browser?.close(); await new Promise(resolve=>server.close(resolve)); }

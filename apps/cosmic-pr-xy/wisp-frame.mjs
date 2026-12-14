@@ -3,7 +3,7 @@
 export function startWispFrame(frame, {url, route, protocol, engine, signal}, onNavigate) {
   return new Promise((resolve, reject) => {
     const tag = crypto.randomUUID();
-    const transport = new Worker(new URL('./wisp-transport-worker.mjs', import.meta.url), {type:'module'});
+    const transport = new Worker(new URL('./wisp-transport-worker.mjs?v=43', import.meta.url), {type:'module'});
     const pipe = new MessageChannel();
     const status = new MessageChannel();
     const stop = () => {
@@ -32,4 +32,16 @@ export function startWispFrame(frame, {url, route, protocol, engine, signal}, on
     frame.referrerPolicy = 'no-referrer';
     frame.src = `${route.runtime}/session/${tag}/shell.html`;
   });
+}
+
+// A sandboxed wrapper allows only the destination origin (including during
+// redirects). An iframe load event does not prove a cross-origin page rendered.
+export function startDirectFrame(frame, target, signal) {
+  const escape = value => value.replace(/[&"<>]/g, char => ({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[char]));
+  if (signal.aborted) throw new Error('Navigation stopped');
+  signal.addEventListener('abort', () => frame.remove(), {once:true});
+  frame.sandbox = '';
+  frame.referrerPolicy = 'no-referrer';
+  frame.credentialless = true;
+  frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src ${escape(target.origin)}; style-src 'unsafe-inline'"><meta name="referrer" content="no-referrer"><body style="margin:0"><iframe title="Direct destination" sandbox credentialless referrerpolicy="no-referrer" src="${escape(target.href)}" style="border:0;width:100%;height:100vh"></iframe>`;
 }

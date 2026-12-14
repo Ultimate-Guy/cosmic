@@ -4,6 +4,27 @@ const parentOrigin = new URL(document.referrer || location.href).origin;
 // The deployment's frame-ancestors policy admits only the trusted Cosmic origin.
 // No credential ever crosses this window boundary.
 let accepted = false;
+// Delete visits' old controller cookie state on this dedicated origin. The
+// pinned bundle never opens or writes this database again.
+for (const name of ['__scramjet_controller', '$scramjet']) {
+  try { indexedDB.deleteDatabase(name); } catch { /* storage may be disabled */ }
+}
+
+async function controlledWorker(registration) {
+  const ready = await navigator.serviceWorker.ready;
+  if (ready.scope !== registration.scope || ready.scope !== location.origin + scope) throw new Error('Wrong worker scope');
+  const expected = new URL(`${scope}sw.js`, location.origin).href;
+  const current = () => navigator.serviceWorker.controller?.scriptURL === expected && navigator.serviceWorker.controller;
+  return current() || new Promise(resolve => {
+    function claimed() {
+      if (!current()) return;
+      navigator.serviceWorker.removeEventListener('controllerchange', claimed);
+      resolve(current());
+    }
+    navigator.serviceWorker.addEventListener('controllerchange', claimed);
+    claimed();
+  });
+}
 window.addEventListener('message', async event => {
   const {data, ports} = event;
   if (accepted || event.source !== parent || data?.type !== 'cosmic-runtime-open' || data.tag !== tag || ports.length !== 2) return;
@@ -18,33 +39,31 @@ window.addEventListener('message', async event => {
   status.onmessage = ({data}) => { if (data === 'close') cleanup(); };
   try {
     reg = await navigator.serviceWorker.register(`${scope}sw.js`,{scope});
-    const controller = await navigator.serviceWorker.ready;
-    if (controller.scope !== location.origin + scope || !controller.active) throw new Error('Wrong worker scope');
-    const ctl = controller.active;
-    let scramjetConfig, route, sj;
-    // Capture the controller's upstream default config without calling init(),
-    // which would put the per-session scope in persistent storage.
-    if (data.engine === 'scramjet') {
-      const {ScramjetController} = $scramjetLoadController();
-      sj = new ScramjetController({prefix:`${scope}site/`, files:{wasm:`${scope}wasm.js`,all:'/vendor/scramjet.all.js',sync:'/vendor/scramjet.sync.js'}, flags:{sourcemaps:false,serviceworkers:false}});
-      scramjetConfig = sj.cosmicConfig();
-      const hash = url.hash;
-      url.hash = '';
-      route = `${scope}site/${encodeURIComponent(url.href)}${hash ? '#' + encodeURIComponent(hash.slice(1)) : ''}`;
-    } else route = `${scope}site/${encodeURIComponent(url.href)}`;
+    const ctl = await controlledWorker(reg);
     const progress = new MessageChannel();
-    let fetched = false, loaded = false;
+    let fetched = false, loadedURL = null;
+    let frame, prefix = `${scope}site/`;
     const iframe = document.createElement('iframe');
-    sj?.createFrame(iframe);
     iframe.referrerPolicy = 'no-referrer';
     iframe.sandbox = 'allow-scripts allow-same-origin allow-forms';
+    if (data.engine === 'scramjet') {
+      const controller = new $scramjetController.Controller({
+        serviceworker:ctl, transport:cosmicPortTransport(transport),
+        config:{prefix, wasmPath:'/vendor/scramjet.wasm', scramjetPath:'/vendor/scramjet.js', injectPath:'/vendor/controller.inject.js'},
+        scramjetConfig:{flags:{rewriterLogs:false,debugSourceURL:false,sourcemaps:false}},
+      });
+      await controller.wait();
+      frame = controller.createFrame(iframe);
+      prefix = frame.prefix;
+      if (!prefix.startsWith(`${scope}site/`) || !prefix.endsWith('/')) throw new Error('Wrong frame scope');
+    }
     function reportRendered() {
       try {
-        if (fetched && loaded && iframe.contentDocument?.body && iframe.contentWindow.location.href.startsWith(location.origin + scope + 'site/')) status.postMessage('rendered');
+        if (fetched && loadedURL?.startsWith(location.origin + prefix) && iframe.contentDocument?.body && iframe.contentWindow.location.href === loadedURL) status.postMessage('rendered');
       } catch { status.postMessage('failed'); }
     }
     iframe.addEventListener('load', () => {
-      loaded = true;
+      try { loadedURL = iframe.contentWindow.location.href; } catch { status.postMessage('failed'); return; }
       reportRendered();
       // User-followed document links start a fresh Cosmic navigation. Inline
       // scripts, subresources, redirects, and form submissions are not replayed.
@@ -53,7 +72,6 @@ window.addEventListener('message', async event => {
           if (!event.isTrusted || event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
           const anchor = event.target?.closest?.('a[href]');
           if (!anchor || anchor.hasAttribute('download')) return;
-          const prefix = `${scope}site/`;
           const current = decodeURIComponent(iframe.contentWindow.location.pathname.slice(prefix.length));
           let destination = new URL(anchor.href, current);
           if (destination.origin === location.origin && destination.pathname.startsWith(prefix)) {
@@ -67,13 +85,14 @@ window.addEventListener('message', async event => {
     });
     progress.port1.onmessage = ({data: result}) => {
       if (result === 'ready') {
-        iframe.src = route;
+        if (frame) frame.go(url.href);
+        else iframe.src = prefix + encodeURIComponent(url.href);
         document.body.append(iframe);
       } else if (result === 'document') { fetched = true; reportRendered(); }
       else if (result === 'failed') status.postMessage('failed');
       // The cross-window port is kept until the attempt is superseded.
     };
-    ctl.postMessage({type:'configure', engine:data.engine, scramjetConfig},[transport,progress.port2]);
+    ctl.postMessage({type:'configure', engine:data.engine, prefix}, frame ? [progress.port2] : [transport,progress.port2]);
   } catch { status.postMessage('failed'); }
 });
 parent.postMessage({type:'cosmic-runtime-ready',tag}, parentOrigin === location.origin ? '*' : parentOrigin);

@@ -1,6 +1,6 @@
 import "./notes-proxy-runtime.mjs?v=cosmic-prxy-v42";
-import {createWispNavigation, parseWispRoute, validMemberProtocol, WISP_ROUTE_KEY} from "./wisp-navigation.mjs";
-import {startWispFrame} from "./wisp-frame.mjs";
+import {createWispNavigation, parseWispRoute, validMemberProtocol, WISP_ROUTE_KEY} from "./wisp-navigation.mjs?v=43";
+import {startDirectFrame, startWispFrame} from "./wisp-frame.mjs?v=43";
 import {parseLaunchDestination, readLaunchRequest} from "./launch-url.mjs?v=1";
 import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 
@@ -90,6 +90,7 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
       frame.className = 'cn-frame';
       frame.title = 'Cosmic Wisp runtime';
       frame.dataset.cosmicWisp = '1';
+      frame.dataset.cosmicEngine = config.engine;
       frame.style.display = tab.id === activeId ? 'block' : 'none';
       const ready = startWispFrame(frame, config, destination => {
         const target = parseLaunchDestination(destination);
@@ -101,10 +102,21 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
       view.appendChild(frame);
       return ready;
     },
-    state(tab, value, engine) {
+    direct(tab, target, signal) {
+      const frame = document.createElement('iframe');
+      frame.className = 'cn-frame';
+      frame.title = 'Cosmic direct fallback';
+      frame.dataset.cosmicWisp = '1';
+      frame.style.display = tab.id === activeId ? 'block' : 'none';
+      startDirectFrame(frame, target, signal);
+      frames.set(tab.id, frame);
+      view.appendChild(frame);
+    },
+    state(tab, value, engine, number) {
       tab.wispState = value;
       tab.wispRuntime = engine;
-      if (value === 'ready') completeLoading(tab);
+      tab.wispAttempt = number;
+      if (value === 'ready' || value === 'direct') { completeLoading(tab); updateStatus(tab); }
       else if (value === 'blocked' || value === 'setup') failLoading(tab);
       else { updateStatus(tab); }
     },
@@ -255,9 +267,9 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
 
   function updateRouteBadge(tab) {
     if (!proxyState || !statusMode) return;
-    proxyState.textContent = tab?.wispState === 'ready' ? `Wisp · ${tab.wispRuntime}` : 'Member Wisp';
+    proxyState.textContent = tab?.wispState === 'ready' ? `Wisp · ${tab.wispRuntime}` : tab?.wispState === 'direct' ? 'Direct iframe' : 'Member Wisp';
     proxyState.classList.toggle('is-ready', tab?.wispState === 'ready');
-    statusMode.textContent = 'External pages require the member Wisp route.';
+    statusMode.textContent = 'Member Wisp first. One restricted direct attempt after six proxy failures.';
   }
 
   function updateStatus(tab) {
@@ -270,9 +282,10 @@ import "./appearance-settings.mjs?v=cosmic-prxy-appearance-v3";
     }
     if (tab.proxyRequired) {
       setStatus(tab.wispState === 'setup' ? 'Configure the member Wisp route in Settings, then reload the tab.' :
-        tab.wispState === 'blocked' ? 'Both proxy runtimes failed. No direct request was made.' :
+        tab.wispState === 'blocked' ? 'Proxy attempts failed. This destination cannot use the restricted direct fallback.' :
+        tab.wispState === 'direct' ? 'Direct iframe attempted after six proxy failures. The site may block embedding.' :
         tab.wispState === 'ready' ? 'Viewing through ' + tab.wispRuntime :
-        'Loading through ' + (tab.wispRuntime || 'scramjet') + '…');
+        'Loading through ' + (tab.wispRuntime || 'scramjet') + ' (' + (tab.wispAttempt || 1) + '/3)…');
       if (fallbackLink) { fallbackLink.hidden = true; fallbackLink.removeAttribute('href'); }
       renderDevtools();
       return;

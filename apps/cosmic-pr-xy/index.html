@@ -8,7 +8,7 @@
   <title>Cosmic Pr-xy</title>
   <link rel="icon" href="../../favicon.ico">
   <link rel="stylesheet" href="./browser.css?v=cosmic-prxy-v18">
-  <script type="module" src="./browser.js?v=cosmic-prxy-v42-wisp"></script>
+  <script type="module" src="./browser.js?v=cosmic-prxy-v43-wisp"></script>
 <script src="../../settings/color-mode.js?v=3"></script>
 </head>
 <body data-cosmic-light-shell="browser">
@@ -228,7 +228,7 @@
 
           <section class="cn-settings-section" aria-labelledby="cn-wisp-heading">
             <div class="cn-settings-section-heading"><div><h2 id="cn-wisp-heading">Member Wisp route</h2>
-              <p>Cosmic tries Scramjet first and Ultraviolet if it fails. If neither works, the page stays blocked.</p></div></div>
+              <p>Cosmic tries Scramjet three times, then Ultraviolet three times. Only then can it try one restricted direct iframe.</p></div></div>
             <form id="cn-wisp-form" autocomplete="off">
               <p><label>Isolated runtime HTTPS origin <input id="cn-wisp-runtime" type="url" required></label></p>
               <p><label>Member relay WSS endpoint <input id="cn-wisp-endpoint" type="url" placeholder="wss://relay.example/wisp/" required></label></p>

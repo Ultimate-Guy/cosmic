@@ -8,9 +8,9 @@ export default {async fetch(request, env) {
     parent = new URL(env.COSMIC_PARENT_ORIGIN);
     if (parent.protocol !== 'https:' || parent.hostname === url.hostname || parent.origin !== env.COSMIC_PARENT_ORIGIN) throw new Error();
   } catch { return new Response('Isolated runtime not configured',{status:503}); }
-  const staticFile = url.pathname.match(/^\/session\/[a-f0-9-]{36}\/(shell\.html|sw\.js|wasm\.js)$/)?.[1];
-  if (!staticFile && !/^\/(?:shell\.js|uv\.config\.js|vendor\/[a-z0-9.-]+)$/.test(url.pathname)) return new Response(null,{status:404});
-  if (staticFile) url.pathname = staticFile === 'wasm.js' ? '/vendor/scramjet.wasm.wasm' : '/' + staticFile;
+  const staticFile = url.pathname.match(/^\/session\/[a-f0-9-]{36}\/(shell\.html|sw\.js)$/)?.[1];
+  if (!staticFile && !/^\/(?:shell\.js|proxy-port\.js|uv\.config\.js|vendor\/[a-z0-9.-]+)$/.test(url.pathname)) return new Response(null,{status:404});
+  if (staticFile) url.pathname = '/' + staticFile;
   url.search = '';
   const response = await env.ASSETS.fetch(new Request(url,{method:request.method}));
   const headers = new Headers(response.headers);

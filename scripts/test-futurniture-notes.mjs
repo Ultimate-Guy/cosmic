@@ -268,7 +268,7 @@ assert.equal(proxyFrameForTest.dataset.cosmicRoute, "xylora-browser");
 assert.ok(browserCss.includes('.cn-frame[data-cosmic-route="xylora-browser"]') && browserCss.includes("transform:translateY(-100px)"), "Provider bars must be cropped");
 
 
-assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v42-wisp"'), "Standalone app must load the Wisp browser controller");
+assert.ok(prxyHtml.includes('src="./browser.js?v=cosmic-prxy-v43-wisp"'), "Standalone app must load the Wisp browser controller");
 assert.ok(browserJs.includes('frame.allow = "fullscreen; autoplay; encrypted-media; picture-in-picture; clipboard-read; clipboard-write; gamepad; xr-spatial-tracking"'),
   "Proxy shell and destination sites must receive the browser capabilities the shell supports");
 assert.ok(prxyHtml.includes('id="cn-load-indicator"') && prxyHtml.includes('id="cn-load-label"'),

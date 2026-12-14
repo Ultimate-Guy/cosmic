@@ -18,20 +18,16 @@ const patch = async (dependency, file, patches) => {
   }
   await writeFile(resolve(shellOut,'vendor',file),source);
 };
-await patch(sj, 'scramjet.all.js', [
-  ['d.iswindow?this.bare=new p.Ay:', `d.iswindow?this.bare=${disabledWebSocket}:`],
-  ['this.client=new a.Ay', 'this.client=self.cosmicProxyClient||new a.Ay'],
-  ['let e=await (0,l.P2)("$scramjet",1);this.config=await e.get("config","config")', 'this.config=self.cosmicScramjetConfig'],
-  ['encodeUrl(e){if("string"', 'cosmicConfig(){return n.$W}encodeUrl(e){if("string"'],
-  ['(async()=>{let e=await (0,l.P2)("$scramjet",1),t=await e.get("cookies","cookies");t&&this.cookieStore.load(t)})(),', ''],
-  ['let t=await (0,l.P2)("$scramjet",1);await t.put("cookies",JSON.parse(this.cookieStore.dump()),"cookies")', ''],
-  // Replace the URL-keyed tracking DB calls with per-worker memory.
-  ['let r=await a();await r.put("redirectTrackers",t,e)', 'self.cosmicRedirects?.set(e,t)'],
-  ['let t=await a();return await t.get("redirectTrackers",e)||null', 'return self.cosmicRedirects?.get(e)||null'],
-  ['let t=await a();await t.delete("redirectTrackers",e)', 'self.cosmicRedirects?.delete(e)'],
-  ['let n=await a();await n.put("referrerPolicies",{policy:t,referrer:r},e)', 'self.cosmicReferrers?.set(e,{policy:t,referrer:r})'],
-  ['let t=await a();return await t.get("referrerPolicies",e)||null', 'return self.cosmicReferrers?.get(e)||null'],
+const controller = '@mercuryworkshop/scramjet-controller/dist';
+// 0.1.0 has no cookie persistence switch. Disable both persistence entry
+// points in the integrity-pinned bundle; a new upstream build fails loudly.
+await patch(controller, 'controller.api.js', [
+  ['async loadSavedCookies(e=!1){if(e||this.cookieSyncDirty)return this.cookieSyncPromise||(this.cookieSyncPromise=(async()=>{let e=await I();e&&e.updatedAt>this.cookieUpdatedAt&&(this.cookieJar.load(e.cookies),this.cookieUpdatedAt=e.updatedAt),this.cookieSyncDirty=!1})().finally(()=>{this.cookieSyncPromise=null})),this.cookieSyncPromise}', 'async loadSavedCookies(){}'],
+  ['async persistCookies(){let e=await y(this.cookieJar.dump(),this.cookieUpdatedAt);e<=this.cookieUpdatedAt||(this.cookieUpdatedAt=e,this.cookieSyncDirty=!1,this.cookieSyncChannel.postMessage({updatedAt:e}))}', 'async persistCookies(){}'],
+  ['let e=await fetch(this.config.wasmPath);(0,i.ht)', 'let e=await fetch(this.config.wasmPath);if(!e.ok)throw Error("Scramjet WASM unavailable");(0,i.ht)'],
 ]);
+for (const f of ['controller.sw.js','controller.inject.js']) await copy(controller,f);
+for (const f of ['scramjet.js','scramjet.wasm']) await copy(sj,f);
 await patch(uv, 'uv.sw.js', [
   ['this.bareClient=new h.BareClient','this.bareClient=self.cosmicProxyClient||new h.BareClient'],
   ['let w=await t.cookie.db();', ''],
@@ -39,7 +35,6 @@ await patch(uv, 'uv.sw.js', [
   ['r.headers["set-cookie"]&&(Promise.resolve(t.cookie.setCookies(r.headers["set-cookie"],w,t.meta)).then(()=>{self.clients.matchAll().then(function(i){i.forEach(function(n){n.postMessage({msg:"updateCookies",url:t.meta.url.href})})})}),delete r.headers["set-cookie"])', 'delete r.headers["set-cookie"]'],
 ]);
 await patch(uv, 'uv.handler.js', [[':c=new m.BareClient;', `:c=${disabledWebSocket};`]]);
-for (const f of ['scramjet.sync.js','scramjet.wasm.wasm']) await copy(sj,f);
 for (const f of ['uv.bundle.js','uv.client.js']) await copy(uv,f);
 const epoxy = new URL('@mercuryworkshop/epoxy-tls/',root);
 await cp(new URL('full/epoxy-bundled.js',epoxy),resolve(trustedOut,'epoxy.mjs'));

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {randomBytes,randomUUID} from 'node:crypto';
+import {createHash,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {readFile, mkdtemp, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -13,6 +13,8 @@ import shellWorker from '../.github/prxy-wisp/worker.mjs';
 
 const temp = await mkdtemp(join(tmpdir(),'cosmic-wisp-'));
 const token = randomBytes(32).toString('base64url');
+const sha256 = value => createHash('sha256').update(value).digest();
+const memberHash = sha256(token);
 const marker = 'cosmic-wisp-' + randomUUID();
 const shellDir = join(temp,'shell');
 const appDir = resolve('apps/cosmic-pr-xy');
@@ -31,18 +33,20 @@ const app = createServer(tls, async (req,res) => {
   res.writeHead(404).end();
 });
 const appOrigin = `https://127.0.0.1:${await listen(app,'127.0.0.1')}`;
-let failFirstRetry = true;
+let retryFailures = 3;
 const shell = createServer(tls,async(req,res)=>{
   const r = await shellWorker.fetch(new Request('https://localhost'+req.url),{COSMIC_PARENT_ORIGIN:appOrigin,ASSETS:{fetch:r=>assets(shellDir,new URL(r.url).pathname)}});
   await send(res,r);
 });
 const shellOrigin = `https://localhost:${await listen(shell,'localhost')}`;
+const destinationPaths = [];
 let hits = 0, websocketAuth = 0, rejected = 0;
 const destination = http((req,res)=>{
   assert.equal(req.headers['sec-websocket-protocol'],undefined);
   assert.ok(!JSON.stringify(req.headers).includes(token));
   hits++;
-  if (req.url === '/retry' && failFirstRetry) { failFirstRetry=false; res.writeHead(502,{'Content-Type':'text/html','Connection':'close'}).end('Fixture failure'); return; }
+  destinationPaths.push(req.url);
+  if (req.url === '/retry' && retryFailures > 0) { retryFailures--; res.writeHead(502,{'Content-Type':'text/html','Connection':'close'}).end('Fixture failure'); return; }
   if (req.url === '/sub.js') res.writeHead(200,{'Content-Type':'text/javascript','Connection':'close'}).end(`document.body.dataset.sub='through-wisp';`);
   else res.writeHead(200,{'Content-Type':'text/html','Connection':'close'}).end(`<body><h1>${marker}</h1><a href="/again">Open another page</a><script src="/sub.js"></script>`);
 });
@@ -51,7 +55,8 @@ const relay = createServer(tls,(_req,res)=>res.writeHead(404).end());
 const wss = new WebSocketServer({noServer:true,handleProtocols: protocols=>protocols.has('wisp') ? 'wisp' : false});
 function packet(type,id,bytes=Buffer.alloc(0)) { const data=Buffer.alloc(5); data[0]=type; data.writeUInt32LE(id,1); return Buffer.concat([data,bytes]); }
 relay.on('upgrade',(req,socket,head)=>{
-  if (req.url !== '/wisp/' || req.headers['sec-websocket-protocol'] !== `wisp, member.${token}`) {
+  const offeredSecret = req.headers['sec-websocket-protocol']?.match(/^wisp, member\.([A-Za-z0-9_-]{43})$/)?.[1];
+  if (req.url !== '/wisp/' || !offeredSecret || !timingSafeEqual(memberHash,sha256(offeredSecret))) {
     rejected++;
     socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); return;
   }
@@ -63,7 +68,7 @@ relay.on('upgrade',(req,socket,head)=>{
       const id=data.readUInt32LE(1), type=data[0];
       if (type===1) {
         // The fixture accepts only this one destination, never arbitrary traffic.
-        if (data[5]!==1 || data.readUInt16LE(6)!==80 || data.subarray(8).toString()!=='approved-page.example') {
+        if (data[5]!==1 || data.readUInt16LE(6)!==80 || data.subarray(8).toString()!=='httpbin.org') {
           ws.send(packet(4,id,Buffer.from([0x41])));return;
         }
         const tcp=net.connect(targetPort,'127.0.0.1'); streams.set(id,tcp);
@@ -89,9 +94,10 @@ try {
     page.on('console',m=>console.log(m.type(),m.text().replaceAll(token,'<redacted>')));
     page.on('response',async r=>{if (r.url().includes('/session/'))console.log(r.status(),new URL(r.url()).pathname.split('/').slice(-2, -1)[0],r.status()===502?await r.text().catch(()=>null):'');});
   }
-  const dest='http://approved-page.example/marker?x=one%20two#check';
+  const dest='http://httpbin.org/marker?x=one%20two#check';
   const path=appOrigin+'/apps/cosmic-pr-xy/index.html';
   await page.addInitScript(({shellOrigin,relayUrl})=>{
+    if (window.top !== window) return;
     const storage=localStorage;
     if (!storage.getItem('privacy-fixture')) {
       storage.setItem('privacy-fixture','1');
@@ -100,7 +106,13 @@ try {
       storage.setItem('cosmicPrxyMemberRouteV1',JSON.stringify({runtime:shellOrigin,relay:relayUrl}));
     }
   },{shellOrigin,relayUrl});
-  const direct=[]; page.on('request',r=>{if(r.url().includes('://approved-page.example'))direct.push(r.url());});
+  const direct=[];
+  await page.route('http://httpbin.org/**', route => { direct.push({url:route.request().url(),rejected}); return route.abort(); });
+  await page.route('https://httpbin.org/**', route => {
+    direct.push({url:route.request().url(),rejected});
+    assert.equal(route.request().headers()['sec-websocket-protocol'],undefined);
+    return route.fulfill({contentType:'text/html',body:'<h1>Direct fallback fixture</h1>'});
+  });
   await page.goto(path+'?'+new URLSearchParams({url:dest}));
   await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent.includes('Configure the member'));
   assert.equal(await page.locator('#cn-address').inputValue(),dest);
@@ -115,35 +127,74 @@ try {
   await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent==='Viewing through scramjet',{},{timeout:15000});
   await page.frameLocator('iframe[title="Cosmic Wisp runtime"]').frameLocator('iframe').locator('body[data-sub="through-wisp"]').waitFor();
   assert.ok(hits>=2 && websocketAuth>=1);
+  assert.ok(destinationPaths.includes('/marker?x=one%20two'));
+  const renderedURL = page.frames().map(f=>new URL(f.url())).find(u=>u.origin===shellOrigin && u.pathname.includes('/site/'));
+  assert.ok(renderedURL);
+  const [, controllerId, frameId, encoded] = renderedURL.pathname.split('/site/')[1].match(/^([^/]+)\/([^/]+)\/([^/]+)$/);
+  assert.notEqual(controllerId,frameId);
+  assert.equal(decodeURIComponent(encoded),'http://httpbin.org/marker?x=one%20two');
+  assert.equal(renderedURL.hash,'#check');
   assert.deepEqual(direct,[]);
   assert.equal(page.url(),path);
   const stored=await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}));
-  for (const value of [token,marker,'approved-page.example','old-history.example','Private past title','cosmicPrxySessionV1']) assert.ok(!stored.includes(value));
+  for (const value of [token,marker,'httpbin.org','old-history.example','Private past title','cosmicPrxySessionV1']) assert.ok(!stored.includes(value));
   assert.ok(stored.includes('Saved bookmark'));
+  const shellFrame = page.frames().find(f=>f.url().startsWith(shellOrigin) && f.url().endsWith('/shell.html'));
+  assert.ok(shellFrame);
+  await shellFrame.evaluate(() => new Promise((resolve,reject) => {
+    const open = indexedDB.open('__scramjet_controller',1);
+    open.onupgradeneeded = () => open.result.createObjectStore('state');
+    open.onerror = reject;
+    open.onsuccess = () => {
+      const db = open.result, tx = db.transaction('state','readwrite');
+      tx.objectStore('state').put('old fixture cookie','cookies');
+      tx.oncomplete = () => {db.close(); resolve();};
+      tx.onerror = reject;
+    };
+  }));
+  await page.evaluate(() => {
+    window.cosmicAttemptFixture = [];
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.dataset?.cosmicEngine) window.cosmicAttemptFixture.push(node.dataset.cosmicEngine);
+        else if (node.title === 'Cosmic direct fallback') window.cosmicAttemptFixture.push('direct');
+      }
+    }).observe(document.getElementById('cn-view'),{childList:true});
+  });
   const address=page.locator('#cn-address');
-  await address.fill('http://approved-page.example/retry');
+  await address.fill('http://httpbin.org/retry');
   await address.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent==='Viewing through ultraviolet',{},{timeout:30000});
   await page.frameLocator('iframe[title="Cosmic Wisp runtime"]').frameLocator('iframe').getByText(marker,{exact:true}).waitFor();
   assert.deepEqual(direct,[]);
   await page.frameLocator('iframe[title="Cosmic Wisp runtime"]').frameLocator('iframe').getByRole('link',{name:'Open another page'}).click();
   await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent==='Viewing through scramjet',{},{timeout:15000});
-  assert.equal(await address.inputValue(),'http://approved-page.example/again');
+  assert.equal(await address.inputValue(),'http://httpbin.org/again');
+  const newShell = page.frames().find(f=>f.url().startsWith(shellOrigin) && f.url().endsWith('/shell.html'));
+  assert.ok(newShell);
+  assert.ok(!(await newShell.evaluate(async () => (await indexedDB.databases()).map(db=>db.name))).includes('__scramjet_controller'));
+  assert.deepEqual(await page.evaluate(()=>window.cosmicAttemptFixture),['scramjet','scramjet','scramjet','ultraviolet','scramjet']);
+  await page.evaluate(()=>{window.cosmicAttemptFixture=[];});
+  await page.locator('#cn-home').click();
   await page.locator('#cn-proxy-settings-toggle').click();
   await page.locator('#cn-wisp-member').fill('member.'+randomBytes(32).toString('base64url'));
   await page.locator('#cn-wisp-form button').click();
   await page.locator('#cn-settings-back').click();
-  await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent.includes('Both proxy runtimes failed'),{},{timeout:28000});
-  assert.ok(rejected>=2);
-  assert.deepEqual(direct,[]);
+  await address.fill('https://httpbin.org/final');
+  await address.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent.includes('Direct iframe attempted'),{},{timeout:75000});
+  await page.frameLocator('iframe[title="Cosmic direct fallback"]').frameLocator('iframe').getByText('Direct fallback fixture',{exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.cosmicAttemptFixture),['scramjet','scramjet','scramjet','ultraviolet','ultraviolet','ultraviolet','direct']);
+  assert.deepEqual(direct,[{url:'https://httpbin.org/final',rejected:6}]);
+  assert.equal(page.url(),path);
   await page.reload();
   assert.equal(await page.locator('#cn-address').inputValue(),'');
   assert.equal(await page.locator('iframe[title="Cosmic Wisp runtime"]').count(),0);
-  await page.goto(path+'?'+new URLSearchParams({url:'https://member:invalid@approved-page.example/'}));
+  await page.goto(path+'?'+new URLSearchParams({url:'https://member:invalid@httpbin.org/'}));
   await page.waitForFunction(()=>document.querySelector('#cn-status')?.textContent.includes('Invalid launch URL'));
   assert.equal(await page.locator('iframe').count(),0);
-  assert.deepEqual(direct,[]);
-  console.log('Fresh Chromium rendered a unique page through real authenticated local Wisp TCP with Scramjet and Ultraviolet. No external direct request or persisted visit.');
+  assert.equal(direct.length,1);
+  console.log('Fresh Chromium rendered a unique page through real authenticated local Wisp TCP with Scramjet and Ultraviolet. Only one sandboxed direct attempt after six proxy failures. No persisted visit.');
 } finally {
   if (process.env.PRXY_TEST_DEBUG==='1') console.log({websocketAuth,rejected,hits});
   await browser?.close();

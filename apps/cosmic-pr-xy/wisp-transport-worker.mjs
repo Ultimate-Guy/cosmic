@@ -1,5 +1,5 @@
 import init, {EpoxyClient, EpoxyClientOptions} from './wisp-vendor/epoxy.mjs';
-import {validMemberProtocol} from './wisp-navigation.mjs';
+import {publicWebHostname, validMemberProtocol} from './wisp-navigation.mjs?v=43';
 
 self.addEventListener('message', async event => {
   const {relay, protocol} = event.data;
@@ -21,9 +21,8 @@ self.addEventListener('message', async event => {
       if (inFlight >= 16) { reply.postMessage(null); reply.close(); return; }
       inFlight++;
       try {
-        const url = new URL(data.url);
-        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password ||
-            (url.port && !['80', '443'].includes(url.port)) || url.hostname === endpoint.hostname || (data.body?.byteLength ?? 0) > 16 * 1024 * 1024) throw new Error();
+        const url = publicWebHostname(data.url);
+        if (!url || url.hostname === endpoint.hostname || (data.body?.byteLength ?? 0) > 16 * 1024 * 1024) throw new Error();
         const headers = Object.create(null);
         for (const [key, value] of new Headers(data.headers)) {
           if (!['sec-websocket-protocol', 'proxy-authorization', 'connection', 'upgrade', 'host'].includes(key)) headers[key] = value;

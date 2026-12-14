@@ -87,7 +87,7 @@ try {
         }), 'initial player must be bounded');
         await page.getByRole('button',{name:'Fullscreen',exact:true}).click();
         await page.getByRole('button',{name:'Exit fullscreen',exact:true}).waitFor();
-        assert.equal(await playerWindow.evaluate(el=>document.fullscreenElement===el),true);
+        await page.waitForFunction(()=>document.fullscreenElement===document.querySelector('.cc-player-window'));
         await page.getByRole('button',{name:'Exit fullscreen',exact:true}).click();
         await page.getByRole('button',{name:'Fullscreen',exact:true}).waitFor();
         // Reload via the toolbar and confirm game JS starts again offline.
@@ -122,8 +122,9 @@ try {
       }
       if(withServiceWorker){
         await page.goto(origin+'/game-b.html');
-        assert.equal(await page.locator('script[data-cosmic-offline-input="1"]').count(),1);
-        assert.equal(await page.evaluate(()=>Array.isArray(window.startupPads)),true);
+        await page.locator('html[data-reload-ready]').waitFor({state:'attached',timeout:7000});
+        assert.equal(await page.locator('script[data-cosmic-offline-input="1"]').count(),1,'offline top-level launch must add exactly one input guard');
+        assert.equal(await page.evaluate(()=>Array.isArray(window.startupPads)),true,'offline top-level game must poll controllers without crashing');
       }
     } finally { await context.close(); }
   }

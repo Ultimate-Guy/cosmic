@@ -1,4 +1,6 @@
-const CACHE = 'cosmic-shell-v17';
+importScripts('./scripts/cosmic-offline-packs.js');
+
+const CACHE = 'cosmic-shell-v18';
 const COMMAND_CENTER_CACHE = 'cosmic-command-center-v1';
 const PACK_CACHE = 'cosmic-offline-packs-v1';
 const OFFLINE_URL = './offline.html';
@@ -165,6 +167,16 @@ self.addEventListener('notificationclick', event => {
   })());
 });
 
+async function offlinePackNavigation(hit) {
+  if (hit.headers.get('X-Cosmic-Pack-Input') === '1' ||
+      !/^text\/html\b/i.test(hit.headers.get('Content-Type') || '')) return hit;
+  // Older installed packs get the early input guard without being re-downloaded.
+  const headers = new Headers(hit.headers);
+  headers.delete('Content-Length');
+  headers.delete('Content-Encoding');
+  return new Response(self.CosmicOfflinePacks.addOfflineInputGuard(await hit.text()), {headers});
+}
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
@@ -229,7 +241,7 @@ self.addEventListener('fetch', event => {
       const packCache = await caches.open(PACK_CACHE);
       const hit = await packCache.match(event.request) ||
         await packCache.match(event.request, { ignoreSearch: true });
-      if (hit) return hit;
+      if (hit) return event.request.mode === 'navigate' ? offlinePackNavigation(hit) : hit;
       try {
         const res = await fetch(event.request);
         if (res && res.ok) return res;
@@ -267,7 +279,7 @@ self.addEventListener('fetch', event => {
             const packCache = await caches.open(PACK_CACHE);
             const cachedPack = await packCache.match(event.request) ||
               await packCache.match(event.request, { ignoreSearch: true });
-            if (cachedPack) return cachedPack;
+            if (cachedPack) return offlinePackNavigation(cachedPack);
           }
           return response;
         })
@@ -288,7 +300,7 @@ self.addEventListener('fetch', event => {
             const packCache = await caches.open(PACK_CACHE);
             const cachedPack = await packCache.match(event.request) ||
               await packCache.match(event.request, { ignoreSearch: true });
-            if (cachedPack) return cachedPack;
+            if (cachedPack) return offlinePackNavigation(cachedPack);
           }
           return caches.match(OFFLINE_URL);
         })

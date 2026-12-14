@@ -9,7 +9,7 @@
 :root{color-scheme:dark;--bg:#050b12;--panel:#0a1722;--panel2:#0d202d;--line:#1b4052;--cyan:#2dccff;--mint:#7fffd4;--text:#effaff;--muted:#9ab2bf;--bad:#ffb4a8}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% -5%,#103347 0,transparent 36%),var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}a{color:var(--cyan)}button,input,select,textarea{font:inherit}button{border:1px solid #2c647c;border-radius:10px;padding:9px 12px;background:#102a39;color:var(--text);cursor:pointer}button:hover{border-color:var(--cyan);background:#15384a}button.primary{background:var(--cyan);border-color:var(--cyan);color:#04131c;font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}input,select,textarea{width:100%;border:1px solid #2c4a5a;border-radius:9px;padding:10px;background:#06121b;color:var(--text);margin:4px 0 10px}textarea{min-height:86px;resize:vertical}header{position:sticky;top:0;z-index:5;background:#050b12ed;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}.top{max-width:1200px;margin:auto;padding:14px 20px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:12px}.logo{width:40px;height:40px;border:1px solid var(--cyan);border-radius:12px;display:grid;place-items:center;background:#0b2635;color:var(--cyan);font-size:23px}.brand h1{font-size:20px;margin:0}.brand p{margin:0;color:var(--muted);font-size:12px}.wrap{max-width:1200px;margin:28px auto;padding:0 20px 60px}.hero{padding:28px;border:1px solid #28627a;border-radius:22px;background:linear-gradient(130deg,#0b2939,#09141f 62%,#102331);box-shadow:0 18px 60px #0005}.eyebrow{color:var(--cyan);font-weight:900;letter-spacing:.16em;font-size:11px}.hero h2{font-size:clamp(26px,4vw,42px);line-height:1.1;margin:8px 0}.hero p{max-width:760px;color:#bed2dc}.notice{border:1px solid #4b5960;border-radius:12px;padding:12px;background:#101c25;color:#bdcbd2;font-size:12px;margin-top:16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}.card{min-width:0;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,#0a1823,#08131c);padding:18px;box-shadow:0 10px 28px #0002}.card h3{margin:6px 0;font-size:18px}.card p{color:var(--muted);margin:6px 0 12px}.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:#123749;color:var(--cyan);font-weight:900}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:0 0 auto}.row input{flex:1 1 170px}.home-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;border:1px solid #2c647c;border-radius:10px;padding:9px 12px;background:#102a39;color:var(--text);font-weight:800;white-space:nowrap}.home-link:hover,.home-link:focus-visible{border-color:var(--cyan);background:#15384a;outline:2px solid var(--cyan);outline-offset:3px}.status{font-size:12px;color:var(--mint);white-space:pre-wrap;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}.list{display:grid;gap:8px}.item{padding:10px;border:1px solid #1b3948;border-radius:10px;background:#07121b}.item strong{display:block}.item small{color:var(--muted)}.meter{height:8px;border-radius:999px;background:#1a2a34;overflow:hidden}.meter span{display:block;height:100%;width:0;background:var(--cyan)}.badge{font-size:10px;letter-spacing:.08em;color:var(--mint);border:1px solid #24574d;border-radius:999px;padding:3px 7px}.danger{color:var(--bad)}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:240px;overflow:auto;padding:12px;border-radius:10px;background:#030a10;border:1px solid #1b3948;font-size:12px}footer{color:var(--muted);font-size:12px;padding:20px 0;text-align:center}@media(max-width:720px){.grid,.split{grid-template-columns:1fr}.hero{padding:20px}.wrap{padding:0 12px 40px}.top{padding:12px}}
 </style>
-<script src="settings/color-mode.js?v=3"></script>
+<script src="settings/color-mode.js?v=5"></script>
 </head>
 <body data-cosmic-light-shell="tools">
 <header><div class="top"><div class="brand"><div class="logo">☄</div><div><h1>Cosmic Studio</h1><p>Play tools, creator tools, and account controls · Close this window with ×</p></div></div><div class="row"><a class="home-link" id="studio-home-link" href="./pages/lessons/lessons.html" aria-label="Return to Cosmic Games">← Games</a><a class="home-link" href="./apps/apps.html">Apps</a><a class="home-link" href="./youtube/youtube.html">YouTube</a><a class="home-link" href="./chat.html">Chat</a><a class="home-link" href="./settings/settings.html">Settings</a><span class="muted">Cosmic Platform window · close with ×</span><button id="moderator-access" type="button" hidden>Moderator Console</button><button id="refresh" type="button">Refresh status</button></div></div></header>
@@ -27,7 +27,7 @@
   <div class="row"><button class="primary" type="submit">Download Music Pack</button><a class="home-link" href="offline-packs.html#cc-music-packs">Open Offline Packs</a></div>
   <progress id="music-pack-progress" max="1" value="0" aria-label="Music pack installation" hidden></progress>
  </form>
- <p class="muted">Stored in Cosmic on this browser, not sent to the cloud or exported as a file. Up to 24 tracks, 40 MB each and 160 MB per pack.</p>
+ <p class="muted">Stored in Cosmic on this browser, not sent to the cloud or exported as a file. Up to 24 tracks, 96 MiB each and 240 MiB per pack.</p>
  <div class="list" id="studio-music-list"></div><div class="status" id="studio-music-status" role="status"></div>
 </section>
 <section class="card" id="source-locks"><div class="row"><span class="num">2</span><span class="badge">REPRODUCIBILITY</span></div><h3>Game Source Lockfiles</h3><p>Generate an auditable lockfile from the current game registry. External mutable branches are flagged so they can be pinned before an approved update.</p><div class="row"><button class="primary" id="build-lockfile">Build source audit</button><button id="download-lockfile">Download JSON</button><button id="track-lockfile">Track snapshot in Cloud</button><button id="load-lockfiles">Load history</button></div><p class="muted">Cloud snapshots preserve audit history for review and rollback proposals. Approving a snapshot does not deploy new code.</p><pre id="lock-preview">Build a lockfile to inspect source URLs and revision status.</pre><div class="list" id="lockfile-history"></div><div class="status" id="lock-status" role="status"></div></section>
@@ -68,7 +68,7 @@
 <footer>Cosmic Studio • Optional tools are user-initiated. Local drafts and offline caches remain on this device until you remove or export them.</footer>
 </main>
 <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
-<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v4-chunks"></script>
+<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v5-dependencies"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/', API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
@@ -120,7 +120,7 @@ function renderOfflineGameOptions(){
 }
 async function initGames(){
  if('serviceWorker' in navigator&&navigator.onLine!==false&&/^https?:$/.test(location.protocol)){
-  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=11',{updateViaCache:'none'})).catch(()=>{});
+  Promise.resolve(navigator.serviceWorker.register(BASE+'sw.js?v=18',{updateViaCache:'none'})).catch(()=>{});
  }
  try{
   const [localResp,ugsResp]=await Promise.all([
@@ -210,27 +210,10 @@ $('install-pack').onclick=async()=>{
   const parsedUrl=new URL(url);
   const sameOriginUrl=parsedUrl.origin===location.origin?url:new URL(basePath+parsedUrl.pathname.replace(/^\/+/,'')+parsedUrl.search,location.origin).href;
   const cache=await caches.open(PACK_CACHE);
-  const cacheTargets=Array.from(new Set([url,sameOriginUrl]));
-  for(const targetUrl of cacheTargets){
-   await cache.put(targetUrl,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1'}}));
-  }
-  const extraCacheEntries=Array.isArray(pack.cacheEntries)?pack.cacheEntries:[];
-  for(let i=0;i<extraCacheEntries.length;i++){
-   const entry=extraCacheEntries[i];
-   if(!entry||!entry.url||!entry.blob)continue;
-   await cache.put(entry.url,new Response(entry.blob,{
-    headers:{
-     'Content-Type':entry.contentType||'application/octet-stream',
-     'Content-Length':String(entry.blob.size||0)
-    }
-   }));
-   if(i%6===5){
-    const pct=88+Math.round(((i+1)/extraCacheEntries.length)*10);
-    $('pack-meter').style.width=pct+'%';
-   }
-  }
+  const allAssets=await CosmicOfflinePacks.saveOfflinePackCache(cache,pack,[url,sameOriginUrl],(done,total)=>{
+   $('pack-meter').style.width=(88+Math.round(done/total*10))+'%';
+  });
   $('pack-meter').style.width='98%';
-  const allAssets=Array.from(new Set([...cacheTargets,...extraCacheEntries.map(e=>e.url)]));
   const record={
    id:g.id||g.path,
    name:g.name,
@@ -242,7 +225,7 @@ $('install-pack').onclick=async()=>{
    bytes:pack.totalBytes,
    files:pack.fileCount,
    assets:allAssets,
-   packVersion:4,
+   packVersion:CosmicOfflinePacks.PACK_VERSION,
    installedAt:new Date().toISOString(),
    scope:'cosmic-internal-offline-pack'
   };
@@ -1023,6 +1006,6 @@ $('refresh').click();initGames();renderDrafts();handleStudioDeepLink();loadMyRev
 })();
 </script>
 <script src="scripts/cosmic-site-tour.js?v=21-safe-upgrades-tour"></script>
-<script defer src="scripts/cosmic-offline-music.js?v=2"></script>
+<script defer src="scripts/cosmic-offline-music.js?v=5"></script>
 <script defer src="scripts/cosmic-offline-packs-tour.js?v=3"></script>
 </body></html>

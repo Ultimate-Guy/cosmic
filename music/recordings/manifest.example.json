@@ -1,0 +1,12 @@
+{
+  "tracks": [
+    {
+      "id": "my-recording",
+      "file": "cosmic-music/audio/my-recording.flac",
+      "title": "My recording",
+      "artist": "Your name",
+      "license": "CC-BY-4.0",
+      "credit": "Recorded by Your name; licensed CC BY 4.0"
+    }
+  ]
+}

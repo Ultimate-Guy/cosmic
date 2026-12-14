@@ -35,17 +35,15 @@ function check() {
   if(auth.status!==200||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
   if (process.env.COSMIC_VERIFY_HOSTED_SYNC==='1') {
     const launchers=[
-      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/'],
+      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2'],
       ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://dicestack88.github.io/files/ebclient.html'),'https://cosmic-source-dicestack.v75ultimate.workers.dev/files/ebclient.html'],
-      ['/api/music/source','https://cosmic-source-music.v75ultimate.workers.dev/'],
-      ['/api/music/source?view=panel&track=155102871061270528','https://cosmic-source-music.v75ultimate.workers.dev/track/tracks/155102871061270528?cosmic=panel'],
     ];
     for (const [path,expected] of launchers) {
       const page=parseResponse(request(path,['-H','@-'],`Cookie: ${cookie}\n`));
       const location=page.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
       if (page.status!==302 || location!==expected) throw new Error(`Expected pinned source handoff to ${expected} (HTTP ${page.status}; location ${location||'missing'}).`);
     }
-    console.log('Signed Cosmic launchers reach all three pinned sources.');
+    console.log('Signed Cosmic launchers reach both pinned game sources.');
     return;
   }
   // Keep the signed session out of command arguments as well as the logs.
@@ -84,30 +82,16 @@ function check() {
       const launch=parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(game.path),['-H','@-'],`Cookie: ${cookie}\n`));
       const location=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
       const original=new URL(game.path);
-      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/'
+      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2'
         : 'https://cosmic-source-dicestack.v75ultimate.workers.dev'+original.pathname;
       if (launch.status!==302 || ![game.path,synced].includes(location)) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
     }
     console.log(`Production mini-player loaders and ${launchers.length} direct hosted game redirects verified.`);
-    const catalog=parseResponse(request('/api/music/catalog?q=Daft%20Punk',['-H','@-'],`Cookie: ${cookie}\n`));
-    if(catalog.status===502){
-      // Check the provider's own CORS policy for this exact application origin,
-      // the same origin a browser sends. No credential or session is attached.
-      let directPermitted=false;
-      try{
-        const direct=parseResponse(execFileSync('curl',['--silent','--show-error','--max-time','12','--include','-H',`Origin: ${origin}`,'https://apiv2.monochrome.st/catalog/search/tracks?q=Daft%20Punk&limit=4'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}));
-        const cors=direct.headers.match(/^access-control-allow-origin:\s*([^\r\n]+)/im)?.[1]?.trim();
-        directPermitted=direct.status===200&&(cors==='*'||cors===origin)&&JSON.parse(direct.body).tracks?.some(row=>/daft punk/i.test(row.artistNames?.join(' ')));
-      }catch{/* provider transport or parsing failure */}
-      if(directPermitted)console.log('Production Music provider returned tracks and permits credential-free browser catalog requests from Cosmic.');
-      else console.log('::warning title=Production Music catalog::Monochrome is unavailable from the Worker and the browser-origin probe did not verify catalog access; the synced in-page Music panel remains available.');
-      return;
-    }
-    if(catalog.status!==200)throw new Error(`Live Music catalog returned HTTP ${catalog.status}.`);
-    let body;
-    try{body=JSON.parse(catalog.body);}catch{throw new Error('Live Music catalog did not return JSON.');}
-    if(!body.ok||!Array.isArray(body.tracks)||!body.tracks.some(row=>/^\d+$/.test(row?.id)&&/daft punk/i.test(row?.artist)))throw new Error('Live Music catalog did not return real matches for the probe.');
-    console.log('Production Cosmic Music found '+body.tracks.length+' real Monochrome catalog results; the fork is opened in the bounded Music panel.');
+    const catalog=parseResponse(request('/api/music/library',['-H','@-'],`Cookie: ${cookie}\n`));
+    if(catalog.status!==200)throw new Error(`Live Music library returned HTTP ${catalog.status}.`);
+    const body=JSON.parse(catalog.body);
+    if(body?.ok!==true||!Array.isArray(body.tracks))throw new Error('Live Music library did not return a valid catalog.');
+    console.log(`Production Music library verified (${body.tracks.length} approved recordings).`);
   }
 
 }

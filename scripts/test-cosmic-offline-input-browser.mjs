@@ -8,13 +8,16 @@ import path from 'node:path';
 import {chromium} from 'playwright-core';
 
 const root = process.cwd();
+let fixtureOffline=false;
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (url.pathname === '/setup') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><title>Test setup</title>');
-  if (url.pathname === '/host') return res.writeHead(200, {'content-type':'text/html'}).end('<!doctype html><body data-offline-packs-page><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><script defer src="/scripts/calculus-learning.js"></script><div id="cc-root"></div>');
+  if (url.pathname === '/host') return res.writeHead(200, {'content-type':'text/html', ...(url.searchParams.has('deny')?{'Permissions-Policy':'gamepad=()'}:{})}).end('<!doctype html><body data-offline-packs-page><script defer src="/scripts/cosmic-offline-packs.js"></script><script defer src="/scripts/cosmic-command-center.js"></script><script defer src="/scripts/calculus-learning.js"></script><div id="cc-root"></div>');
   if (url.pathname === '/game-a.html' || url.pathname === '/game-b.html') {
+    if (fixtureOffline) return res.writeHead(503, {'cache-control':'no-store'}).end();
     const tag = url.pathname === '/game-a.html' ? 'canvas' : 'div';
-    return res.writeHead(200, {'content-type':'text/html'}).end(`<!doctype html><style>html,body{margin:0;width:100%;height:100%}#game{display:block;width:100%;height:100%;background:#345}</style><${tag} id="game" tabindex="0"></${tag}><script>
+    return res.writeHead(200, {'content-type':'text/html','cache-control':'no-store'}).end(`<!doctype html><style>html,body{margin:0;width:100%;height:100%}#game{display:block;width:100%;height:100%;background:#345}</style><${tag} id="game" tabindex="0"></${tag}><script>
+    window.startupPads=navigator.getGamepads();document.documentElement.dataset.reloadReady='1';
     window.gameEvents=[];const game=document.querySelector('#game');
     for(const type of ['mousedown','mouseup','contextmenu','keydown','keyup']) game.addEventListener(type,e=>{gameEvents.push({type,button:e.button,buttons:e.buttons,key:e.key,defaultPrevented:e.defaultPrevented});if(type==='contextmenu')e.preventDefault();});
     game.addEventListener('click',()=>game.requestPointerLock());
@@ -33,7 +36,7 @@ const origin = 'http://127.0.0.1:' + server.address().port;
 let browser;
 try {
   browser = await chromium.launch({headless:true, executablePath:process.env.CHROME_PATH, args:['--no-sandbox']});
-  for (const withServiceWorker of [true, false]) {
+  for (const [withServiceWorker,denyGamepad] of [[true,true],[false,true],[true,false]]) {
     const context = await browser.newContext({viewport:{width:900,height:700}, serviceWorkers:withServiceWorker?'allow':'block'});
     const page = await context.newPage();
     try {
@@ -46,8 +49,12 @@ try {
         for (const [name, path] of [['Canvas input','game-a.html'],['DOM input','game-b.html']]) {
           const url=location.origin+'/'+path;
           const pack=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,{name},{origin:location.origin,apiOrigin:location.origin,basePath:'/',cacheAssets:true});
-          await cache.put(url,new Response(pack.blob,{headers:{'Content-Type':'text/html; charset=UTF-8'}}));
-          for (const entry of pack.cacheEntries) await cache.put(entry.url,new Response(entry.blob,{headers:{'Content-Type':entry.contentType}}));
+          if(path==='game-a.html')await CosmicOfflinePacks.saveOfflinePackCache(cache,pack,[url]);
+          else {
+            // Simulate an untouched pre-fix download without the guard.
+            const oldHtml=pack.html.replace(/<script data-cosmic-offline-input="1">[\s\S]*?<\/script>/,'');
+            await cache.put(url,new Response(oldHtml,{headers:{'Content-Type':'text/html; charset=UTF-8'}}));
+          }
           await CosmicOfflinePacks.ManifestStore.upsert({name,path,url,sameOriginUrl:url,packVersion:4});
         }
         if (withServiceWorker) {
@@ -56,9 +63,11 @@ try {
           if (!navigator.serviceWorker.controller) await new Promise(resolve=>navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true}));
         }
       }, withServiceWorker);
-      await page.goto(origin + '/host');
+      await page.goto(origin + '/host' + (denyGamepad?'?deny':''));
       await page.locator('[data-play-offline-pack="game-a.html"]').waitFor();
-      // Going offline after loading the shell isolates each packed launch from the network.
+      // Also cut off the server: some Chromium versions still let a service
+      // worker reach loopback while the page's network is emulated as offline.
+      fixtureOffline=true;
       await context.setOffline(true);
       for (const path of ['game-a.html','game-b.html']) {
         await page.locator(`[data-play-offline-pack="${path}"]`).click();
@@ -70,6 +79,26 @@ try {
         const frame=page.frameLocator('#cc-player-frame');
         const game=frame.locator('#game');
         await game.waitFor({state:'visible'});
+        assert.deepEqual(await game.evaluate(()=>{
+          let nativeError;
+          try { Navigator.prototype.getGamepads.call(navigator); } catch(error) { nativeError=error.name; }
+          return {ready:Array.isArray(window.startupPads),nativeError,fullscreen:document.fullscreenEnabled};
+        }),{ready:true,nativeError:denyGamepad?'SecurityError':undefined,fullscreen:false});
+        const playerWindow=page.getByRole('dialog');
+        assert.ok(await playerWindow.evaluate(el=>{
+          const rect=el.getBoundingClientRect();
+          return !document.fullscreenElement && rect.left>0 && rect.top>0 && rect.right<innerWidth && rect.bottom<innerHeight;
+        }), 'initial player must be bounded');
+        await page.getByRole('button',{name:'Fullscreen',exact:true}).click();
+        await page.getByRole('button',{name:'Exit fullscreen',exact:true}).waitFor();
+        await page.waitForFunction(()=>document.fullscreenElement===document.querySelector('.cc-player-window'));
+        await page.getByRole('button',{name:'Exit fullscreen',exact:true}).click();
+        await page.getByRole('button',{name:'Fullscreen',exact:true}).waitFor();
+        // Reload via the toolbar and confirm game JS starts again offline.
+        await game.evaluate(()=>delete document.documentElement.dataset.reloadReady);
+        await page.getByRole('button',{name:'Reload',exact:true}).click();
+        await frame.locator('html[data-reload-ready]').waitFor({state:'attached',timeout:7000});
+
         // Context menu suppression belongs to the game; right-button events must
         // not be swallowed by the surrounding Command Center.
         await game.click({button:'right',position:{x:40,y:40}});
@@ -95,7 +124,13 @@ try {
         await page.locator('#cc-player-close').click();
         await frameElement.waitFor({state:'hidden'});
       }
-    } finally { await context.close(); }
+      if(withServiceWorker){
+        await page.goto(origin+'/game-b.html');
+        await page.locator('html[data-reload-ready]').waitFor({state:'attached',timeout:7000});
+        assert.equal(await page.locator('script[data-cosmic-offline-input="1"]').count(),1,'offline top-level launch must add exactly one input guard');
+        assert.equal(await page.evaluate(()=>Array.isArray(window.startupPads)),true,'offline top-level game must poll controllers without crashing');
+      }
+    } finally { fixtureOffline=false; await context.close(); }
   }
-  console.log('Offline Command Center input: two game fixtures, service-worker and blob launches, offline, native right-button, pointer lock and keyboard passed.');
+  console.log('Offline Command Center input: allowed and denied gamepad policy, old and new packs, service-worker and blob launches, bounded controls, offline reload, pointer lock and keyboard passed.');
 } finally { await browser?.close(); await new Promise(resolve=>server.close(resolve)); }

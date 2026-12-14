@@ -345,6 +345,105 @@ await assert.rejects(buildStandaloneOfflinePack(
 assert.ok(bundled.fileCount >= 8, `Expected >= 8 bundled assets, got ${bundled.fileCount}`);
 assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asset-heavy multi-file games');
 
+// Dadish's packed Lime archive is mandatory. Audio names come from a
+// percent-encoded manifest, not individual quoted JS paths.
+{
+  const origin = 'https://cosmic.example';
+  const url = origin + '/ugs/cldadish.html?ref=active';
+  const archive = origin + '/game/lib/default.pak';
+  const audio = origin + '/game/assets/music/sound-123.ogg';
+  const createResponse = (body, type) => new Response(body, {headers:{'Content-Type':type}});
+  const build = (badArchive = false) => buildStandaloneOfflinePack(url, {name:'Dadish'}, {
+    origin, parseHtml:createMiniDom, cacheAssets:true,
+    fetch:async candidate => {
+      if (candidate === url) return createResponse(`<html><head><base href="/game/"></head><body>
+        <script>window.__CF$cv$params={}; var challenge='/cdn-cgi/challenge-platform/';</script>
+        <script src="dadish.js"></script></body></html>`, 'text/html');
+      if (candidate === origin + '/game/dadish.js') return createResponse(`var config = '{"libraryArgs":["lib/default.pak","gzip"],"libraryType":"lime.utils.PackedAssetLibrary"}';
+        var assets = 'y30:assets%2Fmusic%2Fsound-123.ogg';`, 'text/javascript');
+      if (candidate === archive) return badArchive
+        ? createResponse('<html>CDN unavailable</html>', 'text/html')
+        : createResponse(new Uint8Array(70000), 'application/octet-stream');
+      if (candidate === audio) return createResponse('sound bytes', 'audio/ogg');
+      return new Response(null, {status:404});
+    }
+  });
+  const dadish = await build();
+  assert.ok(dadish.cachedUrls.includes(audio));
+  assert.equal(dadish.cacheEntries[0]?.blob.size, 70000);
+  assert.ok(!dadish.html.includes('__CF$cv$params'));
+  await assert.rejects(build(true), /required game file "default\.pak"/);
+  assert.equal(offlinePacks.needsDependencyRefresh(url, 4), true);
+  assert.equal(offlinePacks.needsDependencyRefresh(url, 5), false);
+  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 4), true);
+  assert.equal(offlinePacks.needsDependencyRefresh('/ugs/cldadish2.html', 4), false);
+}
+
+await assert.rejects(buildStandaloneOfflinePack('https://cosmic.example/game.html', {}, {
+  parseHtml:createMiniDom,
+  fetch:async()=>new Response('<html>previous pack</html>', {headers:{'Content-Type':'text/html','X-Cosmic-Pack-Entry':'1'}})
+}), /Could not fetch the original game document/);
+
+await assert.rejects(buildStandaloneOfflinePack('https://cosmic.example/snow/index.html', {}, {
+  parseHtml:createMiniDom,
+  fetch:async url=>url.endsWith('/index.html')
+    ? new Response(`<html><head><script>UnityLoader.instantiate('gameContainer','Build/Snow Rider.json');</script></head><body></body></html>`, {headers:{'Content-Type':'text/html'}})
+    : new Response(null,{status:404})
+}), /required game file "Snow Rider\.json"/);
+
+// Old snapshots get a guard before their first script, without losing the
+// doctype or changing supported native polling or unrelated JS errors.
+{
+  const source='<!doctype html><script>startGame()</script>';
+  const html=offlinePacks.addOfflineInputGuard(source);
+  assert.ok(html.startsWith('<!doctype html><script data-cosmic-offline-input="1">'));
+  assert.equal(offlinePacks.addOfflineInputGuard(html),html);
+  const code=html.match(/<script data-cosmic-offline-input="1">([\s\S]*?)<\/script>/)[1];
+  const pads=[{index:0}];
+  const navigator={getGamepads(){
+    assert.equal(this,navigator);
+    if(this.error)throw this.error;
+    return pads;
+  }};
+  vm.runInNewContext(code,{navigator});
+  assert.equal(navigator.getGamepads(),pads);
+  navigator.error=Object.assign(new Error('blocked'),{name:'SecurityError'});
+  assert.equal(navigator.getGamepads().length,0);
+  navigator.error=new TypeError('unexpected');
+  assert.throws(()=>navigator.getGamepads(),navigator.error);
+}
+
+// Fail on the final entry alias after the payloads and first entry were
+// written. Neither an orphan payload nor a modified previous pack survives.
+{
+  const base='https://cosmic.example/';
+  const game = base+'game.html', alias=base+'alias.html', payload=base+'payload', newPayload=base+'new';
+  const entries = new Map([[game,new Response('previous HTML')],[payload,new Response('previous bytes')]]);
+  const pack = {blob:new Blob(['new HTML']),cacheEntries:[
+    {url:payload,blob:new Blob(['new bytes'])}, {url:newPayload,blob:new Blob(['extra bytes'])}
+  ]};
+  let failAt = newPayload;
+  const cache = {
+    match:async url=>entries.get(url)?.clone(),
+    put:async (url,response)=>{
+      if (url===failAt) throw new Error('quota exceeded');
+      entries.set(url,response.clone());
+    },
+    delete:async url=>entries.delete(url)
+  };
+  for (const failed of [newPayload, alias]) {
+    failAt=failed;
+    await assert.rejects(offlinePacks.saveOfflinePackCache(cache,pack,[game,alias]),/quota exceeded/);
+    assert.equal(await entries.get(game).clone().text(),'previous HTML');
+    assert.equal(await entries.get(payload).clone().text(),'previous bytes');
+    assert.ok(!entries.has(newPayload) && !entries.has(alias));
+  }
+  failAt=null;
+  assert.deepEqual(await offlinePacks.saveOfflinePackCache(cache,pack,[game,alias,game]),[game,alias,payload,newPayload]);
+  assert.equal(entries.get(alias).headers.get('X-Cosmic-Pack-Entry'),'1');
+  assert.equal(await entries.get(payload).text(),'new bytes');
+}
+
 // Legacy Unity loaders: SDK scripts can be inserted dynamically, filenames can
 // contain spaces, and fileMergerConfig declares mandatory split payloads.
 {

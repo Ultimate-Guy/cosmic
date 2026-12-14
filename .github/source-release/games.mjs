@@ -21,17 +21,20 @@ const lfs='files/eaglercraft-26.2-r46-music.html';
 function geometryDashPlayback() {
   for (const key of ['getGamepads','webkitGetGamepads']) {
     const prototype=Navigator.prototype;
-    const native=prototype[key];
+    const receiver=typeof navigator==='undefined'?null:navigator;
+    const native=receiver?.[key]??prototype[key];
     if (typeof native!=='function') continue;
-    try {
-      Object.defineProperty(prototype,key,{...Object.getOwnPropertyDescriptor(prototype,key),value:function(){
+    const guarded=function(){
         try { return Reflect.apply(native,this,arguments); }
         catch(error) {
           if(error?.name==='SecurityError'||error?.name==='NotAllowedError')return [];
           throw error;
         }
-      }});
-    } catch (_) {}
+    };
+    for(const target of [prototype,receiver]) {
+      if(!target) continue;
+      try { Object.defineProperty(target,key,{configurable:true,writable:true,value:guarded}); } catch (_) {}
+    }
   }
 }
 
@@ -59,6 +62,11 @@ function geometryDashMute() {
 }
 
 export function prepareGeometryDash(html) {
+  // Drop the pinned fork's parallel guard and mute script; Cosmic owns both.
+  html=html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi,(tag,code)=>
+    code.includes('function gdSafeGetGamepads()')||code.includes('window.__gdIsMuted =')?'':tag
+  ).replace(/^.*'<button type="button" data-gd-mute-toggle[^\n]*\n/gm,'');
+  if(/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/.test(html))throw new Error('Unexpected Webport guard or mute markup');
   const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();</script>';
   // The port hides its existing buttons. Reserve room for them without
   // letting the canvas overflow its stage on narrow or short screens.
@@ -71,9 +79,11 @@ export function prepareGeometryDash(html) {
     html body #stage #canvas{width:min(100cqw,calc(100cqh * 16 / 9));height:min(100cqh,calc(100cqw * 9 / 16))}
   </style>`;
   const mute='<button type="button" id="cosmic-gd-mute" data-noscramble aria-pressed="false">Mute game</button><script>('+geometryDashMute.toString()+')();</script>';
+  const head=/<head\b[^>]*>\s*(?:<meta\s+charset=[^>]+>)?/i;
+  if(!head.test(html)||!/<\/body>/i.test(html))throw new Error('Unrecognized Webport document');
   return html
     .replace(/<\/body>/i,tag=>mute+tag)
-    .replace(/<head\b[^>]*>/i,tag=>tag+guard+controls)
+    .replace(head,tag=>tag+guard+controls)
     // Keep the explicit fullscreen button (and audio unlock); remove only the
     // port's automatic click on that button from its first-pointer handler.
     .replace(/if\(!document\.fullscreenElement\)\{var button=document\.getElementById\('fsBtn'\);if\(button\)button\.click\(\);\}/g,'')
@@ -103,8 +113,16 @@ export default {async fetch(request,env) {
     if (!upstream.ok) return new Response(null,{status:upstream.status===404?404:502,headers:{'X-Cosmic-Upstream-Status':String(upstream.status)}});
     const output=new Headers({'Content-Type':MIME[path.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Cosmic-Source-Commit':env.SOURCE_COMMIT,'Cache-Control':'public, max-age=60'});
     if (geometryHtml) {
-      output.set('X-Cosmic-GD-Playback','1');
+      output.set('X-Cosmic-GD-Playback','2');
+      output.set('Cache-Control','no-store');
       return new Response(request.method==='HEAD'?null:prepareGeometryDash(await upstream.text()),{headers:output});
+    }
+    if(env.SOURCE==='geometry-dash'&&path==='sw.js') {
+      output.set('Cache-Control','no-cache');
+      const original=request.method==='HEAD'?null:await upstream.text();
+      if(original!==null&&!original.includes("const VERSION = 'v1';"))throw new Error('Unrecognized Webport offline shell');
+      const worker=original?.replace("const VERSION = 'v1';","const VERSION = 'cosmic-v2';")??null;
+      return new Response(worker,{headers:output});
     }
     for (const name of ['Accept-Ranges','Content-Range','Content-Length']) {
       const value=upstream.headers.get(name);

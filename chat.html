@@ -7,9 +7,9 @@
   <title>Cosmic Chat</title>
   <link rel="stylesheet" href="css/cosmic-chat.css?v=cosmic-orbit-v10-complete">
   <link rel="stylesheet" href="css/cosmic-chat-renovation.css?v=cosmic-chat-renovation-v5-light">
-  <script src="settings/color-mode.js?v=4" data-mode-only data-default-mode="light"></script>
+  <meta name="color-scheme" content="light">
 </head>
-<body><script>document.body.dataset.chatTheme=document.documentElement.dataset.cosmicColorMode||"light";</script>
+<body data-chat-theme="light">
   <main id="cosmic-chat-app" class="cc-chat-app">
     <header class="chat-topbar">
       <a class="chat-home-button" href="pages/lessons/lessons.html" aria-label="Home — return to the games page"><span aria-hidden="true">⌂</span><span>Home</span></a>
@@ -101,6 +101,6 @@
     <footer class="chat-bottom"><span>Cosmic Chat · one home for the community</span><span id="chat-footer-status">Account required · Messages are stored on Cosmic Cloud</span></footer>
   </main>
   <script src="scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script>
-  <script src="scripts/cosmic-chat.js?build=voice-relay-trickle-v3&cloud-fallback-v2&color-schedule-v2"></script>
+  <script src="scripts/cosmic-chat.js?build=voice-relay-trickle-v3&cloud-fallback-v2&color-schedule-v2&attachments-v3"></script>
 </body>
 </html>

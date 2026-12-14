@@ -73,7 +73,7 @@
     if (globalScript && !document.querySelector('script[data-cosmic-site-exit]')) {
       const warning=document.createElement('script');
       warning.setAttribute('data-cosmic-site-exit','');
-      warning.src=new URL('cosmic-site-exit.js?v=1',globalScript);
+      warning.src=new URL('cosmic-site-exit.js?v=2',globalScript);
       document.head.append(warning);
     }
     if (globalScript && !document.querySelector('script[data-cosmic-site-music]')) {

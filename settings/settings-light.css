@@ -1,6 +1,6 @@
 /* Light surfaces are opt-in and scoped to Cosmic's own settings, catalog,
    Apps, YouTube and Music UI; embedded games retain their original styling. */
-html[data-cosmic-color-mode="light"] { color-scheme: light; --light-canvas:#f7f7f6; --light-soft:#f0f1f2; --light-line:#d5d8dc; --light-blue:#244d83; --light-ink:#172b36; --light-muted:#405965; --light-panel:#fcfcfc; --light-accent:color-mix(in srgb,var(--cosmic-accent) 30%,#002939); }
+html[data-cosmic-color-mode="light"] { color-scheme: light; --light-canvas:#eef4fa; --light-soft:#e6eff7; --light-line:#c7d8e5; --light-blue:#184e79; --light-ink:#152d43; --light-muted:#415d73; --light-panel:#f9fcff; --light-accent:color-mix(in srgb,var(--cosmic-accent, #2995ce) 30%,#002939); }
 html[data-cosmic-color-mode="light"] body { color:var(--light-ink); text-shadow:none; }
 html[data-cosmic-color-mode="light"] body:not(.cosmic-custom-background) { background-color:var(--light-canvas)!important; }
 html[data-cosmic-color-mode="light"] .settings-shell .setting-section { background:var(--light-panel); box-shadow:0 12px 35px #1b4a551a; }
@@ -226,3 +226,29 @@ html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.play
 html[data-cosmic-color-mode="light"] [data-cosmic-light-shell="cloud"] :is(.actions .primary,.cover-button) { background:var(--light-blue);color:#fff; }
 
 html[data-cosmic-color-mode="light"] .cc-offline-cloak-retry { background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line); }
+
+/* Carry Cosmic's blue identity through the chrome without recoloring game frames. */
+html[data-cosmic-color-mode="light"] .cc-shell {
+  background:radial-gradient(ellipse at top right,#dceaf8 0,transparent 52%),var(--light-canvas);
+}
+html[data-cosmic-color-mode="light"] .cc-shell :is(.cc-top,.cc-launch-head) {
+  border-bottom:1px solid var(--light-line);
+}
+html[data-cosmic-color-mode="light"] .cc-shell .cc-top {padding-bottom:12px}
+html[data-cosmic-color-mode="light"] .cc-shell .cc-feature {
+  background:linear-gradient(130deg,var(--light-panel),#e4f1fc);
+}
+html[data-cosmic-color-mode="light"] :is(.cc-player-bar,.cc-dialog,.cc-offline-cloak-retry) {
+  background:var(--light-panel);color:var(--light-ink);border-color:var(--light-line);
+}
+html[data-cosmic-color-mode="light"] :is(.cc-player-meta strong,.cc-dialog .cc-prompt h2) {color:var(--light-ink)}
+html[data-cosmic-color-mode="light"] :is(.cc-player-meta span,.cc-dialog .cc-prompt p) {color:var(--light-muted)}
+html[data-cosmic-color-mode="light"] :is(.cc-shell,.cc-player-bar,.cc-dialog) :is(.cc-btn,.cc-quick,.cc-cloak-btn):hover {
+  background:var(--light-soft);color:var(--light-blue);border-color:#779bb8;box-shadow:none;
+}
+html[data-cosmic-color-mode="light"] :is(.cc-shell,.cc-dialog) :is(.cc-dashboard-btn,.cc-btn.primary) {
+  background:var(--light-blue);border-color:var(--light-blue);color:#fff;box-shadow:none;
+}
+html[data-cosmic-color-mode="light"] :is(.cc-shell,.cc-player-bar,.cc-dialog) :is(button,a,input,select):focus-visible {
+  outline:2px solid var(--light-blue);outline-offset:2px;
+}

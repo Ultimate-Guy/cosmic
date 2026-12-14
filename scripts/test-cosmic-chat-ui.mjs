@@ -11,7 +11,9 @@ const [html, css, js, worker, renovationCss] = await Promise.all([
   read('../css/cosmic-chat-renovation.css')
 ]);
 
-assert.ok(html.includes('data-default-mode="light"'), 'Chat defaults to light without forcing other pages');
+assert.match(html,/<body data-chat-theme="light">/,'Chat starts light without waiting on scripts');
+assert.doesNotMatch(html,/settings\/color-mode\.js/,'Chat cannot follow the global theme');
+assert.doesNotMatch(js,/cosmic-color-mode|cosmicChatThemeV1|dataset\.chatTheme/,'Chat must not read or write theme preferences');
 assert.ok(html.includes('css/cosmic-chat.css?v=cosmic-orbit-v10-complete'), 'chat must load the image-enabled Discord-inspired theme');
 assert.ok(html.includes('scripts/cosmic-chat.js?build=voice-relay-trickle-v3'), 'chat must load the date-and-time message renderer with a fresh cache version');
 assert.ok(js.includes("dateStyle:'medium',timeStyle:'short'"), 'every message timestamp must visibly include both its sent date and local time');

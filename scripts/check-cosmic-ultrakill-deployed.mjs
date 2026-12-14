@@ -50,7 +50,7 @@ try{
   }
   await assertRendered('online',origin+gamePath);
   await page.locator('#game').evaluate(frame=>frame.src='about:blank');
-  await page.addScriptTag({url:'/scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v4-chunks'});
+  await page.addScriptTag({url:'/scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v5-dependencies'});
   const pack=await page.evaluate(async entry=>{
     const url=location.origin+entry;
     const pack=await CosmicOfflinePacks.buildStandaloneOfflinePack(url,{name:'Ultrakill'},{

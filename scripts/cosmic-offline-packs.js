@@ -20,7 +20,7 @@
   ]);
   const IGNORABLE_ONLINE_HOST_RE = /(?:^|\.)(?:googletagmanager\.com|google-analytics\.com|googlesyndication\.com|doubleclick\.net|adservice\.google\.com|pagead2\.googlesyndication\.com|game-cdn\.poki\.com|poki\.com|poki-gdn\.com|sdk\.crazygames\.com|api\.crazygames\.com|adinplay\.com|yandex\.ru|mc\.yandex\.ru|connect\.facebook\.net|sentry\.io|cloudflareinsights\.com|imasdk\.googleapis\.com|s0\.2mdn\.net|gameanalytics\.com)$/i;
   const IGNORABLE_ONLINE_SCRIPT_RE = /(?:\/scripts\/(?:cosmic-notification-toasts|cosmic-entry-cloak|calculus-learning|cosmic-devtools-guard|cosmic-word-filter|game-guard|cosmic-wrapper-controls|cosmic-global-state|cosmic-dev-tools)\.js|\/storage\/js\/cloak\.js|^\/cloak\.js$|coi-serviceworker|poki-sdk|crazygames-sdk|adinplay|analytics|gtag\/js|adsbygoogle|ima3\.js|gstatic\.com\/firebasejs\/)/i;
-  const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|mjs|cjs|css|png|jpe?g|webp|gif|svg|ico|bmp|json|webmanifest|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|wasm|unityweb|mem|bin|bundle|glb|gltf|obj|mtl|atlas|fnt|xml|csv|txt|data|pck|br|gz|swf|waf|nes|gb|gba|nds|n64|smc|sfc|md|iso|rom|zip|7z|unity3d|assets|resource)(?:\.part\d+)?(?:[?#][^"']*)?)["']/gi;
+  const DYNAMIC_ASSET_PATTERN = /["']([^"'\s<>\\]+\.(?:js|mjs|cjs|css|png|jpe?g|webp|gif|svg|ico|bmp|json|webmanifest|mp3|ogg|wav|m4a|aac|flac|webm|mp4|woff2?|ttf|otf|wasm|unityweb|mem|bin|pak|bundle|glb|gltf|obj|mtl|atlas|fnt|xml|csv|txt|data|pck|br|gz|swf|waf|nes|gb|gba|nds|n64|smc|sfc|md|iso|rom|zip|7z|unity3d|assets|resource)(?:\.part\d+)?(?:[?#][^"']*)?)["']/gi;
   const GET_PARTS_PATTERN = /getParts\(\s*["']([^"']+)["']\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/gi;
   const ES_MODULE_IMPORT_PATTERN = /(?:import|export)\s+(?:[^"';()]*?\s+from\s+)?["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/gi;
   const CSS_URL_OR_IMPORT_PATTERN = /@import\s+(?:url\(\s*['"]?([^'")]+)['"]?\s*\)|['"]([^'"]+)['"])\s*;|url\(\s*(['"]?)([^'")]+)\3\s*\)/gi;
@@ -371,6 +371,51 @@
     return false;
   }
 
+  // Installed games must tolerate a browser or embedding page withholding
+  // gamepad access. Keep the native behavior whenever the API is allowed.
+  function offlineInputGuard() {
+    if (typeof navigator === 'undefined') return;
+    for (const key of ['getGamepads', 'webkitGetGamepads']) {
+      try {
+        const poll = navigator[key];
+        if (typeof poll !== 'function') continue;
+        Object.defineProperty(navigator, key, {
+          configurable: true,
+          writable: true,
+          value: function () {
+            try { return Reflect.apply(poll, this, arguments); }
+            catch (error) {
+              if (error?.name === 'SecurityError' || error?.name === 'NotAllowedError') return [];
+              throw error;
+            }
+          }
+        });
+      } catch (_) {}
+    }
+  }
+  const INPUT_GUARD_ATTR = 'data-cosmic-offline-input="1"';
+  const INPUT_GUARD_CODE = '(' + offlineInputGuard.toString() + ')();';
+  function hasOfflineInputGuard(html) {
+    return html.slice(0, 4096).includes('<script ' + INPUT_GUARD_ATTR + '>');
+  }
+  function addOfflineInputGuard(html) {
+    if (hasOfflineInputGuard(html)) return html;
+    const tag = '<script ' + INPUT_GUARD_ATTR + '>' + INPUT_GUARD_CODE + '</script>';
+    // Keep legacy packs in standards mode, including ones with omitted <head>.
+    const doctype = html.match(/^\s*<!doctype[^>]*>/i);
+    const offset = doctype ? doctype[0].length : 0;
+    const head = html.match(/<head\b[^>]*>/i);
+    const firstScript = html.search(/<script\b/i);
+    if (head && (firstScript < 0 || head.index < firstScript)) {
+      const end = head.index + head[0].length;
+      return html.slice(0, end) + tag + html.slice(end);
+    }
+    return html.slice(0, offset) + tag + html.slice(offset);
+  }
+  async function offlinePlaybackBlob(blob) {
+    return new Blob([addOfflineInputGuard(await blob.text())], {type:'text/html; charset=UTF-8'});
+  }
+
   function buildOfflineAssetShim(assetMapEntries, options = {}) {
     const entries = assetMapEntries || {};
     const rawKeys = Object.keys(entries);
@@ -420,6 +465,30 @@
       var u=new URL(s,BASE_HREF||(typeof location!=='undefined'?location.href:'https://localhost/'));
       return IGNORABLE_HOST_RE.test(u.hostname)||/poki-sdk|\\/firebasejs\\//i.test(u.pathname+u.search);
     }catch(_){return false;}
+  }
+  // Unity's GameDistribution plugin can request this SDK through a relative
+  // URL with the real SDK URL in its query. Supply the offline lifecycle instead.
+  var GD_JS_BLOB=null;
+  function getOfflineGdScript(raw){
+    if(!/(?:^|[?=])(?:https?:)?\\/\\/html5\\.api\\.gamedistribution\\.com\\/main\\.min\\.js(?:[?#&]|$)/i.test(raw))return null;
+    if(!GD_JS_BLOB){
+      var gdCode=function(){
+        var resume=function(){
+          try{if(window.GD_OPTIONS&&typeof window.GD_OPTIONS.onEvent==='function')window.GD_OPTIONS.onEvent({name:'SDK_GAME_START'});}catch(_){}
+        };
+        window.gdsdk=window.gdsdk||{
+          AdType:{Interstitial:'interstitial',Rewarded:'rewarded'},
+          preloadAd:function(){return Promise.reject(new Error('Ads unavailable offline'));},
+          showAd:function(type){
+            resume();
+            return type==='rewarded'?Promise.reject(new Error('Ads unavailable offline')):Promise.resolve();
+          }
+        };
+        setTimeout(resume,0);
+      };
+      GD_JS_BLOB=URL.createObjectURL(new Blob(['('+gdCode.toString()+')();'],{type:'application/javascript'}));
+    }
+    return GD_JS_BLOB;
   }
   var EMPTY_JS_BLOB=null;
   function getEmptyJsBlobUrl(){
@@ -777,8 +846,9 @@
           }
           return assignSrcValue(this,desc.set,hit,asBlobMime,rawStr);
         }
-        if(proto===HTMLScriptElement.prototype&&isIgnorableOfflineUrl(rawStr)){
-          return desc.set.call(this,getEmptyJsBlobUrl());
+        if(proto===HTMLScriptElement.prototype){
+          var gdScript=getOfflineGdScript(rawStr);
+          if(gdScript||isIgnorableOfflineUrl(rawStr))return desc.set.call(this,gdScript||getEmptyJsBlobUrl());
         }
         return desc.set.call(this,v);
       }
@@ -1047,12 +1117,23 @@
         if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
+      if (expectedKind === 'html' && response.headers?.get?.('X-Cosmic-Pack-Entry') === '1') {
+        // The service worker can fall back to an installed snapshot on a
+        // failed source fetch. Never bundle it again as a fresh download.
+        throw new Error('Could not fetch the original game document. Check your connection and retry.');
+      }
       const blob = await response.blob();
+      const contentType = String(response.headers?.get?.('content-type') || blob.type || mimeFromUrl(urlStr));
+      // A CDN/Worker can return its error or sign-in HTML with HTTP 200.
+      // Do not count it as a script, manifest, or game binary.
+      if (expectedKind !== 'html' && (!blob.size || /(?:text\/html|application\/xhtml\+xml)/i.test(contentType))) {
+        if (!isOptional) skippedExternal.add(urlStr);
+        return null;
+      }
       if (totalBytes + blob.size > maxBytes) {
         throw new Error('Game pack exceeds the ' + Math.round(maxBytes / (1024 * 1024)) + ' MB offline bundle limit. Choose a smaller game.');
       }
       totalBytes += blob.size;
-      const contentType = String(response.headers?.get?.('content-type') || blob.type || mimeFromUrl(urlStr));
       if (expectedKind === 'html' && !contentType.toLowerCase().includes('text/html')) {
         throw new Error('Game entry is not HTML (' + contentType + ').');
       }
@@ -1224,6 +1305,12 @@
         }
         const isModule = typeAttr === 'module';
         if (!scriptEl.hasAttribute('src')) {
+          const text = scriptEl.textContent || '';
+          if (text.includes('__CF$cv$params') && text.includes('/cdn-cgi/challenge-platform/')) {
+            // A copied live-site challenge cannot be used by a downloaded game.
+            scriptEl.remove();
+            continue;
+          }
           if (scriptEl.textContent) {
             if (/PokiSDK\b/.test(scriptEl.textContent)) needsPokiSdkStub = true;
             if (/firebase\b/i.test(scriptEl.textContent)) needsFirebaseStub = true;
@@ -1350,12 +1437,12 @@
       const MAX_SPECULATIVE_MISSES = 120;
       const FETCH_BATCH_SIZE = 8;
       const splitProbeBases = new Set();
-      // Explicit Unity configuration is not a speculative guess: silently
+      // Explicit engine dependencies are not speculative guesses: silently
       // installing a pack without these files produces a stuck loading screen.
-      const requiredUnityAssets = new Set();
+      const requiredGameAssets = new Set();
       const mergedUnityFiles = new Set();
-      const requireUnityAsset = (ref, base = assetBaseUrl) => {
-        try { requiredUnityAssets.add(new URL(ref, base).href); } catch (_) {}
+      const requireGameAsset = (ref, base = assetBaseUrl) => {
+        try { requiredGameAssets.add(new URL(ref, base).href); } catch (_) {}
       };
       let speculativeQueued = 0;
       let speculativeMisses = 0;
@@ -1407,8 +1494,9 @@
           const seenBase = new Set();
           const pushBase = (b) => { if (b && !seenBase.has(b)) { seenBase.add(b); baseList.push(b); } };
           pushBase(assetBaseUrl);
-          if (scriptBaseUrl) pushBase(scriptBaseUrl);
-          if (isSpeculative) {
+          if (!opts.exactBase && scriptBaseUrl) pushBase(scriptBaseUrl);
+          // Serialized library paths are already document-relative.
+          if (!opts.exactBase && isSpeculative) {
             // Only probe discovered bases when relative path has no scheme; cap base fanout
             if (!/^https?:\/\//i.test(candidate)) {
               for (const db of discoveredBases) {
@@ -1416,7 +1504,7 @@
                 pushBase(db);
               }
             }
-          } else {
+          } else if (!opts.exactBase) {
             for (const db of discoveredBases) pushBase(db);
           }
 
@@ -1485,8 +1573,29 @@
           const unityBuildRe = /\bunityWebglBuildUrl\s*:\s*(["'])([^"'\r\n]+\.json(?:\?[^"'\r\n]*)?)\1/gi;
           let unityBuild;
           while ((unityBuild = unityBuildRe.exec(normalizedText)) !== null) {
-            requireUnityAsset(unityBuild[2]);
+            requireGameAsset(unityBuild[2]);
             await queueCandidate(unityBuild[2], srcEntry.baseUrl, { speculative: false });
+          }
+          const legacyUnity = /\bUnityLoader\.instantiate\(\s*["'][^"'\r\n]+["']\s*,\s*(["'])([^"'\r\n]+\.json(?:\?[^"'\r\n]*)?)\1/gi;
+          let boot;
+          while ((boot = legacyUnity.exec(normalizedText)) !== null) {
+            requireGameAsset(boot[2]);
+            await queueCandidate(boot[2], srcEntry.baseUrl, { speculative: false });
+          }
+          // Lime/Stencyl embeds its startup archive in a JSON string inside
+          // the loader (Dadish uses lib/default.pak). Do not let heuristic
+          // scanning limits turn this required download into an optional guess.
+          if (normalizedText.includes('lime.utils.PackedAssetLibrary')) {
+            const archives = /"libraryArgs"\s*:\s*\[\s*"([^"\r\n]+\.pak(?:\?[^"\r\n]*)?)"/gi;
+            let archive;
+            while ((archive = archives.exec(normalizedText)) !== null) {
+              requireGameAsset(archive[1]);
+              await queueCandidate(archive[1], assetBaseUrl, { exactBase: true });
+            }
+            // Lime's serialized manifest percent-encodes audio path separators.
+            for (const match of new Set(normalizedText.match(/assets%2f(?:music|sfx)%2f[^%"'\s:]{1,100}\.(?:mp3|ogg)/gi) || [])) {
+              await queueCandidate(decodeURIComponent(match), assetBaseUrl, { speculative: true, exactBase: true });
+            }
           }
           const { vars, expandedStrings } = skipConstExtract
             ? { vars: Object.create(null), expandedStrings: [] }
@@ -1520,7 +1629,7 @@
                     let resolved;
                     try { resolved = new URL(ref, srcEntry.baseUrl).href; } catch (_) { continue; }
                     if (mergedUnityFiles.has(resolved)) continue;
-                    requireUnityAsset(ref, srcEntry.baseUrl);
+                    requireGameAsset(ref, srcEntry.baseUrl);
                     await queueCandidate(resolved, srcEntry.baseUrl, { speculative: false });
                   }
                 }
@@ -1544,7 +1653,7 @@
           const frameworkRe = /\bframeworkUrl\s*:\s*["']([^"']+\.framework\.js\.unityweb)["']/gi;
           let framework;
           while ((framework = frameworkRe.exec(normalizedText)) !== null) {
-            requireUnityAsset(framework[1]);
+            requireGameAsset(framework[1]);
             await queueCandidate(framework[1], srcEntry.baseUrl, { speculative: false });
           }
           // Detect 3-arg getParts("file", start, end) and merge("file", start, end)
@@ -1556,7 +1665,7 @@
             const endPart = Math.min(startPart + 200, parseInt(partsMatch[3], 10) || 0);
             for (let p = startPart; p <= endPart; p++) {
               const partFile = baseFile + '.part' + p;
-              if (/\.unityweb$/i.test(baseFile)) requireUnityAsset(partFile);
+              if (/\.unityweb$/i.test(baseFile)) requireGameAsset(partFile);
               await queueCandidate(partFile, srcEntry.baseUrl, { speculative: false });
             }
           }
@@ -1590,7 +1699,7 @@
               try { mergedUnityFiles.add(new URL(basePath + fname, assetBaseUrl).href); } catch (_) {}
               for (let p = 1; p <= count; p++) {
                 const part = basePath + fname + '.part' + p;
-                requireUnityAsset(part);
+                requireGameAsset(part);
                 await queueCandidate(part, srcEntry.baseUrl, { speculative: false });
               }
             }
@@ -1622,7 +1731,7 @@
             const partRe = /["']([^"'\r\n]+\.bin(?:\?[^"'\r\n]*)?)["']/gi;
             let partMatch;
             while ((partMatch = partRe.exec(binPartsMatch[1])) !== null) {
-              requireUnityAsset(partMatch[1]);
+              requireGameAsset(partMatch[1]);
               await queueCandidate(partMatch[1], srcEntry.baseUrl, { speculative: false });
             }
           }
@@ -1707,6 +1816,7 @@
           }
         }
 
+        pendingUrls.sort((a, b) => Number(a.speculative) - Number(b.speculative));
         for (let i = 0; i < pendingUrls.length && cache.size < maxFiles; i += FETCH_BATCH_SIZE) {
           const batch = pendingUrls.slice(i, i + FETCH_BATCH_SIZE);
           const fetchedBatch = await Promise.all(
@@ -1781,10 +1891,10 @@
         }
       }
 
-      const missingUnityAsset = Array.from(requiredUnityAssets).find((url) => !cache.has(url));
-      if (missingUnityAsset) {
-        let file = 'required Unity file';
-        try { file = decodeURIComponent(new URL(missingUnityAsset).pathname.split('/').pop()) || file; } catch (_) {}
+      const missingGameAsset = Array.from(requiredGameAssets).find((url) => !cache.has(url));
+      if (missingGameAsset) {
+        let file = 'required game file';
+        try { file = decodeURIComponent(new URL(missingGameAsset).pathname.split('/').pop()) || file; } catch (_) {}
         throw new Error('Could not save required game file "' + file + '". Check your connection and retry; this game cannot be installed offline without it.');
       }
 
@@ -1810,10 +1920,10 @@
         shimTarget.insertBefore(shimEl, shimTarget.firstChild);
       }
 
-      const serialized = '<!doctype html>\n<!-- Cosmic Offline Game Pack: ' +
+      const serialized = addOfflineInputGuard('<!doctype html>\n<!-- Cosmic Offline Game Pack: ' +
         String(gameInfo.name || 'Game').replace(/--/g, '-') +
         ' | Bundled ' + new Date().toISOString() + ' -->\n' +
-        doc.documentElement.outerHTML;
+        doc.documentElement.outerHTML);
       return { serialized, hasExternalEmbed };
     }
 
@@ -1878,6 +1988,46 @@
       return html.replace(/<head\b[^>]*>/i, (m) => m + repairTag);
     }
     return repairTag + html;
+  }
+
+  const PACK_VERSION = 5;
+  function needsDependencyRefresh(path, version) {
+    try {
+      const name = decodeURIComponent(new URL(path, 'https://cosmic.invalid').pathname);
+      return Number(version || 0) < PACK_VERSION && /(?:\/Snow Rider 3D\/index\.html|\/ugs\/cldadish\.html)$/i.test(name);
+    } catch (_) { return false; }
+  }
+
+  async function saveOfflinePackCache(cache, pack, urls, onProgress = () => {}) {
+    const targets = [...new Set(urls.filter(Boolean))];
+    if (!targets.length || !pack.blob?.size) throw new Error('The offline pack has no game document.');
+    const assets = pack.cacheEntries || [];
+    const writes = [];
+    async function write(url, blob, headers) {
+      if (!url || !blob?.size) throw new Error('The offline pack has a missing download.');
+      const previous = await cache.match(url);
+      await cache.put(url, new Response(blob, { headers }));
+      writes.push({url, previous});
+      const saved = await cache.match(url);
+      if (!saved?.ok || saved.headers.get('Content-Length') !== String(blob.size)) throw new Error('Could not verify the saved offline download.');
+    }
+    try {
+      // Do not publish the new HTML until all of its cache-backed assets exist.
+      for (let i = 0; i < assets.length; i++) {
+        const {url, blob, contentType} = assets[i];
+        await write(url, blob, {'Content-Type':contentType || 'application/octet-stream','Content-Length':String(blob?.size || 0)});
+        onProgress(i + 1, assets.length);
+      }
+      const entryHeaders = {'Content-Type':'text/html; charset=UTF-8','X-Cosmic-Pack-Entry':'1','Content-Length':String(pack.blob.size)};
+      if (hasOfflineInputGuard(pack.html || '')) entryHeaders['X-Cosmic-Pack-Input'] = '1';
+      for (const url of targets) await write(url, pack.blob, entryHeaders);
+      return [...new Set([...targets, ...assets.map(asset => asset.url)])];
+    } catch (error) {
+      for (const {url, previous} of writes.reverse()) {
+        try { if (previous) await cache.put(url, previous); else await cache.delete(url); } catch (_) {}
+      }
+      throw error;
+    }
   }
 
   const MANIFEST_KEY = 'cosmicOfflinePackManifestV1';
@@ -2197,6 +2347,11 @@
     rewriteCssForOffline,
     buildOfflineAssetShim,
     buildStandaloneOfflinePack,
+    saveOfflinePackCache,
+    addOfflineInputGuard,
+    offlinePlaybackBlob,
+    needsDependencyRefresh,
+    PACK_VERSION,
     patchLegacyOfflinePackHtml,
     createOfflinePackManifestStore,
     ManifestStore

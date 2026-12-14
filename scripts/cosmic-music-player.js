@@ -33,7 +33,7 @@
     if (window.CosmicSavedMusic) return Promise.resolve(window.CosmicSavedMusic);
     if (!savedLoader) savedLoader = new Promise((resolve,reject)=>{
       const script = document.createElement('script');
-      script.src = new URL('scripts/cosmic-offline-music.js?v=3',root);
+      script.src = new URL('scripts/cosmic-offline-music.js?v=5',root);
       script.onload = () => window.CosmicSavedMusic ? resolve(window.CosmicSavedMusic) : reject(new Error('Library unavailable'));
       script.onerror = reject;
       document.head.append(script);

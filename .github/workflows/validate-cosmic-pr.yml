@@ -323,14 +323,19 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-poki-browser.mjs
-      - name: Test cloaked Dashboard with a real browser session
+      - name: Test Dashboard, study tools, Music, and Drive Mad in Chromium
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          node scripts/test-cosmic-dashboard-browser.mjs
-          node scripts/test-cosmic-study-browser.mjs
-          node scripts/test-cosmic-music-library-browser.mjs
-          node scripts/test-cosmic-music-catalog-browser.mjs
-          node scripts/test-drive-mad-save-browser.mjs
+          for test in test-cosmic-dashboard-browser test-cosmic-study-browser test-cosmic-music-library-browser test-drive-mad-save-browser; do
+            if output=$(node "scripts/$test.mjs" 2>&1); then
+              printf '%s\n' "$output"
+            else
+              printf '%s\n' "$output"
+              summary=$(printf '%s\n' "$output" | tail -n 30 | tr '\n' ' ' | cut -c1-1400)
+              echo "::error title=$test::$summary"
+              exit 1
+            fi
+          done
       - name: Test Home navigation and session recovery
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -356,8 +361,7 @@ jobs:
             test-cosmic-scratch-appel-browser.mjs; do
             if ! output=$(node "scripts/$test" 2>&1); then
               printf '%s\n' "$output"
-              detail=$(printf '%s\n' "$output" | grep -m1 -E 'Timeout|Error:|AssertionError' || true)
-              if [[ -z "$detail" ]]; then detail=$(printf '%s\n' "$output" | tail -8 | paste -sd ' ' -); fi
+              detail=$(printf '%s\n' "$output" | tail -30 | tr '\n' ' ' | cut -c1-1400)
               printf '::error::%s failed: %s\n' "$test" "$detail"
               exit 1
             fi

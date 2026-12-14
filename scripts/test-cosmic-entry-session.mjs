@@ -321,37 +321,24 @@ try {
   assert.equal(newForm.status,401);assert.match(await newForm.text(),/needs owner approval/);
   assert.equal(newForm.headers.get('set-cookie'),null);
 
-  const offlineFetch = globalThis.fetch;
-  const requests=[];
-  globalThis.fetch = async (target, options) => {
-    requests.push(String(target));
-    const upstream = new URL(target);
-    assert.equal(upstream.origin,'https://apiv2.monochrome.st');
-    assert.equal(upstream.pathname,'/catalog/search/tracks');
-    assert.equal(upstream.searchParams.get('q'),'A & B / C');
-    assert.equal(upstream.searchParams.get('limit'),'16');
-    const headers=new Headers(options.headers);
-    for(const name of ['Cookie','Authorization','Origin','Referer'])assert.equal(headers.has(name),false);
-    return Response.json({tracks:[
-      {trackId:'155102871061270528',title:'Example track',artistNames:['Example artist'],explicit:true,stream:'must-not-forward',artwork:'https://apiv2.monochrome.st/default/proxy/mi/AlbumArt_1.jpg'},
-      {id:'155102871061270528',title:'duplicate'},
-      {id:'../fail',title:'bad id'},
-      {id:'99',title:'unplayable',playable:false},
-      {trackId:'x:Modern_Track-12',title:'New track',albumTitle:'Album',duration:120000,artwork:'must-not-forward'},
-      {trackId:'x:bad/path',title:'bad typed id'},
-    ]});
-  };
-  const catalogPath='/api/music/catalog?q='+encodeURIComponent('A & B / C');
-  try{
-    assert.equal((await worker.fetch(req(catalogPath),env)).status,404);
-    assert.equal((await worker.fetch(req('/api/music/catalog?q=foo%0D%0Abar',{Cookie:formCookie}),env)).status,400);
-    const result=await worker.fetch(req(catalogPath,{Cookie:formCookie,Authorization:'discard-me'}),env);
-    assert.equal(result.status,200);
-    assert.deepEqual(await result.json(),{ok:true,tracks:[{id:'155102871061270528',title:'Example track',artist:'Example artist',explicit:true,artwork:'https://apiv2.monochrome.st/default/proxy/mi/AlbumArt_1.jpg'},{id:'x:Modern_Track-12',title:'New track',artist:'',explicit:false,album:'Album',duration:120000}]});
-    assert.equal(requests.length,1);
-    globalThis.fetch=async()=>new Response('upstream blocked',{status:403});
-    assert.equal((await worker.fetch(req(catalogPath,{Cookie:formCookie}),env)).status,502);
-  }finally{globalThis.fetch=offlineFetch;}
+  const musicRequests=[];
+  const musicEnv={...env,COSMIC_SOURCE_MUSIC:{fetch:async(request)=>{
+    musicRequests.push(new URL(request.url).pathname);
+    for(const name of ['Cookie','Authorization','Origin','Referer'])assert.equal(request.headers.has(name),false);
+    if(musicRequests.at(-1)==='/library')return Response.json({ok:true,tracks:[]});
+    return new Response('small fixture',{headers:{'Content-Type':'audio/flac','Content-Length':'13'}});
+  }}};
+  const library='/api/music/library';
+  const recording='/api/music/recording/track-1/'+'a'.repeat(40);
+  assert.equal((await worker.fetch(req(library),musicEnv)).status,404);
+  assert.equal((await worker.fetch(req(recording),musicEnv)).status,404);
+  assert.equal((await worker.fetch(req('/api/music/source',{Cookie:formCookie}),musicEnv)).status,410);
+  assert.deepEqual(await (await worker.fetch(req(library,{Cookie:formCookie,Authorization:'discard-me'}),musicEnv)).json(),{ok:true,tracks:[]});
+  const musicFile=await worker.fetch(req(recording,{Cookie:formCookie}),musicEnv);
+  assert.equal(musicFile.headers.get('content-type'),'audio/flac');
+  assert.equal(musicFile.headers.get('cache-control'),'private, no-store');
+  assert.equal(await musicFile.text(),'small fixture');
+  assert.deepEqual(musicRequests,['/library',recording.slice('/api/music'.length)]);
 
   const forged = await worker.fetch(browser('/', { Cookie: 'study_session=eyJ2IjoxLCJleHAiOjk5OTk5OTk5OTk5fQ.forge' }), env);
   assert.ok((await forged.text()).includes('AP Calculus AB'), 'a forged signature must not release the app');

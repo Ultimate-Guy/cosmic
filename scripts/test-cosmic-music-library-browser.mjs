@@ -19,8 +19,8 @@ try{
  await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
-   if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?[{id:'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title:'Catalog tone',artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'}]:[]}});
-   if(url.pathname===`/api/music/recording/tone/${recordingVersion}`){
+   if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?['Catalog tone','Second signal'].map((title,i)=>({id:i?'signal':'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title,artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'})):[]}});
+   if(['tone','signal'].some(id=>url.pathname===`/api/music/recording/${id}/${recordingVersion}`)){
      recordingGets++;
      return route.fulfill({contentType:'audio/wav',headers:{'Content-Length':String(syncedAudio.length)},body:syncedAudio});
    }
@@ -155,21 +155,31 @@ try{
  await context.setOffline(false);
  syncedAudio=Buffer.from(audioBytes);
  await page.reload();
- await page.getByRole('checkbox',{name:/Catalog tone/}).waitFor();
+ const playRemote=page.getByRole('button',{name:'Play Catalog tone by Cosmic',exact:true});
+ await playRemote.waitFor();
  await search.fill('unrelated query');
- assert.equal(await page.getByRole('checkbox',{name:/Catalog tone/}).count(),0);
+ assert.equal(await playRemote.count(),0);
  await search.fill('catalog tone');
- await page.getByRole('checkbox',{name:/Catalog tone/}).check();
+ await playRemote.click();
+ await page.getByText('Catalog tone is saved for offline playback.').waitFor();
+ await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
+ assert.equal(await page.locator('#current-track').textContent(),'Cosmic - Catalog tone.wav');
+ assert.equal(recordingGets,1);
  await search.fill('');
+ await page.getByRole('checkbox',{name:/Second signal/}).check();
  await page.getByRole('button',{name:'Save selected offline'}).click();
  await page.getByText('Saved 1 track for offline playback.').waitFor();
- assert.equal(recordingGets,1);
+ assert.equal(await page.evaluate(async()=>{
+   const packs=(await CosmicSavedMusic.readPacks()).filter(pack=>pack.catalog);
+   const [pack]=packs;
+   return packs.length===1&&pack.tracks.map(track=>track.sourceKey.split('/')[0]).join(',')==='tone,signal';
+ }),true,'individual and bulk saves share a pack without reordering earlier tracks');
  await page.reload();
  assert.equal(await page.getByRole('checkbox',{name:/Catalog tone/}).isEnabled(),false);
  await context.setOffline(true);
- await page.getByRole('button',{name:'Cosmic - Catalog tone.wav',exact:true}).click();
+ await playRemote.click();
  await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
- assert.equal(recordingGets,1,'offline playback does not re-fetch recording bytes');
+ assert.equal(recordingGets,2,'playing the saved catalog song does not re-fetch it');
  await context.setOffline(false);
  assert.deepEqual(external,[],'library import and playback must not contact another site');
  assert.equal(context.pages().length,1);

@@ -8,6 +8,8 @@ try{
  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:365,height:820}});
  const page=await context.newPage();
  const external=[];
+ const recordingVersion='a'.repeat(40);
+ let syncedAudio,recordingGets=0;
  const allowed=new Map([
    ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],
    ['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
@@ -17,7 +19,12 @@ try{
  await context.route('**/*',async route=>{
    const url=new URL(route.request().url());
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
-   if (url.pathname==='/ordinary-page.html') return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Cosmic page fixture</title><script defer data-cosmic-site-music src="/scripts/cosmic-music-popup.js"></script><p>Ordinary page</p>`});
+   if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?[{id:'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title:'Catalog tone',artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'}]:[]}});
+   if(url.pathname===`/api/music/recording/tone/${recordingVersion}`){
+     recordingGets++;
+     return route.fulfill({contentType:'audio/wav',headers:{'Content-Length':String(syncedAudio.length)},body:syncedAudio});
+   }
+   if (url.pathname.startsWith('/ordinary-page')) return route.fulfill({contentType:'text/html',body:`<!doctype html><title>Cosmic page fixture</title><script defer data-cosmic-site-music src="/scripts/cosmic-music-popup.js"></script><script defer src="/scripts/cosmic-site-exit.js"></script><p>Ordinary page</p><a href="/ordinary-page-two.html">Internal link</a><button onclick="location.assign('/ordinary-page-three.html')">Internal script</button><a href="https://elsewhere.example/">Leave Cosmic</a>`});
    if (url.pathname==='/pages/lessons/mini-player-test.html') return route.fulfill({contentType:'text/html',body:`<button id="home">Home</button><canvas></canvas><iframe id="runtime" src="/ordinary-page.html"></iframe><script src="/scripts/cosmic-global-state.js"></script>`});
    const type=allowed.get(url.pathname);
    if(type)return route.fulfill({contentType:type,body:await fs.readFile('.'+url.pathname)});
@@ -25,19 +32,32 @@ try{
  });
  const warningPage=await context.newPage();
  await warningPage.goto(origin+'/ordinary-page.html');
- await warningPage.addScriptTag({url:'/scripts/cosmic-site-exit.js'});
  await warningPage.evaluate(()=>{
    localStorage.setItem('cosmic-close-guard','true');
    window.dispatchEvent(new Event('cosmic-exit-warning-changed'));
  });
- await warningPage.getByText('Ordinary page',{exact:true}).click();
+ const unexpected=[];
+ const catchUnexpected=async dialog=>{unexpected.push(dialog.type());await dialog.dismiss();};
+ warningPage.on('dialog',catchUnexpected);
+ await warningPage.getByRole('link',{name:'Internal link'}).click();
+ await warningPage.waitForURL('**/ordinary-page-two.html');
+ await warningPage.getByRole('button',{name:'Internal script'}).click();
+ await warningPage.waitForURL('**/ordinary-page-three.html');
+ assert.deepEqual(unexpected,[],'internal navigations must not warn');
+ warningPage.off('dialog',catchUnexpected);
  const warning=warningPage.waitForEvent('dialog');
- const leaving=warningPage.goto(origin+'/unrelated').catch(()=>{});
+ const leaving=warningPage.getByRole('link',{name:'Leave Cosmic'}).click();
  const dialog=await warning;
  assert.equal(dialog.type(),'beforeunload');
  await dialog.dismiss();
  await leaving;
- assert.equal(warningPage.url(),origin+'/ordinary-page.html');
+ assert.equal(warningPage.url(),origin+'/ordinary-page-three.html');
+ const onClose=warningPage.waitForEvent('dialog');
+ await warningPage.close({runBeforeUnload:true});
+ const closeDialog=await onClose;
+ assert.equal(closeDialog.type(),'beforeunload');
+ await closeDialog.dismiss();
+ assert.equal(warningPage.isClosed(),false);
  await warningPage.evaluate(()=>localStorage.setItem('cosmicLastPanicAt',String(Date.now())));
  await warningPage.goto(origin+'/unrelated');
  await warningPage.evaluate(()=>{
@@ -70,7 +90,7 @@ try{
  const second=page.getByRole('button',{name:'Second <Track>.wav',exact:true});
  await second.waitFor();
  assert.equal(await page.locator('iframe').count(),0);
- assert.equal(await page.getByRole('link',{name:/online streaming/i}).getAttribute('href'),'online.html');
+ assert.equal(await page.getByRole('link',{name:/online streaming/i}).count(),0);
  assert.equal(await page.getByRole('link',{name:'Add music in Studio'}).getAttribute('href'),'../cosmic-studio.html#offline-music');
  const search=page.getByRole('searchbox',{name:'Search your library'});
  await search.fill('cafe');
@@ -110,12 +130,46 @@ try{
  await page.getByText('No matching tracks or packs.',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await search.press('Enter');
- await page.waitForURL('**/music/online.html?q=no+such+song');
- await page.goto(library);
- await search.fill('dracula');
- await page.getByRole('button',{name:'Search',exact:true}).click();
- await page.waitForURL('**/music/online.html?q=dracula');
- assert.deepEqual(external,[],'library search passes unmatched terms to Cosmic, not to another site');
+ assert.equal(page.url(),library,'a missing local track must not open any online provider');
+ const picker=page.getByLabel('Audio files');
+ await picker.setInputFiles({name:'broken.flac',mimeType:'audio/flac',buffer:Buffer.from('not real audio')});
+ await page.getByRole('button',{name:'Save to Cosmic Music'}).click();
+ await page.getByText('This browser could not read “broken.flac”.',{exact:true}).waitFor();
+ const audioBytes=await page.evaluate(async()=>{
+   const [pack]=await window.CosmicSavedMusic.readPacks();
+   return Array.from(new Uint8Array(await pack.tracks[0].blob.arrayBuffer()));
+ });
+ await page.getByLabel('Pack name').fill('My downloaded tracks');
+ await picker.setInputFiles({name:'Downloaded track.wav',mimeType:'audio/wav',buffer:Buffer.from(audioBytes)});
+ await page.getByRole('button',{name:'Save to Cosmic Music'}).click();
+ await page.getByText('Saved on this device.',{exact:false}).waitFor();
+ const imported=page.getByRole('button',{name:'Downloaded track.wav',exact:true});
+ await imported.waitFor();
+ await page.reload();
+ await context.setOffline(true);
+ await imported.click();
+ await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
+ assert.equal(await page.locator('#current-track').textContent(),'Downloaded track.wav');
+ await context.setOffline(false);
+ syncedAudio=Buffer.from(audioBytes);
+ await page.reload();
+ await page.getByRole('checkbox',{name:/Catalog tone/}).waitFor();
+ await search.fill('unrelated query');
+ assert.equal(await page.getByRole('checkbox',{name:/Catalog tone/}).count(),0);
+ await search.fill('catalog tone');
+ await page.getByRole('checkbox',{name:/Catalog tone/}).check();
+ await search.fill('');
+ await page.getByRole('button',{name:'Save selected offline'}).click();
+ await page.getByText('Saved 1 track for offline playback.').waitFor();
+ assert.equal(recordingGets,1);
+ await page.reload();
+ assert.equal(await page.getByRole('checkbox',{name:/Catalog tone/}).isEnabled(),false);
+ await context.setOffline(true);
+ await page.getByRole('button',{name:'Cosmic - Catalog tone.wav',exact:true}).click();
+ await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
+ assert.equal(recordingGets,1,'offline playback does not re-fetch recording bytes');
+ await context.setOffline(false);
+ assert.deepEqual(external,[],'library import and playback must not contact another site');
  assert.equal(context.pages().length,1);
  const settings=origin+'/settings/settings.html';
  const game=origin+'/pages/lessons/mini-player-test.html';
@@ -190,5 +244,5 @@ try{
  await music.click();
  await popup.getByRole('button',{name:'Close Music'}).click();
  assert.equal(await page.locator('audio').count(),1,'the popup and Listening Room share one audio element');
- console.log('Cosmic Music Library: existing packs, native WAV playback, search, queue controls, mobile layout, background playback, cross-page handoff and popup passed.');
+ console.log('Cosmic Music Library: download import, offline WAV playback, existing packs, search, queue controls, mobile layout, background playback, cross-page handoff and popup passed.');
 }finally{await browser.close();}

@@ -76,6 +76,25 @@ function cosmicChatFilter(value) {
   for(const pattern of COSMIC_CHAT_PROFANITY) content=content.replace(pattern,match=>match.replace(/[^\s]/g,'*'));
   return content;
 }
+// Keep the serialized image plus message metadata below the SQLite row limit.
+function cosmicChatAttachmentError(suppliedAttachment) {
+  const maxBytes=1024*1024, maxDataUrl=4*Math.ceil(maxBytes/3)+32;
+  if(typeof suppliedAttachment!=='string'||suppliedAttachment.length>maxDataUrl)return 'image-too-large';
+  const match=suppliedAttachment.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/);
+  if(!match)return 'invalid-image';
+  const mime=match[1],encoded=match[2],padding=encoded.endsWith('==')?2:encoded.endsWith('=')?1:0;
+  if(encoded.length%4)return 'invalid-image';
+  const byteLength=Math.floor(encoded.length*3/4)-padding;
+  if(byteLength<12||byteLength>maxBytes)return 'image-too-large';
+  let signature='';
+  try{signature=atob(encoded.slice(0,24));}catch(_){return 'invalid-image';}
+  const jpeg=signature.charCodeAt(0)===0xff&&signature.charCodeAt(1)===0xd8&&signature.charCodeAt(2)===0xff;
+  const png=signature.slice(0,8)===String.fromCharCode(137,80,78,71,13,10,26,10);
+  const webp=signature.slice(0,4)==='RIFF'&&signature.slice(8,12)==='WEBP';
+  const gif=signature.startsWith('GIF87a')||signature.startsWith('GIF89a');
+  if(!(mime==='image/jpeg'&&jpeg)&&!(mime==='image/png'&&png)&&!(mime==='image/webp'&&webp)&&!(mime==='image/gif'&&gif))return 'invalid-image';
+  return null;
+}
 function cosmicChatRoleBadge(role) {
   if(role==='owner')return {id:'owner_crown',name:'Owner',icon:'👑',kind:'owner'};
   if(role==='admin')return {id:'admin_shield',name:'Admin',icon:'🛡️',kind:'admin'};
@@ -4673,19 +4692,8 @@ if(action==='quest-board-update'){
       const suppliedAttachment=body.attachment===undefined||body.attachment===null?'':body.attachment;
       let attachment='';
       if(suppliedAttachment!==''){
-        if(typeof suppliedAttachment!=='string'||suppliedAttachment.length>700*1024)return this.json({ok:false,error:'image-too-large'},413);
-        const match=suppliedAttachment.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/);
-        if(!match)return this.json({ok:false,error:'invalid-image'},400);
-        const mime=match[1],encoded=match[2],padding=encoded.endsWith('==')?2:encoded.endsWith('=')?1:0;
-        const byteLength=Math.floor(encoded.length*3/4)-padding;
-        if(byteLength<12||byteLength>480*1024)return this.json({ok:false,error:'image-too-large'},413);
-        let signature='';
-        try{signature=atob(encoded.slice(0,24));}catch(_){return this.json({ok:false,error:'invalid-image'},400);}
-        const jpeg=signature.charCodeAt(0)===0xff&&signature.charCodeAt(1)===0xd8&&signature.charCodeAt(2)===0xff;
-        const png=signature.slice(0,8)===String.fromCharCode(137,80,78,71,13,10,26,10);
-        const webp=signature.slice(0,4)==='RIFF'&&signature.slice(8,12)==='WEBP';
-        const gif=signature.startsWith('GIF87a')||signature.startsWith('GIF89a');
-        if(!(mime==='image/jpeg'&&jpeg)&&!(mime==='image/png'&&png)&&!(mime==='image/webp'&&webp)&&!(mime==='image/gif'&&gif))return this.json({ok:false,error:'invalid-image'},400);
+        const error=cosmicChatAttachmentError(suppliedAttachment);
+        if(error)return this.json({ok:false,error},error==='image-too-large'?413:400);
         attachment=suppliedAttachment;
       }
       if(!content.trim()&&!attachment)return this.json({ok:false,error:'empty-message'},400);
@@ -8487,7 +8495,7 @@ function injectCosmicPageTools(html, pageUrl) {
   if (/^\/(?:math|ban|calculus-study)(?:[/.]|$)/i.test(url.pathname)) return html;
   let tag = '';
   if (!html.includes('data-cosmic-quick-exit')) tag += `<script data-cosmic-quick-exit src="${url.origin}/scripts/cosmic-quick-exit.js?v=2"></script>`;
-  if (!html.includes('data-cosmic-site-exit')) tag += `<script defer data-cosmic-site-exit src="${url.origin}/scripts/cosmic-site-exit.js?v=1"></script>`;
+  if (!html.includes('data-cosmic-site-exit')) tag += `<script defer data-cosmic-site-exit src="${url.origin}/scripts/cosmic-site-exit.js?v=2"></script>`;
   if (!html.includes('data-cosmic-site-music')) tag += `<script defer data-cosmic-site-music src="${url.origin}/scripts/cosmic-music-popup.js?v=4"></script>`;
   if (!tag) return html;
   if (/<head\b[^>]*>/i.test(html)) return html.replace(/<head\b[^>]*>/i,head=>head+'\n'+tag+'\n');
@@ -10274,7 +10282,6 @@ function injectCosmicCdnFailover(html, pageUrl) {
 const COSMIC_SOURCE_ORIGINS = {
   geometry: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev',
   dice: 'https://cosmic-source-dicestack.v75ultimate.workers.dev',
-  music: 'https://cosmic-source-music.v75ultimate.workers.dev',
 };
 const SYNCED_DICE_LAUNCHES = new Set([
   '/files/ebclient.html','/files/eaglercraft-26.2-r46-music.html','/ChromiumClient/ChromiumLauncher.html',
@@ -10282,23 +10289,22 @@ const SYNCED_DICE_LAUNCHES = new Set([
   '/files/Eaglercraft_1.14.4_WASM-GC_Offline_Download.html','/files/EaglercraftX_1.16_WASM-GC_Offline_Download.html',
   '/files/1.20.6-wasm.html','/files/1.21.11-wasm.html','/files/26.2.html','/files/26.3.html','/files/PrecisionOffline.html',
 ]);
-async function preferCosmicSource(env, candidate, fallback, feature=null) {
+async function preferCosmicSource(env, candidate, fallback) {
   if (!candidate || env.COSMIC_HOSTED_SOURCE_SYNC!=='enabled') return fallback;
   const target=new URL(candidate);
-  const source=target.origin===COSMIC_SOURCE_ORIGINS.geometry?'geometry-dash':target.origin===COSMIC_SOURCE_ORIGINS.dice?'dicestack':'music';
+  const source=target.origin===COSMIC_SOURCE_ORIGINS.geometry?'geometry-dash':'dicestack';
   try {
     // The publication workflow probes the actual launch document. At launch,
     // use the small release manifest rather than a second transfer/probe of a
     // potentially 90 MB file hosted on a slow external backing server.
-    const service=source==='geometry-dash'?env.COSMIC_SOURCE_GEOMETRY:source==='dicestack'?env.COSMIC_SOURCE_DICESTACK:env.COSMIC_SOURCE_MUSIC;
+    const service=source==='geometry-dash'?env.COSMIC_SOURCE_GEOMETRY:env.COSMIC_SOURCE_DICESTACK;
     if (!service?.fetch) return fallback;
     const probe=await service.fetch(new Request(new URL('/__cosmic_revision',target)));
     if (!probe.ok || !/^application\/json\b/i.test(probe.headers.get('Content-Type')||'')) return fallback;
     const release=await probe.json();
     const path=target.pathname==='/'?'index.html':target.pathname.slice(1);
     if (release?.source===source && /^[0-9a-f]{40}$/.test(release.commit) &&
-        (!feature || Array.isArray(release.features) && release.features.includes(feature)) &&
-        (source==='music' || Array.isArray(release.paths) && release.paths.includes(path))) return candidate;
+        Array.isArray(release.paths) && release.paths.includes(path)) return candidate;
   } catch {}
   return fallback;
 }
@@ -10325,9 +10331,11 @@ async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
     } catch { registered=false; }
   }
   if (!registered) return new Response('Hosted game not found',{status:404,headers});
-  const candidate=game.hostname==='gd-webport.pages.dev' ? COSMIC_SOURCE_ORIGINS.geometry+'/'
-    : SYNCED_DICE_LAUNCHES.has(game.pathname) ? COSMIC_SOURCE_ORIGINS.dice+game.pathname : null;
-  const destination=await preferCosmicSource(env,candidate,game.href);
+  // Geometry Dash must never fall back to the unpatched standalone Webport.
+  // A versioned URL also bypasses cached launch documents on existing devices.
+  const geometry=game.hostname==='gd-webport.pages.dev';
+  const candidate=SYNCED_DICE_LAUNCHES.has(game.pathname) ? COSMIC_SOURCE_ORIGINS.dice+game.pathname : null;
+  const destination=geometry ? COSMIC_SOURCE_ORIGINS.geometry+'/?cosmic=2' : await preferCosmicSource(env,candidate,game.href);
   if (['iframe','frame'].includes(request.headers.get('Sec-Fetch-Dest'))) {
     const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+destination+'">Open the hosted game</a>';
     return new Response(markup,{headers:{...headers,'Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'"}});
@@ -10747,38 +10755,27 @@ async function cosmicPrxySearchRead(url, accept, signal) {
     }
   }finally{reader.releaseLock();}
 }
-async function handleMusicCatalog(request, env, url) {
-  const reply = (body, status = 200) => Response.json(body, {status, headers: {
-    'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff',
-  }});
-  if (request.method !== 'GET') return reply({ok:false,error:'method-not-allowed'},405);
-  if (!(await hasValidEntrySession(request, env))) return reply({ok:false,error:'not-found'},404);
-  const q = (url.searchParams.get('q') || '').trim();
-  if (!q || q.length > 120 || /[\u0000-\u001f\u007f]/.test(q)) return reply({ok:false,error:'invalid-query'},400);
-  // Public metadata only. Never request streams, provider credentials, session tokens or arbitrary URLs.
-  const target = new URL('https://apiv2.monochrome.st/catalog/search/tracks');
-  target.search = new URLSearchParams({q,limit:'16'});
-  try {
-    const raw = JSON.parse(await cosmicPrxySearchRead(target, 'application/json', AbortSignal.timeout(6500)));
-    if (!Array.isArray(raw.tracks)) throw new Error('missing-tracks');
-    const ids = new Set(), tracks = [];
-    const label = (value, size) => typeof value === 'string' ? value.trim().slice(0,size) : '';
-    for (const row of raw.tracks.slice(0,32)) {
-      const id = row?.trackId ?? row?.id;
-      const title = label(row?.title,180);
-      if (typeof id !== 'string' || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id) || !title || ids.has(id)) continue;
-      if (row.playable === false) continue;
-      const artist = Array.isArray(row.artistNames) ? label(row.artistNames.slice(0,5).map(name=>label(name,80)).filter(Boolean).join(', '),240) : '';
-      const album = label(row.albumTitle,180);
-      const duration = Number.isSafeInteger(row.duration) && row.duration > 0 && row.duration <= 86400000 ? row.duration : 0;
-      const artwork = typeof row.artwork==='string' && /^https:\/\/apiv2\.monochrome\.st\/default\/proxy\/mi\/[A-Za-z0-9_-]{1,1024}\.(?:jpe?g|png|webp)$/.test(row.artwork) ? row.artwork : '';
-      ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {}),...(artwork ? {artwork} : {})});
-      if (tracks.length === 16) break;
-    }
-    return reply({ok:true,tracks});
-  } catch {
-    return reply({ok:false,error:'catalog-unavailable'},502);
-  }
+async function handleMusicLibrary(request,env,url) {
+  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+  if(!await hasValidEntrySession(request,env))return new Response(null,{status:404,headers});
+  const library=url.pathname==='/api/music/library';
+  const id=/^\/api\/music\/recording\/([a-z0-9][a-z0-9-]{0,63})\/([a-f0-9]{40})$/.exec(url.pathname);
+  if(!library&&!id)return new Response(null,{status:410,headers});
+  if(request.method!=='GET')return new Response(null,{status:405,headers});
+  try{
+    const path=library?'/library':`/recording/${id[1]}/${id[2]}`;
+    const upstream=await env.COSMIC_SOURCE_MUSIC?.fetch(new Request(new URL(path,'https://cosmic-source-music.v75ultimate.workers.dev')));
+    if(library){
+      // An old source deployment returns the old frontend, never expose its HTML.
+      if(!upstream?.ok||!/^application\/json\b/i.test(upstream.headers.get('Content-Type')||''))return Response.json({ok:true,tracks:[]},{headers});
+      const data=await upstream.json();
+      if(data?.ok===true&&Array.isArray(data.tracks))return Response.json({ok:true,tracks:data.tracks},{headers});
+    }else if(upstream?.ok&&/^audio\/(?:flac|mpeg|mp4|wav|ogg|aac|webm)$/.test(upstream.headers.get('Content-Type')||'')){
+      const length=Number(upstream.headers.get('Content-Length'));
+      if(length>0&&length<=96*1024*1024)return new Response(upstream.body,{headers:{...headers,'Content-Type':upstream.headers.get('Content-Type'),'Content-Length':String(length),'Content-Disposition':'attachment'}});
+    }else if(upstream?.status===404)return new Response(null,{status:404,headers});
+  }catch {}
+  return new Response(null,{status:502,headers});
 }
 function cosmicPrxySearchText(value) {
   const entities={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'"};
@@ -10848,26 +10845,10 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/music/catalog') return handleMusicCatalog(request, env, url);
-    if (url.pathname==='/api/music/source') {
-      const headers={'Cache-Control':'no-store','Referrer-Policy':'no-referrer'};
-      if (request.method!=='GET' || !await hasValidEntrySession(request,env)) return new Response(null,{status:404,headers});
-      const target=new URL('/',COSMIC_SOURCE_ORIGINS.music);
-      const id=url.searchParams.get('track');
-      const term=url.searchParams.get('q');
-      const panel=url.searchParams.get('view')==='panel';
-      if (id!==null && (term!==null || !/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id))) return new Response(null,{status:400,headers});
-      if (term!==null && (!term.trim() || term.length>120 || /^\.{1,2}$/.test(term.trim()))) return new Response(null,{status:400,headers});
-      if (id!==null) target.pathname='/track/tracks/'+id;
-      if (term!==null) target.pathname='/search/'+encodeURIComponent(term.trim());
-      if (panel) target.searchParams.set('cosmic','panel');
-      const location=await preferCosmicSource(env,target.href,null,panel?'listening-panel-v1':null);
-      if (!location) return new Response('<!doctype html><meta charset="utf-8"><title>Music source unavailable</title><p>The Music source is unavailable. Close this panel and try again later, or play saved music or a YouTube video in Cosmic.</p>',{
-        status:503,headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; frame-ancestors 'self'"}
-      });
-      return new Response(null,{status:302,headers:{...headers,Location:location}});
+    if (url.pathname.startsWith('/api/music/')) return handleMusicLibrary(request,env,url);
+    if (request.method==='GET' && /^\/music\/online(?:\.html)?$/.test(url.pathname) && await hasValidEntrySession(request,env)) {
+      return new Response(null,{status:302,headers:{Location:'/music/index.html','Cache-Control':'no-store'}});
     }
-    if (url.pathname.startsWith('/api/music/')) return Response.json({ok:false,error:'music-moved-to-monochrome'},{status:410,headers:{'Cache-Control':'no-store'}});
     if (url.pathname === '/api/mail-relay' || url.pathname.startsWith('/api/mail-relay/')) return handleCosmicMailRelay(request, url);
     if (url.pathname.startsWith('/api/mail/')) return handleCosmicMailApi(request, env, url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });

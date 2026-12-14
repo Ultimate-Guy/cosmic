@@ -29,12 +29,12 @@ assert.ok(!pr.includes('paths-ignore:'));
 assert.ok(!deploy.includes("'assets/**'")&&!deploy.includes("'**/*.md'")&&!deploy.includes("'docs/**'"));
 
 // Evaluate the actual job conditions (their syntax is also checked by actionlint).
-const block=id=>{const source=['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','verify-hosted-sources','audit'].includes(id)?sync:deploy;const b=source.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
+const block=id=>{const source=['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','sync-hosted-music','verify-hosted-sources','audit'].includes(id)?sync:deploy;const b=source.split(`  ${id}:\n`)[1];assert.ok(b,`missing ${id}`);return b.split(/^  [\w-]+:\s*$/m)[0]};
 const cond=id=>{const b=block(id),m=b.match(/^    if: \$\{\{ (.*) \}\}$/m);assert.ok(m,`missing condition for ${id}`);return m[1]};
-const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music','sync-hosted-music','verify-hosted-sources','audit','dispatch-game-sync','update-list'];
+const jobs=['build','neon-staging-check','backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui','sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','sync-hosted-music','verify-hosted-sources','audit','dispatch-game-sync','update-list'];
 const fixture=(event,task='',schedule='',ref='refs/heads/master',outputs={})=>({
  github:{event_name:event,ref,repository:'Ultimate-Guy/cosmic',event:{schedule,repository:{private:false}}},inputs:{task,cosmicgames2:false,petezah:false,rivals:false},
- needs:{build:{result:'success',outputs},'build-hosted-music':{outputs:{changed:'false'}},'sync-hosted-games':{},'sync-hosted-music':{}},cancelled:()=>false
+ needs:{build:{result:'success',outputs},'sync-hosted-games':{},'sync-hosted-music':{}},cancelled:()=>false
 });
 const active=(ctx)=>jobs.filter(j=>vm.runInNewContext(cond(j),ctx));
 const uploadPages=block('build').split('      - name: Upload exact build for configured public GitHub Pages\n')[1];
@@ -54,10 +54,10 @@ assert.deepEqual(active(failed),['build'],'failed push build cannot start writer
 assert.deepEqual(active(fixture('schedule','','13 4 * * *')),['sync-cosmicgames2']);
 assert.deepEqual(active(fixture('schedule','','31 4 * * *')),['sync-petezah']);
 assert.deepEqual(active(fixture('schedule','','51 4 * * *')),['sync-rivals']);
-assert.deepEqual(active(fixture('schedule','','7 5,13,21 * * *')),['sync-hosted-games','build-hosted-music']);
+assert.deepEqual(active(fixture('schedule','','7 5,13,21 * * *')),['sync-hosted-games','sync-hosted-music']);
 const hostedPrivate=fixture('schedule','','7 5,13,21 * * *');
 hostedPrivate.github.event.repository.private=true;
-assert.deepEqual(active(hostedPrivate),['sync-hosted-games','build-hosted-music']);
+assert.deepEqual(active(hostedPrivate),['sync-hosted-games','sync-hosted-music']);
 const hostedFork=fixture('schedule','','7 5,13,21 * * *');
 hostedFork.github.repository='fork/cosmic';
 assert.deepEqual(active(hostedFork),[]);
@@ -73,7 +73,7 @@ const privatePush=fixture('push');privatePush.github.event.repository.private=tr
 const privateManual=fixture('workflow_dispatch','validation');privateManual.github.event.repository.private=true;
 assert.deepEqual(active(privateManual),active(fixture('workflow_dispatch','validation')));
 let fork=fixture('schedule','','13 4 * * *');fork.github.repository='fork/cosmic';assert.deepEqual(active(fork),[]);
-for(const [task,expected] of Object.entries({deploy:['build'],validation:['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui'],backup:['backup-connection-check'],neon:['neon-staging-check'],'sync-cosmicgames2':['sync-cosmicgames2'],'sync-petezah':['sync-petezah'],'sync-rivals':['sync-rivals'],'sync-hosted-sources':['sync-hosted-games','build-hosted-music'],'sync-all':['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','build-hosted-music'],'catalog-audit':['audit'],moderator:['update-list']}))
+for(const [task,expected] of Object.entries({deploy:['build'],validation:['backup-connection-check','validate-static-and-api','validate-iframe-launches','validate-live-ui'],backup:['backup-connection-check'],neon:['neon-staging-check'],'sync-cosmicgames2':['sync-cosmicgames2'],'sync-petezah':['sync-petezah'],'sync-rivals':['sync-rivals'],'sync-geometry-dash':['sync-hosted-games'],'sync-hosted-sources':['sync-hosted-games','sync-hosted-music'],'sync-all':['sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-games','sync-hosted-music'],'catalog-audit':['audit'],moderator:['update-list']}))
  assert.deepEqual(active(fixture('workflow_dispatch',task)),expected,`manual ${task} runs only its intended jobs`);
 for(const task of ['deploy','sync-all','sync-cosmicgames2','sync-petezah','sync-rivals','sync-hosted-sources','moderator'])
  assert.deepEqual(active(fixture('workflow_dispatch',task,'','refs/heads/feature')),[],`no production writes from feature ref: ${task}`);

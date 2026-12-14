@@ -7,7 +7,7 @@ commit="$2"
 case "$source" in
   geometry-dash) entry=games.mjs; path=/ ;;
   dicestack) entry=games.mjs; path=/files/ebclient.html ;;
-  music) entry=music.mjs; path=/ ;;
+  music) entry=music.mjs; path=/library ;;
   *) exit 2 ;;
 esac
 name="cosmic-source-$source"
@@ -24,7 +24,7 @@ probe() {
   if [[ "$source" == geometry-dash ]]; then
     local geometry_html
     geometry_html=$(curl -fsS --max-time 12 "$origin$path") || return 1
-    if ! grep -qi '^x-cosmic-gd-playback: 1' <<< "$headers" ||
+    if ! grep -qi '^x-cosmic-gd-playback: 2' <<< "$headers" ||
        [[ "$geometry_html" != *'data-cosmic-gd-playback="1"'* ||
           "$geometry_html" != *'data-cosmic-gd-controls'* ||
           "$geometry_html" != *'id="cosmic-gd-mute"'* ||
@@ -34,15 +34,12 @@ probe() {
     fi
   fi
   if [[ "$source" == music ]]; then
-    local panel="$origin/track/tracks/155102871061270528?cosmic=panel"
-    local panel_headers panel_html
-    panel_headers=$(curl -fsSI --max-time 12 "$panel") || return 1
-    panel_html=$(curl -fsS --max-time 12 "$panel") || return 1
-    if ! grep -qi '^content-security-policy:.*frame-ancestors.*https://cosmicv2.v75ultimate.workers.dev' <<< "$panel_headers" ||
-       grep -qi '^x-frame-options:' <<< "$panel_headers" || [[ "$panel_html" != *'<base href="/">'* ]]; then
-      echo '::warning::Music track panel did not grant framing to Cosmic or serve the fork document.'
-      return 1
-    fi
+    local catalog revision
+    revision=$(jq -er .revision _source_music/catalog.json) || return 1
+    catalog=$(curl -fsS --max-time 12 "$origin$path") || return 1
+    jq -e '.ok == true and (.tracks|type) == "array"' <<< "$catalog" >/dev/null || return 1
+    curl -fsS --max-time 12 "$origin/__cosmic_revision" | jq -e --arg rev "$revision" '.revision==$rev' >/dev/null
+    return $?
   fi
   if grep -qi '^content-type: text/html' <<< "$headers" && grep -qi "^x-cosmic-source-commit: $commit" <<< "$headers"; then
     return 0
@@ -58,7 +55,7 @@ fi
 jq -n --arg entry "$entry" --arg name "$name" --arg source "$source" --arg commit "$commit" --arg release "$commit-$fingerprint" --arg paths "${SOURCE_PATHS:-[]}" '
   {name:$name,main:$entry,compatibility_date:"2026-09-09",workers_dev:true,preview_urls:false,
    vars:{SOURCE:$source,SOURCE_COMMIT:$commit,SOURCE_RELEASE:$release,SOURCE_PATHS:$paths}} +
-  (if $source=="music" then {assets:{directory:"../../_source_music",binding:"ASSETS",run_worker_first:true,not_found_handling:"single-page-application"}} else {} end)
+  (if $source=="music" then {assets:{directory:"../../_source_music",binding:"ASSETS",run_worker_first:true}} else {} end)
 ' > "$config"
 if ! npx --yes wrangler@4 deploy --config "$config" 2>&1 | tee "$logs"; then
   code=$(grep -Eo '\[code: [0-9]+\]' "$logs" | head -1 || :)

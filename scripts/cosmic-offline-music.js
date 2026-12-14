@@ -2,7 +2,7 @@
   'use strict';
   const DB_NAME = 'cosmic-offline-music-v1';
   const MiB = 1024 * 1024;
-  const MAX_TRACKS = 24, MAX_FILE = 40 * MiB, MAX_PACK = 160 * MiB, MAX_PACKS = 50;
+  const MAX_TRACKS = 24, MAX_FILE = 96 * MiB, MAX_PACK = 240 * MiB, MAX_PACKS = 50;
   const formats = {mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',ogg:'audio/ogg',opus:'audio/ogg',flac:'audio/flac',weba:'audio/webm'};
   let dbPromise;
   function openDatabase() {
@@ -115,10 +115,40 @@
     }
     const load = () => refresh().catch(()=>report('This browser does not allow offline music storage here.'));
     load();
-    for(const event of ['focus','pageshow'])window.addEventListener(event,load);
+    for(const event of ['focus','pageshow','cosmic-saved-music-changed'])window.addEventListener(event,load);
   }
   async function readPacks(){
     return (await databaseAction('readonly',store=>store.getAll())).sort((a,b)=>b.savedAt-a.savedAt);
+  }
+  async function saveFiles(name, input, onProgress=()=>{}) {
+    const files=Array.from(input || []);
+    name=String(name || '').trim().slice(0,100);
+    if(!name||!files.length)throw new Error('Enter a pack name and choose audio files.');
+    const size=files.reduce((total,file)=>total+file.size,0);
+    if(files.length>MAX_TRACKS||size>MAX_PACK||files.some(file=>!file.size||file.size>MAX_FILE)){
+      throw new Error('Use 1–24 nonempty files, up to 96 MiB each and 240 MiB per pack.');
+    }
+    const tracks=[];
+    for(const [i,file] of files.entries()){
+      const ext=(file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
+      if(!Object.hasOwn(formats,ext))throw new Error(`Unsupported format: “${file.name}”.`);
+      onProgress(i,files.length);
+      tracks.push({name:file.name.slice(0,180),blob:await playableBlob(file,formats[ext]),...(file.cosmicSourceKey?{sourceKey:file.cosmicSourceKey}:{})});
+    }
+    const pack={id:crypto.randomUUID(), name, tracks, bytes:size, savedAt:Date.now()};
+    const db=await openDatabase();
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction('packs','readwrite'), store=tx.objectStore('packs');
+      const count=store.count();
+      count.onsuccess=()=>{
+        if(count.result>=MAX_PACKS)return;
+        store.add(pack);
+      };
+      tx.oncomplete=()=>count.result>=MAX_PACKS ? reject(new Error('Remove an existing pack before saving more than 50 packs.')) : resolve();
+      tx.onabort=()=>reject(tx.error || new Error('Could not save this music pack.'));
+    });
+    window.dispatchEvent(new Event('cosmic-saved-music-changed'));
+    return pack;
   }
   function mountInstaller(){
     const form=document.getElementById('studio-music-install');
@@ -142,24 +172,13 @@
       event.preventDefault();
       if(loading)return;
       const name=form.elements.label.value.trim(), files=Array.from(form.elements.tracks.files || []);
-      if(!name||!files.length){report('Enter a pack name and choose audio files.');return;}
-      const size=files.reduce((total,file)=>total+file.size,0);
-      if(files.length>MAX_TRACKS||size>MAX_PACK||files.some(file=>!file.size||file.size>MAX_FILE)){
-        report('Use 1–24 nonempty files, up to 40 MB each and 160 MB per pack.');return;
-      }
       loading=true;
       submit.disabled=true;progress.hidden=false;progress.max=files.length+1;progress.value=0;
       try{
-        if(await databaseAction('readonly', store=>store.count())>=MAX_PACKS)throw new Error('Remove an existing pack before saving more than 50 packs.');
-        const tracks=[];
-        for(const [i,file] of files.entries()){
-          const ext=(file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase();
-          if(!Object.hasOwn(formats,ext))throw new Error(`Unsupported format: “${file.name}”.`);
-          report(`Checking track ${i+1} of ${files.length}…`);
-          tracks.push({name:file.name.slice(0,180),blob:await playableBlob(file,formats[ext])});
-          progress.value=i+1;
-        }
-        await databaseAction('readwrite', store=>store.add({id:crypto.randomUUID(), name, tracks, bytes:size, savedAt:Date.now()}));
+        await saveFiles(name,files,(i,total)=>{
+          report(`Checking track ${i+1} of ${total}…`);
+          progress.value=i;
+        });
         progress.value=progress.max;form.reset();report('Music pack saved on this device.');
         refresh().catch(()=>{});
       }catch(error){report(error?.name==='QuotaExceededError'?'There is not enough browser storage for this pack.':error?.message || 'Could not save the music pack.');}
@@ -168,8 +187,7 @@
     const load=()=>refresh().catch(()=>{submit.disabled=true;report('This browser does not allow offline music storage here.');});
     load();window.addEventListener('focus',load);
   }
-  // Read-only access for Cosmic Music. Studio and Offline Packs keep ownership of writes.
-  window.CosmicSavedMusic = Object.freeze({readPacks});
+  window.CosmicSavedMusic = Object.freeze({readPacks,saveFiles});
   mountInstaller();
   mount();
   window.addEventListener('cosmic-command-center-rendered',mount);

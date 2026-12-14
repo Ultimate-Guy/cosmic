@@ -6,6 +6,18 @@ import vm from 'node:vm';
 const worker=await readFile(new URL('../worker.js',import.meta.url),'utf8');
 const [client,featureClient]=await Promise.all([readFile(new URL('./cosmic-chat.js',import.meta.url),'utf8'),readFile(new URL('./cosmic-features.js',import.meta.url),'utf8')]);
 const page=await readFile(new URL('../chat.html',import.meta.url),'utf8');
+
+const attachmentCheck=worker.slice(worker.indexOf('function cosmicChatAttachmentError('),worker.indexOf('function cosmicChatRoleBadge('));
+const attachmentError=vm.runInNewContext(attachmentCheck+';cosmicChatAttachmentError',{atob});
+function testGif(bytes){
+  const image=Buffer.alloc(bytes);
+  image.write('GIF89a');
+  return 'data:image/gif;base64,'+image.toString('base64');
+}
+assert.equal(attachmentError(testGif(600*1024)),null,'larger files than the old binary cap are supported');
+assert.equal(attachmentError(testGif(1024*1024)),null,'exactly 1 MiB is accepted');
+assert.equal(attachmentError(testGif(1024*1024+1)),'image-too-large','above 1 MiB is rejected');
+assert.equal(attachmentError(testGif(32).replace('image/gif','image/png')),'invalid-image','attachment MIME must match the file header');
 const css=await readFile(new URL('../css/cosmic-chat.css',import.meta.url),'utf8');
 const lessons=await readFile(new URL('../pages/lessons/lessons.html',import.meta.url),'utf8');
 const account=await readFile(new URL('./cosmic-required-account.js',import.meta.url),'utf8');

@@ -43,3 +43,6 @@ __pycache__/
 
 /docs/
 /memory-bank/
+
+# Independently deployed study site (never a production asset here).
+/calculus-study/

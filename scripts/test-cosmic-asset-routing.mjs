@@ -33,7 +33,7 @@ try{
   }
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');
   for(const route of ['/music/online','/music/online.html']){r=await get(route);assert.equal(r.status,404,'online music must remain Entry gated');}
-  r=await get('/api/music/search',{method:'POST',body:'{}'});assert.equal(r.status,410,'legacy music relay is retired');
+  r=await get('/api/music/search',{method:'POST',body:'{}'});assert.equal(r.status,404,'unsigned callers cannot reach retired music APIs');
   r=await get('/api/entry-auth');assert.equal((await r.json()).authenticated,false);
   r=await get('/api/entry-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:'test-entry-only',admin_password:'test-owner-only'})});
   assert.equal(r.status,200);const cookie=r.headers.get('set-cookie').split(';')[0];
@@ -45,19 +45,19 @@ try{
   r=await get('/api/admin/accounts',{headers:{cookie}});
   assert.equal(r.status,401,'Entry alone must not authorize the admin account API');
   r=await get('/music/index.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/Cosmic Music/);
-  for(const path of ['/','/pages/lessons/lessons.html','/settings/settings.html','/apps/cosmic-mail/index.html','/music/index.html','/music/online.html','/offline-packs','/pages/lessons/game-shell.html']) {
+  for(const path of ['/','/pages/lessons/lessons.html','/settings/settings.html','/apps/cosmic-mail/index.html','/music/index.html','/offline-packs','/pages/lessons/game-shell.html']) {
     r=await get(path,{headers:{cookie}});assert.equal(r.status,200);const html=await r.text();assert.match(html,/data-cosmic-quick-exit/);assert.match(html,/data-cosmic-site-music/);assert.match(html,/data-cosmic-site-exit/);
   }
   const hosted = (game,signed=true,extra={}) => get('/pages/lessons/game-shell.html?game='+encodeURIComponent(game),{redirect:'manual',headers:{...(signed?{cookie}:{}),...extra}});
   const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
   assert.equal(launchers.length,18);
   for (const {path:game} of launchers) {
-    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game==='https://gd-webport.pages.dev/'?'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2':game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
     r=await hosted(game,false);assert.notEqual(r.status,302,'external game route cannot bypass Entry');
     r=await hosted(game,true,{'Sec-Fetch-Dest':'iframe'});assert.equal(r.status,200);assert.match(await r.text(),/target="_top"/);
   }
   r=await hosted('https://dicestack88.github.io/Tuffclient');assert.equal(r.headers.get('location'),'https://dicestack88.github.io/Tuffclient/files/1_1UT15/JS/');
-  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://gd-webport.pages.dev/');
+  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2');
   for (const game of ['https://dicestack88.github.io/unknown','https://gd-webport.pages.dev/?outside=1','https://name:pass@dicestack88.github.io/files/PrecisionOffline.html']) {
     r=await hosted(game);assert.equal(r.status,404);
   }
@@ -66,13 +66,12 @@ try{
     r=await get(path,{headers:{cookie}});assert.equal(r.status,200,`${path} should load on Cosmic pages`);
     assert.match(r.headers.get('content-type'),/javascript|text\/css/);
   }
-  r=await get('/music/online?q=test',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
-  r=await get('/music/online.html',{headers:{cookie}});assert.equal(r.status,200);assert.match(await r.text(),/catalog-results/);
-  r=await get('/api/music/source',{redirect:'manual'});assert.equal(r.status,404,'source handoff is Entry gated');
-  r=await get('/api/music/source',{redirect:'manual',headers:{cookie}});assert.equal(r.status,503);assert.equal(r.headers.get('location'),null);
-  r=await get('/api/music/source?view=panel&track=https%3A%2F%2Fexample.com',{headers:{cookie}});assert.equal(r.status,400);
-  r=await get('/api/music/catalog?q=test');assert.equal(r.status,404,'catalog is Entry gated');
-  r=await get('/api/music/catalog',{headers:{cookie}});assert.equal(r.status,400,'catalog validates input');
+  for(const path of ['/music/online?q=test','/music/online.html']){
+    r=await get(path,{redirect:'manual',headers:{cookie}});
+    assert.equal(r.status,302);assert.equal(r.headers.get('location'),'/music/index.html');
+  }
+  r=await get('/api/music/library');assert.equal(r.status,404,'library is Entry gated');
+  r=await get('/api/music/source',{headers:{cookie}});assert.equal(r.status,410,'online source is retired');
   r=await get('/api/music/search',{method:'POST',headers:{cookie,'CF-Connecting-IP':'192.0.2.1'},body:'{}'});assert.equal(r.status,410,'signed Entry cannot reach a retired provider');
   console.log('Wrangler asset routing passed: public bundles; gated HTML, catalog, proxy and server files; signed Entry.');
 }finally{

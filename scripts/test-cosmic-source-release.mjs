@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import games from '../.github/source-release/games.mjs';
 import music from '../.github/source-release/music.mjs';
+import {prepareMusic} from './prepare-cosmic-music.mjs';
 const revision='a'.repeat(40);
 const base='https://source.example';
 const call=(path,opts={},source='dicestack')=>games.fetch(new Request(base+path,opts),{SOURCE:source,SOURCE_COMMIT:revision,SOURCE_PATHS:JSON.stringify(['index.html','files/ebclient.html','files/eaglercraft-26.2-r46-music.html'])});
@@ -24,8 +25,12 @@ assert.deepEqual(requests[0].init.headers,{Range:'bytes=0-32'});
 assert.equal(requests[0].init.redirect,'manual');
 await call('/files/eaglercraft-26.2-r46-music.html',{method:'HEAD'});
 assert.equal(requests[1].url,`https://media.githubusercontent.com/media/Ultimate-Guy/dicestack/${revision}/files/eaglercraft-26.2-r46-music.html`);
-const upstreamFixture=`<!doctype html><html><head><script>navigator.getGamepads();</script></head><body>
-<button id="fsBtn">Fullscreen</button><script>
+const upstreamFixture=`<!doctype html><html><head><meta charset="utf-8"><script>function gdSafeGetGamepads(){}</script><script>navigator.getGamepads();</script></head><body>
+<button id="fsBtn">Fullscreen</button><script>window.__gdIsMuted = () => false; let gdMuteBtn;</script><script>
+var tools='settings' +
+ '<button type="button" data-gd-mute-toggle>Mute game audio</button>' +
+ '<span>Controls</span>';
+
 if(!document.fullscreenElement){var button=document.getElementById('fsBtn');if(button)button.click();}
 </script></body></html>`;
 globalThis.fetch=async(url,init)=>{
@@ -35,10 +40,12 @@ globalThis.fetch=async(url,init)=>{
 const geometry=await call('/',{headers:{Range:'bytes=0-32',Cookie:'entry=secret'}},'geometry-dash');
 assert.equal(requests[2].url,`https://raw.githubusercontent.com/Ultimate-Guy/Geometry-Dash-Webport/${revision}/index.html`);
 assert.deepEqual(requests[2].init.headers,{});
-assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'1');
+assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'2');
 assert.notEqual(geometry.headers.get('content-length'),'1234');
 const geometryHtml=await geometry.text();
-assert.match(geometryHtml,/<head><script data-cosmic-gd-playback="1">/);
+assert.match(geometryHtml,/<head><meta charset="utf-8"><script data-cosmic-gd-playback="1">/);
+assert.doesNotMatch(geometryHtml,/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/);
+assert.equal(geometry.headers.get('cache-control'),'no-store');
 assert.match(geometryHtml,/#midbar\{display:flex!important/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);
@@ -78,19 +85,32 @@ fakeInstance.error=new TypeError('unrelated failure');
 assert.throws(()=>fakeInstance.getGamepads(),fakeInstance.error);
 const geometryHead=await call('/index.html',{method:'HEAD'},'geometry-dash');
 assert.equal(await geometryHead.text(),'');
-assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'1');
+assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'2');
 const unchanged=await call('/files/ebclient.html');
 assert.equal(await unchanged.text(),upstreamFixture,'only the Geometry Dash Webport document may be patched');
 globalThis.fetch=async()=>new Response(null,{status:404});
 assert.equal((await call('/',{},'geometry-dash')).status,404,'missing upstream Webport must not look like a successful patch');
-const assets={fetch:async()=>new Response('static')};
-const frontend=await music.fetch(new Request(base+'/'),{ASSETS:assets,SOURCE_COMMIT:revision});
-assert.equal(await frontend.text(),'static');
-assert.equal(frontend.headers.get('x-frame-options'),'DENY');
-assert.equal(frontend.headers.get('x-cosmic-source-commit'),revision);
-const panel=await music.fetch(new Request(base+'/track/tracks/x:Example?cosmic=panel',{method:'HEAD'}),{ASSETS:assets,SOURCE_COMMIT:revision});
-assert.equal(panel.headers.get('x-frame-options'),null);
-assert.match(panel.headers.get('content-security-policy'),/^frame-ancestors 'self' https:\/\/cosmicv2\.v75ultimate\.workers\.dev;/);
-const notPanel=await music.fetch(new Request(base+'/anything?cosmic=panel'),{ASSETS:assets,SOURCE_COMMIT:revision});
-assert.equal(notPanel.headers.get('x-frame-options'),'DENY');
-console.log('Pinned assets, LFS, MIME, isolated routing, Geometry Dash playback, and no credential forwarding passed.');
+const approved={id:'tone-1',file:'cosmic-music/audio/tone.flac',title:'Test tone',artist:'Fixture',credit:'Cosmic test fixture',license:'CC0-1.0'};
+const file={type:'blob',mode:'100644',path:approved.file,size:2048,sha:'b'.repeat(40)};
+const catalog=prepareMusic({tracks:[approved]},[file]);
+assert.equal(prepareMusic({tracks:[approved]},[file,{path:'other'}]).revision,catalog.revision,'unrelated changes make no new release');
+assert.notEqual(prepareMusic({tracks:[approved]},[{...file,sha:'c'.repeat(40)}]).revision,catalog.revision,'replaced audio changes the revision');
+assert.throws(()=>prepareMusic({tracks:[{...approved,license:'unknown'}]},[file]));
+assert.throws(()=>prepareMusic({tracks:[{...approved,file:'https://example.org/tone.flac'}]},[file]));
+const musicEnv={ASSETS:{fetch:async()=>Response.json(catalog)},SOURCE_COMMIT:revision};
+const library=await music.fetch(new Request(base+'/library'),musicEnv);
+const [publicTrack]=(await library.json()).tracks;
+assert.equal(publicTrack.path,undefined);
+assert.equal(publicTrack.version,file.sha);
+assert.equal(publicTrack.extension,'flac');
+assert.equal((await music.fetch(new Request(base+'/'),musicEnv)).status,404);
+assert.equal((await music.fetch(new Request(base+`/recording/tone-1/${revision}`),musicEnv)).status,404);
+globalThis.fetch=async(url,init)=>{
+  assert.equal(url,`https://raw.githubusercontent.com/Ultimate-Guy/music/${revision}/${approved.file}`);
+  assert.equal(init.redirect,'error');assert.equal(init.headers,undefined);
+  return new Response(new Uint8Array(file.size),{headers:{'Content-Length':String(file.size)}});
+};
+const audio=await music.fetch(new Request(base+`/recording/tone-1/${file.sha}`,{headers:{Cookie:'must-not-forward'}}),musicEnv);
+assert.equal(audio.headers.get('content-type'),'audio/flac');
+assert.equal((await audio.arrayBuffer()).byteLength,file.size);
+console.log('Pinned games and approved recording releases passed.');

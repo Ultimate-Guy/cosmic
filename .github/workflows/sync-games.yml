@@ -21,6 +21,7 @@ on:
           - sync-petezah
           - sync-rivals
           - sync-hosted-sources
+          - sync-geometry-dash
           - changed
       cosmicgames2:
         description: "Include Cosmic Games and GN-Math (task: changed)"
@@ -501,17 +502,11 @@ jobs:
 
   sync-hosted-games:
     name: Publish pinned ${{ matrix.source }} game source
-    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-geometry-dash' || inputs.task == 'sync-all'))) }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - source: geometry-dash
-            repository: Geometry-Dash-Webport
-            smoke: index.html
-          - source: dicestack
-            repository: dicestack
-            smoke: files/ebclient.html
+        include: ${{ fromJSON(inputs.task == 'sync-geometry-dash' && '[{"source":"geometry-dash","repository":"Geometry-Dash-Webport","smoke":"index.html"}]' || '[{"source":"geometry-dash","repository":"Geometry-Dash-Webport","smoke":"index.html"},{"source":"dicestack","repository":"dicestack","smoke":"files/ebclient.html"}]') }}
     concurrency:
       group: cosmic-hosted-${{ matrix.source }}
       cancel-in-progress: false
@@ -531,7 +526,11 @@ jobs:
           SMOKE: ${{ matrix.smoke }}
         run: |
           set -euo pipefail
-          sha=$(gh api "repos/Ultimate-Guy/$REPOSITORY/commits/main" --jq .sha)
+          if [[ "$REPOSITORY" == Geometry-Dash-Webport ]]; then
+            read -r sha < .github/source-release/geometry-dash-commit
+          else
+            sha=$(gh api "repos/Ultimate-Guy/$REPOSITORY/commits/main" --jq .sha)
+          fi
           [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
           curl -fsSI --max-time 15 "https://raw.githubusercontent.com/Ultimate-Guy/$REPOSITORY/$sha/$SMOKE"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
@@ -546,63 +545,9 @@ jobs:
           SOURCE_PATHS: ${{ steps.source.outputs.paths }}
         run: bash scripts/publish-cosmic-source.sh "$SOURCE" "$SOURCE_COMMIT"
 
-  build-hosted-music:
-    name: Build pinned Music source without deployment secrets
-    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    outputs:
-      sha: ${{ steps.source.outputs.sha }}
-      changed: ${{ steps.source.outputs.changed }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          sha=$(gh api repos/Ultimate-Guy/music/commits/main --jq .sha)
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          fingerprint=$(cat .github/source-release/music.mjs scripts/publish-cosmic-source.sh .github/workflows/sync-games.yml | sha256sum | cut -c1-64)
-          deployed=$(curl -fsS --max-time 10 https://cosmic-source-music.v75ultimate.workers.dev/__cosmic_revision | jq -r .release || :)
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          if [[ "$deployed" == "$sha-$fingerprint" ]]; then echo 'changed=false' >> "$GITHUB_OUTPUT"; else echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.source.outputs.changed == 'true'
-        with:
-          repository: Ultimate-Guy/music
-          ref: ${{ steps.source.outputs.sha }}
-          path: _music_fork
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@v2
-        if: steps.source.outputs.changed == 'true'
-        with:
-          bun-version: '1.3.14'
-      - name: Compile static Music assets only
-        if: steps.source.outputs.changed == 'true'
-        working-directory: _music_fork
-        run: |
-          bun install --frozen-lockfile
-          bun run build
-          test -s dist/index.html
-          # Pages-specific rules aren't valid for Workers static assets. Our
-          # deploy config already defines the SPA fallback and response headers.
-          rm -f dist/_redirects dist/_headers
-          cp license dist/LICENSE
-      - uses: actions/upload-artifact@v4
-        if: steps.source.outputs.changed == 'true'
-        with:
-          name: pinned-music-assets
-          path: _music_fork/dist/
-          if-no-files-found: error
-          retention-days: 2
-
   sync-hosted-music:
-    name: Publish pinned Music frontend
-    needs: build-hosted-music
-    if: ${{ needs['build-hosted-music'].outputs.changed == 'true' }}
+    name: Sync approved Cosmic music recordings
+    if: ${{ github.ref == 'refs/heads/master' && github.repository == 'Ultimate-Guy/cosmic' && ((github.event_name == 'schedule' && github.event.schedule == '7 5,13,21 * * *') || (github.event_name == 'workflow_dispatch' && (inputs.task == 'sync-hosted-sources' || inputs.task == 'sync-all'))) }}
     concurrency:
       group: cosmic-hosted-music
       cancel-in-progress: false
@@ -615,21 +560,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
-        with:
-          name: pinned-music-assets
-          path: _source_music
-      - name: Publish and verify Music release
+      - id: source
+        name: Check pinned fork for changed approved recordings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api repos/Ultimate-Guy/music/commits/main --jq .sha)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/Ultimate-Guy/music/git/trees/$sha?recursive=1" > "$RUNNER_TEMP/music-tree.json"
+          jq -e '.truncated == false' "$RUNNER_TEMP/music-tree.json" >/dev/null
+          if ! jq -e '.tree[] | select(.path == "cosmic-music/manifest.json" and .type == "blob")' "$RUNNER_TEMP/music-tree.json" >/dev/null; then
+            echo 'No approved music manifest in the fork; nothing to import.'
+            exit 0
+          fi
+          gh api "repos/Ultimate-Guy/music/contents/cosmic-music/manifest.json?ref=$sha" --jq .content | base64 -d > "$RUNNER_TEMP/music-manifest.json"
+          node scripts/prepare-cosmic-music.mjs "$RUNNER_TEMP/music-manifest.json" "$RUNNER_TEMP/music-tree.json" _source_music/catalog.json
+          revision=$(jq -r .revision _source_music/catalog.json)
+          deployed=$(curl -fsS --max-time 10 https://cosmic-source-music.v75ultimate.workers.dev/__cosmic_revision | jq -er 'select(.source == "music") | .revision // ""')
+          if [[ "$revision" == "$deployed" ]] || [[ -z "$deployed" && "$(jq '.tracks|length' _source_music/catalog.json)" == 0 ]]; then
+            echo 'Approved recordings are unchanged; nothing to publish.'
+            exit 0
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Publish verified music library only when changed
+        if: steps.source.outputs.sha != ''
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          SOURCE_COMMIT: ${{ needs.build-hosted-music.outputs.sha }}
+          SOURCE_COMMIT: ${{ steps.source.outputs.sha }}
         run: bash scripts/publish-cosmic-source.sh music "$SOURCE_COMMIT"
 
   verify-hosted-sources:
     name: Verify signed Cosmic source launchers
-    needs: [sync-hosted-games, build-hosted-music, sync-hosted-music]
-    if: ${{ !cancelled() && needs['sync-hosted-games'].result == 'success' && needs['build-hosted-music'].result == 'success' && (needs['sync-hosted-music'].result == 'success' || needs['sync-hosted-music'].result == 'skipped') }}
+    needs: [sync-hosted-games, sync-hosted-music]
+    if: ${{ !cancelled() && inputs.task != 'sync-geometry-dash' && needs['sync-hosted-games'].result == 'success' && (needs['sync-hosted-music'].result == 'success' || needs['sync-hosted-music'].result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

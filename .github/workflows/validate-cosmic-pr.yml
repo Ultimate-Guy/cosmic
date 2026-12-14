@@ -329,7 +329,6 @@ jobs:
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/test-cosmic-study-browser.mjs
           node scripts/test-cosmic-music-library-browser.mjs
-          node scripts/test-cosmic-music-catalog-browser.mjs
           node scripts/test-drive-mad-save-browser.mjs
       - name: Test Home navigation and session recovery
         run: |

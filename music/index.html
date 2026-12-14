@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="frame-src https://challenges.cloudflare.com">
   <title>Cosmic Music</title>
   <link rel="icon" href="../favicon.ico" type="image/x-icon">
-  <link rel="stylesheet" href="listening-room.css?v=6">
+  <link rel="stylesheet" href="listening-room.css?v=7">
   <script src="../settings/settings-engine.js"></script>
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
@@ -24,18 +24,13 @@
     <button class="side" data-view="favorites" aria-pressed="false" type="button">♡ <span>Favorites</span></button>
     <button class="side" data-view="recent" aria-pressed="false" type="button">◷ <span>Recent</span></button>
     <button class="side" data-view="queue" aria-pressed="false" type="button">≡ <span>Queue</span></button>
-    <a class="side side-link" href="#music-catalog">↓ <span>Cosmic catalog</span></a>
+    <a id="music-catalog-link" class="side side-link" href="#music-catalog" hidden>↓ <span>Cosmic catalog</span></a>
     <div class="aside-bottom"><strong>Your music, your space.</strong><p>Saved tracks, favorites, and listening history stay in this browser.</p></div>
   </aside>
   <main>
     <div class="music-header">
       <form id="search-form" role="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="Search your library" maxlength="120" placeholder="Search catalog and saved tracks" aria-controls="provider-results music-catalog-rows music-packs" autocomplete="off"><button type="submit">Search</button></form>
-      <button id="glow" class="header-action" type="button" aria-label="Toggle player glow" aria-pressed="false">◐</button>
     </div>
-    <section class="hero" aria-labelledby="music-title">
-      <div><p class="eyebrow">YOUR LISTENING ROOM</p><h1 id="music-title">Music for<br><em>your universe.</em></h1><p>Search Cosmic Music and press Play. Songs download once and stay on this device for offline listening.</p></div>
-      <div class="hero-actions"><a class="mix-button" href="#music-import">Import downloads</a><a class="mix-button" href="../cosmic-studio.html#offline-music">Add music in Studio</a></div>
-    </section>
     <section class="workspace" id="music-discover" aria-labelledby="provider-title">
       <h2 id="provider-title">Find songs</h2>
       <p id="provider-status" role="status">Search for a song, artist, or album.</p>
@@ -49,19 +44,9 @@
       <button id="music-catalog-save" class="mix-button" type="button" hidden>Save selected offline</button>
     </section>
     <section class="workspace" aria-labelledby="library-title">
-      <div class="section-head"><div><p class="eyebrow">MADE FOR YOUR ORBIT</p><h2 id="library-title">Saved music</h2></div></div>
+      <div class="section-head"><h2 id="library-title">Saved music</h2></div>
       <p id="status" role="status">Loading your library…</p>
       <div id="music-packs"></div>
-    </section>
-    <section class="workspace" id="music-import" aria-labelledby="music-import-title">
-      <h2 id="music-import-title">Import downloaded music</h2>
-      <form id="music-import-form">
-        <p><label>Pack name <input type="text" name="label" value="My downloads" maxlength="100" required></label></p>
-        <p><label>Audio files <input type="file" name="tracks" multiple required accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac,.weba"></label></p>
-        <p>Choose up to 24 tracks (96 MiB per file, 240 MiB per pack). No music account or online player is needed.</p>
-        <button class="mix-button" type="submit">Save to Cosmic Music</button>
-        <p id="music-import-status" role="status"></p>
-      </form>
     </section>
   </main>
 </div>
@@ -71,6 +56,6 @@
   <div class="extras"><label for="volume" class="volume-label">♪</label><input type="range" id="volume" min="0" max="100" value="80" aria-label="Volume"></div>
   <audio preload="metadata"></audio>
 </footer>
-<script src="../scripts/cosmic-offline-music.js?v=6" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="monochrome-download.js?v=1" defer></script><script src="library.js?v=10" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
+<script src="../scripts/cosmic-offline-music.js?v=6" defer></script><script src="../scripts/cosmic-music-player.js?v=2" defer></script><script src="monochrome-download.js?v=2" defer></script><script src="library.js?v=11" defer></script><script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script defer src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

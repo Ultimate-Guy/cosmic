@@ -10783,12 +10783,18 @@ async function handleMusicCatalog(request, env, url) {
       ids.add(id);tracks.push({id,title,artist,explicit:row.explicit === true,...(album ? {album} : {}),...(duration ? {duration} : {}),...(artwork ? {artwork} : {})});
       if (tracks.length === 16) break;
     }
-    // Only expose a public Turnstile site key explicitly provisioned for Cosmic.
-    const key=env.COSMIC_MONOCHROME_TURNSTILE_SITE_KEY;
-    return reply({ok:true,tracks,...(typeof key==='string'&&/^[0-9A-Za-z_-]{12,80}$/.test(key)?{playbackSiteKey:key}:{})});
+    return reply({ok:true,tracks});
   } catch {
     return reply({ok:false,error:'catalog-unavailable'},502);
   }
+}
+async function handleMusicDownloadConfig(request,env) {
+  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
+  if(!await hasValidEntrySession(request,env))return new Response(null,{status:404,headers});
+  if(request.method!=='GET')return new Response(null,{status:405,headers});
+  // This is an independently provisioned public site key, not a session or secret.
+  const key=env.COSMIC_MONOCHROME_TURNSTILE_SITE_KEY;
+  return Response.json({playbackSiteKey:typeof key==='string'&&/^[0-9A-Za-z_-]{12,80}$/.test(key)?key:null},{headers});
 }
 async function handleMusicLibrary(request,env,url) {
   const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
@@ -10880,6 +10886,7 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname==='/api/music/download-config') return handleMusicDownloadConfig(request,env);
     if (url.pathname==='/api/music/catalog') return handleMusicCatalog(request,env,url);
     if (url.pathname.startsWith('/api/music/')) return handleMusicLibrary(request,env,url);
     if (request.method==='GET' && /^\/music\/online(?:\.html)?$/.test(url.pathname) && await hasValidEntrySession(request,env)) {

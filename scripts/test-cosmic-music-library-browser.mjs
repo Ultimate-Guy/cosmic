@@ -9,7 +9,7 @@ try{
  const page=await context.newPage();
  const external=[];
  const recordingVersion='a'.repeat(40);
- let syncedAudio,recordingGets=0,providerGets=0,providerDenied=false;
+ let syncedAudio,recordingGets=0,providerGets=0,providerDenied=false,approved=false,verificationFrames=0,verificationRequests=0;
  const allowed=new Map([
    ['/music/index.html','text/html'],['/music/listening-room.css','text/css'],['/music/library.js','text/javascript'],['/music/monochrome-download.js','text/javascript'],
    ['/scripts/cosmic-offline-music.js','text/javascript'],['/scripts/cosmic-music-player.js','text/javascript'],
@@ -21,13 +21,25 @@ try{
    if(url.origin==='https://apiv2.monochrome.st'&&url.pathname==='/default/proxy/mi/fixture.png'){
      return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8/x8AAwMCAO+aO1sAAAAASUVORK5CYII=','base64')});
    }
+   if(url.origin==='https://challenges.cloudflare.com'&&url.pathname==='/turnstile/v0/api.js')return route.fulfill({contentType:'text/javascript',body:`window.turnstile={render(box,opts){const f=document.createElement('iframe');f.src='https://challenges.cloudflare.com/fixture';box.append(f);f.onload=()=>opts.callback('fixture-proof');return 'widget';},remove(){}}`});
+   if(url.origin==='https://challenges.cloudflare.com'&&url.pathname==='/fixture'){
+     verificationFrames++;
+     return route.fulfill({contentType:'text/html',body:'<!doctype html><title>Fixture verification</title>'});
+   }
+   if(url.origin==='https://apiv2.monochrome.st'&&url.pathname==='/session'){
+     if(route.request().method()==='OPTIONS')return route.fulfill({status:204,headers:{'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'POST','Access-Control-Allow-Headers':'content-type'}});
+     assert.deepEqual(route.request().postDataJSON(),{token:'fixture-proof'});
+     verificationRequests++;
+     return route.fulfill({json:{session:'fixture-session',expires:Math.floor(Date.now()/1000)+3600},headers:{'Access-Control-Allow-Origin':'*'}});
+   }
    if(url.origin==='https://apiv2.monochrome.st'&&url.pathname==='/listen/123456789012345678'){
      providerGets++;
      assert.equal(route.request().headers().range,undefined);
      assert.equal(route.request().headers().cookie,undefined);
-     if(providerDenied)return route.fulfill({status:401,headers:{'Access-Control-Allow-Origin':'*'}});
+     if(providerDenied&&url.searchParams.get('s')!=='fixture-session')return route.fulfill({status:401,headers:{'Access-Control-Allow-Origin':'*'}});
      return route.fulfill({contentType:'audio/wav',body:syncedAudio,headers:{'Access-Control-Allow-Origin':'*','Content-Length':String(syncedAudio.length)}});
    }
+   if(url.origin===origin&&url.pathname==='/api/music/download-config')return route.fulfill({json:{playbackSiteKey:approved?'fixture_cosmic_site_key':null}});
    if(url.origin===origin&&url.pathname==='/api/music/catalog')return route.fulfill({json:{ok:true,tracks:url.searchParams.get('q')==='fixture song'?[{id:'123456789012345678',title:'Fixture Song',artist:'Provider Artist',album:'Provider Album',artwork:'https://apiv2.monochrome.st/default/proxy/mi/fixture.png'}]:[]}});
    if(url.origin!==origin){external.push(url.origin);return route.abort();}
    if(url.pathname==='/api/music/library')return route.fulfill({json:{ok:true,tracks:syncedAudio?['Catalog tone','Second signal'].map((title,i)=>({id:i?'signal':'tone',version:recordingVersion,bytes:syncedAudio.length,extension:'wav',title,artist:'Cosmic',license:'CC0-1.0',credit:'Test fixture'})):[]}});
@@ -104,7 +116,7 @@ try{
  await second.waitFor();
  assert.equal(await page.locator('iframe').count(),0);
  assert.equal(await page.getByRole('link',{name:/online streaming/i}).count(),0);
- assert.equal(await page.getByRole('link',{name:'Add music in Studio'}).getAttribute('href'),'../cosmic-studio.html#offline-music');
+ assert.equal(await page.locator('.hero, #music-import, input[type=file]').count(),0);
  const search=page.getByRole('searchbox',{name:'Search your library'});
  await search.fill('cafe');
  assert.equal(await second.count(),0);
@@ -144,26 +156,10 @@ try{
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await search.press('Enter');
  assert.equal(page.url(),library,'a missing local track must not open any online provider');
- const picker=page.getByLabel('Audio files');
- await picker.setInputFiles({name:'broken.flac',mimeType:'audio/flac',buffer:Buffer.from('not real audio')});
- await page.getByRole('button',{name:'Save to Cosmic Music'}).click();
- await page.getByText('This browser could not read “broken.flac”.',{exact:true}).waitFor();
  const audioBytes=await page.evaluate(async()=>{
    const [pack]=await window.CosmicSavedMusic.readPacks();
    return Array.from(new Uint8Array(await pack.tracks[0].blob.arrayBuffer()));
  });
- await page.getByLabel('Pack name').fill('My downloaded tracks');
- await picker.setInputFiles({name:'Downloaded track.wav',mimeType:'audio/wav',buffer:Buffer.from(audioBytes)});
- await page.getByRole('button',{name:'Save to Cosmic Music'}).click();
- await page.getByText('Saved on this device.',{exact:false}).waitFor();
- const imported=page.getByRole('button',{name:'Downloaded track.wav',exact:true});
- await imported.waitFor();
- await page.reload();
- await context.setOffline(true);
- await imported.click();
- await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
- assert.equal(await page.locator('#current-track').textContent(),'Downloaded track.wav');
- await context.setOffline(false);
  syncedAudio=Buffer.from(audioBytes);
  await page.reload();
  const playRemote=page.getByRole('button',{name:'Play Catalog tone by Cosmic',exact:true});
@@ -198,9 +194,9 @@ try{
  assert.equal(await page.locator('#provider-results img').getAttribute('src'),'https://apiv2.monochrome.st/default/proxy/mi/fixture.png');
  providerDenied=true;
  await providerPlay.click();
- await page.getByText(/requires an authorized download session/).waitFor();
+ await page.getByText(/no site key is configured for Cosmic/).waitFor();
  assert.equal(await page.getByRole('button',{name:'Provider Artist - Fixture Song.wav',exact:true}).count(),0);
- providerDenied=false;
+ approved=true;
  await providerPlay.click();
  await page.getByText('Fixture Song is saved for offline playback.').waitFor();
  await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
@@ -209,7 +205,9 @@ try{
  await context.setOffline(true);
  await providerPlay.click();
  await page.waitForFunction(()=>document.querySelector('audio').currentTime>.1);
- assert.equal(providerGets,2,'saved provider song replays without another request');
+ assert.equal(verificationFrames,1,'only the configured verification widget may open');
+ assert.equal(verificationRequests,1,'provider issued a session only after verification');
+ assert.equal(providerGets,3,'saved provider song replays without another request');
  await context.setOffline(false);
  assert.deepEqual(external,[],'library import and playback must not contact another site');
  assert.equal(context.pages().length,1);

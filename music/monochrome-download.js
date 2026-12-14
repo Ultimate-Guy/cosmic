@@ -8,8 +8,11 @@
   const validId=id=>typeof id==='string'&&/^(?:\d{1,25}|x:[A-Za-z0-9_-]{1,128})$/.test(id);
   const formats={'audio/mpeg':'mp3','audio/flac':'flac','audio/x-flac':'flac','audio/wav':'wav','audio/x-wav':'wav','audio/mp4':'m4a','audio/aac':'aac','audio/ogg':'ogg','audio/webm':'weba'};
   let session, until=0, script, pending;
-  async function verify(key){
-    if(!key)throw new Error('Monochrome requires an authorized download session. Downloads are not enabled for Cosmic yet.');
+  async function verify(){
+    const config=await fetch('/api/music/download-config',{credentials:'same-origin',signal:AbortSignal.timeout(8000)});
+    if(!config.ok)throw new Error('Could not check the provider download configuration.');
+    const {playbackSiteKey:key}=await config.json();
+    if(typeof key!=='string'||!/^[0-9A-Za-z_-]{12,80}$/.test(key))throw new Error('This song needs Monochrome verification, but no site key is configured for Cosmic.');
     if(!window.turnstile){
       script??=new Promise((resolve,reject)=>{
         const el=document.createElement('script');
@@ -36,7 +39,7 @@
       return session;
     }finally{clearTimeout(timer);if(widget!==undefined)window.turnstile.remove(widget);box.remove();}
   }
-  async function openFile(id,key,signal){
+  async function openFile(id,signal){
     const url=new URL(`${origin}/listen/${encodeURIComponent(id)}`);
     // This is the same full-file endpoint used by the fork's download action.
     // Do not send Range headers, forge Origin, or work around authorization.
@@ -47,15 +50,15 @@
     if(response.status===401||response.status===403){
       await response.body?.cancel();
       session=null;until=0;
-      pending??=verify(key).finally(()=>{pending=null;});
+      pending??=verify().finally(()=>{pending=null;});
       url.searchParams.set('s',await pending);
       response=await fetch(url,options);
     }
     return response;
   }
-  async function download(row,key,onProgress=()=>{}){
+  async function download(row,onProgress=()=>{}){
     if(!validId(row.id))throw new Error('Invalid Monochrome recording.');
-    const response=await openFile(row.id,key,AbortSignal.timeout(150000));
+    const response=await openFile(row.id,AbortSignal.timeout(150000));
     const type=(response.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase();
     const extension=formats[type];
     const header=response.headers.get('Content-Length'),expected=header===null?null:Number(header);

@@ -340,6 +340,10 @@ try {
   assert.equal(await musicFile.text(),'small fixture');
   assert.deepEqual(musicRequests,['/library',recording.slice('/api/music'.length)]);
 
+  const config='/api/music/download-config';
+  assert.equal((await worker.fetch(req(config),musicEnv)).status,404);
+  assert.deepEqual(await (await worker.fetch(req(config,{Cookie:formCookie}),musicEnv)).json(),{playbackSiteKey:null});
+  assert.deepEqual(await (await worker.fetch(req(config,{Cookie:formCookie}),{...musicEnv,COSMIC_MONOCHROME_TURNSTILE_SITE_KEY:'fixture_cosmic_site_key'})).json(),{playbackSiteKey:'fixture_cosmic_site_key'});
   const catalogPath='/api/music/catalog?q=fixture';
   assert.equal((await worker.fetch(req(catalogPath),musicEnv)).status,404);
   assert.equal((await worker.fetch(req('/api/music/catalog',{Cookie:formCookie}),musicEnv)).status,400);

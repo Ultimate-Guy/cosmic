@@ -92,6 +92,10 @@ function check() {
     const body=JSON.parse(catalog.body);
     if(body?.ok!==true||!Array.isArray(body.tracks))throw new Error('Live Music library did not return a valid catalog.');
     console.log(`Production Music library verified (${body.tracks.length} approved recordings).`);
+    const musicConfig=parseResponse(request('/api/music/download-config',['-H','@-'],`Cookie: ${cookie}\n`));
+    if(musicConfig.status!==200)throw new Error(`Cosmic download configuration returned HTTP ${musicConfig.status}.`);
+    const musicConfigured=!!JSON.parse(musicConfig.body).playbackSiteKey;
+    if(!musicConfigured)console.warn('::warning::The production Worker has no Monochrome verification site key. Protected downloads are not enabled.');
     const provider=parseResponse(request('/api/music/catalog?q=Blue%20Moon',['-H','@-'],`Cookie: ${cookie}\n`));
     if(provider.status===200&&Array.isArray(JSON.parse(provider.body)?.tracks)) {
       console.log(`Production Monochrome metadata search verified (${JSON.parse(provider.body).tracks.length} results).`);

@@ -60,7 +60,8 @@ try {
  assert.equal(await apps.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 252, 255)');
  const music=await ctx.newPage();await music.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
  await music.goto(origin+'/music/index.html');await music.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
- assert.equal(await music.locator('.hero').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(215, 238, 244)');
+ assert.equal(await music.locator('.hero, #music-import').count(),0,'Music opens directly to search without a banner or import form');
+ assert.ok(await music.locator('#search').isVisible());
  assert.equal(await music.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(246, 251, 254)');
  const youtube=await ctx.newPage();await youtube.goto(origin+'/youtube/youtube.html');
  await youtube.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');

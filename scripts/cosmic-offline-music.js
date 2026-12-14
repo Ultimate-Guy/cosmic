@@ -120,7 +120,7 @@
   async function readPacks(){
     return (await databaseAction('readonly',store=>store.getAll())).sort((a,b)=>b.savedAt-a.savedAt);
   }
-  async function saveFiles(name, input, onProgress=()=>{}) {
+  async function saveFiles(name, input, onProgress=()=>{}, {catalog=false}={}) {
     const files=Array.from(input || []);
     name=String(name || '').trim().slice(0,100);
     if(!name||!files.length)throw new Error('Enter a pack name and choose audio files.');
@@ -135,16 +135,35 @@
       onProgress(i,files.length);
       tracks.push({name:file.name.slice(0,180),blob:await playableBlob(file,formats[ext]),...(file.cosmicSourceKey?{sourceKey:file.cosmicSourceKey}:{})});
     }
+    if(catalog&&tracks.some(track=>!track.sourceKey))throw new Error('Missing catalog recording ID.');
     const pack={id:crypto.randomUUID(), name, tracks, bytes:size, savedAt:Date.now()};
     const db=await openDatabase();
     await new Promise((resolve,reject)=>{
       const tx=db.transaction('packs','readwrite'), store=tx.objectStore('packs');
-      const count=store.count();
-      count.onsuccess=()=>{
-        if(count.result>=MAX_PACKS)return;
-        store.add(pack);
-      };
-      tx.oncomplete=()=>count.result>=MAX_PACKS ? reject(new Error('Remove an existing pack before saving more than 50 packs.')) : resolve();
+      let atLimit=false;
+      // Serialize catalog deduplication with the write, including across tabs.
+      if(catalog){
+        const request=store.getAll();
+        request.onsuccess=()=>{
+          const existing=request.result;
+          const keys=new Set(existing.flatMap(item=>item.tracks.map(track=>track.sourceKey)));
+          const fresh=tracks.filter(track=>{
+            if(keys.has(track.sourceKey))return false;
+            keys.add(track.sourceKey);return true;
+          });
+          if(!fresh.length)return;
+          const bytes=fresh.reduce((n,track)=>n+track.blob.size,0);
+          const target=existing.find(item=>item.catalog===true&&item.tracks.length+fresh.length<=MAX_TRACKS&&item.bytes+bytes<=MAX_PACK);
+          // Keep existing indices stable so playback history and favorites keep working.
+          if(target)store.put({...target,tracks:[...target.tracks,...fresh],bytes:target.bytes+bytes});
+          else if(existing.length<MAX_PACKS)store.add({...pack,catalog:true,tracks:fresh,bytes});
+          else atLimit=true;
+        };
+      }else{
+        const count=store.count();
+        count.onsuccess=()=>{if(count.result<MAX_PACKS)store.add(pack);else atLimit=true;};
+      }
+      tx.oncomplete=()=>atLimit ? reject(new Error('Remove an existing pack before saving more than 50 packs.')) : resolve();
       tx.onabort=()=>reject(tx.error || new Error('Could not save this music pack.'));
     });
     window.dispatchEvent(new Event('cosmic-saved-music-changed'));

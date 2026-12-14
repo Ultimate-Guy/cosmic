@@ -122,10 +122,46 @@
     event.preventDefault();render();
   };
   const catalogRows=byId('music-catalog-rows'), catalogStatus=byId('music-catalog-status'), catalogSave=byId('music-catalog-save');
-  let recordings=[];
+  let recordings=[], catalogBusy=false, catalogAvailable=false;
+  const sourceKey=row=>row.id+'/'+row.version;
   function filterCatalog(query){
     const terms=query.split(' ').filter(Boolean);
-    for(const row of catalogRows.children)row.hidden=!terms.every(term=>row.dataset.search.includes(term));
+    let shown=0;
+    for(const row of catalogRows.children){
+      row.hidden=!terms.every(term=>row.dataset.search.includes(term));
+      if(!row.hidden)shown++;
+    }
+    if(catalogAvailable&&recordings.length&&!catalogBusy){
+      catalogStatus.textContent=shown?`${shown} song${shown===1?'':'s'}`:'No matching songs in the Cosmic catalog.';
+    }
+  }
+  function savedRecordings(library){
+    const saved=new Map();
+    for(const pack of library)pack.tracks.forEach((track,index)=>{
+      if(track.sourceKey&&!saved.has(track.sourceKey))saved.set(track.sourceKey,{pack,index});
+    });
+    return saved;
+  }
+  function renderCatalog(){
+    const saved=savedRecordings(packs);
+    const checked=new Set(Array.from(catalogRows.querySelectorAll('input:checked'),input=>input.value));
+    catalogRows.replaceChildren(...recordings.map(row=>{
+      const li=document.createElement('li'),info=document.createElement('div'),play=document.createElement('button');
+      const title=document.createElement('strong'),detail=document.createElement('small'),credit=document.createElement('small');
+      const label=document.createElement('label'),input=document.createElement('input');
+      const key=sourceKey(row),cached=saved.has(key);
+      li.className='row catalog-row';li.dataset.search=normalize(`${row.title} ${row.artist}`);
+      info.className='row-info';title.textContent=row.title;detail.textContent=row.artist+(cached?' · Saved offline':'');
+      credit.textContent=`${row.license} · ${row.credit}`;info.append(title,detail,credit);
+      play.type='button';play.className='mix-button catalog-play';play.textContent='▶ Play';
+      play.setAttribute('aria-label',`Play ${row.title} by ${row.artist}`);
+      play.addEventListener('click',()=>saveRecordings([row],row));
+      input.type='checkbox';input.value=key;input.disabled=cached;input.checked=!cached&&checked.has(key);
+      label.className='catalog-select';input.setAttribute('aria-label',`Select ${row.title} for offline saving`);
+      label.append(input,document.createTextNode(cached?' Saved':' Select'));li.append(info,play,label);return li;
+    }));
+    filterCatalog(normalize(search.value));
+    catalogSave.hidden=!recordings.length;
   }
   async function loadCatalog(){
     try{
@@ -133,46 +169,50 @@
       if(!response.ok)throw new Error('unavailable');
       const data=await response.json();
       if(!Array.isArray(data.tracks))throw new Error('unavailable');
-      recordings=data.tracks.filter(row=>/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)&&/^[a-f0-9]{40}$/.test(row.version)&&/^(?:mp3|flac|wav|ogg|opus|m4a|aac|weba)$/.test(row.extension)&&Number.isSafeInteger(row.bytes)&&row.bytes>0&&row.bytes<=96*1024*1024);
-      const saved=new Set((await window.CosmicSavedMusic.readPacks()).flatMap(pack=>pack.tracks.map(track=>track.sourceKey).filter(Boolean)));
-      catalogRows.replaceChildren(...recordings.map(row=>{
-        const li=document.createElement('li'),label=document.createElement('label'),input=document.createElement('input');
-        li.className='row';li.dataset.search=normalize(`${row.title} ${row.artist}`);
-        input.type='checkbox';input.value=row.id;
-        input.disabled=saved.has(row.id+'/'+row.version);
-        label.append(input,document.createTextNode(` ${row.title} — ${row.artist}${input.disabled?' (saved)':''}`));
-        const credit=document.createElement('small');credit.textContent=`${row.license} · ${row.credit}`;
-        li.append(label,credit);return li;
-      }));
-      filterCatalog(normalize(search.value));
-      catalogSave.hidden=!recordings.length;
-      catalogStatus.textContent=recordings.length?`${recordings.length} recording${recordings.length===1?'':'s'} available.`:'No recordings have been published yet. You can still import audio files below.';
+      recordings=data.tracks.filter(row=>row&&/^[a-z0-9][a-z0-9-]{0,63}$/.test(row.id)&&/^[a-f0-9]{40}$/.test(row.version)&&/^(?:mp3|flac|wav|ogg|opus|m4a|aac|weba)$/.test(row.extension)&&Number.isSafeInteger(row.bytes)&&row.bytes>0&&row.bytes<=96*1024*1024);
+      catalogAvailable=true;
+      renderCatalog();
+      if(!recordings.length)catalogStatus.textContent='No songs have been added to the shared catalog yet. Imported songs still appear in Saved music.';
     }catch{catalogStatus.textContent='The catalog is unavailable. Your saved music still works.';}
   }
-  catalogSave.addEventListener('click',async()=>{
-    if(catalogSave.disabled)return;
-    const selectedIds=new Set(Array.from(catalogRows.querySelectorAll('input:checked:not(:disabled)'),input=>input.value));
-    const selection=recordings.filter(row=>selectedIds.has(row.id));
+  async function saveRecordings(selection, playRow=null){
+    if(catalogBusy)return;
     if(!selection.length){catalogStatus.textContent='Select at least one recording.';return;}
-    if(selection.length>24||selection.reduce((n,row)=>n+row.bytes,0)>240*1024*1024){catalogStatus.textContent='Select up to 24 tracks and 240 MiB per pack.';return;}
+    if(selection.length>24||selection.reduce((n,row)=>n+row.bytes,0)>240*1024*1024){catalogStatus.textContent='Select up to 24 tracks and 240 MiB at a time.';return;}
+    catalogBusy=true;
     catalogSave.disabled=true;
+    catalogRows.setAttribute('aria-busy','true');
+    let message;
     try{
+      const saved=savedRecordings(await window.CosmicSavedMusic.readPacks());
+      const pending=selection.filter(row=>!saved.has(sourceKey(row)));
       const files=[];
-      for(const row of selection){
-        catalogStatus.textContent=`Downloading ${files.length+1} of ${selection.length}: ${row.title}…`;
+      for(const row of pending){
+        catalogStatus.textContent=`Downloading ${files.length+1} of ${pending.length}: ${row.title}…`;
         const response=await fetch(`/api/music/recording/${row.id}/${row.version}`,{credentials:'same-origin',signal:AbortSignal.timeout(90000)});
         if(!response.ok||Number(response.headers.get('Content-Length'))!==row.bytes)throw new Error(`Could not download ${row.title}.`);
         const blob=await response.blob();
         if(blob.size!==row.bytes)throw new Error(`The download for ${row.title} was incomplete.`);
         const file=new File([blob],`${row.artist} - ${row.title}.${row.extension}`,{type:blob.type});
-        Object.defineProperty(file,'cosmicSourceKey',{value:row.id+'/'+row.version});files.push(file);
+        Object.defineProperty(file,'cosmicSourceKey',{value:sourceKey(row)});files.push(file);
       }
-      await window.CosmicSavedMusic.saveFiles('Cosmic catalog',files,(i,total)=>{catalogStatus.textContent=`Checking track ${i+1} of ${total}…`;});
+      if(files.length)await window.CosmicSavedMusic.saveFiles('Cosmic catalog',files,(i,total)=>{catalogStatus.textContent=`Checking track ${i+1} of ${total}…`;},{catalog:true});
       await player.refresh();
-      await loadCatalog();
-      catalogStatus.textContent=`Saved ${files.length} track${files.length===1?'':'s'} for offline playback.`;
-    }catch(error){catalogStatus.textContent=error.name==='QuotaExceededError'?'Not enough browser storage for these tracks.':error.message || 'Download could not be completed.';}
-    finally{catalogSave.disabled=false;}
+      if(playRow){
+        const recording=savedRecordings(player.state().packs).get(sourceKey(playRow));
+        if(!recording)throw new Error(`Could not open ${playRow.title} from your saved music.`);
+        player.play(recording.pack,recording.index);
+        message=`${playRow.title} is saved for offline playback.`;
+      }else message=files.length?`Saved ${files.length} track${files.length===1?'':'s'} for offline playback.`:'These tracks are already saved.';
+    }catch(error){message=error.name==='QuotaExceededError'?'Not enough browser storage for these tracks.':error.message || 'Download could not be completed.';}
+    finally{
+      catalogBusy=false;catalogSave.disabled=false;catalogRows.removeAttribute('aria-busy');
+      renderCatalog();catalogStatus.textContent=message;
+    }
+  }
+  catalogSave.addEventListener('click',()=>{
+    const selectedKeys=new Set(Array.from(catalogRows.querySelectorAll('input:checked:not(:disabled)'),input=>input.value));
+    void saveRecordings(recordings.filter(row=>selectedKeys.has(sourceKey(row))));
   });
   void loadCatalog();
   const importForm=byId('music-import-form');
@@ -206,7 +246,7 @@
     packs=state.packs;selected=state.selected;ready=state.mode==='ready';
     if (type==='library' || type==='init') {
       if (state.mode==='error') report('This browser could not open your saved music library.');
-      else if (ready) render();
+      else if (ready) {render();if(catalogAvailable&&!catalogBusy)renderCatalog();}
     }
     if (type==='track' || type==='init') {
       const {pack}=state;

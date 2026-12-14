@@ -40,3 +40,12 @@ html[data-cosmic-color-mode="light"] #search{background:var(--panel)}
 #music-catalog-rows li{flex-wrap:wrap}
 #music-catalog-rows li[hidden]{display:none}
 #music-catalog-rows small{color:var(--muted)}
+
+#music-catalog-rows{max-height:none}
+#music-catalog-rows .catalog-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px 16px}
+.catalog-row .row-info{display:grid;min-width:0;gap:4px;overflow-wrap:anywhere}
+.catalog-row strong{color:var(--ink)}
+.catalog-select{display:flex;align-items:center;gap:5px;font-size:.82rem;color:var(--muted)}
+.catalog-play{white-space:nowrap}
+#music-catalog-rows[aria-busy="true"] .catalog-play{opacity:.55}
+@media(max-width:480px){#music-catalog-rows .catalog-row{grid-template-columns:1fr auto}.catalog-row .row-info{grid-column:1/-1}.catalog-play{justify-self:start}}

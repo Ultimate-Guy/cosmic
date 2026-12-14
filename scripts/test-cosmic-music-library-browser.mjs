@@ -52,17 +52,19 @@ try{
  await dialog.dismiss();
  await leaving;
  assert.equal(warningPage.url(),origin+'/ordinary-page-three.html');
+ assert.equal(await warningPage.evaluate(()=>{
+   localStorage.setItem('cosmicLastPanicAt',String(Date.now()));
+   try{return window.dispatchEvent(new Event('beforeunload',{cancelable:true}));}
+   finally{localStorage.removeItem('cosmicLastPanicAt');}
+ }),true,'a panic transition must not be blocked by the exit warning');
  const onClose=warningPage.waitForEvent('dialog');
  await warningPage.close({runBeforeUnload:true});
  const closeDialog=await onClose;
  assert.equal(closeDialog.type(),'beforeunload');
  await closeDialog.dismiss();
  assert.equal(warningPage.isClosed(),false);
- await warningPage.evaluate(()=>localStorage.setItem('cosmicLastPanicAt',String(Date.now())));
- await warningPage.goto(origin+'/unrelated');
- await warningPage.evaluate(()=>{
-   localStorage.removeItem('cosmicLastPanicAt');localStorage.removeItem('cosmic-close-guard');
- });
+ // Do not start a new navigation while Chromium resolves the canceled close.
+ await warningPage.evaluate(()=>localStorage.removeItem('cosmic-close-guard'));
  await warningPage.close();
  await page.goto(library);
  await page.waitForURL('**/pages/lessons/lessons.html');

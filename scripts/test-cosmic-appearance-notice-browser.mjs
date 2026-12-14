@@ -54,17 +54,17 @@ try {
  await settings.locator('#colorModeSelect').selectOption('light');
  await command.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
  await chat.waitForFunction(()=>document.body.dataset.chatTheme==='light');
- assert.equal(await command.locator('.cc-panel').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await command.locator('.cc-panel').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 252, 255)');
  const apps=await ctx.newPage();await apps.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
  await apps.goto(origin+'/apps/apps.html');await apps.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
- assert.equal(await apps.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await apps.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 252, 255)');
  const music=await ctx.newPage();await music.addInitScript(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
  await music.goto(origin+'/music/index.html');await music.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
  assert.equal(await music.locator('.hero').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(215, 238, 244)');
  assert.equal(await music.locator('#search').evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(246, 251, 254)');
  const youtube=await ctx.newPage();await youtube.goto(origin+'/youtube/youtube.html');
  await youtube.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light');
- assert.equal(await youtube.locator('#youtubeApp').evaluate(e=>getComputedStyle(e).getPropertyValue('--yt-bg').trim()),'#f7f7f6');
+ assert.equal(await youtube.locator('#youtubeApp').evaluate(e=>getComputedStyle(e).getPropertyValue('--yt-bg').trim()),'#eef4fa');
  const contrast=async locator=>locator.evaluate(el=>{
    const style=getComputedStyle(el),parse=value=>(value.match(/[\d.]+/g)||[]).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
    const lum=v=>.2126*v[0]+.7152*v[1]+.0722*v[2],a=lum(parse(style.color)),b=lum(parse(style.backgroundColor));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
@@ -85,7 +85,7 @@ try {
  const catalogUrl=origin+'/pages/lessons/lessons.html';
  await catalog.goto(catalogUrl);
  await catalog.locator('#pass-field').waitFor();
- await catalog.waitForFunction(()=>getComputedStyle(document.querySelector('.password-card')).backgroundColor==='rgb(252, 252, 252)');
+ await catalog.waitForFunction(()=>getComputedStyle(document.querySelector('.password-card')).backgroundColor==='rgb(249, 252, 255)');
  assert.ok(await contrast(catalog.locator('#pass-field'))>=4.5,'light Entry field has readable contrast');
  assert.ok(await contrast(catalog.locator('#password-gate .play-btn'))>=4.5,'light Entry action has readable contrast');
  assert.equal(await catalog.locator('#site-content').isVisible(),false,'light styling does not reveal the protected catalog');
@@ -106,7 +106,7 @@ try {
  assert.ok((await profile.boundingBox()).x>=(await heading.boundingBox()).x+(await heading.boundingBox()).width,'profile sits beside the brand rather than overlapping it');
  assert.equal(await profile.evaluate(el=>getComputedStyle(el).position),'static');
  assert.equal(await catalog.locator('#top-bar .brand h1').evaluate(el=>getComputedStyle(el).textShadow),'none');
- assert.equal(await catalog.locator('#cosmic-platform-tools button').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await catalog.locator('#cosmic-platform-tools button').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(249, 252, 255)');
  assert.ok(await contrast(catalog.locator('#cosmic-friends-activity'))>=4.5,'Friends Activity is readable on a light surface');
  assert.equal(await catalog.locator('#cosmic-friends-activity .cosmic-tool').first().evaluate(el=>getComputedStyle(el).boxShadow),'none');
  if(process.env.COSMIC_APPEARANCE_SCREENSHOTS)await catalog.screenshot({path:'.cache/cosmic-light-games.png'});
@@ -126,19 +126,19 @@ try {
    ['/apps/cosmic-mail/index.html','.auth-card'],['/apps/cosmic-pr-xy/index.html','.cn-header']
  ]){
    await catalog.goto(origin+url);
-   await catalog.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light'&&getComputedStyle(document.body).backgroundColor==='rgb(247, 247, 246)');
+   await catalog.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='light'&&getComputedStyle(document.body).backgroundColor==='rgb(238, 244, 250)');
    assert.ok(await contrast(catalog.locator(selector).first())>=4.5,url+' has readable light surfaces');
  }
  await catalogCtx.close();
  await apps.close();await music.close();await youtube.close();
  assert.equal(await settings.locator('html').getAttribute('data-cosmic-color-mode'),'light');
- assert.equal(await settings.locator('.setting-section').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(252, 252, 252)');
+ assert.equal(await settings.locator('.setting-section').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(249, 252, 255)');
  const other=await ctx.newPage();await other.goto(origin+'/settings/settings.html');await other.waitForFunction(()=>!!window.CosmicSettings);
  assert.equal(await other.locator('#colorModeSelect').inputValue(),'light');
  await settings.locator('#colorModeSelect').selectOption('dark');
  await other.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
  assert.equal(await other.locator('#colorModeSelect').inputValue(),'dark');
- await chat.waitForFunction(()=>document.body.dataset.chatTheme==='dark');
+ assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'light','Chat stays light when Cosmic switches to dark');
  await settings.locator('#colorModeSelect').selectOption('light');
  await settings.locator('#resetCustomizationBtn').click();
  assert.equal(await settings.locator('#colorModeSelect').inputValue(),'dark');
@@ -154,7 +154,7 @@ try {
    const chat=await scheduled.newPage();await chat.goto(origin+'/chat.html');
    // 06:59 local, not UTC: verify both transitions, active cross-tab updates,
    // persistence and a schedule that spans midnight.
-   const scheduledPages=[settings,other,command,chat];
+   const scheduledPages=[settings,other,command];
    await settings.clock.install({time:new Date('2026-12-01T11:59:00Z')});
    await settings.clock.pauseAt(new Date('2026-12-01T11:59:30Z'));
    await settings.locator('#colorModeSelect').selectOption('scheduled');
@@ -166,7 +166,7 @@ try {
    assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'light');
    await settings.clock.fastForward(12*60*60*1000);
    for(const p of scheduledPages)await p.waitForFunction(()=>document.documentElement.dataset.cosmicColorMode==='dark');
-   assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'dark');
+   assert.equal(await chat.locator('body').getAttribute('data-chat-theme'),'light','Chat stays light after the scheduled dark transition');
    await settings.locator('#lightModeTime').fill('19:00');
    assert.match(await settings.locator('#colorScheduleStatus').textContent(),/two different/);
    await settings.locator('#lightModeTime').fill('18:00');

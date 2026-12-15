@@ -38,10 +38,17 @@ try {
   let openedWhileSignedOut=false;
   deniedPage.on('framenavigated',frame=>{if(isRelayFrame(frame))openedWhileSignedOut=true;});
   await deniedPage.goto(launch.href,{waitUntil:'domcontentloaded',timeout:15000});
-  await deniedPage.locator('#cosmic-required-account').waitFor({state:'visible',timeout:10000});
+  // Entry can redirect an account-less browser back to the sign-in page,
+  // or keep it on the wrapper with the account overlay mounted.
+  await deniedPage.waitForFunction(()=>{
+    if (/^\/pages\/lessons\/lessons(?:\.html)?\/?$/.test(location.pathname)) return true;
+    return !!document.getElementById('cosmic-required-account') ||
+      (window.CosmicAccount?.isSignedIn()===false && window.__COSMIC_ACCOUNT_AUTHENTICATED__!==true &&
+       !document.querySelector('#appframe')?.getAttribute('src'));
+  },null,{timeout:12000});
   if (openedWhileSignedOut || deniedPage.frames().some(isRelayFrame)) throw new Error('Signed-out launch reached the relay');
   await denied.close();
-  console.log('::notice title=Cosmic Pr-xy browser handoff::Signed-out launch stops at account sign-in and does not load the companion iframe.');
+  console.log('::notice title=Cosmic Pr-xy browser handoff::Signed-out launch is gated and does not load the companion iframe.');
 
   if (!ready) {
     console.log('::notice title=Cosmic Pr-xy browser handoff::The release leaves launch disabled; signed-in verification did not run.');

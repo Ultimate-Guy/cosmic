@@ -61,7 +61,22 @@
       if (!verify.ok) throw new Error('session-check-failed');
       localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({username:data.username,account_token:data.account_token}));
       localStorage.setItem('cosmicCurrentUserV1', data.username);
-      location.replace(destination);
+      // Account sign-in never grants Entry. Only the Worker can validate the
+      // existing signed Entry cookie; a failed check must not navigate.
+      let entry = null;
+      try {
+        const response = await fetch('/api/entry-auth', {...options, signal:AbortSignal.timeout(8000)});
+        if (response.ok) entry = await response.json();
+      } catch (_) {}
+      if (entry?.ok === true && entry.authenticated === true) {
+        location.replace(destination);
+        return;
+      }
+      form.hidden = true;
+      status.textContent = entry?.ok === true && entry.authenticated === false
+        ? "You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy."
+        : "You're signed in, but Cosmic Entry could not be verified. Open Cosmic Entry to continue.";
+      document.getElementById('entry-link').hidden = false;
     } catch (_) {
       status.textContent = 'Could not complete Cosmic sign-in. Please try again.';
     } finally { submit.disabled = false; }

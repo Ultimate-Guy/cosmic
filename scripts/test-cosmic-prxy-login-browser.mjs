@@ -13,15 +13,18 @@ const worker=(await import('data:text/javascript;base64,'+workerSource.toString(
 const publicFiles=new Set([loginPath,'/apps/cosmic-pr-xy/login.js','/apps/cosmic-pr-xy/login.css']);
 const calls=[];
 const env={
+  ENTRY_ACCESS_CODE:'fixture-entry-code', COSMIC_ADMIN_PASSWORD:'fixture-entry-owner',
   ASSETS:{async fetch(request){
     const path=new URL(request.url).pathname;
-    assert.ok(publicFiles.has(path),'no other protected asset is served from the login exception');
+    if(path===appPath) return new Response('<main id="prxy-fixture">Protected Pr-xy app</main>',{headers:{'Content-Type':'text/html'}});
+    if(!publicFiles.has(path)) return new Response(null,{status:404});
     const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
     return new Response(await readFile('.'+path),{headers:{'Content-Type':type}});
   }},
   USERNAME_REGISTRY:{idFromName:()=>0,get:()=>({async fetch(request){
     const url=new URL(request.url);
     assert.equal(url.origin,origin);
+    if(url.pathname==='/site-ban-check') return Response.json({ok:true,banned:false});
     assert.match(request.headers.get('X-Cosmic-Device'),/^[a-f0-9]{32}$/);
     calls.push(url.pathname);
     if(url.pathname==='/login'){
@@ -46,11 +49,18 @@ assert.match(await gatedApps.text(),/Calculus/,'Apps stays behind the existing E
 const gatedLegacy=await worker.fetch(new Request(origin+appPath),env);
 assert.doesNotMatch(await gatedLegacy.text(),/cn-browser/,'login does not make the protected app public');
 
+const entryAuth=await worker.fetch(new Request(origin+'/api/entry-auth',{
+  method:'POST', headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({code:env.ENTRY_ACCESS_CODE,admin_password:env.COSMIC_ADMIN_PASSWORD})
+}),env);
+assert.equal(entryAuth.status,200);
+const entryCookie=entryAuth.headers.get('set-cookie').match(/^study_session=([^;]+)/)[1];
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
 try {
   let nonCosmicCredentialRequests=0;
-  async function open(){
+  async function open({entry=false,entryUnavailable=false}={}){
     const page=await browser.newPage();
+    if(entry) await page.context().addCookies([{url:origin,name:'study_session',value:entryCookie,httpOnly:true,secure:true}]);
     await page.route('**/*',async route=>{
       const req=route.request(), url=new URL(req.url()), body=req.postData();
       if(url.origin!==origin){
@@ -60,6 +70,7 @@ try {
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
         return route.abort();
       }
+      if(entryUnavailable && url.pathname==='/api/entry-auth') return route.fulfill({status:503,body:''});
       const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body?{body}:{})}),env);
       return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
     });
@@ -75,15 +86,42 @@ try {
   assert.equal(await fresh.getByRole('button').count(),1);
   await submit(fresh,username,'wrong');
   await fresh.getByText('Username or password is incorrect.').waitFor();
+  assert.equal(fresh.url(),origin+loginPath);
+  assert.equal(await fresh.getByRole('link',{name:'Open Cosmic Entry'}).isVisible(),false);
   await submit(fresh,'Awaiting approval',password);
   await fresh.getByText('This browser is waiting for owner approval.',{exact:false}).waitFor();
   assert.equal(await fresh.evaluate(()=>localStorage.getItem('cosmicCloudAccountV1')),null);
   await submit(fresh,username,password);
-  await fresh.waitForURL(origin+appPath);
+  await fresh.getByText("You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.",{exact:true}).waitFor();
+  assert.equal(fresh.url(),origin+loginPath);
+  const entryLink=fresh.getByRole('link',{name:'Open Cosmic Entry'});
+  assert.ok(await entryLink.isVisible());
+  assert.equal(await entryLink.getAttribute('href'),'/pages/lessons/lessons.html');
+  assert.ok(!(await fresh.context().cookies()).some(cookie=>cookie.name==='study_session'));
   assert.deepEqual(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('cosmicCloudAccountV1'))),{username,account_token:token});
   assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('cosmicGamesAccessGrantedV1')),null);
   assert.deepEqual(calls,['/login','/login','/login','/profile']);
   await fresh.close();
+
+  const approved=await open({entry:true});
+  await approved.goto(origin+loginPath);
+  await submit(approved,username,password);
+  await approved.waitForURL(origin+appPath);
+  await approved.locator('#prxy-fixture').waitFor();
+  await approved.close();
+
+  // A return URL must not bypass the Entry requirement, and a failed Entry
+  // request must not be treated as approval.
+  for (const entryUnavailable of [false,true]) {
+    const page=await open({entryUnavailable});
+    const intended=origin+loginPath+'?return='+encodeURIComponent(allowed);
+    await page.goto(intended);
+    await submit(page,username,password);
+    await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
+    assert.equal(page.url(),intended);
+    if (entryUnavailable) await page.getByText(/Cosmic Entry could not be verified/).waitFor();
+    await page.close();
+  }
 
   const frameTest=await open();
   await frameTest.goto(cdn+'/sandbox-test');
@@ -98,12 +136,12 @@ try {
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],
     ['https://cdn.jsdelivr.net.evil.test/',origin+appPath],['javascript:alert(1)',origin+appPath]]) {
-    const page=await open();
+    const page=await open({entry:true});
     await page.goto(origin+loginPath+'?return='+encodeURIComponent(value));
     await submit(page,username,password);
     await page.waitForURL(want,{waitUntil:'domcontentloaded'});
     await page.close();
   }
   assert.equal(nonCosmicCredentialRequests,0);
-  console.log('Pr-xy login browser checks passed: first-party fixture login, pending and wrong password, top-level iframe handoff, restricted returns, and unchanged Entry/CORS.');
+  console.log('Pr-xy login browser checks passed: valid Entry opens Pr-xy; missing or unavailable Entry stays put; wrong password and pending approval do not redirect; iframe handoff, return restrictions, Apps gate, and CDN CORS passed.');
 } finally { await browser.close(); }

@@ -1,6 +1,6 @@
 # Cosmic Pr-xy
 
-Cosmic Pr-xy is a standalone Cosmic app containing the multi-tab browser previously inside Futurniture's Notes section.
+This directory contains the legacy standalone browser previously inside Futurniture’s Notes section. The Cosmic Apps registry now uses the companion Worker through the existing app wrapper; see [Cosmic account relay integration](../../docs/cosmic-prxy-account-session.md).
 
 ## Features
 

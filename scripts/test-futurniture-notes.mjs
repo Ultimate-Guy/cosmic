@@ -105,8 +105,8 @@ assert.equal(fallbackResult.optionId, "query", "Failover must skip fixed destina
 assert.deepEqual(fallbackResult.attempted, ["cosmic", "query"]);
 assert.equal(fallbackCalls.length, 3, "Failover probes the preferred route twice before checking a target-aware route");
 
-assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "cosmic-pr-xy/index.html"),
-  "Cosmic Pr-xy must be registered as a standalone Cosmic app");
+assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "https://cosmicpr0xy.p-5778.workers.dev/"),
+  "Cosmic Pr-xy must launch the companion Worker from the Cosmic Apps registry");
 assert.ok(apps.some(item => item.name === "Futurniture" && item.path === "futurniture/index.html"),
   "Futurniture must remain registered independently");
 assert.ok(prxyHtml.includes("<title>Cosmic Pr-xy</title>"), "Standalone browser must have its own app document");

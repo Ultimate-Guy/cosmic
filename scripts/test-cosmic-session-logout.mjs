@@ -60,7 +60,7 @@ assert.ok(begin.includes('gamesRevealed=false'), 'the games reveal guard must re
 
 for (const path of ['apps/apps.html','apps/app.html','cosmic-doctor.html','settings/settings.html','youtube/youtube.html']) {
   const page=await read('../'+path);
-  const version=path==='apps/app.html'?'cosmic-entry-required-account-prxy-v1':'cosmic-entry-required-account-v3-20261111';
+  const version=path==='apps/app.html'?'cosmic-entry-required-account-prxy-v3':'cosmic-entry-required-account-v3-20261111';
   assert.ok(page.includes('cosmic-required-account.js?v='+version), path+' must load the current global logout gate');
 }
 console.log('Cosmic cross-tab logout, repeatable account gate, and chat sign-out regression tests passed.');

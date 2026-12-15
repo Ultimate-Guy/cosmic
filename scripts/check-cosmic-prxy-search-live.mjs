@@ -81,6 +81,22 @@ function check() {
        bridge.body.trim()!==readFileSync('scripts/cosmic-prxy-session.js','utf8').trim()) {
       throw new Error('Production Cosmic Apps wrapper or Pr-xy bridge does not match the checked-in handoff.');
     }
+    // Account passwords and bearer responses must not cross into a shared CDN
+    // origin. No credentials are needed for these browser preflight probes.
+    for (const [path,method,headers] of [
+      ['/api/accounts/login','POST','content-type,x-cosmic-device'],
+      ['/api/cosmic-profile','GET','authorization,x-cosmic-device']
+    ]) {
+      for (const source of ['https://cdn.jsdelivr.net', origin]) {
+        const preflight=parseResponse(request(path,['-X','OPTIONS','-H',`Origin: ${source}`,
+          '-H',`Access-Control-Request-Method: ${method}`,'-H',`Access-Control-Request-Headers: ${headers}`]));
+        const allowed=preflight.headers.match(/^access-control-allow-origin:\s*([^\r\n]+)/im)?.[1]?.trim();
+        if(preflight.status!==204 || allowed!==(source===origin?origin:undefined)) {
+          throw new Error('Unexpected production account CORS preflight.');
+        }
+      }
+    }
+    console.log('::notice title=Cosmic account CORS::Login and profile preflights allow the Cosmic origin only among the origins tested; cdn.jsdelivr.net gets no Access-Control-Allow-Origin header.');
     const session='/api/cosmic-pr-xy/session';
     const publicProbe=parseResponse(request(session,['-H',`Origin: ${origin}`,'-H','Content-Type: application/json','--data-binary','{}']));
     if(publicProbe.status!==401||JSON.parse(publicProbe.body).ticket)throw new Error('Production Pr-xy ticket endpoint did not reject a request without Entry.');

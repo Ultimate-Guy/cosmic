@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   if (window.__COSMIC_REQUIRED_ACCOUNT_GATE__) return;
+  // This public launcher hands off to Cosmic Apps, which owns sign-in.
+  if (document.querySelector('#appframe[data-cosmic-dogehub]')) return;
   window.__COSMIC_REQUIRED_ACCOUNT_GATE__ = true;
   function ensureCosmicNotificationToastRuntime() {
     if (document.querySelector('script[data-cosmic-notification-toasts-loader]')) return;
@@ -449,6 +451,8 @@
       return;
     }
     mounted = true;
+    // The wrapper marks this frame only after matching the pinned app URL.
+    const loginOnly = !!document.querySelector('#appframe[data-cosmic-prxy]');
     let style = document.getElementById('cosmic-required-account-style');
     if (!style) {
       style = document.createElement('style');
@@ -482,8 +486,8 @@
     overlay.setAttribute('aria-labelledby','cra-title');
     overlay.innerHTML = `<div class="cra-card">
       <div class="cra-mark">COSMIC ACCOUNT</div>
-      <h1 id="cra-title">One account. Your Cosmic.</h1>
-      <p>Create an account or log in to continue to the rest of Cosmic. Your account is checked by Cosmic Cloud.</p>
+      <h1 id="cra-title">${loginOnly?'Login with your Cosmic account':'One account. Your Cosmic.'}</h1>
+      <p>${loginOnly?'Log in to open Cosmic Pr-xy. Account creation and recovery are handled in Cosmic.':'Create an account or log in to continue to the rest of Cosmic. Your account is checked by Cosmic Cloud.'}</p>
       <div class="cra-switch"><button type="button" data-mode="create" aria-pressed="false">Create account</button><button type="button" data-mode="login" aria-pressed="true">Log in</button></div>
       <form novalidate>
         <label>Username<input name="username" autocomplete="username" required placeholder="Choose any username"></label>
@@ -661,10 +665,11 @@
       }catch(error){if(error?.message==='invalid-request'){savePendingRequest(null);message.textContent='This account request could not be found. You can submit a new request.';}}
       finally{pendingPollBusy=false;if(pendingRequest&&mode==='create'){submit.disabled=true;submit.textContent='Request pending';}}
     };
-    const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true && !Object.keys(read(LOCAL_ACCOUNTS_KEY, {})).length && !savedAccountToken(read(ACCOUNT_KEY, null));
+    const firstAccountSetup = !loginOnly && window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true && !Object.keys(read(LOCAL_ACCOUNTS_KEY, {})).length && !savedAccountToken(read(ACCOUNT_KEY, null));
     window.__COSMIC_FIRST_ACCOUNT_SETUP__ = false;
     let mode = firstAccountSetup ? 'create' : 'login';
     modeButtons.forEach(button => button.addEventListener('click', () => {
+      if (loginOnly && button.dataset.mode !== 'login') return;
       mode = button.dataset.mode;
       recoveryMode = false;
       recoveryPanel.hidden = true;
@@ -692,7 +697,7 @@
       message.textContent = pendingRequest?'Your account request is waiting for the Cosmic owner.':pendingDeviceLogin?'Your new-device login request is waiting for the Cosmic owner.':'';
     }));
     recoveryToggle.addEventListener('click',()=>{
-      if(mode!=='login'||recoveryMode||pendingDeviceLogin)return;
+      if(loginOnly||mode!=='login'||recoveryMode||pendingDeviceLogin)return;
       recoveryMode=true;
       useBackupCode=false;
       password.value='';
@@ -729,7 +734,7 @@
       password.focus();
     });
     backupToggle.addEventListener('click',()=>{
-      if(mode!=='login'||recoveryMode)return;
+      if(loginOnly||mode!=='login'||recoveryMode)return;
       useBackupCode=!useBackupCode;
       overlay.querySelector('[data-password-label]').hidden=useBackupCode;
       backupCodeInput.closest('[data-backup-label]').hidden=!useBackupCode;
@@ -740,6 +745,15 @@
       message.textContent='';
     });
     modeButtons.find(button => button.dataset.mode === mode)?.click();
+    if (loginOnly) {
+      overlay.querySelector('.cra-switch').remove();
+      for (const control of [privateNameLabel, requestMessageLabel, confirm.closest('label'),
+        backupCodeInput.closest('label'), backupToggle, recoveryToggle, recoveryPanel]) control.remove();
+      form.elements.username.placeholder='Enter your username';
+      password.placeholder='Enter your password';
+      submit.textContent='Log in';
+      if (!pendingDeviceLogin) message.textContent='';
+    }
     if(pendingDeviceLogin&&mode==='login'){
       if(!form.elements.username.value.trim())form.elements.username.value=pendingDeviceLogin.username;
       submit.disabled=true;
@@ -748,13 +762,14 @@
       void pollPendingDeviceLogin();
       pendingDevicePollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingDeviceLogin();},10000);
     }
-    if(pendingRequest){
+    if(!loginOnly&&pendingRequest){
       message.textContent='Your account request is waiting for the Cosmic owner.';
       void pollPendingRequest();
       pendingPollTimer=window.setInterval(()=>{if(document.visibilityState==='visible')void pollPendingRequest();},60000);
     }
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (loginOnly && pendingDeviceLogin) return;
       const username = form.elements.username.value.normalize('NFC').trim();
       if(recoveryMode){
         const adminPassword=recoveryAdminPassword.value;
@@ -834,7 +849,7 @@
       message.textContent = mode === 'create' ? 'Sending your request…' : 'Checking your login…';
       try {
         let account;
-        if (mode === 'create') {
+        if (!loginOnly && mode === 'create') {
           // The request enters the owner's queue for review and approval.
           const data=await request('/api/usernames/reserve',{username,password:pass,private_name:privateName,request_message:requestMessage});
           if(!data.pending||!data.request_id||!data.request_token)throw new Error('invalid-api-response');
@@ -869,7 +884,7 @@
             }
             account = {username:data.username || username, account_token:data.account_token};
           } catch (cloudError) {
-            if(useBackupCode||String(cloudError?.message||'').startsWith('device-login-'))throw cloudError;
+            if(loginOnly||useBackupCode||String(cloudError?.message||'').startsWith('device-login-'))throw cloudError;
             // Keep same-device legacy accounts usable if they already have a cloud token.
             const accountCache = read(LOCAL_ACCOUNTS_KEY, {});
             const accountKey = username.toLowerCase();
@@ -910,7 +925,7 @@
           'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if a signup request may have been sent, wait for owner review before resubmitting.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
-      } finally {submit.disabled=mode==='create'&&!!pendingRequest;if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
+      } finally {submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest);if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
     });
     password.focus();
   }

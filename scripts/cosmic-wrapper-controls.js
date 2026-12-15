@@ -7,6 +7,7 @@
   // These apps provide their own controls. Do not overlay duplicate game
   // controls when either app is opened inside apps/app.html.
   try {
+    if (document.querySelector('#appframe[data-cosmic-prxy]')) return;
     const wrappedUrl = new URLSearchParams(location.search).get('url');
     if (wrappedUrl) {
       const targetPath = new URL(wrappedUrl, location.href).pathname.replace(/\/+$/, '');

@@ -144,6 +144,7 @@ jobs:
           node --check apps/cosmic-pr-xy/notes-proxy-contract.mjs
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-cosmic-prxy-search.mjs
+          node scripts/test-cosmic-prxy-session.mjs
           node scripts/test-futurniture-notes.mjs
           # Keep the service worker (push events) and the permanent-ban appeal UI in syntax validation.
           node --check scripts/cosmic-required-account.js
@@ -545,6 +546,7 @@ jobs:
         timeout-minutes: 2
         env:
           COSMIC_VERIFY_MUSIC_CATALOG: '1'
+          COSMIC_VERIFY_PRXY_HANDOFF: '1'
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-prxy-search-live.mjs
@@ -738,6 +740,7 @@ jobs:
           node scripts/test-cosmic-iframe-validation-utils.cjs
           node scripts/test-cosmic-prxy-option-order.mjs
           node scripts/test-cosmic-prxy-search.mjs
+          node scripts/test-cosmic-prxy-session.mjs
           node scripts/test-futurniture-notes.mjs
           node scripts/test-cosmic-extension-runtime.mjs
           node scripts/test-cosmic-studio-home-nav.mjs

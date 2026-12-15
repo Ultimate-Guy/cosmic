@@ -5,6 +5,8 @@
   "compatibility_date": "2026-09-09",
   "vars": {
     "COSMIC_HOSTED_SOURCE_SYNC": "enabled",
+    "COSMIC_SESSION_ISSUER": "https://cosmicv2.v75ultimate.workers.dev",
+    "COSMIC_PRXY_EMBED_ENABLED": "disabled",
     "COSMIC_MAIL_AUTO_BACKUP": "enabled",
     "COSMIC_CLOUD_AUTO_BACKUP": "enabled"
   },

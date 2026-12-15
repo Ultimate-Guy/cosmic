@@ -413,8 +413,26 @@
     return true;
   }
 
+  // Use the existing saved account session only for the same-origin API.
+  // The cross-origin app receives the resulting short-lived ticket, not the token.
+  async function requestPrxyTicket(nonce, signal) {
+    const account=read(ACCOUNT_KEY, {});
+    const token=savedAccountToken(account);
+    if (!account?.username || !token) return null;
+    const response=await fetch('/api/cosmic-pr-xy/session', {
+      method:'POST', credentials:'same-origin', mode:'same-origin', redirect:'error', cache:'no-store', signal,
+      headers: cosmicDeviceHeaders({'Content-Type':'application/json',Authorization:'Bearer '+token}),
+      body: JSON.stringify({username:account.username,nonce})
+    });
+    if (!response.ok) return null;
+    const reply=await response.json();
+    const current=read(ACCOUNT_KEY, {});
+    return current?.username===account.username && savedAccountToken(current)===token ? reply : null;
+  }
+
   window.CosmicAccount = Object.freeze({
     logout,
+    requestPrxyTicket,
     isSignedIn: () => {
       const account = read(ACCOUNT_KEY, {});
       return !!(account.username && (account.account_token || account.accountToken));

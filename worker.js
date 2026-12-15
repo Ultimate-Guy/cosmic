@@ -1700,6 +1700,38 @@ class UsernameRegistry {
     return this.accountForToken(username,token,request);
   }
 
+  async cosmicPrxySession(request) {
+    if (!/^Bearer [^\s]+$/.test(request.headers.get('Authorization')||'')) {
+      return cosmicPrxySessionReply({error:'unauthorized'},401);
+    }
+    const parsed=await this.readLimitedJson(request,2048);
+    if (!parsed.ok) return cosmicPrxySessionReply({error:parsed.error},parsed.status);
+    const {username,nonce}=parsed.value || {};
+    if (!isValidCosmicUsername(username) || typeof nonce!=='string' || !/^[A-Za-z0-9_-]{8,128}$/.test(nonce)) {
+      return cosmicPrxySessionReply({error:'invalid-request'},400);
+    }
+    const auth=await this.authenticatedAccount(request,{username});
+    if (!auth) return cosmicPrxySessionReply({error:'unauthorized'},401);
+    const {COSMIC_SESSION_HMAC_SECRET:secret,COSMIC_SESSION_ISSUER:issuer}=this.env;
+    const encoder=new TextEncoder();
+    if (!cosmicPrxySessionConfig(this.env).ready) {
+      return cosmicPrxySessionReply({error:'relay-unavailable'},503);
+    }
+    if (!await this.consumeRateLimit('cosmic-prxy-session:'+auth.key,30,60_000)) {
+      return cosmicPrxySessionReply({error:'rate-limited'},429);
+    }
+    // Existing account key + creation timestamp, not a device/session ID or a
+    // credential. This also yields a valid opaque subject for Unicode names.
+    const accountId=encoder.encode(JSON.stringify(['cosmic-prxy-v1',auth.key,auth.account.created_at]));
+    const sub='cosmic:'+base64url(new Uint8Array(await crypto.subtle.digest('SHA-256',accountId)));
+    const iat=Math.floor(Date.now()/1000);
+    const claims={iss:issuer,sub,aud:'cosmic-pr-xy-relay',iat,exp:iat+120,jti:crypto.randomUUID()};
+    const encode=value=>base64url(encoder.encode(JSON.stringify(value)));
+    const unsigned=encode({alg:'HS256',typ:'JWT'})+'.'+encode(claims);
+    const signature=await crypto.subtle.sign('HMAC',await hmacKey(secret),encoder.encode(unsigned));
+    return cosmicPrxySessionReply({nonce,ticket:unsigned+'.'+base64url(new Uint8Array(signature))});
+  }
+
   async readLimitedJson(request, maxBytes) {
     const declared = Number(request.headers.get('Content-Length') || 0);
     if (Number.isFinite(declared) && declared > maxBytes) {
@@ -6814,6 +6846,7 @@ if(action==='public_profile_save'){
     if (url.pathname === '/revoke-sessions' && request.method === 'POST') return this.revokeAccountSessions(request);
     if (url.pathname === '/delete-account' && request.method === 'POST') return this.deleteAccount(request);
     if (url.pathname === '/admin/community' && ['GET','POST'].includes(request.method)) return this.adminCommunity(request);
+    if (url.pathname === '/cosmic-pr-xy/session' && request.method === 'POST') return this.cosmicPrxySession(request);
     if (url.pathname === '/private-identity' && ['GET','POST'].includes(request.method)) return this.privateIdentity(request);
     if (url.pathname === '/profile' && request.method === 'GET') return this.cloudProfile(request);
     if (url.pathname === '/profile' && request.method === 'POST') return this.cloudProfileWrite(request);
@@ -10839,6 +10872,44 @@ function cosmicPrxySearchResults(items) {
   }
   return results;
 }
+function cosmicPrxySessionReply(body,status=200) {
+  return Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+}
+function cosmicPrxySessionConfig(env) {
+  const secret=env.COSMIC_SESSION_HMAC_SECRET;
+  const issuer=env.COSMIC_SESSION_ISSUER;
+  const signingSecretConfigured=typeof secret==='string' && secret.length>0;
+  const ready=env.COSMIC_PRXY_EMBED_ENABLED==='enabled' && signingSecretConfigured &&
+    new TextEncoder().encode(secret).length>=32 &&
+    typeof issuer==='string' && !!issuer && issuer.trim()===issuer && issuer.length<=256;
+  return {ready,signingSecretConfigured};
+}
+async function handleCosmicPrxySessionConfig(request,env) {
+  if (request.method!=='GET') return cosmicPrxySessionReply({error:'method-not-allowed'},405);
+  if (!await hasValidEntrySession(request,env)) return cosmicPrxySessionReply({error:'unauthorized'},401);
+  return cosmicPrxySessionReply(cosmicPrxySessionConfig(env));
+}
+async function handleCosmicPrxySession(request,env,url) {
+  if (request.method!=='POST') return cosmicPrxySessionReply({error:'method-not-allowed'},405);
+  if (request.headers.get('Origin')!==url.origin ||
+      (request.headers.has('Sec-Fetch-Site') && request.headers.get('Sec-Fetch-Site')!=='same-origin')) {
+    return cosmicPrxySessionReply({error:'forbidden'},403);
+  }
+  if (url.search) return cosmicPrxySessionReply({error:'invalid-request'},400);
+  if (!await hasValidEntrySession(request,env)) return cosmicPrxySessionReply({error:'unauthorized'},401);
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type')||'')) {
+    return cosmicPrxySessionReply({error:'unsupported-media-type'},415);
+  }
+  try {
+    const id=env.USERNAME_REGISTRY.idFromName('global');
+    const internal=new Request(new URL('/cosmic-pr-xy/session',url.origin),request);
+    // Keep this response same-origin only; never use the generic CORS wrapper.
+    return await env.USERNAME_REGISTRY.get(id).fetch(internal);
+  } catch (_) {
+    return cosmicPrxySessionReply({error:'relay-unavailable'},503);
+  }
+}
+
 async function handleCosmicPrxySearch(request, env) {
   const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json; charset=UTF-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   if(request.method!=='GET')return reply({ok:false,error:'method-not-allowed'},405);
@@ -10886,6 +10957,8 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname==='/api/cosmic-pr-xy/session-config') return handleCosmicPrxySessionConfig(request,env);
+    if (url.pathname==='/api/cosmic-pr-xy/session') return handleCosmicPrxySession(request,env,url);
     if (url.pathname==='/api/music/download-config') return handleMusicDownloadConfig(request,env);
     if (url.pathname==='/api/music/catalog') return handleMusicCatalog(request,env,url);
     if (url.pathname.startsWith('/api/music/')) return handleMusicLibrary(request,env,url);

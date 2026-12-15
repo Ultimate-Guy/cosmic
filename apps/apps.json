@@ -1,8 +1,8 @@
 [
   {
     "name": "Cosmic Pr-xy",
-    "description": "Cosmic's standalone multi-tab browser with configurable proxy routing.",
-    "path": "cosmic-pr-xy/index.html",
+    "description": "Cosmic's multi-tab browser, connected through your Cosmic account.",
+    "path": "https://cosmicpr0xy.p-5778.workers.dev/",
     "entry": "",
     "icon": "fas fa-globe",
     "category": "Pr-xy",

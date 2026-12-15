@@ -70,6 +70,32 @@ function check() {
   console.log('Production boundary check passed: backend files are not served, and Entry alone does not grant admin access.');
   console.log(summary);
   if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+  if(process.env.COSMIC_VERIFY_PRXY_HANDOFF==='1'){
+    const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
+    const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
+    if(prxy.length!==1||prxy[0].path!=='https://cosmicpr0xy.p-5778.workers.dev/')throw new Error('Unexpected production Pr-xy launcher.');
+    const session='/api/cosmic-pr-xy/session';
+    const payload=JSON.stringify({username:'cosmic_signed_out_probe',nonce:randomBytes(16).toString('hex')});
+    const probe=originHeader=>parseResponse(request(session,['-H','@-','--data-binary',payload],
+      `Cookie: ${cookie}\nOrigin: ${originHeader}\nContent-Type: application/json\n`));
+    for(const [originHeader,status] of [[origin,401],['https://cosmicpr0xy.p-5778.workers.dev',403]]){
+      const result=probe(originHeader);
+      const body=JSON.parse(result.body);
+      if(result.status!==status||body.ticket||/^access-control-allow-origin:/im.test(result.headers)) {
+        throw new Error(`Production Pr-xy ticket denial check failed (expected HTTP ${status}).`);
+      }
+    }
+    const response=parseResponse(request('/api/cosmic-pr-xy/session-config',['-H','@-'],`Cookie: ${cookie}\n`));
+    const config=JSON.parse(response.body);
+    if(response.status!==200||typeof config.ready!=='boolean'||typeof config.signingSecretConfigured!=='boolean'||
+       (config.ready&&!config.signingSecretConfigured))throw new Error('Invalid production Pr-xy session configuration status.');
+    const lines=[
+      'Production Pr-xy: the registered launcher is present; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
+      `Production Pr-xy: signing secret configured: ${config.signingSecretConfigured?'yes':'no'}; embedded launch ready: ${config.ready?'yes':'no'}.`
+    ];
+    lines.forEach(line=>console.log(line));
+    if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
+  }
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){
     for (const path of ['/settings/settings.html','/apps/cosmic-mail/index.html']) {
       const page=readSignedPage(path,cookie);

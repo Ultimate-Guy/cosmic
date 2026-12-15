@@ -31,6 +31,7 @@ __pycache__/
 
 # Documentation and repository-only metadata.
 /README.md
+/HANDOFF.md
 /CONTRIBUTING.md
 /CODE_OF_CONDUCT.md
 /SECURITY.md

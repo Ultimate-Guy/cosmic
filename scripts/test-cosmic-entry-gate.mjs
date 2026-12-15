@@ -65,16 +65,19 @@ assert.ok(lessons.includes('z-index:2147483647')&&lessons.includes('function can
 assert.ok(lessons.includes("if(adminGateContext==='entry'||adminGateContext==='warp')")&&
   lessons.includes("if(entry)entry.style.display='grid'")&&lessons.includes("sessionStorage.removeItem(WARP_ADMIN_KEY)"),
   'cancelling Entry or Warp admin verification returns to the Entry form without granting access');
-assert.ok(gate.includes('const firstAccountSetup = window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
+assert.ok(gate.includes('const firstAccountSetup = !loginOnly && window.__COSMIC_FIRST_ACCOUNT_SETUP__ === true')&&
   gate.includes("let mode = firstAccountSetup ? 'create' : 'login';"),
   'new first-time users see Create Account immediately after Entry; returning users see login first');
+assert.ok(gate.includes("document.querySelector('#appframe[data-cosmic-prxy]')") &&
+  gate.includes("overlay.querySelector('.cra-switch').remove()") &&
+  gate.includes('Login with your Cosmic account'), 'only the pinned Pr-xy wrapper renders a login-only gate');
 assert.ok(gate.includes('name="private_name"')&&gate.includes('Only the Cosmic owner can view this in private developer Accounts'),'signup form offers optional private nickname');
 assert.ok(gate.includes('async function maybePromptPrivateIdentity(account)')&&gate.includes("action:'dismiss'")&&gate.includes("action:'save'"),'existing users receive a skippable prompt after Entry');
 assert.ok(gate.includes("if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(activeAccount)"),'signed-in users with a normalized saved token are prompted on the Games page after Entry');
 assert.ok(gate.includes("if(mode==='login'&&isEntryPage&&hasEntry())void maybePromptPrivateIdentity(account)"),'manual existing-account login also triggers prompt');
 assert.ok(gate.includes('private_name:privateName'),'signup transmits optional private name');
 assert.ok(gate.includes('please do not enter your full legal name'),'privacy copy recommends a nickname or first name');
-const createBranchStart=gate.indexOf("if (mode === 'create') {");
+const createBranchStart=gate.indexOf("if (!loginOnly && mode === 'create') {");
 const createBranchEnd=gate.indexOf("} else {",createBranchStart);
 const createBranch=gate.slice(createBranchStart,createBranchEnd);
 assert.ok(createBranch.includes("request('/api/usernames/reserve'")&&createBranch.includes('savePendingRequest('),

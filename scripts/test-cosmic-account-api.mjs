@@ -291,9 +291,8 @@ assert.ok(hub.includes("document.getElementById('cosmic-login').onclick=loginFor
   hub.includes("addEventListener('click',logoutAccount)"),
   'Hub Log in, Create account, and Log out buttons must all be wired');
 assert.ok(accountGate.includes("button.addEventListener('click', () => {")&&
-  accountGate.includes("submit.disabled=mode==='create'&&!!pendingRequest")&&
-  accountGate.includes("finally {submit.disabled=mode==='create'&&!!pendingRequest")&&
-  accountGate.includes("finally {submit.disabled=mode==='create'&&!!pendingRequest"),
+  accountGate.includes("submit.disabled=(mode==='create'&&!!pendingRequest)||!!pendingDeviceLogin")&&
+  accountGate.includes("finally {submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest)"),
   'account form mode buttons must switch modes, keep pending requests disabled, and re-enable after recoverable errors');
 assert.ok((accountGate.includes("if (!pass) { message.textContent = 'Choose a password.'; return; }") ||
   accountGate.includes("if (!useBackupCode && !pass) { message.textContent = 'Enter your password.'; return; }")) &&

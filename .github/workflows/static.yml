@@ -1237,6 +1237,20 @@ jobs:
 
           exit "$failed"
 
+      - name: Verify live Cosmic Apps Pr-xy account handoff
+        if: ${{ needs.build.result == 'success' }}
+        timeout-minutes: 2
+        env:
+          COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}
+          COSMIC_FEATURES_TEST_TOKEN: ${{ secrets.COSMIC_FEATURES_TEST_TOKEN }}
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          test -n "$CHROME"
+          CHROME_PATH="$CHROME" node scripts/test-cosmic-prxy-handoff-live-ui.mjs
+
       - name: Upload focused catalog smoke report
         if: always()
         uses: actions/upload-artifact@v4

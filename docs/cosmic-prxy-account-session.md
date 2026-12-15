@@ -1,6 +1,6 @@
 # Cosmic Pr-xy account relay
 
-Cosmic's existing Apps entry launches the companion `Ultimate-Guy/cosmicpr0xy` Worker inside `apps/app.html`. The configured public URL is `https://cosmicpr0xy.p-5778.workers.dev/`. That URL responded with the Cosmic browser when checked, but still displayed the older member-token controls. No custom domain or live session handshake was verified. If the companion is moved to a custom domain, change both `apps/apps.json` and the pinned URL in `scripts/cosmic-prxy-session.js` together. The legacy local Pr-xy page is not a second Apps listing.
+Cosmic's existing Apps entry launches the companion `Ultimate-Guy/cosmicpr0xy` Worker inside `apps/app.html`. The configured public URL is `https://cosmicpr0xy.p-5778.workers.dev/`. The public app shell can be checked independently, but it does not verify the deployed source revision, the companion signing binding, or a live handshake. If the companion is moved to a custom domain, change both `apps/apps.json` and the pinned URL in `scripts/cosmic-prxy-session.js` together. The legacy local Pr-xy page is not a second Apps listing.
 
 ## Configuration for the coordinated release
 
@@ -24,3 +24,5 @@ These are separate origins with separate roles. The account ticket API is same-o
 Run `node scripts/test-cosmic-prxy-session.mjs` for local account, handshake, and signing checks. After a separately authorized rollout, sign in normally and launch Cosmic Pr-xy from Apps at the configured parent origin. Verify that the embedded companion obtains a ticket, opens its authorized relay, and loads the intended destination. The public app shell alone is not proof of relay connectivity or Poki gameplay.
 
 The Cosmic post-deploy check reports only whether a signing binding is present and whether the coordinated launch is enabled, and verifies signed-out and cross-origin denial. Presence is not proof that the two Workers have the same secret. The signed-in embedded test must be done after the companion update and activation, using a normal Cosmic account.
+
+To check Cosmic without deploying, run **Deploy to Cloudflare Workers and verify production → Run workflow → search**. This compares the live wrapper and bridge to the checked-out revision and reports denials and the Cosmic-side binding status without ever returning a ticket. For a companion build failure, share the failing check name and redacted error lines, not tokens, environment dumps, or dashboards with secret values.

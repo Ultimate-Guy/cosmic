@@ -31,6 +31,12 @@ try{
   for(const path of ['/worker.js','/wrangler.jsonc','/ugs-cdn/gh/example/public@'+'a'.repeat(40)+'/asset.png']){
     r=await get(path);assert.equal(r.status,404,`${path} must not bypass the Entry gate`);
   }
+  r=await get('/apps/cosmic-pr-xy/login.html');assert.equal(r.status,200,'top-level Pr-xy login must not require Entry');
+  assert.match(await r.text(),/Log in to Cosmic Pr-xy/);
+  for(const [file,type] of [['login.js',/javascript/],['login.css',/text\/css/]]) {
+    r=await get('/apps/cosmic-pr-xy/'+file);assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',type);
+  }
+  r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');
   for(const route of ['/music/online','/music/online.html']){r=await get(route);assert.equal(r.status,404,'online music must remain Entry gated');}
   r=await get('/api/music/search',{method:'POST',body:'{}'});assert.equal(r.status,404,'unsigned callers cannot reach retired music APIs');

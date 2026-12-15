@@ -11193,6 +11193,17 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
+      // Only the first-party login page and its own assets are public. Do not
+      // inject site scripts here or turn account sign-in into an Entry grant.
+      if (/^\/apps\/cosmic-pr-xy\/login(?:\.html|\.js|\.css)?$/.test(url.pathname)) {
+        if (!env.ASSETS) return new Response(null,{status:503});
+        const source=await env.ASSETS.fetch(request);
+        const headers=new Headers(source.headers);
+        headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
+        headers.set('Referrer-Policy','no-referrer');
+        headers.set('X-Content-Type-Options','nosniff');
+        return assetResponse(new Response(source.body,{status:source.status,headers}));
+      }
       // Raw-content gate: without a valid Entry session every non-API GET is
       // answered by the AP Calculus facade (decoy page, stub scripts, decoy
       // SW/manifest/catalog, math favicon) or a clean 404. The real HTML,

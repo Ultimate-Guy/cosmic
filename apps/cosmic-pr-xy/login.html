@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Log in to Cosmic Pr-xy</title>
+  <link rel="stylesheet" href="/apps/cosmic-pr-xy/login.css">
+  <script defer src="/apps/cosmic-pr-xy/login.js"></script>
+</head>
+<body>
+  <main>
+    <div class="mark" aria-hidden="true">C</div>
+    <h1>Log in to Cosmic Pr-xy</h1>
+    <p>Use your existing Cosmic account. Enter your password only on Cosmic.</p>
+    <form method="post" action="/api/accounts/login" hidden>
+      <label>Username <input name="username" autocomplete="username" maxlength="256" required></label>
+      <label>Password <input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+      <button type="submit">Log in</button>
+    </form>
+    <p id="login-status" role="status" aria-live="polite"></p>
+    <p class="hint">Cosmic Entry is still required to open protected apps.</p>
+    <noscript>Enable JavaScript to sign in.</noscript>
+  </main>
+</body>
+</html>

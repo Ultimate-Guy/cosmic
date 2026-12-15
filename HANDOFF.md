@@ -24,6 +24,14 @@ for Worker settings. Do not store shared signing secrets or test credentials in 
   visitors to the first-party Cosmic launch or host the shell on a dedicated,
   controlled origin and keep account authentication on Cosmic.
 
+## Public DogeHub launcher
+
+The separate DogeHub Apps entry uses a sandboxed SVG iframe with exactly
+`allow-scripts allow-top-navigation-by-user-activation`. The wrapper sends no
+account state or tickets. **Continue with Cosmic** is a user-activated link to
+`/apps/apps.html` in the top-level window. Login stays on Cosmic; the CDN frame
+is not a login or relay client.
+
 ## Companion protocol
 
 The registered iframe sends `{ type: 'cosmic-pr-xy:session-request', app:

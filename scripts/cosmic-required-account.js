@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   if (window.__COSMIC_REQUIRED_ACCOUNT_GATE__) return;
+  // This public launcher hands off to Cosmic Apps, which owns sign-in.
+  if (document.querySelector('#appframe[data-cosmic-dogehub]')) return;
   window.__COSMIC_REQUIRED_ACCOUNT_GATE__ = true;
   function ensureCosmicNotificationToastRuntime() {
     if (document.querySelector('script[data-cosmic-notification-toasts-loader]')) return;

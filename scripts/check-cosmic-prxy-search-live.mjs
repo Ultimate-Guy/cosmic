@@ -74,7 +74,16 @@ function check() {
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
     if(prxy.length!==1||prxy[0].path!=='https://cosmicpr0xy.p-5778.workers.dev/')throw new Error('Unexpected production Pr-xy launcher.');
+    const wrapper=readSignedPage('/apps/app.html',cookie);
+    const bridge=readSignedPage('/scripts/cosmic-prxy-session.js',cookie);
+    if(wrapper.status!==200||!wrapper.body.includes('/scripts/cosmic-prxy-session.js')||
+       !wrapper.body.includes('bindCosmicPrxySession')||bridge.status!==200||
+       bridge.body.trim()!==readFileSync('scripts/cosmic-prxy-session.js','utf8').trim()) {
+      throw new Error('Production Cosmic Apps wrapper or Pr-xy bridge does not match the checked-in handoff.');
+    }
     const session='/api/cosmic-pr-xy/session';
+    const publicProbe=parseResponse(request(session,['-H',`Origin: ${origin}`,'-H','Content-Type: application/json','--data-binary','{}']));
+    if(publicProbe.status!==401||JSON.parse(publicProbe.body).ticket)throw new Error('Production Pr-xy ticket endpoint did not reject a request without Entry.');
     const payload=JSON.stringify({username:'cosmic_signed_out_probe',nonce:randomBytes(16).toString('hex')});
     const probe=originHeader=>parseResponse(request(session,['-H','@-','--data-binary',payload],
       `Cookie: ${cookie}\nOrigin: ${originHeader}\nContent-Type: application/json\n`));
@@ -90,11 +99,11 @@ function check() {
     if(response.status!==200||typeof config.ready!=='boolean'||typeof config.signingSecretConfigured!=='boolean'||
        (config.ready&&!config.signingSecretConfigured))throw new Error('Invalid production Pr-xy session configuration status.');
     const lines=[
-      'Production Pr-xy: the registered launcher is present; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
+      'Production Pr-xy: the registered launcher and pinned postMessage bridge match; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
       `Production Pr-xy: signing secret configured: ${config.signingSecretConfigured?'yes':'no'}; embedded launch ready: ${config.ready?'yes':'no'}.`
     ];
     lines.forEach(line=>console.log(line));
-    console.log(`::notice title=Cosmic Pr-xy account handoff::Signed-out and cross-origin denial passed. Signing secret configured: ${config.signingSecretConfigured?'yes':'no'}. Embedded launch ready: ${config.ready?'yes':'no'}.`);
+    console.log(`::notice title=Cosmic Pr-xy account handoff::Live bridge matches. Signed-out and cross-origin denial passed. Signing secret configured: ${config.signingSecretConfigured?'yes':'no'}. Embedded launch ready: ${config.ready?'yes':'no'}.`);
     if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
   }
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){

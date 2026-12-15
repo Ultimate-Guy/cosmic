@@ -94,6 +94,7 @@ function check() {
       `Production Pr-xy: signing secret configured: ${config.signingSecretConfigured?'yes':'no'}; embedded launch ready: ${config.ready?'yes':'no'}.`
     ];
     lines.forEach(line=>console.log(line));
+    console.log(`::notice title=Cosmic Pr-xy account handoff::Signed-out and cross-origin denial passed. Signing secret configured: ${config.signingSecretConfigured?'yes':'no'}. Embedded launch ready: ${config.ready?'yes':'no'}.`);
     if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
   }
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){

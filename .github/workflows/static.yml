@@ -22,11 +22,11 @@ on:
           - backup
           - neon
           - moderator
-      prxy_ephemeral_account:
-        description: "Request a disposable Pr-xy test account and wait for Cosmic owner approval"
+      prxy_managed_account:
+        description: "Use the reserved testuser account; rotate its password for this run"
         type: boolean
         required: false
-        default: false
+        default: true
       require_prxy_account:
         description: "Fail the Pr-xy sign-in diagnostic if its dedicated account secrets are missing"
         type: boolean
@@ -46,7 +46,7 @@ permissions:
 # Private repositories skip scheduled maintenance to reduce Actions consumption.
 # Manual tasks remain available; enabling private schedules requires a workflow change.
 concurrency:
-  group: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task == 'deploy')) && 'pages' || format('cosmic-maintenance-{0}-{1}', github.event_name == 'schedule' && github.event.schedule || inputs.task, github.ref) }}
+  group: ${{ (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.task == 'deploy')) && 'pages' || (github.event_name == 'workflow_dispatch' && inputs.task == 'prxy-login' && 'cosmic-managed-login-test') || format('cosmic-maintenance-{0}-{1}', github.event_name == 'schedule' && github.event.schedule || inputs.task, github.ref) }}
   cancel-in-progress: false
 
 jobs:
@@ -192,6 +192,7 @@ jobs:
           node scripts/test-cosmic-repair-center.mjs
           node scripts/test-cosmic-device-login-approval.mjs
           node scripts/test-cosmic-account-request-decisions.mjs
+          node scripts/test-cosmic-managed-account.mjs
           node scripts/test-cosmic-game-coach-api.mjs
           node scripts/test-cosmic-session-logout.mjs
           node scripts/test-cosmic-chat-ui.mjs
@@ -589,7 +590,7 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'prxy-login' }}
     name: Verify production Pr-xy password sign-in and framing
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -607,7 +608,7 @@ jobs:
           COSMIC_PRXY_TEST_PASSWORD: ${{ secrets.COSMIC_PRXY_TEST_PASSWORD }}
           COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
           COSMIC_PRXY_REQUIRE_ACCOUNT: ${{ inputs.require_prxy_account }}
-          COSMIC_PRXY_EPHEMERAL_ACCOUNT: ${{ inputs.prxy_ephemeral_account }}
+          COSMIC_PRXY_MANAGED_ACCOUNT: ${{ inputs.prxy_managed_account }}
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

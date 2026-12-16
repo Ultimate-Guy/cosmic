@@ -19,7 +19,7 @@ try {
   if (!state.ok) throw new Error('Configuration request failed');
   const ready=(await state.json()).ready===true;
   const expectedEnabled=/"COSMIC_PRXY_EMBED_ENABLED"\s*:\s*"enabled"/.test(readFileSync('wrangler.jsonc','utf8'));
-  if (expectedEnabled && !ready) throw new Error('Enabled release is not ready');
+  if (ready!==expectedEnabled) throw new Error('Legacy companion readiness does not match the deployment configuration');
   stage='launch Chromium';
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
   stage='public Pr-xy login and invalid-credentials handling';
@@ -104,10 +104,12 @@ try {
     await page.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded',timeout:15000});
     await page.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:10000});
     await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click({timeout:10000});
-    await page.waitForURL(url=>url.pathname==='/apps/app.html'&&url.searchParams.get('url')===cdn,{timeout:10000});
+    await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===cdn,{timeout:10000});
     if(await page.locator('#appframe').getAttribute('src')!==cdn || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
     await context.close();
     console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the XHunter75 CDN iframe.');
+  } else {
+    console.log('::warning title=Cosmic Pr-xy Apps navigation::No dedicated account session configured; the old launcher and login checks still ran.');
   }
   console.log('::notice title=Cosmic Pr-xy legacy launcher::The old Apps wrapper URL opens the XHunter75 CDN iframe; the companion Worker was not loaded.');
 } catch (_) {

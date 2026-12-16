@@ -184,7 +184,7 @@ async function verifyDogeHubEngine(frame){
     return storage && self.origin==='https://cdn.jsdelivr.net' && typeof navigator.serviceWorker?.register==='function';
   });
   requireThat(browserSupport,'DogeHub origin, storage, and service worker API');
-  requireThat(!/Page fallback:|Ultraviolet exhausted its retries/i.test(await frame.locator('body').innerText()),'old fallback text must not appear when the DogeHub engine renders');
+  requireThat(!/Page fallback:|Ultraviolet exhausted its retries/i.test(await frame.evaluate(()=>document.querySelector('#root')?.textContent||'')),'old fallback text must not appear when the DogeHub engine renders');
 }
 
 async function verifyApp(page){

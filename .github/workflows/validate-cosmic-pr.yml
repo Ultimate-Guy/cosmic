@@ -192,6 +192,7 @@ jobs:
         run: |
           set -euo pipefail
           # Keep this list in sync with the non-live regression suite in static.yml.
+          node scripts/test-cosmic-entry-session.mjs
           node --check scripts/test-cosmic-extension-runtime.mjs
           node --check scripts/test-cosmic-chat.mjs
           node --check scripts/test-cosmic-account-api.mjs

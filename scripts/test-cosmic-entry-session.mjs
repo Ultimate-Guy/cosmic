@@ -21,7 +21,7 @@ import { webcrypto } from 'node:crypto';
 const ENTRY_CODE = 'test-entry-access-code';
 const OWNER_PASSWORD = 'test-owner-password';
 const validationWorkflow = fs.readFileSync('.github/workflows/static.yml', 'utf8');
-assert.equal((validationWorkflow.match(/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/g) || []).length, 8,
+assert.equal((validationWorkflow.match(/COSMIC_ENTRY_OWNER_PASSWORD: \$\{\{ secrets\.COSMIC_ADMIN_PASSWORD \}\}/g) || []).length, 9,
   'all live entry checks must use the existing GitHub admin-password secret');
 assert.ok(!validationWorkflow.includes('secrets.COSMIC_ENTRY_OWNER_PASSWORD'), 'no duplicate GitHub secret is required');
 const liveSearchStep=validationWorkflow.split('      - name: Verify a signed-in production Pr-xy search')[1]?.split('\n  validate-prxy-search:')[0]||'';

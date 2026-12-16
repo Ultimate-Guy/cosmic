@@ -22,6 +22,26 @@ try {
   if (expectedEnabled && !ready) throw new Error('Enabled release is not ready');
   stage='launch Chromium';
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+  stage='public Pr-xy login and invalid-credentials handling';
+  const loginContext=await browser.newContext({serviceWorkers:'block'});
+  const loginPage=await loginContext.newPage();
+  for(const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
+    const response=await loginPage.goto(origin+path,{waitUntil:'domcontentloaded',timeout:12000});
+    if(response?.status()!==200 || loginPage.url()!==origin+path) throw new Error('Public login URL redirected or failed');
+    await loginPage.getByRole('button',{name:'Log in',exact:true}).waitFor({timeout:6000});
+    if (/cloak|global\s+notice|choose how cosmic opens/i.test(await loginPage.locator('body').innerText())) {
+      throw new Error('Unexpected overlay text on the public login page');
+    }
+  }
+  await loginPage.getByLabel('Username').fill('cosmic_validation_probe_'+Date.now().toString(36));
+  await loginPage.getByLabel('Password').fill('not-a-real-account-password');
+  await loginPage.getByRole('button',{name:'Log in',exact:true}).click();
+  await loginPage.getByText('Username or password is incorrect.',{exact:true}).waitFor({timeout:12000});
+  if (loginPage.url()!==origin+'/apps/cosmic-pr-xy/login' || (await loginContext.cookies()).some(c=>c.name==='study_session')) {
+    throw new Error('Invalid credentials navigated or created an Entry session');
+  }
+  await loginContext.close();
+  console.log('::notice title=Cosmic Pr-xy public login::Both production URLs rendered without overlays. Invalid credentials showed the expected error without navigating or creating an Entry session.');
   async function openContext(account) {
     const context=await browser.newContext();
     await context.addCookies([cookie]);

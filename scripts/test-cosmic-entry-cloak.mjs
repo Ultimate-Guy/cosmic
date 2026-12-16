@@ -219,7 +219,8 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
 // Verify Auto Cloak waits for the popup shell's ready handshake before navigating
 // the opener away (preventing premature blob: URL revocation and about:blank races),
 // while index.html and cosmic-required-account.js yield when Auto Cloak launched.
-{
+for (const closePermitted of [true,false]) {
+  let closeAttempts=0;
   const timers = new Map();
   let nextTimerId = 1;
   const messageListeners = [];
@@ -257,6 +258,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
       if (idx >= 0) messageListeners.splice(idx, 1);
     }
   };
+  win.close = () => { closeAttempts++; if(closePermitted)win.closed=true; };
   win.self = win;
   win.top = win;
   win.window = win;
@@ -290,12 +292,17 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     sessionStorage: { getItem: k => sess.get(k) ?? null, setItem: (k, v) => sess.set(k, String(v)), removeItem: k => sess.delete(k) }
   });
   assert.equal(win.__COSMIC_ENTRY_CLOAK_LAUNCHED__, true, 'Auto Cloak must mark __COSMIC_ENTRY_CLOAK_LAUNCHED__ on launch');
+  assert.equal(closeAttempts,0,'Do not close the tab before the ready handshake');
   assert.equal(replacedWith, '', 'Opener must NOT unload immediately at 0ms before the blob popup signals shell readiness');
   assert.ok(messageListeners.length > 0, 'Opener must listen for cosmic-cloak-shell-ready from the popup');
   for (const listener of [...messageListeners]) {
     listener({ source: popupWindow, origin: 'https://cosmic.example', data: { type: 'cosmic-cloak-shell-ready' } });
   }
-  assert.equal(replacedWith, 'https://www.google.com', 'Opener must redirect to Google once the popup signals cosmic-cloak-shell-ready');
+  assert.equal(closeAttempts,1,'Try to close only the original script-closable tab');
+  const fallback=[...timers.values()].find(timer=>timer.ms===150);
+  assert.equal(Boolean(fallback),!closePermitted);
+  fallback?.fn();
+  assert.equal(replacedWith,closePermitted?'':'https://www.google.com','Redirect only if the browser kept the original tab open');
 }
 
 assert.ok(indexHtml.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;'),

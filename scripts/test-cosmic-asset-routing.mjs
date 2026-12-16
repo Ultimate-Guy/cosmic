@@ -22,6 +22,13 @@ try{
   async function get(path,options){return fetch(base+path,options);}
   let r=await get('/');assert.equal(r.status,200);assert.match(await r.text(),/AP Calculus AB/);
   r=await get('/pages/lessons/lessons.html');const publicHtml=await r.text();assert.match(publicHtml,/AP Calculus AB/);assert.doesNotMatch(publicHtml,/data-cosmic-(?:quick-exit|site-music)/);
+  assert.match(publicHtml,/href="\/limit-lab\/"/);
+  assert.match(publicHtml,/action="\/api\/entry-auth" method="post"/);
+  assert.match(publicHtml,/action="\/api\/study-account-request" method="post"/);
+  r=await get('/limit-lab/');assert.equal(r.status,200);assert.match(await r.text(),/72<\/strong>/);
+  r=await get('/limit-lab/units/3/implicit-differentiation/');assert.equal(r.status,200);assert.match(await r.text(),/src="\/limit-lab\/assets\/study\.mjs"/);
+  r=await get('/limit-lab/assets/study.mjs');assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/javascript/);
+  r=await get('/calculus-study/build.mjs');assert.equal(r.status,404);
   r=await get('/pages/lessons/games.json');assert.match(await r.text(),/AP Calculus AB/);
   r=await get('/scripts/cosmic-hub.js');assert.equal(r.status,200);assert.match(await r.text(),/COSMIC_HUB_RELEASE/);
   r=await get('/scripts/cosmic-poki-proxy.mjs');assert.equal(r.status,200);assert.match(await r.text(),/proxyCandidates/);
@@ -31,8 +38,14 @@ try{
   for(const path of ['/worker.js','/wrangler.jsonc','/ugs-cdn/gh/example/public@'+'a'.repeat(40)+'/asset.png']){
     r=await get(path);assert.equal(r.status,404,`${path} must not bypass the Entry gate`);
   }
-  r=await get('/apps/cosmic-pr-xy/login.html');assert.equal(r.status,200,'top-level Pr-xy login must not require Entry');
-  assert.match(await r.text(),/Log in to Cosmic Pr-xy/);
+  for(const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
+    r=await get(path+'?return=fixture',{redirect:'manual'});
+    assert.equal(r.status,200,`${path} must be public without a redirect`);
+    assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+    const html=await r.text();
+    assert.doesNotMatch(html,/cloak|global\s+notice|choose how cosmic opens/i);
+    assert.equal(html,readFileSync('apps/cosmic-pr-xy/login.html','utf8'));
+  }
   for(const [file,type] of [['login.js',/javascript/],['login.css',/text\/css/]]) {
     r=await get('/apps/cosmic-pr-xy/'+file);assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',type);
   }

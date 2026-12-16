@@ -169,17 +169,28 @@
           closePoll = null;
         }
       };
-      const redirectOpener = () => {
+      const redirectOpener = (shellReady = false) => {
         if (openerRedirected) return;
         openerRedirected = true;
         cleanupHandshake();
-        location.replace('https://www.google.com');
+        const showGoogle = () => {
+          if (!window.closed) location.replace('https://www.google.com');
+        };
+        // Close the original Cosmic tab before it becomes a Google tab, but
+        // only after the new window reports that it is ready. Normal browser
+        // tabs are not always script-closable; keep the existing fallback.
+        if (shellReady === true && typeof window.close === 'function') {
+          try { window.close(); } catch (_) {}
+          if (window.closed) return;
+          if (typeof setTimeout === 'function') { setTimeout(showGoogle,150); return; }
+        }
+        showGoogle();
       };
       const onShellReady = (event) => {
         if (!event || event.source !== popup) return;
         if (event.origin !== location.origin && event.origin !== 'null') return;
         if (event.data?.type !== 'cosmic-cloak-shell-ready') return;
-        redirectOpener();
+        redirectOpener(true);
       };
       if (typeof setTimeout !== 'function' || typeof window.addEventListener !== 'function') {
         redirectOpener();

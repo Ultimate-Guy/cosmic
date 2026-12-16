@@ -27,9 +27,10 @@ probe() {
     if ! grep -qi '^x-cosmic-gd-playback: 2' <<< "$headers" ||
        [[ "$geometry_html" != *'data-cosmic-gd-playback="1"'* ||
           "$geometry_html" != *'data-cosmic-gd-controls'* ||
+          "$geometry_html" != *'function cosmicGeometryManifest('* ||
           "$geometry_html" != *'id="cosmic-gd-mute"'* ||
           "$geometry_html" == *"if(!document.fullscreenElement){var button=document.getElementById('fsBtn');if(button)button.click();}"* ]]; then
-      echo '::warning::Geometry Dash did not serve the controller and windowed playback patch.'
+      echo '::warning::Geometry Dash did not serve the manifest recovery, controller, and windowed playback patch.'
       return 1
     fi
   fi

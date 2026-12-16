@@ -61,22 +61,40 @@ function geometryDashMute() {
   });
 }
 
+// Bound the initial CDN request: the boot loader cannot read any game data
+// until it has this manifest, and an interrupted response can otherwise stall
+// the loading screen. Retry the same manifest on the port's existing mirror.
+async function cosmicGeometryManifest(url) {
+  const mirror=__gdToRawUrl(url);
+  let failure;
+  for(const target of mirror?[url,mirror]:[url]) {
+    try {
+      const response=await fetch(target,{cache:'no-cache',signal:AbortSignal.timeout(8000)});
+      if(!response.ok)throw new Error('Asset manifest HTTP '+response.status);
+      const manifest=await response.json();
+      if(!manifest?.wasm?.url||!manifest.loader?.url||!Array.isArray(manifest.data?.chunks)) {
+        throw new Error('Invalid game asset manifest');
+      }
+      return manifest;
+    } catch(error) {failure=error;}
+  }
+  throw new Error('Could not read the game download manifest: '+(failure?.message||'unavailable'));
+}
+
 export function prepareGeometryDash(html) {
-  // The loader already retries runtime files on the upstream raw mirror, but
-  // its first request (the manifest) bypasses that helper and can stop boot
-  // before any of the actual game assets are requested.
   const manifestFetch="fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'})";
-  const manifestFallback="__gdFetchWithRawFallback('gd_assets.json?v=' + version(), {cache: 'no-cache'}, false)";
-  if(html.split(manifestFetch).length!==2 || !html.includes('function __gdFetchWithRawFallback(')) {
+  const manifestReader="cosmicGeometryManifest('gd_assets.json?v=' + version())";
+  const parseManifest="\n      .then(function (r) { if (!r.ok) throw new Error('Asset manifest HTTP ' + r.status); return r.json(); })";
+  if(html.split(manifestFetch+parseManifest).length!==2 || !html.includes('function __gdToRawUrl(')) {
     throw new Error('Unrecognized Webport asset loader');
   }
-  html=html.replace(manifestFetch,manifestFallback);
+  html=html.replace(manifestFetch+parseManifest,manifestReader);
   // Drop the pinned fork's parallel guard and mute script; Cosmic owns both.
   html=html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi,(tag,code)=>
     code.includes('function gdSafeGetGamepads()')||code.includes('window.__gdIsMuted =')?'':tag
   ).replace(/^.*'<button type="button" data-gd-mute-toggle[^\n]*\n/gm,'');
   if(/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/.test(html))throw new Error('Unexpected Webport guard or mute markup');
-  const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();</script>';
+  const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();'+cosmicGeometryManifest.toString()+'</script>';
   // The port hides its existing buttons. Reserve room for them without
   // letting the canvas overflow its stage on narrow or short screens.
   const controls=`<style data-cosmic-gd-controls>

@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Keep this exact launch URL in sync with the one Cosmic Pr-xy registry entry.
+  // Legacy companion origin, kept pinned for the retired bridge.
   const workerUrl = new URL('https://cosmicpr0xy.p-5778.workers.dev/');
   const app = 'cosmic-pr-xy';
   const audience = 'cosmic-pr-xy-relay';

@@ -73,7 +73,14 @@ function check() {
   if(process.env.COSMIC_VERIFY_PRXY_HANDOFF==='1'){
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
-    if(prxy.length!==1||prxy[0].path!=='https://cosmicpr0xy.p-5778.workers.dev/')throw new Error('Unexpected production Pr-xy launcher.');
+    const launcher='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+    if(prxy.length!==1||prxy[0].path!==launcher||registry.some(app=>String(app.path).includes('cosmicpr0xy.p-5778.workers.dev')))throw new Error('Unexpected production Pr-xy launcher.');
+    for (const path of [launcher,'https://cosmicpr0xy.p-5778.workers.dev/']) {
+      const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
+      const page=readSignedPage(launcherPath,cookie);
+      if(page.status!==200||!page.body.includes(`src="${launcher}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
+        throw new Error('Current or cached launcher link does not serve the fixed DogeHub iframe.');
+    }
     const expectedLogin=readFileSync('apps/cosmic-pr-xy/login.html','utf8');
     for (const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
       const login=parseResponse(request(path,['-H','Accept: text/html']));
@@ -132,13 +139,13 @@ function check() {
     const response=parseResponse(request('/api/cosmic-pr-xy/session-config',['-H','@-'],`Cookie: ${cookie}\n`));
     const config=JSON.parse(response.body);
     if(response.status!==200||typeof config.ready!=='boolean'||typeof config.signingSecretConfigured!=='boolean'||
-       (config.ready&&!config.signingSecretConfigured))throw new Error('Invalid production Pr-xy session configuration status.');
+       config.ready!==false)throw new Error('Invalid production Pr-xy session configuration status.');
     const lines=[
-      'Production Pr-xy: the registered launcher and pinned postMessage bridge match; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
+      'Production Pr-xy: XHunter75 is the registered launcher; legacy links use the same CDN iframe; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
       `Production Pr-xy: signing secret configured: ${config.signingSecretConfigured?'yes':'no'}; embedded launch ready: ${config.ready?'yes':'no'}.`
     ];
     lines.forEach(line=>console.log(line));
-    console.log(`::notice title=Cosmic Pr-xy account handoff::Live bridge matches. Signed-out and cross-origin denial passed. Signing secret configured: ${config.signingSecretConfigured?'yes':'no'}. Embedded launch ready: ${config.ready?'yes':'no'}.`);
+    console.log(`::notice title=Cosmic Pr-xy account handoff::CDN launcher and legacy URL compatibility passed. Signed-out and cross-origin denial passed. Signing secret configured: ${config.signingSecretConfigured?'yes':'no'}. Embedded launch ready: ${config.ready?'yes':'no'}.`);
     if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n')+'\n');
   }
   if(process.env.COSMIC_VERIFY_MUSIC_CATALOG==='1'){

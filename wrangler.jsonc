@@ -2,11 +2,12 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "cosmicv2",
   "main": "worker.js",
+  "version_metadata": {"binding": "COSMIC_VERSION_METADATA"},
   "compatibility_date": "2026-09-09",
   "vars": {
     "COSMIC_HOSTED_SOURCE_SYNC": "enabled",
     "COSMIC_SESSION_ISSUER": "https://cosmicv2.v75ultimate.workers.dev",
-    "COSMIC_PRXY_EMBED_ENABLED": "enabled",
+    "COSMIC_PRXY_EMBED_ENABLED": "disabled",
     "COSMIC_DOGEHUB_COPIES": "Ultimate-Guy/dogehub-staticv2,XHunter75/dogehub-static",
     "COSMIC_MAIL_AUTO_BACKUP": "enabled",
     "COSMIC_CLOUD_AUTO_BACKUP": "enabled"

@@ -19,7 +19,7 @@ try {
   if (!state.ok) throw new Error('Configuration request failed');
   const ready=(await state.json()).ready===true;
   const expectedEnabled=/"COSMIC_PRXY_EMBED_ENABLED"\s*:\s*"enabled"/.test(readFileSync('wrangler.jsonc','utf8'));
-  if (expectedEnabled && !ready) throw new Error('Enabled release is not ready');
+  if (ready!==expectedEnabled) throw new Error('Legacy companion readiness does not match the deployment configuration');
   stage='launch Chromium';
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
   stage='public Pr-xy login and invalid-credentials handling';
@@ -89,60 +89,29 @@ try {
     },{origin,account});
     return context;
   }
-  stage='signed-out direct launch is gated';
-  const denied=await openContext(null);
-  const deniedPage=await denied.newPage();
-  let openedWhileSignedOut=false;
-  deniedPage.on('framenavigated',frame=>{if(isRelayFrame(frame))openedWhileSignedOut=true;});
-  await deniedPage.goto(launch.href,{waitUntil:'domcontentloaded',timeout:15000});
-  // Entry can redirect an account-less browser back to the sign-in page,
-  // or keep it on the wrapper with the account overlay mounted.
-  await deniedPage.waitForFunction(()=>{
-    if (/^\/pages\/lessons\/lessons(?:\.html)?\/?$/.test(location.pathname)) return true;
-    return !!document.getElementById('cosmic-required-account') ||
-      (window.CosmicAccount?.isSignedIn()===false && window.__COSMIC_ACCOUNT_AUTHENTICATED__!==true &&
-       !document.querySelector('#appframe')?.getAttribute('src'));
-  },null,{timeout:12000});
-  if (openedWhileSignedOut || deniedPage.frames().some(isRelayFrame)) throw new Error('Signed-out launch reached the relay');
-  await denied.close();
-  console.log('::notice title=Cosmic Pr-xy browser handoff::Signed-out launch is gated and does not load the companion iframe.');
-
-  if (!ready) {
-    console.log('::notice title=Cosmic Pr-xy browser handoff::The release leaves launch disabled; signed-in verification did not run.');
-  } else if (!username || !accountToken) {
-    console.log('::warning title=Cosmic Pr-xy browser handoff::Signed-in launch not tested: no dedicated CI account is configured.');
-  } else {
-    stage='signed-in account and Apps catalog';
+  const cdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+  stage='old launcher URL no longer loads the legacy Worker';
+  const legacyContext=await browser.newContext();
+  const legacyPage=await legacyContext.newPage();
+  await legacyPage.goto(launch.href,{waitUntil:'domcontentloaded',timeout:15000});
+  const legacyFrame=legacyPage.locator('#appframe');
+  if(await legacyFrame.getAttribute('src')!==cdn || legacyPage.frames().some(isRelayFrame)) throw new Error('Old launcher embeds the wrong host');
+  await legacyContext.close();
+  stage='open Cosmic Pr-xy from the live Apps catalog';
+  if (username && accountToken) {
     const context=await openContext({username,account_token:accountToken});
     const page=await context.newPage();
     await page.goto(origin+'/apps/apps.html',{waitUntil:'domcontentloaded',timeout:15000});
     await page.waitForFunction(()=>window.__COSMIC_ACCOUNT_AUTHENTICATED__===true,null,{timeout:10000});
-    stage='open registered iframe from the Cosmic Apps entry';
     await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click({timeout:10000});
-    await page.waitForURL(url=>url.pathname==='/apps/app.html'||url.pathname==='/apps/app',{timeout:10000});
-    const frameElement=page.locator('#appframe[data-cosmic-prxy]');
-    await page.waitForFunction(url=>document.querySelector('#appframe[data-cosmic-prxy]')?.src===url,relayOrigin+'/',{timeout:12000});
-    const frame=await (await frameElement.elementHandle()).contentFrame();
-    await frame.waitForURL(url=>url.origin===relayOrigin,{waitUntil:'domcontentloaded',timeout:12000});
-
-    stage='receive a matching ticket in the registered production iframe';
-    // Exercise the documented request from the actual companion browsing context.
-    // Observe only a boolean; never return, decode, persist, or log the ticket.
-    const gotTicket=await frame.evaluate(origin=>new Promise(resolve=>{
-      const nonce=crypto.randomUUID();
-      const timeout=setTimeout(()=>done(false),10000);
-      function done(ok) {clearTimeout(timeout);window.removeEventListener('message',onMessage);resolve(ok);}
-      function onMessage(event) {
-        if (event.source===parent && event.origin===origin && event.data?.type==='cosmic-pr-xy:session-response' &&
-            event.data.nonce===nonce && typeof event.data.ticket==='string' && event.data.ticket.split('.').length===3) done(true);
-      }
-      window.addEventListener('message',onMessage);
-      parent.postMessage({type:'cosmic-pr-xy:session-request',app:'cosmic-pr-xy',audience:'cosmic-pr-xy-relay',nonce},origin);
-    }),origin);
-    if (!gotTicket) throw new Error('No corresponding ticket returned to iframe');
+    await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===cdn,{timeout:10000});
+    if(await page.locator('#appframe').getAttribute('src')!==cdn || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
     await context.close();
-    console.log('::notice title=Cosmic Pr-xy browser handoff::Signed-in Apps launch and matching production iframe ticket verified. Relay browsing was not tested.');
+    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the XHunter75 CDN iframe.');
+  } else {
+    console.log('::warning title=Cosmic Pr-xy Apps navigation::No dedicated account session configured; the old launcher and login checks still ran.');
   }
+  console.log('::notice title=Cosmic Pr-xy legacy launcher::The old Apps wrapper URL opens the XHunter75 CDN iframe; the companion Worker was not loaded.');
 } catch (_) {
   // Browser/network errors can contain request metadata. Output only the stage.
   console.error(`::error title=Cosmic Pr-xy browser handoff::Verification failed at stage: ${stage}.`);

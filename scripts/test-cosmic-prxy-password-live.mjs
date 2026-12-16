@@ -15,7 +15,7 @@ const priorLoginDigest='c3c36f62ca334d335d288cde41f9196fe564847b645eba406a443238
 const pinnedRef='cca11018c097d5dc4aa0ea4a080262618c96e580';
 const originalPinned=cdn.replace('@main',`@${pinnedRef}`);
 const secondCdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
-const dogehubLauncher=origin+'/apps/app.html?url='+encodeURIComponent(secondCdn)+'&name=DogeHub';
+const dogehubLauncher=origin+'/apps/app.html?url='+encodeURIComponent(secondCdn)+'&name=Cosmic+Pr-xy';
 const dogehubModule=secondCdn.replace('/index.svg','/UqXob4bh.js');
 const dogehubSandbox='allow-scripts allow-same-origin allow-top-navigation-by-user-activation';
 const secondPinned=secondCdn.replace('@main',`@${pinnedRef}`);
@@ -184,6 +184,7 @@ async function verifyDogeHubEngine(frame){
     return storage && self.origin==='https://cdn.jsdelivr.net' && typeof navigator.serviceWorker?.register==='function';
   });
   requireThat(browserSupport,'DogeHub origin, storage, and service worker API');
+  requireThat(!/Page fallback:|Ultraviolet exhausted its retries/i.test(await frame.evaluate(()=>document.querySelector('#root')?.textContent||'')),'old fallback text must not appear when the DogeHub engine renders');
 }
 
 async function verifyApp(page){
@@ -299,11 +300,16 @@ try {
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
+      const appTarget=await page.evaluate(async ()=>{
+        const apps=await (await fetch('/apps/apps.json',{cache:'no-store'})).json();
+        return apps.find(app=>app.name==='Cosmic Pr-xy')?.path;
+      });
+      requireThat(appTarget===secondCdn,'live Cosmic Pr-xy Apps catalog target');
       const module=page.waitForResponse(r=>r.url()===dogehubModule);
       const frame=await openDogeHubEmbed(page);
       requireThat((await module).status()===200,'DogeHub engine module HTTP status');
       await verifyDogeHubEngine(frame);
-      return `${dogehubLauncher} → iframe ${secondCdn}; ${dogehubModule} HTTP 200, engine mounted, local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
+      return `${dogehubLauncher} → iframe ${secondCdn}; ${dogehubModule} HTTP 200, engine mounted without the old fallback text; local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);

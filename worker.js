@@ -8242,13 +8242,14 @@ async function handleDeveloperSysinfo(request, env) {
   });
 }
 
-function handleDeploymentStatus(request) {
+function handleDeploymentStatus(request, env) {
   return jsonResponse(request, {
     ok: true,
     service: 'cosmicv2',
     source_commit: COSMIC_DEPLOYMENT_COMMIT,
+    worker_version_id: env.COSMIC_VERSION_METADATA?.id || null,
     hub_release: 'cosmic-hub-v12',
-    service_worker_cache: 'cosmic-shell-v10'
+    service_worker_cache: 'cosmic-shell-v18'
   });
 }
 
@@ -10962,6 +10963,7 @@ function cosmicPrxySearchResults(items) {
 const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
 const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
 const COSMIC_DOGEHUB_FRAME='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+const COSMIC_RETIRED_PRXY_ORIGIN='https://cosmicpr0xy.p-5778.workers.dev';
 const COSMIC_PRXY_APP_ANCESTOR='https://cosmicv2.v75ultimate.workers.dev';
 const COSMIC_PRXY_STATUS_COOKIE='__Secure-cosmic_prxy_status';
 const COSMIC_PRXY_STATUS_AGE=30*24*60*60;
@@ -11016,12 +11018,14 @@ async function hasCosmicPrxyStatusSession(request,env) {
   } catch (_) { return false; }
   finally { clearTimeout(timer); }
 }
-function cosmicDogeHubLauncher(request) {
+function cosmicDogeHubLauncher(request,env) {
   // Only this one public launcher bypasses page injection and the outer Apps
   // gate. The DogeHub engine still asks Cosmic to verify account plus Entry.
   const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
   const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff',
     'Content-Security-Policy':`default-src 'none'; style-src 'nonce-${nonce}'; frame-src ${COSMIC_PRXY_CDN_ANCESTOR}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
+  if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
+  if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
   const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;background:#050b11}iframe{display:block;width:100%;height:100%;border:0}</style><iframe id="appframe" title="DogeHub Pr-xy" src="${COSMIC_DOGEHUB_FRAME}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe></html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }
@@ -11135,8 +11139,15 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname) &&
-        url.searchParams.getAll('url').length===1 && url.searchParams.get('url')===COSMIC_DOGEHUB_FRAME) return cosmicDogeHubLauncher(request);
+    if ((request.method==='GET' || request.method==='HEAD') && /^\/apps\/app(?:\.html)?$/.test(url.pathname)) {
+      const targets=url.searchParams.getAll('url');
+      try {
+        // Cached catalogs and old Cosmic launcher URLs may still name the
+        // retired companion. Render the fixed DogeHub frame, never that host.
+        if (new URL(targets[0],url.origin).origin===COSMIC_RETIRED_PRXY_ORIGIN ||
+            (targets.length===1 && targets[0]===COSMIC_DOGEHUB_FRAME)) return cosmicDogeHubLauncher(request,env);
+      } catch (_) {}
+    }
     if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/return-config') return request.method==='GET'
       ? cosmicPrxySessionReply({copies:cosmicDogeHubCopies(env),pages:cosmicDogeHubPages(env)}) : cosmicPrxySessionReply({error:'method-not-allowed'},405);
@@ -11263,7 +11274,7 @@ export default {
     if (url.pathname === '/api/site-state') return handleSiteState(request, env);
     if (url.pathname === '/api/admin/site-state') return handleAdminSiteState(request, env);
     if (url.pathname === '/api/admin/global') return handleAdminGlobal(request, env);
-    if (url.pathname === '/api/deployment-status') return handleDeploymentStatus(request);
+    if (url.pathname === '/api/deployment-status') return handleDeploymentStatus(request, env);
     if (url.pathname === '/api/developer/sysinfo') return handleDeveloperSysinfo(request, env);
     if (url.pathname === '/api/hub-diagnostics') {
       // Internal asset diagnostic: only released to Entry-session holders so

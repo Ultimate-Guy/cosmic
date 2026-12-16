@@ -32,6 +32,43 @@
     return id;
   }
 
+  const unreachable = 'Could not reach Cosmic. Check your connection and try again.';
+  async function readJson(response) {
+    try {
+      const value = await response.json();
+      return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+    } catch (_) { return null; }
+  }
+
+  function retryMessage(response, data) {
+    const header = response.headers.get('Retry-After')?.trim();
+    let seconds;
+    if (header && /^\d+$/.test(header)) seconds = Number(header);
+    else if (header) seconds = (Date.parse(header) - Date.now()) / 1000;
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      if (typeof data?.retry_after_ms === 'number' && data.retry_after_ms >= 0) seconds = data.retry_after_ms / 1000;
+      else if (typeof data?.retry_after === 'number' && data.retry_after >= 0) seconds = data.retry_after;
+    }
+    if (!Number.isFinite(seconds) || seconds <= 0) return 'Too many attempts. Wait and try again.';
+    const amount = Math.ceil(seconds >= 60 ? seconds / 60 : seconds);
+    const unit = seconds >= 60 ? 'minute' : 'second';
+    return `Too many attempts. Try again in ${amount} ${unit}${amount === 1 ? '' : 's'}.`;
+  }
+
+  function loginFailure(response, data) {
+    if (response.status === 429 || data?.error === 'rate-limited') return retryMessage(response, data);
+    if (response.status >= 500 || response.status === 408 || data?.error === 'cosmic-cloud-unavailable') return unreachable;
+    switch (data?.error) {
+      case 'invalid-credentials': return 'Username or password is incorrect.';
+      case 'site-banned': return 'This account is blocked from Cosmic.';
+      case 'cloud-login-not-enabled': return 'Password sign-in is not set up for this Cosmic account.';
+      case 'device-id-required': return 'Cosmic could not identify this browser. Reload the page and try again.';
+      case 'missing-fields': return 'Enter a valid Cosmic username and password.';
+      case 'invalid-json': return 'Cosmic could not read your sign-in request. Reload the page and try again.';
+      default: return response.status === 401 ? 'Username or password is incorrect.' : 'Cosmic returned an unexpected sign-in response. Try again.';
+    }
+  }
+
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -44,21 +81,37 @@
     try {
       const device = deviceId();
       const options = {credentials:'same-origin', mode:'same-origin', redirect:'error', cache:'no-store'};
-      const login = await fetch('/api/accounts/login', {...options, method:'POST', signal:AbortSignal.timeout(15000),
-        headers:{'Content-Type':'application/json','X-Cosmic-Device':device}, body:JSON.stringify({username,password})});
-      const data = await login.json();
-      if (login.status === 202 && data.pending === true) {
+      let login;
+      try {
+        login = await fetch('/api/accounts/login', {...options, method:'POST', signal:AbortSignal.timeout(15000),
+          headers:{'Content-Type':'application/json','X-Cosmic-Device':device}, body:JSON.stringify({username,password})});
+      } catch (_) {
+        status.textContent = unreachable;
+        return;
+      }
+      const data = await readJson(login);
+      if (login.status === 202 && data?.pending === true) {
         status.textContent = 'This browser is waiting for owner approval. Log in again after it is approved.';
         return;
       }
-      if (!login.ok || typeof data.username !== 'string' || !data.username || typeof data.account_token !== 'string' || !data.account_token) {
-        status.textContent = ({'invalid-credentials':'Username or password is incorrect.', 'rate-limited':'Too many attempts. Wait and try again.',
-          'site-banned':'This account is blocked from Cosmic.'})[data.error] || 'Could not sign in. Try again.';
+      if (!login.ok || data?.ok !== true || typeof data.username !== 'string' || !data.username || typeof data.account_token !== 'string' || !data.account_token) {
+        status.textContent = loginFailure(login, data);
         return;
       }
-      const verify = await fetch('/api/cosmic-profile?username='+encodeURIComponent(data.username), {...options,
-        signal:AbortSignal.timeout(8000), headers:{Authorization:'Bearer '+data.account_token,'X-Cosmic-Device':device}});
-      if (!verify.ok) throw new Error('session-check-failed');
+      let verify;
+      try {
+        verify = await fetch('/api/cosmic-profile?username='+encodeURIComponent(data.username), {...options,
+          signal:AbortSignal.timeout(8000), headers:{Authorization:'Bearer '+data.account_token,'X-Cosmic-Device':device}});
+      } catch (_) {
+        status.textContent = unreachable;
+        return;
+      }
+      if (!verify.ok) {
+        status.textContent = verify.status >= 500 ? unreachable
+          : verify.status === 429 ? retryMessage(verify,await readJson(verify))
+          : 'Cosmic could not verify your account session. Log in again to continue.';
+        return;
+      }
       localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({username:data.username,account_token:data.account_token}));
       localStorage.setItem('cosmicCurrentUserV1', data.username);
       // Account sign-in never grants Entry. Only the Worker can validate the

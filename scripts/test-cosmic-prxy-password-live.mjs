@@ -13,8 +13,10 @@ const unlisted='https://example.com/';
 const returning=target=>login+'?return='+encodeURIComponent(target);
 const loginTitle='Log in to Cosmic Pr-xy';
 const entryRequired="You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.";
+const incorrect='Username or password is incorrect.';
+const unreachable='Could not reach Cosmic. Check your connection and try again.';
 const rejected='The return link is not allowed. Cosmic Pr-xy will open instead.';
-const publicText=[loginTitle,entryRequired,rejected,'Username or password is incorrect.',
+const publicText=[loginTitle,entryRequired,rejected,incorrect,unreachable,
   'This browser is waiting for owner approval. Log in again after it is approved.',
   'Could not complete Cosmic sign-in. Please try again.', 'Could not sign in. Try again.',
   'Too many attempts. Wait and try again.', 'Cosmic Pr-xy','AP Calculus AB','Not found'];
@@ -114,18 +116,33 @@ async function verifyForm(page,url){
   await page.getByRole('button',{name:'Log in',exact:true}).waitFor({state:'visible'});
   return response;
 }
-async function signIn(page){
-  await page.getByLabel('Username').fill(username);
-  await page.getByLabel('Password').fill(password);
+async function submitLogin(page,user,pass){
+  await page.getByLabel('Username').fill(user);
+  await page.getByLabel('Password').fill(pass);
   const [response]=await Promise.all([
     page.waitForResponse(r=>r.url()===origin+'/api/accounts/login'&&r.request().method()==='POST'),
     page.getByRole('button',{name:'Log in',exact:true}).click()
   ]);
-  if(response.status()!==200){
+  const request=response.request(), sent=request.postDataJSON(), headers=request.headers();
+  requireThat(Object.keys(sent).sort().join(',')==='password,username' && sent.username===user && sent.password===pass &&
+    headers['content-type']==='application/json' && headers['x-cosmic-device']===device,'request format');
+  const data=await response.json();
+  return {status:response.status(),data};
+}
+async function signIn(page){
+  const {status,data}=await submitLogin(page,username,password);
+  if(status!==200){
     await page.locator('#login-status').filter({hasText:/incorrect|waiting|could not|too many/i}).waitFor({timeout:2500}).catch(()=>{});
-    accountDenied=[202,401,403,429].includes(response.status());
+    accountDenied=[202,401,403,429].includes(status);
     throw new Error('Account API did not authorize the test browser');
   }
+  requireThat(data.ok===true && data.username===username && typeof data.account_token==='string' && data.account_token.length>0 &&
+    typeof data.session?.id==='string' && data.session.device_label==='Login session' &&
+    typeof data.session.created_at==='number' && typeof data.session.last_seen_at==='number','successful response shape');
+  return `login API HTTP 200 ${JSON.stringify({ok:true,username:'[test account]',account_token:'[redacted]',session:{id:'[redacted]',device_label:'Login session',created_at:data.session.created_at,last_seen_at:data.session.last_seen_at}})}`;
+}
+function observeEntry(page){
+  return page.waitForResponse(r=>r.url()===origin+'/api/entry-auth'&&r.request().method()==='GET').then(r=>r.status());
 }
 async function verifyEntry(context,expected){
   const r=await context.request.get(origin+'/api/entry-auth',{maxRedirects:0,timeout:8000});
@@ -181,22 +198,36 @@ try {
     console.log('::warning title=Pr-xy tests 1-3::NOT RUN. An authorized dedicated username, password, approved browser device ID, and signed Entry session are required. No account login was attempted.');
     if(process.env.COSMIC_PRXY_REQUIRE_ACCOUNT==='true') failed=true;
   } else {
+    for (const wrong of [true,false]) {
+      await test(wrong?'Pr-xy wrong password':'Pr-xy unknown username',async page=>{
+        await verifyForm(page,wrong?login:clean);
+        const entryChecks=[];
+        page.on('request',r=>{if(r.url()===origin+'/api/entry-auth')entryChecks.push(r.url());});
+        const {status,data}=await submitLogin(page,wrong?username:`prxyunknown${randomBytes(6).toString('hex')}`,wrong?randomBytes(24).toString('hex'):password);
+        requireThat(status===401 && Object.keys(data).sort().join(',')==='error,ok' && data.ok===false && data.error==='invalid-credentials','invalid credential response');
+        await page.getByText(incorrect,{exact:true}).waitFor({state:'visible'});
+        requireThat(page.url()===(wrong?login:clean) && await page.title()===loginTitle && entryChecks.length===0,'failed login must stay put without checking Entry');
+        return `${page.url()} (HTTP 200, ${loginTitle}); POST application/json {username,password}, X-Cosmic-Device (values omitted). Login API HTTP ${status} ${JSON.stringify(data)}. ${incorrect} No Entry request.`;
+      },{account:true});
+    }
     await test('Pr-xy test 1 - Entry sign-in',async (page,context)=>{
       await verifyEntry(context,true);
       await verifyForm(page,login);
-      await signIn(page);
+      const [entryStatus,evidence]=await Promise.all([observeEntry(page),signIn(page)]);
+      requireThat(entryStatus===200,'Entry response');
       await verifyApp(page);
-      return `${login} → ${app}; title Cosmic Pr-xy, visible address input and New tab button.`;
+      return `${login} → ${app}; title Cosmic Pr-xy, visible address input and New tab button; ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=true.`;
     },{account:true,entry:true});
     if (!accountDenied) await test('Pr-xy test 2 - no Entry',async (page,context)=>{
       await verifyEntry(context,false);
       await verifyForm(page,login);
-      await signIn(page);
+      const [entryStatus,evidence]=await Promise.all([observeEntry(page),signIn(page)]);
+      requireThat(entryStatus===200,'Entry response');
       await page.getByText(entryRequired,{exact:true}).waitFor({state:'visible'});
       await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor({state:'visible'});
       requireThat(page.url()===login && await page.title()===loginTitle,'must stay at the original URL');
       await verifyEntry(context,false);
-      return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link.`;
+      return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link. ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=false.`;
     },{account:true});
     if (!accountDenied) await test('Pr-xy test 3a - allowed return',async (page,context,targetStatus)=>{
       await verifyEntry(context,true);

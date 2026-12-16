@@ -7,7 +7,7 @@
     "COSMIC_HOSTED_SOURCE_SYNC": "enabled",
     "COSMIC_SESSION_ISSUER": "https://cosmicv2.v75ultimate.workers.dev",
     "COSMIC_PRXY_EMBED_ENABLED": "enabled",
-    "COSMIC_DOGEHUB_COPIES": "Ultimate-Guy/dogehub-staticv2",
+    "COSMIC_DOGEHUB_COPIES": "Ultimate-Guy/dogehub-staticv2,XHunter75/dogehub-static",
     "COSMIC_MAIL_AUTO_BACKUP": "enabled",
     "COSMIC_CLOUD_AUTO_BACKUP": "enabled"
   },

@@ -51,10 +51,10 @@ try{
   }
   r=await get('/api/cosmic-pr-xy/return-config',{headers:{Origin:'https://cdn.jsdelivr.net'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
-  assert.deepEqual((await r.json()).copies,['Ultimate-Guy/dogehub-staticv2']);
+  assert.deepEqual((await r.json()).copies,['Ultimate-Guy/dogehub-staticv2','XHunter75/dogehub-static']);
   r=await get('/apps/cosmic-pr-xy/session-check.html',{headers:{Origin:'https://ultimate-guy.github.io'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
-  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io$/);
+  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/xhunter75\.github\.io https:\/\/cdn\.jsdelivr\.net$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');

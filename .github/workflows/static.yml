@@ -18,9 +18,20 @@ on:
           - deploy
           - validation
           - search
+          - prxy-login
           - backup
           - neon
           - moderator
+      prxy_ephemeral_account:
+        description: "Request a disposable Pr-xy test account and wait for Cosmic owner approval"
+        type: boolean
+        required: false
+        default: false
+      require_prxy_account:
+        description: "Fail the Pr-xy sign-in diagnostic if its dedicated account secrets are missing"
+        type: boolean
+        required: false
+        default: true
       full_catalog_audit:
         description: "Run the expensive full live catalog audit (validation task only)"
         type: boolean
@@ -573,6 +584,34 @@ jobs:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
         run: node scripts/check-cosmic-prxy-search-live.mjs
+
+  validate-prxy-password-login:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'prxy-login' }}
+    name: Verify production Pr-xy password sign-in and framing
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser test dependency
+        run: npm install --no-save playwright-core@1.55.0
+      - name: Check the live login in Chromium
+        env:
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_PRXY_TEST_USERNAME: ${{ secrets.COSMIC_PRXY_TEST_USERNAME }}
+          COSMIC_PRXY_TEST_PASSWORD: ${{ secrets.COSMIC_PRXY_TEST_PASSWORD }}
+          COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
+          COSMIC_PRXY_REQUIRE_ACCOUNT: ${{ inputs.require_prxy_account }}
+          COSMIC_PRXY_EPHEMERAL_ACCOUNT: ${{ inputs.prxy_ephemeral_account }}
+        run: |
+          set -euo pipefail
+          CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          CHROME_PATH="$CHROME" node scripts/test-cosmic-prxy-password-live.mjs
 
   github-pages:
     env:

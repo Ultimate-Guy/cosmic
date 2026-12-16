@@ -56,7 +56,7 @@ const isValidCosmicUsername=value=>{
 const cosmicUsernameKey=value=>normalizeCosmicUsername(value).toLowerCase();
 const accountLogin=new Function('crypto','normalizeCosmicUsername','isValidCosmicUsername','cosmicUsernameKey','return ({'+worker.slice(loginStart,loginEnd).trim()+'}).accountLogin')(webcrypto,normalizeCosmicUsername,isValidCosmicUsername,cosmicUsernameKey);
 
-function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/1.0'}={}){
+function makeLoginFixture({trusted=[],rateLimited=false,ip='203.0.113.25',userAgent='Test Browser/1.0'}={}){
   const state={
     trusted:new Set(trusted),
     requests:new Map(),
@@ -119,7 +119,7 @@ function makeLoginFixture({trusted=[],ip='203.0.113.25',userAgent='Test Browser/
     cosmicDeviceKey:async request=>request.deviceKeys?.[0]||request.deviceKey,
     hashSessionToken:digest,
     passwordHash:async password=>password==='correct-password'?'valid-hash':'wrong-hash',
-    consumeRateLimit:async()=>true,
+    consumeRateLimit:async()=>!rateLimited,
     createAccountSession:async(username,token,request,label)=>{
       const session={id:'session-'+(state.sessions.length+1),device_label:label,created_at:Date.now(),last_seen_at:Date.now()};
       state.sessions.push({username,token,deviceKey:request.deviceKey});
@@ -166,6 +166,12 @@ const wrongPassword=await fixture.login('device-hash-wrong','not-the-password');
 assert.equal(wrongPassword.status,401,'a wrong password must be rejected before a device request is created');
 assert.equal(wrongPassword.body.error,'invalid-credentials');
 assert.equal(fixture.state.requests.size,0);
+
+const limitedFixture=makeLoginFixture({trusted:[firstDevice],rateLimited:true});
+const limited=await limitedFixture.login(secondDevice);
+assert.equal(limited.status,429);
+assert.deepEqual(limited.body,{ok:false,error:'rate-limited'});
+assert.equal(limitedFixture.state.notifications.length,0,'a throttled request must not send another approval notification');
 
 const newDevice=await fixture.login(secondDevice);
 assert.equal(newDevice.status,202,'a new browser on an account with a trusted device must be held for owner approval');

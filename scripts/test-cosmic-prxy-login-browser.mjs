@@ -58,7 +58,7 @@ const entryCookie=entryAuth.headers.get('set-cookie').match(/^study_session=([^;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
 try {
   let nonCosmicCredentialRequests=0;
-  async function open({entry=false,entryUnavailable=false}={}){
+  async function open({entry=false,entryUnavailable=false,loginResponse,profileResponse}={}){
     const page=await browser.newPage();
     if(entry) await page.context().addCookies([{url:origin,name:'study_session',value:entryCookie,httpOnly:true,secure:true}]);
     await page.route('**/*',async route=>{
@@ -70,6 +70,10 @@ try {
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
         return route.abort();
       }
+      if(loginResponse && url.pathname==='/api/accounts/login') {
+        return loginResponse==='offline'?route.abort('failed'):route.fulfill(loginResponse);
+      }
+      if(profileResponse && url.pathname==='/api/cosmic-profile') return route.fulfill(profileResponse);
       if(entryUnavailable && url.pathname==='/api/entry-auth') return route.fulfill({status:503,body:''});
       const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body?{body}:{})}),env);
       return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
@@ -102,6 +106,40 @@ try {
   assert.equal(await fresh.evaluate(()=>sessionStorage.getItem('cosmicGamesAccessGrantedV1')),null);
   assert.deepEqual(calls,['/login','/login','/login','/profile']);
   await fresh.close();
+
+  const json=(status,body,headers)=>({status,json:body,headers});
+  for(const [response,message] of [
+    ['offline','Could not reach Cosmic. Check your connection and try again.'],
+    [{status:503,body:'<h1>Service unavailable</h1>'},'Could not reach Cosmic. Check your connection and try again.'],
+    [json(429,{ok:false,error:'rate-limited'}),'Too many attempts. Wait and try again.'],
+    [{status:429,body:'Rate limit',headers:{'Retry-After':'90'}},'Too many attempts. Try again in 2 minutes.'],
+    [json(429,{ok:false,error:'rate-limited',retry_after_ms:2500}),'Too many attempts. Try again in 3 seconds.'],
+    [json(429,{ok:false,error:'rate-limited',retry_after:1}),'Too many attempts. Try again in 1 second.'],
+    [json(409,{ok:false,error:'cloud-login-not-enabled'}),'Password sign-in is not set up for this Cosmic account.'],
+    [json(428,{ok:false,error:'device-id-required'}),'Cosmic could not identify this browser. Reload the page and try again.'],
+    [json(403,{ok:false,error:'site-banned'}),'This account is blocked from Cosmic.'],
+    [json(400,{ok:false,error:'missing-fields'}),'Enter a valid Cosmic username and password.'],
+    [json(200,{ok:true}),'Cosmic returned an unexpected sign-in response. Try again.']
+  ]) {
+    const page=await open({entry:true,loginResponse:response});
+    const checked=[];
+    page.on('request',request=>{if(request.url()===origin+'/api/entry-auth')checked.push(request.url());});
+    await page.goto(origin+loginPath);
+    await submit(page,username,password);
+    await page.getByText(message,{exact:true}).waitFor();
+    assert.equal(page.url(),origin+loginPath);
+    assert.equal(checked.length,0,'account failures never proceed to Entry');
+    assert.ok(await page.getByRole('button',{name:'Log in'}).isEnabled());
+    assert.equal(await page.evaluate(()=>localStorage.getItem('cosmicCloudAccountV1')),null);
+    await page.close();
+  }
+  const deniedProfile=await open({entry:true,profileResponse:json(401,{ok:false,error:'unauthorized'})});
+  await deniedProfile.goto(origin+loginPath);
+  await submit(deniedProfile,username,password);
+  await deniedProfile.getByText('Cosmic could not verify your account session. Log in again to continue.',{exact:true}).waitFor();
+  assert.equal(deniedProfile.url(),origin+loginPath);
+  assert.equal(await deniedProfile.evaluate(()=>localStorage.getItem('cosmicCloudAccountV1')),null);
+  await deniedProfile.close();
 
   const approved=await open({entry:true});
   await approved.goto(origin+loginPath);

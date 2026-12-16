@@ -11198,7 +11198,7 @@ export default {
       if (url.pathname === '/limit-lab') {
         return Response.redirect(new URL('/limit-lab/'+url.search,url.origin),308);
       }
-      if (/^\/limit-lab\/(?:$|(?:exam|formulas)\/|units\/[1-6]\/(?:[a-z0-9-]+\/)?$|assets\/(?:site\.css|no-js\.css|mark\.svg|core\.mjs|study\.mjs)$)/.test(url.pathname)) {
+      if (/^\/limit-lab\/(?:(?:exam|formulas)\/|units\/[1-6]\/(?:[a-z0-9-]+\/)?|assets\/(?:site\.css|no-js\.css|mark\.svg|core\.mjs|study\.mjs))?$/.test(url.pathname)) {
         if (!env.ASSETS) return new Response(null,{status:503});
         const source=await env.ASSETS.fetch(request);
         const headers=new Headers(source.headers);

@@ -284,6 +284,12 @@ jobs:
           print('Offline cache, extension catalog/source scan, touch overlay, and API wiring checks passed.')
           PY
 
+      - name: Build and verify Limit Lab curriculum
+        run: |
+          npm ci --prefix calculus-study
+          npm test --prefix calculus-study
+          npm run build --prefix calculus-study -- --cosmic
+
       - name: Verify actual Wrangler asset routing and Entry gate
         run: node scripts/test-cosmic-asset-routing.mjs
 

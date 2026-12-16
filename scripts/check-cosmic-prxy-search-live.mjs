@@ -74,13 +74,25 @@ function check() {
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
     if(prxy.length!==1||prxy[0].path!=='https://cosmicpr0xy.p-5778.workers.dev/')throw new Error('Unexpected production Pr-xy launcher.');
-    const login=readSignedPage('/apps/cosmic-pr-xy/login.html','');
-    if(login.status!==200 || !login.body.includes('Log in to Cosmic Pr-xy') ||
-       /cosmic-entry-cloak\.js|cosmic-notification-toasts\.js/.test(login.body) ||
-       !/^content-security-policy:[^\r\n]*frame-ancestors 'none'/im.test(login.headers)) {
-      throw new Error('Production Pr-xy sign-in page is missing or is not isolated from app overlays.');
+    const expectedLogin=readFileSync('apps/cosmic-pr-xy/login.html','utf8');
+    for (const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
+      const login=parseResponse(request(path,['-H','Accept: text/html']));
+      if(login.status!==200 || /cloak|global\s+notice|choose how cosmic opens/i.test(login.body) ||
+         login.body.trim()!==expectedLogin.trim() ||
+         !/^content-security-policy:[^\r\n]*frame-ancestors 'none'/im.test(login.headers)) {
+        throw new Error(`Production Pr-xy sign-in at ${path} differs from the isolated login page.`);
+      }
     }
-    console.log('::notice title=Cosmic Pr-xy sign-in::Public login route verified with isolated page scripts and the frame-ancestors policy.');
+    console.log('::notice title=Cosmic Pr-xy sign-in::Both public URLs serve the committed login HTML without cloak or Global Notice text and with frame-ancestors none.');
+    const study=readSignedPage('/','');
+    const lab=readSignedPage('/limit-lab/','');
+    if(study.status!==200 || !study.body.includes('href="/limit-lab/"') ||
+       !study.body.includes('action="/api/entry-auth" method="post"') ||
+       !study.body.includes('action="/api/study-account-request" method="post"') ||
+       lab.status!==200 || !lab.body.includes('72</strong>') || !lab.body.includes('href="/limit-lab/exam/"')) {
+      throw new Error('Production study page lost Limit Lab or its existing account forms.');
+    }
+    console.log('::notice title=Cosmic calculus::Public Limit Lab course and existing Study Studio sign-in and account request forms verified.');
     const wrapper=readSignedPage('/apps/app.html',cookie);
     const bridge=readSignedPage('/scripts/cosmic-prxy-session.js',cookie);
     if(wrapper.status!==200||!wrapper.body.includes('/scripts/cosmic-prxy-session.js')||

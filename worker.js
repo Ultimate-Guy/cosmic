@@ -9625,6 +9625,7 @@ body{background:#f5f7fc}
   <h1 class="page-title" id="study-heading">AP Calculus AB — Interactive Study Studio</h1>
   <p class="page-sub">Build confidence one concept at a time. Explore clear formula references, worked examples and quick checks for Units 1–6.</p>
   <div class="study-tags"><span>6 course units</span><span>Worked examples</span><span>Practice at your pace</span></div>
+  <p><a class="signin-btn" href="/limit-lab/">Open Limit Lab: 72 lessons, practice, and a mixed exam →</a></p>
 </section>
 <noscript><p class="page-sub">JavaScript is disabled — the quizzes and the Formula Sheet tab need it, but the Unit 1 formula list and worked example still read fine.</p></noscript>
 <p class="section-label">Choose where to start</p>
@@ -11193,11 +11194,27 @@ export default {
     }
 
     if (request.method === 'GET' || request.method === 'HEAD') {
+      // Serve just the generated study materials here, not project source or account assets.
+      if (url.pathname === '/limit-lab') {
+        return Response.redirect(new URL('/limit-lab/'+url.search,url.origin),308);
+      }
+      if (/^\/limit-lab\/(?:(?:exam|formulas)\/|units\/[1-6]\/(?:[a-z0-9-]+\/)?|assets\/(?:site\.css|no-js\.css|mark\.svg|core\.mjs|study\.mjs))?$/.test(url.pathname)) {
+        if (!env.ASSETS) return new Response(null,{status:503});
+        const source=await env.ASSETS.fetch(request);
+        const headers=new Headers(source.headers);
+        headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+        headers.set('Referrer-Policy','no-referrer');
+        headers.set('X-Content-Type-Options','nosniff');
+        return assetResponse(new Response(source.body,{status:source.status,headers}));
+      }
       // Only the first-party login page and its own assets are public. Do not
       // inject site scripts here or turn account sign-in into an Entry grant.
       if (/^\/apps\/cosmic-pr-xy\/login(?:\.html|\.js|\.css)?$/.test(url.pathname)) {
         if (!env.ASSETS) return new Response(null,{status:503});
-        const source=await env.ASSETS.fetch(request);
+        const assetUrl=new URL(url.pathname === '/apps/cosmic-pr-xy/login.html' ? '/apps/cosmic-pr-xy/login' : url.pathname,url.origin);
+        // Resolve both public spellings to the same asset without an external
+        // redirect, conditional request, or shared UI transformation.
+        const source=await env.ASSETS.fetch(new Request(assetUrl,{method:request.method}));
         const headers=new Headers(source.headers);
         headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         headers.set('Referrer-Policy','no-referrer');

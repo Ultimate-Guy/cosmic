@@ -10,7 +10,7 @@ const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@47a1cfd/index.svg';
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const workerSource=await readFile('worker.js');
 const worker=(await import('data:text/javascript;base64,'+workerSource.toString('base64'))).default;
-const publicFiles=new Set([loginPath,'/apps/cosmic-pr-xy/login.js','/apps/cosmic-pr-xy/login.css']);
+const publicFiles=new Set([loginPath.slice(0,-5),'/apps/cosmic-pr-xy/login.js','/apps/cosmic-pr-xy/login.css']);
 const calls=[];
 const env={
   ENTRY_ACCESS_CODE:'fixture-entry-code', COSMIC_ADMIN_PASSWORD:'fixture-entry-owner',
@@ -19,7 +19,7 @@ const env={
     if(path===appPath) return new Response('<main id="prxy-fixture">Protected Pr-xy app</main>',{headers:{'Content-Type':'text/html'}});
     if(!publicFiles.has(path)) return new Response(null,{status:404});
     const type=path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':'text/html';
-    return new Response(await readFile('.'+path),{headers:{'Content-Type':type}});
+    return new Response(await readFile('.'+(type==='text/html'?loginPath:path)),{headers:{'Content-Type':type}});
   }},
   USERNAME_REGISTRY:{idFromName:()=>0,get:()=>({async fetch(request){
     const url=new URL(request.url);

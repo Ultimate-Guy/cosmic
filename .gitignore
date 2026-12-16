@@ -13,3 +13,6 @@ __pycache__/
 
 # Local npm installs are never application source.
 node_modules/
+
+# Generated Limit Lab pages for the Cosmic Worker
+/limit-lab/

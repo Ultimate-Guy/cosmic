@@ -239,7 +239,7 @@ jobs:
           set -euo pipefail
           rm -rf _site
           mkdir -p _site
-          rsync -a --exclude='_site/' --exclude='neon-staging/' --exclude='node_modules/' --exclude='.git/' --exclude='.github/' --exclude='.gitignore' --exclude='.env*' --exclude='.dev.vars*' --exclude='__pycache__/' --exclude='*.pyc' ./ _site/
+          rsync -a --exclude='/calculus-study/' --exclude='/limit-lab/' --exclude='_site/' --exclude='neon-staging/' --exclude='node_modules/' --exclude='.git/' --exclude='.github/' --exclude='.gitignore' --exclude='.env*' --exclude='.dev.vars*' --exclude='__pycache__/' --exclude='*.pyc' ./ _site/
           cp wrangler.jsonc _site/wrangler.jsonc
           BUILD_TAG="${GITHUB_SHA:0:12}" python3 - <<'PY'
           from pathlib import Path
@@ -463,6 +463,11 @@ jobs:
           PY
           node scripts/calculus-learning.js --apply-site _site
           node scripts/bundle-games-platform.mjs _site "${GITHUB_SHA:0:12}"
+          npm ci --prefix calculus-study
+          npm run build --prefix calculus-study -- --cosmic
+          cp -a limit-lab _site/limit-lab
+          # The public credential page must ship verbatim after all site transforms.
+          cp apps/cosmic-pr-xy/login.{html,js,css} _site/apps/cosmic-pr-xy/
       - name: Verify post-entry Cosmic Platform launcher is in the deploy bundle
         run: |
           set -euo pipefail

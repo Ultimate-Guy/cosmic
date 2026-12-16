@@ -1,4 +1,6 @@
 // Manual production check. Do not record traces, screenshots, or raw API errors.
+import { randomBytes } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from 'playwright-core';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
@@ -16,13 +18,61 @@ const publicText=[loginTitle,entryRequired,rejected,'Username or password is inc
   'This browser is waiting for owner approval. Log in again after it is approved.',
   'Could not complete Cosmic sign-in. Please try again.', 'Could not sign in. Try again.',
   'Too many attempts. Wait and try again.', 'Cosmic Pr-xy','AP Calculus AB','Not found'];
-const username=process.env.COSMIC_PRXY_TEST_USERNAME?.trim();
-const password=process.env.COSMIC_PRXY_TEST_PASSWORD;
-const device=process.env.COSMIC_PRXY_TEST_DEVICE_ID?.trim();
+let username=process.env.COSMIC_PRXY_TEST_USERNAME?.trim();
+let password=process.env.COSMIC_PRXY_TEST_PASSWORD;
+let device=process.env.COSMIC_PRXY_TEST_DEVICE_ID?.trim();
+let signup, signupApproved=false;
+const ephemeral=process.env.COSMIC_PRXY_EPHEMERAL_ACCOUNT==='true';
 let browser, cookie, failed=false, accountDenied=false;
 
 function requireThat(value,label){ if(!value) throw new Error(label); }
 function notice(label,message){ console.log(`::notice title=${label}::${message}`); }
+async function accountApi(path,body,token){
+  const response=await fetch(origin+path,{
+    method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+    headers:{Origin:origin,'Content-Type':'application/json','X-Cosmic-Device':device,...(token?{Authorization:`Bearer ${token}`}:{})},
+    body:JSON.stringify(body)
+  });
+  return {status:response.status,data:await response.json().catch(()=>({}))};
+}
+async function requestEphemeralAccount(){
+  const run=process.env.GITHUB_RUN_ID;
+  const attempt=process.env.GITHUB_RUN_ATTEMPT||'1';
+  requireThat(/^\d{1,14}$/.test(run||'')&&/^\d{1,3}$/.test(attempt),'GitHub run identity');
+  username=`prxytest${run}${attempt}`;
+  password=randomBytes(24).toString('hex');
+  device=randomBytes(16).toString('hex');
+  const created=await accountApi('/api/usernames/reserve',{username,password,request_message:'Disposable Pr-xy sign-in verification. Please approve this request for the active CI run.'});
+  if(created.status!==200||!created.data.pending||!created.data.request_id||!created.data.request_token){
+    console.log(`::error title=Pr-xy temporary account::Signup request did not return pending approval (HTTP ${created.status}).`);
+    throw new Error('could not create request');
+  }
+  signup={request_id:created.data.request_id,request_token:created.data.request_token};
+  notice('Pr-xy temporary account',`Approve ${username} in the Cosmic owner account-request queue while this run is active (up to 12 minutes).`);
+  for(let i=0;i<60;i++){
+    const poll=await accountApi('/api/cosmic-features',{action:'account_request_status',...signup}).catch(()=>null);
+    if(poll?.data.status==='approved'){signupApproved=true;notice('Pr-xy temporary account',`${username} was approved.`);return;}
+    if(['cancelled','blocked','denied','rejected'].includes(poll?.data.status)) break;
+    await delay(12000);
+  }
+  console.log(`::error title=Pr-xy temporary account::${username} was not approved during this run; the live account tests could not proceed.`);
+  throw new Error('approval not received');
+}
+async function cleanEphemeralAccount(){
+  if(!signup) return;
+  if(!signupApproved){
+    const cancel=await accountApi('/api/cosmic-features',{action:'account_request_cancel',...signup});
+    if(cancel.data.ok===true){ notice('Pr-xy temporary account','Unapproved signup request cancelled.');return; }
+    // If owner approval landed exactly at the time limit, clean up only our account.
+    const poll=await accountApi('/api/cosmic-features',{action:'account_request_status',...signup});
+    if(poll.data.status!=='approved') return;
+  }
+  const auth=await accountApi('/api/accounts/login',{username,password});
+  if(auth.status!==200||auth.data.username!==username||!auth.data.account_token) throw new Error('could not authenticate disposable account for cleanup');
+  const deleted=await accountApi('/api/accounts/delete',{username,confirm_username:username,password},auth.data.account_token);
+  requireThat(deleted.data.ok===true,'could not delete disposable account');
+  notice('Pr-xy temporary account',`${username} was removed after the test attempt.`);
+}
 async function test(label,fn,options={}){
   let context, page, documentStatus, loginStatus, targetStatus;
   try {
@@ -126,6 +176,7 @@ try {
     return `${login} and ${clean} sent frame-ancestors 'none'. Chromium blocked the frame on ${outer}; the sandboxed ${child} target=_top click landed on ${login} (HTTP 200, ${loginTitle}, visible Log in button).`;
   });
 
+  if (ephemeral) { requireThat(cookie,'signed Entry session needed before requesting a disposable account'); await requestEphemeralAccount(); }
   if (!username || !password || !/^[a-f0-9]{32}$/.test(device||'') || !cookie) {
     console.log('::warning title=Pr-xy tests 1-3::NOT RUN. An authorized dedicated username, password, approved browser device ID, and signed Entry session are required. No account login was attempted.');
     if(process.env.COSMIC_PRXY_REQUIRE_ACCOUNT==='true') failed=true;
@@ -172,5 +223,9 @@ try {
   failed=true;
 } finally {
   await browser?.close();
+  if(ephemeral) {
+    try { await cleanEphemeralAccount(); }
+    catch (_) { console.log(`::warning title=Pr-xy temporary account::Could not confirm cleanup of ${username}.`); }
+  }
   if(failed) process.exitCode=1;
 }

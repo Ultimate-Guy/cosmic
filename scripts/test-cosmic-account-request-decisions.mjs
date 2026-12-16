@@ -9,7 +9,9 @@ const featureStart=worker.indexOf('  async cosmicFeatures(request)',updateStart)
 const chatStart=worker.indexOf('\n  async ',featureStart+12);
 assert.ok(updateStart>=0&&featureStart>updateStart&&chatStart>featureStart,'account request methods must be present');
 const methodsSource=worker.slice(updateStart,featureStart).trim()+',\n'+worker.slice(featureStart,chatStart).trim();
-const methods=new Function('crypto','return ({'+methodsSource+'})')(webcrypto);
+const methods=new Function('crypto','COSMIC_TEST_ACCOUNT','cosmicUsernameKey','return ({'+methodsSource+'})')(
+ webcrypto,'testuser',value=>String(value).normalize('NFC').trim().toLowerCase()
+);
 
 function fixture(requests,accounts=[],notifications=[],actor='thedevilangel',options={}){
  const state={
@@ -416,8 +418,8 @@ async function decide(instance,requestId,decision='allow'){
  const key=value=>normalize(value).toLowerCase();
  const privateName=value=>value===undefined||value===null||value===''?'':typeof value==='string'?value.normalize('NFC').trim():null;
  const valid=value=>{const name=normalize(value);return Array.from(name).length>=1&&Array.from(name).length<=128&&Array.from(name).every(char=>{const code=char.codePointAt(0);return !(code<=31||(code>=127&&code<=159)||code===0x2028||code===0x2029);});};
- const reserveMethods=new Function('crypto','normalizeCosmicUsername','cosmicUsernameKey','normalizeCosmicPrivateName','isValidCosmicUsername','return ({'+reserveSource+'})')(
-  webcrypto,normalize,key,privateName,valid
+ const reserveMethods=new Function('crypto','normalizeCosmicUsername','cosmicUsernameKey','normalizeCosmicPrivateName','isValidCosmicUsername','COSMIC_TEST_ACCOUNT','return ({'+reserveSource+'})')(
+  webcrypto,normalize,key,privateName,valid,'testuser'
  );
  const requests=new Map([['prior-block',{id:'prior-block',username:'candidate_block',status:'blocked'}]]);
  const rows=values=>({toArray:()=>values.map(value=>({...value}))});

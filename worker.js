@@ -129,6 +129,8 @@ function cosmicUsernameKey(value) {
   return normalizeCosmicUsername(value).toLowerCase();
 }
 
+const COSMIC_TEST_ACCOUNT = 'testuser';
+
 const COSMIC_ACHIEVEMENTS = [
   {
     "id": "first_contact",
@@ -1370,6 +1372,7 @@ class UsernameRegistry {
     return {key,account,session};
   }  async reserve(username, password='', preferredName='', privateNamePrompted=false, requestMessage='', deviceKey='') {
     const normalized=normalizeCosmicUsername(username),key=cosmicUsernameKey(normalized);
+    if(key===COSMIC_TEST_ACCOUNT)return this.json({ok:false,error:'username-reserved'},409);
     const privateName=normalizeCosmicPrivateName(preferredName);
     const message=typeof requestMessage==='string'?requestMessage.normalize('NFC').trim():'';
     if(!isValidCosmicUsername(normalized))return this.json({ok:false,error:'invalid-username'},400);
@@ -2584,6 +2587,36 @@ class UsernameRegistry {
     });
   }
 
+  async provisionTestAccount(request) {
+    if(request.headers.get('X-Cosmic-Admin-Verified')!=='1')return this.json({ok:false,error:'unauthorized'},401);
+    const input=await this.readLimitedJson(request,512);
+    if(!input.ok)return this.json({ok:false,error:input.error},input.status);
+    const {password}=input.value||{};
+    // Automation supplies a fresh random 32-byte password. Never return it.
+    if(typeof password!=='string'||!/^[a-f0-9]{64}$/.test(password))return this.json({ok:false,error:'invalid-test-password'},400);
+    const salt=crypto.randomUUID(),token=crypto.randomUUID(),hash=await this.passwordHash(password,salt),now=Date.now();
+    const sql=this.state.storage.sql;
+    sql.exec('CREATE TABLE IF NOT EXISTS cosmic_managed_test_account (username TEXT PRIMARY KEY, account_created_at INTEGER NOT NULL)');
+    const result=this.state.storage.transactionSync(()=>{
+      const account=sql.exec('SELECT created_at FROM accounts WHERE username=?',COSMIC_TEST_ACCOUNT).toArray()[0];
+      const managed=sql.exec('SELECT account_created_at FROM cosmic_managed_test_account WHERE username=?',COSMIC_TEST_ACCOUNT).toArray()[0];
+      if(account&&(!managed||account.created_at!==managed.account_created_at))return 'existing-unmanaged-account';
+      if(account){
+        sql.exec('UPDATE accounts SET password_salt=?,password_hash=?,account_token=? WHERE username=?',salt,hash,token,COSMIC_TEST_ACCOUNT);
+        sql.exec('UPDATE account_sessions SET revoked_at=? WHERE username=? AND revoked_at IS NULL',now,COSMIC_TEST_ACCOUNT);
+        sql.exec('DELETE FROM cosmic_chat_device_sessions WHERE username=?',COSMIC_TEST_ACCOUNT);
+        sql.exec('DELETE FROM cosmic_device_login_requests WHERE username=?',COSMIC_TEST_ACCOUNT);
+        sql.exec('DELETE FROM cosmic_chat_backup_codes WHERE username=?',COSMIC_TEST_ACCOUNT);
+        return 'rotated';
+      }
+      sql.exec('INSERT INTO accounts(username,created_at,account_token,password_salt,password_hash) VALUES (?,?,?,?,?)',COSMIC_TEST_ACCOUNT,now,token,salt,hash);
+      sql.exec('INSERT INTO cosmic_managed_test_account(username,account_created_at) VALUES (?,?) ON CONFLICT(username) DO UPDATE SET account_created_at=excluded.account_created_at',COSMIC_TEST_ACCOUNT,now);
+      return 'created';
+    });
+    if(result==='existing-unmanaged-account')return this.json({ok:false,error:result},409);
+    return this.json({ok:true,username:COSMIC_TEST_ACCOUNT,status:result},result==='created'?201:200);
+  }
+
   async adminDetail(username) {
     const key=cosmicUsernameKey(username);
     const account=await this.state.storage.sql.exec(
@@ -3096,7 +3129,7 @@ class UsernameRegistry {
 
   async chatAccountExists(username) {
     const key=cosmicUsernameKey(String(username||'').normalize('NFC').trim().replace(/^@/,''));
-    if(!isValidCosmicUsername(key))return false;
+    if(!isValidCosmicUsername(key)||key===COSMIC_TEST_ACCOUNT)return false;
     return !!(await this.state.storage.sql.exec('SELECT username FROM accounts WHERE username = ? COLLATE NOCASE',key).toArray()[0]);
   }
 
@@ -3155,8 +3188,8 @@ class UsernameRegistry {
     const boundedLimit=Math.max(1,Math.min(5000,Math.floor(Number(limit)||250)));
     const query=String(search||'').trim().toLowerCase().slice(0,80);
     const users=await this.state.storage.sql.exec(
-      "SELECT a.username FROM accounts a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE (?='' OR instr(lower(a.username),?)>0 OR instr(lower(COALESCE(p.display_name,'')),?)>0 OR EXISTS (SELECT 1 FROM cosmic_chat_nicknames n WHERE n.owner_username=? AND n.target_username=a.username AND instr(lower(n.nickname),?)>0)) AND NOT EXISTS (SELECT 1 FROM cosmic_chat_site_bans sb WHERE sb.username=a.username) AND NOT EXISTS (SELECT 1 FROM cosmic_chat_bans cb WHERE cb.username=a.username) ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username=a.username),0) DESC,a.username ASC LIMIT ?",
-      query,query,query,currentUser,query,boundedLimit
+      "SELECT a.username FROM accounts a LEFT JOIN cosmic_chat_profiles p ON p.username=a.username WHERE a.username<>? AND (?='' OR instr(lower(a.username),?)>0 OR instr(lower(COALESCE(p.display_name,'')),?)>0 OR EXISTS (SELECT 1 FROM cosmic_chat_nicknames n WHERE n.owner_username=? AND n.target_username=a.username AND instr(lower(n.nickname),?)>0)) AND NOT EXISTS (SELECT 1 FROM cosmic_chat_site_bans sb WHERE sb.username=a.username) AND NOT EXISTS (SELECT 1 FROM cosmic_chat_bans cb WHERE cb.username=a.username) ORDER BY COALESCE((SELECT last_seen_at FROM cosmic_chat_presence WHERE cosmic_chat_presence.username=a.username),0) DESC,a.username ASC LIMIT ?",
+      COSMIC_TEST_ACCOUNT,query,query,query,currentUser,query,boundedLimit
     ).toArray();
     const roles=await this.state.storage.sql.exec('SELECT username,role,expires_at FROM cosmic_chat_roles').toArray(),roleMap=new Map(roles.map(row=>[row.username,row]));
     const suspensionRows=await this.state.storage.sql.exec('SELECT username,expires_at FROM cosmic_chat_role_suspensions').toArray(),suspensions=new Map(suspensionRows.map(row=>[row.username,Number(row.expires_at)]));
@@ -4561,6 +4594,7 @@ if(action==='quest-board-update'){
       return this.json({ok:false,error:'unauthorized'},401);
     }
     const user=auth.key;
+    if(user===COSMIC_TEST_ACCOUNT)return this.json({ok:false,error:'test-account-chat-disabled'},403);
     const role=await this.chatRole(user);
     if(!(await this.consumeRateLimit('chat-read:'+user,90,60*1000)))return this.json({ok:false,error:'rate-limited',message:'Cosmic Chat is refreshing too quickly. Wait a moment.'},429);
     const now=Date.now();
@@ -5474,6 +5508,7 @@ if(action==='quest-board-update'){
             requestId
           ).toArray()[0];
           if(!requestRow)throw new Error('request-not-found');
+          if(cosmicUsernameKey(requestRow.username)===COSMIC_TEST_ACCOUNT)throw new Error('username-reserved');
           if(requestRow.status==='cancelled')throw new Error('request-cancelled');
           if(requestRow.status==='blocked'){
             if(decision==='block')return {status:'blocked',username:requestRow.username,already_reviewed:true};
@@ -5543,7 +5578,7 @@ if(action==='quest-board-update'){
         return this.json({ok:true,...committed});
       }catch(error){
         console.error('Cosmic account approval failed:',String(error?.message||error?.name||'Error'));
-        const code=['request-not-found','request-cancelled','request-not-actionable','request-already-approved','account-not-verified','account-credential-mismatch','account-verification-failed','request-state-changed'].includes(error?.message)
+        const code=['username-reserved','request-not-found','request-cancelled','request-not-actionable','request-already-approved','account-not-verified','account-credential-mismatch','account-verification-failed','request-state-changed'].includes(error?.message)
           ?error.message:'account-storage-write-unavailable';
         const status=code==='request-not-found'?404:code==='account-storage-write-unavailable'?503:409;
         return this.json({ok:false,error:code,message:code==='account-not-verified'
@@ -6695,7 +6730,7 @@ if(action==='public_profile_save'){
     if(!ticket)return this.json({ok:false,error:'invalid-realtime-ticket'},401);
     const hash=await this.hashSessionToken('cosmic-chat-realtime:'+ticket),now=Date.now();
     const row=await this.state.storage.sql.exec('SELECT username,session_id,expires_at FROM cosmic_chat_ws_tickets WHERE ticket_hash=?',hash).toArray()[0];
-    if(!row||Number(row.expires_at)<=now)return this.json({ok:false,error:'invalid-realtime-ticket'},401);
+    if(!row||row.username===COSMIC_TEST_ACCOUNT||Number(row.expires_at)<=now)return this.json({ok:false,error:'invalid-realtime-ticket'},401);
     await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ws_tickets WHERE ticket_hash=?',hash);
     const account=await this.state.storage.sql.exec('SELECT id FROM account_sessions WHERE id=? AND username=? AND revoked_at IS NULL',row.session_id,row.username).toArray()[0];
     if(row.session_id&&!account)return this.json({ok:false,error:'session-revoked'},401);
@@ -6829,6 +6864,7 @@ if(action==='public_profile_save'){
       }
       return this.json({ok:true,banned:!!banned,scope,reason:banned?.reason||'',banned_by:banned?.banned_by||'',created_at:Number(banned?.created_at)||0});
     }
+    if (url.pathname === '/admin/test-account' && request.method === 'POST') return this.provisionTestAccount(request);
     if (url.pathname === '/login' && request.method === 'POST') return this.accountLogin(request);
     if (url.pathname === '/password' && request.method === 'POST') return this.accountPassword(request);
     if (url.pathname === '/password-recovery' && request.method === 'POST') return this.accountPasswordRecovery(request);
@@ -8008,6 +8044,7 @@ async function handleStudyAccountRequest(request,env) {
     'invalid-username':'Enter a valid username.',
     'invalid-password':'Choose a shorter password.',
     'taken':'That account already exists. Use sign in instead.',
+    'username-reserved':'That username is reserved. Choose another name.',
     'request-pending':'There is already a request for that username. Wait for the owner to review it.',
     'signup-blocked':'Account creation for this username is blocked.',
     'rate-limited':'Too many requests. Please wait and try again.'
@@ -11059,6 +11096,14 @@ export default {
       if (url.pathname.endsWith('/queue') && request.method !== 'GET') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       if (url.pathname.endsWith('/moderate') && request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
       return forwardRegistryPath(request, env, '/admin/community', { 'X-Cosmic-Admin-Verified': adminAuthorized ? '1' : '0' });
+    }
+    if (url.pathname === '/api/admin/test-account') {
+      if (request.method !== 'POST') return jsonResponse(request,{ok:false,error:'method-not-allowed'},405);
+      // Explicit admin bearer only; an Entry cookie or a browser admin cookie is not enough.
+      if (!/^Bearer \S+$/.test(request.headers.get('Authorization')||'') || !(await verifyAdminSession(request,env))) {
+        return jsonResponse(request,{ok:false,error:'unauthorized'},401);
+      }
+      return forwardRegistryPath(request,env,'/admin/test-account',{'X-Cosmic-Admin-Verified':'1'});
     }
     if (url.pathname === '/api/admin/accounts' || url.pathname === '/api/admin/account') return handleAdminAccounts(request, env);
     if (url.pathname === '/api/document-check' && request.method === 'GET') {

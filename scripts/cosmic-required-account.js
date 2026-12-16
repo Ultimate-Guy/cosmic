@@ -409,6 +409,7 @@
       localStorage.removeItem(ACCOUNT_KEY);
       localStorage.removeItem(CURRENT_USER_KEY);
     } catch (_) {}
+    await fetch('/apps/cosmic-pr-xy/session-check.html',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(2500)}).catch(()=>{});
     clearEntrySession();
     try { window.dispatchEvent(new Event('cosmic-account-logged-out')); } catch (_) {}
     try { window.dispatchEvent(new Event('cosmic-account-changed')); } catch (_) {}

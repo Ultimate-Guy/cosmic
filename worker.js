@@ -6855,6 +6855,14 @@ if(action==='public_profile_save'){
       } catch (_) {}
       return this.json({ ok: true, startup_error: value });
     }
+    if (url.pathname==='/prxy-status-session' && request.method==='POST') {
+      const id=await request.text();
+      if (!COSMIC_PRXY_STATUS_ID.test(id)) return new Response(null,{status:404});
+      const active=this.state.storage.sql.exec(
+        'SELECT 1 FROM account_sessions s JOIN accounts a ON a.username=s.username WHERE s.id=? AND s.revoked_at IS NULL',id
+      ).toArray()[0];
+      return new Response(null,{status:active?204:404});
+    }
     if(url.pathname==='/chat-realtime'&&request.method==='GET')return this.chatRealtimeConnect(request);
     if (url.pathname === '/reserve' && request.method === 'POST') {
       let body;
@@ -10951,6 +10959,76 @@ function cosmicPrxySearchResults(items) {
   }
   return results;
 }
+const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
+const COSMIC_PRXY_CHECK_PARENT='https://ultimate-guy.github.io';
+const COSMIC_PRXY_STATUS_COOKIE='__Secure-cosmic_prxy_status';
+const COSMIC_PRXY_STATUS_AGE=30*24*60*60;
+const COSMIC_PRXY_STATUS_ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+function cosmicDogeHubCopies(env) {
+  const configured=env.COSMIC_DOGEHUB_COPIES ?? 'Ultimate-Guy/dogehub-staticv2';
+  return String(configured).split(',').map(copy=>copy.trim()).filter(copy=>/^[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(copy));
+}
+function cosmicPrxyStatusCookie(value,maxAge) {
+  return `${COSMIC_PRXY_STATUS_COOKIE}=${value}; Path=${COSMIC_PRXY_CHECK_PATH}; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
+}
+function cosmicPrxyStatusKey(env) {
+  const secret=env.COSMIC_ADMIN_PASSWORD;
+  return typeof secret==='string' && secret ? hmacKey('cosmic-prxy-status-v1:'+secret) : null;
+}
+async function withCosmicPrxyStatusCookie(request,response,env) {
+  // Set the status cookie only after a successful first-party password login.
+  // The bearer token stays in the existing same-origin login response, never
+  // in this cookie or in the embeddable document.
+  if (response.status!==200 || request.headers.get('Origin')!==new URL(request.url).origin) return response;
+  try {
+    const key=await cosmicPrxyStatusKey(env);
+    if (!key) return response;
+    const login=await response.clone().json();
+    const id=login?.session?.id;
+    if (login?.ok!==true || typeof id!=='string' || !COSMIC_PRXY_STATUS_ID.test(id)) return response;
+    const payload=id+'.'+(Math.floor(Date.now()/1000)+COSMIC_PRXY_STATUS_AGE);
+    const signature=await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(payload));
+    response.headers.append('Set-Cookie',cosmicPrxyStatusCookie(payload+'.'+base64url(new Uint8Array(signature)),COSMIC_PRXY_STATUS_AGE));
+  } catch (_) { /* Optional status must not break normal sign-in. */ }
+  return response;
+}
+async function hasCosmicPrxyStatusSession(request,env) {
+  const match=(request.headers.get('Cookie')||'').match(/(?:^|;\s*)__Secure-cosmic_prxy_status=([a-f0-9-]{36})\.(\d{10})\.([A-Za-z0-9_-]{43})(?=;|$)/);
+  if (!match || !COSMIC_PRXY_STATUS_ID.test(match[1]) || Number(match[2])<=Math.floor(Date.now()/1000)) return false;
+  let timer;
+  try {
+    const key=await cosmicPrxyStatusKey(env);
+    if(!key || !await crypto.subtle.verify('HMAC',key,bytesFromBase64url(match[3]),new TextEncoder().encode(match[1]+'.'+match[2]))) return false;
+    const registry=env.USERNAME_REGISTRY;
+    return await Promise.race([
+      registry.get(registry.idFromName('global')).fetch(new Request('https://internal/prxy-status-session',{method:'POST',body:match[1]})).then(response=>response.status===204),
+      new Promise(resolve=>{timer=setTimeout(()=>resolve(false),1500);})
+    ]);
+  } catch (_) { return false; }
+  finally { clearTimeout(timer); }
+}
+async function handleCosmicPrxyStatusPage(request,env) {
+  const headers={'Cache-Control':'private, no-store','CDN-Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex'};
+  if (request.method==='POST') {
+    if(request.headers.get('Origin')!==new URL(request.url).origin) return new Response(null,{status:403,headers});
+    return new Response(null,{status:204,headers:{...headers,'Set-Cookie':cosmicPrxyStatusCookie('',0)}});
+  }
+  if (request.method!=='GET' && request.method!=='HEAD') return new Response(null,{status:405,headers});
+  const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
+  headers['Content-Type']='text/html; charset=utf-8';
+  headers['Content-Security-Policy']=`default-src 'none'; script-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors ${COSMIC_PRXY_CHECK_PARENT}`;
+  if (request.method==='HEAD') return new Response(null,{headers});
+  const [signedIn,entry]=await Promise.all([hasCosmicPrxyStatusSession(request,env),hasValidEntrySession(request,env)]);
+  return new Response(`<!doctype html><meta charset="utf-8"><title>Cosmic session status</title><script nonce="${nonce}">
+  if (window.parent !== window) window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.origin !== ${JSON.stringify(COSMIC_PRXY_CHECK_PARENT)} ||
+        event.data?.type !== 'cosmic-prxy-session-request') return;
+    window.parent.postMessage({type:'cosmic-prxy-session', signedIn:${signedIn}, entry:${entry}}, event.origin);
+  });
+  </script>`,{headers});
+}
+
 function cosmicPrxySessionReply(body,status=200) {
   return Response.json(body,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
 }
@@ -11036,6 +11114,9 @@ async function handleCosmicPrxySearch(request, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);
+    if (url.pathname==='/api/cosmic-pr-xy/return-config') return request.method==='GET'
+      ? cosmicPrxySessionReply({copies:cosmicDogeHubCopies(env)}) : cosmicPrxySessionReply({error:'method-not-allowed'},405);
     if (url.pathname==='/api/cosmic-pr-xy/session-config') return handleCosmicPrxySessionConfig(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/session') return handleCosmicPrxySession(request,env,url);
     if (url.pathname==='/api/music/download-config') return handleMusicDownloadConfig(request,env);
@@ -11208,7 +11289,7 @@ export default {
       // Keep the HttpOnly device hint aligned with the current browser ID.
       // A stale cookie is retained as a trusted fallback during login, but
       // the header is authoritative and should become the cookie going forward.
-      return cosmicWithDeviceCookie(response,request);
+      return withCosmicPrxyStatusCookie(request,cosmicWithDeviceCookie(response,request),env);
     }
     if (url.pathname === '/api/accounts/password' && request.method === 'POST') {
       return forwardRegistryPath(request, env, '/password');
@@ -11293,7 +11374,7 @@ export default {
         headers.set('X-Content-Type-Options','nosniff');
         return assetResponse(new Response(source.body,{status:source.status,headers}));
       }
-      // Only the first-party login page and its own assets are public. Do not
+      // Keep the first-party login page and its own assets separate. Do not
       // inject site scripts here or turn account sign-in into an Entry grant.
       if (/^\/apps\/cosmic-pr-xy\/login(?:\.html|\.js|\.css)?$/.test(url.pathname)) {
         if (!env.ASSETS) return new Response(null,{status:503});

@@ -2,6 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
+import {askPrxyStatus,mountPrxyStatus,verifyBlockedPrxyCookies,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
@@ -84,7 +85,7 @@ async function test(label,fn,options={}){
   let context, page, documentStatus, loginStatus, targetStatus;
   try {
     context=await browser.newContext({serviceWorkers:'block'});
-    if(options.entry) await context.addCookies([cookie]);
+    if(options.entry) await context.addCookies([{...cookie,httpOnly:true,secure:true,sameSite:'None'}]);
     if(options.account){
       await context.addInitScript(({origin,device})=>{
         if(location.origin===origin && window===window.top) localStorage.setItem('cosmicDeviceIdV1',device);
@@ -198,6 +199,18 @@ try {
     return `${login} and ${clean} sent frame-ancestors 'none'. Chromium blocked the frame on ${outer}; the sandboxed ${child} target=_top click landed on ${login} (HTTP 200, ${loginTitle}, visible Log in button).`;
   });
 
+  await test('DogeHub status - signed out and unlisted messages',async page=>{
+    await mountPrxyStatus(page,origin);
+    await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+    await verifyUnlistedPrxySender(page,origin);
+    return 'Public iframe HTTP 200; signedIn=false, entry=false. Message from an unlisted sibling origin received no reply; the real parent round-trip succeeded.';
+  });
+  await test('DogeHub status - unlisted frame',async page=>{
+    await mountPrxyStatus(page,origin,{unlisted:true});
+    requireThat(!page.frame({url:origin+'/apps/cosmic-pr-xy/session-check.html'}),'unlisted frame blocked');
+    return 'Chromium blocked the iframe and reported frame-ancestors https://ultimate-guy.github.io.';
+  });
+
   for (const offline of [true,false]) {
     await test(offline?'Pr-xy simulated API outage':'Pr-xy simulated API throttle',async page=>{
       const expected=offline?unreachable:'Too many attempts. Try again in 30 seconds.';
@@ -240,6 +253,11 @@ try {
       const [entryStatus,evidence]=await Promise.all([observeEntry(page),signIn(page)]);
       requireThat(entryStatus===200,'Entry response');
       await verifyApp(page);
+      await mountPrxyStatus(page,origin);
+      await askPrxyStatus(page,origin,{signedIn:true,entry:true});
+      notice('DogeHub status - signed in with Entry','PASS. HTTP 200, signedIn=true, entry=true; exact status-only reply.');
+      const blocked=await verifyBlockedPrxyCookies(page,origin,url=>fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)}));
+      notice('DogeHub status - third-party cookies blocked',`PASS (${blocked}). Public HTTP 200 iframe replied signedIn=false, entry=false within the bounded test window.`);
       return `${login} → ${app}; title Cosmic Pr-xy, visible address input and New tab button; ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=true.`;
     },{account:true,entry:true});
     if (!accountDenied) await test('Pr-xy test 2 - no Entry',async (page,context)=>{
@@ -260,6 +278,9 @@ try {
         notice('Pr-xy managed account Chat','HTTP 403 test-account-chat-disabled; no Chat presence established.');
       }
       await verifyEntry(context,false);
+      await mountPrxyStatus(page,origin);
+      await askPrxyStatus(page,origin,{signedIn:true,entry:false});
+      notice('DogeHub status - signed in without Entry','PASS. HTTP 200, signedIn=true, entry=false; exact status-only reply.');
       return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link. ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=false.`;
     },{account:true});
     if (!accountDenied) await test('Pr-xy test 3a - allowed return',async (page,context,targetStatus)=>{

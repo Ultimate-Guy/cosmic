@@ -615,6 +615,13 @@ jobs:
           node-version: "22"
       - name: Install browser test dependency
         run: npm install --no-save playwright-core@1.55.0
+      - name: Audit live DogeHub routes and framing headers
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-cosmic-routing-live.mjs audit
       - name: Check the live login in Chromium
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}

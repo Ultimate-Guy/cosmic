@@ -62,32 +62,55 @@ async function inventory(){
     }
   }
 }
+const urls=['/apps/app.html','/apps/app'].flatMap(path=>[cdn,legacy+'/'].map(target=>launcher(target).replace('/apps/app.html?',path+'?')));
+async function verifyLiveRoutes() {
+  const [marker,root,...embeds]=await Promise.all([
+    get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),...urls.map(get)
+  ]);
+  const release=marker.ok?await marker.json():{};
+  const checks=await Promise.all(embeds.map(async r=>{
+    const html=await r.text();
+    return {url:r.url,status:r.status,ok:r.ok,commit:r.headers.get('x-cosmic-commit'),
+      version:r.headers.get('x-cosmic-worker-version'),correctFrame:html.includes(`src="${cdn}"`),
+      fallback:hasFallback(html),containsLegacyHost:html.includes(legacy)};
+  }));
+  const valid=marker.ok&&release.service==='cosmicv2'&&/^[a-f0-9]{40}$/.test(release.source_commit)&&
+    (!expected||release.source_commit===expected)&&root.status===200&&!root.fallback&&
+    checks.every(r=>r.ok&&r.commit===release.source_commit&&(!release.worker_version_id||r.version===release.worker_version_id)&&
+      r.correctFrame&&!r.fallback&&!r.containsLegacyHost);
+  return {valid,markerStatus:marker.status,release,checks,root};
+}
+
 await inventory();
-const marker=await get(cosmic+'/api/deployment-status');
-const release=marker.ok?await marker.json():{};
 if(mode==='before') {
-  const [main,old]=await Promise.all([publicProbe(cosmic+'/'),publicProbe(legacy+'/')]);
+  const [marker,main,old]=await Promise.all([get(cosmic+'/api/deployment-status'),publicProbe(cosmic+'/'),publicProbe(legacy+'/')]);
+  const release=marker.ok?await marker.json():{};
   note('Previous public response',`${cosmic}/: HTTP ${main.status}, fallback=${main.fallback}; /api/deployment-status: ${clean(release.source_commit)}. ${legacy}/: HTTP ${old.status}, fallback=${old.fallback}; separately hosted.`);
 } else {
-  note('Live Worker marker',`${cosmic}/api/deployment-status: HTTP ${marker.status}; SHA ${clean(release.source_commit)||'not observed'}; binding version ${clean(release.worker_version_id)||'not observed'}.`);
-  if(!marker.ok||release.service!=='cosmicv2'||!(/^[a-f0-9]{40}$/).test(release.source_commit)||
-    (expected&&release.source_commit!==expected)) throw new Error('Public deployment marker did not match the expected revision.');
-  const [root,duckResult,cdnResult,pagesResult,legacyResult,...embeds]=await Promise.all([publicProbe(cosmic+'/'),publicProbe(duck),publicProbe(cdn),publicProbe(pages),publicProbe(legacy+'/'),...['/apps/app.html','/apps/app'].flatMap(path=>[cdn,legacy+'/'].map(target=>get(launcher(target).replace('/apps/app.html?',path+'?'))))]);
+  const externals=Promise.all([publicProbe(duck),publicProbe(cdn),publicProbe(pages),publicProbe(legacy+'/')]);
+  let snapshot;
+  // Each route can reach a different edge during a rollout. Wait for one
+  // complete matching snapshot rather than accepting a mixture of versions.
+  for(const delay of [0,2000,4000,8000,16000]) {
+    if(delay) {
+      console.log(`Live routes have not converged; retrying after ${delay} ms.`);
+      await new Promise(resolve=>setTimeout(resolve,delay));
+    }
+    snapshot=await verifyLiveRoutes().catch(()=>null);
+    if(snapshot?.valid)break;
+  }
+  const [duckResult,cdnResult,pagesResult,legacyResult]=await externals;
   note('Legacy direct response',`${legacy}/: HTTP ${legacyResult.status}; title ${legacyResult.title||'not observed'}; fallback=${legacyResult.fallback}.`);
   note('External DogeHub hosts',`${cdn}: HTTP ${cdnResult.status}, fallback=${cdnResult.fallback}; ${pages}: HTTP ${pagesResult.status}, fallback=${pagesResult.fallback}.`);
   const xfo=duckResult.headers?.get('x-frame-options');
   const csp=duckResult.headers?.get('content-security-policy')?.match(/(?:^|;)\s*frame-ancestors\s+([^;]+)/i)?.[1];
   note('DuckDuckGo framing headers',`${duck}: HTTP ${duckResult.status}; X-Frame-Options=${clean(xfo)||'not observed'}; CSP frame-ancestors=${clean(csp)||'not observed'}.`);
-  if(root.status!==200||root.fallback)throw new Error('Unexpected top-level Cosmic public entry response.');
-  for(const r of embeds){
-    const html=await r.text();
-    const correctFrame=html.includes(`src="${cdn}"`);
-    const fallback=hasFallback(html);
-    const commit=r.headers.get('x-cosmic-commit');
-    const version=r.headers.get('x-cosmic-worker-version');
-    note('Cosmic launcher response',`${r.url}: HTTP ${r.status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; XHunter75 iframe=${correctFrame}; fallback=${fallback}.`);
-    if(!r.ok||commit!==release.source_commit||(release.worker_version_id&&version!==release.worker_version_id)||
-      !correctFrame||fallback||html.includes(legacy)) throw new Error('Wrong version, frame, or old fallback on launcher.');
+  if(!snapshot)throw new Error('Unable to fetch the live Worker routes.');
+  const {release,markerStatus,checks,root,valid}=snapshot;
+  note('Live Worker marker',`${cosmic}/api/deployment-status: HTTP ${markerStatus}; SHA ${clean(release.source_commit)||'not observed'}; binding version ${clean(release.worker_version_id)||'not observed'}.`);
+  for(const {url,status,commit,version,correctFrame,fallback} of checks){
+    note('Cosmic launcher response',`${url}: HTTP ${status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; XHunter75 iframe=${correctFrame}; fallback=${fallback}.`);
   }
   note('Cosmic root response',`${cosmic}/: HTTP ${root.status}; fallback=${root.fallback}.`);
+  if(!valid)throw new Error('Live routes did not converge to the expected build, framing, and content.');
 }

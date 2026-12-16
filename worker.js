@@ -10967,7 +10967,7 @@ const COSMIC_PRXY_STATUS_ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 function cosmicDogeHubCopies(env) {
   const configured=env.COSMIC_DOGEHUB_COPIES ?? 'Ultimate-Guy/dogehub-staticv2';
-  return String(configured).split(',').map(copy=>copy.trim()).filter(copy=>/^[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(copy)).join(',');
+  return String(configured).split(',').map(copy=>copy.trim()).filter(copy=>/^[A-Za-z0-9_-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/.test(copy));
 }
 function cosmicPrxyStatusCookie(value,maxAge) {
   return `${COSMIC_PRXY_STATUS_COOKIE}=${value}; Path=${COSMIC_PRXY_CHECK_PATH}; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
@@ -11384,11 +11384,10 @@ export default {
         headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         headers.set('Referrer-Policy','no-referrer');
         headers.set('X-Content-Type-Options','nosniff');
-        if(request.method==='GET' && source.ok && /\/login(?:\.html)?$/.test(url.pathname)) {
-          const copies=cosmicDogeHubCopies(env);
-          const html=(await source.text()).replace('<html ',`<html data-dogehub-copies="${copies}" `);
+        if(request.method==='GET' && source.ok && url.pathname==='/apps/cosmic-pr-xy/login.js') {
+          const script=(await source.text()).replace('/* CONFIGURED_DOGEHUB_COPIES */ []',JSON.stringify(cosmicDogeHubCopies(env)));
           for(const name of ['Content-Length','Content-Encoding','ETag'])headers.delete(name);
-          return assetResponse(new Response(html,{status:source.status,headers}));
+          return assetResponse(new Response(script,{status:source.status,headers}));
         }
         return assetResponse(new Response(source.body,{status:source.status,headers}));
       }

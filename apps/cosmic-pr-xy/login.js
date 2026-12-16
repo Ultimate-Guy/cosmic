@@ -7,7 +7,7 @@
   const submit = form.querySelector('button');
   const fallback = '/apps/cosmic-pr-xy/';
   const returnValues = new URLSearchParams(location.search).getAll('return');
-  const dogeHubCopies = new Set((document.documentElement.dataset.dogehubCopies || '').split(','));
+  const dogeHubCopies = new Set(/* CONFIGURED_DOGEHUB_COPIES */ []);
   function allowedReturn(raw) {
     try {
       const url = new URL(raw);

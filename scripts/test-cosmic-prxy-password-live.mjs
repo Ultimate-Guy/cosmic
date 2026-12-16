@@ -1,6 +1,6 @@
 // Manual production check. Do not record traces, screenshots, or raw API errors.
-import { randomBytes } from 'node:crypto';
-import { appendFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import {askPrxyStatus,dogehubCdnFixture,dogehubPages,mountPrxyStatus,verifyBlockedPrxyCookies,verifyCdnStatusChain,verifyDirectCdnStatusIgnored,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
@@ -11,11 +11,14 @@ const clean=origin+'/apps/cosmic-pr-xy/login';
 const app=origin+'/apps/cosmic-pr-xy/';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const unlisted='https://example.com/';
+const priorLoginDigest='c3c36f62ca334d335d288cde41f9196fe564847b645eba406a44323813a91d7f'; // production source at 177a989
+const pinnedRef='cca11018c097d5dc4aa0ea4a080262618c96e580';
+const originalPinned=cdn.replace('@main',`@${pinnedRef}`);
 const secondCdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
 const dogehubLauncher=origin+'/apps/app.html?url='+encodeURIComponent(secondCdn)+'&name=DogeHub';
 const dogehubModule=secondCdn.replace('/index.svg','/UqXob4bh.js');
 const dogehubSandbox='allow-scripts allow-same-origin allow-top-navigation-by-user-activation';
-const secondPinned=secondCdn.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580');
+const secondPinned=secondCdn.replace('@main',`@${pinnedRef}`);
 const statusUrl=origin+'/apps/cosmic-pr-xy/session-check.html';
 const chainUrls=`${dogehubCdnFixture} (intercepted CDN fixture) → ${dogehubPages} (live Pages) → ${statusUrl} (live Worker)`;
 const returning=target=>login+'?return='+encodeURIComponent(target);
@@ -37,7 +40,7 @@ let browser, cookie, failed=false, accountDenied=false;
 
 function requireThat(value,label){ if(!value) throw new Error(label); }
 function notice(label,message){
-  console.log(/^(DogeHub embed|Pr-xy deployed revision)/.test(label)?`::notice title=${label}::${message}`:`${label}: ${message}`);
+  console.log(/^(DogeHub embed|Pr-xy deployed revision|Pr-xy login bytes|DogeHub configured origins|DogeHub verified returns|DogeHub CDN return - unlisted|DogeHub status - signed out)/.test(label)?`::notice title=${label}::${message}`:`${label}: ${message}`);
   if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,`- **${label}:** ${message}\n`);
 }
 async function accountApi(path,body,token){
@@ -107,7 +110,7 @@ async function test(label,fn,options={}){
       try { mainDocument=req.isNavigationRequest()&&req.frame()===page.mainFrame(); } catch (_) {}
       if (mainDocument) {
         documentStatus=response.status();
-        if([cdn,secondCdn,secondPinned].includes(response.url())) targetStatus=response.status();
+        if([cdn,originalPinned,secondCdn,secondPinned].includes(response.url())) targetStatus=response.status();
       }
     });
     const evidence=await fn(page,context,()=>targetStatus);
@@ -198,13 +201,37 @@ try {
     const sha=version.ok && (await version.json()).source_commit;
     requireThat(/^[a-f0-9]{40}$/.test(sha),'deployment marker');
     notice('Pr-xy deployed revision',sha);
-  } catch (_) { notice('Pr-xy deployed revision','Could not read the deployed SHA using the authorized Entry session.'); }
+  } catch (_) {
+    if (managed) throw new Error('Could not verify the deployed revision');
+    notice('Pr-xy deployed revision','Could not read the deployed SHA using the authorized Entry session.');
+  }
+
+  await test('DogeHub configured origins',async (page,context)=>{
+    const corsOrigin='https://cdn.jsdelivr.net';
+    const configUrl=origin+'/api/cosmic-pr-xy/return-config';
+    const configResponse=await context.request.get(configUrl,{headers:{Origin:corsOrigin},maxRedirects:0});
+    requireThat(configResponse.status()===200 && !configResponse.headers()['access-control-allow-origin'],'return config CORS');
+    const config=await configResponse.json();
+    requireThat(config.copies?.length===2 && config.copies.includes('Ultimate-Guy/dogehub-staticv2') && config.copies.includes('XHunter75/dogehub-static'),'exact configured DogeHub copies');
+    requireThat(config.pages?.length===2 && config.pages.some(page=>page.origin==='https://ultimate-guy.github.io' && page.repo==='dogehub-staticv2') &&
+      config.pages.some(page=>page.origin==='https://xhunter75.github.io' && page.repo==='dogehub-static'),'configured Pages parents');
+    const status=await context.request.get(statusUrl,{headers:{Origin:corsOrigin},maxRedirects:0});
+    requireThat(status.status()===200 && !status.headers()['access-control-allow-origin'] &&
+      status.headers()['content-security-policy']?.split('; frame-ancestors ')[1]===`https://ultimate-guy.github.io https://xhunter75.github.io ${corsOrigin} ${origin}`,'status iframe ancestor policy');
+    const preflight=await context.request.fetch(origin+'/api/accounts/login',{method:'OPTIONS',headers:{Origin:corsOrigin,'Access-Control-Request-Method':'POST'},maxRedirects:0});
+    requireThat(preflight.status()===204 && !preflight.headers()['access-control-allow-origin'],'jsDelivr login CORS preflight');
+    return `${configUrl} and ${statusUrl}: both expected Pages parents, exact ancestor policy. No jsDelivr CORS, including OPTIONS ${origin}/api/accounts/login.`;
+  });
 
   await test('Pr-xy test 4 - framing',async page=>{
+    const baseline=readFileSync(new URL('../apps/cosmic-pr-xy/login.html',import.meta.url));
+    requireThat(createHash('sha256').update(baseline).digest('hex')===priorLoginDigest,'checkout login HTML differs from the prior production baseline');
     for(const url of [login,clean]){
       const response=await verifyForm(page,url);
+      requireThat((await response.body()).equals(baseline),'live login HTML differs from the prior production baseline');
       requireThat(/(?:^|;)\s*frame-ancestors 'none'\s*(?:;|$)/i.test(response.headers()['content-security-policy']||''),'CSP');
     }
+    notice('Pr-xy login bytes',`PASS. ${login} and ${clean} both match the previous production login bytes; SHA-256 ${priorLoginDigest}.`);
     // These test-only documents are fulfilled locally by Chromium, on origins
     // different from Cosmic. The Cosmic document is always fetched from production.
     const outer='https://prxy-frame-test.example/';
@@ -358,15 +385,19 @@ try {
       notice('DogeHub status - signed in without Entry',`PASS. ${chainUrls}: signedIn=true, entry=false, status frame blank.`);
       return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link. ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=false.`;
     },{account:true});
-    for (const [label,target] of [['original main',cdn],['second main',secondCdn],['second commit',secondPinned]]) {
+    const verifiedReturns=[];
+    for (const [label,target] of [['original main',cdn],['original commit',originalPinned],['second main',secondCdn],['second commit',secondPinned]]) {
       if (!accountDenied) await test(`DogeHub CDN return - ${label}`,async (page,context,targetStatus)=>{
         await verifyEntry(context,true);
         await verifyForm(page,returning(target));
         await signIn(page);
         await page.waitForURL(target,{waitUntil:'commit'});
+        requireThat(targetStatus()===200,'allowlisted return must reach the SVG with HTTP 200');
+        verifiedReturns.push(target);
         return `${returning(target)} → ${target}; destination HTTP ${targetStatus()??'not observed'}. The assertion checks navigation, not the remote SVG contents.`;
       },{account:true,entry:true});
     }
+    if (verifiedReturns.length===4) notice('DogeHub verified returns',`PASS. Top-level login returned to all four URLs (HTTP 200): ${verifiedReturns.join(' | ')}.`);
     if (!accountDenied) await test('DogeHub CDN return - unlisted',async (page,context)=>{
       await verifyEntry(context,true);
       let escaped=false;

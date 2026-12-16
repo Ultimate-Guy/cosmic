@@ -529,6 +529,13 @@ jobs:
       # deploy, using the same wrangler auth path the deploy step itself relies
       # on (the token is known to allow deploys; wrangler reads the value from
       # stdin in non-interactive CI).
+      - name: Inventory Pr-xy production routes before deployment
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/check-cosmic-routing-live.mjs before
       - name: Sync Entry access code to the Worker secret
         working-directory: _site
         env:
@@ -558,6 +565,14 @@ jobs:
           COSMIC_EXPECTED_COMMIT: ${{ github.sha }}
           COSMIC_DEPLOYMENT_CHECK_ATTEMPTS: '4'
         run: node scripts/check-cosmic-deployment.mjs
+
+      - name: Verify DogeHub routes and Worker version after deployment
+        timeout-minutes: 2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COSMIC_EXPECTED_COMMIT: ${{ github.sha }}
+        run: node scripts/check-cosmic-routing-live.mjs after
 
       - name: Verify signed-in production search and music catalog
         timeout-minutes: 2

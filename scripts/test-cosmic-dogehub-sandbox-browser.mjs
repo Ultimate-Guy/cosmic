@@ -5,8 +5,8 @@ import { chromium } from 'playwright-core';
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const dogehub='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
 const apps=JSON.parse(await readFile('apps/apps.json','utf8'));
-assert.equal(apps.find(app=>app.name==='DogeHub')?.path,dogehub);
-assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,'https://cosmicpr0xy.p-5778.workers.dev/');
+assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,dogehub);
+assert.ok(apps.every(app=>!app.path.includes('cosmicpr0xy.p-5778.workers.dev')));
 const login=cosmic+'/apps/cosmic-pr-xy/login.html?return='+encodeURIComponent(dogehub);
 const worker=(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
 // The versioned test uses the public card's SVG/foreignObject structure and

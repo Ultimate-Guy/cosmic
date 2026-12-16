@@ -1,8 +1,8 @@
 [
   {
     "name": "Cosmic Pr-xy",
-    "description": "Cosmic's multi-tab browser, connected through your Cosmic account.",
-    "path": "https://cosmicpr0xy.p-5778.workers.dev/",
+    "description": "DogeHub Pr-xy. Sign in on Cosmic, not in the embedded page.",
+    "path": "https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg",
     "entry": "",
     "icon": "fas fa-globe",
     "category": "Pr-xy",
@@ -13,19 +13,6 @@
       "utility"
     ],
     "featured": true
-  },
-  {
-    "name": "DogeHub",
-    "description": "DogeHub Pr-xy. Sign in on Cosmic, not in the embedded page.",
-    "path": "https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg",
-    "entry": "",
-    "icon": "fas fa-external-link-alt",
-    "category": "Pr-xy",
-    "tags": [
-      "dogehub",
-      "launcher"
-    ],
-    "featured": false
   },
   {
     "name": "Cosmic AI",

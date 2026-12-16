@@ -61,6 +61,11 @@ try{
   const launchHtml=await r.text();
   assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
   assert.doesNotMatch(launchHtml,/cloak|cosmic-site|<script|http-equiv|dogehub-staticv2/i);
+  r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
+  assert.equal(r.status,200);
+  const oldLaunch=await r.text();
+  assert.match(oldLaunch,/src="https:\/\/cdn\.jsdelivr\.net\/gh\/XHunter75\/dogehub-static@main\/index.svg"/);
+  assert.doesNotMatch(oldLaunch,/cosmicpr0xy\.p-5778|Page fallback/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');
   for(const route of ['/music/online','/music/online.html']){r=await get(route);assert.equal(r.status,404,'online music must remain Entry gated');}

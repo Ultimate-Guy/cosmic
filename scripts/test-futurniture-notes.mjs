@@ -105,7 +105,7 @@ assert.equal(fallbackResult.optionId, "query", "Failover must skip fixed destina
 assert.deepEqual(fallbackResult.attempted, ["cosmic", "query"]);
 assert.equal(fallbackCalls.length, 3, "Failover probes the preferred route twice before checking a target-aware route");
 
-assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "https://cosmicpr0xy.p-5778.workers.dev/"),
+assert.ok(apps.some(item => item.name === "Cosmic Pr-xy" && item.path === "https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg"),
   "Cosmic Pr-xy must launch the companion Worker from the Cosmic Apps registry");
 assert.ok(apps.some(item => item.name === "Futurniture" && item.path === "futurniture/index.html"),
   "Futurniture must remain registered independently");

@@ -9,9 +9,9 @@ const [registry, shell, accountScript, bridge, workerSource] = await Promise.all
 ].map(read));
 const [app, ...duplicates] = JSON.parse(registry).filter(row => row.name === 'Cosmic Pr-xy');
 assert.equal(duplicates.length, 0);
-assert.equal(app.path, 'https://cosmicpr0xy.p-5778.workers.dev/');
+assert.equal(app.path, 'https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg');
 assert.match(shell, /bindCosmicPrxySession\?\.\(frame,target\)/);
-const relayOrigin = new URL(app.path).origin;
+const relayOrigin = 'https://cosmicpr0xy.p-5778.workers.dev';
 const origin = 'https://cosmic.test';
 const issuer = 'https://cosmic.test/prxy-issuer';
 const testKey = () => randomBytes(32).toString('hex');
@@ -131,10 +131,10 @@ vm.runInNewContext(helper+'\nwindow.CosmicAccount={requestPrxyTicket};\n'+bridge
   ACCOUNT_KEY:'cosmicCloudAccountV1',read:()=>saved,savedAccountToken:a=>a?.account_token || '',
   cosmicDeviceHeaders:value=>new Headers(value),fetch:mint
 });
-for (const url of ['https://other.test/',app.path+'other',app.path+'?other=1']) {
+for (const url of ['https://other.test/',relayOrigin+'/other',relayOrigin+'/?other=1']) {
   assert.equal(window.bindCosmicPrxySession(frame,new URL(url)),false);
 }
-assert.equal(window.bindCosmicPrxySession(frame,new URL(app.path)),true);
+assert.equal(window.bindCosmicPrxySession(frame,new URL(relayOrigin+'/')),true);
 const message=(nonce,data={},event={})=>({source,origin:relayOrigin,data:{type:'cosmic-pr-xy:session-request',app:'cosmic-pr-xy',audience:'cosmic-pr-xy-relay',nonce,...data},...event});
 const dispatch=event=>listeners.get('message')(event);
 await dispatch(message('signed_out'));

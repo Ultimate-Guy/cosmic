@@ -11,6 +11,14 @@ const browser = await chromium.launch({executablePath:process.env.CHROME_PATH, a
 ]});
 const context = await browser.newContext({viewport:{width:1000,height:650}});
 const page = await context.newPage();
+const forceManifestFallback=process.env.COSMIC_GEOMETRY_SIMULATE_CDN_FAILURE==='1';
+let blockedManifests=0;
+if(forceManifestFallback) {
+  await context.route('https://cdn.jsdelivr.net/gh/Ale7208/geometry-dash-wasm/gd_assets.json?*',async route=>{
+    blockedManifests++;
+    await route.fulfill({status:503,headers:{'access-control-allow-origin':'*'},body:'Simulated manifest outage'});
+  });
+}
 const failures = new Set();
 const transfers = new Map();
 let stage='Entry session';
@@ -35,11 +43,15 @@ try {
     if(document.body?.classList.contains('playing'))return {playing:true};
   },null,{timeout:165000});
   assert.deepEqual(await result.jsonValue(),{playing:true});
+  if(forceManifestFallback) {
+    assert.ok(blockedManifests>0,'intercepted the CDN manifest');
+    assert.equal(transfers.get('raw.githubusercontent.com/Ale7208/geometry-dash-wasm/main/gd_assets.json'),200,'manifest loaded from the raw fallback');
+  }
   stage='check game controls';
   await page.locator('#canvas').waitFor({state:'visible',timeout:6000});
   await page.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
   await page.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
-  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.`);
+  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.${forceManifestFallback?' The CDN manifest was deliberately unavailable; the real upstream mirror supplied it.':''}`);
 } catch (_) {
   const state=await page.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);
   const details=JSON.stringify({state,transfers:transfers.size,failures:[...failures].slice(0,8)}).replace(/[\r\n%]/g,' ').slice(0,1200);

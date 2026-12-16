@@ -27,6 +27,8 @@ await call('/files/eaglercraft-26.2-r46-music.html',{method:'HEAD'});
 assert.equal(requests[1].url,`https://media.githubusercontent.com/media/Ultimate-Guy/dicestack/${revision}/files/eaglercraft-26.2-r46-music.html`);
 const upstreamFixture=`<!doctype html><html><head><meta charset="utf-8"><script>function gdSafeGetGamepads(){}</script><script>navigator.getGamepads();</script></head><body>
 <button id="fsBtn">Fullscreen</button><script>window.__gdIsMuted = () => false; let gdMuteBtn;</script><script>
+async function __gdFetchWithRawFallback(url, init, attemptedRaw) {}
+function manifest() { return fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'}); }
 var tools='settings' +
  '<button type="button" data-gd-mute-toggle>Mute game audio</button>' +
  '<span>Controls</span>';
@@ -46,6 +48,8 @@ const geometryHtml=await geometry.text();
 assert.match(geometryHtml,/<head><meta charset="utf-8"><script data-cosmic-gd-playback="1">/);
 assert.doesNotMatch(geometryHtml,/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/);
 assert.equal(geometry.headers.get('cache-control'),'no-store');
+assert.ok(geometryHtml.includes("return __gdFetchWithRawFallback('gd_assets.json?v=' + version(), {cache: 'no-cache'}, false)"));
+assert.ok(!geometryHtml.includes("return fetch('gd_assets.json"));
 assert.match(geometryHtml,/#midbar\{display:flex!important/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);

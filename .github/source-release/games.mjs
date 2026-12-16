@@ -62,6 +62,15 @@ function geometryDashMute() {
 }
 
 export function prepareGeometryDash(html) {
+  // The loader already retries runtime files on the upstream raw mirror, but
+  // its first request (the manifest) bypasses that helper and can stop boot
+  // before any of the actual game assets are requested.
+  const manifestFetch="fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'})";
+  const manifestFallback="__gdFetchWithRawFallback('gd_assets.json?v=' + version(), {cache: 'no-cache'}, false)";
+  if(html.split(manifestFetch).length!==2 || !html.includes('function __gdFetchWithRawFallback(')) {
+    throw new Error('Unrecognized Webport asset loader');
+  }
+  html=html.replace(manifestFetch,manifestFallback);
   // Drop the pinned fork's parallel guard and mute script; Cosmic owns both.
   html=html.replace(/<script\b[^>]*>([\s\S]*?)<\/script>/gi,(tag,code)=>
     code.includes('function gdSafeGetGamepads()')||code.includes('window.__gdIsMuted =')?'':tag

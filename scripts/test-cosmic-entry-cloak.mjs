@@ -21,7 +21,7 @@ assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1'
   panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
   'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v7'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v8'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -219,7 +219,10 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
 // Verify Auto Cloak waits for the popup shell's ready handshake before navigating
 // the opener away (preventing premature blob: URL revocation and about:blank races),
 // while index.html and cosmic-required-account.js yield when Auto Cloak launched.
-for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
+for (const [mode,closePermitted,ready] of [
+  ['blank',true,true], ['blank',false,true], ['blank',true,false],
+  ['blob',true,true], ['blob',false,true], ['blob',true,false]
+]) {
   let closeAttempts=0;
   const timers = new Map();
   let nextTimerId = 1;
@@ -241,9 +244,8 @@ for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
         closed: false,
         url,
         document: {
-          open() {},
-          write() {},
-          close() {},
+          head: {replaceChildren() {}},
+          body: {replaceChildren() {}, appendChild() {}},
           getElementById: id => (id === 'cosmic-entry-frame' ? {} : null)
         }
       };
@@ -269,7 +271,7 @@ for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
   };
   win.document = doc;
   const ls = new Map([
-    ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blob' })],
+    ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: mode })],
     ['cosmicAutoCloakPromptV3', 'true']
   ]);
   const sess = new Map();
@@ -280,6 +282,11 @@ for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
     URL,
     URLSearchParams,
     Blob,
+    DOMParser: class {
+      parseFromString() {
+        return {head:{childNodes:[]},body:{childNodes:[]},querySelectorAll:()=>[]};
+      }
+    },
     setTimeout(fn, ms) {
       const id = nextTimerId++;
       timers.set(id, { fn, ms });
@@ -295,7 +302,7 @@ for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
   assert.equal(closeAttempts,0,'Do not close the tab before the ready handshake');
   assert.equal(replacedWith, '', 'Opener must NOT unload immediately at 0ms before the blob popup signals shell readiness');
   assert.ok(messageListeners.length > 0, 'Opener must listen for cosmic-cloak-shell-ready from the popup');
-  const deadline=[...timers.values()].find(timer=>timer.ms===1500);
+  const deadline=[...timers.values()].find(timer=>timer.ms===(mode==='blob'?600:350));
   assert.ok(deadline,'Give the cold launch time to finish while keeping a bounded fallback');
   if (!ready) {
     deadline.fn();
@@ -304,13 +311,16 @@ for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
     continue;
   }
   for (const listener of [...messageListeners]) {
-    listener({ source: popupWindow, origin: 'https://cosmic.example', data: { type: 'cosmic-cloak-shell-ready' } });
+    const data={type:'cosmic-cloak-shell-ready'};
+    listener({source:{},origin:'https://cosmic.example',data});
+    listener({source:popupWindow,origin:'https://wrong.example',data});
+    assert.equal(closeAttempts,0,'Untrusted messages must not close the opener');
+    assert.equal(replacedWith,'','Untrusted messages must not redirect the opener');
+    listener({source:popupWindow,origin:'https://cosmic.example',data});
   }
   assert.equal(closeAttempts,1,'Try to close only the original script-closable tab');
-  const fallback=[...timers.values()].find(timer=>timer.ms===150);
-  assert.equal(Boolean(fallback),!closePermitted);
-  fallback?.fn();
-  assert.equal(replacedWith,closePermitted?'':'https://www.google.com','Redirect only if the browser kept the original tab open');
+  assert.equal(replacedWith,closePermitted?'':'https://www.google.com','Redirect immediately if the browser kept the original tab open');
+  assert.ok(![...timers.values()].includes(deadline),'Ready must cancel the fallback timer');
 }
 
 assert.ok(indexHtml.includes('if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;'),

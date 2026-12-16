@@ -27,6 +27,9 @@ await call('/files/eaglercraft-26.2-r46-music.html',{method:'HEAD'});
 assert.equal(requests[1].url,`https://media.githubusercontent.com/media/Ultimate-Guy/dicestack/${revision}/files/eaglercraft-26.2-r46-music.html`);
 const upstreamFixture=`<!doctype html><html><head><meta charset="utf-8"><script>function gdSafeGetGamepads(){}</script><script>navigator.getGamepads();</script></head><body>
 <button id="fsBtn">Fullscreen</button><script>window.__gdIsMuted = () => false; let gdMuteBtn;</script><script>
+function __gdToRawUrl() {}
+function manifest() { return fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'})
+      .then(function (r) { if (!r.ok) throw new Error('Asset manifest HTTP ' + r.status); return r.json(); }); }
 var tools='settings' +
  '<button type="button" data-gd-mute-toggle>Mute game audio</button>' +
  '<span>Controls</span>';
@@ -46,10 +49,29 @@ const geometryHtml=await geometry.text();
 assert.match(geometryHtml,/<head><meta charset="utf-8"><script data-cosmic-gd-playback="1">/);
 assert.doesNotMatch(geometryHtml,/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/);
 assert.equal(geometry.headers.get('cache-control'),'no-store');
+assert.ok(geometryHtml.includes("return cosmicGeometryManifest('gd_assets.json?v=' + version())"));
+assert.ok(!geometryHtml.includes("return fetch('gd_assets.json"));
 assert.match(geometryHtml,/#midbar\{display:flex!important/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);
 assert.match(geometryHtml,/id="cosmic-gd-mute" data-noscramble aria-pressed="false">Mute game/);
+const manifestReader=geometryHtml.match(/async function cosmicGeometryManifest[\s\S]*?(?=<\/script>)/)[0];
+const mirror='https://raw.example/gd_assets.json';
+const manifest={wasm:{url:'wasm.gz'},loader:{url:'loader.gz'},data:{chunks:[]}};
+const attempts=[];
+const loadManifest=vm.runInNewContext(manifestReader+';cosmicGeometryManifest',{
+  __gdToRawUrl:()=>mirror,
+  AbortSignal:{timeout(ms){assert.equal(ms,8000);return 'bounded';}},
+  fetch:async(url,opts)=>{
+    attempts.push(url);
+    assert.equal(opts.signal,'bounded');
+    assert.equal(opts.cache,'no-cache');
+    if(url!==mirror) throw new Error('CDN timed out');
+    return Response.json(manifest);
+  }
+});
+assert.deepEqual(await loadManifest('gd_assets.json'),manifest);
+assert.deepEqual(attempts,['gd_assets.json',mirror]);
 const controls={};
 const button={addEventListener:(name,fn)=>{controls[name]=fn;},setAttribute:(name,value)=>{controls[name]=value;}};
 const output={gain:{value:1},connect:node=>assert.equal(node,'speakers')};

@@ -48,6 +48,8 @@ try {
     stage=withEntry?'public Pr-xy login with valid Entry':'public Pr-xy login without Entry';
     const context=await browser.newContext({serviceWorkers:'block'});
     if (withEntry) await context.addCookies([cookie]);
+    const status=await context.request.get(origin+'/api/entry-auth',{maxRedirects:0,timeout:8000});
+    if (!status.ok()||(await status.json()).authenticated!==withEntry) throw new Error('Unexpected live Entry status');
     const fixtureUsername='prxy-login-ui-fixture';
     await context.route(origin+'/api/accounts/login',route=>route.fulfill({json:{ok:true,username:fixtureUsername,account_token:'test-fixture-only'}}));
     await context.route(origin+'/api/cosmic-profile?*',route=>route.fulfill({json:{ok:true,profile:{}}}));
@@ -57,11 +59,16 @@ try {
     await page.getByLabel('Username').fill(fixtureUsername);
     await page.getByLabel('Password').fill('test-fixture-only');
     const checked=page.waitForResponse(r=>r.url()===origin+'/api/entry-auth'&&r.request().method()==='GET',{timeout:10000});
-    await page.getByRole('button',{name:'Log in',exact:true}).click();
-    const entry=await checked;
-    if (!entry.ok()||(await entry.json()).authenticated!==withEntry) throw new Error('Unexpected live Entry status');
+    const navigation=withEntry?page.waitForRequest(r=>r.isNavigationRequest()&&r.url()===origin+'/apps/cosmic-pr-xy/',{timeout:10000}):Promise.resolve();
+    stage+= ' (verify login checks Entry and requests the expected destination)';
+    const [entry]=await Promise.all([checked,navigation,page.getByRole('button',{name:'Log in',exact:true}).click()]);
+    if (!entry.ok()) throw new Error('Live Entry check returned an error');
     if (withEntry) {
-      await page.waitForURL(origin+'/apps/cosmic-pr-xy/',{waitUntil:'commit',timeout:10000});
+      stage='protected Pr-xy page accepts the signed Entry cookie';
+      const destination=await context.request.get(origin+'/apps/cosmic-pr-xy/',{timeout:8000});
+      if (!destination.ok() || !(await destination.text()).includes('id="cn-browser"')) {
+        throw new Error('Live Pr-xy content was not served to a valid Entry session');
+      }
     } else {
       await page.getByText("You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.",{exact:true}).waitFor({timeout:10000});
       const link=page.getByRole('link',{name:'Open Cosmic Entry'});

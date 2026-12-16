@@ -193,6 +193,25 @@ try {
     return `${login} and ${clean} sent frame-ancestors 'none'. Chromium blocked the frame on ${outer}; the sandboxed ${child} target=_top click landed on ${login} (HTTP 200, ${loginTitle}, visible Log in button).`;
   });
 
+  for (const offline of [true,false]) {
+    await test(offline?'Pr-xy simulated API outage':'Pr-xy simulated API throttle',async page=>{
+      const expected=offline?unreachable:'Too many attempts. Try again in 30 seconds.';
+      // Exercise the deployed JS, but do not send traffic to the live account
+      // API or generate real owner-approval notices to trigger a rate limit.
+      await page.route(origin+'/api/accounts/login',route=>offline?route.abort('failed'):route.fulfill({
+        status:429,headers:{'Retry-After':'30'},json:{ok:false,error:'rate-limited'}
+      }));
+      await verifyForm(page,clean);
+      await page.getByLabel('Username').fill('prxy-ui-fixture');
+      await page.getByLabel('Password').fill('fixture-not-a-real-password');
+      await page.getByRole('button',{name:'Log in',exact:true}).click();
+      await page.getByText(expected,{exact:true}).waitFor({state:'visible'});
+      requireThat(page.url()===clean && await page.title()===loginTitle,'failed login must stay on form');
+      const setup=offline?'Simulated network failure':'Simulated HTTP 429 {"ok":false,"error":"rate-limited"}, Retry-After: 30';
+      return `${clean}, title ${loginTitle}. ${setup}. ${expected}`;
+    });
+  }
+
   if (ephemeral) { requireThat(cookie,'signed Entry session needed before requesting a disposable account'); await requestEphemeralAccount(); }
   if (!username || !password || !/^[a-f0-9]{32}$/.test(device||'') || !cookie) {
     console.log('::warning title=Pr-xy tests 1-3::NOT RUN. An authorized dedicated username, password, approved browser device ID, and signed Entry session are required. No account login was attempted.');

@@ -55,13 +55,35 @@
     return `Too many attempts. Try again in ${amount} ${unit}${amount === 1 ? '' : 's'}.`;
   }
 
+  async function restoreLegacyPassword(username, password, options, headers) {
+    // Some older accounts verified passwords on the original browser. Never
+    // enroll a password from an unauthenticated form submission on its own.
+    if (password.length < 8 || password.length > 256) return false;
+    let legacy;
+    try {
+      const accounts = JSON.parse(localStorage.getItem('cosmicAccountsV1') || '{}');
+      const key = username.toLowerCase();
+      legacy = accounts && Object.hasOwn(accounts, key) ? accounts[key] : null;
+    } catch (_) { return false; }
+    if (typeof legacy?.salt !== 'string' || !legacy.salt || !/^[a-f0-9]{64}$/.test(legacy.hash) ||
+        typeof legacy.accountToken !== 'string' || !legacy.accountToken) return false;
+    const encoder = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(legacy.salt),iterations:100000,hash:'SHA-256'}, key, 256);
+    const hash = Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2,'0')).join('');
+    if (hash !== legacy.hash) return false;
+    const response = await fetch('/api/accounts/password', {...options, method:'POST', headers,
+      signal:AbortSignal.timeout(8000), body:JSON.stringify({username,password,account_token:legacy.accountToken,setup_only:true})});
+    return response.ok && (await readJson(response))?.ok === true;
+  }
+
   function loginFailure(response, data) {
     if (response.status === 429 || data?.error === 'rate-limited') return retryMessage(response, data);
     if (response.status >= 500 || response.status === 408 || data?.error === 'cosmic-cloud-unavailable') return unreachable;
     switch (data?.error) {
       case 'invalid-credentials': return 'Username or password is incorrect.';
       case 'site-banned': return 'This account is blocked from Cosmic.';
-      case 'cloud-login-not-enabled': return 'Password sign-in is not set up for this Cosmic account.';
+      case 'cloud-login-not-enabled': return 'Cosmic could not verify this password here. Try the browser where you originally signed in, or ask the Cosmic owner to help recover the account.';
       case 'device-id-required': return 'Cosmic could not identify this browser. Reload the page and try again.';
       case 'missing-fields': return 'Enter a valid Cosmic username and password.';
       case 'invalid-json': return 'Cosmic could not read your sign-in request. Reload the page and try again.';
@@ -81,15 +103,23 @@
     try {
       const device = deviceId();
       const options = {credentials:'same-origin', mode:'same-origin', redirect:'error', cache:'no-store'};
-      let login;
+      const headers = {'Content-Type':'application/json','X-Cosmic-Device':device};
+      const signIn = () => fetch('/api/accounts/login', {...options, method:'POST', headers,
+        signal:AbortSignal.timeout(15000), body:JSON.stringify({username,password})});
+      let login, data;
       try {
-        login = await fetch('/api/accounts/login', {...options, method:'POST', signal:AbortSignal.timeout(15000),
-          headers:{'Content-Type':'application/json','X-Cosmic-Device':device}, body:JSON.stringify({username,password})});
+        login = await signIn();
+        data = await readJson(login);
+        if (login.status === 409 && data?.error === 'cloud-login-not-enabled' &&
+            await restoreLegacyPassword(username, password, options, headers)) {
+          // A successful repair is not a login. Run the usual server checks.
+          login = await signIn();
+          data = await readJson(login);
+        }
       } catch (_) {
         status.textContent = unreachable;
         return;
       }
-      const data = await readJson(login);
       if (login.status === 202 && data?.pending === true) {
         status.textContent = 'This browser is waiting for owner approval. Log in again after it is approved.';
         return;

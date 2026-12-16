@@ -21,7 +21,7 @@ assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1'
   panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
   'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
 
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v6'),
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v7'),
   'Games Entry must load the pre-Entry cloak launcher');
 assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
   'Auto Cloak launcher must run before the Cosmic account/Entry gate');
@@ -219,7 +219,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
 // Verify Auto Cloak waits for the popup shell's ready handshake before navigating
 // the opener away (preventing premature blob: URL revocation and about:blank races),
 // while index.html and cosmic-required-account.js yield when Auto Cloak launched.
-for (const closePermitted of [true,false]) {
+for (const [closePermitted,ready] of [[true,true],[false,true],[true,false]]) {
   let closeAttempts=0;
   const timers = new Map();
   let nextTimerId = 1;
@@ -295,6 +295,14 @@ for (const closePermitted of [true,false]) {
   assert.equal(closeAttempts,0,'Do not close the tab before the ready handshake');
   assert.equal(replacedWith, '', 'Opener must NOT unload immediately at 0ms before the blob popup signals shell readiness');
   assert.ok(messageListeners.length > 0, 'Opener must listen for cosmic-cloak-shell-ready from the popup');
+  const deadline=[...timers.values()].find(timer=>timer.ms===1500);
+  assert.ok(deadline,'Give the cold launch time to finish while keeping a bounded fallback');
+  if (!ready) {
+    deadline.fn();
+    assert.equal(closeAttempts,0,'Timeout alone must not close the original tab');
+    assert.equal(replacedWith,'https://www.google.com');
+    continue;
+  }
   for (const listener of [...messageListeners]) {
     listener({ source: popupWindow, origin: 'https://cosmic.example', data: { type: 'cosmic-cloak-shell-ready' } });
   }

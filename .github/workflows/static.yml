@@ -1243,7 +1243,7 @@ jobs:
           exit "$failed"
 
       - name: Verify live Cosmic Apps Pr-xy account handoff
-        if: ${{ needs.build.result == 'success' }}
+        if: ${{ !cancelled() && needs.build.result == 'success' }}
         timeout-minutes: 2
         env:
           COSMIC_FEATURES_TEST_USERNAME: ${{ secrets.COSMIC_FEATURES_TEST_USERNAME }}

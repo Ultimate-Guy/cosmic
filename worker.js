@@ -2327,8 +2327,13 @@ class UsernameRegistry {
         return this.json({ok:false,error:'invalid-credentials'},401);
       }
     }
+    await this.deleteAccountRecords(auth.key);
+    return this.json({ok:true,deleted:true,message:'Account and stored Cosmic Cloud records were deleted.'});
+  }
+
+  deleteAccountRecords(key) {
     for(const table of ['activity','profiles','community_submissions','community_reviews','source_lockfiles','account_sessions','cosmic_user_counters','cosmic_user_achievements','cosmic_notifications','cosmic_chat_bookmarks','cosmic_profile_public','cosmic_feature_favorites','cosmic_spaces_workspaces','cosmic_accessibility_profiles','cosmic_sync_preferences','cosmic_youtube_playlists','cosmic_youtube_items','cosmic_support_tickets','cosmic_private_identity']) {
-      await this.state.storage.sql.exec('DELETE FROM '+table+' WHERE username = ?',auth.key);
+      this.state.storage.sql.exec('DELETE FROM '+table+' WHERE username = ?',key);
     }
     for(const statement of [
       'DELETE FROM cosmic_chat_profiles WHERE username=?',
@@ -2348,15 +2353,14 @@ class UsernameRegistry {
       'DELETE FROM cosmic_chat_messages WHERE username=? OR recipient=?',
       'DELETE FROM cosmic_notifications WHERE username=?'
     ]) {
-      if(statement.includes(' OR ')) await this.state.storage.sql.exec(statement,auth.key,auth.key);
-      else await this.state.storage.sql.exec(statement,auth.key);
+      if(statement.includes(' OR ')) this.state.storage.sql.exec(statement,key,key);
+      else this.state.storage.sql.exec(statement,key);
     }
-    await this.state.storage.sql.exec('DELETE FROM cosmic_chat_ip_bans WHERE username=?',auth.key);
-    await this.state.storage.sql.exec('DELETE FROM cosmic_quiz_packs WHERE created_by = ?',auth.key);
-    await this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievements WHERE created_by = ?',auth.key);
-    await this.state.storage.sql.exec('DELETE FROM accounts WHERE username = ?',auth.key);
-    await this.state.storage.sql.exec('DELETE FROM usernames WHERE username = ?',auth.key);
-    return this.json({ok:true,deleted:true,message:'Account and stored Cosmic Cloud records were deleted.'});
+    this.state.storage.sql.exec('DELETE FROM cosmic_chat_ip_bans WHERE username=?',key);
+    this.state.storage.sql.exec('DELETE FROM cosmic_quiz_packs WHERE created_by = ?',key);
+    this.state.storage.sql.exec('DELETE FROM cosmic_custom_achievements WHERE created_by = ?',key);
+    this.state.storage.sql.exec('DELETE FROM accounts WHERE username = ?',key);
+    this.state.storage.sql.exec('DELETE FROM usernames WHERE username = ?',key);
   }
 
   async adminCommunity(request) {
@@ -2591,6 +2595,7 @@ class UsernameRegistry {
     if(request.headers.get('X-Cosmic-Admin-Verified')!=='1')return this.json({ok:false,error:'unauthorized'},401);
     const input=await this.readLimitedJson(request,512);
     if(!input.ok)return this.json({ok:false,error:input.error},input.status);
+    if(input.value?.action==='cleanup-legacy-prxy-fixtures')return this.cleanLegacyPrxyFixtures();
     const {password}=input.value||{};
     // Automation supplies a fresh random 32-byte password. Never return it.
     if(typeof password!=='string'||!/^[a-f0-9]{64}$/.test(password))return this.json({ok:false,error:'invalid-test-password'},400);
@@ -2615,6 +2620,29 @@ class UsernameRegistry {
     });
     if(result==='existing-unmanaged-account')return this.json({ok:false,error:result},409);
     return this.json({ok:true,username:COSMIC_TEST_ACCOUNT,status:result},result==='created'?201:200);
+  }
+
+  async cleanLegacyPrxyFixtures() {
+    // Deliberately fixed to the two disposable accounts created by CI. Never
+    // delete a user based on a prefix, a caller-supplied name, or a display name.
+    const names=['prxytest496926790541','prxytest496966369481'];
+    const signupMessage='Disposable Pr-xy sign-in verification. Please approve this request for the active CI run.';
+    const results=names.map(username=>this.state.storage.transactionSync(()=>{
+      const sql=this.state.storage.sql;
+      const account=sql.exec('SELECT username,password_salt,password_hash FROM accounts WHERE username=?',username).toArray()[0];
+      const requests=sql.exec('SELECT id,password_salt,password_hash FROM cosmic_account_requests WHERE username=? AND request_message=?',username,signupMessage).toArray();
+      if(account&&!requests.some(row=>row.password_salt&&row.password_hash&&row.password_salt===account.password_salt&&row.password_hash===account.password_hash)){
+        return {username,status:'unverified'};
+      }
+      if(account)this.deleteAccountRecords(username);
+      sql.exec('DELETE FROM cosmic_chat_device_sessions WHERE username=?',username);
+      sql.exec('DELETE FROM cosmic_device_login_requests WHERE username=?',username);
+      // A stale approval must not recreate the account. Leave unrelated requests alone.
+      for(const row of requests)sql.exec('DELETE FROM cosmic_account_requests WHERE id=? AND username=? AND request_message=?',row.id,username,signupMessage);
+      return {username,status:account?'deleted':'absent'};
+    }));
+    const ok=results.every(row=>row.status!=='unverified');
+    return this.json({ok,results},ok?200:409);
   }
 
   async adminDetail(username) {

@@ -56,6 +56,11 @@ async function prepareManagedAccount(){
   const admin=await accountApi('/api/admin/session',{username:'TheDevilAngel',password:process.env.COSMIC_ENTRY_OWNER_PASSWORD});
   requireThat(admin.status===200&&admin.data.ok&&typeof admin.data.token==='string','admin session for test provisioning');
   adminToken=admin.data.token;
+  const cleanup=await accountApi('/api/admin/test-account',{action:'cleanup-legacy-prxy-fixtures'},adminToken);
+  if(cleanup.status!==200 || cleanup.data.ok!==true) {
+    failed=true;
+    console.log(`::error title=Temporary account cleanup::The fixed-name cleanup could not verify all records (HTTP ${cleanup.status}).`);
+  }
   const absent=[];
   for(const name of ['prxytest496926790541','prxytest496966369481']){
     const legacy=await fetch(origin+'/api/admin/account?username='+encodeURIComponent(name),{
@@ -68,7 +73,7 @@ async function prepareManagedAccount(){
       console.log(`::error title=Temporary account cleanup::Could not confirm absence of ${name} (HTTP ${legacy.status}).`);
     }
   }
-  if(absent.length)notice('Temporary account cleanup',`${absent.join(' and ')}: account lookup HTTP 404 not-found.`);
+  if(absent.length)notice('Temporary account cleanup',`${absent.join(' and ')}: owner account lookup HTTP 404 not-found after cleanup.`);
   const state=await rotateManagedPassword(password);
   managedReady=true;
   const reserved=await accountApi('/api/usernames/reserve',{username:' TestUser ',password});

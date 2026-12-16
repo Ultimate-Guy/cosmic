@@ -74,6 +74,13 @@ function check() {
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
     if(prxy.length!==1||prxy[0].path!=='https://cosmicpr0xy.p-5778.workers.dev/')throw new Error('Unexpected production Pr-xy launcher.');
+    const login=readSignedPage('/apps/cosmic-pr-xy/login.html','');
+    if(login.status!==200 || !login.body.includes('Log in to Cosmic Pr-xy') ||
+       /cosmic-entry-cloak\.js|cosmic-notification-toasts\.js/.test(login.body) ||
+       !/^content-security-policy:[^\r\n]*frame-ancestors 'none'/im.test(login.headers)) {
+      throw new Error('Production Pr-xy sign-in page is missing or is not isolated from app overlays.');
+    }
+    console.log('::notice title=Cosmic Pr-xy sign-in::Public login route verified with isolated page scripts and the frame-ancestors policy.');
     const wrapper=readSignedPage('/apps/app.html',cookie);
     const bridge=readSignedPage('/scripts/cosmic-prxy-session.js',cookie);
     if(wrapper.status!==200||!wrapper.body.includes('/scripts/cosmic-prxy-session.js')||

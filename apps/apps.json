@@ -16,8 +16,8 @@
   },
   {
     "name": "DogeHub",
-    "description": "Public DogeHub launcher. Sign in on Cosmic, not in the embedded page.",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg",
+    "description": "DogeHub Pr-xy. Sign in on Cosmic, not in the embedded page.",
+    "path": "https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg",
     "entry": "",
     "icon": "fas fa-external-link-alt",
     "category": "Pr-xy",

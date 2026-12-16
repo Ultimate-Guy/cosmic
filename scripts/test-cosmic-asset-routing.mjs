@@ -54,8 +54,13 @@ try{
   assert.deepEqual((await r.json()).copies,['Ultimate-Guy/dogehub-staticv2','XHunter75/dogehub-static']);
   r=await get('/apps/cosmic-pr-xy/session-check.html',{headers:{Origin:'https://ultimate-guy.github.io'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
-  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/xhunter75\.github\.io https:\/\/cdn\.jsdelivr\.net$/);
+  assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/xhunter75\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
+  const dogehubLaunch='/apps/app.html?url='+encodeURIComponent('https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg')+'&name=DogeHub';
+  r=await get(dogehubLaunch);assert.equal(r.status,200);
+  const launchHtml=await r.text();
+  assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
+  assert.doesNotMatch(launchHtml,/cloak|cosmic-site|<script|http-equiv|dogehub-staticv2/i);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');
   for(const route of ['/music/online','/music/online.html']){r=await get(route);assert.equal(r.status,404,'online music must remain Entry gated');}

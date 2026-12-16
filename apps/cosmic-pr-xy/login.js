@@ -11,16 +11,16 @@
     try {
       const url = new URL(raw);
       if (url.username || url.password || url.search || url.hash) return null;
-      if (url.origin === 'https://cdn.jsdelivr.net') {
-        const copy = url.pathname.match(/^\/gh\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?:main|[a-f0-9]{7,40})\/index\.svg$/)?.[1];
-        if (!copy) return null;
-        const response = await fetch('/api/cosmic-pr-xy/return-config',{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)});
-        if (!response.ok) return null;
-        const config = await response.json();
-        if (Array.isArray(config?.copies) && config.copies.includes(copy)) return url.href;
-      }
-      if (url.origin === 'https://ultimate-guy.github.io' &&
-          ['/dogehub-staticv2/', '/dogehub-staticv2/index.html', '/dogehub-staticv2/index.svg'].includes(url.pathname)) return url.href;
+      const copy = url.origin === 'https://cdn.jsdelivr.net' &&
+        url.pathname.match(/^\/gh\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?:main|[a-f0-9]{7,40})\/index\.svg$/)?.[1];
+      const repo = url.hostname.endsWith('.github.io') &&
+        url.pathname.match(/^\/([A-Za-z0-9_.-]+)\/(?:index\.(?:html|svg))?$/)?.[1];
+      if (!copy && !repo) return null;
+      const response = await fetch('/api/cosmic-pr-xy/return-config',{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)});
+      if (!response.ok) return null;
+      const config = await response.json();
+      if (copy && Array.isArray(config?.copies) && config.copies.includes(copy)) return url.href;
+      if (repo && Array.isArray(config?.pages) && config.pages.some(page=>page.origin===url.origin && page.repo===repo)) return url.href;
     } catch (_) {}
     return null;
   }

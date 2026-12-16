@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import {askPrxyStatus,mountPrxyStatus,verifyBlockedPrxyCookies,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
+import {askPrxyStatus,dogehubCdnFixture,dogehubPages,mountPrxyStatus,verifyBlockedPrxyCookies,verifyCdnStatusChain,verifyDirectCdnStatusIgnored,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
 import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live-session.mjs';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
@@ -11,6 +11,10 @@ const clean=origin+'/apps/cosmic-pr-xy/login';
 const app=origin+'/apps/cosmic-pr-xy/';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const unlisted='https://example.com/';
+const secondCdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+const secondPinned=secondCdn.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580');
+const statusUrl=origin+'/apps/cosmic-pr-xy/session-check.html';
+const chainUrls=`${dogehubCdnFixture} (intercepted CDN fixture) → ${dogehubPages} (live Pages) → ${statusUrl} (live Worker)`;
 const returning=target=>login+'?return='+encodeURIComponent(target);
 const loginTitle='Log in to Cosmic Pr-xy';
 const entryRequired="You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.";
@@ -30,7 +34,7 @@ let browser, cookie, failed=false, accountDenied=false;
 
 function requireThat(value,label){ if(!value) throw new Error(label); }
 function notice(label,message){
-  console.log(`::notice title=${label}::${message}`);
+  console.log(/^(DogeHub|Pr-xy deployed revision)/.test(label)?`::notice title=${label}::${message}`:`${label}: ${message}`);
   if(process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,`- **${label}:** ${message}\n`);
 }
 async function accountApi(path,body,token){
@@ -100,7 +104,7 @@ async function test(label,fn,options={}){
       try { mainDocument=req.isNavigationRequest()&&req.frame()===page.mainFrame(); } catch (_) {}
       if (mainDocument) {
         documentStatus=response.status();
-        if(response.url()===cdn) targetStatus=response.status();
+        if([cdn,secondCdn,secondPinned].includes(response.url())) targetStatus=response.status();
       }
     });
     const evidence=await fn(page,context,()=>targetStatus);
@@ -203,12 +207,15 @@ try {
     await mountPrxyStatus(page,origin);
     await askPrxyStatus(page,origin,{signedIn:false,entry:false});
     await verifyUnlistedPrxySender(page,origin);
-    return 'Public iframe HTTP 200; signedIn=false, entry=false. Message from an unlisted sibling origin received no reply; the real parent round-trip succeeded.';
+    await verifyCdnStatusChain(page,origin,{signedIn:false,entry:false});
+    await verifyDirectCdnStatusIgnored(page,origin);
+    return `${chainUrls}: signedIn=false, entry=false, status frame blank. Unlisted sibling and direct CDN parent got no reply.`;
   });
   await test('DogeHub status - unlisted frame',async page=>{
     await mountPrxyStatus(page,origin,{unlisted:true});
     requireThat(!page.frame({url:origin+'/apps/cosmic-pr-xy/session-check.html'}),'unlisted frame blocked');
-    return 'Chromium blocked the iframe and reported frame-ancestors https://ultimate-guy.github.io.';
+    await verifyCdnStatusChain(page,origin,null,{unlisted:true});
+    return `https://prxy-unlisted.example/relay-test → ${dogehubPages} → ${statusUrl}: Chromium blocked the innermost frame with CSP, and the Pages relay sent no reply.`;
   });
 
   for (const offline of [true,false]) {
@@ -255,9 +262,13 @@ try {
       await verifyApp(page);
       await mountPrxyStatus(page,origin);
       await askPrxyStatus(page,origin,{signedIn:true,entry:true});
-      notice('DogeHub status - signed in with Entry','PASS. HTTP 200, signedIn=true, entry=true; exact status-only reply.');
+      const chain=await context.newPage();
+      await verifyCdnStatusChain(chain,origin,{signedIn:true,entry:true});
+      await chain.close();
+      notice('DogeHub status - signed in with Entry',`PASS. ${chainUrls}: signedIn=true, entry=true, status frame blank.`);
       const blocked=await verifyBlockedPrxyCookies(page,origin,url=>fetch(url,{credentials:'omit',redirect:'error',signal:AbortSignal.timeout(8000)}));
-      notice('DogeHub status - third-party cookies blocked',`PASS (${blocked}). Public HTTP 200 iframe replied signedIn=false, entry=false within the bounded test window.`);
+      notice('Pr-xy third-party cookies blocked',`PASS (${blocked}). Public HTTP 200 iframe replied signedIn=false, entry=false within the bounded test window.`);
+
       return `${login} → ${app}; title Cosmic Pr-xy, visible address input and New tab button; ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=true.`;
     },{account:true,entry:true});
     if (!accountDenied) await test('Pr-xy test 2 - no Entry',async (page,context)=>{
@@ -280,17 +291,20 @@ try {
       await verifyEntry(context,false);
       await mountPrxyStatus(page,origin);
       await askPrxyStatus(page,origin,{signedIn:true,entry:false});
-      notice('DogeHub status - signed in without Entry','PASS. HTTP 200, signedIn=true, entry=false; exact status-only reply.');
+      await verifyCdnStatusChain(page,origin,{signedIn:true,entry:false});
+      notice('DogeHub status - signed in without Entry',`PASS. ${chainUrls}: signedIn=true, entry=false, status frame blank.`);
       return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link. ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=false.`;
     },{account:true});
-    if (!accountDenied) await test('Pr-xy test 3a - allowed return',async (page,context,targetStatus)=>{
-      await verifyEntry(context,true);
-      await verifyForm(page,returning(cdn));
-      await signIn(page);
-      await page.waitForURL(cdn,{waitUntil:'commit'});
-      return `${returning(cdn)} → ${cdn}; destination HTTP ${targetStatus()??'not observed'}. The assertion checks navigation, not the remote SVG contents.`;
-    },{account:true,entry:true});
-    if (!accountDenied) await test('Pr-xy test 3b - unlisted return',async (page,context)=>{
+    for (const [label,target] of [['original main',cdn],['second main',secondCdn],['second commit',secondPinned]]) {
+      if (!accountDenied) await test(`DogeHub CDN return - ${label}`,async (page,context,targetStatus)=>{
+        await verifyEntry(context,true);
+        await verifyForm(page,returning(target));
+        await signIn(page);
+        await page.waitForURL(target,{waitUntil:'commit'});
+        return `${returning(target)} → ${target}; destination HTTP ${targetStatus()??'not observed'}. The assertion checks navigation, not the remote SVG contents.`;
+      },{account:true,entry:true});
+    }
+    if (!accountDenied) await test('DogeHub CDN return - unlisted',async (page,context)=>{
       await verifyEntry(context,true);
       let escaped=false;
       page.on('request',r=>{if(r.isNavigationRequest()&&r.url()===unlisted)escaped=true;});

@@ -29,20 +29,28 @@ To check Cosmic without deploying, run **Deploy to Cloudflare Workers and verify
 
 ## DogeHub remembered-sign-in indicator
 
-A standalone DogeHub page on `https://ultimate-guy.github.io` can embed
+DogeHub's Pages relay at `https://ultimate-guy.github.io/dogehub-staticv2/`
+or `https://xhunter75.github.io/dogehub-static/` can embed
 `https://cosmicv2.v75ultimate.workers.dev/apps/cosmic-pr-xy/session-check.html`.
-This page does not need Entry. It is not the login form, an Entry grant, or an
-app authorization endpoint. No CORS changes are required. The CDN SVG can
-still be a login return destination, but the CDN origin cannot embed the check.
+This blank status document does not need Entry. It does not load other assets,
+redirect, or grant access to the app.
 
-Register the parent listener before loading the iframe. In the iframe's `load`
-handler, call `iframe.contentWindow.postMessage({type:'cosmic-prxy-session-request'},
-'https://cosmicv2.v75ultimate.workers.dev')`. In the parent, check both
-`event.origin === 'https://cosmicv2.v75ultimate.workers.dev'` and
-`event.source === iframe.contentWindow` before handling the reply
-`{type:'cosmic-prxy-session', signedIn: boolean, entry: boolean}`. Use a fresh
-iframe navigation to refresh the results. Do not nest this page under a CDN
-ancestor or use a sandbox that makes the DogeHub parent origin opaque.
+The supported chain is **jsDelivr → DogeHub Pages relay → Cosmic status frame**.
+CSP permits jsDelivr as an ancestor so the nested frame can load. Cosmic
+replies only to the immediate parent window at a configured Pages origin, never
+to a direct jsDelivr parent. No CORS changes are required. The existing Pages
+relays can forward the two booleans to jsDelivr; browser `postMessage` origin
+checks on that shared CDN do not distinguish repository paths. Do not treat a
+relayed status as an authorization decision.
+
+The Pages relay asks with `{type:'cosmic-prxy-session-request'}` and checks the
+Cosmic origin and the embedded window before receiving
+`{type:'cosmic-prxy-session', signedIn: boolean, entry: boolean}`. The CDN
+parent asks the Pages relay with `{type:'dogehub-cosmic-check-request'}` and
+accepts `{type:'dogehub-cosmic-check', signedIn: boolean, entry: boolean}` only
+from that relay window and its exact Pages origin. Use a fresh iframe
+navigation to refresh results. A sandbox that makes the Pages origin opaque is
+not supported.
 
 Only a successful same-origin account login sets the 30-day HttpOnly status
 cookie. Existing browser sessions may need to sign in once after rollout. The
@@ -52,7 +60,9 @@ cross-site cookies are blocked, a session has expired, or the status lookup
 fails, the status check fails closed. `entry` is checked independently from the
 existing Entry cookie; account sign-in never grants Entry.
 
-`COSMIC_DOGEHUB_COPIES` in `wrangler.jsonc` is the comma-separated list of
-permitted `owner/repo` pairs for jsDelivr login returns. The original entry is
-`Ultimate-Guy/dogehub-staticv2`. Adding an owner/repo pair does not authorize a
-new iframe origin, or change the existing `main` and commit-ref restrictions.
+`COSMIC_DOGEHUB_COPIES` in `wrangler.jsonc` is the single comma-separated
+list of `owner/repo` pairs used to derive trusted `<owner>.github.io` parent
+origins and allowlisted Pages and jsDelivr login returns. The configured pairs
+are `Ultimate-Guy/dogehub-staticv2` and `XHunter75/dogehub-static`. CDN returns
+are restricted to `/gh/<owner>/<repo>@main/index.svg` or the same path with a
+commit ref; permissions to frame or send messages are origin-level.

@@ -42,6 +42,36 @@ try {
   }
   await loginContext.close();
   console.log('::notice title=Cosmic Pr-xy public login::Both production URLs rendered without overlays. Invalid credentials showed the expected error without navigating or creating an Entry session.');
+  // Use the deployed document and real Entry status, but do not require a
+  // production account password or create an account to test the two branches.
+  for (const withEntry of [false,true]) {
+    stage=withEntry?'public Pr-xy login with valid Entry':'public Pr-xy login without Entry';
+    const context=await browser.newContext({serviceWorkers:'block'});
+    if (withEntry) await context.addCookies([cookie]);
+    const fixtureUsername='prxy-login-ui-fixture';
+    await context.route(origin+'/api/accounts/login',route=>route.fulfill({json:{ok:true,username:fixtureUsername,account_token:'test-fixture-only'}}));
+    await context.route(origin+'/api/cosmic-profile?*',route=>route.fulfill({json:{ok:true,profile:{}}}));
+    const page=await context.newPage();
+    const url=origin+'/apps/cosmic-pr-xy/login.html';
+    await page.goto(url,{waitUntil:'domcontentloaded',timeout:12000});
+    await page.getByLabel('Username').fill(fixtureUsername);
+    await page.getByLabel('Password').fill('test-fixture-only');
+    const checked=page.waitForResponse(r=>r.url()===origin+'/api/entry-auth'&&r.request().method()==='GET',{timeout:10000});
+    await page.getByRole('button',{name:'Log in',exact:true}).click();
+    const entry=await checked;
+    if (!entry.ok()||(await entry.json()).authenticated!==withEntry) throw new Error('Unexpected live Entry status');
+    if (withEntry) {
+      await page.waitForURL(origin+'/apps/cosmic-pr-xy/',{waitUntil:'commit',timeout:10000});
+    } else {
+      await page.getByText("You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.",{exact:true}).waitFor({timeout:10000});
+      const link=page.getByRole('link',{name:'Open Cosmic Entry'});
+      if (page.url()!==url || await link.getAttribute('href')!=='/pages/lessons/lessons.html' || !(await link.isVisible())) {
+        throw new Error('Missing Entry did not stay on the public login page with an Entry link');
+      }
+    }
+    await context.close();
+  }
+  console.log('::notice title=Cosmic Pr-xy Entry gate::Deployed sign-in UI with fixture account responses and real Entry status opened Pr-xy with Entry and stayed on sign-in without it.');
   async function openContext(account) {
     const context=await browser.newContext();
     await context.addCookies([cookie]);

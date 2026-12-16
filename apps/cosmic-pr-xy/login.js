@@ -7,22 +7,28 @@
   const submit = form.querySelector('button');
   const fallback = '/apps/cosmic-pr-xy/';
   const returnValues = new URLSearchParams(location.search).getAll('return');
-  const dogeHubCopies = new Set(/* CONFIGURED_DOGEHUB_COPIES */ []);
-  function allowedReturn(raw) {
+  async function allowedReturn(raw) {
     try {
       const url = new URL(raw);
       if (url.username || url.password || url.search || url.hash) return null;
       if (url.origin === 'https://cdn.jsdelivr.net') {
         const copy = url.pathname.match(/^\/gh\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?:main|[a-f0-9]{7,40})\/index\.svg$/)?.[1];
-        if (copy && dogeHubCopies.has(copy)) return url.href;
+        if (!copy) return null;
+        const response = await fetch('/api/cosmic-pr-xy/return-config',{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)});
+        if (!response.ok) return null;
+        const config = await response.json();
+        if (Array.isArray(config?.copies) && config.copies.includes(copy)) return url.href;
       }
-      if (url.origin === 'https://ultimate-guy.github.io' && dogeHubCopies.has('Ultimate-Guy/dogehub-staticv2') &&
+      if (url.origin === 'https://ultimate-guy.github.io' &&
           ['/dogehub-staticv2/', '/dogehub-staticv2/index.html', '/dogehub-staticv2/index.svg'].includes(url.pathname)) return url.href;
     } catch (_) {}
     return null;
   }
-  const destination = (returnValues.length === 1 && allowedReturn(returnValues[0])) || fallback;
-  if (returnValues.length && destination === fallback) status.textContent = 'The return link is not allowed. Cosmic Pr-xy will open instead.';
+  const destination = (returnValues.length === 1 ? allowedReturn(returnValues[0]) : Promise.resolve(null))
+    .then(allowed=>{
+      if (returnValues.length && !allowed) status.textContent = 'The return link is not allowed. Cosmic Pr-xy will open instead.';
+      return allowed || fallback;
+    });
 
   function deviceId() {
     const key = 'cosmicDeviceIdV1';
@@ -155,7 +161,7 @@
         if (response.ok) entry = await response.json();
       } catch (_) {}
       if (entry?.ok === true && entry.authenticated === true) {
-        location.replace(destination);
+        location.replace(await destination);
         return;
       }
       form.hidden = true;
@@ -167,5 +173,5 @@
       status.textContent = 'Could not complete Cosmic sign-in. Please try again.';
     } finally { submit.disabled = false; }
   });
-  form.hidden = false;
+  void destination.then(()=>{ form.hidden = false; });
 })();

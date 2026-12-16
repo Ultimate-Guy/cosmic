@@ -11115,6 +11115,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);
+    if (url.pathname==='/api/cosmic-pr-xy/return-config') return request.method==='GET'
+      ? cosmicPrxySessionReply({copies:cosmicDogeHubCopies(env)}) : cosmicPrxySessionReply({error:'method-not-allowed'},405);
     if (url.pathname==='/api/cosmic-pr-xy/session-config') return handleCosmicPrxySessionConfig(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/session') return handleCosmicPrxySession(request,env,url);
     if (url.pathname==='/api/music/download-config') return handleMusicDownloadConfig(request,env);
@@ -11384,11 +11386,6 @@ export default {
         headers.set('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'");
         headers.set('Referrer-Policy','no-referrer');
         headers.set('X-Content-Type-Options','nosniff');
-        if(request.method==='GET' && source.ok && url.pathname==='/apps/cosmic-pr-xy/login.js') {
-          const script=(await source.text()).replace('/* CONFIGURED_DOGEHUB_COPIES */ []',JSON.stringify(cosmicDogeHubCopies(env)));
-          for(const name of ['Content-Length','Content-Encoding','ETag'])headers.delete(name);
-          return assetResponse(new Response(script,{status:source.status,headers}));
-        }
         return assetResponse(new Response(source.body,{status:source.status,headers}));
       }
       // Raw-content gate: without a valid Entry session every non-API GET is

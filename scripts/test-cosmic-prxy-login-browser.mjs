@@ -115,7 +115,7 @@ try {
     [{status:429,body:'Rate limit',headers:{'Retry-After':'90'}},'Too many attempts. Try again in 2 minutes.'],
     [json(429,{ok:false,error:'rate-limited',retry_after_ms:2500}),'Too many attempts. Try again in 3 seconds.'],
     [json(429,{ok:false,error:'rate-limited',retry_after:1}),'Too many attempts. Try again in 1 second.'],
-    [json(409,{ok:false,error:'cloud-login-not-enabled'}),'Password sign-in is not set up for this Cosmic account.'],
+    [json(409,{ok:false,error:'cloud-login-not-enabled'}),'Cosmic could not verify this password here. Try the browser where you originally signed in, or ask the Cosmic owner to help recover the account.'],
     [json(428,{ok:false,error:'device-id-required'}),'Cosmic could not identify this browser. Reload the page and try again.'],
     [json(403,{ok:false,error:'site-banned'}),'This account is blocked from Cosmic.'],
     [json(400,{ok:false,error:'missing-fields'}),'Enter a valid Cosmic username and password.'],
@@ -133,6 +133,38 @@ try {
     assert.equal(await page.evaluate(()=>localStorage.getItem('cosmicCloudAccountV1')),null);
     await page.close();
   }
+  // Successful legacy setup is attempted only with a matching original
+  // password and saved token. It retries normal login and cannot grant Entry.
+  for (const entered of ['wrong',password]) {
+    const page=await open();
+    let repaired=false, setupCalls=0, loginCalls=0;
+    await page.route('**/api/accounts/login',route=>{
+      loginCalls++;
+      return repaired?route.fallback():route.fulfill(json(409,{ok:false,error:'cloud-login-not-enabled'}));
+    });
+    await page.route('**/api/accounts/password',route=>{
+      setupCalls++;
+      assert.deepEqual(route.request().postDataJSON(),{username,password,account_token:token,setup_only:true});
+      repaired=true;
+      return route.fulfill(json(200,{ok:true}));
+    });
+    await page.goto(origin+loginPath);
+    await page.evaluate(async ({username,password,token})=>{
+      const salt='original-browser-salt', encoder=new TextEncoder();
+      const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+      const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:encoder.encode(salt),iterations:100000,hash:'SHA-256'},key,256);
+      const hash=Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('cosmicAccountsV1',JSON.stringify({[username.toLowerCase()]:{salt,hash,accountToken:token}}));
+    },{username,password,token});
+    await submit(page,username,entered);
+    if (entered===password) await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
+    else await page.getByText(/Cosmic could not verify this password here/).waitFor();
+    assert.equal(setupCalls,entered===password?1:0);
+    assert.equal(loginCalls,entered===password?2:1);
+    assert.equal(page.url(),origin+loginPath);
+    await page.close();
+  }
+
   const deniedProfile=await open({entry:true,profileResponse:json(401,{ok:false,error:'unauthorized'})});
   await deniedProfile.goto(origin+loginPath);
   await submit(deniedProfile,username,password);

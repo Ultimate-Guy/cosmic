@@ -1544,6 +1544,19 @@ class UsernameRegistry {
     if(password.length<8||password.length>256)return this.json({ok:false,error:'weak-password'},400);
     const auth=await this.accountForToken(username,token,request);
     if(!auth)return this.json({ok:false,error:'unauthorized'},401);
+    if(body.setup_only===true){
+      // Upgrade an old account only if neither Cloud credential exists. A
+      // concurrent reset or an invalidated session must win over this setup.
+      if(auth.account.password_hash||auth.account.password_salt)return this.json({ok:false,error:'password-setup-unavailable'},409);
+      const salt=crypto.randomUUID(),hash=await this.passwordHash(password,salt);
+      const updated=this.state.storage.sql.exec(
+        `UPDATE accounts SET password_salt=?,password_hash=? WHERE username=?
+         AND COALESCE(password_salt,'')='' AND COALESCE(password_hash,'')=''
+         AND EXISTS (SELECT 1 FROM account_sessions WHERE id=? AND username=? AND revoked_at IS NULL)
+         RETURNING username`,salt,hash,auth.key,auth.session.id,auth.key
+      ).toArray()[0];
+      return updated?this.json({ok:true}):this.json({ok:false,error:'password-setup-unavailable'},409);
+    }
     if(auth.account.password_hash&&(!current||await this.passwordHash(current,auth.account.password_salt)!==auth.account.password_hash))return this.json({ok:false,error:'invalid-current-password'},401);
     const salt=crypto.randomUUID(),hash=await this.passwordHash(password,salt),now=Date.now();
     await this.state.storage.sql.exec('UPDATE accounts SET password_salt=?,password_hash=? WHERE username=?',salt,hash,auth.key);

@@ -8,7 +8,7 @@ const origin='https://cosmic.test';
 const adminPassword='fixture-admin-only';
 const db=new DatabaseSync(':memory:');
 db.exec(`CREATE TABLE accounts(username TEXT PRIMARY KEY COLLATE NOCASE,created_at INTEGER,account_token TEXT,password_salt TEXT,password_hash TEXT);
-CREATE TABLE account_sessions(username TEXT,revoked_at INTEGER);
+CREATE TABLE account_sessions(username TEXT,revoked_at INTEGER,id TEXT);
 CREATE TABLE cosmic_chat_device_sessions(username TEXT);
 CREATE TABLE cosmic_device_login_requests(username TEXT);
 CREATE TABLE cosmic_chat_backup_codes(username TEXT);
@@ -19,7 +19,7 @@ CREATE TABLE cosmic_chat_bans(username TEXT);
 CREATE TABLE cosmic_chat_presence(username TEXT,last_seen_at INTEGER);`);
 const fixture=Object.assign(Object.create(UsernameRegistry.prototype),{state:{storage:{sql:{exec(query,...args){
   const statement=db.prepare(query);
-  if(query.startsWith('SELECT'))return {toArray:()=>statement.all(...args)};
+  if(query.startsWith('SELECT') || query.includes('RETURNING username'))return {toArray:()=>statement.all(...args)};
   statement.run(...args);return {toArray:()=>[]};
 }},transactionSync(action){
   db.exec('BEGIN');try{const value=action();db.exec('COMMIT');return value;}
@@ -50,7 +50,7 @@ assert.equal(create.status,201);
 assert.deepEqual(await create.json(),{ok:true,username:'testuser',status:'created'});
 const before=db.prepare("SELECT * FROM accounts WHERE username='testuser'").get();
 assert.notEqual(before.password_hash,password);
-db.exec("INSERT INTO account_sessions VALUES ('testuser',NULL),('human',NULL); INSERT INTO cosmic_chat_device_sessions VALUES ('testuser'),('human');");
+db.exec("INSERT INTO account_sessions(username,revoked_at) VALUES ('testuser',NULL),('human',NULL); INSERT INTO cosmic_chat_device_sessions VALUES ('testuser'),('human');");
 assert.equal((await provision(updated)).status,200);
 const after=db.prepare("SELECT * FROM accounts WHERE username='testuser'").get();
 assert.equal(after.created_at,before.created_at,'reuse the same persistent account');
@@ -94,3 +94,25 @@ fixture.state.storage.sql={exec(query,...args){
 }};
 await assert.rejects(fixture.chatMemberSummaries('human'),error=>error===stop);
 console.log('Managed test account: reserved name, admin bearer only, no legacy takeover, safe rotation, and hidden from Chat.');
+
+// Pr-xy legacy repair is an authenticated, one-time setup, not a password reset.
+fixture.state.storage.sql=queries;
+db.exec("INSERT INTO accounts VALUES ('legacy',1,'legacy-token',NULL,NULL); INSERT INTO account_sessions VALUES ('legacy',NULL,'legacy-session');");
+const legacyAccount=()=>db.prepare("SELECT * FROM accounts WHERE username='legacy'").get();
+fixture.accountForToken=async (username,token)=>username==='legacy'&&token==='legacy-token'
+  ? {key:username,account:legacyAccount(),session:{id:'legacy-session'}} : null;
+const setup=(token,password)=>fixture.accountPassword(post('/password',{username:'legacy',account_token:token,password,setup_only:true}));
+assert.equal((await setup('wrong-token',password)).status,401);
+assert.equal(legacyAccount().password_hash,null);
+assert.equal((await setup('legacy-token','short')).status,400);
+assert.equal((await setup('legacy-token',password)).status,200);
+const saved=legacyAccount();
+assert.equal(saved.password_hash,await fixture.passwordHash(password,saved.password_salt));
+assert.equal((await setup('legacy-token',updated)).status,409);
+assert.deepEqual(legacyAccount(),saved,'a second setup must not overwrite the existing verifier');
+db.exec("UPDATE accounts SET password_hash=NULL,password_salt='partial' WHERE username='legacy'");
+assert.equal((await setup('legacy-token',updated)).status,409,'a partial credential is not safe to overwrite');
+db.exec("UPDATE accounts SET password_salt=NULL WHERE username='legacy'; UPDATE account_sessions SET revoked_at=1 WHERE id='legacy-session';");
+assert.equal((await setup('legacy-token',updated)).status,409,'a session revoked before write cannot set credentials');
+assert.equal(legacyAccount().password_hash,null);
+console.log('Legacy credential setup checks passed.');

@@ -196,7 +196,10 @@
         redirectOpener();
       } else {
         window.addEventListener('message', onShellReady);
-        fallbackTimer = setTimeout(redirectOpener, mode === 'blob' ? 600 : 350);
+        // A cold launch may still be loading the shell when a warm launch is
+        // already ready. Give both modes a bounded chance to signal before
+        // falling back to Google; never try closing on timeout alone.
+        fallbackTimer = setTimeout(redirectOpener, 1500);
         if (typeof setInterval === 'function') {
           closePoll = setInterval(() => {
             try {

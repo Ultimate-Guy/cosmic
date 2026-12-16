@@ -26,3 +26,33 @@ Run `node scripts/test-cosmic-prxy-session.mjs` for local account, handshake, an
 The Cosmic post-deploy check reports only whether a signing binding is present and whether the coordinated launch is enabled, and verifies signed-out and cross-origin denial. Presence is not proof that the two Workers have the same secret. The signed-in embedded test must be done after the companion update and activation, using a normal Cosmic account.
 
 To check Cosmic without deploying, run **Deploy to Cloudflare Workers and verify production → Run workflow → search**. This compares the live wrapper and bridge to the checked-out revision and reports denials and the Cosmic-side binding status without ever returning a ticket. For a companion build failure, share the failing check name and redacted error lines, not tokens, environment dumps, or dashboards with secret values.
+
+## DogeHub remembered-sign-in indicator
+
+A standalone DogeHub page on `https://ultimate-guy.github.io` can embed
+`https://cosmicv2.v75ultimate.workers.dev/apps/cosmic-pr-xy/session-check.html`.
+This page does not need Entry. It is not the login form, an Entry grant, or an
+app authorization endpoint. No CORS changes are required. The CDN SVG can
+still be a login return destination, but the CDN origin cannot embed the check.
+
+Register the parent listener before loading the iframe. In the iframe's `load`
+handler, call `iframe.contentWindow.postMessage({type:'cosmic-prxy-session-request'},
+'https://cosmicv2.v75ultimate.workers.dev')`. In the parent, check both
+`event.origin === 'https://cosmicv2.v75ultimate.workers.dev'` and
+`event.source === iframe.contentWindow` before handling the reply
+`{type:'cosmic-prxy-session', signedIn: boolean, entry: boolean}`. Use a fresh
+iframe navigation to refresh the results. Do not nest this page under a CDN
+ancestor or use a sandbox that makes the DogeHub parent origin opaque.
+
+Only a successful same-origin account login sets the 30-day HttpOnly status
+cookie. Existing browser sessions may need to sign in once after rollout. The
+cookie cannot authenticate any API, and the Worker checks the associated
+account session has not been revoked. Cosmic sign-out clears the cookie. If
+cross-site cookies are blocked, a session has expired, or the status lookup
+fails, the status check fails closed. `entry` is checked independently from the
+existing Entry cookie; account sign-in never grants Entry.
+
+`COSMIC_DOGEHUB_COPIES` in `wrangler.jsonc` is the comma-separated list of
+permitted `owner/repo` pairs for jsDelivr login returns. The original entry is
+`Ultimate-Guy/dogehub-staticv2`. Adding an owner/repo pair does not authorize a
+new iframe origin, or change the existing `main` and commit-ref restrictions.

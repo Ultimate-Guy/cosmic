@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
+import {askPrxyStatus,mountPrxyStatus,verifyBlockedPrxyCookies,verifyUnlistedPrxySender} from './test-cosmic-prxy-status-harness.mjs';
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net';
@@ -8,12 +9,15 @@ const loginPath='/apps/cosmic-pr-xy/login.html';
 const appPath='/apps/cosmic-pr-xy/';
 const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@47a1cfd/index.svg';
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
+const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
+let revoked=false;
 const workerSource=await readFile('worker.js');
 const worker=(await import('data:text/javascript;base64,'+workerSource.toString('base64'))).default;
 const publicFiles=new Set([loginPath.slice(0,-5),'/apps/cosmic-pr-xy/login.js','/apps/cosmic-pr-xy/login.css']);
 const calls=[];
 const env={
   ENTRY_ACCESS_CODE:'fixture-entry-code', COSMIC_ADMIN_PASSWORD:'fixture-entry-owner',
+  COSMIC_DOGEHUB_COPIES:'Ultimate-Guy/dogehub-staticv2, Example-Owner/dogehub-copy, \"bad-configuration',
   ASSETS:{async fetch(request){
     const path=new URL(request.url).pathname;
     if(path===appPath) return new Response('<main id="prxy-fixture">Protected Pr-xy app</main>',{headers:{'Content-Type':'text/html'}});
@@ -23,6 +27,11 @@ const env={
   }},
   USERNAME_REGISTRY:{idFromName:()=>0,get:()=>({async fetch(request){
     const url=new URL(request.url);
+    if(url.pathname==='/prxy-status-session') {
+      assert.equal(url.origin,'https://internal');
+      assert.equal(await request.text(),statusId);
+      return new Response(null,{status:revoked?404:204});
+    }
     assert.equal(url.origin,origin);
     if(url.pathname==='/site-ban-check') return Response.json({ok:true,banned:false});
     assert.match(request.headers.get('X-Cosmic-Device'),/^[a-f0-9]{32}$/);
@@ -32,7 +41,7 @@ const env={
       assert.deepEqual(Object.keys(body).sort(),['password','username']);
       if(body.username==='Awaiting approval') return Response.json({ok:true,pending:true},{status:202});
       if(body.username!==username || body.password!==password) return Response.json({ok:false,error:'invalid-credentials'},{status:401});
-      return Response.json({ok:true,username,account_token:token});
+      return Response.json({ok:true,username,account_token:token,session:{id:statusId}});
     }
     assert.equal(url.pathname,'/profile');
     assert.equal(url.searchParams.get('username'),username);
@@ -60,12 +69,12 @@ try {
   let nonCosmicCredentialRequests=0;
   async function open({entry=false,entryUnavailable=false,loginResponse,profileResponse}={}){
     const page=await browser.newPage();
-    if(entry) await page.context().addCookies([{url:origin,name:'study_session',value:entryCookie,httpOnly:true,secure:true}]);
+    if(entry) await page.context().addCookies([{url:origin,name:'study_session',value:entryCookie,httpOnly:true,secure:true,sameSite:'None'}]);
     await page.route('**/*',async route=>{
       const req=route.request(), url=new URL(req.url()), body=req.postData();
       if(url.origin!==origin){
         if(body?.includes(password) || (await req.allHeaders()).authorization) nonCosmicCredentialRequests++;
-        if(url.href===allowed||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
+        if(url.href===allowed||url.href===cdn+'/gh/Example-Owner/dogehub-copy@main/index.svg'||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
         if(url.href===cdn+'/sandbox-test') return route.fulfill({contentType:'text/html',body:`<iframe sandbox="allow-top-navigation-by-user-activation" src="/button"></iframe>`});
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
         return route.abort();
@@ -76,7 +85,7 @@ try {
       if(profileResponse && url.pathname==='/api/cosmic-profile') return route.fulfill(profileResponse);
       if(entryUnavailable && url.pathname==='/api/entry-auth') return route.fulfill({status:503,body:''});
       const result=await worker.fetch(new Request(req.url(),{method:req.method(),headers:await req.allHeaders(),...(body?{body}:{})}),env);
-      return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body:Buffer.from(await result.arrayBuffer())});
+      return route.fulfill({status:result.status,headers:Object.fromEntries([...result.headers].filter(([key])=>key!=='set-cookie').concat(result.headers.getSetCookie().length?[['set-cookie',result.headers.getSetCookie().join('\n')]]:[])),body:Buffer.from(await result.arrayBuffer())});
     });
     return page;
   }
@@ -201,7 +210,7 @@ try {
   assert.equal(frameTest.frames().length,1);
   await frameTest.close();
 
-  for (const [value,want] of [[allowed,allowed],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
+  for (const [value,want] of [[allowed,allowed],[cdn+'/gh/Example-Owner/dogehub-copy@main/index.svg',cdn+'/gh/Example-Owner/dogehub-copy@main/index.svg'],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],
@@ -212,6 +221,45 @@ try {
     await page.waitForURL(want,{waitUntil:'domcontentloaded'});
     await page.close();
   }
+  for (const [signedIn,entry] of [[false,false],[true,false],[true,true]]) {
+    const page=await open({entry});
+    if (signedIn) {
+      await page.goto(origin+loginPath);
+      await submit(page,username,password);
+      if (entry) await page.waitForURL(origin+appPath);
+      else await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
+      const cookies=await page.context().cookies(origin+'/apps/cosmic-pr-xy/session-check.html');
+      const statusCookie=cookies.find(cookie=>cookie.name==='__Secure-cosmic_prxy_status');
+      assert.ok(statusCookie?.httpOnly && statusCookie?.secure && statusCookie?.sameSite==='None');
+      assert.ok(!statusCookie.value.includes(token));
+    }
+    await mountPrxyStatus(page,origin);
+    await askPrxyStatus(page,origin,{signedIn,entry});
+    if (!signedIn) await verifyUnlistedPrxySender(page,origin);
+    if (signedIn && entry) await verifyBlockedPrxyCookies(page,origin,url=>worker.fetch(new Request(url),env));
+    if (signedIn && !entry) {
+      // A forged proof and a valid proof for a revoked session both fail closed.
+      const path=origin+'/apps/cosmic-pr-xy/session-check.html';
+      const cookie=(await page.context().cookies(path)).find(c=>c.name==='__Secure-cosmic_prxy_status');
+      const tampered=cookie.value.replace(/\.([A-Za-z0-9_-])([A-Za-z0-9_-]{42})$/,(_,first,rest)=>'.'+(first==='a'?'b':'a')+rest);
+      await page.context().addCookies([{...cookie,value:tampered}]);
+      await page.reload({waitUntil:'load'});
+      await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+      await page.context().addCookies([cookie]);
+      revoked=true;
+      await page.reload({waitUntil:'load'});
+      await askPrxyStatus(page,origin,{signedIn:false,entry:false});
+      revoked=false;
+      await page.goto(origin+loginPath);
+      assert.equal(await page.evaluate(async path=>(await fetch(path,{method:'POST'})).status,path),204);
+      assert.ok(!(await page.context().cookies(path)).some(c=>c.name===cookie.name));
+    }
+    await page.close();
+  }
+  const deniedFrame=await open();
+  await mountPrxyStatus(deniedFrame,origin,{unlisted:true});
+  assert.equal(deniedFrame.frame({url:origin+'/apps/cosmic-pr-xy/session-check.html'}),null);
+  await deniedFrame.close();
   assert.equal(nonCosmicCredentialRequests,0);
-  console.log('Pr-xy login browser checks passed: valid Entry opens Pr-xy; missing or unavailable Entry stays put; wrong password and pending approval do not redirect; iframe handoff, return restrictions, Apps gate, and CDN CORS passed.');
+  console.log('Pr-xy browser checks passed: sign-in and Entry, return restrictions, iframe handoff, CDN CORS, status-only replies, cookie blocking, and revoked or forged status cookies.');
 } finally { await browser.close(); }

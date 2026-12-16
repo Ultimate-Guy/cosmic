@@ -314,6 +314,7 @@
           const result=await cloud.sync();
           if(result?.direction==='conflict')try{window.dispatchEvent(new Event('cosmic-account-logout-sync-conflict'));}catch(_){}
         }
+        await fetch('/apps/cosmic-pr-xy/session-check.html',{method:'POST',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(2500)}).catch(()=>{});
         localStorage.removeItem('cosmicCloudAccountV1');
         localStorage.removeItem(SESSION);
         try{sessionStorage.removeItem('cosmicGamesUnlocked');sessionStorage.removeItem('cosmicReturnFromGame');}catch(_){}

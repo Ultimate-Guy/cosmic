@@ -7,13 +7,16 @@
   const submit = form.querySelector('button');
   const fallback = '/apps/cosmic-pr-xy/';
   const returnValues = new URLSearchParams(location.search).getAll('return');
+  const dogeHubCopies = new Set((document.documentElement.dataset.dogehubCopies || '').split(','));
   function allowedReturn(raw) {
     try {
       const url = new URL(raw);
       if (url.username || url.password || url.search || url.hash) return null;
-      if (url.origin === 'https://cdn.jsdelivr.net' &&
-          /^\/gh\/Ultimate-Guy\/dogehub-staticv2@(?:main|[a-f0-9]{7,40})\/index\.svg$/.test(url.pathname)) return url.href;
-      if (url.origin === 'https://ultimate-guy.github.io' &&
+      if (url.origin === 'https://cdn.jsdelivr.net') {
+        const copy = url.pathname.match(/^\/gh\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?:main|[a-f0-9]{7,40})\/index\.svg$/)?.[1];
+        if (copy && dogeHubCopies.has(copy)) return url.href;
+      }
+      if (url.origin === 'https://ultimate-guy.github.io' && dogeHubCopies.has('Ultimate-Guy/dogehub-staticv2') &&
           ['/dogehub-staticv2/', '/dogehub-staticv2/index.html', '/dogehub-staticv2/index.svg'].includes(url.pathname)) return url.href;
     } catch (_) {}
     return null;

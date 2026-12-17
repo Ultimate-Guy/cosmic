@@ -7954,9 +7954,9 @@ async function handleAdminSession(request, env) {
   const username = typeof data?.username === 'string' ? data.username : '';
   const expected = env.COSMIC_ADMIN_PASSWORD;
   if (typeof expected !== 'string' || !expected) return jsonResponse(request, { ok: false, error: 'server-not-configured' }, 500);
-  if (username !== COSMIC_DEVELOPER_USERNAME) return jsonResponse(request, { ok: false, error: 'developer-account-required' }, 403);
+  if (cosmicUsernameKey(username) !== cosmicUsernameKey(COSMIC_DEVELOPER_USERNAME)) return jsonResponse(request, { ok: false, error: 'developer-account-required' }, 403);
   if (password !== expected) return jsonResponse(request, { ok: false, error: 'invalid-password' }, 401);
-  const token = await createAdminSession(expected, username);
+  const token = await createAdminSession(expected, COSMIC_DEVELOPER_USERNAME);
   const response = jsonResponse(request, { ok: true, token });
   response.headers.append('Set-Cookie', 'cosmic_admin_session=' + encodeURIComponent(token) + '; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=None');
   return response;

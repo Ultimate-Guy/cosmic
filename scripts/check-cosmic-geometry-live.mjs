@@ -11,6 +11,7 @@ const browser = await chromium.launch({executablePath:process.env.CHROME_PATH, a
 ]});
 const context = await browser.newContext({viewport:{width:1000,height:650}});
 const page = await context.newPage();
+const denyGamepads=process.env.COSMIC_GEOMETRY_DENY_GAMEPADS==='1';
 const forceManifestFallback=process.env.COSMIC_GEOMETRY_SIMULATE_CDN_FAILURE==='1';
 let blockedManifests=0, releasedManifest=false;
 if(forceManifestFallback) {
@@ -25,6 +26,7 @@ const failures = new Set();
 const transfers = new Map();
 let mirrorBeatStall=false;
 let stage='Entry session';
+let gamePage=page;
 function asset(url) {
   const {hostname,pathname}=new URL(url);
   return ['cdn.jsdelivr.net','raw.githubusercontent.com',new URL(game).hostname].includes(hostname)
@@ -41,12 +43,43 @@ page.on('response',r=>{
 try {
   await attachLiveSession(context, cosmic, process.env.COSMIC_ENTRY_ACCESS_CODE);
   stage='open signed Cosmic launcher';
-  const response=await page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000});
+  let response;
+  if(denyGamepads) {
+    const redirect=await context.request.get(launch.href,{maxRedirects:0,timeout:12000});
+    assert.equal(redirect.status(),302);
+    const destination=redirect.headers().location;
+    assert.equal(destination,game+'/play/v3');
+    await context.addInitScript(origin=>{
+      if(location.origin===origin&&typeof navigator.getGamepads==='function') {
+        window.cosmicProbeNativeGamepads=navigator.getGamepads.bind(navigator);
+      }
+    },game);
+    const parent=cosmic+'/__geometry-policy-fixture';
+    await context.route(parent,route=>route.fulfill({
+      contentType:'text/html',headers:{'permissions-policy':'gamepad=()'},
+      body:`<!doctype html><iframe id="game" src="${destination}" style="width:100%;height:90vh;border:0"></iframe>`
+    }));
+    [response]=await Promise.all([
+      page.waitForResponse(r=>r.url()===destination&&r.request().isNavigationRequest(),{timeout:30000}),
+      page.goto(parent,{waitUntil:'domcontentloaded',timeout:30000})
+    ]);
+    gamePage=page.frame({url:destination});
+    assert.ok(gamePage);
+    await gamePage.waitForLoadState('domcontentloaded');
+    stage='reproduce native gamepad denial and verify guarded polling';
+    assert.deepEqual(await gamePage.evaluate(()=>{
+      let nativeError;
+      try { window.cosmicProbeNativeGamepads(); } catch (error) { nativeError=error.name; }
+      return {nativeError,pads:navigator.getGamepads().length};
+    }),{nativeError:'SecurityError',pads:0});
+  } else {
+    response=await page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000});
+    assert.equal(page.url(),game+'/play/v3');
+  }
   assert.equal(response?.status(),200);
-  assert.equal(new URL(page.url()).origin,game);
-  assert.ok(response.headers()['x-cosmic-gd-playback']);
+  assert.equal(response.headers()['x-cosmic-gd-playback'],'3');
   stage='wait for WebAssembly game boot';
-  const result=await page.waitForFunction(()=>{
+  const result=await gamePage.waitForFunction(()=>{
     const error=document.querySelector('#errOverlay');
     if(error?.classList.contains('on'))return {error:error.innerText};
     if(document.body?.classList.contains('playing'))return {playing:true};
@@ -57,12 +90,12 @@ try {
     assert.ok(mirrorBeatStall,'raw manifest loaded before the stalled CDN request was released');
   }
   stage='check game controls';
-  await page.locator('#canvas').waitFor({state:'visible',timeout:6000});
-  await page.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
-  await page.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
-  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}`);
+  await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
+  await gamePage.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
+  await gamePage.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
+  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
 } catch (_) {
-  const state=await page.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);
+  const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);
   const details=JSON.stringify({state,transfers:transfers.size,failures:[...failures].slice(0,8)}).replace(/[\r\n%]/g,' ').slice(0,1200);
   console.error(`::error title=Geometry Dash live boot::${stage}; ${details}`);
   process.exitCode=1;

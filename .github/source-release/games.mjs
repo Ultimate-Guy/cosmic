@@ -14,17 +14,23 @@ const sources = {
   ])},
 };
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png'};
+const geometryPlayPath='/play/v3';
+const geometryPlaybackVersion='3';
 const lfs='files/eaglercraft-26.2-r46-music.html';
 // This port boots Emscripten on an isolated origin, before any Cosmic shell
 // can catch a gamepad Permissions Policy exception. Keep native controls when
 // allowed and treat denied access exactly like an unplugged controller.
 function geometryDashPlayback() {
+  const policy=typeof document==='undefined'?null:(document.permissionsPolicy||document.featurePolicy);
+  let denied=false;
+  try { denied=policy?.allowsFeature('gamepad')===false; } catch (_) {}
   for (const key of ['getGamepads','webkitGetGamepads']) {
     const prototype=Navigator.prototype;
     const receiver=typeof navigator==='undefined'?null:navigator;
     const native=receiver?.[key]??prototype[key];
     if (typeof native!=='function') continue;
     const guarded=function(){
+        if(denied)return [];
         try { return Reflect.apply(native,this,arguments); }
         catch(error) {
           if(error?.name==='SecurityError'||error?.name==='NotAllowedError')return [];
@@ -117,6 +123,25 @@ export function prepareGeometryDash(html) {
     .replace('Click once to go fullscreen. Hold Esc to exit.','Use the fullscreen button to expand the game. Press Esc to exit.');
 }
 
+export function prepareGeometryServiceWorker(html) {
+  // Keep saved levels and the WASM/data cache. Only replace the old shell and
+  // require the Cosmic playback marker before saving a new offline document.
+  const replacements=[
+    ["const VERSION = 'v1';",`const VERSION = 'cosmic-v${geometryPlaybackVersion}';`],
+    ["const CORE = ['/', '/index.html'];",`const CORE = ['${geometryPlayPath}'];`],
+    ["if (url.pathname !== '/' && url.pathname !== '/index.html') return;","if (!CORE.includes(url.pathname) && url.pathname !== '/' && url.pathname !== '/index.html') return;"],
+    ["return (await caches.match('/')) ||\n    (await caches.match('/index.html')) ||", "return (await (await caches.open(CACHE)).match(CORE[0])) ||"],
+    ["if (res && res.ok)",`if (res?.ok && res.headers.get('X-Cosmic-GD-Playback') === '${geometryPlaybackVersion}')`],
+    ["cache.put('/', res.clone())", "cache.put(CORE[0], res.clone())"],
+    ['const cached = await caches.match(req);','const cached = await (await caches.open(CACHE)).match(req);']
+  ];
+  for (const [from,to] of replacements) {
+    if(!html.includes(from))throw new Error('Unrecognized Webport offline shell');
+    html=html.replaceAll(from,to);
+  }
+  return html;
+}
+
 export default {async fetch(request,env) {
   const source=sources[env.SOURCE];
   const url=new URL(request.url);
@@ -127,7 +152,7 @@ export default {async fetch(request,env) {
   if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE,paths:[...published]},{headers:{'Cache-Control':'no-store'}});
   let path;
   try { path=decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null,{status:400}); }
-  if (!path && env.SOURCE==='geometry-dash') path='index.html';
+  if (env.SOURCE==='geometry-dash'&&(!path||url.pathname===geometryPlayPath)) path='index.html';
   if (!published.has(path)) return new Response(null,{status:404});
   const endpoint=path===lfs ? 'https://media.githubusercontent.com/media/' : 'https://raw.githubusercontent.com/';
   const target=endpoint+'Ultimate-Guy/'+source.repo+'/'+env.SOURCE_COMMIT+'/'+path;
@@ -140,15 +165,14 @@ export default {async fetch(request,env) {
     if (!upstream.ok) return new Response(null,{status:upstream.status===404?404:502,headers:{'X-Cosmic-Upstream-Status':String(upstream.status)}});
     const output=new Headers({'Content-Type':MIME[path.split('.').at(-1)],'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex','X-Cosmic-Source-Commit':env.SOURCE_COMMIT,'Cache-Control':'public, max-age=60'});
     if (geometryHtml) {
-      output.set('X-Cosmic-GD-Playback','2');
+      output.set('X-Cosmic-GD-Playback',geometryPlaybackVersion);
       output.set('Cache-Control','no-store');
       return new Response(request.method==='HEAD'?null:prepareGeometryDash(await upstream.text()),{headers:output});
     }
     if(env.SOURCE==='geometry-dash'&&path==='sw.js') {
       output.set('Cache-Control','no-cache');
       const original=request.method==='HEAD'?null:await upstream.text();
-      if(original!==null&&!original.includes("const VERSION = 'v1';"))throw new Error('Unrecognized Webport offline shell');
-      const worker=original?.replace("const VERSION = 'v1';","const VERSION = 'cosmic-v2';")??null;
+      const worker=original===null?null:prepareGeometryServiceWorker(original);
       return new Response(worker,{headers:output});
     }
     for (const name of ['Accept-Ranges','Content-Range','Content-Length']) {

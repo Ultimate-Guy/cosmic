@@ -7,6 +7,8 @@ import { acquireLiveSessionCookie, liveSessionCookieHeader } from './cosmic-live
 
 const origin='https://cosmicv2.v75ultimate.workers.dev';
 const login=origin+'/apps/cosmic-pr-xy/login.html';
+const loginScript=origin+'/apps/cosmic-pr-xy/login.js';
+const expectedLoginScriptDigest=createHash('sha256').update(readFileSync('apps/cosmic-pr-xy/login.js')).digest('hex');
 const clean=origin+'/apps/cosmic-pr-xy/login';
 const app=origin+'/apps/cosmic-pr-xy/';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
@@ -220,7 +222,7 @@ try {
       status.headers()['content-security-policy']?.split('; frame-ancestors ')[1]===`https://ultimate-guy.github.io ${corsOrigin} ${origin}`,'status iframe ancestor policy');
     const preflight=await context.request.fetch(origin+'/api/accounts/login',{method:'OPTIONS',headers:{Origin:corsOrigin,'Access-Control-Request-Method':'POST'},maxRedirects:0});
     requireThat(preflight.status()===204 && !preflight.headers()['access-control-allow-origin'],'jsDelivr login CORS preflight');
-    return `${configUrl} and ${statusUrl}: the single expected Pages parent, exact ancestor policy. No jsDelivr CORS, including OPTIONS ${origin}/api/accounts/login.`;
+    return `${configUrl} returned HTTP ${configResponse.status()} ${JSON.stringify(config)}. ${statusUrl} has the exact ancestor policy. No jsDelivr CORS, including OPTIONS ${origin}/api/accounts/login.`;
   });
 
   await test('Pr-xy test 4 - framing',async page=>{
@@ -394,12 +396,18 @@ try {
     for (const [label,target] of [['original main',cdn],['original commit',originalPinned]]) {
       if (!accountDenied) await test(`DogeHub CDN return - ${label}`,async (page,context,targetStatus)=>{
         await verifyEntry(context,true);
-        await verifyForm(page,returning(target));
+        const [script]=await Promise.all([
+          page.waitForResponse(response=>response.url()===loginScript),
+          verifyForm(page,returning(target))
+        ]);
+        const loginScriptCache=script.headers()['cache-control']||'';
+        requireThat(script.status()===200 && /\bno-store\b/.test(loginScriptCache),'login.js must be served uncached');
+        requireThat(createHash('sha256').update(await script.body()).digest('hex')===expectedLoginScriptDigest,'browser received stale login.js bytes');
         await signIn(page);
         await page.waitForURL(target,{waitUntil:'commit'});
         requireThat(targetStatus()===200,'allowlisted return must reach the SVG with HTTP 200');
         verifiedReturns.push(target);
-        return `${returning(target)} → ${target}; destination HTTP ${targetStatus()??'not observed'}. The assertion checks navigation, not the remote SVG contents.`;
+        return `${returning(target)} → address bar ${page.url()}; destination HTTP ${targetStatus()}. Browser login.js matched the deployed source (Cache-Control: ${loginScriptCache}).`;
       },{account:true,entry:true});
     }
     if (verifiedReturns.length===2) notice('DogeHub verified returns',`PASS. Top-level login returned to both allowed CDN URLs (HTTP 200): ${verifiedReturns.join(' | ')}.`);

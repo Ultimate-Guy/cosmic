@@ -10430,6 +10430,45 @@ async function preferCosmicSource(env, candidate, fallback) {
   return fallback;
 }
 
+function geometryCosmicShell(headers) {
+  const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
+  const source=COSMIC_SOURCE_ORIGINS.geometry;
+  const policy=`default-src 'none'; style-src 'nonce-${nonce}'; style-src-attr 'unsafe-inline'; img-src 'self'; script-src 'nonce-${nonce}'; frame-src ${source}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`;
+  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Real Geometry Dash · Cosmic</title>
+  <style nonce="${nonce}">html,body{margin:0;height:100%;background:#050b11;color:#ebfaff;font:600 14px system-ui}body{display:grid;grid-template-rows:auto minmax(0,1fr)}nav{display:flex;align-items:center;gap:8px;padding:6px 10px}nav a,nav button{font:inherit;color:#dff9ff;background:#132732;border:1px solid #548296;border-radius:8px;padding:7px 12px;text-decoration:none;cursor:pointer}nav a:focus-visible,nav button:focus-visible{outline:2px solid white;outline-offset:2px}iframe{display:block;border:0;width:100%;height:100%}body:has(#cosmic-panic-decoy) iframe{visibility:hidden}</style>
+  <nav aria-label="Cosmic game controls"><a href="/pages/lessons/lessons.html">← Games</a><button id="geometry-panic" type="button" disabled>Panic</button></nav>
+  <iframe id="geometry-frame" title="Real Geometry Dash" src="${source}/play/v5" allow="fullscreen; gamepad" allowfullscreen referrerpolicy="no-referrer"></iframe>
+  <script nonce="${nonce}" src="/scripts/cosmic-panic.js?v=panic-v1"></script>
+  <script nonce="${nonce}">(()=>{
+    const origin=${JSON.stringify(source)},frame=document.getElementById('geometry-frame'), button=document.getElementById('geometry-panic'), panic=window.CosmicPanic;
+    if(!panic)return;
+    const sync=()=>{
+      const {key,url,mode}=panic.getConfig();
+      frame.contentWindow?.postMessage({type:'cosmic-geometry-panic-key', key:mode==='decoy'||url?key:''},origin);
+    };
+    const trigger=()=>{
+      const {url,mode}=panic.getConfig();
+      if((mode==='decoy'||!url)&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+      button.focus();
+      panic.trigger();
+    };
+    button.disabled=false;
+    button.addEventListener('click',trigger);
+    frame.addEventListener('load',sync);
+    window.addEventListener('storage',sync);
+    window.addEventListener('message',event=>{
+      if(event.origin!==origin||event.source!==frame.contentWindow)return;
+      if(event.data?.type==='cosmic-geometry-ready')sync();
+      if(event.data?.type==='cosmic-geometry-panic'&&document.activeElement===frame){
+        const {key,url,mode}=panic.getConfig();
+        if(key&&(mode==='decoy'||url))trigger();
+      }
+    });
+    sync();
+  })();</script></html>`;
+  return new Response(html,{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':policy}});
+}
+
 // These game documents belong to their original hosts, not the Cosmic origin.
 // Never retrieve or execute their HTML with Cosmic's account/storage privileges.
 async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
@@ -10454,9 +10493,9 @@ async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
   if (!registered) return new Response('Hosted game not found',{status:404,headers});
   // Geometry Dash must never fall back to the unpatched standalone Webport.
   // A versioned URL also bypasses cached launch documents on existing devices.
-  const geometry=game.hostname==='gd-webport.pages.dev';
+  if(game.hostname==='gd-webport.pages.dev')return geometryCosmicShell(headers);
   const candidate=SYNCED_DICE_LAUNCHES.has(game.pathname) ? COSMIC_SOURCE_ORIGINS.dice+game.pathname : null;
-  const destination=geometry ? COSMIC_SOURCE_ORIGINS.geometry+'/play/v4' : await preferCosmicSource(env,candidate,game.href);
+  const destination=await preferCosmicSource(env,candidate,game.href);
   if (['iframe','frame'].includes(request.headers.get('Sec-Fetch-Dest'))) {
     const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+destination+'">Open the hosted game</a>';
     return new Response(markup,{headers:{...headers,'Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'"}});
@@ -11026,7 +11065,7 @@ function cosmicDogeHubLauncher(request,env) {
     'Content-Security-Policy':`default-src 'none'; style-src 'nonce-${nonce}'; frame-src ${COSMIC_PRXY_CDN_ANCESTOR}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
-  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;background:#050b11}iframe{display:block;width:100%;height:100%;border:0}</style><iframe id="appframe" title="DogeHub Pr-xy" src="${COSMIC_DOGEHUB_FRAME}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe></html>`;
+  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;background:#050b11}body{display:grid;grid-template-rows:auto minmax(0,1fr)}nav{padding:6px 10px}nav a{display:inline-block;padding:7px 12px;border:1px solid #548296;border-radius:8px;background:#132732;color:#dff9ff;text-decoration:none;font:600 14px system-ui}nav a:focus-visible{outline:2px solid white;outline-offset:2px}iframe{display:block;width:100%;height:100%;border:0}</style><nav aria-label="Cosmic navigation"><a href="/pages/lessons/lessons.html">← Games</a></nav><iframe id="appframe" title="DogeHub Pr-xy" src="${COSMIC_DOGEHUB_FRAME}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe></html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }
 async function handleCosmicPrxyStatusPage(request,env) {

@@ -14,8 +14,8 @@ const sources = {
   ])},
 };
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png'};
-const geometryPlayPath='/play/v4';
-const geometryPlaybackVersion='4';
+const geometryPlayPath='/play/v5';
+const geometryPlaybackVersion='5';
 const lfs='files/eaglercraft-26.2-r46-music.html';
 // This port boots Emscripten on an isolated origin, before any Cosmic shell
 // can catch a gamepad Permissions Policy exception. Keep native controls when
@@ -89,6 +89,26 @@ async function cosmicGeometryManifest(url) {
   throw new Error('Could not read the game download manifest: '+(failure?.message||'unavailable'));
 }
 
+// The child only tracks the shortcut key. The parent owns the mode and URL,
+// and checks the exact sender before applying its local panic settings.
+const geometryPanicBridge=`(()=>{
+  if(!window.parent||window.parent===window)return;
+  const origin='https://cosmicv2.v75ultimate.workers.dev';
+  let key='';
+  window.addEventListener('message',event=>{
+    if(event.origin!==origin||event.source!==window.parent||event.data?.type!=='cosmic-geometry-panic-key')return;
+    key=typeof event.data.key==='string'?event.data.key:'';
+  });
+  window.addEventListener('keydown',event=>{
+    if(!event.isTrusted||event.repeat||event.isComposing||!key||event.key!==key)return;
+    const target=event.target;
+    if(target?.isContentEditable||['INPUT','TEXTAREA','SELECT'].includes(target?.tagName))return;
+    event.preventDefault();event.stopImmediatePropagation();
+    window.parent.postMessage({type:'cosmic-geometry-panic'},origin);
+  },true);
+  window.parent.postMessage({type:'cosmic-geometry-ready'},origin);
+})();`;
+
 export function prepareGeometryDash(html) {
   const manifestFetch="fetch('gd_assets.json?v=' + version(), {cache: 'no-cache'})";
   const manifestReader="cosmicGeometryManifest('gd_assets.json?v=' + version())";
@@ -102,7 +122,7 @@ export function prepareGeometryDash(html) {
     code.includes('function gdSafeGetGamepads()')||code.includes('window.__gdIsMuted =')?'':tag
   ).replace(/^.*'<button type="button" data-gd-mute-toggle[^\n]*\n/gm,'');
   if(/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/.test(html))throw new Error('Unexpected Webport guard or mute markup');
-  const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();'+cosmicGeometryManifest.toString()+'</script>';
+  const guard='<script data-cosmic-gd-playback="1">('+geometryDashPlayback.toString()+')();'+cosmicGeometryManifest.toString()+geometryPanicBridge+'</script>';
   // The port hides its existing buttons. Reserve room for them without
   // letting the canvas overflow its stage on narrow or short screens.
   const controls=`<style data-cosmic-gd-controls>
@@ -154,7 +174,7 @@ export default {async fetch(request,env) {
   if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE,paths:[...published]},{headers:{'Cache-Control':'no-store'}});
   let path;
   try { path=decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null,{status:400}); }
-  if (env.SOURCE==='geometry-dash'&&(!path||url.pathname===geometryPlayPath||url.pathname==='/play/v3')) path='index.html';
+  if (env.SOURCE==='geometry-dash'&&(!path||url.pathname===geometryPlayPath||['/play/v3','/play/v4'].includes(url.pathname))) path='index.html';
   if (!published.has(path)) return new Response(null,{status:404});
   const endpoint=path===lfs ? 'https://media.githubusercontent.com/media/' : 'https://raw.githubusercontent.com/';
   const target=endpoint+'Ultimate-Guy/'+source.repo+'/'+env.SOURCE_COMMIT+'/'+path;

@@ -25,6 +25,13 @@ function readSignedPage(path, cookie) {
   }
   throw new Error('Signed HTML probe exceeded the same-origin redirect limit.');
 }
+const geometryTarget='https://gd-webport.pages.dev/';
+function verifyGeometryShell(page) {
+  if(page.status!==200||!page.body.includes('src="https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v5"')||
+     !page.body.includes('id="geometry-panic"')||!page.body.includes('href="/pages/lessons/lessons.html"')) {
+    throw new Error(`Live Geometry Dash shell or controls missing (HTTP ${page.status}).`);
+  }
+}
 function check() {
   const code=process.env.COSMIC_ENTRY_ACCESS_CODE;
   const adminPassword=process.env.COSMIC_ENTRY_OWNER_PASSWORD;
@@ -34,8 +41,8 @@ function check() {
   const cookie=auth.headers.match(/^set-cookie:\s*(study_session=[^;\r\n]+)/im)?.[1];
   if(auth.status!==200||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
   if (process.env.COSMIC_VERIFY_HOSTED_SYNC==='1') {
+    verifyGeometryShell(parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(geometryTarget),['-H','@-'],`Cookie: ${cookie}\n`)));
     const launchers=[
-      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4'],
       ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://dicestack88.github.io/files/ebclient.html'),'https://cosmic-source-dicestack.v75ultimate.workers.dev/files/ebclient.html'],
     ];
     for (const [path,expected] of launchers) {
@@ -160,11 +167,11 @@ function check() {
       const launch=parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(game.path),['-H','@-'],`Cookie: ${cookie}\n`));
       const location=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
       const original=new URL(game.path);
-      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4'
-        : 'https://cosmic-source-dicestack.v75ultimate.workers.dev'+original.pathname;
+      if(game.path===geometryTarget){verifyGeometryShell(launch);continue;}
+      const synced='https://cosmic-source-dicestack.v75ultimate.workers.dev'+original.pathname;
       if (launch.status!==302 || ![game.path,synced].includes(location)) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
     }
-    console.log(`Production mini-player loaders and ${launchers.length} direct hosted game redirects verified.`);
+    console.log(`Production mini-player loaders and ${launchers.length} hosted game launchers verified.`);
     const catalog=parseResponse(request('/api/music/library',['-H','@-'],`Cookie: ${cookie}\n`));
     if(catalog.status!==200)throw new Error(`Live Music library returned HTTP ${catalog.status}.`);
     const body=JSON.parse(catalog.body);

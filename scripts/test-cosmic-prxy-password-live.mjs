@@ -184,6 +184,7 @@ async function verifyDogeHubShell(frame){
   await frame.waitForURL(cdn,{waitUntil:'domcontentloaded'});
   await frame.waitForFunction(()=>document.querySelector('#root')?.childElementCount>0 && !document.querySelector('#cosmic-gate'),null,{timeout:16000});
   requireThat(frame.url()===cdn,'exact pinned iframe URL');
+  await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
   await frame.waitForFunction(()=>{
     const style=getComputedStyle(document.body);
     return !!document.getElementById('cosmic-theme-style') && style.backgroundColor==='rgb(0, 0, 8)' &&

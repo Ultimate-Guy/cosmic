@@ -52,9 +52,8 @@ assert.match(youtubeScript, /window\.CosmicYoutubeCommunity\?\.leave\?\.\(\)/,
   "YouTube navigation should clean up player state when leaving Watch");
 
 const origin = "https://cosmicv2.v75ultimate.workers.dev";
-const registry = JSON.parse(await readFile(new URL("../apps/apps.json", import.meta.url), "utf8"));
-const dogehub = registry.find(app => app.name === "Cosmic Pr-xy").path;
-assert.match(dogehub, /@[a-f0-9]{40}\/index\.svg$/);
+// YouTube retains its previously verified handoff independent of the Apps card.
+const dogehub = "https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg";
 const launcher = origin + "/apps/app.html?" + new URLSearchParams({url:dogehub,name:"Cosmic Pr-xy"});
 for(const page of [origin+"/youtube/youtube.html","https://ultimate-guy.github.io/cosmic/youtube/youtube.html"]){
   assert.deepEqual(buildYouTubePrxyFallback("WXPfcRnz9Z8",page),{launchUrl:launcher,videoUrl:"https://www.youtube.com/watch?v=WXPfcRnz9Z8"});

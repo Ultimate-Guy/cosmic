@@ -96,6 +96,8 @@ async function prepareManagedAccount(){
 }
 async function test(label,fn,options={}){
   let context, page, documentStatus, loginStatus, targetStatus;
+  const publicNavigations=[];
+  const publicPaths=new Set(['/','/index.html','/pages/lessons/lessons.html','/pages/lessons/lessons','/apps/apps.html','/apps/apps','/apps/app.html','/apps/cosmic-pr-xy/','/apps/cosmic-pr-xy/login.html']);
   try {
     context=await browser.newContext({serviceWorkers:options.serviceWorkers?'allow':'block'});
     if(options.entry) await context.addCookies([{...cookie,httpOnly:true,secure:true,sameSite:'None'}]);
@@ -113,6 +115,8 @@ async function test(label,fn,options={}){
       try { mainDocument=req.isNavigationRequest()&&req.frame()===page.mainFrame(); } catch (_) {}
       if (mainDocument) {
         documentStatus=response.status();
+        const u=new URL(response.url());
+        if(u.origin===origin&&publicPaths.has(u.pathname)) publicNavigations.push(`${u.pathname} (${documentStatus})`);
         if([cdn,originalPinned].includes(response.url())) targetStatus=response.status();
       }
     });
@@ -125,7 +129,7 @@ async function test(label,fn,options={}){
     const known=publicText.filter(text=>body?.includes(text) || title===text);
     const url=page?.url();
     const knownUrl=[login,clean,app,returning(cdn),returning(unlisted),returning(dogehubLauncher),dogehubLauncher,origin+'/pages/lessons/lessons.html',origin+'/apps/apps.html',cdn,unlisted].includes(url)?url:'other or unavailable';
-    console.log(`::error title=${label}::FAIL at ${knownUrl}; document HTTP ${documentStatus??'unavailable'}, login API HTTP ${loginStatus??'not observed'}; visible text: ${known.join(' | ')||'no recognized text'}.`);
+    console.log(`::error title=${label}::FAIL at ${knownUrl}; document HTTP ${documentStatus??'unavailable'}, login API HTTP ${loginStatus??'not observed'}; visible text: ${known.join(' | ')||'no recognized text'}; navigation: ${publicNavigations.slice(-10).join(' → ')||'none'}.`);
   } finally { await context?.close(); }
 }
 
@@ -396,11 +400,12 @@ try {
       return `${dogehubLauncher} → iframe ${cdn}; ${dogehubModule} HTTP 200, engine mounted without the old fallback text; local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
     },{account:true,entry:true,serviceWorkers:true});
     const appsUrl=origin+'/apps/apps.html';
-    async function openCard(page){
-      // Use the Games page's normal Entry initialization and Apps button.
-      // Direct navigation to Apps skips the tab's Games access check.
-      await page.goto(origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
-      await Promise.all([page.waitForURL(appsUrl),page.locator('.apps-trigger').click()]);
+    async function openCard(page,context){
+      await verifyEntry(context,true);
+      // Start at Apps as a user who has already completed the Games tab's
+      // client-side Entry flow. The signed production Entry cookie is real.
+      await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+      await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
       requireThat(page.url()===appsUrl,'Apps address');
       await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
       await page.waitForURL(dogehubLauncher);
@@ -411,7 +416,7 @@ try {
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page);
+      const frame=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       return `${appsUrl} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again.`;
     },{account:true,entry:true,serviceWorkers:true});
@@ -420,12 +425,15 @@ try {
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page);
+      const frame=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       const opened=page.url();
       const signOut=await page.evaluate(async path=>{
         const response=await fetch(path,{method:'POST'});
-        if(response.ok){localStorage.removeItem('cosmicCloudAccountV1');localStorage.removeItem('cosmicCurrentUserV1');}
+        if(response.ok){
+          localStorage.removeItem('cosmicCloudAccountV1');localStorage.removeItem('cosmicCurrentUserV1');
+          for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicReturnFromGame','cosmicGuestModeV1']) sessionStorage.removeItem(key);
+        }
         return response.status;
       },statusUrl);
       requireThat(signOut===204,'DogeHub sign-out status cookie');

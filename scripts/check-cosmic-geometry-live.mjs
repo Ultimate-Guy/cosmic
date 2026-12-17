@@ -120,8 +120,14 @@ try {
   await page.keyboard.press('Alt+b');
   await decoy.waitFor({state:'hidden',timeout:5000});
   stage='Games return navigation';
-  await games.click({timeout:6000});
-  await page.waitForURL(cosmic+'/pages/lessons/lessons.html',{timeout:10000});
+  const [catalog]=await Promise.all([
+    page.waitForResponse(r=>{
+      const url=new URL(r.url());
+      return r.ok()&&r.request().isNavigationRequest()&&url.origin===cosmic&&/^\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname);
+    },{timeout:12000}),
+    games.click({timeout:6000})
+  ]);
+  assert.match(await catalog.text(),/id="gamesearchinput"/);
   console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), the in-game buttons were visible, mute/unmute worked, Panic ran from the toolbar and a real keystroke inside the game, and Games returned to the catalog.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
 } catch (error) {
   const reason=error?.name==='AssertionError' ? String(error.message).replace(/[\r\n%]/g,' ').slice(0,300) : error?.name;

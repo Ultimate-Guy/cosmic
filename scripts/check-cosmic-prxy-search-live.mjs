@@ -80,7 +80,7 @@ function check() {
   if(process.env.COSMIC_VERIFY_PRXY_HANDOFF==='1'){
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
-    const launcher='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+    const launcher='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
     if(prxy.length!==1||prxy[0].path!==launcher||registry.some(app=>String(app.path).includes('cosmicpr0xy.p-5778.workers.dev')))throw new Error('Unexpected production Pr-xy launcher.');
     for (const path of [launcher,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';
@@ -148,7 +148,7 @@ function check() {
     if(response.status!==200||typeof config.ready!=='boolean'||typeof config.signingSecretConfigured!=='boolean'||
        config.ready!==false)throw new Error('Invalid production Pr-xy session configuration status.');
     const lines=[
-      'Production Pr-xy: XHunter75 is the registered launcher; legacy links use the same CDN iframe; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
+      'Production Pr-xy: Ultimate-Guy is the registered launcher; legacy links use the same CDN iframe; no ticket issued without a Cosmic account (401) or to the companion origin directly (403).',
       `Production Pr-xy: signing secret configured: ${config.signingSecretConfigured?'yes':'no'}; embedded launch ready: ${config.ready?'yes':'no'}.`
     ];
     lines.forEach(line=>console.log(line));

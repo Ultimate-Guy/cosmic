@@ -11,10 +11,12 @@
     try {
       const url = new URL(raw);
       if (url.username || url.password || url.search || url.hash) return null;
+      const dogeHub = 'Ultimate-Guy/dogehub-staticv2';
+      const pin = 'cca11018c097d5dc4aa0ea4a080262618c96e580';
       const copy = url.origin === 'https://cdn.jsdelivr.net' &&
-        url.pathname.match(/^\/gh\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@(?:main|[a-f0-9]{7,40})\/index\.svg$/)?.[1];
-      const repo = url.hostname.endsWith('.github.io') &&
-        url.pathname.match(/^\/([A-Za-z0-9_.-]+)\/(?:index\.(?:html|svg))?$/)?.[1];
+        ['main',pin].some(ref=>url.pathname===`/gh/${dogeHub}@${ref}/index.svg`) && dogeHub;
+      const repo = url.origin === 'https://ultimate-guy.github.io' &&
+        /^\/dogehub-staticv2\/(?:index\.(?:html|svg))?$/.test(url.pathname) && 'dogehub-staticv2';
       if (!copy && !repo) return null;
       const response = await fetch('/api/cosmic-pr-xy/return-config',{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)});
       if (!response.ok) return null;

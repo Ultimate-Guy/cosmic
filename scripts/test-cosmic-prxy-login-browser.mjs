@@ -7,7 +7,8 @@ const origin='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net';
 const loginPath='/apps/cosmic-pr-xy/login.html';
 const appPath='/apps/cosmic-pr-xy/';
-const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@47a1cfd/index.svg';
+const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const pinned=allowed.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580');
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
 let revoked=false;
@@ -17,7 +18,6 @@ const publicFiles=new Set([loginPath.slice(0,-5),'/apps/cosmic-pr-xy/login.js','
 const calls=[];
 const env={
   ENTRY_ACCESS_CODE:'fixture-entry-code', COSMIC_ADMIN_PASSWORD:'fixture-entry-owner',
-  COSMIC_DOGEHUB_COPIES:'Ultimate-Guy/dogehub-staticv2, XHunter75/dogehub-static, \"bad-configuration',
   ASSETS:{async fetch(request){
     const path=new URL(request.url).pathname;
     if(path===appPath) return new Response('<main id="prxy-fixture">Protected Pr-xy app</main>',{headers:{'Content-Type':'text/html'}});
@@ -74,7 +74,7 @@ try {
       const req=route.request(), url=new URL(req.url()), body=req.postData();
       if(url.origin!==origin){
         if(body?.includes(password) || (await req.allHeaders()).authorization) nonCosmicCredentialRequests++;
-        if(url.href===allowed||url.href===cdn+'/gh/XHunter75/dogehub-static@main/index.svg'||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
+        if(url.href===allowed||url.href===pinned||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
         if(url.href===cdn+'/sandbox-test') return route.fulfill({contentType:'text/html',body:`<iframe sandbox="allow-top-navigation-by-user-activation" src="/button"></iframe>`});
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
         return route.abort();
@@ -210,7 +210,7 @@ try {
   assert.equal(frameTest.frames().length,1);
   await frameTest.close();
 
-  for (const [value,want] of [[allowed,allowed],[cdn+'/gh/XHunter75/dogehub-static@main/index.svg',cdn+'/gh/XHunter75/dogehub-static@main/index.svg'],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
+  for (const [value,want] of [[allowed,allowed],[pinned,pinned],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],
@@ -256,10 +256,6 @@ try {
     }
     await page.close();
   }
-  const secondPages=await open();
-  await mountPrxyStatus(secondPages,origin,{pagesOrigin:'https://xhunter75.github.io'});
-  await askPrxyStatus(secondPages,origin,{signedIn:false,entry:false});
-  await secondPages.close();
   const chain=await open({entry:true});
   await chain.goto(origin+loginPath);
   await submit(chain,username,password);

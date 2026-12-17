@@ -63,9 +63,12 @@ try {
       page.waitForResponse(r=>r.url()===destination&&r.request().isNavigationRequest(),{timeout:30000}),
       page.goto(parent,{waitUntil:'domcontentloaded',timeout:30000})
     ]);
-    gamePage=page.frame({url:destination});
-    assert.ok(gamePage);
-    await gamePage.waitForLoadState('domcontentloaded');
+    stage='wait for the denied game iframe to commit';
+    const iframe=await page.locator('#game').elementHandle({timeout:10000});
+    const frame=await iframe.contentFrame();
+    assert.ok(frame);
+    await frame.waitForURL(destination,{waitUntil:'domcontentloaded',timeout:30000});
+    gamePage=frame;
     stage='reproduce native gamepad denial and verify guarded polling';
     assert.deepEqual(await gamePage.evaluate(()=>{
       let nativeError;
@@ -94,9 +97,10 @@ try {
   await gamePage.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
   await gamePage.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
   console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
-} catch (_) {
+} catch (error) {
+  const reason=error?.name==='AssertionError' ? String(error.message).replace(/[\r\n%]/g,' ').slice(0,300) : error?.name;
   const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);
   const details=JSON.stringify({state,transfers:transfers.size,failures:[...failures].slice(0,8)}).replace(/[\r\n%]/g,' ').slice(0,1200);
-  console.error(`::error title=Geometry Dash live boot::${stage}; ${details}`);
+  console.error(`::error title=Geometry Dash live boot::${stage}; ${reason}; ${details}`);
   process.exitCode=1;
 } finally { await browser.close(); }

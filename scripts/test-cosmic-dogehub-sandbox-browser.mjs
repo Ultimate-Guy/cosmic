@@ -38,6 +38,7 @@ try {
     if(url.origin!==cosmic) return route.abort();
     if(url.pathname==='/api/cosmic-pr-xy/session') ticketRequests++;
     if(url.pathname.startsWith('/api/') && route.request().frame().url()===dogehub) apiRequestsFromCdn++;
+    if(url.pathname==='/pages/lessons/lessons.html')return route.fulfill({contentType:'text/html',body:'<title>Cosmic Games</title>'});
     if(url.href===login) return route.fulfill({contentType:'text/html',body:'<title>Log in to Cosmic Pr-xy</title><form><input type="password"></form>'});
     const response=await worker.fetch(new Request(url),{});
     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
@@ -71,7 +72,7 @@ try {
   assert.equal(ticketRequests,0);
   assert.equal(apiRequestsFromCdn,0);
   await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
-  await games.click();
-  await page.waitForURL(cosmic+'/pages/lessons/lessons.html');
+  await Promise.all([page.waitForURL(cosmic+'/pages/lessons/lessons.html'),games.click()]);
+  assert.equal(await page.title(),'Cosmic Games');
   console.log('DogeHub sandbox: automatic top navigation denied; Continue with Cosmic opens top-level Cosmic sign-in, no password field or account messages inside the SVG.');
 } finally { await browser.close(); }

@@ -14,8 +14,8 @@ const sources = {
   ])},
 };
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png'};
-const geometryPlayPath='/play/v3';
-const geometryPlaybackVersion='3';
+const geometryPlayPath='/play/v4';
+const geometryPlaybackVersion='4';
 const lfs='files/eaglercraft-26.2-r46-music.html';
 // This port boots Emscripten on an isolated origin, before any Cosmic shell
 // can catch a gamepad Permissions Policy exception. Keep native controls when
@@ -29,14 +29,16 @@ function geometryDashPlayback() {
     const receiver=typeof navigator==='undefined'?null:navigator;
     const native=receiver?.[key]??prototype[key];
     if (typeof native!=='function') continue;
-    const guarded=function(){
+    // Method syntax keeps Wrangler from injecting its Worker-only __name
+    // helper into a function that is serialized into the browser document.
+    const guarded={poll(){
         if(denied)return [];
         try { return Reflect.apply(native,this,arguments); }
         catch(error) {
           if(error?.name==='SecurityError'||error?.name==='NotAllowedError')return [];
           throw error;
         }
-    };
+    }}.poll;
     for(const target of [prototype,receiver]) {
       if(!target) continue;
       try { Object.defineProperty(target,key,{configurable:true,writable:true,value:guarded}); } catch (_) {}
@@ -152,7 +154,7 @@ export default {async fetch(request,env) {
   if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE,paths:[...published]},{headers:{'Cache-Control':'no-store'}});
   let path;
   try { path=decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null,{status:400}); }
-  if (env.SOURCE==='geometry-dash'&&(!path||url.pathname===geometryPlayPath)) path='index.html';
+  if (env.SOURCE==='geometry-dash'&&(!path||url.pathname===geometryPlayPath||url.pathname==='/play/v3')) path='index.html';
   if (!published.has(path)) return new Response(null,{status:404});
   const endpoint=path===lfs ? 'https://media.githubusercontent.com/media/' : 'https://raw.githubusercontent.com/';
   const target=endpoint+'Ultimate-Guy/'+source.repo+'/'+env.SOURCE_COMMIT+'/'+path;

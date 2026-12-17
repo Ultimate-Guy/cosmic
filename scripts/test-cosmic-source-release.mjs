@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import games, {prepareGeometryServiceWorker} from '../.github/source-release/games.mjs';
+import {readFile} from 'node:fs/promises';
+const bundled=process.argv[2];
+const {default:games,prepareGeometryServiceWorker}=bundled
+  ? await import('data:text/javascript;base64,'+(await readFile(bundled)).toString('base64'))
+  : await import('../.github/source-release/games.mjs');
 import music from '../.github/source-release/music.mjs';
 import {prepareMusic} from './prepare-cosmic-music.mjs';
 const revision='a'.repeat(40);
@@ -40,12 +44,13 @@ globalThis.fetch=async(url,init)=>{
   requests.push({url,init});
   return new Response(init.method==='HEAD'?null:upstreamFixture,{headers:{'Content-Length':'1234'}});
 };
-const geometry=await call('/play/v3',{headers:{Range:'bytes=0-32',Cookie:'entry=secret'}},'geometry-dash');
+const geometry=await call('/play/v4',{headers:{Range:'bytes=0-32',Cookie:'entry=secret'}},'geometry-dash');
 assert.equal(requests[2].url,`https://raw.githubusercontent.com/Ultimate-Guy/Geometry-Dash-Webport/${revision}/index.html`);
 assert.deepEqual(requests[2].init.headers,{});
-assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'3');
+assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'4');
 assert.notEqual(geometry.headers.get('content-length'),'1234');
 const geometryHtml=await geometry.text();
+assert.doesNotMatch(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],/\b__name\(/,'bundled browser guard cannot call a Worker-only helper');
 assert.match(geometryHtml,/<head><meta charset="utf-8"><script data-cosmic-gd-playback="1">/);
 assert.doesNotMatch(geometryHtml,/gdSafeGetGamepads|__gdIsMuted|gdMuteBtn|data-gd-mute-toggle/);
 assert.equal(geometry.headers.get('cache-control'),'no-store');
@@ -124,12 +129,12 @@ async function update(url,req,res,cache) {
   if (res && res.ok) cache.put('/', res.clone());
 }`;
 const offline=prepareGeometryServiceWorker(offlineFixture);
-assert.match(offline,/const CORE = \['\/play\/v3'\];/);
-assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '3'/);
+assert.match(offline,/const CORE = \['\/play\/v4'\];/);
+assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '4'/);
 assert.doesNotMatch(offline,/caches\.match\(/,'do not recover an old unguarded shell from other caches');
 const geometryHead=await call('/index.html',{method:'HEAD'},'geometry-dash');
 assert.equal(await geometryHead.text(),'');
-assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'3');
+assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'4');
 const unchanged=await call('/files/ebclient.html');
 assert.equal(await unchanged.text(),upstreamFixture,'only the Geometry Dash Webport document may be patched');
 globalThis.fetch=async()=>new Response(null,{status:404});

@@ -3,7 +3,7 @@
 import {appendFileSync} from 'node:fs';
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const legacy='https://cosmicpr0xy.p-5778.workers.dev';
-const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const duck='https://duckduckgo.com/?q=cosmic-browser-test';
 const launcher=target=>cosmic+'/apps/app.html?url='+encodeURIComponent(target)+'&name=Cosmic+Pr-xy';

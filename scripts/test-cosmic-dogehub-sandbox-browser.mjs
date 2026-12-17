@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
-const dogehub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const dogehub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';
 const apps=JSON.parse(await readFile('apps/apps.json','utf8'));
 assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,dogehub);
 assert.ok(apps.every(app=>!app.path.includes('cosmicpr0xy.p-5778.workers.dev')));
@@ -46,6 +46,7 @@ try {
   const page=await context.newPage();
   const wrapper=new URL('/apps/app.html',cosmic);
   wrapper.searchParams.set('url',dogehub);
+  wrapper.searchParams.set('name','Cosmic Pr-xy');
   await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
   const iframe=page.locator('#appframe');
   assert.equal(await iframe.getAttribute('sandbox'),'allow-scripts allow-same-origin allow-top-navigation-by-user-activation');
@@ -62,17 +63,13 @@ try {
   assert.equal(await frame.evaluate(()=>{localStorage.setItem('cosmic-fixture','works');const saved=localStorage.getItem('cosmic-fixture');localStorage.removeItem('cosmic-fixture');return saved;}),'works');
   assert.ok(await frame.evaluate(()=>typeof navigator.serviceWorker?.register==='function'));
   const games=page.getByRole('link',{name:'← Games',exact:true});
-  assert.equal(await games.getAttribute('href'),'/pages/lessons/lessons.html');
-  assert.equal(await games.isVisible(),true);
+  assert.equal(await games.count(),0);
   for (const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]) {
     await page.setViewportSize(viewport);
     await page.waitForFunction(({width,height})=>{
       const frame=document.querySelector('#appframe').getBoundingClientRect();
       return frame.x===0 && frame.y===0 && frame.width===width && frame.height===height;
     },viewport,{timeout:5000});
-    const box=await games.boundingBox();
-    assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=viewport.width && box.y+box.height<=viewport.height);
-    await games.click({trial:true}); // The floating link must still receive clicks above the iframe.
   }
   await page.setViewportSize({width:1366,height:768});
   assert.equal(await page.locator('script:not([data-dogehub-return]),meta[http-equiv],#cosmic-required-account').count(),0);
@@ -82,8 +79,5 @@ try {
   assert.ok(page.frames().every(child=>child.url()!==dogehub));
   assert.equal(ticketRequests,0);
   assert.equal(apiRequestsFromCdn,0);
-  await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
-  await Promise.all([page.waitForURL(cosmic+'/pages/lessons/lessons.html'),games.click()]);
-  assert.equal(await page.title(),'Cosmic Games');
   console.log('DogeHub sandbox: automatic top navigation denied; Continue with Cosmic opens top-level Cosmic sign-in, no password field or account messages inside the SVG.');
 } finally { await browser.close(); }

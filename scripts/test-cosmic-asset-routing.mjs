@@ -57,6 +57,12 @@ try{
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
   assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
+  const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';
+  const pinnedLaunch='/apps/app.html?'+new URLSearchParams({url:fixedDogeHub,name:'Cosmic Pr-xy'});
+  r=await get(pinnedLaunch);assert.equal(r.status,200);
+  const pinnedHtml=await r.text();
+  assert.ok(pinnedHtml.includes(`src="${fixedDogeHub}"`));
+  assert.doesNotMatch(pinnedHtml,/<nav|← Games|Page fallback/);
   const dogehubLaunch='/apps/app.html?url='+encodeURIComponent('https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg')+'&name=DogeHub';
   r=await get(dogehubLaunch);assert.equal(r.status,200);
   const launchHtml=await r.text();
@@ -65,7 +71,7 @@ try{
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();
-  assert.match(oldLaunch,/src="https:\/\/cdn\.jsdelivr\.net\/gh\/Ultimate-Guy\/dogehub-staticv2@main\/index.svg"/);
+  assert.ok(oldLaunch.includes(`src="${fixedDogeHub}"`));
   assert.doesNotMatch(oldLaunch,/cosmicpr0xy\.p-5778|Page fallback/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');

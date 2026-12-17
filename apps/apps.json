@@ -2,7 +2,7 @@
   {
     "name": "Cosmic Pr-xy",
     "description": "DogeHub Pr-xy. Sign in on Cosmic, not in the embedded page.",
-    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg",
+    "path": "https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg",
     "entry": "",
     "icon": "fas fa-globe",
     "category": "Pr-xy",

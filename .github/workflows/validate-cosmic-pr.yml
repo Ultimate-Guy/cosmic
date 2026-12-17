@@ -376,6 +376,15 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-youtube-handoff-browser.mjs
+      - name: Play real Snow Rider 3D from a disconnected offline pack
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          export SNOW_RIDER_FIXTURE="$RUNNER_TEMP/snow-rider"
+          mkdir -p "$SNOW_RIDER_FIXTURE"
+          curl -fsSL --max-time 45 https://codeload.github.com/Vrkids2009/snowrider3d/tar.gz/6b7c2b9167b592528b221428414e63f06c4640b9 | tar xz --strip-components=1 -C "$SNOW_RIDER_FIXTURE"
+          node scripts/test-cosmic-snow-rider-offline-browser.mjs
       - name: Test offline game input and save behavior
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

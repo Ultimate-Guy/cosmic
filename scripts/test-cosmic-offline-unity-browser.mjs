@@ -71,7 +71,7 @@ try{
   const repairedRow=page.locator(`[data-play-offline-pack="${refreshPath}"]`);
   await repairedRow.click();
   await game.getByText('ready offline').waitFor({timeout:15000});
-  assert.deepEqual(await page.evaluate(path=>({version:CosmicOfflinePacks.ManifestStore.findSync({path}).packVersion,save:localStorage.getItem('offline-unity-fixture-save')}), refreshPath),{version:5,save:'keep this save'});
+  assert.deepEqual(await page.evaluate(path=>({version:CosmicOfflinePacks.ManifestStore.findSync({path}).packVersion,save:localStorage.getItem('offline-unity-fixture-save')}), refreshPath),{version:6,save:'keep this save'});
   await page.locator('#cc-player-close').click();
   await context.setOffline(true);
   await repairedRow.click();

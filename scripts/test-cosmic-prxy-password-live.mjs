@@ -33,7 +33,7 @@ const rejected='The return link could not be verified.';
 const publicText=[loginTitle,entryRequired,rejected,incorrect,unreachable,
   'This browser is waiting for owner approval. Log in again after it is approved.',
   'Could not complete Cosmic sign-in. Please try again.', 'Could not sign in. Try again.',
-  'Too many attempts. Wait and try again.', 'Cosmic Pr-xy','AP Calculus AB','Not found'];
+  'Too many attempts. Wait and try again.', 'Cosmic Pr-xy','AP Calculus AB','Not found','Choose how Cosmic opens','Connecting to App Registry','Could not load the App Registry'];
 let username=process.env.COSMIC_PRXY_TEST_USERNAME?.trim();
 let password=process.env.COSMIC_PRXY_TEST_PASSWORD;
 let device=process.env.COSMIC_PRXY_TEST_DEVICE_ID?.trim();
@@ -128,7 +128,7 @@ async function test(label,fn,options={}){
     const title=page && await page.title().catch(()=> '');
     const known=publicText.filter(text=>body?.includes(text) || title===text);
     const url=page?.url();
-    const knownUrl=[login,clean,app,returning(cdn),returning(unlisted),returning(dogehubLauncher),dogehubLauncher,origin+'/pages/lessons/lessons.html',origin+'/apps/apps.html',cdn,unlisted].includes(url)?url:'other or unavailable';
+    const knownUrl=[login,clean,app,returning(cdn),returning(unlisted),returning(dogehubLauncher),dogehubLauncher,origin+'/pages/lessons/lessons.html',origin+'/apps/apps.html',origin+'/apps/apps',cdn,unlisted].includes(url)?url:'other or unavailable';
     console.log(`::error title=${label}::FAIL at ${knownUrl}; document HTTP ${documentStatus??'unavailable'}, login API HTTP ${loginStatus??'not observed'}; visible text: ${known.join(' | ')||'no recognized text'}; navigation: ${publicNavigations.slice(-10).join(' → ')||'none'}.`);
   } finally { await context?.close(); }
 }
@@ -406,14 +406,30 @@ try {
       // Start at Apps as a user who has already completed the Games tab's
       // client-side Entry flow. The signed production Entry cookie is real.
       await page.evaluate(()=>{
+        localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+        localStorage.setItem('cosmicAutoCloakPromptV3','true');
         sessionStorage.setItem('cosmicGamesUnlocked','1');
         sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
       });
       await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
       const appsAddress=page.url();
       requireThat([appsUrl,appsCanonical].includes(appsAddress),'Apps address');
-      await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
-      await page.waitForURL(dogehubLauncher);
+      const card=page.locator('.app-card').filter({has:page.getByText('Cosmic Pr-xy',{exact:true})});
+      const open=card.getByRole('button',{name:'Open',exact:true});
+      try {
+        await open.click();
+        await page.waitForURL(dogehubLauncher);
+      } catch(error) {
+        const details=await page.evaluate(()=>{
+          const button=[...document.querySelectorAll('.app-card')].find(card=>card.querySelector('.app-title')?.textContent==='Cosmic Pr-xy')?.querySelector('button');
+          const rectangle=button?.getBoundingClientRect();
+          const hit=rectangle && document.elementFromPoint(rectangle.x+rectangle.width/2,rectangle.y+rectangle.height/2);
+          return {cardButton:!!button,hit:hit===button?'button':hit?.tagName||'none',
+            overlays:['cosmic-entry-cloak','cosmic-required-account','cosmic-profile-sync-overlay'].filter(id=>{const el=document.getElementById(id);return el&&el.getClientRects().length;})};
+        }).catch(()=>null);
+        notice('DogeHub embed - Apps click diagnostics',`${JSON.stringify(details)}; ${error?.name==='TimeoutError'?'timed out':'failed'}.`);
+        throw error;
+      }
       const iframe=await page.locator('#appframe').elementHandle();
       return {appsAddress,frame:await iframe.contentFrame()};
     }

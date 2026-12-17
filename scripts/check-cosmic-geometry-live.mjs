@@ -70,11 +70,14 @@ try {
     await frame.waitForURL(destination,{waitUntil:'domcontentloaded',timeout:30000});
     gamePage=frame;
     stage='reproduce native gamepad denial and verify guarded polling';
-    assert.deepEqual(await gamePage.evaluate(()=>{
-      let nativeError;
+    const polling=await gamePage.evaluate(()=>{
+      let nativeError, guardedError, pads;
       try { window.cosmicProbeNativeGamepads(); } catch (error) { nativeError=error.name; }
-      return {nativeError,pads:navigator.getGamepads().length};
-    }),{nativeError:'SecurityError',pads:0});
+      try { pads=navigator.getGamepads().length; } catch (error) { guardedError=error.name; }
+      return {nativeError,guardedError,pads,guard:!!document.querySelector('script[data-cosmic-gd-playback]'),allowed:document.featurePolicy?.allowsFeature('gamepad')};
+    });
+    assert.equal(polling.nativeError,'SecurityError',JSON.stringify(polling));
+    assert.equal(polling.pads,0,JSON.stringify(polling));
   } else {
     response=await page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000});
     assert.equal(page.url(),game+'/play/v3');

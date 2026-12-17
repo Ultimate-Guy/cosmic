@@ -407,33 +407,59 @@ try {
       return `${dogehubLauncher} → iframe ${cdn}; ${dogehubModule} HTTP 200, engine mounted without the old fallback text; local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
     },{account:true,entry:true,serviceWorkers:true});
     const appsUrl=origin+'/apps/apps.html';
-    async function openCard(page){
+    const appsCanonical=origin+'/apps/apps';
+    async function openCard(page,context){
+      await verifyEntry(context,true);
+      // Start at Apps as a user who has already completed the Games tab's
+      // client-side Entry flow. The signed production Entry cookie is real.
+      await page.evaluate(()=>{
+        localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+        localStorage.setItem('cosmicAutoCloakPromptV3','true');
+        sessionStorage.setItem('cosmicGamesUnlocked','1');
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+      });
       await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
-      requireThat(page.url()===appsUrl,'Apps address');
-      await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
-      await page.waitForURL(dogehubLauncher);
+      const appsAddress=page.url();
+      requireThat([appsUrl,appsCanonical].includes(appsAddress),'Apps address');
+      const card=page.locator('.app-card').filter({has:page.getByText('Cosmic Pr-xy',{exact:true})});
+      const open=card.getByRole('button',{name:'Open',exact:true});
+      try {
+        await open.click();
+        await page.waitForURL(dogehubLauncher);
+      } catch(error) {
+        const details=await page.evaluate(()=>{
+          const button=[...document.querySelectorAll('.app-card')].find(card=>card.querySelector('.app-title')?.textContent==='Cosmic Pr-xy')?.querySelector('button');
+          const rectangle=button?.getBoundingClientRect();
+          const hit=rectangle && document.elementFromPoint(rectangle.x+rectangle.width/2,rectangle.y+rectangle.height/2);
+          return {cardButton:!!button,hit:hit===button?'button':hit?.tagName||'none',
+            overlays:['cosmic-entry-cloak','cosmic-required-account','cosmic-profile-sync-overlay'].filter(id=>{const el=document.getElementById(id);return el&&el.getClientRects().length;})};
+        }).catch(()=>null);
+        notice('DogeHub embed - Apps click diagnostics',`${JSON.stringify(details)}; ${error?.name==='TimeoutError'?'timed out':'failed'}.`);
+        throw error;
+      }
       requireThat(await page.getByRole('link',{name:/Games/i}).count()===0,'no Games link on the pinned wrapper');
-      return page.frame({url:cdn}) || (await (await page.locator('#appframe').elementHandle()).contentFrame());
+      const iframe=await page.locator('#appframe').elementHandle();
+      return {appsAddress,frame:await iframe.contentFrame()};
     }
     await test('DogeHub embed - signed in Apps card',async (page,context)=>{
       await verifyEntry(context,true);
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page);
+      const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
-      return `${appsUrl} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again. Blue/black theme verified; no visible Games link or bottom-bar items.`;
+      return `${appsAddress} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again. Blue/black theme verified; no visible Games link or bottom-bar items.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page);
+      const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       const opened=page.url();
       // Use Chromium's shared cookie jar without relaxing the launcher CSP.
-      const signOut=await context.request.post(statusUrl,{headers:{Origin:origin}});
+      const signOut=await context.request.post(statusUrl,{headers:{Origin:origin},maxRedirects:0});
       requireThat(signOut.status()===204,'DogeHub sign-out status cookie');
       await page.evaluate(()=>{
         localStorage.removeItem('cosmicCloudAccountV1');
@@ -450,7 +476,7 @@ try {
       await page.waitForURL(opened,{waitUntil:'domcontentloaded'});
       const returnedFrame=await (await page.locator('#appframe').elementHandle()).contentFrame();
       await verifyDogeHubEngine(returnedFrame);
-      return `Apps: ${appsUrl} → card: ${opened} → signed out: ${signedOut} → login: ${atLogin} → after sign-in: ${page.url()}; DogeHub engine loaded at ${returnedFrame.url()}.`;
+      return `Apps: ${appsAddress} → card: ${opened} → signed out: ${signedOut} → login: ${atLogin} → after sign-in: ${page.url()}; DogeHub engine loaded at ${returnedFrame.url()}.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed in without Entry',async (page,context)=>{
       await verifyEntry(context,false);
@@ -541,7 +567,8 @@ try {
       let escaped=false;
       page.on('request',r=>{if(r.isNavigationRequest()&&r.url()===unlisted)escaped=true;});
       await verifyForm(page,returning(unlisted));
-      await page.getByText(rejected,{exact:true}).waitFor({state:'visible'});
+      await page.locator('#login-status').getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();
+      requireThat((await page.locator('#login-status').textContent()).startsWith(rejected),'unlisted return warning');
       await signIn(page);
       await page.locator('form').waitFor({state:'hidden'});
       await page.getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();

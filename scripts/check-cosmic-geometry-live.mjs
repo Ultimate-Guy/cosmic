@@ -70,11 +70,13 @@ try {
     await frame.waitForURL(destination,{waitUntil:'domcontentloaded',timeout:30000});
     gamePage=frame;
     stage='reproduce native gamepad denial and verify guarded polling';
+    const served=await response.text();
+    console.log(`::notice title=Geometry Dash iframe document::HTTP ${response.status()}; guard header ${response.headers()['x-cosmic-gd-playback']}; served guard ${served.includes('data-cosmic-gd-playback')}; service worker ${response.fromServiceWorker()}.`);
     const polling=await gamePage.evaluate(()=>{
       let nativeError, guardedError, pads;
       try { window.cosmicProbeNativeGamepads(); } catch (error) { nativeError=error.name; }
       try { pads=navigator.getGamepads().length; } catch (error) { guardedError=error.name; }
-      return {nativeError,guardedError,pads,guard:!!document.querySelector('script[data-cosmic-gd-playback]'),allowed:document.featurePolicy?.allowsFeature('gamepad')};
+      return {nativeError,guardedError,pads,guard:!!document.querySelector('script[data-cosmic-gd-playback]'),allowed:document.featurePolicy?.allowsFeature('gamepad'),headLength:document.head.innerHTML.length,hasPatch:typeof window.cosmicGeometryManifest==='function'};
     });
     assert.equal(polling.nativeError,'SecurityError',JSON.stringify(polling));
     assert.equal(polling.pads,0,JSON.stringify(polling));

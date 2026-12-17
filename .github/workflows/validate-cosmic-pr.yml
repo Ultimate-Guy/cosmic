@@ -295,6 +295,16 @@ jobs:
       - name: Verify actual Wrangler asset routing and Entry gate
         run: node scripts/test-cosmic-asset-routing.mjs
 
+      - name: Test the bundled Geometry Dash browser guard
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          config=$(mktemp --suffix=.json -p .github/source-release)
+          trap 'rm -f "$config"' EXIT
+          echo '{"name":"cosmic-source-geometry-dash","main":"games.mjs","compatibility_date":"2026-09-09"}' > "$config"
+          npx --yes wrangler@4 deploy --dry-run --config "$config" --outdir "$RUNNER_TEMP/geometry-source"
+          node scripts/test-cosmic-source-release.mjs "$RUNNER_TEMP/geometry-source/games.js"
+
       - name: Wrangler bundle dry run
         run: npx --yes wrangler@4 deploy --dry-run --config wrangler.jsonc
 

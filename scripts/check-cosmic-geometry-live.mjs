@@ -48,7 +48,7 @@ try {
     const redirect=await context.request.get(launch.href,{maxRedirects:0,timeout:12000});
     assert.equal(redirect.status(),302);
     const destination=redirect.headers().location;
-    assert.equal(destination,game+'/play/v3');
+    assert.equal(destination,game+'/play/v4');
     await context.addInitScript(origin=>{
       if(location.origin===origin&&typeof navigator.getGamepads==='function') {
         window.cosmicProbeNativeGamepads=navigator.getGamepads.bind(navigator);
@@ -82,10 +82,10 @@ try {
     assert.equal(polling.pads,0,JSON.stringify(polling));
   } else {
     response=await page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000});
-    assert.equal(page.url(),game+'/play/v3');
+    assert.equal(page.url(),game+'/play/v4');
   }
   assert.equal(response?.status(),200);
-  assert.equal(response.headers()['x-cosmic-gd-playback'],'3');
+  assert.equal(response.headers()['x-cosmic-gd-playback'],'4');
   stage='wait for WebAssembly game boot';
   const result=await gamePage.waitForFunction(()=>{
     const error=document.querySelector('#errOverlay');

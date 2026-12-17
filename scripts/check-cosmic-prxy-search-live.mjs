@@ -35,7 +35,7 @@ function check() {
   if(auth.status!==200||!cookie)throw new Error(`Entry did not issue a session (HTTP ${auth.status}).`);
   if (process.env.COSMIC_VERIFY_HOSTED_SYNC==='1') {
     const launchers=[
-      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v3'],
+      ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://gd-webport.pages.dev/'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4'],
       ['/pages/lessons/game-shell.html?game='+encodeURIComponent('https://dicestack88.github.io/files/ebclient.html'),'https://cosmic-source-dicestack.v75ultimate.workers.dev/files/ebclient.html'],
     ];
     for (const [path,expected] of launchers) {
@@ -160,7 +160,7 @@ function check() {
       const launch=parseResponse(request('/pages/lessons/game-shell.html?game='+encodeURIComponent(game.path),['-H','@-'],`Cookie: ${cookie}\n`));
       const location=launch.headers.match(/^location:\s*([^\r\n]+)/im)?.[1]?.trim();
       const original=new URL(game.path);
-      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v3'
+      const synced=original.hostname==='gd-webport.pages.dev' ? 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4'
         : 'https://cosmic-source-dicestack.v75ultimate.workers.dev'+original.pathname;
       if (launch.status!==302 || ![game.path,synced].includes(location)) throw new Error(`Live hosted launch failed for ${game.name} (HTTP ${launch.status}).`);
     }

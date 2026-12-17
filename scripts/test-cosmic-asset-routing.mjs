@@ -88,12 +88,12 @@ try{
   const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
   assert.equal(launchers.length,18);
   for (const {path:game} of launchers) {
-    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game==='https://gd-webport.pages.dev/'?'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2':game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game==='https://gd-webport.pages.dev/'?'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v3':game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
     r=await hosted(game,false);assert.notEqual(r.status,302,'external game route cannot bypass Entry');
     r=await hosted(game,true,{'Sec-Fetch-Dest':'iframe'});assert.equal(r.status,200);assert.match(await r.text(),/target="_top"/);
   }
   r=await hosted('https://dicestack88.github.io/Tuffclient');assert.equal(r.headers.get('location'),'https://dicestack88.github.io/Tuffclient/files/1_1UT15/JS/');
-  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/?cosmic=2');
+  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v3');
   for (const game of ['https://dicestack88.github.io/unknown','https://gd-webport.pages.dev/?outside=1','https://name:pass@dicestack88.github.io/files/PrecisionOffline.html']) {
     r=await hosted(game);assert.equal(r.status,404);
   }

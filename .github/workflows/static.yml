@@ -23,6 +23,11 @@ on:
           - backup
           - neon
           - moderator
+      geometry_deny_gamepads:
+        description: "Boot Geometry Dash inside an iframe with gamepad access denied"
+        type: boolean
+        required: false
+        default: false
       geometry_simulate_cdn_failure:
         description: "Simulate a Geometry Dash CDN manifest outage in the live browser check"
         type: boolean
@@ -660,6 +665,7 @@ jobs:
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_GEOMETRY_DENY_GAMEPADS: ${{ inputs.geometry_deny_gamepads && '1' || '0' }}
           COSMIC_GEOMETRY_SIMULATE_CDN_FAILURE: ${{ inputs.geometry_simulate_cdn_failure && '1' || '0' }}
         run: CHROME_PATH="$(command -v google-chrome || command -v chromium)" node scripts/check-cosmic-geometry-live.mjs
 

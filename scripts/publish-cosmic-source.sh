@@ -5,7 +5,7 @@ source="$1"
 commit="$2"
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
 case "$source" in
-  geometry-dash) entry=games.mjs; path=/ ;;
+  geometry-dash) entry=games.mjs; path=/play/v3 ;;
   dicestack) entry=games.mjs; path=/files/ebclient.html ;;
   music) entry=music.mjs; path=/library ;;
   *) exit 2 ;;
@@ -24,7 +24,7 @@ probe() {
   if [[ "$source" == geometry-dash ]]; then
     local geometry_html
     geometry_html=$(curl -fsS --max-time 12 "$origin$path") || return 1
-    if ! grep -qi '^x-cosmic-gd-playback: 2' <<< "$headers" ||
+    if ! grep -qi '^x-cosmic-gd-playback: 3' <<< "$headers" ||
        [[ "$geometry_html" != *'data-cosmic-gd-playback="1"'* ||
           "$geometry_html" != *'data-cosmic-gd-controls'* ||
           "$geometry_html" != *'function cosmicGeometryManifest('* ||

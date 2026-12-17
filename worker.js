@@ -10456,7 +10456,7 @@ async function serveHostedGameLaunch(request, env, url, entrySessionOk) {
   // A versioned URL also bypasses cached launch documents on existing devices.
   const geometry=game.hostname==='gd-webport.pages.dev';
   const candidate=SYNCED_DICE_LAUNCHES.has(game.pathname) ? COSMIC_SOURCE_ORIGINS.dice+game.pathname : null;
-  const destination=geometry ? COSMIC_SOURCE_ORIGINS.geometry+'/?cosmic=2' : await preferCosmicSource(env,candidate,game.href);
+  const destination=geometry ? COSMIC_SOURCE_ORIGINS.geometry+'/play/v3' : await preferCosmicSource(env,candidate,game.href);
   if (['iframe','frame'].includes(request.headers.get('Sec-Fetch-Dest'))) {
     const markup = '<!doctype html><meta charset="utf-8"><title>Open hosted game</title><a target="_top" rel="noreferrer" href="'+destination+'">Open the hosted game</a>';
     return new Response(markup,{headers:{...headers,'Content-Type':'text/html; charset=UTF-8','Content-Security-Policy':"default-src 'none'"}});

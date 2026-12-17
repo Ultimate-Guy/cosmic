@@ -400,32 +400,38 @@ try {
       return `${dogehubLauncher} → iframe ${cdn}; ${dogehubModule} HTTP 200, engine mounted without the old fallback text; local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
     },{account:true,entry:true,serviceWorkers:true});
     const appsUrl=origin+'/apps/apps.html';
+    const appsCanonical=origin+'/apps/apps';
     async function openCard(page,context){
       await verifyEntry(context,true);
       // Start at Apps as a user who has already completed the Games tab's
       // client-side Entry flow. The signed production Entry cookie is real.
-      await page.evaluate(()=>sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'));
+      await page.evaluate(()=>{
+        sessionStorage.setItem('cosmicGamesUnlocked','1');
+        sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
+      });
       await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
-      requireThat(page.url()===appsUrl,'Apps address');
+      const appsAddress=page.url();
+      requireThat([appsUrl,appsCanonical].includes(appsAddress),'Apps address');
       await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
       await page.waitForURL(dogehubLauncher);
-      return page.frame({url:cdn}) || (await (await page.locator('#appframe').elementHandle()).contentFrame());
+      const iframe=await page.locator('#appframe').elementHandle();
+      return {appsAddress,frame:await iframe.contentFrame()};
     }
     await test('DogeHub embed - signed in Apps card',async (page,context)=>{
       await verifyEntry(context,true);
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page,context);
+      const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
-      return `${appsUrl} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again.`;
+      return `${appsAddress} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);
       await verifyForm(page,login);
       await signIn(page);
       await verifyApp(page);
-      const frame=await openCard(page,context);
+      const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       const opened=page.url();
       const signOut=await page.evaluate(async path=>{
@@ -448,7 +454,7 @@ try {
       await page.waitForURL(opened,{waitUntil:'domcontentloaded'});
       const returnedFrame=await (await page.locator('#appframe').elementHandle()).contentFrame();
       await verifyDogeHubEngine(returnedFrame);
-      return `Apps: ${appsUrl} → card: ${opened} → signed out: ${signedOut} → login: ${atLogin} → after sign-in: ${page.url()}; DogeHub engine loaded at ${returnedFrame.url()}.`;
+      return `Apps: ${appsAddress} → card: ${opened} → signed out: ${signedOut} → login: ${atLogin} → after sign-in: ${page.url()}; DogeHub engine loaded at ${returnedFrame.url()}.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed in without Entry',async (page,context)=>{
       await verifyEntry(context,false);

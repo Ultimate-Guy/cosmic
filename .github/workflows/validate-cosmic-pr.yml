@@ -372,6 +372,10 @@ jobs:
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-dogehub-sandbox-browser.mjs
           node scripts/test-cosmic-prxy-login-browser.mjs
+      - name: Test Cosmic YouTube handoff
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-youtube-handoff-browser.mjs
       - name: Test offline game input and save behavior
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../css/fontawesome.css">
   <link rel="stylesheet" href="../css/otherpages.css">
   <script src="../settings/settings-engine.js"></script>
-  <link rel="stylesheet" href="youtube.css?build=desync-prxy-player-v2">
+  <link rel="stylesheet" href="youtube.css?build=pinned-dogehub-v1">
   <script src="../scripts/cosmic-panic.js?v=panic-v1"></script>
 </head>
 <body>
@@ -147,11 +147,8 @@
               <div id="playerWrap" class="player-wrap">
                 <div class="player-loading"><i class="fas fa-circle-notch fa-spin"></i></div>
                 <iframe id="youtubePlayer" title="YouTube video player" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
-                <div id="youtubePrxyFallback" class="yt-prxy-fallback hidden">
-                  <iframe id="youtubePrxyFrame" title="YouTube video through Cosmic Pr-xy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; web-share; fullscreen" allowfullscreen></iframe>
-                  <button id="youtubePrxyExit" class="yt-prxy-exit" type="button" aria-label="Exit proxy video and return to Cosmic">Exit video</button>
-                </div>
               </div>
+              <div id="youtubePrxyFallback" hidden></div>
               <div id="youtubeFallbackStatus" class="yt-fallback-status hidden" role="status" aria-live="polite"></div>
               <div class="watch-title-row"><h1 id="watchTitle">YouTube video</h1><button id="watchMoreBtn" class="round-icon-btn" type="button" aria-label="More"><i class="fas fa-ellipsis"></i></button></div>
               <div class="watch-channel-row">
@@ -168,7 +165,7 @@
                   <button id="watchMiniplayerBtn" class="watch-action" type="button"><i class="fas fa-window-restore"></i><span>Miniplayer</span></button>
                   <button id="watchAmbientBtn" class="watch-action" type="button"><i class="fas fa-wand-magic-sparkles"></i><span>Ambient</span></button>
                   <button id="watchTheaterBtn" class="watch-action" type="button"><i class="fas fa-expand"></i><span>Theater</span></button>
-                  <button id="watchProxyBtn" class="watch-action" type="button" title="Play through Cosmic Pr-xy if the direct player shows an error"><i class="fas fa-shield-halved"></i><span>Proxy</span></button>
+                  <button id="watchProxyBtn" class="watch-action" type="button" title="Prepare a link for Cosmic Pr-xy"><i class="fas fa-shield-halved"></i><span>Proxy</span></button>
                   <button id="watchStandardEmbedBtn" class="watch-action" type="button" title="Switch between standard and privacy-enhanced player"><i class="fas fa-rotate"></i><span>Alt Player</span></button>
                   <button id="watchOpenYoutubeBtn" class="watch-action" type="button"><i class="fab fa-youtube"></i><span>YouTube</span></button>
                 </div>
@@ -209,6 +206,7 @@
             <div class="shorts-start"><input id="shortUrlInput" class="inline-input" type="url" placeholder="Paste a Shorts URL..."><button id="startShortBtn" class="primary-button" type="button"><i class="fas fa-play"></i> Start</button></div>
           </div>
           <p id="shortMessage" class="inline-message" aria-live="polite"></p>
+          <div id="shortPrxyFallback" hidden></div>
           <div id="shortFeed" class="short-feed"><div class="short-feed-empty"><i class="fas fa-mobile-screen-button"></i><strong>No Shorts feed yet</strong><span>Start a feed with one YouTube Short.</span></div></div>
           <div id="shortCounter" class="short-counter">0 Shorts</div>
         </section>
@@ -272,7 +270,7 @@
     </div>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
-  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="youtube.js?build=short-proxy-fallback-v3"></script><script src="../scripts/cosmic-youtube-community.js?build=community-proxy-fallback-v5"></script>
+  <script src="../scripts/cosmic-required-account.js?v=cosmic-entry-required-account-v3-20261111"></script><script src="../scripts/cosmic-youtube-community.js?build=pinned-dogehub-v1"></script><script src="youtube.js?build=pinned-dogehub-v1"></script>
   <script src="../scripts/cosmic-global-state.js?v=global-state"></script>
 </body>
 </html>

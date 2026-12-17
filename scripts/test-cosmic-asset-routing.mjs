@@ -61,7 +61,7 @@ try{
   r=await get(dogehubLaunch);assert.equal(r.status,200);
   const launchHtml=await r.text();
   assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
-  assert.doesNotMatch(launchHtml,/cloak|cosmic-site|<script|http-equiv/i);
+  assert.doesNotMatch(launchHtml,/cloak|cosmic-site|http-equiv|<script[^>]+src=/i);
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();

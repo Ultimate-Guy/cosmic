@@ -642,10 +642,11 @@ jobs:
           COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
           COSMIC_PRXY_REQUIRE_ACCOUNT: ${{ inputs.require_prxy_account }}
           COSMIC_PRXY_MANAGED_ACCOUNT: ${{ inputs.prxy_managed_account }}
+          COSMIC_PRXY_NORMAL_PROFILES: 'true'
         run: |
           set -euo pipefail
           CHROME="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          CHROME_PATH="$CHROME" node scripts/test-cosmic-prxy-password-live.mjs
+          CHROME_PATH="$CHROME" xvfb-run -a node scripts/test-cosmic-prxy-password-live.mjs
 
   geometry-dash-live:
     name: Verify Geometry Dash boots in Chromium

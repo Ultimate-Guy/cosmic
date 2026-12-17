@@ -16,16 +16,50 @@
     `${dogeHub}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`,
     pages, `${pages}index.html`, `${pages}index.svg`
   ]);
-  let destination = fallback;
+  const mainCdn = `${dogeHub}@main/index.svg`;
+  const returnKey = 'cosmicDogeHubLauncherReturnV1';
+  const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:mainCdn,name:'Cosmic Pr-xy'});
+  function verifiedLauncher(raw) {
+    try {
+      const url = new URL(raw);
+      const names = url.searchParams.getAll('name');
+      const targets = url.searchParams.getAll('url');
+      if (url.origin === location.origin && !url.username && !url.password && !url.hash &&
+          /^\/apps\/app(?:\.html)?$/.test(url.pathname) && url.searchParams.size === 2 &&
+          targets.length === 1 && targets[0] === mainCdn && names.length === 1 && names[0]) return url.href;
+    } catch (_) {}
+    return null;
+  }
+  // The cross-origin SVG sends its own URL. If its link came from this tab's
+  // launcher, resolve that handoff to the exact same-origin launcher instead.
+  let destination = returnValues.length ? null : fallback;
   if (returnValues.length === 1) {
     try {
       const candidate = new URL(returnValues[0]).href;
-      if (allowedReturns.has(candidate)) destination = candidate;
-    } catch (_) {} // Invalid URLs use the local fallback.
+      let fromCdn = false;
+      try { fromCdn = new URL(document.referrer).origin === new URL(mainCdn).origin; } catch (_) {}
+      if (candidate === mainCdn && fromCdn) {
+        let remembered = null;
+        try { remembered = sessionStorage.getItem(returnKey); } catch (_) {}
+        destination = remembered ? verifiedLauncher(remembered) : candidate;
+        if (destination && destination !== candidate) {
+          const loginUrl = new URL(location.href);
+          loginUrl.searchParams.set('return', destination);
+          history.replaceState(null, '', loginUrl.href);
+        }
+      } else {
+        destination = verifiedLauncher(candidate) || (allowedReturns.has(candidate) ? candidate : null);
+      }
+    } catch (_) {} // Unverified URLs never navigate automatically.
   }
-  if (returnValues.length && destination === fallback) {
-    status.textContent = 'The return link is not allowed. Cosmic Pr-xy will open instead.';
+  function showReturnRetry() {
+    status.textContent = 'The return link could not be verified.';
+    const retry = document.createElement('a');
+    retry.href = retryLauncher;
+    retry.textContent = 'Retry DogeHub launcher';
+    status.append(' ', retry);
   }
+  if (!destination) showReturnRetry();
 
   function deviceId() {
     const key = 'cosmicDeviceIdV1';
@@ -158,6 +192,14 @@
         if (response.ok) entry = await response.json();
       } catch (_) {}
       if (entry?.ok === true && entry.authenticated === true) {
+        if (!destination) {
+          form.hidden = true;
+          showReturnRetry();
+          return;
+        }
+        if (verifiedLauncher(destination)) {
+          try { sessionStorage.removeItem(returnKey); } catch (_) {}
+        }
         location.replace(destination);
         return;
       }

@@ -450,15 +450,14 @@ try {
       const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       const opened=page.url();
-      const signOut=await page.evaluate(async path=>{
-        const response=await fetch(path,{method:'POST'});
-        if(response.ok){
-          localStorage.removeItem('cosmicCloudAccountV1');localStorage.removeItem('cosmicCurrentUserV1');
-          for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicReturnFromGame','cosmicGuestModeV1']) sessionStorage.removeItem(key);
-        }
-        return response.status;
-      },statusUrl);
-      requireThat(signOut===204,'DogeHub sign-out status cookie');
+      // The launcher intentionally disallows connect-src. Replay the Apps
+      // logout request with Chromium's shared cookie jar, leaving Entry intact.
+      const signOut=await context.request.post(statusUrl,{headers:{Origin:origin},maxRedirects:0});
+      requireThat(signOut.status()===204,'DogeHub sign-out status cookie');
+      await page.evaluate(()=>{
+        localStorage.removeItem('cosmicCloudAccountV1');localStorage.removeItem('cosmicCurrentUserV1');
+        for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicReturnFromGame','cosmicGuestModeV1']) sessionStorage.removeItem(key);
+      });
       await page.reload({waitUntil:'domcontentloaded'});
       const signedOut=page.url();
       const button=page.frameLocator('#appframe').getByRole('link',{name:'Continue with Cosmic',exact:true});

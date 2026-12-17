@@ -87,13 +87,27 @@ try{
   const hosted = (game,signed=true,extra={}) => get('/pages/lessons/game-shell.html?game='+encodeURIComponent(game),{redirect:'manual',headers:{...(signed?{cookie}:{}),...extra}});
   const launchers=JSON.parse(readFileSync('pages/lessons/dicestack-games.json','utf8'));
   assert.equal(launchers.length,18);
+  const gd='https://gd-webport.pages.dev/';
+  const gdFrame='https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v5';
   for (const {path:game} of launchers) {
-    r=await hosted(game);assert.equal(r.status,302);assert.equal(r.headers.get('location'),game==='https://gd-webport.pages.dev/'?'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4':game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    r=await hosted(game);assert.equal(r.headers.get('referrer-policy'),'no-referrer');
+    if(game===gd){
+      assert.equal(r.status,200);
+      assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'self'/);
+      const body=await r.text();
+      assert.ok(body.includes(`src="${gdFrame}"`));
+      assert.match(body,/href="\/pages\/lessons\/lessons.html">← Games/);
+      assert.match(body,/id="geometry-panic"/);
+    } else {
+      assert.equal(r.status,302);assert.equal(r.headers.get('location'),game);
+    }
     r=await hosted(game,false);assert.notEqual(r.status,302,'external game route cannot bypass Entry');
-    r=await hosted(game,true,{'Sec-Fetch-Dest':'iframe'});assert.equal(r.status,200);assert.match(await r.text(),/target="_top"/);
+    assert.ok(!(await r.text()).includes(gdFrame));
+    r=await hosted(game,true,{'Sec-Fetch-Dest':'iframe'});assert.equal(r.status,200);
+    assert.match(await r.text(),game===gd?/id="geometry-frame"/:/target="_top"/);
   }
   r=await hosted('https://dicestack88.github.io/Tuffclient');assert.equal(r.headers.get('location'),'https://dicestack88.github.io/Tuffclient/files/1_1UT15/JS/');
-  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.headers.get('location'),'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v4');
+  r=await hosted('https://dicestack88.github.io/geometrydash.html');assert.equal(r.status,200);assert.ok((await r.text()).includes(gdFrame));
   for (const game of ['https://dicestack88.github.io/unknown','https://gd-webport.pages.dev/?outside=1','https://name:pass@dicestack88.github.io/files/PrecisionOffline.html']) {
     r=await hosted(game);assert.equal(r.status,404);
   }

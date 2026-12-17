@@ -169,6 +169,8 @@ async function openDogeHubEmbed(page){
   requireThat(wrapper?.status()===200 && page.url()===dogehubLauncher,'DogeHub wrapper document');
   const iframe=page.locator('#appframe');
   requireThat(await iframe.getAttribute('src')===secondCdn && await iframe.getAttribute('sandbox')===dogehubSandbox,'DogeHub iframe source and sandbox');
+  const games=page.getByRole('link',{name:'← Games',exact:true});
+  requireThat(await games.isVisible()&&await games.getAttribute('href')==='/pages/lessons/lessons.html','visible Games return link');
   requireThat(await page.locator('script,meta[http-equiv]').count()===0,'DogeHub launcher must not load shared scripts or redirect');
   const frame=await (await iframe.elementHandle()).contentFrame();
   await frame.waitForURL(secondCdn,{waitUntil:'domcontentloaded'});

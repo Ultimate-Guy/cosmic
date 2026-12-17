@@ -44,10 +44,10 @@ globalThis.fetch=async(url,init)=>{
   requests.push({url,init});
   return new Response(init.method==='HEAD'?null:upstreamFixture,{headers:{'Content-Length':'1234'}});
 };
-const geometry=await call('/play/v4',{headers:{Range:'bytes=0-32',Cookie:'entry=secret'}},'geometry-dash');
+const geometry=await call('/play/v5',{headers:{Range:'bytes=0-32',Cookie:'entry=secret'}},'geometry-dash');
 assert.equal(requests[2].url,`https://raw.githubusercontent.com/Ultimate-Guy/Geometry-Dash-Webport/${revision}/index.html`);
 assert.deepEqual(requests[2].init.headers,{});
-assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'4');
+assert.equal(geometry.headers.get('x-cosmic-gd-playback'),'5');
 assert.notEqual(geometry.headers.get('content-length'),'1234');
 const geometryHtml=await geometry.text();
 assert.doesNotMatch(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],/\b__name\(/,'bundled browser guard cannot call a Worker-only helper');
@@ -60,7 +60,7 @@ assert.match(geometryHtml,/#midbar\{display:flex!important/);
 assert.ok(!geometryHtml.includes('if(button)button.click();'),'first tap must not request fullscreen');
 assert.match(geometryHtml,/<button id="fsBtn">Fullscreen<\/button>/);
 assert.match(geometryHtml,/id="cosmic-gd-mute" data-noscramble aria-pressed="false">Mute game/);
-const manifestReader=geometryHtml.match(/async function cosmicGeometryManifest[\s\S]*?(?=<\/script>)/)[0];
+const manifestReader=geometryHtml.match(/async function cosmicGeometryManifest[\s\S]*?(?=\(\(\)=>|<\/script>)/)[0];
 const mirror='https://raw.example/gd_assets.json';
 const manifest={wasm:{url:'wasm.gz'},loader:{url:'loader.gz'},data:{chunks:[]}};
 const attempts=[];
@@ -102,7 +102,7 @@ const fakeNavigator=class Navigator {
 };
 const fakeInstance=new fakeNavigator();
 fakeInstance.pads=[{index:0}];
-vm.runInNewContext(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],{Navigator:fakeNavigator});
+vm.runInNewContext(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],{Navigator:fakeNavigator,window:{}});
 assert.equal(fakeInstance.getGamepads(),fakeInstance.pads,'allowed controller polling must still use the native result');
 for(const name of ['SecurityError','NotAllowedError']) {
   fakeInstance.error=Object.assign(new Error('Permissions Policy'),{name});
@@ -113,10 +113,29 @@ assert.throws(()=>fakeInstance.getGamepads(),fakeInstance.error);
 const deniedNavigator=class Navigator { getGamepads(){throw new Error('native API must not be called when policy denies it');} };
 const deniedInstance=new deniedNavigator();
 vm.runInNewContext(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],{
-  Navigator:deniedNavigator,navigator:deniedInstance,document:{featurePolicy:{allowsFeature:feature=>feature!=='gamepad'}}
+  Navigator:deniedNavigator,navigator:deniedInstance,window:{},document:{featurePolicy:{allowsFeature:feature=>feature!=='gamepad'}}
 });
 assert.equal(deniedInstance.getGamepads().length,0);
 assert.equal(deniedNavigator.prototype.getGamepads.call(deniedInstance).length,0);
+const cosmicOrigin='https://cosmicv2.v75ultimate.workers.dev';
+const posted=[],listeners={};
+const parent={postMessage:(data,origin)=>posted.push({type:data.type,origin})};
+vm.runInNewContext(geometryHtml.match(/<script data-cosmic-gd-playback="1">([\s\S]*?)<\/script>/)[1],{
+  Navigator:fakeNavigator,window:{parent,addEventListener:(type,fn)=>{listeners[type]=fn;}}
+});
+assert.deepEqual(posted,[{type:'cosmic-geometry-ready',origin:cosmicOrigin}]);
+const config={type:'cosmic-geometry-panic-key',key:'F8'};
+let stopped=0;
+const key=(extra={})=>listeners.keydown({key:'F8',isTrusted:true,preventDefault(){},stopImmediatePropagation(){stopped++;},...extra});
+listeners.message({origin:'https://example.com',source:parent,data:config});key();
+listeners.message({origin:cosmicOrigin,source:{},data:config});key();
+assert.equal(stopped,0);
+listeners.message({origin:cosmicOrigin,source:parent,data:config});
+key({isTrusted:false});key({target:{tagName:'INPUT'}});key({repeat:true});
+assert.equal(stopped,0);
+key();
+assert.equal(stopped,1);
+assert.deepEqual(posted.at(-1),{type:'cosmic-geometry-panic',origin:cosmicOrigin});
 const offlineFixture=`const VERSION = 'v1';
 const CORE = ['/', '/index.html'];
 async function shellResponse() {
@@ -129,12 +148,12 @@ async function update(url,req,res,cache) {
   if (res && res.ok) cache.put('/', res.clone());
 }`;
 const offline=prepareGeometryServiceWorker(offlineFixture);
-assert.match(offline,/const CORE = \['\/play\/v4'\];/);
-assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '4'/);
+assert.match(offline,/const CORE = \['\/play\/v5'\];/);
+assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '5'/);
 assert.doesNotMatch(offline,/caches\.match\(/,'do not recover an old unguarded shell from other caches');
 const geometryHead=await call('/index.html',{method:'HEAD'},'geometry-dash');
 assert.equal(await geometryHead.text(),'');
-assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'4');
+assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'5');
 const unchanged=await call('/files/ebclient.html');
 assert.equal(await unchanged.text(),upstreamFixture,'only the Geometry Dash Webport document may be patched');
 globalThis.fetch=async()=>new Response(null,{status:404});

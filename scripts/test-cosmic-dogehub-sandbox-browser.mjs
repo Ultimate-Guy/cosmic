@@ -38,6 +38,7 @@ try {
     if(url.origin!==cosmic) return route.abort();
     if(url.pathname==='/api/cosmic-pr-xy/session') ticketRequests++;
     if(url.pathname.startsWith('/api/') && route.request().frame().url()===dogehub) apiRequestsFromCdn++;
+    if(url.pathname==='/pages/lessons/lessons.html')return route.fulfill({contentType:'text/html',body:'<title>Cosmic Games</title>'});
     if(url.href===login) return route.fulfill({contentType:'text/html',body:'<title>Log in to Cosmic Pr-xy</title><form><input type="password"></form>'});
     const response=await worker.fetch(new Request(url),{});
     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
@@ -60,6 +61,9 @@ try {
   assert.equal(await frame.evaluate(()=>self.origin),'https://cdn.jsdelivr.net');
   assert.equal(await frame.evaluate(()=>{localStorage.setItem('cosmic-fixture','works');const saved=localStorage.getItem('cosmic-fixture');localStorage.removeItem('cosmic-fixture');return saved;}),'works');
   assert.ok(await frame.evaluate(()=>typeof navigator.serviceWorker?.register==='function'));
+  const games=page.getByRole('link',{name:'← Games',exact:true});
+  assert.equal(await games.getAttribute('href'),'/pages/lessons/lessons.html');
+  assert.equal(await games.isVisible(),true);
   assert.equal(await page.locator('script,meta[http-equiv],#cosmic-required-account').count(),0);
   assert.equal(await frame.evaluate(()=>window.receivedFromCosmic),0);
   await Promise.all([page.waitForURL(login),button.click()]);
@@ -67,5 +71,8 @@ try {
   assert.ok(page.frames().every(child=>child.url()!==dogehub));
   assert.equal(ticketRequests,0);
   assert.equal(apiRequestsFromCdn,0);
+  await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
+  await Promise.all([page.waitForURL(cosmic+'/pages/lessons/lessons.html'),games.click()]);
+  assert.equal(await page.title(),'Cosmic Games');
   console.log('DogeHub sandbox: automatic top navigation denied; Continue with Cosmic opens top-level Cosmic sign-in, no password field or account messages inside the SVG.');
 } finally { await browser.close(); }

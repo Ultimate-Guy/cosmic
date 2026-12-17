@@ -43,49 +43,42 @@ page.on('response',r=>{
 try {
   await attachLiveSession(context, cosmic, process.env.COSMIC_ENTRY_ACCESS_CODE);
   stage='open signed Cosmic launcher';
-  let response;
+  const destination=game+'/play/v5';
+  await context.addInitScript(({cosmic,game})=>{
+    if(location.origin===cosmic&&location.pathname.endsWith('/game-shell.html')) {
+      localStorage.setItem('cosmic-panic-key','F8');
+      localStorage.setItem('cosmic-panic-mode','decoy');
+    }
+    if(location.origin===game&&typeof navigator.getGamepads==='function') {
+      window.cosmicProbeNativeGamepads=navigator.getGamepads.bind(navigator);
+    }
+  },{cosmic,game});
   if(denyGamepads) {
-    const redirect=await context.request.get(launch.href,{maxRedirects:0,timeout:12000});
-    assert.equal(redirect.status(),302);
-    const destination=redirect.headers().location;
-    assert.equal(destination,game+'/play/v4');
-    await context.addInitScript(origin=>{
-      if(location.origin===origin&&typeof navigator.getGamepads==='function') {
-        window.cosmicProbeNativeGamepads=navigator.getGamepads.bind(navigator);
-      }
-    },game);
-    const parent=cosmic+'/__geometry-policy-fixture';
-    await context.route(parent,route=>route.fulfill({
-      contentType:'text/html',headers:{'permissions-policy':'gamepad=()'},
-      body:`<!doctype html><iframe id="game" src="${destination}" style="width:100%;height:90vh;border:0"></iframe>`
-    }));
-    [response]=await Promise.all([
-      page.waitForResponse(r=>r.url()===destination&&r.request().isNavigationRequest(),{timeout:30000}),
-      page.goto(parent,{waitUntil:'domcontentloaded',timeout:30000})
-    ]);
-    stage='wait for the denied game iframe to commit';
-    const iframe=await page.locator('#game').elementHandle({timeout:10000});
-    const frame=await iframe.contentFrame();
-    assert.ok(frame);
-    await frame.waitForURL(destination,{waitUntil:'domcontentloaded',timeout:30000});
-    gamePage=frame;
-    stage='reproduce native gamepad denial and verify guarded polling';
-    const served=await response.text();
-    console.log(`::notice title=Geometry Dash iframe document::HTTP ${response.status()}; guard header ${response.headers()['x-cosmic-gd-playback']}; served guard ${served.includes('data-cosmic-gd-playback')}; service worker ${response.fromServiceWorker()}.`);
-    const polling=await gamePage.evaluate(()=>{
-      let nativeError, guardedError, pads;
-      try { window.cosmicProbeNativeGamepads(); } catch (error) { nativeError=error.name; }
-      try { pads=navigator.getGamepads().length; } catch (error) { guardedError=error.name; }
-      return {nativeError,guardedError,pads,guard:!!document.querySelector('script[data-cosmic-gd-playback]'),allowed:document.featurePolicy?.allowsFeature('gamepad'),headLength:document.head.innerHTML.length,hasPatch:typeof window.cosmicGeometryManifest==='function'};
+    await context.route(launch.href,async route=>{
+      const document=await route.fetch({maxRedirects:0});
+      await route.fulfill({response:document,headers:{...document.headers(),'permissions-policy':'gamepad=()'}});
     });
-    assert.equal(polling.nativeError,'SecurityError',JSON.stringify(polling));
-    assert.equal(polling.pads,0,JSON.stringify(polling));
-  } else {
-    response=await page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000});
-    assert.equal(page.url(),game+'/play/v4');
   }
-  assert.equal(response?.status(),200);
-  assert.equal(response.headers()['x-cosmic-gd-playback'],'4');
+  const [response,shell]=await Promise.all([
+    page.waitForResponse(r=>r.url()===destination&&r.request().isNavigationRequest(),{timeout:30000}),
+    page.goto(launch.href,{waitUntil:'domcontentloaded',timeout:30000})
+  ]);
+  assert.equal(shell?.status(),200);
+  assert.equal(response.status(),200);
+  assert.equal(response.headers()['x-cosmic-gd-playback'],'5');
+  const iframe=await page.locator('#geometry-frame').elementHandle({timeout:10000});
+  const frame=await iframe.contentFrame();
+  assert.ok(frame);
+  await frame.waitForURL(destination,{waitUntil:'domcontentloaded',timeout:30000});
+  gamePage=frame;
+  if(denyGamepads) {
+    stage='reproduce native gamepad denial and verify guarded polling';
+    assert.deepEqual(await gamePage.evaluate(()=>{
+      let nativeError;
+      try { window.cosmicProbeNativeGamepads(); } catch (error) { nativeError=error.name; }
+      return {nativeError,pads:navigator.getGamepads().length};
+    }),{nativeError:'SecurityError',pads:0});
+  }
   stage='wait for WebAssembly game boot';
   const result=await gamePage.waitForFunction(()=>{
     const error=document.querySelector('#errOverlay');
@@ -101,7 +94,35 @@ try {
   await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
   await gamePage.getByRole('button',{name:'Mute game',exact:true}).click({timeout:6000});
   await gamePage.getByRole('button',{name:'Unmute game',exact:true}).click({timeout:6000});
-  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), canvas is visible, and mute/unmute worked.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
+  for(const id of ['fsBtn','saveBtn','clearBtn'])await gamePage.locator('#'+id).waitFor({state:'visible',timeout:6000});
+  stage='verify Cosmic Games and Panic toolbar';
+  const games=page.getByRole('link',{name:'← Games',exact:true});
+  assert.equal(await games.getAttribute('href'),'/pages/lessons/lessons.html');
+  const panic=page.getByRole('button',{name:'Panic',exact:true});
+  const decoy=page.locator('#cosmic-panic-decoy');
+  await panic.click({timeout:6000});
+  await decoy.waitFor({state:'visible',timeout:5000});
+  assert.equal(await decoy.evaluate(node=>getComputedStyle(node).position),'fixed');
+  await page.keyboard.press('Alt+b');
+  await decoy.waitFor({state:'hidden',timeout:5000});
+  // Focus the running game before typing; a parent-only key listener would
+  // fail here. First verify a same-origin spoof isn't accepted by the bridge.
+  stage='panic shortcut while game has focus';
+  await gamePage.locator('#canvas').click({timeout:6000});
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'geometry-frame');
+  await page.evaluate(()=>new Promise(resolve=>{
+    window.addEventListener('message',resolve,{once:true});
+    window.postMessage({type:'cosmic-geometry-panic'},location.origin);
+  }));
+  assert.equal(await decoy.count(),0);
+  await page.keyboard.press('F8');
+  await decoy.waitFor({state:'visible',timeout:5000});
+  await page.keyboard.press('Alt+b');
+  await decoy.waitFor({state:'hidden',timeout:5000});
+  stage='Games return navigation';
+  await games.click({timeout:6000});
+  await page.waitForURL(cosmic+'/pages/lessons/lessons.html',{timeout:10000});
+  console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), the in-game buttons were visible, mute/unmute worked, Panic ran from the toolbar and a real keystroke inside the game, and Games returned to the catalog.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
 } catch (error) {
   const reason=error?.name==='AssertionError' ? String(error.message).replace(/[\r\n%]/g,' ').slice(0,300) : error?.name;
   const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);

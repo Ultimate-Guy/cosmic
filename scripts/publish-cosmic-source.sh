@@ -5,7 +5,7 @@ source="$1"
 commit="$2"
 [[ "$commit" =~ ^[a-f0-9]{40}$ ]]
 case "$source" in
-  geometry-dash) entry=games.mjs; path=/play/v4 ;;
+  geometry-dash) entry=games.mjs; path=/play/v5 ;;
   dicestack) entry=games.mjs; path=/files/ebclient.html ;;
   music) entry=music.mjs; path=/library ;;
   *) exit 2 ;;
@@ -24,10 +24,11 @@ probe() {
   if [[ "$source" == geometry-dash ]]; then
     local geometry_html
     geometry_html=$(curl -fsS --max-time 12 "$origin$path") || return 1
-    if ! grep -qi '^x-cosmic-gd-playback: 4' <<< "$headers" ||
+    if ! grep -qi '^x-cosmic-gd-playback: 5' <<< "$headers" ||
        [[ "$geometry_html" != *'data-cosmic-gd-playback="1"'* ||
           "$geometry_html" != *'data-cosmic-gd-controls'* ||
           "$geometry_html" != *'function cosmicGeometryManifest('* ||
+          "$geometry_html" != *'cosmic-geometry-panic-key'* ||
           "$geometry_html" != *'id="cosmic-gd-mute"'* ||
           "$geometry_html" == *"if(!document.fullscreenElement){var button=document.getElementById('fsBtn');if(button)button.click();}"* ]]; then
       echo '::warning::Geometry Dash did not serve the manifest recovery, controller, and windowed playback patch.'

@@ -210,6 +210,16 @@ try {
   assert.equal(frameTest.frames().length,1);
   await frameTest.close();
 
+  // A broken optional config endpoint must not turn an exact allowed link into a fallback.
+  for (const target of [allowed,pinned]) {
+    const page=await open({entry:true});
+    await page.route(origin+'/api/cosmic-pr-xy/return-config',route=>route.abort('failed'));
+    await page.goto(origin+loginPath+'?return='+encodeURIComponent(target));
+    await submit(page,username,password);
+    await page.waitForURL(target,{waitUntil:'commit',timeout:5000});
+    await page.close();
+  }
+
   for (const [value,want] of [[allowed,allowed],[pinned,pinned],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
@@ -221,6 +231,12 @@ try {
     await page.waitForURL(want,{waitUntil:'domcontentloaded'});
     await page.close();
   }
+  const duplicate=await open({entry:true});
+  await duplicate.goto(origin+loginPath+'?return='+encodeURIComponent(allowed)+'&return='+encodeURIComponent(allowed));
+  await duplicate.getByText('The return link is not allowed. Cosmic Pr-xy will open instead.').waitFor();
+  await submit(duplicate,username,password);
+  await duplicate.waitForURL(origin+appPath);
+  await duplicate.close();
   for (const [signedIn,entry] of [[false,false],[true,false],[true,true]]) {
     const page=await open({entry});
     if (signedIn) {

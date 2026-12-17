@@ -7,30 +7,25 @@
   const submit = form.querySelector('button');
   const fallback = '/apps/cosmic-pr-xy/';
   const returnValues = new URLSearchParams(location.search).getAll('return');
-  async function allowedReturn(raw) {
+  // Fixed return policy; a slow or unavailable status/config request must not
+  // change an approved destination. Keep the public return-config in sync.
+  const dogeHub = 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2';
+  const pages = 'https://ultimate-guy.github.io/dogehub-staticv2/';
+  const allowedReturns = new Set([
+    `${dogeHub}@main/index.svg`,
+    `${dogeHub}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`,
+    pages, `${pages}index.html`, `${pages}index.svg`
+  ]);
+  let destination = fallback;
+  if (returnValues.length === 1) {
     try {
-      const url = new URL(raw);
-      if (url.username || url.password || url.search || url.hash) return null;
-      const dogeHub = 'Ultimate-Guy/dogehub-staticv2';
-      const pin = 'cca11018c097d5dc4aa0ea4a080262618c96e580';
-      const copy = url.origin === 'https://cdn.jsdelivr.net' &&
-        ['main',pin].some(ref=>url.pathname===`/gh/${dogeHub}@${ref}/index.svg`) && dogeHub;
-      const repo = url.origin === 'https://ultimate-guy.github.io' &&
-        /^\/dogehub-staticv2\/(?:index\.(?:html|svg))?$/.test(url.pathname) && 'dogehub-staticv2';
-      if (!copy && !repo) return null;
-      const response = await fetch('/api/cosmic-pr-xy/return-config',{mode:'same-origin',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(2500)});
-      if (!response.ok) return null;
-      const config = await response.json();
-      if (copy && Array.isArray(config?.copies) && config.copies.includes(copy)) return url.href;
-      if (repo && Array.isArray(config?.pages) && config.pages.some(page=>page.origin===url.origin && page.repo===repo)) return url.href;
-    } catch (_) {}
-    return null;
+      const candidate = new URL(returnValues[0]).href;
+      if (allowedReturns.has(candidate)) destination = candidate;
+    } catch (_) {} // Invalid URLs use the local fallback.
   }
-  const destination = (returnValues.length === 1 ? allowedReturn(returnValues[0]) : Promise.resolve(null))
-    .then(allowed=>{
-      if (returnValues.length && !allowed) status.textContent = 'The return link is not allowed. Cosmic Pr-xy will open instead.';
-      return allowed || fallback;
-    });
+  if (returnValues.length && destination === fallback) {
+    status.textContent = 'The return link is not allowed. Cosmic Pr-xy will open instead.';
+  }
 
   function deviceId() {
     const key = 'cosmicDeviceIdV1';
@@ -163,7 +158,7 @@
         if (response.ok) entry = await response.json();
       } catch (_) {}
       if (entry?.ok === true && entry.authenticated === true) {
-        location.replace(await destination);
+        location.replace(destination);
         return;
       }
       form.hidden = true;
@@ -175,5 +170,5 @@
       status.textContent = 'Could not complete Cosmic sign-in. Please try again.';
     } finally { submit.disabled = false; }
   });
-  void destination.then(()=>{ form.hidden = false; });
+  form.hidden = false;
 })();

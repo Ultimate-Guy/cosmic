@@ -48,6 +48,7 @@ try{
   }
   for(const [file,type] of [['login.js',/javascript/],['login.css',/text\/css/]]) {
     r=await get('/apps/cosmic-pr-xy/'+file);assert.equal(r.status,200);assert.match(r.headers.get('content-type')||'',type);
+    if(file==='login.js') assert.match(r.headers.get('cache-control')||'',/\bno-store\b/,'login.js must not be reused from a browser cache');
   }
   r=await get('/api/cosmic-pr-xy/return-config',{headers:{Origin:'https://cdn.jsdelivr.net'}});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);

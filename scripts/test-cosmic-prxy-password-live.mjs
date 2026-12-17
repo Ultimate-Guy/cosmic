@@ -443,18 +443,22 @@ try {
     }
     await test('DogeHub embed - signed in Apps card',async (page,context)=>{
       await verifyEntry(context,true);
-      await verifyForm(page,login);
+      // Authenticate against the pinned return directly; the legacy Pr-xy
+      // landing page is not part of the Apps-card journey under test.
+      await verifyForm(page,returning(dogehubLauncher));
       await signIn(page);
-      await verifyApp(page);
+      await page.waitForURL(dogehubLauncher,{waitUntil:'domcontentloaded'});
       const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       return `${appsAddress} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again. Blue/black theme verified; no visible Games link or bottom-bar items.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);
-      await verifyForm(page,login);
+      // Authenticate against the pinned return directly; the legacy Pr-xy
+      // landing page is not part of the Apps-card journey under test.
+      await verifyForm(page,returning(dogehubLauncher));
       await signIn(page);
-      await verifyApp(page);
+      await page.waitForURL(dogehubLauncher,{waitUntil:'domcontentloaded'});
       const {appsAddress,frame}=await openCard(page,context);
       await verifyDogeHubEngine(frame);
       const opened=page.url();

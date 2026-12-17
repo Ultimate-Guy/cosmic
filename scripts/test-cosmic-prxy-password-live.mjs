@@ -124,7 +124,7 @@ async function test(label,fn,options={}){
     const title=page && await page.title().catch(()=> '');
     const known=publicText.filter(text=>body?.includes(text) || title===text);
     const url=page?.url();
-    const knownUrl=[login,clean,app,returning(cdn),returning(unlisted),cdn,unlisted].includes(url)?url:'other or unavailable';
+    const knownUrl=[login,clean,app,returning(cdn),returning(unlisted),returning(dogehubLauncher),dogehubLauncher,origin+'/pages/lessons/lessons.html',origin+'/apps/apps.html',cdn,unlisted].includes(url)?url:'other or unavailable';
     console.log(`::error title=${label}::FAIL at ${knownUrl}; document HTTP ${documentStatus??'unavailable'}, login API HTTP ${loginStatus??'not observed'}; visible text: ${known.join(' | ')||'no recognized text'}.`);
   } finally { await context?.close(); }
 }
@@ -397,7 +397,10 @@ try {
     },{account:true,entry:true,serviceWorkers:true});
     const appsUrl=origin+'/apps/apps.html';
     async function openCard(page){
-      await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
+      // Use the Games page's normal Entry initialization and Apps button.
+      // Direct navigation to Apps skips the tab's Games access check.
+      await page.goto(origin+'/pages/lessons/lessons.html',{waitUntil:'domcontentloaded'});
+      await Promise.all([page.waitForURL(appsUrl),page.locator('.apps-trigger').click()]);
       requireThat(page.url()===appsUrl,'Apps address');
       await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
       await page.waitForURL(dogehubLauncher);
@@ -528,7 +531,8 @@ try {
       let escaped=false;
       page.on('request',r=>{if(r.isNavigationRequest()&&r.url()===unlisted)escaped=true;});
       await verifyForm(page,returning(unlisted));
-      await page.getByText(rejected,{exact:true}).waitFor({state:'visible'});
+      await page.locator('#login-status').filter({hasText:rejected}).waitFor({state:'visible'});
+      requireThat(await page.getByRole('link',{name:'Retry DogeHub launcher'}).getAttribute('href')===new URL(dogehubLauncher).pathname+new URL(dogehubLauncher).search,'retry must open the canonical launcher');
       await signIn(page);
       await page.locator('form').waitFor({state:'hidden'});
       await page.getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();

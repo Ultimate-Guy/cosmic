@@ -11003,9 +11003,11 @@ const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
 const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
 const COSMIC_DOGEHUB_COPY='Ultimate-Guy/dogehub-staticv2';
 const COSMIC_DOGEHUB_FRAME_BASE=`https://cdn.jsdelivr.net/gh/${COSMIC_DOGEHUB_COPY}`;
-const COSMIC_DOGEHUB_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`;
+const COSMIC_DOGEHUB_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg`;
+const COSMIC_DOGEHUB_PRIOR_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`;
 const COSMIC_DOGEHUB_ALLOWED_FRAMES=new Set([
   COSMIC_DOGEHUB_FRAME,
+  COSMIC_DOGEHUB_PRIOR_FRAME,
   `${COSMIC_DOGEHUB_FRAME_BASE}@main/index.svg`,
   `${COSMIC_DOGEHUB_FRAME_BASE}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`
 ]);
@@ -11065,7 +11067,7 @@ function cosmicDogeHubLauncher(request,env,frame) {
     'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${COSMIC_PRXY_CDN_ANCESTOR}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
-  const legacyNav=frame===COSMIC_DOGEHUB_FRAME?'':'<nav aria-label="Cosmic navigation"><a href="/pages/lessons/lessons.html">← Games</a></nav>';
+  const legacyNav=(frame===COSMIC_DOGEHUB_FRAME || frame===COSMIC_DOGEHUB_PRIOR_FRAME)?'':'<nav aria-label="Cosmic navigation"><a href="/pages/lessons/lessons.html">← Games</a></nav>';
   const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}nav{position:fixed;top:max(80px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:1}nav a{display:inline-block;padding:7px 12px;border:1px solid #548296;border-radius:8px;background:#132732;color:#dff9ff;text-decoration:none;font:600 14px system-ui}nav a:focus-visible{outline:2px solid white;outline-offset:2px}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);}catch(_){}</script>${legacyNav}<iframe id="appframe" title="DogeHub Pr-xy" src="${frame}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe></html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }

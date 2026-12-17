@@ -11,22 +11,25 @@
   // change an approved destination. Keep the public return-config in sync.
   const dogeHub = 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2';
   const pages = 'https://ultimate-guy.github.io/dogehub-staticv2/';
-  const allowedReturns = new Set([
+  const pinnedCdn = `${dogeHub}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`;
+  const allowedCdnReturns = new Set([
+    pinnedCdn,
     `${dogeHub}@main/index.svg`,
     `${dogeHub}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`,
-    pages, `${pages}index.html`, `${pages}index.svg`
   ]);
-  const mainCdn = `${dogeHub}@main/index.svg`;
+  const allowedReturns = new Set([
+    ...allowedCdnReturns, pages, `${pages}index.html`, `${pages}index.svg`
+  ]);
   const returnKey = 'cosmicDogeHubLauncherReturnV1';
-  const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:mainCdn,name:'Cosmic Pr-xy'});
-  function verifiedLauncher(raw) {
+  const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:pinnedCdn,name:'Cosmic Pr-xy'});
+  function verifiedLauncher(raw, expectedTarget) {
     try {
       const url = new URL(raw);
       const names = url.searchParams.getAll('name');
       const targets = url.searchParams.getAll('url');
       if (url.origin === location.origin && !url.username && !url.password && !url.hash &&
           /^\/apps\/app(?:\.html)?$/.test(url.pathname) && url.searchParams.size === 2 &&
-          targets.length === 1 && targets[0] === mainCdn && names.length === 1 && names[0]) return url.href;
+          targets.length === 1 && allowedCdnReturns.has(targets[0]) && (!expectedTarget || targets[0] === expectedTarget) && names.length === 1 && names[0]) return url.href;
     } catch (_) {}
     return null;
   }
@@ -37,11 +40,11 @@
     try {
       const candidate = new URL(returnValues[0]).href;
       let fromCdn = false;
-      try { fromCdn = new URL(document.referrer).origin === new URL(mainCdn).origin; } catch (_) {}
-      if (candidate === mainCdn && fromCdn) {
+      try { fromCdn = new URL(document.referrer).origin === new URL(pinnedCdn).origin; } catch (_) {}
+      if (allowedCdnReturns.has(candidate) && fromCdn) {
         let remembered = null;
         try { remembered = sessionStorage.getItem(returnKey); } catch (_) {}
-        destination = remembered ? verifiedLauncher(remembered) : candidate;
+        destination = remembered ? verifiedLauncher(remembered, candidate) : candidate;
         if (destination && destination !== candidate) {
           const loginUrl = new URL(location.href);
           loginUrl.searchParams.set('return', destination);

@@ -89,7 +89,7 @@ try {
     },{origin,account});
     return context;
   }
-  const cdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+  const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
   stage='old launcher URL no longer loads the legacy Worker';
   const legacyContext=await browser.newContext();
   const legacyPage=await legacyContext.newPage();
@@ -107,11 +107,11 @@ try {
     await page.waitForURL(url=>/^\/apps\/app(?:\.html)?$/.test(url.pathname)&&url.searchParams.get('url')===cdn,{timeout:10000});
     if(await page.locator('#appframe').getAttribute('src')!==cdn || page.frames().some(isRelayFrame)) throw new Error('Apps launched the wrong iframe');
     await context.close();
-    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the XHunter75 CDN iframe.');
+    console.log('::notice title=Cosmic Pr-xy Apps navigation::The live Cosmic Pr-xy card opens the Ultimate-Guy CDN iframe.');
   } else {
     console.log('::warning title=Cosmic Pr-xy Apps navigation::No dedicated account session configured; the old launcher and login checks still ran.');
   }
-  console.log('::notice title=Cosmic Pr-xy legacy launcher::The old Apps wrapper URL opens the XHunter75 CDN iframe; the companion Worker was not loaded.');
+  console.log('::notice title=Cosmic Pr-xy legacy launcher::The old Apps wrapper URL opens the Ultimate-Guy CDN iframe; the companion Worker was not loaded.');
 } catch (_) {
   // Browser/network errors can contain request metadata. Output only the stage.
   console.error(`::error title=Cosmic Pr-xy browser handoff::Verification failed at stage: ${stage}.`);

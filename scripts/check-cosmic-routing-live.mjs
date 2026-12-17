@@ -3,8 +3,8 @@
 import {appendFileSync} from 'node:fs';
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
 const legacy='https://cosmicpr0xy.p-5778.workers.dev';
-const cdn='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
-const pages='https://xhunter75.github.io/dogehub-static/';
+const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
+const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const duck='https://duckduckgo.com/?q=cosmic-browser-test';
 const launcher=target=>cosmic+'/apps/app.html?url='+encodeURIComponent(target)+'&name=Cosmic+Pr-xy';
 const account=process.env.CLOUDFLARE_ACCOUNT_ID;
@@ -109,7 +109,7 @@ if(mode==='before') {
   const {release,markerStatus,checks,root,valid}=snapshot;
   note('Live Worker marker',`${cosmic}/api/deployment-status: HTTP ${markerStatus}; SHA ${clean(release.source_commit)||'not observed'}; binding version ${clean(release.worker_version_id)||'not observed'}.`);
   for(const {url,status,commit,version,correctFrame,fallback} of checks){
-    note('Cosmic launcher response',`${url}: HTTP ${status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; XHunter75 iframe=${correctFrame}; fallback=${fallback}.`);
+    note('Cosmic launcher response',`${url}: HTTP ${status}; SHA ${clean(commit)||'not observed'}; version ${clean(version)||'not observed'}; Ultimate-Guy iframe=${correctFrame}; fallback=${fallback}.`);
   }
   note('Cosmic root response',`${cosmic}/: HTTP ${root.status}; fallback=${root.fallback}.`);
   if(!valid)throw new Error('Live routes did not converge to the expected build, framing, and content.');

@@ -11001,22 +11001,16 @@ function cosmicPrxySearchResults(items) {
 }
 const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
 const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
-const COSMIC_DOGEHUB_FRAME='https://cdn.jsdelivr.net/gh/XHunter75/dogehub-static@main/index.svg';
+const COSMIC_DOGEHUB_COPY='Ultimate-Guy/dogehub-staticv2';
+const COSMIC_DOGEHUB_FRAME=`https://cdn.jsdelivr.net/gh/${COSMIC_DOGEHUB_COPY}@main/index.svg`;
 const COSMIC_RETIRED_PRXY_ORIGIN='https://cosmicpr0xy.p-5778.workers.dev';
 const COSMIC_PRXY_APP_ANCESTOR='https://cosmicv2.v75ultimate.workers.dev';
 const COSMIC_PRXY_STATUS_COOKIE='__Secure-cosmic_prxy_status';
 const COSMIC_PRXY_STATUS_AGE=30*24*60*60;
 const COSMIC_PRXY_STATUS_ID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-function cosmicDogeHubCopies(env) {
-  const configured=env.COSMIC_DOGEHUB_COPIES ?? 'Ultimate-Guy/dogehub-staticv2,XHunter75/dogehub-static';
-  return [...new Set(String(configured).split(',').map(copy=>copy.trim()).filter(copy=>/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?\/[A-Za-z0-9_.-]{1,100}$/.test(copy)))];
-}
-function cosmicDogeHubPages(env) {
-  return cosmicDogeHubCopies(env).map(copy=>{
-    const [owner,repo]=copy.split('/');
-    return {origin:`https://${owner.toLowerCase()}.github.io`,repo};
-  });
+function cosmicDogeHubPages() {
+  return [{origin:'https://ultimate-guy.github.io',repo:'dogehub-staticv2'}];
 }
 function cosmicPrxyStatusCookie(value,maxAge) {
   return `${COSMIC_PRXY_STATUS_COOKIE}=${value}; Path=${COSMIC_PRXY_CHECK_PATH}; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`;
@@ -11077,7 +11071,7 @@ async function handleCosmicPrxyStatusPage(request,env) {
   if (request.method!=='GET' && request.method!=='HEAD') return new Response(null,{status:405,headers});
   const nonce=base64url(crypto.getRandomValues(new Uint8Array(18)));
   headers['Content-Type']='text/html; charset=utf-8';
-  const parents=[...new Set(cosmicDogeHubPages(env).map(page=>page.origin))];
+  const parents=[...new Set(cosmicDogeHubPages().map(page=>page.origin))];
   // CSP checks every ancestor, including the outer CDN page. It doesn't grant
   // jsDelivr permission to query the frame; only a configured Pages parent can.
   const ancestors=parents.length?[...parents,COSMIC_PRXY_CDN_ANCESTOR,COSMIC_PRXY_APP_ANCESTOR].join(' '):"'none'";
@@ -11189,7 +11183,7 @@ export default {
     }
     if (url.pathname===COSMIC_PRXY_CHECK_PATH) return handleCosmicPrxyStatusPage(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/return-config') return request.method==='GET'
-      ? cosmicPrxySessionReply({copies:cosmicDogeHubCopies(env),pages:cosmicDogeHubPages(env)}) : cosmicPrxySessionReply({error:'method-not-allowed'},405);
+      ? cosmicPrxySessionReply({copies:[COSMIC_DOGEHUB_COPY],pages:cosmicDogeHubPages()}) : cosmicPrxySessionReply({error:'method-not-allowed'},405);
     if (url.pathname==='/api/cosmic-pr-xy/session-config') return handleCosmicPrxySessionConfig(request,env);
     if (url.pathname==='/api/cosmic-pr-xy/session') return handleCosmicPrxySession(request,env,url);
     if (url.pathname==='/api/music/download-config') return handleMusicDownloadConfig(request,env);

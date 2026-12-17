@@ -11,9 +11,10 @@
   // change an approved destination. Keep the public return-config in sync.
   const dogeHub = 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2';
   const pages = 'https://ultimate-guy.github.io/dogehub-staticv2/';
-  const pinnedCdn = `${dogeHub}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`;
+  const pinnedCdn = `${dogeHub}@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg`;
   const allowedCdnReturns = new Set([
     pinnedCdn,
+    `${dogeHub}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`,
     `${dogeHub}@main/index.svg`,
     `${dogeHub}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`,
   ]);

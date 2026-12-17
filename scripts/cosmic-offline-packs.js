@@ -157,7 +157,14 @@
     } catch (_) { return false; }
   }
 
+  const GEOMETRY_OFFLINE = Object.freeze({
+    catalog: 'https://gd-webport.pages.dev/',
+    install: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/offline-install',
+    play: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v5?offline=1'
+  });
+
   function isOfflinePackSupported(game) {
+    if (game?.path === GEOMETRY_OFFLINE.catalog && game.name === 'Real Geometry Dash') return true;
     if (!game || !game.name || !game.path || !isOwnedGameEntry(game.path)) return false;
     const name = String(game.name).trim();
     const lowerName = name.toLowerCase();
@@ -192,7 +199,7 @@
     };
 
     for (const g of Array.isArray(localGames) ? localGames : []) {
-      if (g?.path && /^pages\/lessons\//.test(g.path)) addEntry(g, 'Cosmic Local');
+      if (g?.path && (/^pages\/lessons\//.test(g.path) || g.path === GEOMETRY_OFFLINE.catalog)) addEntry(g, 'Cosmic Local');
     }
     for (const g of Array.isArray(ugsGames) ? ugsGames : []) {
       addEntry(g, g?.source || 'UGS');
@@ -1990,11 +1997,12 @@
     return repairTag + html;
   }
 
-  const PACK_VERSION = 5;
+  const PACK_VERSION = 6;
   function needsDependencyRefresh(path, version) {
     try {
       const name = decodeURIComponent(new URL(path, 'https://cosmic.invalid').pathname);
-      return Number(version || 0) < PACK_VERSION && /(?:\/Snow Rider 3D\/index\.html|\/ugs\/cldadish\.html)$/i.test(name);
+      return (/\/Snow Rider 3D\/index\.html$/i.test(name) && Number(version || 0) < 6) ||
+        (/\/ugs\/cldadish\.html$/i.test(name) && Number(version || 0) < 5);
     } catch (_) { return false; }
   }
 
@@ -2352,6 +2360,7 @@
     offlinePlaybackBlob,
     needsDependencyRefresh,
     PACK_VERSION,
+    GEOMETRY_OFFLINE,
     patchLegacyOfflinePackHtml,
     createOfflinePackManifestStore,
     ManifestStore

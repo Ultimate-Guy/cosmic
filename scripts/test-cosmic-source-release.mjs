@@ -9,7 +9,7 @@ import music from '../.github/source-release/music.mjs';
 import {prepareMusic} from './prepare-cosmic-music.mjs';
 const revision='a'.repeat(40);
 const base='https://source.example';
-const call=(path,opts={},source='dicestack')=>games.fetch(new Request(base+path,opts),{SOURCE:source,SOURCE_COMMIT:revision,SOURCE_PATHS:JSON.stringify(['index.html','files/ebclient.html','files/eaglercraft-26.2-r46-music.html'])});
+const call=(path,opts={},source='dicestack')=>games.fetch(new Request(base+path,opts),{SOURCE:source,SOURCE_COMMIT:revision,SOURCE_PATHS:JSON.stringify(['index.html','sw.js','files/ebclient.html','files/eaglercraft-26.2-r46-music.html'])});
 let requests=[];
 globalThis.fetch=async (url,init)=>{
   requests.push({url,init});
@@ -145,12 +145,23 @@ async function shellResponse() {
 async function update(url,req,res,cache) {
   if (url.pathname !== '/' && url.pathname !== '/index.html') return;
   const cached = await caches.match(req);
-  if (res && res.ok) cache.put('/', res.clone());
+  if (req.mode === 'navigate') {
+    if (res && res.ok) cache.put('/', res.clone()).catch(()=>{});
+  }
 }`;
 const offline=prepareGeometryServiceWorker(offlineFixture);
 assert.match(offline,/const CORE = \['\/play\/v5'\];/);
 assert.match(offline,/res\.headers\.get\('X-Cosmic-GD-Playback'\) === '5'/);
 assert.doesNotMatch(offline,/caches\.match\(/,'do not recover an old unguarded shell from other caches');
+const install=await call('/offline-install',{},'geometry-dash');
+assert.equal(install.status,200);
+const installerHtml=await install.text();
+assert.match(installerHtml,/Install offline pack/);
+const elements={};
+vm.runInNewContext(installerHtml.match(/<script>([\s\S]*?)<\/script>/)[1],{document:{querySelector(selector){return elements[selector] ||= {}; }},caches:{open:async()=>({match:async()=>undefined})}});
+assert.equal(typeof elements['#install'].onclick,'function','installer works after Wrangler name-preserving bundling');
+assert.match(offline,/__cosmic_gd_offline_manifest/);
+assert.equal((await call('/play/v5?offline=1',{},'geometry-dash')).headers.get('x-cosmic-gd-offline'),'9274beaaad27e3fbd46ebce7');
 const geometryHead=await call('/index.html',{method:'HEAD'},'geometry-dash');
 assert.equal(await geometryHead.text(),'');
 assert.equal(geometryHead.headers.get('x-cosmic-gd-playback'),'5');

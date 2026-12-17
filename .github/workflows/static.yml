@@ -33,6 +33,11 @@ on:
         type: boolean
         required: false
         default: false
+      geometry_offline:
+        description: "Download Real Geometry Dash and cold boot it with Chromium offline"
+        type: boolean
+        required: false
+        default: false
       prxy_managed_account:
         description: "Use the reserved testuser account; rotate its password for this run"
         type: boolean
@@ -652,7 +657,7 @@ jobs:
     name: Verify Geometry Dash boots in Chromium
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.task == 'geometry-dash' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
@@ -663,12 +668,18 @@ jobs:
       - name: Install browser test dependency
         run: npm install --no-save playwright-core@1.55.0
       - name: Launch live Geometry Dash and wait for gameplay
+        if: ${{ !inputs.geometry_offline }}
         env:
           COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
           COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
           COSMIC_GEOMETRY_DENY_GAMEPADS: ${{ inputs.geometry_deny_gamepads && '1' || '0' }}
           COSMIC_GEOMETRY_SIMULATE_CDN_FAILURE: ${{ inputs.geometry_simulate_cdn_failure && '1' || '0' }}
         run: CHROME_PATH="$(command -v google-chrome || command -v chromium)" node scripts/check-cosmic-geometry-live.mjs
+      - name: Download the live offline pack and cold boot with networking disabled
+        if: ${{ inputs.geometry_offline }}
+        env:
+          COSMIC_GEOMETRY_OFFLINE_LIVE: '1'
+        run: CHROME_PATH="$(command -v google-chrome || command -v chromium)" node scripts/test-cosmic-geometry-offline-browser.mjs
 
   github-pages:
     env:

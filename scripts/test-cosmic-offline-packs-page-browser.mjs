@@ -62,6 +62,7 @@ try{
   await waitForNavigation(page,'**/offline-packs','Online Offline Packs link');
   await page.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
   await page.locator('#cc-offline-packs b').waitFor({timeout:3000});
+  assert.equal(new URL(await page.getByRole('link',{name:'Play installed Geometry Dash'}).getAttribute('href')).searchParams.get('offline'),'1');
   const wav=Buffer.alloc(32044);
   wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
   wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);

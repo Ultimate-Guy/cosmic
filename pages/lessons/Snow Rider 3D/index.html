@@ -1,9 +1,5 @@
-
-<!-- Ultimate Game Stash file--> 
-<!-- For the regularly updating doc go to https://docs.google.com/document/d/1_FmH3BlSBQI7FGgAQL59-ZPe8eCxs35wel6JUyVaG8Q/ -->
-
-
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Snow Rider 3D</title>
 <link rel="stylesheet"
 	href="https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/TemplateData/style.css">
 <script
@@ -12,12 +8,26 @@
 <script
 	src="https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/UnityLoader.js">
 </script>
+<style>
+html,body,.webgl-content,#gameContainer{margin:0;width:100%;height:100%;overflow:hidden}
+.webgl-content{position:absolute;top:0;left:0;transform:none}
+</style>
+</head>
+<body>
+<div class="webgl-content"><div id="gameContainer"></div></div>
+<p id="snow-rider-error" hidden role="alert">Snow Rider could not load its game files. If this is an offline pack, reconnect and reinstall the pack in Cosmic Studio.</p>
 <script>
-	var gameInstance = UnityLoader.instantiate("gameContainer", "https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/SnowRider3D-gd-1.json", {onProgress: UnityProgress,Module:{onRuntimeInitialized: function() {UnityProgress(gameInstance, "complete")}}}); 
+var gameInstance;
+try {
+  gameInstance = UnityLoader.instantiate("gameContainer", "https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/SnowRider3D-gd-1.json", {
+    onProgress: UnityProgress,
+    Module: {onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); }}
+  });
+} catch (error) {
+  document.getElementById('snow-rider-error').hidden = false;
+  console.error('Snow Rider startup failed:', error);
+}
 </script>
-<div class="webgl-content">
-	<div id="gameContainer" style="width: 100%; height: 100%; margin: auto"></div>
-</div>
 
 <script id="cosmic-game-runtime-loader">
 (() => {
@@ -36,3 +46,5 @@
   }
 })();
 </script>
+
+</body></html>

@@ -883,7 +883,9 @@ function refreshOfflinePacksPanel(){
 }
 function gamePacksPanel(offline){
  const installedPacks=readInstalledOfflinePacks();
- return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div></section>';
+ const geometry=window.CosmicOfflinePacks?.GEOMETRY_OFFLINE;
+ const geometryLinks=geometry?'<div class="cc-item"><strong>Real Geometry Dash</strong><small>Installs in its own tab. Finish downloading before disconnecting.</small><div class="cc-item-actions">'+(offline?'':'<a class="cc-btn" href="'+safe(geometry.install)+'" target="_blank" rel="noopener">Install Geometry Dash</a>')+'<a class="cc-btn primary" href="'+safe(geometry.play)+'" target="_blank" rel="noopener">Play installed Geometry Dash</a></div></div>':'';
+ return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div>'+geometryLinks+'</section>';
 }
 function bindOfflinePacksPanel(){
 const offlinePanelEl=document.getElementById('cc-offline-packs');

@@ -68,7 +68,7 @@
 <footer>Cosmic Studio • Optional tools are user-initiated. Local drafts and offline caches remain on this device until you remove or export them.</footer>
 </main>
 <script src="scripts/cosmic-cloud-profile.js?build=profile-migration-v5-fast"></script>
-<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v5-dependencies"></script>
+<script src="scripts/cosmic-offline-packs.js?v=cosmic-offline-packs-v6-snow-rider"></script>
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/', API=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
@@ -185,6 +185,10 @@ $('install-pack').onclick=async()=>{
  const id=$('pack-game').value;
  const g=offlineGames.find(x=>x.id===id||x.path===id);
  if(!g||!window.CosmicOfflinePacks?.isOfflinePackSupported(g))return status('pack-status','Choose a supported game from Cosmic’s own repositories.',true);
+ if(g.path===CosmicOfflinePacks.GEOMETRY_OFFLINE.catalog){
+  location.assign(CosmicOfflinePacks.GEOMETRY_OFFLINE.install);
+  return;
+ }
  const url=CosmicOfflinePacks.resolveOfflineGameUrl(g.path,{origin:location.origin,base:BASE,apiOrigin:API});
  const basePath=typeof BASE==='string'&&BASE?BASE:(location.hostname.endsWith('.github.io')?'/cosmic/':'/');
  try{

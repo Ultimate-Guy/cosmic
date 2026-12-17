@@ -29,6 +29,10 @@ const catalog = buildOfflinePackCatalog(localGames, ugsGames, {
   apiOrigin: 'https://cosmicv2.v75ultimate.workers.dev'
 });
 assert.ok(catalog.length >= 3000, `Expected 3,000+ owner-repository offline candidates, got ${catalog.length}`);
+assert.ok(catalog.some(g=>g.name==='Real Geometry Dash'&&g.path===offlinePacks.GEOMETRY_OFFLINE.catalog));
+assert.equal(isOfflinePackSupported({name:'Real Geometry Dash',path:offlinePacks.GEOMETRY_OFFLINE.catalog+'?arbitrary=1'}),false);
+assert.match(studioHtml,/location\.assign\(CosmicOfflinePacks\.GEOMETRY_OFFLINE\.install\)/);
+assert.match(ccJs,/Play installed Geometry Dash/);
 assert.ok(!catalog.some(g=>g.source==='GN-Math'), 'Third-party GN-Math repository entries are excluded');
 for (const path of ['https://poki.com/en/g/drive-mad','pages/lessons/poki-shell.html?slug=drive-mad','https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html','https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html']) assert.equal(isOfflinePackSupported({name:'Game',path}),false,path+' must not enter the offline catalog');
 assert.ok(!buildOfflinePackCatalog([{name:'Poki',path:'https://poki.com/en/g/drive-mad'}],[{name:'Third party',path:'https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html'}]).length);
@@ -376,6 +380,8 @@ assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asse
   assert.equal(offlinePacks.needsDependencyRefresh(url, 4), true);
   assert.equal(offlinePacks.needsDependencyRefresh(url, 5), false);
   assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 4), true);
+  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 5), true);
+  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 6), false);
   assert.equal(offlinePacks.needsDependencyRefresh('/ugs/cldadish2.html', 4), false);
 }
 

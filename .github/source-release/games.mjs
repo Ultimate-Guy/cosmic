@@ -16,6 +16,116 @@ const sources = {
 const MIME={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8',png:'image/png'};
 const geometryPlayPath='/play/v5';
 const geometryPlaybackVersion='5';
+const geometryOffline = {
+  install:'/offline-install',
+  play:'/play/v5?offline=1',
+  manifest:'/__cosmic_gd_offline_manifest',
+  cache:'gdwasm-assets',
+  shell:'gd-shell-cosmic-v5',
+  build:'9274beaaad27e3fbd46ebce7',
+  pin:'4fd7c3c3176cf4063174cc467135772231c847c6',
+  manifestDigest:'657840ebbcb7b1ac80548ab30849eb737d28dab4767560c1f954d39f5c7466f6',
+  // The pinned distribution's WASM differs from its upstream manifest entry.
+  wasmBytes:29109564,
+  wasmDigest:'340d3a1aeb91120d1ff9d73688e193c25134222aba91e7c90a75d96b18929efb'
+};
+
+// Runs in a top-level document on the game's isolated storage origin. No
+// account, credentials, or arbitrary destination is passed to the installer.
+function geometryInstall(config) {
+  const button=document.querySelector('#install'), progress=document.querySelector('progress');
+  const status=document.querySelector('#status'), play=document.querySelector('#play');
+  const cdn='https://cdn.jsdelivr.net/gh/Ale7208/geometry-dash-wasm@'+config.pin+'/';
+  const raw='https://raw.githubusercontent.com/Ale7208/geometry-dash-wasm/'+config.pin+'/';
+  const read=async(file,validate)=>{
+    let failure;
+    for(const root of [cdn,raw]){
+      try{
+        const response=await fetch(root+file,{credentials:'omit',signal:AbortSignal.timeout(45000)});
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        const bytes=await response.arrayBuffer();
+        if(!await validate(bytes))throw new Error('unexpected size or content');
+        return bytes;
+      }catch(error){failure=error;}
+    }
+    throw new Error('Could not download '+file.split('/').pop()+': '+failure.message);
+  };
+  const valid=async(cache,manifest)=>{
+    if(manifest?.build!==config.build || !Array.isArray(manifest.data?.chunks))return false;
+    const cached=await Promise.all([manifest.loader,manifest.wasm,...manifest.data.chunks].map(entry=>cache.match(entry.url)));
+    return cached.length===79 && cached.every(Boolean) && !!await (await caches.open(config.shell)).match(config.play);
+  };
+  const check=async()=>{
+    const cache=await caches.open(config.cache);
+    const manifest=await (await cache.match(config.manifest))?.json();
+    if(await valid(cache,manifest)){
+      play.hidden=false;progress.value=100;status.textContent='Installed. You can disconnect and play.';
+    }
+  };
+  check().catch(()=>{});
+  button.onclick=async()=>{
+    button.disabled=true;play.hidden=true;
+    status.textContent='Checking storage and opening the game manifest…';
+    try{
+      if(!('serviceWorker'in navigator) || typeof DecompressionStream!=='function')throw new Error('This browser cannot install this game offline.');
+      try{await navigator.storage.persist();}catch(_){}
+      const manifestData=await read('gd_assets.json',async bytes=>{
+        const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+        return Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')===config.manifestDigest;
+      });
+      const manifest=JSON.parse(new TextDecoder().decode(manifestData));
+      const entries=[manifest.loader,manifest.wasm,...manifest.data.chunks];
+      if(manifest.build!==config.build||entries.length!==79 || entries.some(e=>!/^payload\/(loader|wasm|data)-[0-9a-f]{24}\.gz$/.test(e.url)||!Number.isSafeInteger(e.compressedSize)||e.compressedSize<2))throw new Error('Unrecognized Geometry Dash build.');
+      manifest.wasm.compressedSize=config.wasmBytes;
+      const cache=await caches.open(config.cache);
+      let bytesSaved=0,done=0;
+      const total=entries.reduce((sum,e)=>sum+e.compressedSize,0);
+      // Sequential writes keep memory bounded. Already saved chunks are reused
+      // on retry; the manifest is not published until every write succeeds.
+      for(const entry of entries){
+        const file=entry.url;entry.url=cdn+file;
+        const old=await cache.match(entry.url);
+        if(old?.headers.get('X-Cosmic-GD-Bytes')!==String(entry.compressedSize)){
+          const bytes=await read(file,async buffer=>{
+            const prefix=new Uint8Array(buffer,0,Math.min(buffer.byteLength,2));
+            if(prefix[0]!==31 || prefix[1]!==139 || buffer.byteLength!==entry.compressedSize)return false;
+            if(entry!==manifest.wasm)return true;
+            const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer));
+            return Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')===config.wasmDigest;
+          });
+          await cache.put(entry.url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream','X-Cosmic-GD-Bytes':String(entry.compressedSize)}}));
+        }
+        bytesSaved+=entry.compressedSize;done++;
+        progress.value=95*bytesSaved/total;
+        status.textContent=`Saving ${done} of ${entries.length} files · ${(bytesSaved/1048576).toFixed(1)} of ${(total/1048576).toFixed(1)} MiB`;
+      }
+      const shell=await fetch(config.play+'&download=1',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!shell.ok || shell.headers.get('X-Cosmic-GD-Offline')!==config.build)throw new Error('The offline game shell is not available.');
+      await (await caches.open(config.shell)).put(config.play,shell);
+      const registration=await navigator.serviceWorker.register('/sw.js?offline='+config.build,{updateViaCache:'none'});
+      const worker=registration.installing||registration.waiting||registration.active;
+      if(!worker)throw new Error('Offline worker unavailable.');
+      if(worker.state!=='activated')await new Promise((resolve,reject)=>{
+        const signal=AbortSignal.timeout(30000);
+        signal.addEventListener('abort',()=>reject(new Error('Offline worker did not start.')),{once:true});
+        worker.addEventListener('statechange',()=>{if(worker.state==='activated')resolve();if(worker.state==='redundant')reject(new Error('Offline worker install failed.'));},{signal});
+        if(worker.state==='activated')resolve();
+      });
+      await cache.put(config.manifest,Response.json(manifest));
+      await check();
+      if(play.hidden)throw new Error('Browser storage did not retain all the files.');
+    }catch(error){
+      status.textContent='Installation incomplete. '+(error.name==='QuotaExceededError'?'Free device storage and try again.':error.message+' Retry to resume.');
+    }finally{button.disabled=false;}
+  };
+}
+
+function geometryInstallPage() {
+  // Wrangler may preserve function names in the serialized browser code.
+  // Supply its identity helper inside the script, not on the page global.
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Real Geometry Dash offline installer</title><style>body{background:#101015;color:#fff;font:16px system-ui;max-width:650px;margin:10vh auto;padding:0 18px}button,a{font:inherit}a{color:#9ee8ff}progress{display:block;width:100%;margin:18px 0}</style><h1>Real Geometry Dash</h1><p>Download the game files once, without opening the game. Allow roughly 300 MiB of storage. Offline play supports local levels; online levels and custom songs still need a connection.</p><button id="install" type="button">Install offline pack</button><progress value="0" max="100"></progress><p id="status" role="status">Keep this tab open while downloading.</p><a id="play" href="${geometryOffline.play}" hidden>Play offline</a><script>((__name)=>{(${geometryInstall.toString()})(${JSON.stringify(geometryOffline)});})(fn=>fn);</script></html>`;
+}
+
 const lfs='files/eaglercraft-26.2-r46-music.html';
 // This port boots Emscripten on an isolated origin, before any Cosmic shell
 // can catch a gamepad Permissions Policy exception. Keep native controls when
@@ -73,6 +183,11 @@ function geometryDashMute() {
 // until it has this manifest, and an interrupted response can otherwise stall
 // the loading screen. Retry the same manifest on the port's existing mirror.
 async function cosmicGeometryManifest(url) {
+  if(typeof location!=='undefined' && new URLSearchParams(location.search).get('offline')==='1') {
+    const saved=await (await caches.open('gdwasm-assets')).match(new URL('/__cosmic_gd_offline_manifest',location.origin));
+    if(!saved)throw new Error('Offline files are missing. Reconnect and run the installer.');
+    return saved.json();
+  }
   const mirror=__gdToRawUrl(url);
   let failure;
   for(const target of mirror?[url,mirror]:[url]) {
@@ -155,13 +270,26 @@ export function prepareGeometryServiceWorker(html) {
     ["return (await caches.match('/')) ||\n    (await caches.match('/index.html')) ||", "return (await (await caches.open(CACHE)).match(CORE[0])) ||"],
     ["if (res && res.ok)",`if (res?.ok && res.headers.get('X-Cosmic-GD-Playback') === '${geometryPlaybackVersion}')`],
     ["cache.put('/', res.clone())", "cache.put(CORE[0], res.clone())"],
+    ["cache.put(CORE[0], res.clone()).catch", "if (!url.searchParams.has('offline')) cache.put(CORE[0], res.clone()).catch"],
     ['const cached = await caches.match(req);','const cached = await (await caches.open(CACHE)).match(req);']
   ];
   for (const [from,to] of replacements) {
     if(!html.includes(from))throw new Error('Unrecognized Webport offline shell');
     html=html.replaceAll(from,to);
   }
-  return html;
+  const branch="  if (req.mode === 'navigate') {";
+  if(!html.includes(branch))throw new Error('Webport shell has no navigation handler');
+  return html.replace(branch,`  if (req.mode === 'navigate' && url.pathname === ${JSON.stringify(geometryPlayPath)} && url.searchParams.get('offline') === '1' && url.searchParams.get('download') !== '1') {
+    event.respondWith((async()=>{
+      const saved = await (await caches.open(CACHE)).match(${JSON.stringify(geometryOffline.play)});
+      const manifest = await (await caches.open(${JSON.stringify(geometryOffline.cache)})).match(${JSON.stringify(geometryOffline.manifest)});
+      if(saved && manifest)return saved;
+      if(self.navigator.onLine)return new Response(null,{status:302,headers:{Location:${JSON.stringify(geometryOffline.install)}}});
+      return new Response('Real Geometry Dash is not installed. Reconnect and install the offline pack first.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
+    })());
+    return;
+  }
+  ${branch}`);
 }
 
 export default {async fetch(request,env) {
@@ -171,6 +299,9 @@ export default {async fetch(request,env) {
   let published;
   try {published=new Set(JSON.parse(env.SOURCE_PATHS).filter(path=>source.paths.has(path)));}
   catch {return new Response(null,{status:503});}
+  if (env.SOURCE==='geometry-dash' && url.pathname===geometryOffline.install && published.has('index.html') && published.has('sw.js')) {
+    return new Response(request.method==='HEAD'?null:geometryInstallPage(),{headers:{'Content-Type':MIME.html,'Cache-Control':'no-store','Content-Security-Policy':"frame-ancestors 'none'",'X-Content-Type-Options':'nosniff'}});
+  }
   if (url.pathname==='/__cosmic_revision') return Response.json({source:env.SOURCE,commit:env.SOURCE_COMMIT,release:env.SOURCE_RELEASE,paths:[...published]},{headers:{'Cache-Control':'no-store'}});
   let path;
   try { path=decodeURIComponent(url.pathname.slice(1)); } catch { return new Response(null,{status:400}); }
@@ -189,6 +320,7 @@ export default {async fetch(request,env) {
     if (geometryHtml) {
       output.set('X-Cosmic-GD-Playback',geometryPlaybackVersion);
       output.set('Cache-Control','no-store');
+      if(url.pathname===geometryPlayPath && url.searchParams.get('offline')==='1')output.set('X-Cosmic-GD-Offline',geometryOffline.build);
       return new Response(request.method==='HEAD'?null:prepareGeometryDash(await upstream.text()),{headers:output});
     }
     if(env.SOURCE==='geometry-dash'&&path==='sw.js') {

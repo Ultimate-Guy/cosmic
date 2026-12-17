@@ -88,6 +88,11 @@ function check() {
       if(page.status!==200||!page.body.includes(`src="${launcher}"`)||page.body.includes('Page fallback:')||page.body.includes('cosmicpr0xy.p-5778.workers.dev'))
         throw new Error('Current or cached launcher link does not serve the fixed DogeHub iframe.');
     }
+    const youtube=readSignedPage('/youtube/youtube.html',cookie);
+    const youtubeFallback=readSignedPage('/scripts/cosmic-youtube-prxy-fallback.mjs?v=pinned-dogehub-v1',cookie);
+    if(youtube.status!==200||!youtube.body.includes('id="youtubePrxyFallback" hidden')||!youtube.body.includes('id="shortPrxyFallback" hidden')||youtube.body.includes('id="youtubePrxyFrame"')||
+       youtubeFallback.status!==200||!youtubeFallback.body.includes(launcher))throw new Error('Deployed Cosmic YouTube handoff or pinned module is missing.');
+    console.log('::notice title=Cosmic YouTube handoff::Production Watch and Shorts load the pinned DogeHub handoff instead of the legacy proxy iframe.');
     const expectedLogin=readFileSync('apps/cosmic-pr-xy/login.html','utf8');
     for (const path of ['/apps/cosmic-pr-xy/login.html','/apps/cosmic-pr-xy/login']) {
       const login=parseResponse(request(path,['-H','Accept: text/html']));

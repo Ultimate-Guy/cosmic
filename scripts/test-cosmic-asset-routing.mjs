@@ -57,18 +57,20 @@ try{
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
   assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
-  const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg';
+  const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
   const pinnedLaunch='/apps/app.html?'+new URLSearchParams({url:fixedDogeHub,name:'Cosmic Pr-xy'});
   r=await get(pinnedLaunch);assert.equal(r.status,200);
   const pinnedHtml=await r.text();
   assert.ok(pinnedHtml.includes(`src="${fixedDogeHub}"`));
   assert.doesNotMatch(pinnedHtml,/<nav|← Games|Page fallback/);
-  const previousDogeHub=fixedDogeHub.replace('c1709d73b3d13e352e222bac4e98dc0486dad839','0b0da010966226a94147d6fcb54f6577d7a4c0eb');
-  r=await get('/apps/app.html?'+new URLSearchParams({url:previousDogeHub,name:'Cosmic Pr-xy'}));
-  assert.equal(r.status,200);
-  const previousHtml=await r.text();
-  assert.ok(previousHtml.includes(`src="${previousDogeHub}"`));
-  assert.doesNotMatch(previousHtml,/<nav|← Games/);
+  for (const pin of ['c1709d73b3d13e352e222bac4e98dc0486dad839','0b0da010966226a94147d6fcb54f6577d7a4c0eb']) {
+    const previousDogeHub=fixedDogeHub.replace('86a8d8fb2872460e0cc9f6d89c31833dbd783fbb',pin);
+    r=await get('/apps/app.html?'+new URLSearchParams({url:previousDogeHub,name:'Cosmic Pr-xy'}));
+    assert.equal(r.status,200);
+    const previousHtml=await r.text();
+    assert.ok(previousHtml.includes(`src="${previousDogeHub}"`));
+    assert.doesNotMatch(previousHtml,/<nav|← Games/);
+  }
   const dogehubLaunch='/apps/app.html?url='+encodeURIComponent('https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg')+'&name=DogeHub';
   r=await get(dogehubLaunch);assert.equal(r.status,200);
   const launchHtml=await r.text();

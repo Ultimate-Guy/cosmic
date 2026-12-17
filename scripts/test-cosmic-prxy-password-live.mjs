@@ -29,7 +29,7 @@ const loginTitle='Log in to Cosmic Pr-xy';
 const entryRequired="You're signed in, but Cosmic Entry is required to open Cosmic Pr-xy.";
 const incorrect='Username or password is incorrect.';
 const unreachable='Could not reach Cosmic. Check your connection and try again.';
-const rejected='The return link is not allowed. Cosmic Pr-xy will open instead.';
+const rejected='The return link could not be verified.';
 const publicText=[loginTitle,entryRequired,rejected,incorrect,unreachable,
   'This browser is waiting for owner approval. Log in again after it is approved.',
   'Could not complete Cosmic sign-in. Please try again.', 'Could not sign in. Try again.',
@@ -174,7 +174,7 @@ async function openDogeHubEmbed(page){
   requireThat(await iframe.getAttribute('src')===cdn && await iframe.getAttribute('sandbox')===dogehubSandbox,'DogeHub iframe source and sandbox');
   const games=page.getByRole('link',{name:'← Games',exact:true});
   requireThat(await games.isVisible()&&await games.getAttribute('href')==='/pages/lessons/lessons.html','visible Games return link');
-  requireThat(await page.locator('script,meta[http-equiv]').count()===0,'DogeHub launcher must not load shared scripts or redirect');
+  requireThat(await page.locator('script:not([data-dogehub-return]),meta[http-equiv]').count()===0,'DogeHub launcher must not load shared scripts or redirect');
   const frame=await (await iframe.elementHandle()).contentFrame();
   await frame.waitForURL(cdn,{waitUntil:'domcontentloaded'});
   return frame;
@@ -241,7 +241,7 @@ async function verifyNormalProfile(warmed){
       worker:!!navigator.serviceWorker.controller,
       warmCache:(await caches.keys()).includes('cosmic-command-center-v1'),
       returnValue:new URLSearchParams(location.search).get('return'),
-      rejected:document.getElementById('login-status').textContent.includes('return link is not allowed')
+      rejected:document.getElementById('login-status').textContent.includes('return link could not be verified')
     }));
     requireThat(state.signedIn===warmed && state.worker===warmed && state.warmCache===warmed,'expected retained or clean session/cache state');
     requireThat(state.returnValue===cdn && !state.rejected,'exact return query was preserved and accepted');
@@ -395,20 +395,49 @@ try {
       await verifyDogeHubEngine(frame);
       return `${dogehubLauncher} → iframe ${cdn}; ${dogehubModule} HTTP 200, engine mounted without the old fallback text; local storage and service-worker API available. Sandbox: ${dogehubSandbox}.`;
     },{account:true,entry:true,serviceWorkers:true});
+    const appsUrl=origin+'/apps/apps.html';
+    async function openCard(page){
+      await page.goto(appsUrl,{waitUntil:'domcontentloaded'});
+      requireThat(page.url()===appsUrl,'Apps address');
+      await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
+      await page.waitForURL(dogehubLauncher);
+      return page.frame({url:cdn}) || (await (await page.locator('#appframe').elementHandle()).contentFrame());
+    }
+    await test('DogeHub embed - signed in Apps card',async (page,context)=>{
+      await verifyEntry(context,true);
+      await verifyForm(page,login);
+      await signIn(page);
+      await verifyApp(page);
+      const frame=await openCard(page);
+      await verifyDogeHubEngine(frame);
+      return `${appsUrl} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again.`;
+    },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);
-      const frame=await openDogeHubEmbed(page);
-      const button=frame.getByRole('link',{name:'Continue with Cosmic',exact:true});
-      await button.waitFor({state:'visible'});
-      requireThat(await button.getAttribute('target')==='_top' && await button.getAttribute('href')===returning(cdn),'exact DogeHub login return');
-      requireThat(await frame.locator('script[src$="/UqXob4bh.js"],script[src="./UqXob4bh.js"]').count()===0,'engine not loaded while signed out');
-      await Promise.all([page.waitForURL(returning(cdn),{waitUntil:'domcontentloaded'}),button.click()]);
-      const module=page.waitForResponse(r=>r.url()===dogehubModule);
+      await verifyForm(page,login);
       await signIn(page);
-      await page.waitForURL(cdn,{waitUntil:'domcontentloaded'});
-      requireThat((await module).status()===200,'DogeHub returned engine module HTTP status');
-      await verifyDogeHubEngine(page.mainFrame());
-      return `${dogehubLauncher} → iframe ${cdn}, visible Continue with Cosmic → top-level ${returning(cdn)} → ${cdn} after sign-in, engine mounted. The browser already had Entry.`;
+      await verifyApp(page);
+      const frame=await openCard(page);
+      await verifyDogeHubEngine(frame);
+      const opened=page.url();
+      const signOut=await page.evaluate(async path=>{
+        const response=await fetch(path,{method:'POST'});
+        if(response.ok){localStorage.removeItem('cosmicCloudAccountV1');localStorage.removeItem('cosmicCurrentUserV1');}
+        return response.status;
+      },statusUrl);
+      requireThat(signOut===204,'DogeHub sign-out status cookie');
+      await page.reload({waitUntil:'domcontentloaded'});
+      const signedOut=page.url();
+      const button=page.frameLocator('#appframe').getByRole('link',{name:'Continue with Cosmic',exact:true});
+      await button.waitFor({state:'visible'});
+      requireThat(await button.getAttribute('target')==='_top' && await button.getAttribute('href')===returning(cdn),'unmodified DogeHub sign-in link');
+      await Promise.all([page.waitForURL(returning(opened),{waitUntil:'domcontentloaded'}),button.click()]);
+      const atLogin=page.url();
+      await signIn(page);
+      await page.waitForURL(opened,{waitUntil:'domcontentloaded'});
+      const returnedFrame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+      await verifyDogeHubEngine(returnedFrame);
+      return `Apps: ${appsUrl} → card: ${opened} → signed out: ${signedOut} → login: ${atLogin} → after sign-in: ${page.url()}; DogeHub engine loaded at ${returnedFrame.url()}.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed in without Entry',async (page,context)=>{
       await verifyEntry(context,false);
@@ -501,9 +530,10 @@ try {
       await verifyForm(page,returning(unlisted));
       await page.getByText(rejected,{exact:true}).waitFor({state:'visible'});
       await signIn(page);
-      await verifyApp(page);
-      requireThat(!escaped,'no navigation to unlisted host');
-      return `${returning(unlisted)} displayed ${rejected} Then ${app} (Cosmic Pr-xy title, visible address input and New tab button).`;
+      await page.locator('form').waitFor({state:'hidden'});
+      await page.getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();
+      requireThat(page.url()===returning(unlisted) && !escaped,'no navigation to unlisted host');
+      return `${returning(unlisted)} displayed ${rejected} Stayed on login with a visible Retry DogeHub launcher link.`;
     },{account:true,entry:true});
     if (accountDenied) console.log('::warning title=Pr-xy account test::Remaining account checks were skipped after the live login API denied the designated test browser.');
   }

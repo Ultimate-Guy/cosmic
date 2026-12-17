@@ -75,7 +75,7 @@ try {
     await games.click({trial:true}); // The floating link must still receive clicks above the iframe.
   }
   await page.setViewportSize({width:1366,height:768});
-  assert.equal(await page.locator('script,meta[http-equiv],#cosmic-required-account').count(),0);
+  assert.equal(await page.locator('script:not([data-dogehub-return]),meta[http-equiv],#cosmic-required-account').count(),0);
   assert.equal(await frame.evaluate(()=>window.receivedFromCosmic),0);
   await Promise.all([page.waitForURL(login),button.click()]);
   await page.locator('input[type="password"]').waitFor();

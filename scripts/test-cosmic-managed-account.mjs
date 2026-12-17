@@ -35,7 +35,11 @@ function post(path,json,headers={}){
 const password='a'.repeat(64), updated='b'.repeat(64);
 const api='/api/admin/test-account';
 assert.equal((await worker.fetch(post(api,{password},{'X-Cosmic-Admin-Verified':'1'}),env)).status,401);
-const admin=await worker.fetch(post('/api/admin/session',{username:'TheDevilAngel',password:adminPassword}),env);
+assert.equal((await worker.fetch(post('/api/admin/session',{username:'ordinaryuser',password:adminPassword}),env)).status,403);
+assert.equal((await worker.fetch(post('/api/admin/session',{username:'thedevilangel',password:'wrong-password'}),env)).status,401);
+assert.equal((await worker.fetch(post('/api/admin/session',{username:'  tHeDeViLaNgEl  ',password:adminPassword}),env)).status,200);
+const admin=await worker.fetch(post('/api/admin/session',{username:'thedevilangel',password:adminPassword}),env);
+assert.equal(admin.status,200);
 const token=(await admin.json()).token;
 assert.ok(token);
 assert.equal((await worker.fetch(post(api,{password},{Cookie:`cosmic_admin_session=${token}`}),env)).status,401);

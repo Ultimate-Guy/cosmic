@@ -64,6 +64,17 @@ try {
   const games=page.getByRole('link',{name:'← Games',exact:true});
   assert.equal(await games.getAttribute('href'),'/pages/lessons/lessons.html');
   assert.equal(await games.isVisible(),true);
+  for (const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]) {
+    await page.setViewportSize(viewport);
+    await page.waitForFunction(({width,height})=>{
+      const frame=document.querySelector('#appframe').getBoundingClientRect();
+      return frame.x===0 && frame.y===0 && frame.width===width && frame.height===height;
+    },viewport,{timeout:5000});
+    const box=await games.boundingBox();
+    assert.ok(box.x>=0 && box.y>=0 && box.x+box.width<=viewport.width && box.y+box.height<=viewport.height);
+    await games.click({trial:true}); // The floating link must still receive clicks above the iframe.
+  }
+  await page.setViewportSize({width:1366,height:768});
   assert.equal(await page.locator('script,meta[http-equiv],#cosmic-required-account').count(),0);
   assert.equal(await frame.evaluate(()=>window.receivedFromCosmic),0);
   await Promise.all([page.waitForURL(login),button.click()]);

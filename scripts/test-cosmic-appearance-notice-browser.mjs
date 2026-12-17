@@ -3,14 +3,23 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
+import worker from '../worker.js';
 
 let state={ok:true,global:{}};
 const devActions=[];
+const fixtureDeveloperPassword='fixture-only-dev-password';
+const devLoginAttempts=[];
 const commandSource=await fs.readFile('scripts/cosmic-command-center.js','utf8');
 const commandCss=commandSource.match(/css\.textContent=`([\s\S]*?)`;/)?.[1];
 assert.ok(commandCss,'Command Center fixture uses the actual runtime styles');
 const server=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(url.pathname==='/api/admin/session'){
+    let body='';for await(const chunk of req)body+=chunk;
+    devLoginAttempts.push(JSON.parse(body).username);
+    const response=await worker.fetch(new Request('https://cosmicv2.v75ultimate.workers.dev'+url.pathname,{method:'POST',body}),{COSMIC_ADMIN_PASSWORD:fixtureDeveloperPassword});
+    res.writeHead(response.status,{'Content-Type':'application/json'}).end(await response.text());return;
+  }
   if(url.pathname==='/api/admin/site-state'||url.pathname==='/api/admin/global'){
     let raw='';for await(const chunk of req)raw+=chunk;
     let body={};try{body=JSON.parse(raw)}catch{}
@@ -208,11 +217,26 @@ try {
  // Developer commands execute against a disposable fake server, never production.
  await page.close();await tab.close();state={ok:true,global:{}};
  const dev=await ctx.newPage();await dev.addInitScript(()=>{
-   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'fixture-only'}));
-   sessionStorage.setItem('cosmicDeveloperTokenV1',btoa(JSON.stringify({exp:Date.now()+600000}))+'.fixture');
+   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'thedevilangel',account_token:'fixture-only'}));
  });
  await dev.goto(origin+'/dev-fixture');await dev.waitForFunction(()=>!!window.CosmicDevTools);
+ await dev.setViewportSize({width:375,height:700});
+ const devPanel=dev.locator('#cosmic-dev-panel');
+ assert.equal(await devPanel.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(5, 12, 18, 0.97)');
+ await dev.evaluate(()=>{document.documentElement.dataset.cosmicColorMode='light';});
+ await dev.getByRole('button',{name:'Open Cosmic developer commands'}).click();
+ // The long announcement description must wrap inside its button, not spill onto the next action.
+ const announcement=devPanel.getByRole('button',{name:/^\/announcement/});
+ assert.deepEqual(await announcement.evaluate(command=>{
+   const panel=command.closest('#cosmic-dev-panel'),description=command.querySelector('small');
+   return [getComputedStyle(panel).backgroundColor,getComputedStyle(description).color,
+     command.getBoundingClientRect().bottom>=description.getBoundingClientRect().bottom,
+     panel.getBoundingClientRect().right<=innerWidth];
+ }),['rgb(249, 252, 255)','rgb(65, 93, 115)',true,true]);
+ await dev.getByRole('button',{name:'Close developer commands'}).click();
+ dev.on('dialog',async dialog=>{if(dialog.type()==='prompt')await dialog.accept(fixtureDeveloperPassword);else await dialog.dismiss();});
  await dev.evaluate(()=>window.CosmicDevTools.runCommand('/globalnotice','actual message'));
+ assert.deepEqual(devLoginAttempts,['thedevilangel']);
  await dev.locator('#cosmic-global-notice-banner').waitFor();
  assert.equal(await dev.locator('.cosmic-global-notice-text').textContent(),'actual message');
  await dev.evaluate(()=>window.CosmicDevTools.runCommand('/clearnotice'));

@@ -446,6 +446,7 @@ try {
       const {appsAddress,frame}=await openCard(page);
       await verifyDogeHubShell(frame);
       const games=page.getByRole('button',{name:'Return to Cosmic Games',exact:true});
+      requireThat(await games.innerText()==='← g-mes','Pr-xy button shows the requested label');
       const start=await games.boundingBox();
       await page.mouse.move(start.x+10,start.y+10);
       await page.mouse.down();

@@ -44,6 +44,7 @@ try {
     return route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});
   });
   const page=await context.newPage();
+  await page.setViewportSize({width:1366,height:768});
   const wrapper=new URL('/apps/app.html',cosmic);
   wrapper.searchParams.set('url',dogehub);
   wrapper.searchParams.set('name','Cosmic Pr-xy');
@@ -62,8 +63,25 @@ try {
   assert.equal(await frame.evaluate(()=>self.origin),'https://cdn.jsdelivr.net');
   assert.equal(await frame.evaluate(()=>{localStorage.setItem('cosmic-fixture','works');const saved=localStorage.getItem('cosmic-fixture');localStorage.removeItem('cosmic-fixture');return saved;}),'works');
   assert.ok(await frame.evaluate(()=>typeof navigator.serviceWorker?.register==='function'));
-  const games=page.getByRole('link',{name:'← Games',exact:true});
-  assert.equal(await games.count(),0);
+  const games=page.getByRole('button',{name:'Return to Cosmic Games',exact:true});
+  await games.waitFor({state:'visible'});
+  assert.equal(await games.innerText(),'← Games');
+  const start=await games.boundingBox();
+  assert.deepEqual([start.x,start.y],[12,12]);
+  await page.mouse.move(start.x+10,start.y+10);
+  await page.mouse.down();
+  await page.mouse.move(1250,690,{steps:8});
+  await page.mouse.up();
+  const moved=await games.boundingBox();
+  assert.ok(moved.x>start.x && moved.y>start.y,'drag follows the pointer across the iframe');
+  assert.equal(page.url(),wrapper.href,'release after a drag must not activate the button');
+  await page.setViewportSize({width:390,height:320});
+  await page.waitForFunction(()=>{
+    const {left,top,right,bottom}=document.querySelector('#home').getBoundingClientRect();
+    return left>=0 && top>=0 && right<=390.1 && bottom<=320.1;
+  });
+  await Promise.all([page.waitForURL(cosmic+'/pages/lessons/lessons.html'),games.click()]);
+  await page.goto(wrapper.href,{waitUntil:'domcontentloaded'});
   for (const viewport of [{width:1366,height:768},{width:390,height:844},{width:844,height:390}]) {
     await page.setViewportSize(viewport);
     await page.waitForFunction(({width,height})=>{
@@ -72,9 +90,11 @@ try {
     },viewport,{timeout:5000});
   }
   await page.setViewportSize({width:1366,height:768});
-  assert.equal(await page.locator('script:not([data-dogehub-return]),meta[http-equiv],#cosmic-required-account').count(),0);
-  assert.equal(await frame.evaluate(()=>window.receivedFromCosmic),0);
-  await Promise.all([page.waitForURL(login),button.click()]);
+  assert.equal(await page.locator('script:not([data-dogehub-return],[data-cosmic-games-button]),meta[http-equiv],#cosmic-required-account').count(),0);
+  const reloaded=await (await iframe.elementHandle()).contentFrame();
+  await reloaded.waitForURL(dogehub,{waitUntil:'domcontentloaded'});
+  assert.equal(await reloaded.evaluate(()=>window.receivedFromCosmic),0);
+  await Promise.all([page.waitForURL(login),reloaded.getByRole('link',{name:'Continue with Cosmic',exact:true}).click()]);
   await page.locator('input[type="password"]').waitFor();
   assert.ok(page.frames().every(child=>child.url()!==dogehub));
   assert.equal(ticketRequests,0);

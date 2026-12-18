@@ -11084,7 +11084,7 @@ function cosmicDogeHubLauncher(request,env,frame) {
       event.preventDefault();
       return;
     }
-    location.href = '../pages/lessons/lessons.html';
+    location.href='../pages/lessons/lessons.html';
   });
   home.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !event.isPrimary || drag) return;

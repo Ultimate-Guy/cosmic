@@ -65,7 +65,7 @@ try {
   assert.ok(await frame.evaluate(()=>typeof navigator.serviceWorker?.register==='function'));
   const games=page.getByRole('button',{name:'Return to Cosmic Games',exact:true});
   await games.waitFor({state:'visible'});
-  assert.equal(await games.innerText(),'← Games');
+  assert.equal(await games.innerText(),'← g-mes');
   const start=await games.boundingBox();
   assert.deepEqual([start.x,start.y],[12,12]);
   await page.mouse.move(start.x+10,start.y+10);

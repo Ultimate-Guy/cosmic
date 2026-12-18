@@ -370,8 +370,13 @@ jobs:
       - name: Test DogeHub sandbox and first-party sign-in navigation
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
-          node scripts/test-cosmic-dogehub-sandbox-browser.mjs
-          node scripts/test-cosmic-prxy-login-browser.mjs
+          for test in test-cosmic-dogehub-sandbox-browser test-cosmic-prxy-login-browser; do
+            if ! node "scripts/$test.mjs" 2> "$RUNNER_TEMP/prxy-browser-error.log"; then
+              cat "$RUNNER_TEMP/prxy-browser-error.log"
+              echo "::error title=$test::$(head -n 22 "$RUNNER_TEMP/prxy-browser-error.log" | tr '\n' ' ' | cut -c1-1400 | sed 's/%/%25/g')"
+              exit 1
+            fi
+          done
       - name: Test Cosmic YouTube handoff
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

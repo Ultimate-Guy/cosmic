@@ -70,7 +70,8 @@ try {
   assert.deepEqual([start.x,start.y],[12,12]);
   await page.mouse.move(start.x+10,start.y+10);
   await page.mouse.down();
-  await page.mouse.move(1250,690,{steps:8});
+  await page.mouse.move(start.x+22,start.y+16,{steps:3});
+  await page.mouse.move(1250,690,{steps:32});
   await page.mouse.up();
   const moved=await games.boundingBox();
   assert.ok(moved.x>start.x && moved.y>start.y,'drag follows the pointer across the iframe');

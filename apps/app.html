@@ -4,6 +4,7 @@
 </head><body><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← Games</button><iframe id="appframe" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe><script data-cosmic-games-button>
 (() => {
   const home = document.getElementById('home');
+  const frame = document.getElementById('appframe');
   let drag = null;
   let suppressClick = false;
   function place(left, top) {
@@ -23,7 +24,9 @@
     if (event.button !== 0 || !event.isPrimary || drag) return;
     suppressClick = false;
     const {left, top} = home.getBoundingClientRect();
-    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, left, top, moved:false};
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, left, top, moved:false, pointerEvents:frame.style.pointerEvents};
+    // Keep the gesture in the launcher even when the pointer crosses an embedded app.
+    frame.style.pointerEvents = 'none';
     home.setPointerCapture(event.pointerId);
   });
   home.addEventListener('pointermove', event => {
@@ -35,6 +38,7 @@
   function endDrag(event) {
     if (event.pointerId !== drag?.id) return;
     suppressClick = drag.moved;
+    frame.style.pointerEvents = drag.pointerEvents;
     drag = null;
   }
   home.addEventListener('pointerup', endDrag);

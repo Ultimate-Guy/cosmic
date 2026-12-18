@@ -11004,13 +11004,10 @@ const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
 const COSMIC_DOGEHUB_COPY='Ultimate-Guy/dogehub-staticv2';
 const COSMIC_DOGEHUB_FRAME_BASE=`https://cdn.jsdelivr.net/gh/${COSMIC_DOGEHUB_COPY}`;
 const COSMIC_DOGEHUB_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg`;
-const COSMIC_DOGEHUB_FULLSCREEN_FRAMES=new Set([
+const COSMIC_DOGEHUB_ALLOWED_FRAMES=new Set([
   COSMIC_DOGEHUB_FRAME,
   `${COSMIC_DOGEHUB_FRAME_BASE}@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg`,
-  `${COSMIC_DOGEHUB_FRAME_BASE}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`
-]);
-const COSMIC_DOGEHUB_ALLOWED_FRAMES=new Set([
-  ...COSMIC_DOGEHUB_FULLSCREEN_FRAMES,
+  `${COSMIC_DOGEHUB_FRAME_BASE}@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg`,
   `${COSMIC_DOGEHUB_FRAME_BASE}@main/index.svg`,
   `${COSMIC_DOGEHUB_FRAME_BASE}@cca11018c097d5dc4aa0ea4a080262618c96e580/index.svg`
 ]);
@@ -11070,8 +11067,57 @@ function cosmicDogeHubLauncher(request,env,frame) {
     'Content-Security-Policy':`default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-src ${COSMIC_PRXY_CDN_ANCESTOR}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`};
   if (/^[a-f0-9]{40}$/.test(COSMIC_DEPLOYMENT_COMMIT)) headers['X-Cosmic-Commit']=COSMIC_DEPLOYMENT_COMMIT;
   if (env.COSMIC_VERSION_METADATA?.id) headers['X-Cosmic-Worker-Version']=env.COSMIC_VERSION_METADATA.id;
-  const legacyNav=COSMIC_DOGEHUB_FULLSCREEN_FRAMES.has(frame)?'':'<nav aria-label="Cosmic navigation"><a href="/pages/lessons/lessons.html">← Games</a></nav>';
-  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}nav{position:fixed;top:max(80px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));z-index:1}nav a{display:inline-block;padding:7px 12px;border:1px solid #548296;border-radius:8px;background:#132732;color:#dff9ff;text-decoration:none;font:600 14px system-ui}nav a:focus-visible{outline:2px solid white;outline-offset:2px}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);}catch(_){}</script>${legacyNav}<iframe id="appframe" title="DogeHub Pr-xy" src="${frame}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe></html>`;
+  // Keep this inline control in sync with apps/app.html; the public shell cannot load Entry-gated scripts.
+  const page=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DogeHub · Cosmic Pr-xy</title><style nonce="${nonce}">html,body{margin:0;height:100%;overflow:hidden;background:#050b11}iframe{position:fixed;inset:0;display:block;width:100%;height:100%;border:0}</style><style nonce="${nonce}" data-cosmic-games-button>.home{position:fixed;top:12px;left:12px;z-index:2147483647;padding:8px 14px;border:2px solid #2dccff;border-radius:10px;background:#0d1a21;color:#2dccff;font:700 14px system-ui,sans-serif;cursor:grab;user-select:none;touch-action:none;box-shadow:0 4px 16px rgba(0,0,0,.55)}.home:hover{background:#16303b}.home:active{cursor:grabbing}</style><script nonce="${nonce}" data-dogehub-return>try{sessionStorage.setItem('cosmicDogeHubLauncherReturnV1',location.href);}catch(_){}</script><button type="button" class="home" id="home" aria-label="Return to Cosmic Games">← Games</button><iframe id="appframe" title="DogeHub Pr-xy" src="${frame}" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"></iframe><script nonce="${nonce}" data-cosmic-games-button>
+(() => {
+  const home = document.getElementById('home');
+  const frame = document.getElementById('appframe');
+  let drag = null;
+  let suppressClick = false;
+  function place(left, top) {
+    const {width, height} = home.getBoundingClientRect();
+    home.style.left = Math.max(0, Math.min(innerWidth - width, left)) + 'px';
+    home.style.top = Math.max(0, Math.min(innerHeight - height, top)) + 'px';
+  }
+  home.addEventListener('click', event => {
+    if (suppressClick && event.detail !== 0) {
+      suppressClick = false;
+      event.preventDefault();
+      return;
+    }
+    location.href='../pages/lessons/lessons.html';
+  });
+  home.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || drag) return;
+    suppressClick = false;
+    const {left, top} = home.getBoundingClientRect();
+    drag = {id:event.pointerId, x:event.clientX, y:event.clientY, left, top, moved:false, pointerEvents:frame.style.pointerEvents};
+    // Keep the gesture in the launcher even when the pointer crosses an embedded app.
+    frame.style.pointerEvents = 'none';
+    home.setPointerCapture(event.pointerId);
+  });
+  home.addEventListener('pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
+    if (drag.moved) place(drag.left + dx, drag.top + dy);
+  });
+  function endDrag(event) {
+    if (event.pointerId !== drag?.id) return;
+    suppressClick = drag.moved;
+    frame.style.pointerEvents = drag.pointerEvents;
+    drag = null;
+  }
+  home.addEventListener('pointerup', endDrag);
+  home.addEventListener('pointercancel', endDrag);
+  home.addEventListener('lostpointercapture', endDrag);
+  addEventListener('resize', () => {
+    if (!home.style.left) return;
+    const {left, top} = home.getBoundingClientRect();
+    place(left, top);
+  });
+})();
+</script></html>`;
   return new Response(request.method==='HEAD'?null:page,{headers});
 }
 async function handleCosmicPrxyStatusPage(request,env) {

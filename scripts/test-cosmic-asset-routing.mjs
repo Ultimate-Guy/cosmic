@@ -62,25 +62,33 @@ try{
   r=await get(pinnedLaunch);assert.equal(r.status,200);
   const pinnedHtml=await r.text();
   assert.ok(pinnedHtml.includes(`src="${fixedDogeHub}"`));
-  assert.doesNotMatch(pinnedHtml,/<nav|← Games|Page fallback/);
+  const standardApp=readFileSync('apps/app.html','utf8');
+  function gamesControl(html){
+    return [html.match(/<button[^>]*id="home"[^>]*>[^<]+<\/button>/)?.[0],
+      ...['style','script'].map(tag=>html.match(new RegExp(`<${tag}[^>]*data-cosmic-games-button>([\\s\\S]*?)</${tag}>`))?.[1])];
+  }
+  assert.ok(gamesControl(standardApp).every(Boolean));
+  assert.deepEqual(gamesControl(pinnedHtml),gamesControl(standardApp),'the Games control matches ordinary Apps exactly');
+  assert.doesNotMatch(pinnedHtml,/<nav|Page fallback/);
   for (const pin of ['c1709d73b3d13e352e222bac4e98dc0486dad839','0b0da010966226a94147d6fcb54f6577d7a4c0eb']) {
     const previousDogeHub=fixedDogeHub.replace('86a8d8fb2872460e0cc9f6d89c31833dbd783fbb',pin);
     r=await get('/apps/app.html?'+new URLSearchParams({url:previousDogeHub,name:'Cosmic Pr-xy'}));
     assert.equal(r.status,200);
     const previousHtml=await r.text();
     assert.ok(previousHtml.includes(`src="${previousDogeHub}"`));
-    assert.doesNotMatch(previousHtml,/<nav|← Games/);
+    assert.deepEqual(gamesControl(previousHtml),gamesControl(standardApp));
   }
   const dogehubLaunch='/apps/app.html?url='+encodeURIComponent('https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg')+'&name=DogeHub';
   r=await get(dogehubLaunch);assert.equal(r.status,200);
   const launchHtml=await r.text();
-  assert.match(launchHtml,/← Games/);
+  assert.deepEqual(gamesControl(launchHtml),gamesControl(standardApp));
   assert.match(launchHtml,/sandbox="allow-scripts allow-same-origin allow-top-navigation-by-user-activation"/);
   assert.doesNotMatch(launchHtml,/cloak|cosmic-site|http-equiv|<script[^>]+src=/i);
   r=await get('/apps/app.html?url='+encodeURIComponent('https://cosmicpr0xy.p-5778.workers.dev/')+'&name=Cosmic+Pr-xy');
   assert.equal(r.status,200);
   const oldLaunch=await r.text();
   assert.ok(oldLaunch.includes(`src="${fixedDogeHub}"`));
+  assert.deepEqual(gamesControl(oldLaunch),gamesControl(standardApp));
   assert.doesNotMatch(oldLaunch,/cosmicpr0xy\.p-5778|Page fallback/);
   r=await get('/apps/apps.html');assert.doesNotMatch(await r.text(),/id="appsgrid"/,'ordinary Apps must remain Entry gated');
   r=await get('/music/index.html');assert.equal(r.status,404,'music page must remain Entry gated');

@@ -175,8 +175,8 @@ async function openDogeHubEmbed(page){
   requireThat(wrapper?.status()===200 && page.url()===dogehubLauncher,'DogeHub wrapper document');
   const iframe=page.locator('#appframe');
   requireThat(await iframe.getAttribute('src')===cdn && await iframe.getAttribute('sandbox')===dogehubSandbox,'DogeHub iframe source and sandbox');
-  requireThat(await page.getByRole('link',{name:/Games/i}).count()===0,'no Games link on the pinned wrapper');
-  requireThat(await page.locator('script:not([data-dogehub-return]),meta[http-equiv]').count()===0,'DogeHub launcher must not load shared scripts or redirect');
+  await page.getByRole('button',{name:'Return to Cosmic Games',exact:true}).waitFor({state:'visible'});
+  requireThat(await page.locator('script:not([data-dogehub-return],[data-cosmic-games-button]),meta[http-equiv]').count()===0,'DogeHub launcher must not load unrelated scripts or redirect');
   const frame=await (await iframe.elementHandle()).contentFrame();
   await frame.waitForURL(cdn,{waitUntil:'domcontentloaded'});
   return frame;
@@ -433,7 +433,7 @@ try {
       requireThat([appsUrl,origin+'/apps/apps'].includes(appsAddress),'Apps address');
       await page.locator('.app-card').filter({hasText:'Cosmic Pr-xy'}).getByRole('button',{name:'Open',exact:true}).click();
       await page.waitForURL(dogehubLauncher);
-      requireThat(await page.getByRole('link',{name:/Games/i}).count()===0,'no Games link on the pinned wrapper');
+      await page.getByRole('button',{name:'Return to Cosmic Games',exact:true}).waitFor({state:'visible'});
       const iframe=page.locator('#appframe');
       requireThat(await iframe.getAttribute('src')===cdn,'live card uses exact pin');
       return {appsAddress,frame:await (await iframe.elementHandle()).contentFrame()};
@@ -445,7 +445,16 @@ try {
       await page.waitForURL(dogehubLauncher,{waitUntil:'domcontentloaded'});
       const {appsAddress,frame}=await openCard(page);
       await verifyDogeHubShell(frame);
-      return `${appsAddress} → ${page.url()}; exact DogeHub iframe ${frame.url()}, without signing in again. Blue/black theme verified; no visible Games link or bottom-bar items.`;
+      const games=page.getByRole('button',{name:'Return to Cosmic Games',exact:true});
+      const start=await games.boundingBox();
+      await page.mouse.move(start.x+10,start.y+10);
+      await page.mouse.down();
+      await page.mouse.move(start.x+120,start.y+95,{steps:8});
+      await page.mouse.up();
+      const moved=await games.boundingBox();
+      requireThat(moved.x>start.x && moved.y>start.y && page.url()===dogehubLauncher,'Games button drags without leaving Pr-xy');
+      await Promise.all([page.waitForURL(url=>/\/pages\/lessons\/lessons(?:\.html)?$/.test(url.pathname)),games.click()]);
+      return `${appsAddress} → ${dogehubLauncher}; exact DogeHub iframe ${cdn}, without signing in again. DogeHub Games link and bottom-bar items hidden; Cosmic Games button dragged without navigating, then opened ${page.url()} on click.`;
     },{account:true,entry:true,serviceWorkers:true});
     await test('DogeHub embed - signed out and sign-in return',async (page,context)=>{
       await verifyEntry(context,true);

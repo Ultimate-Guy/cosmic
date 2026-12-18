@@ -14,7 +14,7 @@ const worker=(await import('data:text/javascript;base64,'+(await readFile('worke
 const svg=process.env.COSMIC_DOGEHUB_SVG_FIXTURE
   ? await readFile(process.env.COSMIC_DOGEHUB_SVG_FIXTURE,'utf8')
   : `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="260">
-       <foreignObject width="700" height="260"><div xmlns="http://www.w3.org/1999/xhtml">
+       <foreignObject x="100" y="80" width="600" height="180"><div xmlns="http://www.w3.org/1999/xhtml">
          <a href="${login}" target="_top">Continue with Cosmic</a>
        </div></foreignObject></svg>`;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});

@@ -3,7 +3,9 @@
 // Do not use account credentials, intercept the transport, or infer success
 // from a socket opening or a frame load alone.
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {chromium} from 'playwright-core';
 
 const origin='https://cosmic-predeploy.example';
@@ -19,9 +21,15 @@ const {default:worker}=await import('data:text/javascript;base64,'+source.toStri
 const response=await worker.fetch(new Request(wrapper),{});
 assert.equal(response.status,200);
 const html=await response.text();
-const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-'));
+const log=join(temp,'network.json');
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox',`--log-net-log=${log}`]});
 let stage='load actual pinned CDN inside candidate wrapper';
-let opened=0, sent=0, received=0, socketErrors=0;
+const pinnedBase=new URL('.',cdn).href;
+const proxyRoute=url=>url.startsWith(pinnedBase) && /^(?:q\/r\/|k\/)/.test(url.slice(pinnedBase.length));
+const proxyResponses=new Set();
+let rendered=false, attemptedProxyFrame=false, serviceWorkers=0;
+let probeError;
 try {
   const context=await browser.newContext({serviceWorkers:'allow'});
   await context.route(wrapper,route=>route.fulfill({status:200,headers:Object.fromEntries(response.headers),body:html}));
@@ -33,12 +41,10 @@ try {
     });
   </script>`}));
   const page=await context.newPage();
-  page.on('websocket',socket=>{
-    if(socket.url()!==rook) return;
-    opened++;
-    socket.on('framesent',()=>sent++);
-    socket.on('framereceived',()=>received++);
-    socket.on('socketerror',()=>socketErrors++);
+  page.on('response',response=>{
+    if(proxyRoute(response.url()) && response.request().isNavigationRequest()) {
+      proxyResponses.add(`${response.status()} (${response.fromServiceWorker()?'service worker':'network'})`);
+    }
   });
   await page.goto(wrapper,{waitUntil:'domcontentloaded',timeout:20000});
   const embed=await (await page.locator('#appframe').elementHandle()).contentFrame();
@@ -63,26 +69,43 @@ try {
   stage='navigate a public page through Rook and verify rendered content';
   await address.fill(target);
   await address.press('Enter');
-  const pinnedBase=new URL('.',cdn).href;
   const deadline=Date.now()+35000;
-  let rendered=false;
-  while(Date.now()<deadline && !(rendered && sent>0 && received>0)) {
+  while(Date.now()<deadline && !rendered) {
     for(const frame of page.frames()) {
-      if(!frame.url().startsWith(pinnedBase) || frame===embed) continue;
-      const path=frame.url().slice(pinnedBase.length);
-      if(!/^(?:q\/r\/|k\/)/.test(path)) continue;
+      if(!proxyRoute(frame.url())) continue;
+      attemptedProxyFrame=true;
       try {
         if(await frame.getByRole('heading',{name:'Example Domain',exact:true}).isVisible() &&
            await frame.getByText(/for use in documentation examples/).isVisible()) rendered=true;
       } catch (_) { /* A navigation may replace the frame during this poll. */ }
     }
-    if(!(rendered && sent>0 && received>0)) await new Promise(resolve=>setTimeout(resolve,300));
+    if(!rendered) await new Promise(resolve=>setTimeout(resolve,300));
   }
-  assert.ok(rendered && sent>0 && received>0,`rendered=${rendered}; Rook sockets=${opened}, sent=${sent}, received=${received}, errors=${socketErrors}`);
-  console.log('::notice title=Rook browser smoke::Public Example Domain content rendered in the pinned proxy frame, with real Rook WebSocket traffic in both directions. Only the sign-in reply and candidate Cosmic wrapper were fixtures.');
+  serviceWorkers=context.serviceWorkers().length;
 } catch (error) {
-  console.error(`::error title=Rook browser smoke::Failed to ${stage}. Rook sockets=${opened}, sent=${sent}, received=${received}, errors=${socketErrors}.`);
-  throw error;
+  probeError=error;
 } finally {
   await browser.close();
+}
+
+try {
+  // Chromium NetLog includes WebSockets owned by workers; page-level CDP
+  // events do not always include those connections. Never publish the log.
+  const {constants,events}=JSON.parse(await readFile(log,'utf8'));
+  const types=constants.logEventTypes;
+  const socketIds=new Set(events.filter(event=>event.type===types.URL_REQUEST_START_JOB && event.params?.url===rook).map(event=>event.source.id));
+  const transport=events.filter(event=>socketIds.has(event.source.id));
+  const upgrades=transport.filter(event=>event.type===types.HTTP_TRANSACTION_READ_RESPONSE_HEADERS && event.params?.headers?.some(line=>/^HTTP\/\S+ 101\b/.test(line))).length;
+  const transportStatus=transport.filter(event=>event.type===types.HTTP_TRANSACTION_READ_RESPONSE_HEADERS)
+    .flatMap(event=>(event.params?.headers??[]).filter(line=>/^HTTP\/\S+ \d{3}\b/.test(line)).map(line=>line.split(' ')[1]));
+  const count=type=>transport.filter(event=>event.type===type && [1,2].includes(event.params?.opcode) && event.params.payload_length>0).length;
+  const sent=count(types.WEBSOCKET_SENT_FRAME_HEADER), received=count(types.WEBSOCKET_RECV_FRAME_HEADER);
+  const evidence=`rendered=${rendered}; proxy frame=${attemptedProxyFrame}; proxy responses=${[...proxyResponses].join(', ')||'none'}; service workers=${serviceWorkers}; Rook socket attempts=${socketIds.size}, status=${transportStatus.join(', ')||'none'}, upgrades=${upgrades}, data sent=${sent}, received=${received}`;
+  if(probeError || !rendered || !socketIds.size || !sent || !received) {
+    console.error(`::error title=Rook browser smoke::Failed to ${stage}. ${evidence}.`);
+    throw probeError ?? new Error('The real Rook navigation was not verified.');
+  }
+  console.log(`::notice title=Rook browser smoke::Public Example Domain content rendered in the pinned proxy frame, with real Rook WebSocket data in both directions. Only the sign-in reply and candidate Cosmic wrapper were fixtures. ${evidence}.`);
+} finally {
+  await rm(temp,{recursive:true,force:true});
 }

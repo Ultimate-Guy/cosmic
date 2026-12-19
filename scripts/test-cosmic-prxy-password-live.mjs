@@ -14,7 +14,8 @@ const loginScript=origin+'/apps/cosmic-pr-xy/login.js';
 const expectedLoginScriptDigest=createHash('sha256').update(readFileSync('apps/cosmic-pr-xy/login.js')).digest('hex');
 const clean=origin+'/apps/cosmic-pr-xy/login';
 const app=origin+'/apps/cosmic-pr-xy/';
-const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
+const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg';
+const rollbackCdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
 const previousCdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@c1709d73b3d13e352e222bac4e98dc0486dad839/index.svg';
 const priorCdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@0b0da010966226a94147d6fcb54f6577d7a4c0eb/index.svg';
 const originalMain='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
@@ -116,7 +117,7 @@ async function test(label,fn,options={}){
       try { mainDocument=req.isNavigationRequest()&&req.frame()===page.mainFrame(); } catch (_) {}
       if (mainDocument) {
         documentStatus=response.status();
-        if([cdn,previousCdn,priorCdn,originalMain,originalPinned].includes(response.url())) targetStatus=response.status();
+        if([cdn,rollbackCdn,previousCdn,priorCdn,originalMain,originalPinned].includes(response.url())) targetStatus=response.status();
       }
     });
     const evidence=await fn(page,context,()=>targetStatus);
@@ -551,7 +552,7 @@ try {
       return `${login} remained active (HTTP 200, ${loginTitle}); ${entryRequired} Visible Open Cosmic Entry link. ${evidence}. Browser Entry GET HTTP ${entryStatus}; server Entry state authenticated=false.`;
     },{account:true});
     const verifiedReturns=[];
-    for (const [label,target] of [['original main',originalMain],['original commit',originalPinned],['earlier pin',priorCdn],['previous pin',previousCdn],['current pin',cdn]]) {
+    for (const [label,target] of [['original main',originalMain],['original commit',originalPinned],['earlier pin',priorCdn],['previous pin',previousCdn],['rollback pin',rollbackCdn],['current pin',cdn]]) {
       if (!accountDenied) await test(`DogeHub CDN return - ${label}`,async (page,context,targetStatus)=>{
         await verifyEntry(context,true);
         const [script]=await Promise.all([
@@ -568,7 +569,7 @@ try {
         return `${returning(target)} → address bar ${page.url()}; destination HTTP ${targetStatus()}. Browser login.js matched the deployed source (Cache-Control: ${loginScriptCache}).`;
       },{account:true,entry:true});
     }
-    if (verifiedReturns.length===5) notice('DogeHub verified returns',`PASS. Top-level login returned to all five allowed CDN URLs (HTTP 200): ${verifiedReturns.join(' | ')}.`);
+    if (verifiedReturns.length===6) notice('DogeHub verified returns',`PASS. Top-level login returned to all six allowed CDN URLs (HTTP 200): ${verifiedReturns.join(' | ')}.`);
     if (!accountDenied) await test('DogeHub CDN return - unlisted',async (page,context)=>{
       await verifyEntry(context,true);
       let escaped=false;

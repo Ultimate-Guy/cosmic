@@ -9,7 +9,7 @@ const [registry, shell, accountScript, bridge, workerSource] = await Promise.all
 ].map(read));
 const [app, ...duplicates] = JSON.parse(registry).filter(row => row.name === 'Cosmic Pr-xy');
 assert.equal(duplicates.length, 0);
-assert.equal(app.path, 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg');
+assert.equal(app.path, 'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg');
 assert.match(shell, /bindCosmicPrxySession\?\.\(frame,target\)/);
 const relayOrigin = 'https://cosmicpr0xy.p-5778.workers.dev';
 const origin = 'https://cosmic.test';

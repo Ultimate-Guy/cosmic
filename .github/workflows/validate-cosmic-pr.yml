@@ -15,6 +15,10 @@ on:
         description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
         type: boolean
         default: false
+      rook_browser:
+        description: "Verify the candidate Rook launcher with a real Chromium proxy navigation"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +52,24 @@ jobs:
         run: |
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/probe-cosmic-native-favicon.mjs
+
+  rook-browser:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rook_browser }}
+    name: Verify candidate Rook launcher in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Load a public page through the actual Rook WebSocket
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/test-cosmic-rook-browser.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

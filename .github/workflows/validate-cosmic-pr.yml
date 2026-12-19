@@ -58,6 +58,10 @@ jobs:
     name: Verify candidate Rook launcher in Chromium
     runs-on: ubuntu-latest
     timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [example, iana]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -69,6 +73,7 @@ jobs:
       - name: Load a public page through the actual Rook WebSocket
         env:
           CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ROOK_PROBE: ${{ matrix.probe }}
         run: node scripts/test-cosmic-rook-browser.mjs
 
   static-and-worker:

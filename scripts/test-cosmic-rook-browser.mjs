@@ -12,7 +12,12 @@ const origin='https://cosmic-predeploy.example';
 const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg';
 const pages='https://ultimate-guy.github.io/dogehub-staticv2/';
 const rook='wss://rook.hciledcloud.com/sync/';
-const target='https://example.com/';
+const probes={
+  example:{url:'https://example.com/',heading:'Example Domain',text:/for use in documentation examples/},
+  iana:{url:'https://www.iana.org/domains/reserved',heading:'IANA-managed Reserved Domains',text:/example\.com/}
+};
+const probe=probes[process.env.COSMIC_ROOK_PROBE || 'example'];
+assert.ok(probe,'unrecognized public probe');
 const apps=JSON.parse(await readFile('apps/apps.json','utf8'));
 assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,cdn);
 const wrapper=origin+'/apps/app.html?'+new URLSearchParams({url:cdn,name:'Cosmic Pr-xy'});
@@ -30,6 +35,7 @@ const proxyRoute=url=>url.startsWith(pinnedBase) && /^(?:q\/r\/|k\/)/.test(url.s
 const proxyResponses=new Set();
 let rendered=false, attemptedProxyFrame=false, serviceWorkers=0;
 let probeError;
+const pageSignals=new Set();
 try {
   const context=await browser.newContext({serviceWorkers:'allow'});
   await context.route(wrapper,route=>route.fulfill({status:200,headers:Object.fromEntries(response.headers),body:html}));
@@ -67,7 +73,7 @@ try {
   assert.equal(configured,rook);
   console.log('Fresh profile: the pinned DogeHub stored the Rook default.');
   stage='navigate a public page through Rook and verify rendered content';
-  await address.fill(target);
+  await address.fill(probe.url);
   await address.press('Enter');
   const deadline=Date.now()+35000;
   while(Date.now()<deadline && !rendered) {
@@ -75,11 +81,19 @@ try {
       if(!proxyRoute(frame.url())) continue;
       attemptedProxyFrame=true;
       try {
-        if(await frame.getByRole('heading',{name:'Example Domain',exact:true}).isVisible() &&
-           await frame.getByText(/for use in documentation examples/).isVisible()) rendered=true;
+        if(await frame.getByRole('heading',{name:probe.heading,exact:true}).isVisible() &&
+           await frame.getByText(probe.text).first().isVisible()) rendered=true;
       } catch (_) { /* A navigation may replace the frame during this poll. */ }
     }
     if(!rendered) await new Promise(resolve=>setTimeout(resolve,300));
+  }
+  for (const frame of page.frames().filter(frame=>proxyRoute(frame.url()))) {
+    try {
+      const text=await frame.evaluate(()=>document.body?.innerText || '');
+      for (const signal of ['Example Domain','IANA-managed Reserved Domains','Failed to fetch','Error','Access Denied','Invalid response','Connection refused','timeout','Service Worker','WebSocket','Rook','Ultraviolet','Scramjet','certificate']) {
+        if(text.toLowerCase().includes(signal.toLowerCase())) pageSignals.add(signal);
+      }
+    } catch (_) { /* The test records transport evidence even after frame replacement. */ }
   }
   serviceWorkers=context.serviceWorkers().length;
 } catch (error) {
@@ -100,12 +114,12 @@ try {
     .flatMap(event=>(event.params?.headers??[]).filter(line=>/^HTTP\/\S+ \d{3}\b/.test(line)).map(line=>line.split(' ')[1]));
   const count=type=>transport.filter(event=>event.type===type && [1,2].includes(event.params?.opcode) && event.params.payload_length>0).length;
   const sent=count(types.WEBSOCKET_SENT_FRAME_HEADER), received=count(types.WEBSOCKET_RECV_FRAME_HEADER);
-  const evidence=`rendered=${rendered}; proxy frame=${attemptedProxyFrame}; proxy responses=${[...proxyResponses].join(', ')||'none'}; service workers=${serviceWorkers}; Rook socket attempts=${socketIds.size}, status=${transportStatus.join(', ')||'none'}, upgrades=${upgrades}, data sent=${sent}, received=${received}`;
+  const evidence=`target=${probe.url}; page signals=${[...pageSignals].join(', ')||'none'}; rendered=${rendered}; proxy frame=${attemptedProxyFrame}; proxy responses=${[...proxyResponses].join(', ')||'none'}; service workers=${serviceWorkers}; Rook socket attempts=${socketIds.size}, status=${transportStatus.join(', ')||'none'}, upgrades=${upgrades}, data sent=${sent}, received=${received}`;
   if(probeError || !rendered || !socketIds.size || !sent || !received) {
     console.error(`::error title=Rook browser smoke::Failed to ${stage}. ${evidence}.`);
     throw probeError ?? new Error('The real Rook navigation was not verified.');
   }
-  console.log(`::notice title=Rook browser smoke::Public Example Domain content rendered in the pinned proxy frame, with real Rook WebSocket data in both directions. Only the sign-in reply and candidate Cosmic wrapper were fixtures. ${evidence}.`);
+  console.log(`::notice title=Rook browser smoke::Expected public page content rendered in the pinned proxy frame, with real Rook WebSocket data in both directions. Only the sign-in reply and candidate Cosmic wrapper were fixtures. ${evidence}.`);
 } finally {
   await rm(temp,{recursive:true,force:true});
 }

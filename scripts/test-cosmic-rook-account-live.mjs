@@ -119,10 +119,14 @@ try{
    await link.waitFor({state:'visible'});
    requireThat(await wispStorage(frame,custom)===undefined,'Signed-out launcher seeded a setting or profile not clean');
    stage=`${label}: real Cosmic login and exact launcher return`;
-   await link.click();
-   const loginURL=new URL(page.url());
-   requireThat(loginURL.origin===origin&&loginURL.pathname===new URL(originLogin).pathname,'Login link left the first-party form');
-   requireThat(loginURL.searchParams.get('return')===launcher(candidate),'Candidate login did not resolve the exact remembered wrapper');
+   const expectedLogin=originLogin+'?'+new URLSearchParams({return:launcher(candidate)});
+   const rawLogin=originLogin+'?'+new URLSearchParams({return:candidate});
+   requireThat(await link.getAttribute('href')===rawLogin,'Candidate did not offer the exact first-party login link');
+   await Promise.all([link.click(),page.waitForURL(expectedLogin,{waitUntil:'domcontentloaded'})]).catch(()=>{
+    const current=new URL(page.url());
+    if(current.href===rawLogin)throw Error('Login loaded, but the candidate return was not rewritten to the remembered wrapper');
+    throw Error('Candidate link did not reach the exact first-party login URL');
+   });
    await page.getByLabel('Username').fill(username);
    await page.getByLabel('Password').fill(password);
    const result=page.waitForResponse(res=>res.url()===origin+'/api/accounts/login'&&res.request().method()==='POST');
@@ -182,7 +186,7 @@ try{
    console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
   }catch(err){
    failed=true;
-   const detail=/^(?:Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   const detail=/^(?:Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
    console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
   }finally{await context.close();}
  }

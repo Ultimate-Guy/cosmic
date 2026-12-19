@@ -89,7 +89,7 @@ try {
     },{origin,account});
     return context;
   }
-  const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg';
+  const cdn='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
   stage='old launcher URL no longer loads the legacy Worker';
   const legacyContext=await browser.newContext();
   const legacyPage=await legacyContext.newPage();

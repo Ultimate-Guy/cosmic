@@ -11003,7 +11003,7 @@ const COSMIC_PRXY_CHECK_PATH='/apps/cosmic-pr-xy/session-check.html';
 const COSMIC_PRXY_CDN_ANCESTOR='https://cdn.jsdelivr.net';
 const COSMIC_DOGEHUB_COPY='Ultimate-Guy/dogehub-staticv2';
 const COSMIC_DOGEHUB_FRAME_BASE=`https://cdn.jsdelivr.net/gh/${COSMIC_DOGEHUB_COPY}`;
-const COSMIC_DOGEHUB_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg`;
+const COSMIC_DOGEHUB_FRAME=`${COSMIC_DOGEHUB_FRAME_BASE}@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg`;
 const COSMIC_DOGEHUB_ALLOWED_FRAMES=new Set([
   COSMIC_DOGEHUB_FRAME,
   `${COSMIC_DOGEHUB_FRAME_BASE}@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg`,

@@ -19,6 +19,10 @@ on:
         description: "Verify the candidate Rook launcher with a real Chromium proxy navigation"
         type: boolean
         default: false
+      rook_account:
+        description: "Run the non-deploying candidate Rook check with a real Cosmic test account"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -75,6 +79,33 @@ jobs:
           CHROME_PATH: /usr/bin/google-chrome
           COSMIC_ROOK_PROBE: ${{ matrix.probe }}
         run: node scripts/test-cosmic-rook-browser.mjs
+
+  rook-account:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rook_account }}
+    name: Real Cosmic login, Rook routes, and rollback (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: cosmic-managed-login-test
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Verify candidate with real sign-in and an isolated browser profile
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_PRXY_TEST_USERNAME: ${{ secrets.COSMIC_PRXY_TEST_USERNAME }}
+          COSMIC_PRXY_TEST_PASSWORD: ${{ secrets.COSMIC_PRXY_TEST_PASSWORD }}
+          COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
+          COSMIC_PRXY_MANAGED_ACCOUNT: 'true'
+        run: node scripts/test-cosmic-rook-account-live.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run

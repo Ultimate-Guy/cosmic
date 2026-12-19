@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 
 const cosmic='https://cosmicv2.v75ultimate.workers.dev';
-const dogehub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg';
+const dogehub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const apps=JSON.parse(await readFile('apps/apps.json','utf8'));
 assert.equal(apps.find(app=>app.name==='Cosmic Pr-xy')?.path,dogehub);
 assert.ok(apps.every(app=>!app.path.includes('cosmicpr0xy.p-5778.workers.dev')));

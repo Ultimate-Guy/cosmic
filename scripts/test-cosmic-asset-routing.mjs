@@ -57,7 +57,7 @@ try{
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),null);
   assert.match(r.headers.get('content-security-policy'),/; frame-ancestors https:\/\/ultimate-guy\.github\.io https:\/\/cdn\.jsdelivr\.net https:\/\/cosmicv2\.v75ultimate\.workers\.dev$/);
   assert.match(await r.text(),/signedIn:false, entry:false/);
-  const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ecf14fac8401b4ee5256481f428bac2cf0ac1789/index.svg';
+  const fixedDogeHub='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
   const pinnedLaunch='/apps/app.html?'+new URLSearchParams({url:fixedDogeHub,name:'Cosmic Pr-xy'});
   r=await get(pinnedLaunch);assert.equal(r.status,200);
   const pinnedHtml=await r.text();
@@ -74,7 +74,7 @@ try{
   assert.deepEqual(gamesControl(pinnedHtml),expectedControl,'only the visible label differs from ordinary Apps');
   assert.doesNotMatch(pinnedHtml,/<nav|Page fallback/);
   for (const pin of ['86a8d8fb2872460e0cc9f6d89c31833dbd783fbb','c1709d73b3d13e352e222bac4e98dc0486dad839','0b0da010966226a94147d6fcb54f6577d7a4c0eb']) {
-    const previousDogeHub=fixedDogeHub.replace('ecf14fac8401b4ee5256481f428bac2cf0ac1789',pin);
+    const previousDogeHub=fixedDogeHub.replace('ed711ffd25eac12377e9b64b7a4d463291600981',pin);
     r=await get('/apps/app.html?'+new URLSearchParams({url:previousDogeHub,name:'Cosmic Pr-xy'}));
     assert.equal(r.status,200);
     const previousHtml=await r.text();

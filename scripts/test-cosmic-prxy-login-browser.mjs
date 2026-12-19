@@ -12,7 +12,7 @@ const pinned=allowed.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580'
 const prior=allowed.replace('@main','@0b0da010966226a94147d6fcb54f6577d7a4c0eb');
 const previous=allowed.replace('@main','@c1709d73b3d13e352e222bac4e98dc0486dad839');
 const rollback=allowed.replace('@main','@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb');
-const current=allowed.replace('@main','@ecf14fac8401b4ee5256481f428bac2cf0ac1789');
+const current=allowed.replace('@main','@ed711ffd25eac12377e9b64b7a4d463291600981');
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
 let revoked=false;

@@ -54,13 +54,13 @@
   }
 
   function addStyle() {
-    let style = document.getElementById(STYLE_ID);
-    if (!style) {
-      style = document.createElement('style');
-      style.id = STYLE_ID;
-      (document.head || document.documentElement).appendChild(style);
-    }
+    // The child-list observer also sees this style element. Updating its
+    // text on every callback would continuously queue another callback.
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement('style');
+    style.id = STYLE_ID;
     style.textContent = `#${BUTTON_ID}{position:fixed!important;top:12px!important;left:12px!important;z-index:2147483647!important;display:block!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;padding:8px 14px!important;border:2px solid #2dccff!important;border-radius:10px!important;background:#0d1a21!important;color:#2dccff!important;font:700 14px system-ui,sans-serif!important;cursor:grab!important;user-select:none!important;touch-action:none!important;box-shadow:0 4px 16px rgba(0,0,0,.55)!important}#${BUTTON_ID}:hover{background:#16303b!important}#${BUTTON_ID}:active{cursor:grabbing!important}`;
+    (document.head || document.documentElement).appendChild(style);
   }
 
   function goHome(event) {

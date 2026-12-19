@@ -164,15 +164,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const autoCloakGrid=document.getElementById('autoCloakGrid');
   const autoCloakStatus=document.getElementById('autoCloakStatus');
-  const AUTO_CLOAK_PREF='cosmicAutoCloakV3';
-  function getAutoCloakPreference(){
-    try{return JSON.parse(localStorage.getItem(AUTO_CLOAK_PREF))||{enabled:false,type:'blank'};}
-    catch{return {enabled:false,type:'blank'};}
-  }
   function markAutoCloak(){
-    const pref=getAutoCloakPreference();
+    const policy=window.CosmicAutoCloak;
+    const pref=policy?.getPreference()||{enabled:true,type:'blank'};
     const current=pref.enabled?(pref.type||'blank'):'off';
     autoCloakGrid?.querySelectorAll('[data-auto-cloak]').forEach(card=>{
+      if(card.dataset.autoCloak==='off'){
+        card.hidden=!policy?.canTurnOff();
+        card.style.display=card.hidden?'none':'';
+      }
       const active=card.dataset.autoCloak===current;
       card.classList.toggle('active',active);
       card.setAttribute('aria-checked',active?'true':'false');
@@ -186,10 +186,16 @@ document.addEventListener('DOMContentLoaded', () => {
   autoCloakGrid?.querySelectorAll('[data-auto-cloak]').forEach(card=>{
     card.addEventListener('click',()=>{
       const type=card.dataset.autoCloak;
-      localStorage.setItem(AUTO_CLOAK_PREF,JSON.stringify({enabled:type!=='off',type:type==='off'?'blank':type}));
-      localStorage.setItem('cosmicAutoCloakPromptV3','true');
+      window.CosmicAutoCloak?.setPreference(type);
       markAutoCloak();
     });
+  });
+  window.addEventListener('cosmic-account-authenticated',markAutoCloak);
+  window.addEventListener('cosmic-account-logged-out',markAutoCloak);
+  window.addEventListener('cosmic-account-verification-pending',markAutoCloak);
+  window.addEventListener('cosmic-cloud-sync-complete',markAutoCloak);
+  window.addEventListener('storage',event=>{
+    if(event.key===null||['cosmicCloudAccountV1','cosmicAutoCloakV3','cosmicOwnerAutoCloakV1'].includes(event.key))markAutoCloak();
   });
   markAutoCloak();
 
@@ -331,7 +337,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('clearDataBtn').addEventListener('click',()=>{
     if(!confirm('Reset all Cosmic settings saved in this browser?'))return;
-    Object.keys(localStorage).filter(k=>k.startsWith('cosmic-')||['disableStudyCloak','savedCloak'].includes(k)).forEach(k=>localStorage.removeItem(k));
+    Object.keys(localStorage).filter(k=>k.startsWith('cosmic-')||['disableStudyCloak','savedCloak','cosmicAutoCloakV3','cosmicOwnerAutoCloakV1'].includes(k)).forEach(k=>localStorage.removeItem(k));
     alert('Cosmic settings reset. Reloading…'); location.reload();
   });
   document.getElementById('backButton').addEventListener('click',()=>{if(history.length>1)history.back();else window.location.href='../pages/lessons/lessons.html';});

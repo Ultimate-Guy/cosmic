@@ -13,65 +13,17 @@ const [entryCloak,lessons,commandCenter,gameShell,indexHtml,panicScript]=await P
   read('./cosmic-panic.js')
 ]);
 
-assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'),
-  'Root Command Center (index.html) must load the pre-redirect Auto Cloak launcher');
-assert.ok(indexHtml.indexOf('scripts/cosmic-entry-cloak.js')<indexHtml.indexOf('location.replace(entryUrl.href)'),
-  'Root Auto Cloak must run before the unauthenticated Entry redirect');
-assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')")&&
-  panicScript.includes("sessionStorage.removeItem('cosmicAutoCloakSkipSessionV1')"),
-  'Panic key navigation must clear session cloak flags so reopening Cosmic re-triggers Auto Cloak');
-
-assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v8'),
-  'Games Entry must load the pre-Entry cloak launcher');
-assert.ok(lessons.indexOf('scripts/cosmic-entry-cloak.js')<lessons.indexOf('scripts/cosmic-required-account.js'),
-  'Auto Cloak launcher must run before the Cosmic account/Entry gate');
-
-assert.ok(entryCloak.includes("const PREF_KEY = 'cosmicAutoCloakV3'")&&
-  entryCloak.includes("const PROMPT_KEY = 'cosmicAutoCloakPromptV3'"),
-  'the pre-Entry launcher must use the same saved Auto Cloak preference as Settings');
-assert.ok(entryCloak.includes("if (enabled) {")&&
-  entryCloak.includes("if (openCloaked(preference.type)) return;")&&
-  entryCloak.includes("document.addEventListener('click', launchFromEntry, true)")&&
-  entryCloak.includes("document.addEventListener('keydown', launchFromEntry, true)")&&
-  entryCloak.includes("if (openCloaked(preference.type))"),
-  'Auto Cloak attempts to launch immediately and retries on Entry interaction if blocked');
-assert.ok(entryCloak.includes("event.target?.closest?.('#password-gate')")&&
-  entryCloak.includes("event.target?.id === 'pass-field'")&&
-  !entryCloak.includes("button[onclick*=\"checkPass\"]"),
-  'the first Entry interaction launches the saved cloak before password submission');
-assert.ok(entryCloak.includes("document.getElementById('pass-field')?.focus()"),
-  'the cloaked Entry screen focuses the password field for typing');
-assert.ok(entryCloak.includes('if (panel)')&&entryCloak.includes('cosmic-auto-cloak-status'),
-  'popup blocking leaves normal Cosmic Entry usable and displays an inline status');
-assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&
-  entryCloak.includes("frame.src=target"),
-  'the cloaked window must load the Cosmic Entry page before the user enters credentials');
-assert.ok(entryCloak.includes("sessionStorage.setItem(CLOAK_SESSION_KEY, '1')")&&
-  entryCloak.includes("params.get('cosmicCloakShell') === '1'"),
-  'the cloaked Entry tab must be marked so a later Command Center cannot launch a second cloak');
-assert.ok(entryCloak.includes("panel.querySelectorAll('[data-cloak]')")&&
-  entryCloak.includes("button.addEventListener('click', () => openCloaked"),
-  'the new-window launch must happen directly from a real user click, avoiding a popup-test window that consumes activation');
-assert.ok(entryCloak.includes("window.open('about:blank', '_blank')")&&
-  entryCloak.includes("window.open(blobUrl, '_blank')"),
-  'both About:Blank and Blob cloak launch modes remain available');
-assert.ok(entryCloak.includes("data-continue")&&
-  entryCloak.includes("Continue without cloaking")&&
-  entryCloak.includes("sessionStorage.setItem(SKIP_SESSION_KEY, '1')"),
-  'users can continue normally when a browser blocks popups or they do not want to cloak');
-assert.ok(entryCloak.includes("if (error) {")&&
-  entryCloak.includes('Your browser blocked the new window'),
-  'popup blocking must show a recoverable message instead of trapping the user');
-
-assert.ok(commandCenter.includes("sessionStorage.getItem('cosmicCloakSessionV1')==='1'"),
-  'Command Center recognizes the cloak session created before Entry');
-const boot=commandCenter.slice(commandCenter.lastIndexOf('async function boot()'));
-assert.ok(boot.includes("const savedAutoCloak=autoCloakPreference()")&&
-  boot.includes("!isCloakShell()&&savedAutoCloak?.enabled")&&
-  boot.includes("autoCloak(savedAutoCloak.type)"),
-  'Command Center attempts the saved cloak immediately on startup, but never inside a cloak shell');
-assert.ok(commandCenter.includes("launchCloakShell(type,true,true)"),
-  'a manually selected cloak from an explicit user click must preserve popup activation');
+assert.ok(indexHtml.includes('scripts/cosmic-entry-cloak.js'));
+assert.ok(panicScript.includes("sessionStorage.removeItem('cosmicCloakSessionV1')"));
+assert.ok(lessons.includes('scripts/cosmic-entry-cloak.js?v=cosmic-entry-cloak-v9-after-sign-in'));
+assert.ok(lessons.includes('if(window.CosmicAutoCloak?.start())return;showGames()'),
+  'Games Entry cloaks after login, before revealing games or consuming a pending destination');
+assert.ok(entryCloak.includes("entryUrl.searchParams.set('cosmicCloakShell', '1')")&&entryCloak.includes('frame.src=target'));
+assert.ok(entryCloak.includes("window.open('about:blank', '_blank')")&&entryCloak.includes("window.open(blobUrl, '_blank')"));
+assert.doesNotMatch(entryCloak,/Continue without cloaking|mountPrompt|SKIP_SESSION_KEY/);
+assert.doesNotMatch(commandCenter,/Enable Auto Cloak\?|No auto cloak|Stay here/);
+assert.match(commandCenter,/showQuickLaunch=window\.CosmicAutoCloak\?\.canTurnOff\(\)/);
+assert.match(commandCenter,/launchCloakShell\(type\)/);
 
 assert.ok(gameShell.includes("entryAccessGranted=sessionStorage.getItem('cosmicGamesAccessGrantedV1')==='1'")&&
   !gameShell.includes("cloudAccount=JSON.parse(localStorage.getItem('cosmicCloudAccountV1')||'null')"),
@@ -170,7 +122,7 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     }
   }
   let replacedWith = '';
-  const sessMap = new Map([['cosmicCloakSessionV1', '1'], ['cosmicAutoCloakSkipSessionV1', '1']]);
+  const sessMap = new Map([['cosmicGamesUnlocked', '1'],['cosmicGamesAccessGrantedV1','1'], ['cosmicCloakSessionV1', '1'], ['cosmicAutoCloakSkipSessionV1', '1']]);
   const loc = {
     href: startUrl,
     pathname: new URL(startUrl).pathname,
@@ -195,13 +147,14 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     createElement: () => ({ style: {}, setAttribute() {}, querySelectorAll: () => [], querySelector: () => null })
   };
   win.document = doc;
+  doc.body ||= {appendChild(){}};
   const ls = new Map([
-    ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: 'blank' })],
-    ['cosmicAutoCloakPromptV3', 'true']
+    ['cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' })]
   ]);
   vm.runInNewContext(entryCloak, {
     window: win,
     document: doc,
+    navigator:{onLine:true},
     location: loc,
     URL,
     URLSearchParams,
@@ -210,6 +163,9 @@ for (const startUrl of ['https://cosmic.example/', 'https://cosmic.example/cosmi
     localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
     sessionStorage: { getItem: k => sessMap.get(k) ?? null, setItem: (k, v) => sessMap.set(k, String(v)), removeItem: k => sessMap.delete(k) }
   });
+  assert.deepEqual(opened,[],'loading the launcher does not open Cosmic before login');
+  win.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
+  assert.equal(win.CosmicAutoCloak.start(),true);
   assert.deepEqual(mounted, [['head','icon'],['body','frame'],['script','bridge'],['script','loader']], 'mount shell in the live document before executing its scripts');
   assert.equal(opened[0], 'about:blank', `Auto Cloak must launch about:blank on ${startUrl} even after stale panic session keys`);
   assert.equal(replacedWith, 'https://www.google.com', `Original tab must redirect after cloaking ${startUrl}`);
@@ -267,17 +223,19 @@ for (const [mode,closePermitted,ready] of [
   const doc = {
     getElementById: () => null,
     addEventListener() {},
-    createElement: () => ({ style: {}, setAttribute() {}, querySelectorAll: () => [], querySelector: () => null })
+    createElement: () => ({ style: {}, setAttribute() {}, append() {}, focus() {} })
   };
   win.document = doc;
+  doc.body ||= {appendChild(){}};
   const ls = new Map([
     ['cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: mode })],
     ['cosmicAutoCloakPromptV3', 'true']
   ]);
-  const sess = new Map();
+  const sess = new Map([['cosmicGamesUnlocked','1'],['cosmicGamesAccessGrantedV1','1']]);
   vm.runInNewContext(entryCloak, {
     window: win,
     document: doc,
+    navigator:{onLine:true},
     location: loc,
     URL,
     URLSearchParams,
@@ -298,16 +256,19 @@ for (const [mode,closePermitted,ready] of [
     localStorage: { getItem: k => ls.get(k) ?? null, setItem: (k, v) => ls.set(k, String(v)) },
     sessionStorage: { getItem: k => sess.get(k) ?? null, setItem: (k, v) => sess.set(k, String(v)), removeItem: k => sess.delete(k) }
   });
+  win.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
+  assert.equal(win.CosmicAutoCloak.start(),true);
   assert.equal(win.__COSMIC_ENTRY_CLOAK_LAUNCHED__, true, 'Auto Cloak must mark __COSMIC_ENTRY_CLOAK_LAUNCHED__ on launch');
   assert.equal(closeAttempts,0,'Do not close the tab before the ready handshake');
   assert.equal(replacedWith, '', 'Opener must NOT unload immediately at 0ms before the blob popup signals shell readiness');
   assert.ok(messageListeners.length > 0, 'Opener must listen for cosmic-cloak-shell-ready from the popup');
-  const deadline=[...timers.values()].find(timer=>timer.ms===(mode==='blob'?600:350));
+  const deadline=[...timers.values()].find(timer=>timer.ms===12000);
   assert.ok(deadline,'Give the cold launch time to finish while keeping a bounded fallback');
   if (!ready) {
     deadline.fn();
     assert.equal(closeAttempts,0,'Timeout alone must not close the original tab');
-    assert.equal(replacedWith,'https://www.google.com');
+    assert.equal(replacedWith,'','Keep Entry available when the new tab never reports ready');
+    assert.equal(win.__COSMIC_ENTRY_CLOAK_LAUNCHED__,false);
     continue;
   }
   for (const listener of [...messageListeners]) {
@@ -340,4 +301,4 @@ const ccJs = await read('./cosmic-command-center.js');
 assert.ok(ccJs.includes('setTimeout(notifyOpenerReady,0)') && !ccJs.includes('setTimeout(notifyOpenerReady,1400)'),
   'Command Center cloak shell must use fast next-tick opener redirect');
 
-console.log('Cosmic pre-Entry Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');
+console.log('Cosmic post-sign-in Auto Cloak order, real shell tab-bridge behavior, popup fallback, shell session, and game access regression tests passed.');

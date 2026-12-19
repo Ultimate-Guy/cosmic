@@ -48,56 +48,39 @@
   window.CosmicMountBlankCloakShell = mountBlankCloakShell;
 
   const PREF_KEY = 'cosmicAutoCloakV3';
-  const PROMPT_KEY = 'cosmicAutoCloakPromptV3';
+  const OWNER_PREF_KEY = 'cosmicOwnerAutoCloakV1';
   const CLOAK_SESSION_KEY = 'cosmicCloakSessionV1';
-  const SKIP_SESSION_KEY = 'cosmicAutoCloakSkipSessionV1';
   const params = new URLSearchParams(location.search);
+  const nested = window.top !== window.self;
+  const isCloakShell = nested && params.get('cosmicCloakShell') === '1';
 
-  // The cloak shell loads the target Cosmic page in an iframe. Mark the iframe
-  // session as cloaked only when inside a real nested frame or ?cosmicCloakShell=1.
-  const isCloakShell = params.get('cosmicCloakShell') === '1';
+  function canTurnOff() {
+    return window.CosmicAccount?.verifiedUsername?.().normalize('NFC').trim().toLowerCase() === 'thedevilangel';
+  }
+  function read(key) {
+    try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
+  }
+  function getPreference() {
+    const ownerPreference = canTurnOff() ? read(OWNER_PREF_KEY) : null;
+    const saved = ownerPreference || read(PREF_KEY);
+    return {enabled: ownerPreference?.enabled !== false, type: saved?.enabled === true && saved.type === 'blob' ? 'blob' : 'blank'};
+  }
+  function setPreference(type) {
+    const owner = canTurnOff();
+    if (!['blank', 'blob'].includes(type) && !(type === 'off' && owner)) return;
+    try { localStorage.setItem(owner ? OWNER_PREF_KEY : PREF_KEY, JSON.stringify({enabled:type !== 'off', type:type === 'blob' ? 'blob' : 'blank'})); } catch (_) {}
+  }
+  window.CosmicAutoCloak = Object.freeze({getPreference,setPreference,canTurnOff,start});
+
   if (isCloakShell) {
     try { sessionStorage.setItem(CLOAK_SESSION_KEY, '1'); } catch (_) {}
     document.getElementById('pass-field')?.focus();
   }
-  if (window.top !== window.self || isCloakShell) return;
-  // The cached Command Center handles Offline Auto Cloak after checking the
-  // returning account. Do not launch the online Entry flow from a cached page.
-  const offlineShellPath = /^\/(?:cosmic\/)?(?:index\.html|offline-packs(?:\.html)?)?$/i.test(location.pathname);
-  if (offlineShellPath && (document.documentElement?.dataset?.cosmicCachedOffline === '1' || (typeof navigator !== 'undefined' && navigator.onLine === false))) return;
-
-  // A top-level tab without ?cosmicCloakShell=1 is never a cloak shell.
-  // Clear any leftover session flag (e.g. after using the panic key or Back)
-  // so reopening Cosmic always re-applies Auto Cloak cleanly.
+  if (nested) return;
+  // A query string or a flag left by an old tab doesn't make it a shell.
   try { sessionStorage.removeItem(CLOAK_SESSION_KEY); } catch (_) {}
-
-  const readPref = () => {
-    try {
-      const pref = JSON.parse(localStorage.getItem(PREF_KEY) || 'null');
-      const seen = localStorage.getItem(PROMPT_KEY) === 'true';
-      const skip = sessionStorage.getItem(SKIP_SESSION_KEY) === '1';
-      return { pref, seen, skip };
-    } catch (_) {
-      return { pref: null, seen: false, skip: false };
-    }
-  };
-
-  const initial = readPref();
-  let preference = initial.pref;
-  let promptSeen = initial.seen;
-  const enabled = !!(preference && preference.enabled &&
-    (preference.type === 'blank' || preference.type === 'blob'));
-
-  if (!enabled && initial.skip) return;
-
-  window.__COSMIC_ENTRY_CLOAK_HANDLED__ = enabled;
-
-  let panel = null;
   const entryUrl = new URL(location.href);
   entryUrl.searchParams.set('cosmicCloakShell', '1');
-  if (enabled && preference?.type) {
-    entryUrl.searchParams.set('cosmicCloakMode', preference.type);
-  }
 
   // The initial ICO is a fallback while the child loads. Publish the embedded PNG
   // on its trusted reply so the browser sees a distinct favicon candidate.
@@ -122,6 +105,7 @@
       '</body></html>';
   }
 
+  let activePopup = null;
   function openCloaked(type) {
     const mode = type === 'blob' ? 'blob' : 'blank';
     entryUrl.searchParams.set('cosmicCloakMode', mode);
@@ -143,11 +127,7 @@
         }
         if (typeof setTimeout === 'function') setTimeout(() => URL.revokeObjectURL(blobUrl), 120000);
       }
-      try {
-        localStorage.setItem(PROMPT_KEY, 'true');
-        localStorage.setItem(PREF_KEY, JSON.stringify({enabled:true,type:mode}));
-        sessionStorage.removeItem(SKIP_SESSION_KEY);
-      } catch (_) {}
+      activePopup = popup;
       window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = true;
       try { document.getElementById('cosmic-auto-cloak-status')?.remove?.(); } catch (_) {}
       // Wait for the popup shell to commit and begin loading its iframe before
@@ -181,6 +161,13 @@
         }
         if (!window.closed) location.replace('https://www.google.com');
       };
+      const retryLaunch = (message) => {
+        cleanupHandshake();
+        try { popup.close(); } catch (_) {}
+        activePopup = null;
+        window.__COSMIC_ENTRY_CLOAK_LAUNCHED__ = false;
+        showStatus(mode, message);
+      };
       const onShellReady = (event) => {
         if (!event || event.source !== popup) return;
         if (event.origin !== location.origin && event.origin !== 'null') return;
@@ -191,163 +178,72 @@
         redirectOpener();
       } else {
         window.addEventListener('message', onShellReady);
-        // A cold launch may still be loading the shell when a warm launch is
-        // already ready. Give both modes a bounded chance to signal before
-        // falling back to Google; never try closing on timeout alone.
-        fallbackTimer = setTimeout(redirectOpener, mode === 'blob' ? 600 : 350);
+        // Don't discard Entry or the return destination if the new tab never
+        // committed. Keep the original tab covered and let the user retry.
+        fallbackTimer = setTimeout(() => retryLaunch('The cloaked tab did not finish opening. Try again to continue.'), 12000);
         if (typeof setInterval === 'function') {
           closePoll = setInterval(() => {
             try {
-              if (popup.closed) redirectOpener();
-            } catch (_) {
-              redirectOpener();
-            }
+              if (popup.closed) retryLaunch('The cloaked tab closed before it was ready. Open it again to continue.');
+            } catch (_) {}
           }, 100);
         }
       }
       return true;
     } catch (_) {
-      if (panel) {
-        const error = panel.querySelector('.cec-error');
-        if (error) {
-          error.style.display = 'block';
-          error.textContent = 'Your browser blocked the new window. Allow pop-ups for Cosmic and retry, or continue normally below.';
-        }
-      } else {
-        let note = document.getElementById('cosmic-auto-cloak-status');
-        if (!note) {
-          note = document.createElement('p');
-          note.id = 'cosmic-auto-cloak-status';
-          note.setAttribute('role','button');
-          note.setAttribute('tabindex','0');
-          note.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483645;margin:0;padding:11px 16px;max-width:min(92vw,520px);border:1px solid #2dccff;border-radius:12px;background:rgba(5,19,29,.96);color:#ffd39a;text-align:center;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 12px 34px rgba(0,0,0,.6);cursor:pointer';
-          note.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            if (!window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) openCloaked(preference?.type || mode);
-          });
-          const attach = () => {
-            if (note.isConnected) return;
-            const gate = document.getElementById('password-gate');
-            const gateVisible = !!gate && (typeof getComputedStyle !== 'function' || getComputedStyle(gate).display !== 'none');
-            if (gateVisible) {
-              note.style.position = 'static';
-              note.style.transform = 'none';
-              note.style.margin = '12px auto';
-              gate.appendChild(note);
-            } else {
-              (document.body || document.documentElement).appendChild(note);
-            }
-          };
-          if (document.body || document.getElementById('password-gate')) attach();
-          else document.addEventListener('DOMContentLoaded', attach, { once: true });
-        }
-        note.textContent = 'Your browser blocked Auto Cloak. Click anywhere to launch your cloak, allow pop-ups, or turn Auto Cloak off in Settings.';
-      }
+      try { popup?.close(); } catch (_) {}
       return false;
     }
   }
 
-  // Re-run Auto Cloak if the browser restores this page from bfcache (e.g. Back button after Panic Key)
-  window.addEventListener('pageshow', (event) => {
-    if (window.top !== window.self || window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) return;
-    if (!event.persisted && typeof navigator !== 'undefined' && navigator.onLine !== false) return;
-    try { sessionStorage.removeItem(CLOAK_SESSION_KEY); } catch (_) {}
-    const fresh = readPref();
-    if (fresh.pref?.enabled && (fresh.pref.type === 'blank' || fresh.pref.type === 'blob')) {
-      openCloaked(fresh.pref.type);
-    }
-  });
-
-  // Try immediately; browsers that block automatic popups can retry from the
-  // first user interaction on Entry or any Cosmic page, supplying user activation.
-  if (enabled) {
-    if (openCloaked(preference.type)) return;
-    document.addEventListener('DOMContentLoaded', () => {
-      if (!window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) openCloaked(preference.type);
-    }, { once: true });
-
-    let keyboardLaunchAttempted = false;
-    const launchFromEntry = event => {
-      if (window.__COSMIC_ENTRY_CLOAK_LAUNCHED__) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        return;
-      }
-      const gateEl = document.getElementById('password-gate');
-      const hasGate = !!gateEl && (typeof getComputedStyle !== 'function' || getComputedStyle(gateEl).display !== 'none');
-      const entryClick = event.type === 'click' &&
-        (hasGate ? (!!event.target?.closest?.('#password-gate') || !!event.target?.closest?.('#cosmic-auto-cloak-status')) : true);
-      const isModifierOnly = event.type === 'keydown' &&
-        ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab', 'Escape'].includes(event.key);
-      const passwordKey = event.type === 'keydown' && !isModifierOnly &&
-        (hasGate
-          ? (event.target?.id === 'pass-field' && (!keyboardLaunchAttempted || event.key === 'Enter'))
-          : true);
-      if (!entryClick && !passwordKey) return;
-      if (passwordKey && event.target?.id === 'pass-field') keyboardLaunchAttempted = true;
-      if (openCloaked(preference.type)) {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-      }
+  function showStatus(mode, message) {
+    document.getElementById('cosmic-auto-cloak-status')?.remove();
+    const note = document.createElement('section');
+    note.id = 'cosmic-auto-cloak-status';
+    note.style.cssText = 'position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;gap:14px;padding:24px;background:#07121d;color:#eefaff;text-align:center;font:600 16px/1.5 system-ui,sans-serif';
+    const status = document.createElement('p');
+    status.setAttribute('role', 'status');
+    status.textContent = message;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Open Cosmic';
+    button.style.cssText = 'justify-self:center;padding:10px 18px;border:1px solid #2dccff;border-radius:8px;background:#2dccff;color:#07121d;font:inherit;cursor:pointer';
+    button.onclick = () => {
+      if (activePopup && !activePopup.closed) { activePopup.focus(); return; }
+      if (!openCloaked(mode)) status.textContent = 'Your browser blocked the cloaked tab. Allow pop-ups for Cosmic, then try again.';
     };
-    document.addEventListener('click', launchFromEntry, true);
-    document.addEventListener('keydown', launchFromEntry, true);
-    return;
+    note.append(status, button);
+    document.body.appendChild(note);
+    button.focus();
   }
 
-  // Keep embedded game wrappers and game-shell unobstructed when Auto Cloak is off
-  const pathname = String(location.pathname || '');
-  const isGameWrapperPage = /\/pages\/lessons\/game-shell(?:\.html)?$/i.test(pathname) ||
-    (/\/pages\/lessons\/[^/]+\//i.test(pathname) && !/\/pages\/lessons\/lessons(?:\.html)?$/i.test(pathname));
-  if (promptSeen || isGameWrapperPage) return;
+  function start() {
+    if (window.top !== window.self || !document.body || document.documentElement?.dataset?.cosmicCachedOffline === '1' || navigator.onLine === false) return false;
+    let entered = false;
+    try {
+      entered = sessionStorage.getItem('cosmicGamesUnlocked') === '1' &&
+        sessionStorage.getItem('cosmicGamesAccessGrantedV1') === '1';
+    } catch (_) {}
+    if (!entered || (window.__COSMIC_ACCOUNT_AUTHENTICATED__ !== true && window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ !== true)) return false;
+    const pref = getPreference();
+    if (!pref.enabled) return false;
+    if (window.__COSMIC_ENTRY_CLOAK_HANDLED__) return true;
+    window.__COSMIC_ENTRY_CLOAK_HANDLED__ = true;
+    // A successful sign-in can finish after browser activation expires. In
+    // that case there is one retry button, not a picker or an uncloaked path.
+    if (!openCloaked(pref.type)) showStatus(pref.type, 'Your browser blocked the cloaked tab. Select Open Cosmic to continue.');
+    return true;
+  }
 
-  const mountPrompt = () => {
-    if (document.getElementById('cosmic-entry-cloak')) return;
-    const style = document.createElement('style');
-    style.textContent = `
-      #cosmic-entry-cloak{position:fixed;inset:0;z-index:2147483640;display:grid;place-items:center;padding:18px;background:rgba(2,8,13,.96);color:#eefaff;font:15px system-ui,sans-serif}
-      #cosmic-entry-cloak .cec-card{width:min(520px,94vw);padding:24px;border:1px solid #2dccff;border-radius:20px;background:linear-gradient(145deg,#0b1b25,#071018);box-shadow:0 24px 80px #000b}
-      #cosmic-entry-cloak h2{margin:0 0 9px;color:#8fe7ff;font-size:23px}
-      #cosmic-entry-cloak p{color:#c2d4df;line-height:1.5;margin:0 0 16px}
-      #cosmic-entry-cloak .cec-actions{display:grid;grid-template-columns:1fr;gap:9px}
-      #cosmic-entry-cloak button{min-height:43px;padding:10px 14px;border:1px solid #2dccff;border-radius:11px;background:#102a37;color:#eafaff;font:700 14px system-ui,sans-serif;cursor:pointer}
-      #cosmic-entry-cloak button.primary{background:#2dccff;color:#03131c}
-      #cosmic-entry-cloak button.secondary{border-color:#526675;background:transparent;color:#c7d6df}
-      #cosmic-entry-cloak .cec-error{display:none;margin-top:12px;color:#ffcf8b;font-size:13px}
-      #cosmic-entry-cloak .cec-note{margin-top:12px;color:#91a8b5;font-size:12px}
-    `;
-    (document.head || document.documentElement).appendChild(style);
-
-    panel = document.createElement('section');
-    panel.id = 'cosmic-entry-cloak';
-    const heading = enabled ? 'Auto Cloak is enabled' : 'Choose how Cosmic opens';
-    const description = enabled
-      ? 'Open Cosmic in your saved cloak first. Cosmic Entry and account setup will appear inside that window.'
-      : 'Choose a cloak before Cosmic Entry, or continue normally. Your choice is saved on this device.';
-    const primaryType = enabled ? preference.type : 'blank';
-    const primaryLabel = primaryType === 'blank' ? 'Open in About:Blank' : 'Open in Blob';
-    panel.innerHTML = '<div class="cec-card"><h2>' + heading + '</h2><p>' + description + '</p><div class="cec-actions">' +
-      '<button class="primary" type="button" data-cloak="' + primaryType + '">' + primaryLabel + '</button>' +
-      (enabled ? '<button type="button" data-cloak="' + (primaryType === 'blank' ? 'blob' : 'blank') + '">Use ' + (primaryType === 'blank' ? 'Blob' : 'About:Blank') + ' instead</button>' :
-        '<button type="button" data-cloak="blob">Open in Blob</button>') +
-      '<button class="secondary" type="button" data-continue>Continue without cloaking</button>' +
-      '</div><div class="cec-error" role="status" aria-live="polite"></div><div class="cec-note">Your browser may require a click to open a new window. Cosmic Entry will not be blocked if you choose to continue normally.</div></div>';
-    (document.body || document.documentElement).appendChild(panel);
-
-    panel.querySelectorAll('[data-cloak]').forEach(button => {
-      button.addEventListener('click', () => openCloaked(button.getAttribute('data-cloak')));
-    });
-    panel.querySelector('[data-continue]').addEventListener('click', () => {
-      try {
-        localStorage.setItem(PROMPT_KEY, 'true');
-        if (!enabled) localStorage.setItem(PREF_KEY, JSON.stringify({enabled:false,type:'blank'}));
-        sessionStorage.setItem(SKIP_SESSION_KEY, '1');
-      } catch (_) {}
-      panel.remove();
-      style.remove();
-    });
-  };
-
-  if (document.body) mountPrompt();
-  else document.addEventListener('DOMContentLoaded', mountPrompt, { once: true });
+  // Games Entry calls start itself before revealing games or consuming a
+  // pending return URL. The dashboard shells use the same gate before reveal.
+  if (/^\/(?:cosmic\/)?(?:index\.html|offline-packs(?:\.html)?)?$/i.test(location.pathname)) {
+    window.addEventListener('cosmic-account-authenticated', start);
+    window.addEventListener('cosmic-account-verification-pending', start);
+  }
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && window.__COSMIC_ENTRY_CLOAK_HANDLED__) {
+      showStatus(getPreference().type, 'Open your cloaked tab to continue.');
+    }
+  });
 })();

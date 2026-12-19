@@ -417,6 +417,11 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-home-browser.mjs
+      - name: Test default Auto Cloak after first-time sign-in and the owner exception
+        timeout-minutes: 3
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-required-cloak-browser.mjs
       - name: Test tour button across Command Center rerenders
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -439,8 +444,8 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-youtube-handoff-browser.mjs
-      - name: Play real Snow Rider 3D from a disconnected offline pack
-        timeout-minutes: 3
+      - name: Render real Snow Rider 3D through CDN failover and a disconnected offline pack
+        timeout-minutes: 4
         run: |
           set -euo pipefail
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

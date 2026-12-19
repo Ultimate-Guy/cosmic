@@ -1,0 +1,189 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import {chromium} from 'playwright-core';
+
+const entryPath='/pages/lessons/lessons.html';
+const settingsPath='/settings/settings.html';
+const workerSource=await readFile('worker.js','utf8');
+const {default:worker}=await import('data:text/javascript;base64,'+Buffer.from(workerSource).toString('base64'));
+async function asset(url){
+ const file=resolve('.'+(url.pathname==='/'?'/index.html':decodeURIComponent(url.pathname)));
+ if(!file.startsWith(process.cwd()+'/'))return new Response(null,{status:404});
+ try{
+  const data=await readFile(file);
+  const type=({'.html':'text/html','.js':'text/javascript','.json':'application/json','.css':'text/css'})[extname(file)];
+  return new Response(url.pathname===entryPath
+   ?String(data).replace("const WORKER_ORIGIN='https://cosmicv2.v75ultimate.workers.dev'",`const WORKER_ORIGIN=${JSON.stringify(origin)}`):data,
+   {headers:{'content-type':type||'application/octet-stream'}});
+ }catch(_){return new Response(null,{status:404});}
+}
+const env={ENTRY_ACCESS_CODE:'test-entry-code',COSMIC_ADMIN_PASSWORD:'test-owner-approval',
+ ASSETS:{fetch:req=>asset(new URL(req.url))}};
+const server=http.createServer(async(req,res)=>{
+ try{
+  const url=new URL(req.url,origin);
+  const form=req.method==='POST'&&url.pathname==='/api/entry-auth';
+  let response;
+  if(form||url.searchParams.has('mathFixture')||(url.pathname===entryPath&&req.headers.cookie?.includes('study_session='))){
+   const chunks=[];
+   if(form)for await(const chunk of req)chunks.push(chunk);
+   response=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,body:form?Buffer.concat(chunks):undefined}),env);
+  }else response=await asset(url);
+  const headers=Object.fromEntries(response.headers);
+  const cookies=response.headers.getSetCookie();
+  if(cookies.length)headers['set-cookie']=cookies;
+  res.writeHead(response.status,headers).end(Buffer.from(await response.arrayBuffer()));
+ }catch(error){console.error(error);res.writeHead(500).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox']});
+ async function fixture(username){
+  const context=await browser.newContext({serviceWorkers:'block'});
+  await context.route('https://**',route=>route.abort());
+  await context.route('**/api/**',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/api/entry-auth'){
+    if(route.request().headers()['content-type']?.startsWith('application/x-www-form-urlencoded'))return route.continue();
+    assert.equal(route.request().postDataJSON().code,'test-entry-code');
+   }
+   if(url.pathname==='/api/accounts/login')assert.equal(route.request().postDataJSON().username,username);
+   if(url.pathname==='/api/cosmic-profile'&&url.searchParams.get('username')!==username)
+    return route.fulfill({status:401,json:{ok:false,error:'unauthorized'}});
+   return route.fulfill({json:{ok:true,username,account_token:'local-fixture',preferred_name:'Fixture',profile:{username},global:{},notifications:[]},
+    headers:{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'}});
+  });
+  return context;
+ }
+ async function signIn(page,username){
+  await page.locator('#pass-field').fill('test-entry-code');
+  await page.locator('#entry-submit').click();
+  const form=page.locator('#cosmic-required-account');
+  await form.locator('[data-mode=login]').click();
+  await form.locator('[name=username]').fill(username);
+  await form.locator('[name=password]').fill('fixture-password');
+  await form.locator('button[type=submit]').click();
+ }
+ const fresh=await fixture('NewPlayer');
+ const apiHeaders={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Credentials':'true'};
+ await fresh.route('**/api/usernames/reserve',route=>route.fulfill({status:202,headers:apiHeaders,
+  json:{ok:true,pending:true,username:'NewPlayer',request_id:'fixture-id',request_token:'fixture-request'}}));
+ let approve;
+ const approval=new Promise(resolve=>{approve=resolve;});
+ await fresh.route('**/api/cosmic-features',async route=>{
+  if(route.request().postDataJSON()?.action!=='account_request_status')return route.fallback();
+  await approval;
+  return route.fulfill({headers:apiHeaders,json:{ok:true,username:'NewPlayer',status:'approved'}});
+ });
+ const original=await fresh.newPage();
+ await original.goto(origin+'/?mathFixture=1');
+ const mathForm=original.locator('#study-signin form');
+ await mathForm.locator('[name=code]').fill('test-entry-code');
+ await mathForm.locator('[name=admin_password]').fill('test-owner-approval');
+ assert.equal(fresh.pages().length,1,'no cloak launches on the math page');
+ await mathForm.getByRole('button',{name:'Enter',exact:true}).click();
+ await original.waitForURL('**'+entryPath);
+ const signup=original.locator('#cosmic-required-account');
+ await signup.locator('[name=username]').fill('NewPlayer');
+ await signup.locator('[name=password]').fill('fixture-password');
+ await signup.locator('[name=confirm]').fill('fixture-password');
+ await signup.getByRole('button',{name:'Send request for approval',exact:true}).click();
+ await signup.getByText(/waiting for the Cosmic owner to approve it/).waitFor();
+ assert.equal(fresh.pages().length,1,'the pending account request cannot launch a cloak');
+ assert.equal(await original.locator('#cosmic-entry-cloak').count(),0,'no type picker on first visit');
+ approve();
+ await signup.getByText(/Your account request was approved/).waitFor();
+ const opened=original.waitForEvent('popup');
+ await signup.locator('[name=password]').fill('fixture-password');
+ await signup.locator('button[type=submit]').click();
+ const popup=await opened;
+ await popup.locator('#cosmic-entry-frame').waitFor();
+ assert.equal(popup.url(),'about:blank');
+ const dashboard=popup.frameLocator('#cosmic-entry-frame');
+ await dashboard.locator('#cc-root .cc-feature').waitFor();
+ assert.equal(await dashboard.locator('.cc-no-cloak, #cc-auto-none, #cosmic-entry-cloak').count(),0);
+ // Settings can change future launches to Blob but cannot disable cloak.
+ const settings=await fresh.newPage();
+ await settings.addInitScript(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ await settings.goto(origin+settingsPath);
+ const blank=settings.locator('[data-auto-cloak=blank]');
+ await blank.waitFor();
+ assert.equal(await blank.getAttribute('aria-checked'),'true');
+ assert.equal(await settings.locator('[data-auto-cloak=off]').isVisible(),false);
+ assert.equal(await settings.evaluate(()=>{CosmicAutoCloak.setPreference('off');return CosmicAutoCloak.getPreference().enabled;}),true);
+ await settings.locator('[data-auto-cloak=blob]').click();
+ const returning=await fresh.newPage();
+ await returning.addInitScript(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ const expectedBlob=returning.waitForEvent('popup');
+ await returning.goto(origin+entryPath);
+ const blob=await expectedBlob;
+ await blob.locator('#cosmic-entry-frame').waitFor();
+ assert.match(blob.url(),/^blob:/);
+ await fresh.close();
+
+ // An older disabled preference and skip flag can't bypass the launch even if
+ // this browser blocks the automatic attempt. Retry opens the default cloak.
+ const legacy=await fixture('ExistingPlayer');
+ const legacyPage=await legacy.newPage();
+ await legacyPage.addInitScript(()=>{
+  if(window.top!==window.self)return;
+  localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blob'}));
+  localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
+  sessionStorage.setItem('cosmicAutoCloakSkipSessionV1','1');
+  const open=window.open;
+  window.open=(...args)=>window.allowFixturePopup?open.apply(window,args):null;
+ });
+ const deepLink='/offline-packs.html?view=fixture#cc-music-packs';
+ await legacyPage.goto(origin+deepLink);
+ await legacyPage.waitForURL('**'+entryPath);
+ await signIn(legacyPage,'ExistingPlayer');
+ const retry=legacyPage.getByRole('button',{name:'Open Cosmic',exact:true});
+ await retry.waitFor();
+ assert.equal(await legacyPage.locator('#site-content').isVisible(),false,'blocked popup does not reveal an uncloaked catalog');
+ assert.equal(await legacyPage.getByText(/continue without cloaking/i).count(),0);
+ await legacyPage.evaluate(()=>window.allowFixturePopup=true);
+ const retryPopup=legacyPage.waitForEvent('popup');
+ await retry.click();
+ const retried=await retryPopup;
+ await retried.locator('#cosmic-entry-frame').waitFor();
+ assert.equal(retried.url(),'about:blank');
+ const deepFrame=await (await retried.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
+ await deepFrame.waitForURL(origin+deepLink);
+ await deepFrame.getByRole('heading',{name:'Offline Packs',exact:true}).waitFor();
+ assert.equal(await deepFrame.locator('#cosmic-required-account').count(),0);
+ await legacy.close();
+
+ // An owner preference is separate from the shared browser preference.
+ const owner=await fixture('TheDevilAngel');
+ const ownerPage=await owner.newPage();
+ await ownerPage.addInitScript(()=>localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'})));
+ await ownerPage.goto(origin+entryPath);
+ const ownerOpening=ownerPage.waitForEvent('popup');
+ await signIn(ownerPage,'TheDevilAngel');
+ const ownerPopup=await ownerOpening;
+ await ownerPopup.locator('#cosmic-entry-frame').waitFor();
+ assert.equal(ownerPopup.url(),'about:blank','a legacy shared Off preference does not opt the owner out');
+ const ownerSettings=await owner.newPage();
+ await ownerSettings.addInitScript(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ await ownerSettings.goto(origin+settingsPath);
+ const off=ownerSettings.locator('[data-auto-cloak=off]');
+ await off.waitFor();
+ assert.equal(await off.getAttribute('aria-checked'),'false');
+ await off.click();
+ assert.equal(await ownerSettings.evaluate(()=>JSON.parse(localStorage.getItem('cosmicOwnerAutoCloakV1')).enabled),false);
+ await ownerSettings.goto(origin+'/');
+ await ownerSettings.locator('.cc-no-cloak').waitFor();
+ const settingsAgain=await owner.newPage();
+ await settingsAgain.addInitScript(()=>{sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');});
+ await settingsAgain.goto(origin+settingsPath);
+ await settingsAgain.locator('[data-auto-cloak=off]').waitFor();
+ // Replacing storage doesn't replace the verified identity in an open page.
+ await ownerSettings.evaluate(()=>localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'OtherPlayer',account_token:'other-token'})));
+ await settingsAgain.locator('[data-auto-cloak=off]').waitFor({state:'hidden'});
+ await owner.close();
+ console.log('Required Auto Cloak: real Worker math handoff, first signup and sign-in, About:Blank, saved Blob, legacy Off migration and popup retry, plus the verified owner exception passed.');
+}finally{await browser?.close();await new Promise(r=>server.close(r));}

@@ -19,18 +19,20 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 try{
   browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH,args:['--no-sandbox']});
+  const origin='http://127.0.0.1:'+server.address().port;
   const page=await browser.newPage({viewport:{width:1365,height:768},serviceWorkers:'block'});
   await page.addInitScript(()=>{
-    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'local-test'}));
+    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'local-test'}));
     sessionStorage.setItem('cosmicGamesUnlocked','1');
     sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
-    window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
-    localStorage.setItem('cosmicAutoCloakPromptV3','true');
-    localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+    localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
   });
-  await page.route('**/scripts/cosmic-required-account.js**',r=>r.fulfill({status:200,contentType:'text/javascript',body:''}));
-  await page.route('**/api/**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,profile:{username:'SmokeTest'},notifications:[],global:{}})}));
-  await page.goto('http://127.0.0.1:'+server.address().port+'/',{waitUntil:'domcontentloaded'});
+  await page.route('https://**',r=>r.abort());
+  await page.route('**/api/**',r=>r.fulfill({
+    json:{ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}},
+    headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}
+  }));
+  await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
   await page.locator('#cosmic-weekly-tour-open').waitFor({state:'visible'});
   await page.waitForFunction(()=>!!document.querySelector('#cc-root .cc-feature'));
   await page.evaluate(()=>{window.__testPanel=document.querySelector('#cosmic-weekly-highlights');window.__testButton=document.querySelector('#cosmic-weekly-tour-open');});

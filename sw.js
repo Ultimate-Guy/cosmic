@@ -241,15 +241,15 @@ self.addEventListener('fetch', event => {
       const packCache = await caches.open(PACK_CACHE);
       const hit = await packCache.match(event.request) ||
         await packCache.match(event.request, { ignoreSearch: true });
-      if (hit) return event.request.mode === 'navigate' ? offlinePackNavigation(hit) : hit;
-      try {
-        const res = await fetch(event.request);
-        if (res && res.ok) return res;
-      } catch (_) {}
+      if (hit?.ok) return event.request.mode === 'navigate' ? offlinePackNavigation(hit) : hit;
+      // A live page here would hide an incomplete install and stop working
+      // as soon as the player disconnects. Explicit pack URLs are cache-only.
       if (event.request.mode === 'navigate') {
-        return caches.match(OFFLINE_URL);
+        return new Response('<!doctype html><meta name="viewport" content="width=device-width"><title>Offline pack missing</title><h1>Offline pack missing</h1><p>Reconnect and reopen the pack to repair it, or reinstall it in Cosmic Studio.</p>', {
+          status:503, headers:{'Content-Type':'text/html; charset=UTF-8'}
+        });
       }
-      return new Response('', { status: 404, statusText: 'Not Found' });
+      return new Response('Offline pack asset missing', {status:404});
     })());
     return;
   }

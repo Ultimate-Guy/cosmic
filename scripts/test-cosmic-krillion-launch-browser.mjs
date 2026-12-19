@@ -20,8 +20,8 @@ try{
     const context=await browser.newContext({viewport,serviceWorkers:'block'});
     await context.addInitScript(()=>{
       sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
-      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
-      localStorage.setItem('cosmicAutoCloakPromptV3','true');localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock'}));
+      localStorage.setItem('cosmicAutoCloakPromptV3','true');localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
       localStorage.setItem('savedCloak','classroom');
     });
     await context.route('**/*',async route=>{
@@ -33,7 +33,7 @@ try{
       if(url.origin==='https://cosmicv2.v75ultimate.workers.dev' && url.pathname.startsWith('/pages/lessons/Krillion/')){
         return route.fulfill({response:await route.fetch({url:base+url.pathname+url.search})});
       }
-      if(url.pathname.startsWith('/api/'))return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,preferred_name:'Smoke Test',profile:{username:'SmokeTest'},notifications:[],global:{}})});
+      if(url.pathname.startsWith('/api/'))return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,preferred_name:'Smoke Test',profile:{username:'TheDevilAngel'},notifications:[],global:{}})});
       return route.abort();
     });
     const page=await context.newPage();

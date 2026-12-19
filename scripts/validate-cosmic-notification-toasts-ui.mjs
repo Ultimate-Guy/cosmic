@@ -33,7 +33,7 @@ const installVerifiedAccount=async(scope,username)=>{
  await scope.addInitScript(name=>{
   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:name,account_token:'cosmic-notification-smoke-token'}));
   localStorage.setItem('cosmicAutoCloakPromptV3','true');
-  localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+  localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
   sessionStorage.setItem('cosmicGamesUnlocked','1');
   sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
  },username);
@@ -51,7 +51,7 @@ try{
   await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
-  await installVerifiedAccount(page,'__cosmic_notification_ui_test__');
+  await installVerifiedAccount(page,'TheDevilAngel');
   let listCalls=0,readIds=[];
   let publicCalls=0,updatesCalls=0;
   let siteState={ok:true,global:{}};
@@ -128,7 +128,7 @@ try{
   await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
-  await installVerifiedAccount(page,'__cosmic_public_notice_test__');
+  await installVerifiedAccount(page,'TheDevilAngel');
   let publicCalls=0,updatesCalls=0;
   let siteState={ok:true,global:{}};
   let updatesHtml=updateCard('Oct 20, 2026','Existing update','Already published before this visit.');
@@ -171,7 +171,7 @@ try{
   await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const page=await context.newPage();
-  await installVerifiedAccount(page,'__cosmic_hidden_test__');
+  await installVerifiedAccount(page,'TheDevilAngel');
   let listCalls=0;
   let hiddenNotification=null;
   await page.route('**/api/cosmic-features',async route=>{
@@ -207,7 +207,7 @@ try{
   await context.addCookies([LIVE_SESSION]);
   contexts.push(context);
   const first=await context.newPage(),second=await context.newPage();
-  await installVerifiedAccount(context,'__cosmic_multitab_test__');
+  await installVerifiedAccount(context,'TheDevilAngel');
   let listCalls=0,deliver=false;
   const event={id:'shared-tab-notification',type:'achievement',title:'One notification across tabs',body:'The account should not get duplicate popups.',href:'cosmic-features.html#notifications',created_at:Date.now()};
   await context.addInitScript(()=>{

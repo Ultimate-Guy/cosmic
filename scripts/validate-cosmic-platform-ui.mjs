@@ -14,7 +14,7 @@ async function installTestAccount(page,username,entrySession=false){
   await page.addInitScript(({username,entrySession})=>{
     localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username,account_token:'cosmic-ui-smoke-token'}));
     localStorage.setItem('cosmicAutoCloakPromptV3','true');
-    localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+    localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
     if(entrySession){
       sessionStorage.setItem('cosmicGamesUnlocked','1');
       sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
@@ -63,8 +63,6 @@ async function installTestAccount(page,username,entrySession=false){
   }));
 }
 async function clearBlockingOverlays(p,{dismissTour=false}={}){
-  const noCloakChoice=p.locator('#cc-auto-none');
-  if(await noCloakChoice.isVisible().catch(()=>false)) await noCloakChoice.click().catch(()=>{});
   if(dismissTour){
     const initialTourExit=p.locator('#cst-exit');
     if(await initialTourExit.isVisible().catch(()=>false)) await initialTourExit.click().catch(()=>{});
@@ -79,7 +77,7 @@ try{
   const context=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   await context.addCookies([LIVE_SESSION]);
   const page=await context.newPage();
-  await installTestAccount(page,'CosmicPlatformSmoke');
+  await installTestAccount(page,'TheDevilAngel');
   page.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   page.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Script HTTP '+r.status()+' '+r.url())});
   let firstMainFrameNavigation=true;
@@ -192,7 +190,7 @@ try{
   const flowContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   await flowContext.addCookies([LIVE_SESSION]);
   const flowPage=await flowContext.newPage();
-  await installTestAccount(flowPage,'CosmicPlatformFlow',true);
+  await installTestAccount(flowPage,'TheDevilAngel',true);
   flowPage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await flowPage.goto(ORIGIN+'/?platformTourSmoke=1',{waitUntil:'domcontentloaded',timeout:30000});
   await flowPage.waitForSelector('#cosmic-weekly-tour-open',{state:'visible',timeout:20000});
@@ -248,7 +246,7 @@ try{
   const staleContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   await staleContext.addCookies([LIVE_SESSION]);
   const stalePage=await staleContext.newPage();
-  await installTestAccount(stalePage,'CosmicPlatformStale',true);
+  await installTestAccount(stalePage,'TheDevilAngel',true);
   stalePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   await stalePage.addInitScript(()=>{
     try{localStorage.setItem('cosmicSiteTourV6State',JSON.stringify({version:2,opens:2,active:true,step:2,awaitingEntry:false,mode:'weekly'}));}catch(_){}
@@ -272,7 +270,7 @@ try{
   const featureContext=await browser.newContext({viewport:{width:1365,height:768},serviceWorkers:'block'});
   await featureContext.addCookies([LIVE_SESSION]);
   const featurePage=await featureContext.newPage();
-  await installTestAccount(featurePage,'CosmicFeatureTourSmoke',true);
+  await installTestAccount(featurePage,'TheDevilAngel',true);
   featurePage.on('pageerror',e=>failures.push(String(e?.stack||e?.message||e)));
   featurePage.on('response',r=>{if(r.request().resourceType()==='script'&&r.status()>=400)failures.push('Feature Center script HTTP '+r.status()+' '+r.url())});
   const expectedFeatureSteps=[

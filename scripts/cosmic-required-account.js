@@ -227,6 +227,22 @@
     return data;
   }
 
+  // Keep the identity bound to the username/token pair accepted by Cloud.
+  // Cached Offline Packs access and verification pending are not proof of identity.
+  let verifiedAccount = null;
+  function verifiedUsername() {
+    if (!verifiedAccount || window.__COSMIC_ACCOUNT_AUTHENTICATED__ !== true ||
+        window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ === true) return '';
+    const current = read(ACCOUNT_KEY, {});
+    return current?.username === verifiedAccount.username && savedAccountToken(current) === verifiedAccount.token
+      ? verifiedAccount.username : '';
+  }
+  function activateVerifiedAccount(account) {
+    verifiedAccount = {username: account.username, token: savedAccountToken(account)};
+    window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ = false;
+    setActive(account);
+  }
+
   const accountVerificationCache=new Map();
   const ACCOUNT_VERIFICATION_CACHE_MS=15000;
   function savedAccountToken(account) {
@@ -327,6 +343,7 @@
   }
 
   function clearEntrySession() {
+    verifiedAccount = null;
     window.__COSMIC_ENTRY_ACCEPTED__ = false;
     window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
     window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ = false;
@@ -436,6 +453,7 @@
   window.CosmicAccount = Object.freeze({
     logout,
     requestPrxyTicket,
+    verifiedUsername,
     isSignedIn: () => {
       const account = read(ACCOUNT_KEY, {});
       return !!(account.username && (account.account_token || account.accountToken));
@@ -582,7 +600,7 @@
     };
     const finishAuthenticatedLogin=async(account)=>{
       if(!account?.account_token||!(await verify(account)))throw new Error('account-verification-failed');
-      setActive(account);
+      activateVerifiedAccount(account);
       dismissOverlay(overlay);
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;
       try{window.dispatchEvent(new Event('cosmic-account-authenticated'));}catch(_){}
@@ -944,6 +962,7 @@
     if (isLocalOfflineShell()) {
       const saved = read(ACCOUNT_KEY, {});
       if (saved?.username && savedAccountToken(saved)) {
+        verifiedAccount = null;
         setActive({ ...saved, account_token: savedAccountToken(saved) });
         window.__COSMIC_OFFLINE_MODE__ = true;
         window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
@@ -970,6 +989,7 @@
     const sameStoredAccount = !!existing?.username && existing.username === latest?.username &&
       !!existingToken && existingToken === latestToken;
     if(verified===null&&sameStoredAccount){
+      verifiedAccount = null;
       setActive({...existing,account_token:existingToken});
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=false;
       window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__=true;
@@ -982,7 +1002,7 @@
     hideAccountVerificationPending();
     if (verified && sameStoredAccount) {
       const activeAccount={...existing,account_token:existingToken};
-      setActive(activeAccount);
+      activateVerifiedAccount(activeAccount);
       if (!isEntryPage && hasEntry()) {
         try { sessionStorage.setItem('cosmicGamesAccessGrantedV1','1'); } catch (_) {}
       }
@@ -992,6 +1012,8 @@
       if(isEntryPage&&hasEntry())void maybePromptPrivateIdentity(activeAccount);
       return;
     }
+    verifiedAccount = null;
+    window.__COSMIC_ACCOUNT_AUTHENTICATED__ = false;
     if (generation === authGeneration) mount();
   }
 
@@ -1026,8 +1048,9 @@
     const token=savedAccountToken(saved);
     if(!saved?.username||!token)return;
     const verified=await verify(saved,{force:true});
-    if(verified===true){
-      setActive({...saved,account_token:token});
+    const current=read(ACCOUNT_KEY,{});
+    if(verified===true&&current?.username===saved.username&&savedAccountToken(current)===token){
+      activateVerifiedAccount({...saved,account_token:token});
       if(document.documentElement?.dataset)delete document.documentElement.dataset.cosmicCachedOffline;
       window.__COSMIC_OFFLINE_MODE__=false;
       window.__COSMIC_ACCOUNT_AUTHENTICATED__=true;

@@ -34,11 +34,14 @@ probe() {
       echo '::warning::Geometry Dash did not serve the manifest recovery, controller, and windowed playback patch.'
       return 1
     fi
-    local offline_headers installer
+    local offline_headers installer_headers installer
     offline_headers=$(curl -fsSI --max-time 12 "$origin$path?offline=1") || return 1
-    installer=$(curl -fsS --max-time 12 "$origin/offline-install") || return 1
-    if ! grep -qi '^x-cosmic-gd-offline: [a-f0-9]' <<< "$offline_headers" || [[ "$installer" != *'id="install"'* || "$installer" != *'gd_assets.json'* ]]; then
-      echo '::warning::Geometry Dash offline installer or cached-shell route did not deploy.'
+    installer_headers=$(curl -fsSI --max-time 12 "$origin/offline-install?studio=1") || return 1
+    installer=$(curl -fsS --max-time 12 "$origin/offline-install?studio=1") || return 1
+    if ! grep -qi '^x-cosmic-gd-offline: [a-f0-9]' <<< "$offline_headers" ||
+       ! grep -qi $'^content-security-policy: frame-ancestors https://cosmicv2\.v75ultimate\.workers\.dev[\r]*$' <<< "$installer_headers" ||
+       [[ "$installer" != *'cosmic-geometry-install-start'* || "$installer" != *'gd_assets.json'* ]]; then
+      echo '::warning::Geometry Dash Studio installer bridge or cached-shell route did not deploy.'
       return 1
     fi
   fi

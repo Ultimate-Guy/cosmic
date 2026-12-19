@@ -27,16 +27,16 @@ try{
     const u=new URL(route.request().url());
     if(u.origin===base)return route.fallback();
     if(u.pathname==='/api/cosmic-profile')profileRequests++;
-    if(u.pathname.startsWith('/api/'))return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'SmokeTest'},notifications:[],global:{}})});
+    if(u.pathname.startsWith('/api/'))return route.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}})});
     return route.abort();
   });
   await page.goto(base+'/pages/lessons/poki-shell.html');
   await page.evaluate(()=>{
     sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
-    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
-    localStorage.setItem('cosmicAutoCloakPromptV3','true');localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:false,type:'blank'}));
+    localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock'}));
+    localStorage.setItem('cosmicAutoCloakPromptV3','true');localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
     localStorage.setItem('savedCloak','classroom');
-    localStorage.setItem('cosmicProfile:SmokeTest',JSON.stringify({favorites:['game:krillion'],stats:{'game:krillion':{opens:3}},recent:['game:krillion']}));
+    localStorage.setItem('cosmicProfile:TheDevilAngel',JSON.stringify({favorites:['game:krillion'],stats:{'game:krillion':{opens:3}},recent:['game:krillion']}));
   });
   await page.goto(base+'/pages/lessons/poki-shell.html?slug=drive-mad',{waitUntil:'domcontentloaded'});
   assert.equal(await page.title(),'Home');

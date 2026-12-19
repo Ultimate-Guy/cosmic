@@ -1,0 +1,218 @@
+// Manual, non-deploying test. Only candidate wrapper and login.js bytes are
+// served from the checkout. Accounts, Entry, Pages status, CDN and Rook are live.
+// Never emit raw browser network data, API bodies, credentials or tokens.
+import {randomBytes} from 'node:crypto';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {chromium} from 'playwright-core';
+import {acquireLiveSessionCookie} from './cosmic-live-session.mjs';
+
+const origin='https://cosmicv2.v75ultimate.workers.dev';
+const originLogin=origin+'/apps/cosmic-pr-xy/login.html';
+const loginJs=origin+'/apps/cosmic-pr-xy/login.js';
+const statusPath=origin+'/apps/cosmic-pr-xy/session-check.html';
+const rook='wss://rook.hciledcloud.com/sync/';
+// Distinct saved string, same public endpoint (443 is the default WSS port).
+const savedWisp='wss://rook.hciledcloud.com:443/sync/';
+const target='https://www.iana.org/domains/reserved';
+const cdnBase='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@';
+const catalog=JSON.parse(await readFile('apps/apps.json','utf8'));
+const candidate=catalog.find(app=>app.name==='Cosmic Pr-xy')?.path;
+if(candidate!==cdnBase+'ed711ffd25eac12377e9b64b7a4d463291600981/index.svg')throw Error('Unexpected candidate pin');
+const rollback=cdnBase+'86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
+const launcher=url=>origin+'/apps/app.html?'+new URLSearchParams({url,name:'Cosmic Pr-xy'});
+const source=await readFile('worker.js');
+const {default:worker}=await import('data:text/javascript;base64,'+source.toString('base64'));
+const candidateLogin=await readFile('apps/cosmic-pr-xy/login.js');
+const requireThat=(pass,message)=>{if(!pass)throw Error(message);};
+
+let username=process.env.COSMIC_PRXY_TEST_USERNAME?.trim();
+let password=process.env.COSMIC_PRXY_TEST_PASSWORD;
+let device=process.env.COSMIC_PRXY_TEST_DEVICE_ID?.trim();
+let adminSession, managed=false;
+async function send(path,input,token){
+  const response=await fetch(origin+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',
+    'X-Cosmic-Device':device,...(token?{Authorization:'Bearer '+token}:{})},
+    body:JSON.stringify(input),redirect:'error',signal:AbortSignal.timeout(10000)});
+  return {status:response.status,data:await response.json().catch(()=>({}))};
+}
+async function rotate(next){
+ const result=await send('/api/admin/test-account',{password:next},adminSession);
+ requireThat([200,201].includes(result.status)&&result.data.ok===true&&result.data.username==='testuser',`Managed test account HTTP ${result.status}`);
+}
+async function prepare(){
+ if(username&&password&&/^[a-f0-9]{32}$/i.test(device||''))return;
+ requireThat(!username&&!password&&!device,'Dedicated test-account configuration is incomplete');
+ requireThat(process.env.COSMIC_PRXY_MANAGED_ACCOUNT==='true','No dedicated or authorized managed test account available');
+ device=randomBytes(16).toString('hex');
+ const result=await send('/api/admin/session',{username:'TheDevilAngel',password:process.env.COSMIC_ENTRY_OWNER_PASSWORD});
+ requireThat(result.status===200&&result.data.ok&&typeof result.data.token==='string',`Managed test-account authorization HTTP ${result.status}`);
+ adminSession=result.data.token;
+ username='testuser';password=randomBytes(32).toString('hex');
+ await rotate(password);
+ managed=true;
+}
+
+async function wispStorage(frame,custom){
+ return frame.evaluate(async value=>{
+  const db=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open('dub-opt');
+   req.onupgradeneeded=()=>req.result.createObjectStore('kv');
+   req.onsuccess=()=>resolve(req.result); req.onerror=()=>reject(req.error);
+  });
+  try{
+   return await new Promise((resolve,reject)=>{
+    const tx=db.transaction('kv',value===undefined?'readonly':'readwrite');
+    const store=tx.objectStore('kv');const req=store.get('options');let server;
+    req.onsuccess=()=>{
+     const opts=typeof req.result==='string'?JSON.parse(req.result):req.result;
+     server=opts?.wServer;
+     if(value!==undefined)store.put({...opts,wServer:value},'options');
+    };
+    tx.oncomplete=()=>resolve(server);tx.onerror=tx.onabort=()=>reject(tx.error);
+   });
+  }finally{db.close();}
+ },custom);
+}
+
+const temp=await mkdtemp(join(tmpdir(),'cosmic-rook-account-'));
+const netLog=join(temp,'netlog.json');
+let browser, stage='obtain approved Entry and test account', failed=false, navigated=false;
+try{
+ const cookie=await acquireLiveSessionCookie(origin,process.env.COSMIC_ENTRY_ACCESS_CODE);
+ await prepare();
+ browser=await chromium.launch({executablePath:process.env.CHROME_PATH,headless:true,args:['--no-sandbox',`--log-net-log=${netLog}`]});
+ for(const [label,custom] of [['fresh profile',undefined],['saved custom Wisp',savedWisp]]){
+  const context=await browser.newContext({serviceWorkers:'allow'});
+  const page=await context.newPage();
+  page.setDefaultTimeout(22000);
+  const base=new URL('.',candidate).href;
+  const navs=[];
+  let statusChecks=0;
+  page.on('response',response=>{
+   const url=response.url();
+   if(url===statusPath&&response.status()===200)statusChecks++;
+   if(url.startsWith(base)&&/^(?:q\/r\/|k\/)/.test(url.slice(base.length))&&response.request().isNavigationRequest())
+    navs.push({status:response.status(),worker:response.fromServiceWorker(),path:url.slice(base.length).split('?')[0].startsWith('k/')?'k':'q/r'});
+  });
+  try{
+   await context.addCookies([{...cookie,httpOnly:true,secure:true,sameSite:'None'}]);
+   // Only this identifier is preseeded. Account and status cookies must come
+   // from production's real first-party sign-in, not from the test harness.
+   await context.addInitScript(({firstParty,id})=>{
+    if(location.origin===firstParty&&window===window.top)localStorage.setItem('cosmicDeviceIdV1',id);
+   },{firstParty:origin,id:device});
+   for(const pin of [candidate,rollback]){
+    const url=launcher(pin);
+    const res=await worker.fetch(new Request(url),{});
+    requireThat(res.status===200&&res.headers.has('Content-Security-Policy'),'Candidate Worker did not allow the exact launcher');
+    const html=await res.text();
+    requireThat(html.includes(`src="${pin}"`),'Candidate Worker emitted an unexpected iframe');
+    await context.route(url,route=>route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:html}));
+   }
+   await context.route(loginJs,route=>route.fulfill({contentType:'text/javascript',body:candidateLogin}));
+   stage=`${label}: signed-out launcher and saved preference`;
+   await page.goto(launcher(candidate),{waitUntil:'domcontentloaded'});
+   let frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+   const link=frame.locator('#cg-continue');
+   await link.waitFor({state:'visible'});
+   requireThat(await wispStorage(frame,custom)===undefined,'Signed-out launcher seeded a setting or profile not clean');
+   stage=`${label}: real Cosmic login and exact launcher return`;
+   const expectedLogin=originLogin+'?'+new URLSearchParams({return:launcher(candidate)});
+   const rawLogin=originLogin+'?'+new URLSearchParams({return:candidate});
+   requireThat(await link.getAttribute('href')===rawLogin,'Candidate did not offer the exact first-party login link');
+   await Promise.all([link.click(),page.waitForURL(expectedLogin,{waitUntil:'domcontentloaded'})]).catch(()=>{
+    const current=new URL(page.url());
+    if(current.href===rawLogin)throw Error('Login loaded, but the candidate return was not rewritten to the remembered wrapper');
+    throw Error('Candidate link did not reach the exact first-party login URL');
+   });
+   await page.getByLabel('Username').fill(username);
+   await page.getByLabel('Password').fill(password);
+   const result=page.waitForResponse(res=>res.url()===origin+'/api/accounts/login'&&res.request().method()==='POST');
+   const verify=page.waitForResponse(res=>res.url().startsWith(origin+'/api/cosmic-profile?')&&res.status()===200).catch(()=>null);
+   await page.getByRole('button',{name:'Log in',exact:true}).click();
+   const login=await result;
+   requireThat(login.status()===200,`Real account login HTTP ${login.status()}`);
+   requireThat(await verify,'Real Cloud profile verification did not return HTTP 200');
+   await page.waitForURL(launcher(candidate),{waitUntil:'domcontentloaded'});
+   frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+   const address=frame.getByPlaceholder('Search Google or type URL',{exact:true});
+   await address.waitFor({state:'visible'});
+   requireThat(statusChecks>=2,'Real embedded Cosmic status was not reached before and after sign-in');
+   requireThat(await wispStorage(frame)=== (custom??rook),'Candidate changed the saved custom Wisp or did not seed Rook when empty');
+   console.log(`PASS ${label}: real Cosmic login HTTP 200, verified Cloud profile, exact wrapper, live embedded status, ${custom?'saved custom Wisp preserved':'fresh Rook default'}.`);
+   for(const route of custom?['q/r']:['q/r','k']){
+    stage=`${label}: real Rook on ${route}`;
+    const before=navs.length;
+    try{
+     if(route==='q/r'){
+      await address.fill(target);await address.press('Enter');
+     }else{
+      // Exercise the same bundled existing controller as the local legacy
+      // route test. No replacement controller or 2.1.0 assets are loaded.
+      await frame.waitForFunction(()=>!!window.scr?.db);
+      await frame.waitForFunction(async()=> (await navigator.serviceWorker.getRegistrations()).some(r=>r.active?.scriptURL.endsWith('/s_sw.js')));
+      await frame.evaluate(url=>{
+       const view=window.scr.createFrame();view.frame.id='cosmic-review-engine';
+       Object.assign(view.frame.style,{position:'fixed',inset:'0',width:'100%',height:'100%',zIndex:'2147483647'});
+       document.body.append(view.frame);view.go(url);
+      },target);
+     }
+     const deadline=Date.now()+28000;
+     let rendered=false;
+     while(Date.now()<deadline&&!rendered){
+      for(const child of page.frames())if(child.url().startsWith(base+route+'/')){
+       try{
+        rendered=await child.getByRole('heading',{name:'IANA-managed Reserved Domains',exact:true}).isVisible() &&
+          await child.getByText(/example\.com/i).first().isVisible();
+       }catch(_){}
+      }
+      if(!rendered)await new Promise(r=>setTimeout(r,180));
+     }
+     const observed=navs.slice(before).filter(n=>n.path===route);
+     requireThat(rendered&&observed.some(n=>n.status===200&&n.worker)&&!observed.some(n=>n.status>=500),
+      `Missing visible page/clean service-worker navigation; HTTP ${observed.map(n=>n.status).join(',')||'none'}`);
+     navigated=true;
+     console.log(`PASS ${stage}: expected public page rendered through the actual candidate service worker.`);
+    }catch(err){failed=true;console.error(`::error title=Candidate route::${stage}: ${err.message.startsWith('Missing visible')?err.message:'browser did not complete the route'}`);}
+   }
+   stage=`${label}: rollback launcher with the same browser storage`;
+   await page.goto(launcher(rollback),{waitUntil:'domcontentloaded'});
+   frame=await (await page.locator('#appframe').elementHandle()).contentFrame();
+   requireThat(frame.url()===rollback||await frame.waitForURL(rollback,{waitUntil:'domcontentloaded'}).then(()=>true),'Wrong rollback pin');
+   await frame.getByPlaceholder('Search Google or type URL',{exact:true}).waitFor({state:'visible'});
+   requireThat(await wispStorage(frame)===(custom??rook),'Rollback changed the active saved Wisp setting');
+   console.log(`PASS ${stage}: old pin opened while signed in, ${custom?'custom Wisp':'Rook selection'} remained saved.`);
+  }catch(err){
+   failed=true;
+   const detail=/^(?:Candidate did not offer the exact first-party login link|Login loaded, but the candidate return was not rewritten to the remembered wrapper|Candidate link did not reach the exact first-party login URL|Real account login HTTP \d+|Real Cloud profile verification did not return HTTP 200|Real embedded Cosmic status was not reached before and after sign-in|Candidate changed the saved custom Wisp or did not seed Rook when empty|Rollback changed the active saved Wisp setting)$/.test(err.message)?err.message:'Browser check did not reach the expected state';
+   console.error(`::error title=Real account Rook check::${stage}: ${detail}`);
+  }finally{await context.close();}
+ }
+}catch(err){
+ failed=true;
+ const allowed=/^(?:Entry session acquisition failed with HTTP \d+|Managed test[- ]account.*HTTP \d+|No dedicated or authorized managed test account available|Dedicated test-account configuration is incomplete|COSMIC_ENTRY_[A-Z_]+ is not set; live validation requires the .+)$/;
+ console.error(`::error title=Rook pre-deploy setup::${stage}: ${allowed.test(err.message)?err.message:'setup failed'}`);
+}finally{
+ await browser?.close();
+ try{
+  if(navigated){
+   const {constants,events}=JSON.parse(await readFile(netLog,'utf8'));
+   const types=constants.logEventTypes;
+   const ids=new Set(events.filter(e=>e.type===types.URL_REQUEST_START_JOB&&e.params?.url===rook).map(e=>e.source.id));
+   const frames=type=>events.filter(e=>ids.has(e.source.id)&&e.type===type&&[1,2].includes(e.params?.opcode)&&e.params.payload_length>0).length;
+   const sent=frames(types.WEBSOCKET_SENT_FRAME_HEADER),received=frames(types.WEBSOCKET_RECV_FRAME_HEADER);
+   if(!sent||!received){failed=true;console.error('::error title=Rook socket::No bidirectional Rook payload evidence');}
+   else console.log(`PASS real Rook WebSocket: ${sent} data frames sent, ${received} received.`);
+  }
+ }catch(_){failed=true;console.error('::error title=Rook socket::Unable to read transport evidence');}
+ finally{
+  await rm(temp,{recursive:true,force:true});
+  if(managed){
+   try{await rotate(randomBytes(32).toString('hex'));console.log('Managed test password rotated; prior test sessions revoked.');}
+   catch(_){failed=true;console.error('::error title=Managed test cleanup::Could not confirm test-password rotation');}
+  }
+ }
+}
+if(failed||!navigated)process.exitCode=1;

@@ -80,7 +80,7 @@ function check() {
   if(process.env.COSMIC_VERIFY_PRXY_HANDOFF==='1'){
     const registry=JSON.parse(readSignedPage('/apps/apps.json',cookie).body);
     const prxy=registry.filter(app=>app.name==='Cosmic Pr-xy');
-    const launcher='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb/index.svg';
+    const launcher='https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
     if(prxy.length!==1||prxy[0].path!==launcher||registry.some(app=>String(app.path).includes('cosmicpr0xy.p-5778.workers.dev')))throw new Error('Unexpected production Pr-xy launcher.');
     for (const path of [launcher,'https://cosmicpr0xy.p-5778.workers.dev/']) {
       const launcherPath='/apps/app.html?url='+encodeURIComponent(path)+'&name=Cosmic+Pr-xy';

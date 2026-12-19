@@ -84,12 +84,12 @@ try {
  assert.ok(await contrast(music.locator('#search'))>=4.5,'Music search has readable contrast');
  // Exercise the real protected Entry and Games markup with mock account APIs.
  const catalogCtx=await browser.newContext({viewport:{width:1366,height:768},serviceWorkers:'block'});
- await catalogCtx.route('**/api/**',route=>route.fulfill({json:{ok:true,items:[],preferred_name:'LightTest',profile:{username:'LightTest'},global:{},notifications:[]},headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}}));
  await catalogCtx.route('https://**',route=>route.abort());
+ await catalogCtx.route('**/api/**',route=>route.fulfill({json:{ok:true,items:[],preferred_name:'LightTest',profile:{username:'TheDevilAngel'},global:{},notifications:[]},headers:{'access-control-allow-origin':origin,'access-control-allow-credentials':'true'}}));
  await catalogCtx.addInitScript(()=>{
    localStorage.setItem('cosmic-color-mode','light');
-   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'LightTest',account_token:'mock'}));
-   localStorage.setItem('cosmicAutoCloakPromptV3','true');
+   localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock'}));
+   localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
  });
  const catalog=await catalogCtx.newPage();
  const catalogUrl=origin+'/pages/lessons/lessons.html';

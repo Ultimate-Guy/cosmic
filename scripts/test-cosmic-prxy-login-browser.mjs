@@ -11,7 +11,8 @@ const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const pinned=allowed.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580');
 const prior=allowed.replace('@main','@0b0da010966226a94147d6fcb54f6577d7a4c0eb');
 const previous=allowed.replace('@main','@c1709d73b3d13e352e222bac4e98dc0486dad839');
-const current=allowed.replace('@main','@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb');
+const rollback=allowed.replace('@main','@86a8d8fb2872460e0cc9f6d89c31833dbd783fbb');
+const current=allowed.replace('@main','@ed711ffd25eac12377e9b64b7a4d463291600981');
 const username='Cosmic fixture', password='fixture-only-password', token='fixture-only-account-token';
 const statusId='cbcf1159-bcff-4269-9191-990102db68c1';
 let revoked=false;
@@ -77,7 +78,7 @@ try {
       const req=route.request(), url=new URL(req.url()), body=req.postData();
       if(url.origin!==origin){
         if(body?.includes(password) || (await req.allHeaders()).authorization) nonCosmicCredentialRequests++;
-        if([allowed,pinned,prior,previous,current].includes(url.href)||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
+        if([allowed,pinned,prior,previous,current,rollback].includes(url.href)||url.href==='https://ultimate-guy.github.io/dogehub-staticv2/index.svg') return route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg"/>'});
         if(url.href===cdn+'/sandbox-test') return route.fulfill({contentType:'text/html',body:`<iframe sandbox="allow-top-navigation-by-user-activation" src="/button"></iframe>`});
         if(url.href===cdn+'/button') return route.fulfill({contentType:'text/html',body:`<a target="_top" href="${origin+loginPath}">Continue with Cosmic</a>`});
         return route.abort();
@@ -214,7 +215,7 @@ try {
   await frameTest.close();
 
   // A broken optional config endpoint must not turn an exact allowed link into a fallback.
-  for (const target of [allowed,pinned,prior,previous,current]) {
+  for (const target of [allowed,pinned,prior,previous,current,rollback]) {
     const page=await open({entry:true});
     await page.route(origin+'/api/cosmic-pr-xy/return-config',route=>route.abort('failed'));
     await page.goto(origin+loginPath+'?return='+encodeURIComponent(target));
@@ -225,7 +226,8 @@ try {
 
   const exactLauncher=origin+'/apps/app.html?url='+allowed+'&name=Cosmic%20Pr-xy';
   const pinnedLauncher=origin+'/apps/app.html?'+new URLSearchParams({url:current,name:'Cosmic Pr-xy'});
-  for (const [value,want] of [[allowed,allowed],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
+  const rollbackLauncher=origin+'/apps/app.html?'+new URLSearchParams({url:rollback,name:'Cosmic Pr-xy'});
+  for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,allowed],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
     ['https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg?next=https://evil.test',origin+appPath],

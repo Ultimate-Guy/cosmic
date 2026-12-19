@@ -31,7 +31,8 @@ const catalog = buildOfflinePackCatalog(localGames, ugsGames, {
 assert.ok(catalog.length >= 3000, `Expected 3,000+ owner-repository offline candidates, got ${catalog.length}`);
 assert.ok(catalog.some(g=>g.name==='Real Geometry Dash'&&g.path===offlinePacks.GEOMETRY_OFFLINE.catalog));
 assert.equal(isOfflinePackSupported({name:'Real Geometry Dash',path:offlinePacks.GEOMETRY_OFFLINE.catalog+'?arbitrary=1'}),false);
-assert.match(studioHtml,/location\.assign\(CosmicOfflinePacks\.GEOMETRY_OFFLINE\.install\)/);
+assert.match(studioHtml,/await CosmicOfflinePacks\.installGeometryOfflinePack\(/);
+assert.doesNotMatch(studioHtml,/location\.assign\(CosmicOfflinePacks\.GEOMETRY_OFFLINE\.install\)/);
 assert.match(ccJs,/Play installed Geometry Dash/);
 assert.ok(!catalog.some(g=>g.source==='GN-Math'), 'Third-party GN-Math repository entries are excluded');
 for (const path of ['https://poki.com/en/g/drive-mad','pages/lessons/poki-shell.html?slug=drive-mad','https://cosmicv2.v75ultimate.workers.dev/ugs-cdn/gh/freebuisness/html@568ef84b81470690711481f1ed8e3379f4cc21ad/45-fix2.html','https://cdn.jsdelivr.net/gh/other/game@568ef84b81470690711481f1ed8e3379f4cc21ad/index.html']) assert.equal(isOfflinePackSupported({name:'Game',path}),false,path+' must not enter the offline catalog');
@@ -381,7 +382,8 @@ assert.ok(offlinePacks.MAX_PACK_FILES >= 2000, 'MAX_PACK_FILES must support asse
   assert.equal(offlinePacks.needsDependencyRefresh(url, 5), false);
   assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 4), true);
   assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 5), true);
-  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 6), false);
+  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 6), true);
+  assert.equal(offlinePacks.needsDependencyRefresh('/pages/lessons/Snow%20Rider%203D/index.html', 7), false);
   assert.equal(offlinePacks.needsDependencyRefresh('/ugs/cldadish2.html', 4), false);
 }
 
@@ -396,6 +398,52 @@ await assert.rejects(buildStandaloneOfflinePack('https://cosmic.example/snow/ind
     ? new Response(`<html><head><script>UnityLoader.instantiate('gameContainer','Build/Snow Rider.json');</script></head><body></body></html>`, {headers:{'Content-Type':'text/html'}})
     : new Response(null,{status:404})
 }), /required game file "Snow Rider\.json"/);
+
+// Modern Unity configs have the same required-file guarantee as legacy builds.
+// A temporary CDN/server failure may retry; an HTML error masquerading as a
+// binary must not make it into the installed pack.
+{
+  const origin='https://cosmic.example';
+  const url=origin+'/unity/index.html';
+  for(const missing of [false,true]){
+    let codeRequests=0;
+    const built=buildStandaloneOfflinePack(url,{name:'Unity fixture'},{origin,parseHtml:createMiniDom,cacheAssets:true,fetch:async candidate=>{
+      if(candidate===url)return new Response(`<html><head><script>
+        var buildUrl = "Build";
+        const config = { dataUrl: buildUrl + "/game.data", frameworkUrl: buildUrl + "/framework.js", codeUrl: buildUrl + "/game.wasm" };
+        createUnityInstance(canvas, config);
+      </script></head><body><canvas></canvas></body></html>`,{headers:{'Content-Type':'text/html'}});
+      if(candidate===origin+'/unity/Build/game.wasm'){
+        if(missing)return new Response('<html>Upstream unavailable</html>',{headers:{'Content-Type':'text/plain'}});
+        if(++codeRequests===1)return new Response(null,{status:503});
+      }
+      if(candidate.startsWith(origin+'/unity/Build/'))return new Response(new Uint8Array(70000),{headers:{'Content-Type':'application/octet-stream'}});
+      return new Response(null,{status:404});
+    }});
+    if(missing)await assert.rejects(built,/Could not save required game file "game\.wasm"/);
+    else {
+      const pack=await built;
+      assert.equal(codeRequests,2);
+      assert.ok(pack.cachedUrls.includes(origin+'/unity/Build/game.wasm'));
+    }
+  }
+}
+
+{
+  const asset='https://cosmic.example/__cosmic_offline_pack__/fixture/game.wasm';
+  const doc='https://cosmic.example/fixture.html';
+  let response=new Response('bytes',{headers:{'Content-Length':'5'}});
+  const cache={match:async url=>url===asset?response:undefined};
+  assert.equal(await offlinePacks.findMissingPackAsset(cache,[doc,asset]),'');
+  response=undefined;
+  assert.equal(await offlinePacks.findMissingPackAsset(cache,[doc,asset]),asset);
+  const sw=new EventTarget();
+  const waiting=offlinePacks.waitForPackController(sw,100);
+  sw.controller={};
+  sw.dispatchEvent(new Event('controllerchange'));
+  assert.equal(await waiting,true);
+  assert.equal(await offlinePacks.waitForPackController(new EventTarget(),1),false);
+}
 
 // Old snapshots get a guard before their first script, without losing the
 // doctype or changing supported native polling or unrelated JS errors.
@@ -479,6 +527,8 @@ await assert.rejects(buildStandaloneOfflinePack('https://cosmic.example/snow/ind
   assets.set(part,partValue);
   assets.delete(base+'Build/other%20code.unityweb');
   await assert.rejects(bundle(),/Could not save required game file "other code\.unityweb"/,'missing manifest payload cannot silently install');
+  assets.set(base+'Build/RSD%201.json',['application/json','incomplete upstream response']);
+  await assert.rejects(bundle(),/Could not save required game file "RSD 1\.json"/,'malformed build manifest cannot silently install');
   assets.delete(base+'Build/RSD%201.json');
   await assert.rejects(bundle(),/Could not save required game file "RSD 1\.json"/,'missing build manifest cannot silently install');
 }

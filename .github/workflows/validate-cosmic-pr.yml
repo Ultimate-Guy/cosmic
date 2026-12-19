@@ -15,6 +15,14 @@ on:
         description: "Test deployed ULTRAKILL in Chromium online and from a fresh offline pack"
         type: boolean
         default: false
+      rook_browser:
+        description: "Verify the candidate Rook launcher with a real Chromium proxy navigation"
+        type: boolean
+        default: false
+      rook_account:
+        description: "Run the non-deploying candidate Rook check with a real Cosmic test account"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,6 +56,56 @@ jobs:
         run: |
           node scripts/test-cosmic-dashboard-browser.mjs
           node scripts/probe-cosmic-native-favicon.mjs
+
+  rook-browser:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rook_browser }}
+    name: Verify candidate Rook launcher in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [example, iana]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Load a public page through the actual Rook WebSocket
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ROOK_PROBE: ${{ matrix.probe }}
+        run: node scripts/test-cosmic-rook-browser.mjs
+
+  rook-account:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rook_account }}
+    name: Real Cosmic login, Rook routes, and rollback (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    concurrency:
+      group: cosmic-managed-login-test
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-save playwright-core@1.55.0
+      - name: Verify candidate with real sign-in and an isolated browser profile
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          COSMIC_ENTRY_ACCESS_CODE: ${{ secrets.PASSWORD_FOR_GAMES_UNLOCK }}
+          COSMIC_ENTRY_OWNER_PASSWORD: ${{ secrets.COSMIC_ADMIN_PASSWORD }}
+          COSMIC_PRXY_TEST_USERNAME: ${{ secrets.COSMIC_PRXY_TEST_USERNAME }}
+          COSMIC_PRXY_TEST_PASSWORD: ${{ secrets.COSMIC_PRXY_TEST_PASSWORD }}
+          COSMIC_PRXY_TEST_DEVICE_ID: ${{ secrets.COSMIC_PRXY_TEST_DEVICE_ID }}
+          COSMIC_PRXY_MANAGED_ACCOUNT: 'true'
+        run: node scripts/test-cosmic-rook-account-live.mjs
 
   static-and-worker:
     name: Static integrity, JavaScript syntax, and Wrangler dry run
@@ -359,6 +417,11 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-home-browser.mjs
+      - name: Test default Auto Cloak after first-time sign-in and the owner exception
+        timeout-minutes: 3
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          node scripts/test-cosmic-required-cloak-browser.mjs
       - name: Test tour button across Command Center rerenders
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
@@ -381,8 +444,8 @@ jobs:
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
           node scripts/test-cosmic-youtube-handoff-browser.mjs
-      - name: Play real Snow Rider 3D from a disconnected offline pack
-        timeout-minutes: 3
+      - name: Render real Snow Rider 3D through CDN failover and a disconnected offline pack
+        timeout-minutes: 4
         run: |
           set -euo pipefail
           export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"

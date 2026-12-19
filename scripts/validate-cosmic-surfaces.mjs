@@ -32,7 +32,7 @@ async function installTestAccount(page, username = 'TheDevilAngel') {
       localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: user, account_token: 'cosmic-ui-smoke-token' }));
       localStorage.setItem('cosmicCurrentUserV1', user);
       localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
-      localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+      localStorage.setItem('cosmicOwnerAutoCloakV1', JSON.stringify({ enabled: false, type: 'blank' }));
       sessionStorage.setItem('cosmicGamesUnlocked', '1');
       sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
     } catch (_) {}
@@ -185,20 +185,19 @@ try {
     await context.close();
   });
 
-  // Verify live universal Auto Cloak (both About:Blank and Blob modes, unauthenticated
-  // Entry redirect & authenticated rendering, plus post-panic recovery) without
-  // leaving a blank white screen on either the shell or inner Cosmic frame.
+  // Verify automatic launches into both cloaks from verified sessions and
+  // from fresh Entry, without prompting for a launch mode.
   const cloakCases = [
-    { path: '/', mode: 'blank', authenticatedInPopup: false },
-    { path: '/', mode: 'blob', authenticatedInPopup: false },
-    { path: '/', mode: 'blank', authenticatedInPopup: true },
-    { path: '/', mode: 'blob', authenticatedInPopup: true },
-    { path: '/pages/lessons/lessons.html', mode: 'blank', authenticatedInPopup: false },
-    { path: '/cosmic-studio.html', mode: 'blob', authenticatedInPopup: true }
+    { path: '/', mode: 'blank', entryFirst: true },
+    { path: '/', mode: 'blob', entryFirst: true },
+    { path: '/', mode: 'blank', entryFirst: false },
+    { path: '/', mode: 'blob', entryFirst: false },
+    { path: '/pages/lessons/lessons.html', mode: 'blank', entryFirst: true },
+    { path: '/cosmic-studio.html', mode: 'blob', entryFirst: true }
   ];
 
   await runPool(cloakCases, 3, async (tc) => {
-    const label = `${tc.path} [${tc.mode}, auth=${tc.authenticatedInPopup}]`;
+    const label = `${tc.path} [${tc.mode}, entryFirst=${tc.entryFirst}]`;
     const context = await browser.newContext({ viewport: { width: 1365, height: 768 }, serviceWorkers: 'block' });
     await context.addCookies([LIVE_SESSION]);
     await context.route('https://www.google.com/**', route => route.fulfill({
@@ -222,35 +221,26 @@ try {
       body: JSON.stringify({ ok: true, banned: false })
     }));
 
-    await context.addInitScript(({ mode, authenticatedInPopup }) => {
+    await context.addInitScript(({ mode, entryFirst }) => {
       try {
         localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
         localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
         localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
         localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: true, type: mode }));
-        if (authenticatedInPopup && window.top !== window.self) {
+        if (!entryFirst) {
           sessionStorage.setItem('cosmicGamesUnlocked', '1');
           sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
         }
       } catch (_) {}
-    }, { mode: tc.mode, authenticatedInPopup: tc.authenticatedInPopup });
+    }, { mode: tc.mode, entryFirst: tc.entryFirst });
 
     const page = await context.newPage();
     page.setDefaultTimeout(15000);
-    await page.addInitScript(({ authenticatedInPopup }) => {
-      try {
-        if (authenticatedInPopup) {
-          sessionStorage.setItem('cosmicGamesUnlocked', '1');
-          sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
-        } else {
-          sessionStorage.removeItem('cosmicGamesUnlocked');
-          sessionStorage.removeItem('cosmicGamesAccessGrantedV1');
-        }
-        // Simulate stale session flags left after pressing the Panic Key
-        sessionStorage.setItem('cosmicCloakSessionV1', '1');
-        sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
-      } catch (_) {}
-    }, { authenticatedInPopup: tc.authenticatedInPopup });
+    await page.addInitScript(() => {
+      // Stale session markers must not make this top-level tab a cloak shell.
+      sessionStorage.setItem('cosmicCloakSessionV1', '1');
+      sessionStorage.setItem('cosmicAutoCloakSkipSessionV1', '1');
+    });
 
     const popupPromise = page.waitForEvent('popup', { timeout: 10000 }).catch(() => null);
     await page.goto(ORIGIN + tc.path, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(() => {});
@@ -270,9 +260,9 @@ try {
       if (res.status() >= 400 && !res.url().includes('favicon')) popupBadResponses.push(`${res.status()} ${res.url()}`);
     });
 
-    const openerRedirected = await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
+    const openerRedirected = page.isClosed() || await page.waitForURL(u => u.hostname.includes('google.com'), { timeout: 10000 })
       .then(() => true)
-      .catch(() => false);
+      .catch(() => page.isClosed());
     if (!openerRedirected) {
       failures.push(`Auto Cloak opener did not redirect to Google for ${label} (ended at ${page.url()})`);
     }
@@ -302,7 +292,7 @@ try {
       };
     }).catch(() => null);
 
-    const expectedPath = tc.path.replace(/\.html$/i, '');
+    const expectedPath = tc.entryFirst?'/pages/lessons/lessons':tc.path.replace(/\.html$/i, '');
     if (!shellDiag || !shellDiag.hasFrame || shellDiag.frameWidth < 300 || shellDiag.frameHeight < 200) {
       failures.push(`Auto Cloak shell rendered blank/missing frame for ${label}: ${JSON.stringify(shellDiag)}`);
     } else {
@@ -357,7 +347,7 @@ try {
             innerDiag.acctVisible ||
             innerDiag.ccVisible ||
             innerDiag.siteVisible ||
-            (isStudioOrGeneric && tc.authenticatedInPopup && !innerDiag.pathname.endsWith('/lessons') && !innerDiag.pathname.endsWith('/lessons.html') && innerDiag.textLength >= 20)
+            (isStudioOrGeneric && !innerDiag.pathname.endsWith('/lessons') && !innerDiag.pathname.endsWith('/lessons.html') && innerDiag.textLength >= 20)
           );
           if (readyUi) break;
         } catch (_) {}
@@ -369,7 +359,7 @@ try {
         innerDiag.acctVisible ||
         innerDiag.ccVisible ||
         innerDiag.siteVisible ||
-        (!tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html') && tc.authenticatedInPopup && innerDiag.textLength >= 20)
+        (!tc.path.endsWith('/') && !tc.path.endsWith('/lessons.html') && innerDiag.textLength >= 20)
       );
       if (!hasVisibleUi || innerDiag.textLength < 10) {
         failures.push(`Auto Cloak inner frame rendered blank/white or stalled for ${label}: ${JSON.stringify(innerDiag)}`);
@@ -398,23 +388,26 @@ try {
         localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
         localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
         localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
-        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+        localStorage.setItem('cosmicOwnerAutoCloakV1', JSON.stringify({ enabled: false, type: 'blank' }));
         sessionStorage.setItem('cosmicGamesUnlocked', '1');
         sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
       } catch (_) {}
     });
-    await page.route('**/api/cosmic-profile*', route => route.fulfill({
+    await ctx.route('**/api/cosmic-profile*', route => route.fulfill({
       status: 503,
       contentType: 'application/json',
       body: JSON.stringify({ ok: false, error: 'cosmic-cloud-unavailable' })
     }));
-    await page.route('**/api/site-ban-check*', route => route.fulfill({
+    await ctx.route('**/api/site-ban-check*', route => route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ ok: true, banned: false })
     }));
-    await page.goto(ORIGIN + fallbackPath, { waitUntil: 'load', timeout: 25000 });
-    await page.waitForFunction(
+    const opened=page.waitForEvent('popup');
+    await page.goto(ORIGIN + fallbackPath, { waitUntil: 'domcontentloaded', timeout: 25000 }).catch(()=>{});
+    const popup=await opened;
+    const frame=await (await popup.locator('#cosmic-entry-frame').elementHandle()).contentFrame();
+    await frame.waitForFunction(
       () => window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ === true &&
         (() => {
           const cc = document.getElementById('cc-root');
@@ -425,7 +418,7 @@ try {
         })(),
       { timeout: 12000 }
     ).catch(() => {});
-    const diag503 = await page.evaluate(() => {
+    const diag503 = await frame.evaluate(() => {
       const cc = document.getElementById('cc-root');
       const site = document.getElementById('site-content');
       return {
@@ -458,7 +451,7 @@ try {
         localStorage.setItem('cosmicCloudAccountV1', JSON.stringify({ username: 'TheDevilAngel', account_token: 'cosmic-ui-smoke-token' }));
         localStorage.setItem('cosmicCurrentUserV1', 'TheDevilAngel');
         localStorage.setItem('cosmicAutoCloakPromptV3', 'true');
-        localStorage.setItem('cosmicAutoCloakV3', JSON.stringify({ enabled: false, type: 'blank' }));
+        localStorage.setItem('cosmicOwnerAutoCloakV1', JSON.stringify({ enabled: false, type: 'blank' }));
         sessionStorage.setItem('cosmicGamesUnlocked', '1');
         sessionStorage.setItem('cosmicGamesAccessGrantedV1', '1');
       } catch (_) {}

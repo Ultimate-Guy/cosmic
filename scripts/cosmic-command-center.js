@@ -6,8 +6,6 @@ window.__COSMIC_COMMAND_CENTER__=true;
 const BASE=location.hostname.endsWith('.github.io')?'/cosmic/':'/';
 const COMMAND_CENTER_CATALOG_BUILD='catalog-v1';
 const SESSION='cosmicCurrentUserV1';
-const AUTO_CLOAK_PREF='cosmicAutoCloakV3';
-const AUTO_CLOAK_PROMPT='cosmicAutoCloakPromptV3';
 const CLOAK_SHELL_PARAM='cosmicCloakShell';
 const CLOAK_MODE_PARAM='cosmicCloakMode';
 let directCloakId=null,directCloakGeneration=0;
@@ -242,7 +240,7 @@ const isDev=()=>{
  }catch(_){return String(user()||'').trim().toLowerCase()==='thedevilangel';}
 };
 const params=new URLSearchParams(location.search);
-const isCloakShell=()=>params.get(CLOAK_SHELL_PARAM)==='1'||(window.top!==window.self&&(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})());
+const isCloakShell=()=>window.top!==window.self&&(params.get(CLOAK_SHELL_PARAM)==='1'||(()=>{try{return sessionStorage.getItem('cosmicCloakSessionV1')==='1'}catch(_){return false}})());
 try{if('scrollRestoration' in history)history.scrollRestoration='manual'}catch(_){}
 let initialScrollResetDone=false;
 function resetInitialCommandCenterScroll(force=false){
@@ -259,7 +257,7 @@ function resetInitialCommandCenterScroll(force=false){
  setTimeout(reset,120);
 }
 resetInitialCommandCenterScroll(true);
-const autoCloakPreference=()=>load(AUTO_CLOAK_PREF,null);
+const autoCloakPreference=()=>window.CosmicAutoCloak?.getPreference()||{enabled:true,type:'blank'};
 let items=[],news=[],featured=0,gameCount=0,newsScrollTop=0;
 
 const css=document.createElement('style');
@@ -311,11 +309,10 @@ html,body{margin:0;min-width:0;width:100%;min-height:100%;background:#050b11;ove
 .cc-dashboard-bar strong{display:block;color:#f4fcff;font-size:.92rem}.cc-dashboard-bar span{display:block;margin-top:3px;color:#819aa7;font-size:.65rem}
 .cc-dashboard-btn{border:1px solid #2dccff;border-radius:11px;padding:12px 18px;background:#2dccff;color:#031721;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 0 22px rgba(45,204,255,.16)}
 .cc-pack-launch{display:flex}.cc-pack-launch a{display:grid;place-items:center;box-sizing:border-box;width:100%;min-height:clamp(88px,12vw,120px);padding:18px 24px;font-size:clamp(1.4rem,3vw,2rem);text-align:center;text-decoration:none}.cc-pack-hub{display:grid;gap:14px}.cc-pack-hub [hidden]{display:none!important}.cc-music-player{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}.cc-music-player label{display:grid;gap:4px;color:inherit}.cc-music-player audio{max-width:100%}.cc-music-player select{max-width:min(240px,75vw)}.cc-music-status{min-height:1.2em}
-.cc-offline-cloak-retry{position:fixed;z-index:10002;bottom:16px;left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));box-sizing:border-box;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px;border:1px solid #42859d;border-radius:12px;background:#102734;color:#eefaff;font:600 13px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px #0004}.cc-offline-cloak-retry span{flex-basis:100%}.cc-offline-cloak-retry button{cursor:pointer}.cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
-.cc-prompt{display:flex;flex-direction:column;gap:14px}.cc-prompt h2{margin:0;font-size:1.2rem;color:#f4fcff}.cc-prompt p{margin:0;color:#98afba;font-size:.74rem;line-height:1.5}.cc-prompt-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}.cc-prompt-choice{padding:13px;text-align:left;border:1px solid rgba(45,204,255,.2);border-radius:11px;background:#081b25;color:#dff8ff;cursor:pointer}.cc-prompt-choice.default{border-color:#2dccff;box-shadow:0 0 18px rgba(45,204,255,.08)}.cc-prompt-choice strong{display:block;font-size:.78rem}.cc-prompt-choice small{display:block;margin-top:4px;color:#7994a0;font-size:.62rem;line-height:1.4}.cc-prompt-note{color:#6f8793;font-size:.62rem}
+.cc-offline-cloak-retry{position:fixed;inset:0;z-index:2147483646;display:grid;place-content:center;gap:14px;padding:24px;background:#07121d;color:#eefaff;text-align:center;font:600 16px/1.5 system-ui,sans-serif}.cc-offline-cloak-retry button{justify-self:center;cursor:pointer}.cc-dashboard-btn:hover{background:#65ddff;transform:translateY(-1px)}
 .cc-modal{position:fixed;inset:0;z-index:99999;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(7px)}.cc-modal.show{display:grid}.cc-dialog{width:min(600px,94vw);max-height:86vh;overflow:auto;padding:20px;border:1px solid #2dccff;border-radius:17px;background:#07131a;color:#eef8fb}.cc-dialog h2{color:#7fe5ff}.cc-toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);padding:9px 13px;border:1px solid #2dccff;border-radius:999px;background:#041018;color:#a8ecff;z-index:100000;font-size:.7rem}
 @media(max-width:980px){.cc-layout{grid-template-columns:1fr}.cc-top{align-items:flex-start;flex-direction:column}.cc-actions{justify-content:flex-start}.cc-dashboard-bar{align-items:flex-start;flex-direction:column}.cc-dashboard-btn{width:100%}}
-@media(max-width:560px){.cc-shell{padding:12px}.cc-grid{grid-template-columns:1fr}.cc-item{flex-basis:155px}.cc-cloak-grid{grid-template-columns:1fr}.cc-cloak-btn{min-height:72px}.cc-prompt-options{grid-template-columns:1fr}}
+@media(max-width:560px){.cc-shell{padding:12px}.cc-grid{grid-template-columns:1fr}.cc-item{flex-basis:155px}.cc-cloak-grid{grid-template-columns:1fr}.cc-cloak-btn{min-height:72px}}
 `;
 document.head.appendChild(css);
 
@@ -457,27 +454,25 @@ async function openOfflinePack(pack){
     if(legacyUltrakill&&isOfflineMode()){
       toast('Reconnect and open your ULTRAKILL pack once to update its game files.');return;
     }
+    const offlinePacks=window.CosmicOfflinePacks;
+    const offline=isOfflineMode();
     const cache=await getOfflinePackCache();
-    let cached=null;
-    if(cache){
-      try{
-        cached=await cache.match(launchUrl)||await cache.match(launchUrl,{ignoreSearch:true})||(pack.sameOriginUrl?await cache.match(pack.sameOriginUrl)||await cache.match(pack.sameOriginUrl,{ignoreSearch:true}):null)||(pack.url?await cache.match(pack.url)||await cache.match(pack.url,{ignoreSearch:true}):null);
-        if(!cached){
-          toast('Offline cache for '+pack.name+' was cleared by the browser. Reinstall it in Cosmic Studio while online.');
-          return;
-        }
-      }catch(_){
-        toast('Could not read the offline cache for '+pack.name+'.');
-        return;
+    if(!cache){toast('Offline storage is unavailable in this browser context.');return;}
+    let cached=null, missingAsset='';
+    try{
+      for(const url of new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean))){
+        cached=await cache.match(url)||await cache.match(url,{ignoreSearch:true});
+        if(cached?.ok)break;
       }
-    }else if(isOfflineMode()){
-      toast('Offline storage is unavailable in this browser context.');
+      missingAsset=await offlinePacks?.findMissingPackAsset?.(cache,pack.assets)||'';
+    }catch(_){
+      toast('Could not read the offline cache for '+pack.name+'.');
       return;
     }
-    const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
-    record(item);
-    if(isOfflineMode()){
-      window.CosmicCloudProfile?.markOfflineProgressDirty?.();
+    const incomplete=!cached?.ok||Boolean(missingAsset);
+    if(incomplete&&(offline||!offlinePacks?.saveOfflinePackCache)){
+      toast('Some saved files for '+pack.name+' are missing. Reconnect, reload Offline Packs, then open it to repair the download.');
+      return;
     }
     const player=document.getElementById('cc-offline-player');
     const title=document.getElementById('cc-player-title');
@@ -490,15 +485,13 @@ async function openOfflinePack(pack){
     if(activeOfflineBlobUrl){try{URL.revokeObjectURL(activeOfflineBlobUrl);}catch(_){}activeOfflineBlobUrl='';}
     let frameSrc=launchUrl;
     let repairedBlob=null;
-    const offlinePacks=window.CosmicOfflinePacks;
     const dependencyRefresh=offlinePacks?.needsDependencyRefresh?.(launchUrl,pack.packVersion);
-    const needsUpgrade=legacyUltrakill||!pack.packVersion||pack.packVersion<4||dependencyRefresh;
-    if(needsUpgrade&&!isOfflineMode()&&cache&&offlinePacks?.saveOfflinePackCache){
+    const needsUpgrade=incomplete||legacyUltrakill||!pack.packVersion||pack.packVersion<4||dependencyRefresh;
+    if(needsUpgrade&&!offline&&offlinePacks?.saveOfflinePackCache){
       try{
         frame.src='about:blank';
         player.classList.add('show');
-    window.dispatchEvent(new Event('cosmic-offline-game-opened'));
-        if(status)status.textContent='Upgrading '+pack.name+' offline pack…';
+        if(status)status.textContent=(incomplete?'Repairing ':'Upgrading ')+pack.name+' offline pack…';
         const apiOrigin=location.hostname.endsWith('.github.io')?'https://cosmicv2.v75ultimate.workers.dev':location.origin;
         const sourceUrl=offlinePacks.resolveOfflineGameUrl(pack.url||launchUrl,{origin:location.origin,base:BASE,apiOrigin});
         const upgraded=await offlinePacks.buildStandaloneOfflinePack(sourceUrl,pack,{
@@ -506,7 +499,7 @@ async function openOfflinePack(pack){
           apiOrigin,
           basePath:BASE,
           cacheAssets:true,
-          onProgress:({files})=>{if(status)status.textContent='Upgrading '+pack.name+'… '+files+' asset(s)';}
+          onProgress:({files})=>{if(status)status.textContent=(incomplete?'Repairing ':'Upgrading ')+pack.name+'… '+files+' asset(s)';}
         });
         const writeTargets=Array.from(new Set([launchUrl,pack.sameOriginUrl,pack.url].filter(Boolean)));
         const allAssets=await offlinePacks.saveOfflinePackCache(cache,upgraded,writeTargets);
@@ -525,6 +518,11 @@ async function openOfflinePack(pack){
         refreshOfflinePacksPanel();
       }catch(_){
         if(status)status.textContent='Offline Pack • Game saves may not transfer to the online version';
+        if(incomplete){
+          closeOfflinePlayer();
+          toast('Could not repair '+pack.name+'. Check your connection and reinstall it in Cosmic Studio.');
+          return;
+        }
         if(dependencyRefresh)toast('Could not refresh '+pack.name+'. The previous download was kept; reinstall it in Cosmic Studio while online.');
       }
     }
@@ -554,35 +552,30 @@ async function openOfflinePack(pack){
         }
       }catch(_){}
     }
-    try{
-      const parsed=new URL(launchUrl,location.href);
-      const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
-      if(inSwScope&&navigator.serviceWorker&&!navigator.serviceWorker.controller){
-        try{
-          await Promise.race([
-            registerOfflineShell().then(()=>navigator.serviceWorker.ready),
-            new Promise(r=>setTimeout(r,600))
-          ]);
-        }catch(_){}
-      }
-      const hasSwController=Boolean(navigator.serviceWorker&&navigator.serviceWorker.controller);
-      if(hasSwController&&inSwScope){
-        parsed.searchParams.set('cosmicOfflinePack','1');
-        frameSrc=parsed.href;
-      }else if(repairedBlob||cached){
-        const blob=repairedBlob||(await cached.blob());
-        activeOfflineBlobUrl=URL.createObjectURL(offlinePacks?.offlinePlaybackBlob?await offlinePacks.offlinePlaybackBlob(blob):blob);
-        frameSrc=activeOfflineBlobUrl;
-      }
-    }catch(_){
-      if(repairedBlob||cached){
-        try{
-          const blob=repairedBlob||(await cached.blob());
-          activeOfflineBlobUrl=URL.createObjectURL(offlinePacks?.offlinePlaybackBlob?await offlinePacks.offlinePlaybackBlob(blob):blob);
-          frameSrc=activeOfflineBlobUrl;
-        }catch(__){}
-      }
+    const parsed=new URL(launchUrl,location.href);
+    const inSwScope=parsed.origin===location.origin&&parsed.pathname.startsWith(BASE);
+    const hasCachedPayloads=Array.isArray(pack.assets)&&pack.assets.some(url=>String(url).includes('/__cosmic_offline_pack__/'));
+    const container=navigator.serviceWorker;
+    let controlled=inSwScope&&Boolean(container?.controller);
+    if(inSwScope&&container&&!controlled){
+      if(!offline) registerOfflineShell().catch(()=>{});
+      controlled=Boolean(await offlinePacks?.waitForPackController?.(container,hasCachedPayloads?5000:600));
     }
+    if(controlled){
+      parsed.searchParams.set('cosmicOfflinePack','1');
+      frameSrc=parsed.href;
+    }else if(hasCachedPayloads){
+      closeOfflinePlayer();
+      toast('Offline playback is not ready. Reconnect, reload Cosmic, and allow site storage before opening this pack.');
+      return;
+    }else{
+      const blob=repairedBlob||(await cached.blob());
+      activeOfflineBlobUrl=URL.createObjectURL(offlinePacks?.offlinePlaybackBlob?await offlinePacks.offlinePlaybackBlob(blob):blob);
+      frameSrc=activeOfflineBlobUrl;
+    }
+    const item={name:pack.name,kind:'game',category:pack.category||'Offline Pack',path:pack.path};
+    record(item);
+    if(offline) window.CosmicCloudProfile?.markOfflineProgressDirty?.();
     frame.src=frameSrc;
     player.classList.add('show');
     window.dispatchEvent(new Event('cosmic-offline-game-opened'));
@@ -692,7 +685,7 @@ function showPopupBlockedNotice(type){
   m.querySelector('#cc-popup-cancel').onclick=()=>m.classList.remove('show');
   m.querySelector('#cc-popup-retry').onclick=()=>{
     m.classList.remove('show');
-    const ok=launchCloakShell(type,true,true);
+    const ok=launchCloakShell(type);
     if(!ok) showPopupBlockedNotice(type);
   };
   return m;
@@ -716,7 +709,7 @@ function cloakShellHtml(commandCenterUrl,entryUrl,cachedOffline=false){
  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cosmic</title><link id="cosmic-shell-cloak-icon" rel="shortcut icon" type="image/x-icon" href="' + initialIcon + '"><style>html,body{margin:0;width:100%;height:100%;background:#02070b;overflow:hidden}iframe{display:block;border:0;width:100%;height:100%}</style></head><body><iframe id="cosmic-frame" allow="fullscreen; autoplay; gamepad" allowfullscreen></iframe><script>(function(){const frame=document.getElementById("cosmic-frame");if(typeof document.addEventListener==="function"){const blockKey=function(e){const k=String(e.key||"").toUpperCase(),c=String(e.code||"").toUpperCase(),cm=Boolean(e.ctrlKey||e.metaKey),sh=Boolean(e.shiftKey),al=Boolean(e.altKey);if(k==="F12"||c==="F12"||k==="F7"||c==="F7"||(cm&&sh&&"IJCKEMSPUA".indexOf(k)>=0)||(e.metaKey&&al&&"IJCUKS".indexOf(k)>=0)||(cm&&!al&&(k==="U"||k==="S"))){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;}};const blockCtx=function(e){e.preventDefault();e.stopPropagation();if(typeof e.stopImmediatePropagation==="function")e.stopImmediatePropagation();return false;};const blockRight=function(e){if(e.button===2)return blockCtx(e);};document.addEventListener("keydown",blockKey,true);document.addEventListener("keypress",blockKey,true);document.addEventListener("contextmenu",blockCtx,true);document.addEventListener("mousedown",blockRight,true);if(typeof window.addEventListener==="function"){window.addEventListener("keydown",blockKey,true);window.addEventListener("contextmenu",blockCtx,true);}}const trustedOrigin='+trustedOrigin+';const dashboard='+dashboard+';const cachedOffline='+cachedOffline+';const panicUrl='+panicUrl+';const calcUrl='+calcUrl+';let iconSequence=0;let lastShellIconKey="";let readySent=false;let fallbackStarted=false;function notifyOpenerReady(){if(readySent)return;if(cachedOffline){try{if(frame.contentDocument?.documentElement?.dataset.cosmicCachedOffline!=="1")return;}catch(_){return;}}readySent=true;try{if(window.opener&&window.opener!==window&&!window.opener.closed){window.opener.postMessage({type:"cosmic-cloak-shell-ready"},trustedOrigin);}}catch(_){}}function injectFromFrame(){if(fallbackStarted||(window.__COSMIC_PANIC__&&window.__COSMIC_DEVTOOLS_GUARD__))return;let fw=null;try{fw=frame&&frame.contentWindow;if(!fw||typeof fw.fetch!=="function")return;}catch(_){return;}fallbackStarted=true;if(!window.__COSMIC_PANIC__){fw.fetch(panicUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_PANIC__)return;const s=document.createElement("script");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}if(!window.__COSMIC_DEVTOOLS_GUARD__){fw.fetch(calcUrl,{credentials:"same-origin"}).then(r=>r.ok?r.text():"").then(code=>{if(!code||window.__COSMIC_DEVTOOLS_GUARD__)return;const s=document.createElement("script");s.setAttribute("data-calculus-learning","");s.textContent=code;(document.body||document.head||document.documentElement).appendChild(s);}).catch(()=>{});}}function applyShellIcon(href,fallback){var key=JSON.stringify([href,fallback]);if(key===lastShellIconKey)return;lastShellIconKey=key;var sequence=++iconSequence;var base=' + JSON.stringify(iconBase) + ';var icons=' + JSON.stringify(shellIcons) + ';var original=icons.default||base+"favicon.ico";var path=base+"imgs/tab-icons/";var next=original;var safeFallback=/^data:image\\/(?:png|svg\\+xml)[;,]/.test(fallback)?fallback:"";if(href.startsWith(path)){var name=href.slice(path.length);if(/^[a-z]{1,24}\\.png$/.test(name))next=icons[name.slice(0,-4)]||safeFallback||original;}else if(/^data:image\\/(?:png|svg\\+xml)[;,]/.test(href)){next=href;}var prior=document.getElementById("cosmic-shell-cloak-icon");if(prior&&prior.dataset.cloakApplied===next){prior.onerror=function(){if(sequence===iconSequence&&safeFallback){prior.onerror=null;prior.removeAttribute("type");prior.href=safeFallback;}};return;}var icon=document.createElement("link");icon.id="cosmic-shell-cloak-icon";icon.rel="shortcut icon";var candidate=next;if(next!==original&&next.startsWith("data:image/x-icon;base64,")){try{var png=atob(next.split(",")[1]).slice(22);if(png.charCodeAt(0)===137&&png.slice(1,4)==="PNG")candidate="data:image/png;base64,"+btoa(png);}catch(e){}}if(!candidate.startsWith("data:")||candidate.startsWith("data:image/x-icon;"))icon.type="image/x-icon";else if(candidate.startsWith("data:image/png;"))icon.type="image/png";icon.dataset.cloakApplied=next;icon.href=candidate;icon.onerror=function(){if(sequence===iconSequence&&safeFallback){icon.onerror=null;icon.removeAttribute("type");icon.href=safeFallback;}};if(prior)prior.remove();document.head.appendChild(icon);}function requestCloak(){try{if(frame&&frame.contentWindow)frame.contentWindow.postMessage({type:"cosmic-request-tab-cloak"},trustedOrigin);}catch(_){}}window.addEventListener("message",function(e){if(!frame||e.source!==frame.contentWindow||e.origin!==trustedOrigin)return;const data=e.data||{};if(data.type==="cosmic-dashboard"){frame.src=dashboard;return;}if(data.type!=="cosmic-tab-cloak")return;const enabled=data.enabled===true;document.title=enabled&&typeof data.title==="string"?data.title.slice(0,120):"Cosmic";if(!enabled){applyShellIcon("", "");return;}var href=String(data.icon||"");applyShellIcon(href,String(data.fallbackIcon||""));});frame.addEventListener("load",function(){requestCloak();injectFromFrame();notifyOpenerReady();if(typeof setTimeout==="function"){setTimeout(requestCloak,250);setTimeout(requestCloak,900);}});frame.src='+target+';if(!cachedOffline&&typeof setTimeout==="function"){setTimeout(notifyOpenerReady,0);}})();<\/script><script>(function(){if(typeof document.createElement!=="function")return;function loadShellScript(src,attr){const s=document.createElement("script");s.src=src;s.async=false;if(attr)s.setAttribute(attr,"");(document.body||document.head||document.documentElement).appendChild(s);}loadShellScript('+panicUrl+');loadShellScript('+calcUrl+',"data-calculus-learning");})();<\/script></body></html>'
 }
 function dashboardFromShell(){if(window.parent&&window.parent!==window){window.parent.postMessage({type:'cosmic-dashboard'},'*')}else{location.href=dashboardTarget()}}
-function redirectAfterShellReady(popup,mode,cachedOffline){
+function redirectAfterShellReady(popup,mode,cachedOffline,onFailure){
   let redirected=false,fallbackTimer=null,closePoll=null;
   const cleanup=()=>{
     if(typeof window.removeEventListener==='function')window.removeEventListener('message',onReady);
@@ -738,66 +731,78 @@ function redirectAfterShellReady(popup,mode,cachedOffline){
   if(typeof setTimeout!=='function'||typeof window.addEventListener!=='function'){if(!cachedOffline)go();return;}
   window.addEventListener('message',onReady);
   // Offline, leave the only usable tab intact if the popup never loads.
-  const onIncomplete=cachedOffline?cleanup:go;
+  const onIncomplete=cachedOffline?()=>{cleanup();try{popup.close();}catch(_){}onFailure?.();}:go;
   fallbackTimer=setTimeout(onIncomplete,cachedOffline?30000:mode==='blob'?600:350);
   if(typeof setInterval==='function'){
     closePoll=setInterval(()=>{try{if(popup.closed)onIncomplete();}catch(_){onIncomplete();}},100);
   }
 }
-function isCachedOfflineCloak(){
-  return document.documentElement?.dataset?.cosmicCachedOffline==='1'&&window.__COSMIC_OFFLINE_MODE__===true;
+function isOfflineCloakLaunch(){
+  return window.__COSMIC_OFFLINE_MODE__===true;
 }
 let offlineAutoCloakAttempted=false;
 function tryOfflineAutoCloak(){
-  if(offlineAutoCloakAttempted||window.top!==window||isCloakShell()||!isCachedOfflineCloak())return;
+  if(offlineAutoCloakAttempted||window.top!==window||isCloakShell()||!isOfflineCloakLaunch())return;
   const pref=autoCloakPreference();
   if(!pref?.enabled||!['blank','blob'].includes(pref.type))return;
   offlineAutoCloakAttempted=true;
-  if(launchCloakShell(pref.type,true,true))return;
+  const root=document.getElementById('cc-root');
+  if(root)root.inert=true;
   const note=document.createElement('section');
   note.id='cc-offline-cloak-retry';note.className='cc-offline-cloak-retry';
   const text=document.createElement('span');text.setAttribute('role','status');
-  text.textContent='Your browser blocked Auto Cloak. You can open it manually or keep using this tab.';
   const retry=document.createElement('button');retry.className='cc-btn';retry.type='button';retry.textContent='Open offline cloak';
-  retry.onclick=()=>{if(isCachedOfflineCloak()&&launchCloakShell(pref.type,true,true))note.remove();};
-  const dismiss=document.createElement('button');dismiss.className='cc-btn';dismiss.type='button';dismiss.textContent='Stay here';
-  dismiss.onclick=()=>note.remove();
-  note.append(text,retry,dismiss);document.body.appendChild(note);
-  window.addEventListener('online',()=>note.remove(),{once:true});
+  const fail=()=>{
+    retry.disabled=false;
+    text.textContent='The offline cloak did not open. Allow pop-ups for Cosmic, then try again.';
+    retry.focus();
+  };
+  const attempt=()=>{
+    retry.disabled=true;
+    text.textContent='Opening your offline cloak…';
+    if(!launchCloakShell(pref.type,fail))fail();
+  };
+  retry.onclick=attempt;
+  note.append(text,retry);document.body.appendChild(note);
+  attempt();
+  window.addEventListener('cosmic-account-authenticated',()=>{
+    note.remove();
+    if(root)root.inert=false;
+  },{once:true});
 }
-function launchCloakShell(type,redirectCurrent,fromUserGesture){
+function launchCloakShell(type,onFailure){
   const commandCenterUrl=commandCenterShellUrl(type);
-  const cachedOffline=isCachedOfflineCloak();
+  const cachedOffline=isOfflineCloakLaunch();
   const entryUrl=cachedOffline?new URL(BASE+'?cosmicCloakShell=1',location.origin).href:dashboardTarget();
   const html=cloakShellHtml(commandCenterUrl,entryUrl,cachedOffline);
   if(type==='blank'){
     const win=window.open('about:blank','_blank');
     if(!win||win.closed){
-      if(!fromUserGesture)showPopupBlockedNotice(type);
       return false;
     }
     try{
       window.CosmicMountBlankCloakShell(win,html);
     }catch(_){
-      if(cachedOffline){try{win.close();}catch(__){}return false;}
-      try{win.location.href=commandCenterUrl;}catch(__){}
+      try{win.close();}catch(__){}
+      return false;
     }
-    if(redirectCurrent)redirectAfterShellReady(win,'blank',cachedOffline);
+    redirectAfterShellReady(win,'blank',cachedOffline,onFailure);
     return true;
   }
   const blobUrl=URL.createObjectURL(new Blob([html],{type:'text/html'}));
   const win=window.open(blobUrl,'_blank');
   if(!win||win.closed){
     URL.revokeObjectURL(blobUrl);
-    if(!fromUserGesture)showPopupBlockedNotice(type);
     return false;
   }
   setTimeout(()=>URL.revokeObjectURL(blobUrl),120000);
-  if(redirectCurrent)redirectAfterShellReady(win,'blob',cachedOffline);
+  redirectAfterShellReady(win,'blob',cachedOffline,onFailure);
   return true;
 }
-function autoCloak(type){return launchCloakShell(type,true,false)}
-function cloak(type){return launchCloakShell(type,true,true)}
+function cloak(type){
+  if(!window.CosmicAutoCloak?.canTurnOff())return;
+  if(!launchCloakShell(type))showPopupBlockedNotice(type);
+}
 function fitNewsViewport(feed){
  if(!feed)return;
  const cards=[...feed.querySelectorAll('article')];
@@ -884,7 +889,7 @@ function refreshOfflinePacksPanel(){
 function gamePacksPanel(offline){
  const installedPacks=readInstalledOfflinePacks();
  const geometry=window.CosmicOfflinePacks?.GEOMETRY_OFFLINE;
- const geometryLinks=geometry?'<div class="cc-item"><strong>Real Geometry Dash</strong><small>Installs in its own tab. Finish downloading before disconnecting.</small><div class="cc-item-actions">'+(offline?'':'<a class="cc-btn" href="'+safe(geometry.install)+'" target="_blank" rel="noopener">Install Geometry Dash</a>')+'<a class="cc-btn primary" href="'+safe(geometry.play)+'" target="_blank" rel="noopener">Play installed Geometry Dash</a></div></div>':'';
+ const geometryLinks=geometry?'<div class="cc-item"><strong>Real Geometry Dash</strong><small>Install in Cosmic Studio. Local levels work offline.</small><div class="cc-item-actions">'+(offline?'':'<a class="cc-btn" href="'+BASE+'cosmic-studio.html?pack=geometry-dash#offline">Install Geometry Dash</a>')+'<a class="cc-btn primary" href="'+safe(geometry.play)+'" target="_blank" rel="noopener">Play installed Geometry Dash</a></div></div>':'';
  return '<section class="cc-panel" id="cc-offline-packs"><div class="cc-head" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span id="cc-offline-pack-count">⬇ Installed Offline Game Packs ('+installedPacks.length+')</span>'+'<a class="cc-btn" id="cc-offline-studio" '+(offline?'hidden ':'')+'href="'+BASE+'cosmic-studio.html#offline" style="font-size:.66rem;padding:5px 10px">+ Manage in Studio</a>'+'</div><div class="cc-body" id="cc-offline-packs-body">'+offlinePacksBodyMarkup(offline)+'</div>'+geometryLinks+'</section>';
 }
 function bindOfflinePacksPanel(){
@@ -946,7 +951,7 @@ const recent=p.recent.map(findItem).filter(Boolean);
 const pool=items.filter(x=>x.featured).length?items.filter(x=>x.featured):items.slice(0,8);
 const f=pool[featured%Math.max(1,pool.length)]||items[0];
 const pref=autoCloakPreference();
-const showQuickLaunch=!(pref&&pref.enabled)&&!offline;
+const showQuickLaunch=window.CosmicAutoCloak?.canTurnOff()&&!pref.enabled&&!offline;
 const offlineBanner=offline?'<section class="cc-offline-banner" role="status"><div><strong>● Offline Mode</strong><span>You have no internet connection. Only the Command Center and Offline Packs are available; game saves depend on the game and browser. Cosmic profile data syncs separately when online.</span></div><span class="cc-tag">'+(installedPacks.length+' pack'+(installedPacks.length===1?'':'s'))+'</span></section>':'';
 const shellBar=isCloakShell()&&!offline?'<section class="cc-dashboard-bar"><div><strong>Cosmic is running in cloak mode</strong><span>Choose Cosmic Dashboard to continue to the Cosmic entry screen in this same cloaked tab.</span></div><button class="cc-dashboard-btn" id="cc-dashboard">Cosmic Dashboard</button></section>':'';
 
@@ -986,7 +991,6 @@ document.getElementById('cc-offline-packs-link')?.addEventListener('click',openO
 window.__COSMIC_COMMAND_CENTER_RENDERED__=true;
 try{window.dispatchEvent(new CustomEvent('cosmic-command-center-rendered'));}catch(_){}
 }
-function autoCloakPrompt(){if(isCloakShell()||load(AUTO_CLOAK_PROMPT,false))return;const m=modal('', '<div class="cc-prompt"><h2>Enable Auto Cloak?</h2><p>Would you like Cosmic to automatically enter cloak mode on future visits? Choose a cloak below. Blob is recommended if you want your tab icon to appear.</p><div class="cc-prompt-options"><button class="cc-prompt-choice" id="cc-auto-blank"><strong>About:Blank Cloak</strong><small>Opens an about:blank shell. Some browsers show a generic icon instead of the selected one.</small></button><button class="cc-prompt-choice default" id="cc-auto-blob"><strong>Blob Cloak</strong><small>Recommended for tab icons • opens a temporary Blob URL shell.</small></button></div><button class="cc-btn" id="cc-auto-none">No auto cloak</button><div class="cc-prompt-note">After cloaking, use the big Cosmic Dashboard button to enter Cosmic in the same cloaked tab.</div></div>');const finish=(type)=>{save(AUTO_CLOAK_PROMPT,true);save(AUTO_CLOAK_PREF,{enabled:type!=='none',type:type==='none'?'blank':type});m.classList.remove('show');if(type==='none'){toast('Auto cloak disabled.');return}toast('Auto cloak enabled for '+(type==='blank'?'About:Blank':'Blob')+'.');launchCloakShell(type,true,true)};m.querySelector('#cc-auto-blank').onclick=()=>finish('blank');m.querySelector('#cc-auto-blob').onclick=()=>finish('blob');m.querySelector('#cc-auto-none').onclick=()=>finish('none')}
 function registryPreview(){
   if(!commandCenterDeveloper())return;
   let box=document.getElementById('cosmic-registry-preview');if(!box){box=document.createElement('div');box.id='cosmic-registry-preview';box.style.cssText='position:fixed;inset:0;z-index:2147483005;display:none;place-items:center;background:rgba(0,0,0,.78);padding:20px';box.innerHTML='<div style="width:min(760px,95vw);max-height:90vh;overflow:auto;background:#07131a;color:#fff;border:1px solid #2dccff;border-radius:20px;padding:22px"><button id="crp-close" style="float:right">×</button><h2 style="color:#2dccff">Registry Entry Preview</h2><textarea id="crp-json" style="width:100%;height:240px;background:#02070b;color:#fff;border:1px solid #2dccff;border-radius:10px;padding:10px" placeholder="{&quot;name&quot;:&quot;My Game&quot;,&quot;path&quot;:&quot;pages/lessons/My Game/&quot;,&quot;category&quot;:&quot;Arcade&quot;,&quot;tags&quot;:[&quot;keyboard&quot;]}"></textarea><button id="crp-preview" style="margin-top:10px">Preview & Validate</button><pre id="crp-result" style="white-space:pre-wrap"></pre></div>';document.body.appendChild(box);box.querySelector('#crp-close').onclick=()=>box.style.display='none';box.querySelector('#crp-preview').onclick=()=>{try{const x=JSON.parse(box.querySelector('#crp-json').value);const valid=!!x.name&&!!x.path;box.querySelector('#crp-result').textContent=valid?'✓ Valid entry\n\n'+JSON.stringify({name:x.name,category:x.category||'Arcade',tags:x.tags||[],path:x.path,image:x.image||''},null,2):'✕ Missing required name or path';}catch(e){box.querySelector('#crp-result').textContent='✕ Invalid JSON: '+e.message;}};}box.style.display='grid';
@@ -1005,8 +1009,6 @@ async function boot(){
  if(window.__COSMIC_ENTRY_CLOAK_LAUNCHED__)return;
  tryOfflineAutoCloak();
  window.addEventListener('cosmic-offline-command-center-ready',tryOfflineAutoCloak);
- const savedAutoCloak=autoCloakPreference();
- if(!isOfflineMode()&&!window.__COSMIC_ENTRY_CLOAK_HANDLED__&&!isCloakShell()&&savedAutoCloak?.enabled&&(savedAutoCloak.type==='blank'||savedAutoCloak.type==='blob')&&autoCloak(savedAutoCloak.type))return;
  // Start preparing the library before waiting on any online dashboard data.
  if(typeof navigator!=='undefined'&&'serviceWorker' in navigator&&!isOfflineMode()&&/^https?:$/.test(location.protocol)){
   registerOfflineShell().catch(()=>{});

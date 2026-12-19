@@ -159,9 +159,52 @@
 
   const GEOMETRY_OFFLINE = Object.freeze({
     catalog: 'https://gd-webport.pages.dev/',
-    install: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/offline-install',
+    install: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/offline-install?studio=1',
     play: 'https://cosmic-source-geometry-dash.v75ultimate.workers.dev/play/v5?offline=1'
   });
+
+  function installGeometryOfflinePack(onProgress) {
+    return new Promise((resolve, reject) => {
+      const url = new URL(GEOMETRY_OFFLINE.install);
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      frame.title = 'Geometry Dash download';
+      frame.referrerPolicy = 'no-referrer';
+      let timer;
+      let started = false;
+      function finish(error) {
+        clearTimeout(timer);
+        window.removeEventListener('message', receive);
+        frame.remove();
+        if (error) reject(new Error(error)); else resolve();
+      }
+      function armTimeout(ms) {
+        clearTimeout(timer);
+        timer = setTimeout(() => finish('Geometry Dash download did not respond. Keep Studio open and try again to resume.'), ms);
+      }
+      function receive(event) {
+        if (event.source !== frame.contentWindow || event.origin !== url.origin) return;
+        const data = event.data;
+        if (data?.type !== 'cosmic-geometry-install') return;
+        if (data.state === 'ready' && !started) {
+          started = true;
+          armTimeout(110000);
+          frame.contentWindow.postMessage({type:'cosmic-geometry-install-start'}, url.origin);
+        } else if (started && data.state === 'progress') {
+          armTimeout(110000);
+          onProgress(data.message, Math.max(0, Math.min(99, Number(data.percent) || 0)));
+        } else if (started && data.state === 'installed') {
+          finish();
+        } else if (started && data.state === 'error') {
+          finish(data.message || 'Geometry Dash installation could not finish.');
+        }
+      }
+      window.addEventListener('message', receive);
+      armTimeout(15000);
+      frame.src = url.href;
+      document.body.appendChild(frame);
+    });
+  }
 
   function isOfflinePackSupported(game) {
     if (game?.path === GEOMETRY_OFFLINE.catalog && game.name === 'Real Geometry Dash') return true;
@@ -1087,7 +1130,6 @@
         if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
-      let response;
       const mapCdnFallback = (rawUrl) => {
         try {
           const parsed = new URL(rawUrl);
@@ -1101,49 +1143,60 @@
         } catch (_) {}
         return '';
       };
-      try {
-        const u = new URL(urlStr);
-        const mode = u.origin === currentOrigin ? 'same-origin' : 'cors';
-        response = await fetchFn(u.href, { cache: 'no-store', mode });
-      } catch (_) {
-        response = null;
-      }
-      if (!response || !response.ok) {
-        const proxyUrl = mapCdnFallback(urlStr);
-        if (proxyUrl && proxyUrl !== urlStr) {
+      // Retry real startup dependencies, not the speculative discovery list.
+      // Keep the timeout armed through body reading so a stalled transfer fails too.
+      async function download(address) {
+        const attempts = isOptional ? 1 : 2;
+        for (let attempt = 0; attempt < attempts; attempt++) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), isOptional ? 8000 : 30000);
           try {
-            const pu = new URL(proxyUrl);
-            const pMode = pu.origin === currentOrigin ? 'same-origin' : 'cors';
-            response = await fetchFn(pu.href, { cache: 'no-store', mode: pMode });
-          } catch (_) {
-            response = null;
+            const u = new URL(address);
+            const mode = u.origin === currentOrigin ? 'same-origin' : 'cors';
+            const response = await fetchFn(u.href, {cache:'no-store', mode, signal:controller.signal});
+            if (!response?.ok) {
+              if (!response || [408, 429].includes(response.status) || response.status >= 500) continue;
+              return null;
+            }
+            if (expectedKind === 'html' && (response.headers.get('X-Cosmic-Pack-Entry') === '1' || response.headers.get('X-Cosmic-Study-Page') === '1')) {
+              throw new Error('Could not fetch the original game document. Check your connection and Cosmic Entry, then retry.');
+            }
+            const blob = await response.blob();
+            const contentType = String(response.headers.get('content-type') || blob.type || mimeFromUrl(urlStr));
+            if (!blob.size) continue;
+            if (expectedKind !== 'html') {
+              const prefix = await blob.slice(0, 256).text();
+              if (/(?:text\/html|application\/xhtml\+xml)/i.test(contentType) || /^\s*(?:<!doctype html|<html[\s>]|<head[\s>]|<body[\s>]|<Error[\s>])/i.test(prefix)) return null;
+              if (expectedKind === 'json') {
+                try { JSON.parse(await blob.text()); } catch (_) { return null; }
+              }
+            } else if (!/text\/html/i.test(contentType)) {
+              throw new Error('Game entry is not HTML (' + contentType + ').');
+            }
+            return {blob, contentType};
+          } catch (error) {
+            if (expectedKind === 'html' && /original game document|Game entry is not HTML/.test(error?.message || '')) throw error;
+            // Retry transient connectivity failures and incomplete responses.
+          } finally {
+            clearTimeout(timer);
           }
         }
+        return null;
       }
-      if (!response || !response.ok) {
+      let downloaded = await download(urlStr);
+      if (!downloaded) {
+        const proxyUrl = mapCdnFallback(urlStr);
+        if (proxyUrl && proxyUrl !== urlStr) downloaded = await download(proxyUrl);
+      }
+      if (!downloaded) {
         if (!isOptional) skippedExternal.add(urlStr);
         return null;
       }
-      if (expectedKind === 'html' && response.headers?.get?.('X-Cosmic-Pack-Entry') === '1') {
-        // The service worker can fall back to an installed snapshot on a
-        // failed source fetch. Never bundle it again as a fresh download.
-        throw new Error('Could not fetch the original game document. Check your connection and retry.');
-      }
-      const blob = await response.blob();
-      const contentType = String(response.headers?.get?.('content-type') || blob.type || mimeFromUrl(urlStr));
-      // A CDN/Worker can return its error or sign-in HTML with HTTP 200.
-      // Do not count it as a script, manifest, or game binary.
-      if (expectedKind !== 'html' && (!blob.size || /(?:text\/html|application\/xhtml\+xml)/i.test(contentType))) {
-        if (!isOptional) skippedExternal.add(urlStr);
-        return null;
-      }
+      const {blob, contentType} = downloaded;
       if (totalBytes + blob.size > maxBytes) {
         throw new Error('Game pack exceeds the ' + Math.round(maxBytes / (1024 * 1024)) + ' MB offline bundle limit. Choose a smaller game.');
       }
       totalBytes += blob.size;
-      if (expectedKind === 'html' && !contentType.toLowerCase().includes('text/html')) {
-        throw new Error('Game entry is not HTML (' + contentType + ').');
-      }
       let cachedDataUrl = null;
       let cachedVirtualUrl = null;
       const record = {
@@ -1447,6 +1500,7 @@
       // Explicit engine dependencies are not speculative guesses: silently
       // installing a pack without these files produces a stuck loading screen.
       const requiredGameAssets = new Set();
+      const triedRequired = new Set();
       const mergedUnityFiles = new Set();
       const requireGameAsset = (ref, base = assetBaseUrl) => {
         try { requiredGameAssets.add(new URL(ref, base).href); } catch (_) {}
@@ -1500,8 +1554,8 @@
           const baseList = [];
           const seenBase = new Set();
           const pushBase = (b) => { if (b && !seenBase.has(b)) { seenBase.add(b); baseList.push(b); } };
-          pushBase(assetBaseUrl);
-          if (!opts.exactBase && scriptBaseUrl) pushBase(scriptBaseUrl);
+          if (opts.exactBase) pushBase(scriptBaseUrl || assetBaseUrl);
+          else { pushBase(assetBaseUrl); pushBase(scriptBaseUrl); }
           // Serialized library paths are already document-relative.
           if (!opts.exactBase && isSpeculative) {
             // Only probe discovered bases when relative path has no scheme; cap base fanout
@@ -1518,7 +1572,7 @@
           for (const base of baseList) {
             const attempts = [];
             try { attempts.push(new URL(candidate, base).href); } catch (_) {}
-            if (candidate.startsWith('/') && /^https?:\/\//i.test(base)) {
+            if (!opts.exactBase && candidate.startsWith('/') && /^https?:\/\//i.test(base)) {
               try {
                 const bClean = base.replace(/[?#].*$/, '').replace(/\/+$/, '');
                 attempts.push(new URL(bClean + candidate).href);
@@ -1547,12 +1601,13 @@
                 }
                 continue;
               }
-              if (!triedCandidates.has(resolved)) {
+              if (!triedCandidates.has(resolved) || (!isSpeculative && requiredGameAssets.has(resolved) && !triedRequired.has(resolved))) {
                 if (isSpeculative) {
                   if (speculativeQueued >= MAX_SPECULATIVE_FETCHES || speculativeMisses >= MAX_SPECULATIVE_MISSES) continue;
                   speculativeQueued++;
                 }
                 triedCandidates.add(resolved);
+                if (requiredGameAssets.has(resolved)) triedRequired.add(resolved);
                 const item = {
                   resolved,
                   scriptBaseUrl,
@@ -1607,6 +1662,22 @@
           const { vars, expandedStrings } = skipConstExtract
             ? { vars: Object.create(null), expandedStrings: [] }
             : extractJsConstantsAndUrls(normalizedText);
+          if (!skipConstExtract && /\bcreateUnityInstance\s*\(/.test(normalizedText)) {
+            const config = new Map();
+            const fields = /\b(dataUrl|frameworkUrl|codeUrl)["']?\s*:\s*(?:([A-Za-z_$][\w$]*)\s*\+\s*)?(["'])([^"'\r\n]+)\3/g;
+            let field;
+            while ((field = fields.exec(normalizedText)) !== null) {
+              const [, key, baseVar, , suffix] = field;
+              const ref = baseVar ? (typeof vars[baseVar] === 'string' ? vars[baseVar] + suffix : '') : suffix;
+              config.set(key, config.has(key) ? '' : ref);
+            }
+            if (config.size === 3 && [...config.values()].every(Boolean)) {
+              for (const ref of config.values()) {
+                requireGameAsset(ref);
+                await queueCandidate(ref, assetBaseUrl, {exactBase:true, speculative:false});
+              }
+            }
+          }
           if (!skipGenericScan) {
             const scanTexts = [normalizedText];
             if (expandedStrings.length) {
@@ -1637,7 +1708,7 @@
                     try { resolved = new URL(ref, srcEntry.baseUrl).href; } catch (_) { continue; }
                     if (mergedUnityFiles.has(resolved)) continue;
                     requireGameAsset(ref, srcEntry.baseUrl);
-                    await queueCandidate(resolved, srcEntry.baseUrl, { speculative: false });
+                    await queueCandidate(resolved, srcEntry.baseUrl, { exactBase: true, speculative: false });
                   }
                 }
                 const fileList = Array.isArray(parsedJson.files)
@@ -1823,7 +1894,7 @@
           }
         }
 
-        pendingUrls.sort((a, b) => Number(a.speculative) - Number(b.speculative));
+        pendingUrls.sort((a, b) => Number(requiredGameAssets.has(b.resolved)) - Number(requiredGameAssets.has(a.resolved)) || Number(a.speculative) - Number(b.speculative));
         for (let i = 0; i < pendingUrls.length && cache.size < maxFiles; i += FETCH_BATCH_SIZE) {
           const batch = pendingUrls.slice(i, i + FETCH_BATCH_SIZE);
           const fetchedBatch = await Promise.all(
@@ -1831,7 +1902,9 @@
               if (item.speculative && speculativeMisses >= MAX_SPECULATIVE_MISSES) {
                 return { item, fetched: null };
               }
-              const fetched = await loadAsset(item.resolved, 'asset', { optional: true });
+              const required = requiredGameAssets.has(item.resolved);
+              const kind = required && /\.json(?:[?#]|$)/i.test(item.resolved) ? 'json' : 'asset';
+              const fetched = await loadAsset(item.resolved, kind, { optional: !required });
               if (!fetched && item.speculative) speculativeMisses++;
               return { item, fetched };
             })
@@ -1997,13 +2070,41 @@
     return repairTag + html;
   }
 
-  const PACK_VERSION = 6;
+  const PACK_VERSION = 7;
   function needsDependencyRefresh(path, version) {
     try {
       const name = decodeURIComponent(new URL(path, 'https://cosmic.invalid').pathname);
-      return (/\/Snow Rider 3D\/index\.html$/i.test(name) && Number(version || 0) < 6) ||
+      return (/\/Snow Rider 3D\/index\.html$/i.test(name) && Number(version || 0) < 7) ||
         (/\/ugs\/cldadish\.html$/i.test(name) && Number(version || 0) < 5);
     } catch (_) { return false; }
+  }
+
+  async function findMissingPackAsset(cache, urls) {
+    const payloads = [...new Set((urls || []).filter(url => typeof url === 'string' && url.includes('/__cosmic_offline_pack__/')))];
+    for (let i = 0; i < payloads.length; i += 16) {
+      const missing = await Promise.all(payloads.slice(i, i + 16).map(async url => {
+        const response = await cache.match(url);
+        return response?.ok && response.headers.get('Content-Length') !== '0' ? '' : url;
+      }));
+      const first = missing.find(Boolean);
+      if (first) return first;
+    }
+    return '';
+  }
+
+  function waitForPackController(container, timeout = 5000) {
+    if (!container || container.controller) return Promise.resolve(Boolean(container?.controller));
+    return new Promise(resolve => {
+      const done = () => {
+        clearTimeout(timer);
+        container.removeEventListener('controllerchange', controlled);
+        resolve(Boolean(container.controller));
+      };
+      const controlled = () => { if (container.controller) done(); };
+      const timer = setTimeout(done, timeout);
+      container.addEventListener('controllerchange', controlled);
+      controlled();
+    });
   }
 
   async function saveOfflinePackCache(cache, pack, urls, onProgress = () => {}) {
@@ -2356,11 +2457,14 @@
     buildOfflineAssetShim,
     buildStandaloneOfflinePack,
     saveOfflinePackCache,
+    findMissingPackAsset,
+    waitForPackController,
     addOfflineInputGuard,
     offlinePlaybackBlob,
     needsDependencyRefresh,
     PACK_VERSION,
     GEOMETRY_OFFLINE,
+    installGeometryOfflinePack,
     patchLegacyOfflinePackHtml,
     createOfflinePackManifestStore,
     ManifestStore

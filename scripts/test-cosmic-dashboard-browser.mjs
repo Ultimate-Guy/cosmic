@@ -40,13 +40,13 @@ try{
     // Large browser chrome/side panel gaps used to trigger the study overlay.
     try{Object.defineProperty(window,'outerWidth',{configurable:true,get:()=>window.innerWidth+500});}catch(_){}
     try{
-      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'SmokeTest',account_token:'mock'}));
-      localStorage.setItem('cosmicAutoCloakPromptV3','true');
+      localStorage.setItem('cosmicCloudAccountV1',JSON.stringify({username:'TheDevilAngel',account_token:'mock'}));
+      if(!localStorage.getItem('cosmicOwnerAutoCloakV1'))localStorage.setItem('cosmicOwnerAutoCloakV1',JSON.stringify({enabled:false,type:'blank'}));
       sessionStorage.setItem('cosmicGamesUnlocked','1');sessionStorage.setItem('cosmicGamesAccessGrantedV1','1');
     }catch(_){}
   });
-  await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'SmokeTest'},notifications:[],global:{}})}));
   await context.route('https://**',r=>r.abort());
+  await context.route('**/api/**',r=>r.fulfill({contentType:'application/json',headers:{'access-control-allow-origin':base,'access-control-allow-credentials':'true'},body:JSON.stringify({ok:true,profile:{username:'TheDevilAngel'},notifications:[],global:{}})}));
   const page=await context.newPage();
   await page.goto(base+'/fixture');
   await page.evaluate(()=>localStorage.setItem('savedCloak','classroom'));

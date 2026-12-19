@@ -71,13 +71,38 @@ try{
   const repairedRow=page.locator(`[data-play-offline-pack="${refreshPath}"]`);
   await repairedRow.click();
   await game.getByText('ready offline').waitFor({timeout:15000});
-  assert.deepEqual(await page.evaluate(path=>({version:CosmicOfflinePacks.ManifestStore.findSync({path}).packVersion,save:localStorage.getItem('offline-unity-fixture-save')}), refreshPath),{version:6,save:'keep this save'});
+  assert.deepEqual(await page.evaluate(path=>({version:CosmicOfflinePacks.ManifestStore.findSync({path}).packVersion,save:localStorage.getItem('offline-unity-fixture-save')}), refreshPath),{version:7,save:'keep this save'});
   await page.locator('#cc-player-close').click();
   await context.setOffline(true);
   await repairedRow.click();
   await game.getByText('ready offline').waitFor({timeout:15000});
   await game.locator('#play').click();
   await game.getByText('playing offline').waitFor();
+  // An evicted payload cannot silently open an incomplete game or a live URL.
+  await page.locator('#cc-player-close').click();
+  const evicted=await page.evaluate(async path=>{
+    const cache=await caches.open('cosmic-offline-packs-v1');
+    const key=CosmicOfflinePacks.ManifestStore.findSync({path}).assets.find(url=>url.includes('/__cosmic_offline_pack__/'));
+    return {key,deleted:await cache.delete(key)};
+  },refreshPath);
+  assert.ok(evicted.deleted);
+  await repairedRow.click();
+  await page.getByText(/some saved files.*are missing/i).waitFor();
+  assert.equal(await page.locator('#cc-offline-player').evaluate(el=>el.classList.contains('show')),false);
+  await context.setOffline(false);
+  // An explicit pack navigation must never fall through to the live game.
+  const uncached=await context.newPage();
+  const uncachedResponse=await uncached.goto(origin+'/host?cosmicOfflinePack=1');
+  assert.equal(uncachedResponse.status(),503);
+  await uncached.getByRole('heading',{name:'Offline pack missing'}).waitFor();
+  await uncached.close();
+  await repairedRow.click();
+  await game.getByText('ready offline').waitFor({timeout:15000});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('offline-unity-fixture-save')),'keep this save');
+  await page.locator('#cc-player-close').click();
+  await context.setOffline(true);
+  await repairedRow.click();
+  await game.getByText('ready offline').waitFor({timeout:15000});
   await context.close();
-  console.log('Synthetic split Unity-style pack: dynamic SDK, spaced manifest, cache-backed parts, targeted refresh and Command Center offline play passed.');
+  console.log('Synthetic split Unity-style pack: dynamic SDK, spaced manifest, cache-backed parts, targeted refresh, evicted-file repair, save preservation and Command Center offline play passed.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

@@ -1,50 +1,67 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Snow Rider 3D</title>
-<link rel="stylesheet"
-	href="https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/TemplateData/style.css">
 <script
-	src="https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/TemplateData/UnityProgress.js">
-</script>
-<script
-	src="https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/UnityLoader.js">
+	src="/ugs-cdn/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/UnityLoader.js">
 </script>
 <style>
-html,body,.webgl-content,#gameContainer{margin:0;width:100%;height:100%;overflow:hidden}
+html,body,.webgl-content,#gameContainer{margin:0;width:100%;height:100%;overflow:hidden;background:#131b24}
+#snow-rider-status{position:fixed;z-index:3;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(420px,85vw);box-sizing:border-box;padding:1rem;border-radius:.6rem;background:#131b24;color:#fff;font:16px system-ui;text-align:center}
+#snow-rider-retry{font:inherit;color:#131b24;background:#eef7ff;border:0;border-radius:.3rem;padding:.4rem .75rem;cursor:pointer}
 .webgl-content{position:absolute;top:0;left:0;transform:none}
+#gameContainer canvas{display:block;width:100%;height:100%}
 </style>
 </head>
 <body>
 <div class="webgl-content"><div id="gameContainer"></div></div>
-<p id="snow-rider-error" hidden role="alert">Snow Rider could not load its game files. If this is an offline pack, reconnect and reinstall the pack in Cosmic Studio.</p>
+<div id="snow-rider-status">
+  <p id="snow-rider-message" role="status">Loading Snow Rider 3D…</p>
+  <button id="snow-rider-retry" type="button" hidden>Retry</button>
+</div>
 <script>
 var gameInstance;
-try {
-  gameInstance = UnityLoader.instantiate("gameContainer", "https://cdn.jsdelivr.net/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/SnowRider3D-gd-1.json", {
-    onProgress: UnityProgress,
-    Module: {onRuntimeInitialized: function () { UnityProgress(gameInstance, "complete"); }}
-  });
-} catch (error) {
-  document.getElementById('snow-rider-error').hidden = false;
-  console.error('Snow Rider startup failed:', error);
-}
-</script>
-
-<script id="cosmic-game-runtime-loader">
 (() => {
-  const root = location.hostname.endsWith('.github.io') ? '/cosmic/' : '/';
-  const files = [
-    'scripts/game-guard.js?v=guard',
-    'scripts/cosmic-wrapper-controls.js?v=wrapper-v5',
-    'scripts/cosmic-global-state.js?v=global-state-v5',
-    'scripts/cosmic-dev-tools.js?build=dev-commands-v5'
-  ];
-  for (const file of files) {
-    const script = document.createElement('script');
-    script.src = root + file;
-    script.async = false;
-    (document.body || document.documentElement).appendChild(script);
+  const status = document.getElementById('snow-rider-status');
+  const message = document.getElementById('snow-rider-message');
+  const retry = document.getElementById('snow-rider-retry');
+  let ready = false;
+  let failed = false;
+  function fail(text) {
+    if (ready || failed) return;
+    failed = true;
+    clearTimeout(deadline);
+    message.textContent = text;
+    retry.hidden = false;
+  }
+  const failure = 'Snow Rider could not load its game files. Try again, or reconnect and reinstall the offline pack in Cosmic Studio.';
+  const deadline = setTimeout(() => fail(failure), 90000);
+  retry.addEventListener('click', () => location.reload());
+  addEventListener('error', event => {
+    if (event.target === window && /(?:abort\(|WebAssembly|WebGL context)/i.test(event.message || '')) fail(failure);
+  });
+  try {
+    if (typeof UnityLoader === 'undefined') throw new Error('Unity loader was not downloaded.');
+    if (!window.WebAssembly || !UnityLoader.SystemInfo.hasWebGL) {
+      fail('Snow Rider needs WebAssembly and WebGL. Try a browser with hardware acceleration enabled.');
+      return;
+    }
+    gameInstance = UnityLoader.instantiate("gameContainer", "/ugs-cdn/gh/Vrkids2009/snowrider3d@6b7c2b9167b592528b221428414e63f06c4640b9/Build/SnowRider3D-gd-1.json", {
+      onProgress(instance, fraction) {
+        if (ready || failed) return;
+        const percent = Math.round(fraction * 100);
+        message.textContent = percent < 100 ? 'Loading Snow Rider 3D… ' + percent + '%' : 'Starting Snow Rider 3D…';
+      },
+      Module: {onRuntimeInitialized() {
+        ready = true;
+        clearTimeout(deadline);
+        status.hidden = true;
+      }}
+    });
+  } catch (error) {
+    fail(failure);
+    console.error('Snow Rider startup failed:', error);
   }
 })();
 </script>
 
+<script id="cosmic-game-runtime-loader" src="../../../scripts/game-guard.js?v=guard-observer-fix" defer></script>
 </body></html>

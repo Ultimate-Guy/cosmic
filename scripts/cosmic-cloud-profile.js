@@ -67,7 +67,7 @@ async function syncActivity(game_name){const p=local();if(!p.username||!p.accoun
 const TRANSIENT_LOCAL_KEYS=new Set([
   'cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1',
   'cosmicProfileSchemaVersionV1','cosmicProfileMigrationBackupV1',
-  'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3',
+  'cosmicLastPanicAt','cosmicPanicNoticeV1','cosmicAutoCloakPromptV3','cosmicOwnerAutoCloakV1',
   'cosmicOfflinePackManifestV1','cosmicAccountSignupPendingV1',
   'cosmicPendingProtectedDestinationV1','cosmicExtensionInstallerIdV1','cosmic-music-continue-v1'
 ]);
@@ -125,7 +125,7 @@ function snapshotLocal(){
 function applySnapshot(bundle){
   const result={applied:0,failed:[]};
   if(!bundle||typeof bundle!=='object'||Array.isArray(bundle))return result;
-  const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1']);
+  const blocked=new Set(['cosmicCloudAccountV1','cosmicAccountsV1','cosmicCurrentUserV1','cosmicDeviceIdV1','cosmicOwnerAutoCloakV1']);
   const activeUser=activeAccountUsername();
   const activeLower=activeUser.toLowerCase();
   let matchedCaseProfileValue=null;

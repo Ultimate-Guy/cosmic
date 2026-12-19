@@ -160,6 +160,27 @@ assert.match(installerHtml,/Install offline pack/);
 const elements={};
 vm.runInNewContext(installerHtml.match(/<script>([\s\S]*?)<\/script>/)[1],{document:{querySelector(selector){return elements[selector] ||= {}; }},caches:{open:async()=>({match:async()=>undefined})}});
 assert.equal(typeof elements['#install'].onclick,'function','installer works after Wrangler name-preserving bundling');
+assert.equal(install.headers.get('content-security-policy'),"frame-ancestors 'none'");
+const embedded=await call('/offline-install?studio=1&origin=https://untrusted.example',{},'geometry-dash');
+const studioOrigin='https://cosmicv2.v75ultimate.workers.dev';
+assert.equal(embedded.headers.get('content-security-policy'),'frame-ancestors '+studioOrigin);
+const embeddedCode=(await embedded.text()).match(/<script>([\s\S]*?)<\/script>/)[1];
+let receive;
+const updates=[];
+const studioParent={postMessage:(data,origin)=>updates.push({state:data.state,origin})};
+vm.runInNewContext(embeddedCode,{
+  parent:studioParent,window:{},document:{querySelector:()=>({})},
+  addEventListener:(type,handler)=>{assert.equal(type,'message');receive=handler;},
+  removeEventListener:()=>{},navigator:{}
+});
+assert.deepEqual(updates,[{state:'ready',origin:studioOrigin}]);
+const startInstall={type:'cosmic-geometry-install-start'};
+receive({origin:'https://untrusted.example',source:studioParent,data:startInstall});
+receive({origin:studioOrigin,source:{},data:startInstall});
+assert.equal(updates.length,1,'only Studio in the parent frame may start downloads');
+receive({origin:studioOrigin,source:studioParent,data:startInstall});
+assert.deepEqual(updates.map(x=>x.state),['ready','progress','error'],'authorized Studio request starts the installer and relays capability errors');
+
 assert.match(offline,/__cosmic_gd_offline_manifest/);
 assert.equal((await call('/play/v5?offline=1',{},'geometry-dash')).headers.get('x-cosmic-gd-offline'),'9274beaaad27e3fbd46ebce7');
 const geometryHead=await call('/index.html',{method:'HEAD'},'geometry-dash');

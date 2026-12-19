@@ -155,12 +155,14 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
       remote: {
         syncUpdatedAt: 1000,
         syncBundle: {
+          cosmicOwnerAutoCloakV1: JSON.stringify({enabled:false,type:'blank'}),
           'cosmicProfile:Alice': JSON.stringify({ favorites: ['game:2048'], recent: ['game:2048'], stats: { 'game:2048': { opens: 4 } } })
         }
       }
     });
     const res = await h.api.syncAfterAuthentication();
     assert.equal(res.direction, 'download', 'Cloud save restores on a fresh browser even with cloak/empty-Guest/other-user keys');
+    assert.equal(h.values.has('cosmicOwnerAutoCloakV1'),false,'downloaded profiles cannot change the local owner opt-out');
     const restored = JSON.parse(h.values.get('cosmicProfile:alice'));
     assert.deepEqual(restored.favorites, ['game:2048'], 'case-insensitive Cloud profile maps to active lowercase username');
     assert.equal(restored.stats['game:2048'].opens, 4);
@@ -175,7 +177,8 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
         'cosmicProfile:alice': JSON.stringify({ favorites: ['game:slope'] }),
         'cosmicProfile:bob': JSON.stringify({ favorites: ['game:chess'] }),
         'cosmicHubActivityV1:bob:game%3Achess': JSON.stringify({ opens: 5 }),
-        cosmicLastPanicAt: '12345'
+        cosmicLastPanicAt: '12345',
+        cosmicOwnerAutoCloakV1: JSON.stringify({enabled:false,type:'blank'})
       }
     });
     const snap = h.api.snapshotLocal();
@@ -183,6 +186,7 @@ const settingsJs = fs.readFileSync('settings/settings.js', 'utf8');
     assert.equal(Object.hasOwn(snap, 'cosmicProfile:bob'), false, 'other user profile must not pollute active Cloud snapshot');
     assert.equal(Object.hasOwn(snap, 'cosmicHubActivityV1:bob:game%3Achess'), false, 'other user activity journal must not pollute active snapshot');
     assert.equal(Object.hasOwn(snap, 'cosmicLastPanicAt'), false, 'transient panic timestamp must not pollute Cloud snapshot');
+    assert.equal(Object.hasOwn(snap, 'cosmicOwnerAutoCloakV1'), false, 'owner opt-out is local to this browser');
   }
 
   // 4c. Smart merge preserves progress from BOTH local and Cloud without losing anything

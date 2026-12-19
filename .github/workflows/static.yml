@@ -293,7 +293,7 @@ jobs:
           # handled by script_pat below. Version it explicitly on each deploy.
           index_page=site/'index.html'
           index_html=index_page.read_text(encoding='utf-8')
-          index_cc_old='scripts/cosmic-command-center.js?build=cc-preentry-cloak-v12'
+          index_cc_old='scripts/cosmic-command-center.js?build=cc-cloak-v14-after-sign-in'
           if index_html.count(index_cc_old)!=1: raise SystemExit('Root Command Center script tag is missing or duplicated')
           index_html=index_html.replace(index_cc_old, f'scripts/cosmic-command-center.js?build={build_tag}', 1)
 
@@ -552,6 +552,21 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node scripts/check-cosmic-routing-live.mjs before
+      # Studio opens the source Worker's installer in a first-party bridge.
+      # Confirm that release is serving the bridge before publishing Studio.
+      - name: Publish and verify the Geometry Dash Studio installer dependency
+        timeout-minutes: 4
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          read -r revision < .github/source-release/geometry-dash-commit
+          [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
+          SOURCE_PATHS=$(gh api "repos/Ultimate-Guy/Geometry-Dash-Webport/git/trees/$revision?recursive=1" --jq '[.tree[] | select(.type == "blob") | .path]')
+          export SOURCE_PATHS
+          bash scripts/publish-cosmic-source.sh geometry-dash "$revision"
       - name: Sync Entry access code to the Worker secret
         working-directory: _site
         env:

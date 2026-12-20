@@ -90,14 +90,19 @@ try {
     assert.ok(blockedManifests>0,'intercepted the CDN manifest');
     assert.ok(mirrorBeatStall,'raw manifest loaded before the stalled CDN request was released');
   }
-  stage='check game controls';
+  stage='wait for the visible game canvas';
   await gamePage.locator('#canvas').waitFor({state:'visible',timeout:6000});
+  stage='mute the running game';
   const sound=gamePage.getByRole('button',{name:'Mute game sound',exact:true});
   await sound.click({timeout:6000});
   assert.equal(await sound.getAttribute('aria-pressed'),'true');
+  stage='unmute the running game';
   await sound.click({timeout:6000});
   assert.equal(await sound.getAttribute('aria-pressed'),'false');
-  for(const id of ['fsBtn','saveBtn','clearBtn'])await gamePage.locator('#'+id).waitFor({state:'visible',timeout:6000});
+  for(const id of ['fsBtn','saveBtn','clearBtn']){
+    stage='verify visible control '+id;
+    await gamePage.locator('#'+id).waitFor({state:'visible',timeout:6000});
+  }
   stage='verify Cosmic Games and Panic toolbar';
   const games=page.getByRole('link',{name:'← Games',exact:true});
   assert.equal(await games.getAttribute('href'),'/pages/lessons/lessons.html');
@@ -133,8 +138,8 @@ try {
   assert.match(await catalog.text(),/id="gamesearchinput"/);
   console.log(`::notice title=Geometry Dash live boot::Signed launcher opened the Cosmic Worker at source ${response.headers()['x-cosmic-source-commit']}; the real WASM and data loaded (${transfers.size} asset URLs), the in-game buttons were visible, mute/unmute worked, Panic ran from the toolbar and a real keystroke inside the game, and Games returned to the catalog.${forceManifestFallback?' The CDN manifest was deliberately stalled; the app timed out and loaded it from the upstream mirror.':''}${denyGamepads?' The browser’s native controller call threw SecurityError in the iframe; Cosmic returned an empty controller list, and the game still booted.':''}`);
 } catch (error) {
-  const reason=error?.name==='AssertionError' ? String(error.message).replace(/[\r\n%]/g,' ').slice(0,300) : error?.name;
-  const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function'})).catch(()=>null);
+  const reason=String(error?.message||error?.name).replace(/[\r\n%]/g,' ').slice(0,300);
+  const state=await gamePage.evaluate(()=>({phase:document.querySelector('#gdLoadPhase')?.innerText,error:document.querySelector('#errOverlay')?.innerText,wasm:document.querySelector('#wasmPct')?.innerText,data:document.querySelector('#dataPct')?.innerText,jspi:typeof WebAssembly.Suspending==='function',sound:document.querySelector('#cosmic-gd-mute')?.outerHTML})).catch(()=>null);
   const details=JSON.stringify({state,transfers:transfers.size,failures:[...failures].slice(0,8)}).replace(/[\r\n%]/g,' ').slice(0,1200);
   console.error(`::error title=Geometry Dash live boot::${stage}; ${reason}; ${details}`);
   process.exitCode=1;

@@ -109,13 +109,15 @@ try{
   // The Studio link opens its normal card/player. Close before the cold boot.
   await page.locator('#cc-offline-player.show').waitFor();
   await page.locator('#cc-player-close').click();
-  // A previously installed source pack had no record in Cosmic. Discover it
-  // from the actual source cache and restore the standard card without a download.
-  const beforeAdoption=payloadRequests;
-  await page.evaluate(()=>CosmicOfflinePacks.ManifestStore.remove('https://gd-webport.pages.dev/'));
-  await page.reload();
-  await card.waitFor();
-  assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+  if(!live){
+   // The fixture-only migration case drops the manifest record, not the source
+   // cache. Production keeps the already-verified test session for cold play.
+   const beforeAdoption=payloadRequests;
+   await page.evaluate(()=>CosmicOfflinePacks.ManifestStore.remove('https://gd-webport.pages.dev/'));
+   await page.reload();
+   await card.waitFor();
+   assert.equal(payloadRequests,beforeAdoption,'adopting an existing install does not fetch its payloads again');
+  }
  }
  online=false;await context.setOffline(true);
  const loaded=page.waitForResponse(response=>response.url()===origin+play && response.request().isNavigationRequest());

@@ -96,7 +96,7 @@ jobs:
           }
           let text;
           try { text = await response.text(); } catch { fail('The launch response body could not be read.'); }
-          if (!text.trim() || /there is no worker route|cloudflare ray id|just a moment\.\.\.|<title>\s*not found/i.test(text)) {
+          if (!text.trim() || /there is no worker route|cloudflare ray id|just a moment\.\.\.|<title>\s*not found\b/i.test(text)) {
             fail('The route returned an empty page or an edge error document, not a usable launch response.');
           }
           console.log(`::notice::Exact configured launch route responded with HTTP ${response.status} and an HTML document through Cloudflare. URL withheld.`);

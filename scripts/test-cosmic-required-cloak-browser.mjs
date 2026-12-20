@@ -156,6 +156,28 @@ try{
  await studio.close();
  await fresh.close();
 
+ // A saved Blob preference can also reuse the trusted sign-in click rather
+ // than requiring a second popup permission after verification completes.
+ const blobLogin=await fixture('BlobPlayer');
+ await blobLogin.addInitScript(()=>{
+  if(window!==window.top)return;
+  localStorage.setItem('cosmicAutoCloakV3',JSON.stringify({enabled:true,type:'blob'}));
+  const open=window.open;
+  window.open=(...args)=>window.testSignInPending?null:open.apply(window,args);
+ });
+ await blobLogin.route('**/api/accounts/login',async route=>{
+  await route.request().frame().evaluate(()=>{window.testSignInPending=true;});
+  return route.fallback();
+ });
+ const blobLoginPage=await blobLogin.newPage();
+ await blobLoginPage.goto(origin+entryPath);
+ const reserved=blobLoginPage.waitForEvent('popup');
+ await signIn(blobLoginPage,'BlobPlayer');
+ const blobCloak=await reserved;
+ await blobCloak.waitForURL(/^blob:/);
+ await blobCloak.frameLocator('#cosmic-entry-frame').locator('#site-content').waitFor();
+ await blobLogin.close();
+
  // An older disabled preference and skip flag can't bypass the launch even if
  // this browser blocks the automatic attempt. Retry opens the default cloak.
  const legacy=await fixture('ExistingPlayer');

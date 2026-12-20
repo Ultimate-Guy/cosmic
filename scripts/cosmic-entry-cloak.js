@@ -80,7 +80,7 @@
     if (!event?.isTrusted || window.top !== window.self || navigator.onLine === false ||
         navigator.userActivation?.isActive === false || window.__COSMIC_ENTRY_CLOAK_HANDLED__) return;
     try {
-      if (sessionStorage.getItem('cosmicGamesUnlocked') !== '1' || getPreference().type!=='blank') return;
+      if (sessionStorage.getItem('cosmicGamesUnlocked') !== '1') return;
       releaseReservation();
       reservedPopup=window.open('about:blank','_blank');
       // This tab holds no Cosmic content or credentials until both gates pass.
@@ -129,30 +129,31 @@
     entryUrl.searchParams.set('cosmicCloakMode', mode);
     let popup = null;
     try {
+      const reserved=reservedPopup;
+      reservedPopup=null;
+      popup=reserved&&!reserved.closed?reserved:null;
+      if (popup) {
+        // The initial popup snapshot predates successful sign-in. Transfer
+        // only the exact Entry handoff keys after start() verified both gates.
+        for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicPendingProtectedDestinationV1']) {
+          try {
+            const value=sessionStorage.getItem(key);
+            if(value===null)popup.sessionStorage.removeItem(key);
+            else popup.sessionStorage.setItem(key,value);
+          } catch (_) {}
+        }
+      }
       if (mode === 'blank') {
-        const reserved=reservedPopup;
-        reservedPopup=null;
-        popup=reserved&&!reserved.closed?reserved:null;
-        if (popup) {
-          // The initial popup snapshot predates successful sign-in. Transfer
-          // only the exact Entry handoff keys after start() verified both gates.
-          for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicPendingProtectedDestinationV1']) {
-            try {
-              const value=sessionStorage.getItem(key);
-              if(value===null)popup.sessionStorage.removeItem(key);
-              else popup.sessionStorage.setItem(key,value);
-            } catch (_) {}
-          }
-        } else popup = window.open('about:blank', '_blank');
+        if(!popup)popup = window.open('about:blank', '_blank');
         if (!popup || popup.closed) throw new Error('popup-blocked');
         mountBlankCloakShell(popup, shellHtml(entryUrl));
         if (popup.closed || (typeof popup.document?.getElementById === 'function' && !popup.document.getElementById('cosmic-entry-frame'))) {
           throw new Error('shell-write-failed');
         }
       } else {
-        releaseReservation();
         const blobUrl = URL.createObjectURL(new Blob([shellHtml(entryUrl)], {type:'text/html'}));
-        popup = window.open(blobUrl, '_blank');
+        if(popup)popup.location.replace(blobUrl);
+        else popup = window.open(blobUrl, '_blank');
         if (!popup || popup.closed) {
           URL.revokeObjectURL(blobUrl);
           throw new Error('popup-blocked');

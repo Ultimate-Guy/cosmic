@@ -945,7 +945,7 @@
           'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if a signup request may have been sent, wait for owner review before resubmitting.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
-      } finally {window.CosmicAutoCloak?.releaseReservation();submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest);if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
+      } finally {submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest);if(mode==='create'&&pendingRequest)submit.textContent='Request pending';window.CosmicAutoCloak?.releaseReservation();}
     });
     password.focus();
   }

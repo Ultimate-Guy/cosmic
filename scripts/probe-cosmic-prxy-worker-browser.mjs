@@ -9,7 +9,7 @@ const pages='https://ultimate-guy.github.io';
 const pin=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@ed711ffd25eac12377e9b64b7a4d463291600981/index.svg';
 const main=pin.replace('@ed711ffd25eac12377e9b64b7a4d463291600981','@main');
 const loginScript=cosmic+'/apps/cosmic-pr-xy/login.js';
-const launcher=cosmic+'/apps/app.html?'+new URLSearchParams({url:pin,name:'Cosmic Pr-xy'});
+const launcher=cosmic+'/apps/app.html?'+new URLSearchParams({url:main,name:'Cosmic Pr-xy'});
 const worker=new URL(process.env.COSMIC_PRXY_WORKER_URL);
 if(worker.protocol!=='https:'||worker.username||worker.password||worker.hash||worker.origin===cosmic)throw Error('Invalid probe configuration');
 const candidate=(await import('data:text/javascript;base64,'+(await readFile('worker.js')).toString('base64'))).default;
@@ -17,6 +17,29 @@ const binding={COSMIC_PRXY_WORKER_URL:worker.href};
 const statusUrl=cosmic+'/apps/cosmic-pr-xy/session-check.html';
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROME_PATH});
 try{
+  // Trace the actual direct Worker -> Continue link with no Cosmic launcher,
+  // scripts, cookies, or remembered return injected into this browser.
+  const direct=await browser.newContext();
+  try {
+    const tab=await direct.newPage();
+    await tab.goto(worker.href,{waitUntil:'domcontentloaded',timeout:15000});
+    const deadline=Date.now()+10000;
+    let link;
+    while(!link && Date.now()<deadline){
+      for(const frame of tab.frames()){
+        const locator=frame.locator('#cg-continue');
+        if(await locator.isVisible().catch(()=>false)){link=locator;break;}
+      }
+      if(!link)await new Promise(resolve=>setTimeout(resolve,150));
+    }
+    if(!link)throw Error('The direct Worker did not expose the live Continue button');
+    const next=new URL(await link.getAttribute('href'));
+    const target=next.searchParams.getAll('return');
+    const targetType=target.length===0?'none':target.length!==1?'duplicate':target[0]===main?'exact @main':target[0]===worker.href?'exact Worker':'other';
+    if(next.origin!==cosmic||next.pathname!=='/apps/cosmic-pr-xy/login.html'||!['exact @main','exact Worker'].includes(targetType))throw Error('The direct Worker Continue link has the wrong destination');
+    await Promise.all([tab.waitForURL(url=>url.origin===cosmic&&url.pathname===next.pathname,{timeout:8000}),link.click()]);
+    console.log(`::notice::Direct live Worker Continue (empty tab storage): first-party login loaded; return parameter=${targetType}.`);
+  }finally{await direct.close();}
   const context=await browser.newContext();
   const page=await context.newPage();
   page.setDefaultTimeout(7000);
@@ -69,6 +92,11 @@ try{
   });
   const loginSource=await readFile('apps/cosmic-pr-xy/login.js','utf8');
   await context.route(loginScript,route=>route.fulfill({contentType:'application/javascript',body:loginSource}));
+  const configUrl=cosmic+'/api/cosmic-pr-xy/return-config';
+  await context.route(configUrl,async route=>{
+    const res=await candidate.fetch(new Request(configUrl),binding);
+    return route.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
+  });
   for(strictOrigin of [false,true]){
     workerStatus=mainResponse=statusFrame=undefined;
     blocked.clear();seen.clear();
@@ -113,10 +141,10 @@ try{
           ]);
           loaded=true;
           rejected=await page.getByText('The return link could not be verified.',{exact:false}).isVisible();
-          exactReturn=new URL(page.url()).searchParams.get('return')===launcher;
+          exactReturn=await page.waitForURL(url=>url.searchParams.get('return')===worker.href,{timeout:5000}).then(()=>true,()=>false);
         }catch(_){}
       }
-      console.log(`::notice::Observed nested origins: ${[...seen].join(', ')||'none'}; Continue originates at exact @main=${fromMain}; first-party sign-in link=${loginPath}; return target=${returnType}; top-level sign-in loaded=${loaded}; live return rejection=${rejected}; exact Cosmic launcher return=${exactReturn}; nested Cosmic session response=${statusFrame?.status??'not observed'}; candidate nested CSP allows Worker=${statusFrame?.workerAllowed??'not observed'}.`);
+      console.log(`::notice::Observed nested origins: ${[...seen].join(', ')||'none'}; Continue originates at exact @main=${fromMain}; first-party sign-in link=${loginPath}; return target=${returnType}; top-level sign-in loaded=${loaded}; live return rejection=${rejected}; exact Worker return selected=${exactReturn}; nested Cosmic session response=${statusFrame?.status??'not observed'}; candidate nested CSP allows Worker=${statusFrame?.workerAllowed??'not observed'}.`);
       if(!fromMain||mainResponse?.status!==200||!loaded||rejected||!exactReturn||!statusFrame||!statusFrame.workerAllowed)process.exitCode=1;
       break;
     }

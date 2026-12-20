@@ -5,7 +5,6 @@
   const form = document.querySelector('form');
   const status = document.getElementById('login-status');
   const submit = form.querySelector('button');
-  const fallback = '/apps/cosmic-pr-xy/';
   const returnValues = new URLSearchParams(location.search).getAll('return');
   // Fixed return policy; a slow or unavailable status/config request must not
   // change an approved destination. Keep the public return-config in sync.
@@ -25,8 +24,7 @@
     ...allowedCdnReturns, pages, `${pages}index.html`, `${pages}index.svg`
   ]);
   const returnKey = 'cosmicDogeHubLauncherReturnV1';
-  const workerReturnKey = 'cosmicDogeHubWorkerReturnV1';
-  const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:pinnedCdn,name:'Cosmic Pr-xy'});
+  const retryLauncher = '/apps/app.html?' + new URLSearchParams({url:mainCdn,name:'Cosmic Pr-xy'});
   function verifiedLauncher(raw, expectedTarget) {
     try {
       const url = new URL(raw);
@@ -38,38 +36,53 @@
     } catch (_) {}
     return null;
   }
-  // The cross-origin SVG sends its own URL. If its link came from this tab's
-  // launcher, resolve that handoff to the exact same-origin launcher instead.
-  let destination = returnValues.length ? null : fallback;
-  if (returnValues.length === 1) {
-    try {
-      const candidate = new URL(returnValues[0]).href;
-      let fromCdn = false;
-      try { fromCdn = new URL(document.referrer).origin === new URL(pinnedCdn).origin; } catch (_) {}
-      let remembered = null;
-      let expectedWorker = null;
-      try {
-        remembered = sessionStorage.getItem(returnKey);
-        expectedWorker = sessionStorage.getItem(workerReturnKey);
-      } catch (_) {}
-      // A server-rendered wrapper can receive either the exact @main URL or
-      // the wrapper's own exact URL from DogeHub's optional return hint. In
-      // both cases return only to the verified same-origin launcher, never
-      // directly to the Worker, and only when the link came from jsDelivr.
-      const wrapperLauncher = expectedWorker && verifiedLauncher(remembered, pinnedCdn);
-      const fromWrapper = fromCdn && wrapperLauncher && (candidate === mainCdn || candidate === expectedWorker);
-      if (fromWrapper || (allowedCdnReturns.has(candidate) && fromCdn)) {
-        destination = fromWrapper ? wrapperLauncher : remembered ? verifiedLauncher(remembered, candidate) : candidate;
-        if (destination && destination !== candidate) {
-          const loginUrl = new URL(location.href);
-          loginUrl.searchParams.set('return', destination);
-          history.replaceState(null, '', loginUrl.href);
-        }
-      } else {
-        destination = verifiedLauncher(candidate) || (allowedReturns.has(candidate) ? candidate : null);
-      }
-    } catch (_) {} // Unverified URLs never navigate automatically.
+  function isCurrentLauncher(raw) {
+    const exact=verifiedLauncher(raw);
+    if(!exact) return false;
+    const params=new URL(exact).searchParams;
+    return params.get('name')==='Cosmic Pr-xy' && [mainCdn,pinnedCdn].includes(params.get('url'));
   }
+  const reportVerified=destination=>{
+    if(destination && returnValues.length===1 && destination!==returnValues[0]) {
+      const loginUrl=new URL(location.href);
+      loginUrl.searchParams.set('return',destination);
+      history.replaceState(null,'',loginUrl.href);
+    }
+    return destination;
+  };
+  async function resolveDestination() {
+    if(returnValues.length>1) return null;
+    try {
+      const candidate=returnValues.length ? new URL(returnValues[0]).href : null;
+      let remembered=null, fromCdn=false;
+      try { remembered=sessionStorage.getItem(returnKey); } catch (_) {}
+      try { fromCdn=new URL(document.referrer).origin===new URL(mainCdn).origin; } catch (_) {}
+      // Never trust a URL from sessionStorage as an external destination.
+      // Only the exact server-configured Worker can be selected here.
+      const useCurrent=!candidate || candidate===mainCdn || isCurrentLauncher(candidate) ||
+        (fromCdn && candidate===pinnedCdn && isCurrentLauncher(remembered));
+      if(useCurrent || (!allowedReturns.has(candidate) && !verifiedLauncher(candidate))) {
+        let configured=null;
+        try {
+          const response=await fetch('/api/cosmic-pr-xy/return-config',{cache:'no-store',credentials:'same-origin',mode:'same-origin',redirect:'error',signal:AbortSignal.timeout(3500)});
+          const value=response.ok && (await response.json()).workerUrl;
+          const url=new URL(value);
+          if(url.protocol==='https:' && !url.username && !url.password && !url.hash && !url.port && url.origin!==location.origin) configured=url.href;
+        } catch (_) {}
+        if(configured && (useCurrent || candidate===configured)) return reportVerified(configured);
+        if(!candidate) return new URL(retryLauncher,location.href).href;
+      }
+      // Previous exact CDN versions and their same-origin launchers remain
+      // valid for rollback. A remembered launcher is used only for the same
+      // approved CDN URL and never changes an unrelated return link.
+      if(allowedCdnReturns.has(candidate) && fromCdn && remembered) {
+        const destination=verifiedLauncher(remembered,candidate);
+        return reportVerified(destination);
+      }
+      return verifiedLauncher(candidate) || (allowedReturns.has(candidate) ? candidate : null);
+    } catch (_) { return null; }
+  }
+  const destinationReady=resolveDestination();
   function showReturnRetry() {
     status.textContent = 'The return link could not be verified.';
     const retry = document.createElement('a');
@@ -77,7 +90,7 @@
     retry.textContent = 'Retry DogeHub launcher';
     status.append(' ', retry);
   }
-  if (!destination) showReturnRetry();
+  void destinationReady.then(destination=>{ if (!destination && !submit.disabled) showReturnRetry(); });
 
   function deviceId() {
     const key = 'cosmicDeviceIdV1';
@@ -210,14 +223,13 @@
         if (response.ok) entry = await response.json();
       } catch (_) {}
       if (entry?.ok === true && entry.authenticated === true) {
+        const destination=await destinationReady;
         if (!destination) {
           form.hidden = true;
           showReturnRetry();
           return;
         }
-        if (verifiedLauncher(destination)) {
-          try { sessionStorage.removeItem(returnKey); sessionStorage.removeItem(workerReturnKey); } catch (_) {}
-        }
+        try { sessionStorage.removeItem(returnKey); sessionStorage.removeItem('cosmicDogeHubWorkerReturnV1'); } catch (_) {}
         location.replace(destination);
         return;
       }

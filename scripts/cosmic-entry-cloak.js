@@ -70,7 +70,24 @@
     if (!['blank', 'blob'].includes(type) && !(type === 'off' && owner)) return;
     try { localStorage.setItem(owner ? OWNER_PREF_KEY : PREF_KEY, JSON.stringify({enabled:type !== 'off', type:type === 'blob' ? 'blob' : 'blank'})); } catch (_) {}
   }
-  window.CosmicAutoCloak = Object.freeze({getPreference,setPreference,canTurnOff,start});
+  let reservedPopup = null;
+  function releaseReservation() {
+    const popup=reservedPopup;
+    reservedPopup=null;
+    try { popup?.close(); } catch (_) {}
+  }
+  function reserveForLogin(event) {
+    if (!event?.isTrusted || window.top !== window.self || navigator.onLine === false ||
+        navigator.userActivation?.isActive === false || window.__COSMIC_ENTRY_CLOAK_HANDLED__) return;
+    try {
+      if (sessionStorage.getItem('cosmicGamesUnlocked') !== '1' || getPreference().type!=='blank') return;
+      releaseReservation();
+      reservedPopup=window.open('about:blank','_blank');
+      // This tab holds no Cosmic content or credentials until both gates pass.
+      if(reservedPopup?.document?.body) reservedPopup.document.body.textContent='Finishing sign-in…';
+    } catch (_) { releaseReservation(); }
+  }
+  window.CosmicAutoCloak = Object.freeze({getPreference,setPreference,canTurnOff,start,reserveForLogin,releaseReservation});
 
   if (isCloakShell) {
     try { sessionStorage.setItem(CLOAK_SESSION_KEY, '1'); } catch (_) {}
@@ -113,13 +130,27 @@
     let popup = null;
     try {
       if (mode === 'blank') {
-        popup = window.open('about:blank', '_blank');
+        const reserved=reservedPopup;
+        reservedPopup=null;
+        popup=reserved&&!reserved.closed?reserved:null;
+        if (popup) {
+          // The initial popup snapshot predates successful sign-in. Transfer
+          // only the exact Entry handoff keys after start() verified both gates.
+          for(const key of ['cosmicGamesUnlocked','cosmicGamesAccessGrantedV1','cosmicPendingProtectedDestinationV1']) {
+            try {
+              const value=sessionStorage.getItem(key);
+              if(value===null)popup.sessionStorage.removeItem(key);
+              else popup.sessionStorage.setItem(key,value);
+            } catch (_) {}
+          }
+        } else popup = window.open('about:blank', '_blank');
         if (!popup || popup.closed) throw new Error('popup-blocked');
         mountBlankCloakShell(popup, shellHtml(entryUrl));
         if (popup.closed || (typeof popup.document?.getElementById === 'function' && !popup.document.getElementById('cosmic-entry-frame'))) {
           throw new Error('shell-write-failed');
         }
       } else {
+        releaseReservation();
         const blobUrl = URL.createObjectURL(new Blob([shellHtml(entryUrl)], {type:'text/html'}));
         popup = window.open(blobUrl, '_blank');
         if (!popup || popup.closed) {
@@ -227,7 +258,7 @@
     } catch (_) {}
     if (!entered || (window.__COSMIC_ACCOUNT_AUTHENTICATED__ !== true && window.__COSMIC_ACCOUNT_AUTH_VERIFICATION_PENDING__ !== true)) return false;
     const pref = getPreference();
-    if (!pref.enabled) return false;
+    if (!pref.enabled) { releaseReservation(); return false; }
     if (window.__COSMIC_ENTRY_CLOAK_HANDLED__) return true;
     window.__COSMIC_ENTRY_CLOAK_HANDLED__ = true;
     // A successful sign-in can finish after browser activation expires. In

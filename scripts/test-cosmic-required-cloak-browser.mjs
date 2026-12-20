@@ -81,6 +81,22 @@ try{
   await approval;
   return route.fulfill({headers:apiHeaders,json:{ok:true,username:'NewPlayer',status:'approved'}});
  });
+ // Emulate a real browser refusing popup creation once the submit gesture
+ // has expired, even though Playwright normally disables popup blocking.
+ await fresh.addInitScript(()=>{
+  if(window!==window.top)return;
+  const open=window.open;
+  window.open=function(...args){
+   if(window.testSignInPending)return null;
+   return open.apply(this,args);
+  };
+ });
+ await fresh.route('**/api/accounts/login',async route=>{
+  const top=route.request().frame();
+  await top.evaluate(()=>{window.testSignInPending=true;});
+  await new Promise(resolve=>setTimeout(resolve,350));
+  return route.fallback();
+ });
  const original=await fresh.newPage();
  await original.goto(origin+'/?mathFixture=1');
  const mathForm=original.locator('#study-signin form');

@@ -7,6 +7,7 @@ const origin='https://cosmicv2.v75ultimate.workers.dev';
 const cdn='https://cdn.jsdelivr.net';
 const loginPath='/apps/cosmic-pr-xy/login.html';
 const appPath='/apps/cosmic-pr-xy/';
+const canonical=origin+'/apps/app.html?'+new URLSearchParams({url:'https://cdn.jsdelivr.net/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg',name:'Cosmic Pr-xy'});
 const allowed=cdn+'/gh/Ultimate-Guy/dogehub-staticv2@main/index.svg';
 const pinned=allowed.replace('@main','@cca11018c097d5dc4aa0ea4a080262618c96e580');
 const prior=allowed.replace('@main','@0b0da010966226a94147d6fcb54f6577d7a4c0eb');
@@ -195,8 +196,8 @@ try {
   const approved=await open({entry:true});
   await approved.goto(origin+loginPath);
   await submit(approved,username,password);
-  await approved.waitForURL(origin+appPath);
-  await approved.locator('#prxy-fixture').waitFor();
+  await approved.waitForURL(canonical);
+  await approved.locator('#appframe').waitFor();
   await approved.close();
 
   // A return URL must not bypass the Entry requirement, and a failed Entry
@@ -242,11 +243,12 @@ try {
     await page.goto(pinnedLauncher);
     await page.frameLocator('#appframe').frameLocator('iframe').getByRole('link',{name:'Continue',exact:true}).click();
     await page.getByLabel('Username').waitFor();
-    const expected=accepted?pinnedLauncher:value;
+    const expected=accepted?companion:value;
+    await page.waitForURL(url=>url.searchParams.get('return')===expected);
     assert.equal(new URL(page.url()).searchParams.get('return'),expected);
     await submit(page,username,password);
     if(!entry) await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
-    else if(accepted) await page.waitForURL(pinnedLauncher);
+    else if(accepted) await page.waitForURL(companion);
     else {
       await page.getByRole('link',{name:'Retry DogeHub launcher'}).waitFor();
       await page.locator('form').waitFor({state:'hidden'});
@@ -254,6 +256,13 @@ try {
     await page.close();
   }
 
+  for(const value of [null,allowed,companion,canonical]){
+    const page=await open({entry:true,withCompanion:true,companionReturn:allowed});
+    await page.goto(origin+loginPath+(value?'?'+new URLSearchParams({return:value}):''));
+    await submit(page,username,password);
+    await page.waitForURL(companion);
+    await page.close();
+  }
   for (const [value,want] of [[rollback,rollback],[rollbackLauncher,rollbackLauncher],[allowed,allowed],[pinned,pinned],[prior,prior],[previous,previous],[current,current],[pinnedLauncher,pinnedLauncher],[exactLauncher,exactLauncher],['https://example.com/',origin+appPath],[allowed.replace('@main','@'+'a'.repeat(40)),origin+appPath],['https://ultimate-guy.github.io/dogehub-staticv2/index.svg','https://ultimate-guy.github.io/dogehub-staticv2/index.svg'],
     ['https://cdn.jsdelivr.net/gh/Other/dogehub-staticv2@main/index.svg',origin+appPath],
     ['https://ultimate-guy.github.io/other/index.svg',origin+appPath],
@@ -283,7 +292,7 @@ try {
     if (signedIn) {
       await page.goto(origin+loginPath);
       await submit(page,username,password);
-      if (entry) await page.waitForURL(origin+appPath);
+      if (entry) await page.waitForURL(canonical);
       else await page.getByRole('link',{name:'Open Cosmic Entry'}).waitFor();
       const cookies=await page.context().cookies(origin+'/apps/cosmic-pr-xy/session-check.html');
       const statusCookie=cookies.find(cookie=>cookie.name==='__Secure-cosmic_prxy_status');
@@ -316,7 +325,7 @@ try {
   const chain=await open({entry:true});
   await chain.goto(origin+loginPath);
   await submit(chain,username,password);
-  await chain.waitForURL(origin+appPath);
+  await chain.waitForURL(canonical);
   await verifyCdnStatusChain(chain,origin,{signedIn:true,entry:true},{relayFixture:true});
   await verifyDirectCdnStatusIgnored(chain,origin);
   await chain.close();

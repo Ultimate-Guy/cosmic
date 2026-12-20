@@ -866,6 +866,7 @@
       if (mode === 'create' && pass !== confirm.value) { message.textContent = 'Passwords do not match.'; return; }
       submit.disabled = true;
       message.textContent = mode === 'create' ? 'Sending your request…' : 'Checking your login…';
+      if(mode==='login') window.CosmicAutoCloak?.reserveForLogin(event);
       try {
         let account;
         if (!loginOnly && mode === 'create') {
@@ -944,7 +945,7 @@
           'account-request-timeout':'Cosmic Cloud took too long to respond. Please retry; if a signup request may have been sent, wait for owner review before resubmitting.'
         };
         message.textContent = errors[error.message] || (error.message === 'account-service-unavailable' ? errors[error.message] : 'Could not complete account authentication. Please try again.');
-      } finally {submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest);if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
+      } finally {window.CosmicAutoCloak?.releaseReservation();submit.disabled=(loginOnly&&!!pendingDeviceLogin)||(mode==='create'&&!!pendingRequest);if(mode==='create'&&pendingRequest)submit.textContent='Request pending';}
     });
     password.focus();
   }

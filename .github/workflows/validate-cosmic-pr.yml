@@ -11,6 +11,10 @@ on:
         description: "Read-only check of the configured Pr-xy Worker launch address"
         type: boolean
         default: false
+      prxy_expected_url:
+        description: "Optional exact public address to compare with the configured Worker"
+        type: string
+        required: false
       cloak_native:
         description: "Inspect favicon assignment in the full Chrome browser"
         type: boolean
@@ -69,6 +73,7 @@ jobs:
       - name: Resolve and probe the exact configured HTTPS launch route
         env:
           COSMIC_PRXY_WORKER_URL: ${{ secrets.COSMIC_PRXY_WORKER_URL }}
+          COSMIC_PRXY_EXPECTED_URL: ${{ inputs.prxy_expected_url }}
         run: |
           node --input-type=module <<'JS'
           import {lookup} from 'node:dns/promises';
@@ -80,6 +85,12 @@ jobs:
           if (!value) fail('COSMIC_PRXY_WORKER_URL is not available to this workflow. Check the repository secret name and scope.');
           let url;
           try { url = new URL(value); } catch { fail('The configured launch address is not an absolute URL.'); }
+          if(process.env.COSMIC_PRXY_EXPECTED_URL){
+            let expected;
+            try{expected=new URL(process.env.COSMIC_PRXY_EXPECTED_URL);}catch{fail('The expected public Worker URL is invalid.');}
+            if(url.href!==expected.href)fail('The configured launch address does not match the requested Worker URL.');
+            console.log('The configured URL exactly matches the requested Worker.');
+          }
           if (url.protocol !== 'https:' || url.username || url.password || url.hash || url.port) {
             fail('Use the exact HTTPS launch address without user info, a fragment, or a non-default port.');
           }

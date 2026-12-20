@@ -14,6 +14,15 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox'],executa
 try{
   const context=await browser.newContext();
   const page=await context.newPage();
+  page.setDefaultTimeout(7000);
+  const seen=new Set();
+  page.on('framenavigated',frame=>{
+    if(!frame.parentFrame())return;
+    try{
+      const url=new URL(frame.url());
+      if(url.protocol==='https:')seen.add(url.origin===worker.origin?'Worker':url.origin===cdn?'CDN':url.origin===pages?'Pages':url.origin===cosmic?'Cosmic':'other HTTPS');
+    }catch(_){}
+  });
   let outerPolicy=false, workerStatus, cdnStatus, statusFrame, pagesFrame=false, continueLink=false, strictOrigin=false;
   const blocked=new Set();
   page.on('response',response=>{
@@ -48,7 +57,7 @@ try{
   });
   for(strictOrigin of [false,true]){
     workerStatus=cdnStatus=statusFrame=undefined;
-    blocked.clear();
+    blocked.clear();seen.clear();
     await page.goto(launcher,{waitUntil:'domcontentloaded',timeout:20000}).catch(()=>{});
     const deadline=Date.now()+9000;
     while(Date.now()<deadline){
@@ -59,7 +68,40 @@ try{
       await new Promise(resolve=>setTimeout(resolve,200));
     }
     console.log(`::notice::Candidate under Cosmic (${strictOrigin?'origin-only referrer':'existing no-referrer'}): outer policy preserved=${outerPolicy}; exact Worker HTTP=${workerStatus??'not observed'}; pinned CDN iframe HTTP=${cdnStatus??'not observed'}; Pages iframe=${pagesFrame}; signed-out Continue visible=${continueLink}; nested Cosmic session HTTP=${statusFrame?.status??'not observed'}; session CSP explicitly allows Worker=${statusFrame?.workerAllowed??'not observed'}; blocked=${[...blocked].join(', ')||'none observed'}.`);
-    if(continueLink)break;
+    if(continueLink){
+      const checked=(await Promise.all(page.frames().map(async frame=>{
+        const link=frame.locator('#cg-continue');
+        if(!await link.isVisible().catch(()=>false))return null;
+        return {frame,link};
+      }))).find(Boolean);
+      if(!checked)throw Error('Continue disappeared');
+      const {frame,link}=checked;
+      const href=await link.getAttribute('href');
+      let loginPath=false, returnType='missing';
+      try{
+        const login=new URL(href,frame.url());
+        loginPath=login.origin===cosmic&&login.pathname==='/apps/cosmic-pr-xy/login.html';
+        const raw=login.searchParams.getAll('return');
+        if(raw.length===1){
+          const ret=new URL(raw[0]);
+          returnType=ret.href===worker.href?'exact Worker URL':ret.href===pin?'reviewed pinned CDN URL':ret.origin===worker.origin?'different Worker URL':ret.origin===cdn?'other CDN URL':ret.origin===cosmic?'Cosmic URL':'other URL';
+        }
+      }catch(_){}
+      let loaded=false, rejected=false;
+      if(loginPath){
+        try{
+          await Promise.all([
+            page.waitForURL(url=>url.origin===cosmic&&url.pathname==='/apps/cosmic-pr-xy/login.html',{waitUntil:'load'}),
+            link.click()
+          ]);
+          loaded=true;
+          rejected=await page.getByText('The return link could not be verified.',{exact:false}).isVisible();
+        }catch(_){}
+      }
+      console.log(`::notice::Observed nested origins: ${[...seen].join(', ')||'none'}; first-party sign-in link=${loginPath}; return target=${returnType}; top-level sign-in loaded=${loaded}; live return rejection=${rejected}; nested Cosmic session response=${statusFrame?.status??'not observed'}.`);
+      if(!loaded||rejected||!statusFrame||!statusFrame.workerAllowed)process.exitCode=1;
+      break;
+    }
   }
   if(!outerPolicy||workerStatus!==200||!continueLink)process.exitCode=1;
 }catch(_){

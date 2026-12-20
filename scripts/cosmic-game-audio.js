@@ -27,7 +27,9 @@
       const connect=nodeProto.connect, disconnect=nodeProto.disconnect;
       nodeProto.connect=function(destination,...args){
         const ctx=this.context;
-        if(destination!==ctx?.destination||!ctx?.createGain)return connect.call(this,destination,...args);
+        // OfflineAudioContext renders assets into a buffer, not to speakers.
+        if(destination!==ctx?.destination||!ctx?.createGain||
+          (win.OfflineAudioContext && ctx instanceof win.OfflineAudioContext))return connect.call(this,destination,...args);
         let gain=buses.get(ctx);
         if(!gain){gain=ctx.createGain();gain.gain.value=muted?0:1;connect.call(gain,destination);buses.set(ctx,gain);}
         connect.call(this,gain,...args);

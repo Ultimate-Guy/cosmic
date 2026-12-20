@@ -81,6 +81,13 @@ try{
   assert.equal(await sound.getAttribute('aria-pressed'),'true');
   const audioValues=frame=>frame.locator('body').evaluate(()=>({media:sample.muted,original:document.querySelector('#already-muted').muted,gain:gameOutput.gain.value}));
   assert.deepEqual(await audioValues(game),{media:true,original:true,gain:0});
+  const renderedSample=await game.locator('body').evaluate(async()=>{
+    const offline=new OfflineAudioContext(1,256,8000);
+    const tone=offline.createOscillator();tone.connect(offline.destination);tone.start();
+    const buffer=await offline.startRendering();
+    return buffer.getChannelData(0).some(value=>Math.abs(value)>0.1);
+  });
+  assert.ok(renderedSample,'mute affects the speaker only, never audio assets rendered offscreen');
   await sound.click();
   assert.deepEqual(await audioValues(game),{media:false,original:true,gain:1});
   // Reconnecting with a new release must not interrupt an active game.
